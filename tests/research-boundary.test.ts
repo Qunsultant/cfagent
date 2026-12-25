@@ -21,7 +21,7 @@ const RESEARCH_FILES = [
   "services/researchPipeline.ts",
   "services/researchProviders.ts",
   "services/researchTriggers.ts",
-  "agents/research-agent.ts",
+  "supra/suprares/core/researchExecutor.ts",
 ];
 
 /** Order-mutation symbols that must never appear in research code. */

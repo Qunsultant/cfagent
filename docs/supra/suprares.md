@@ -328,3 +328,16 @@ path is grandfathered as-is.
 
 SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+
+## ResearchAgent DO exit (#8468)
+
+Research execution is the SupraRes Worker executor
+(`src/supra/suprares/core/researchExecutor.ts`) over D1 research
+ports + R2 capture/artifacts. RESEARCH_AGENT binding and the
+ResearchAgent DO class are retired (wrangler v23 deleted_classes);
+no Think turn, no runAgentTool, no DO storage, no data migration
+(old DO rows abandoned). Publish/routes/A2A (workerHandler) compose
+the executor in-process for an explicit login, fail-closed without
+one. Interrupted-task recovery is the periodic stale sweep, never
+agent startup. Deploy held: merged is not live.

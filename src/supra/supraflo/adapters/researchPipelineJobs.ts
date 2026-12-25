@@ -436,7 +436,7 @@ export function registerResearchSteps(
  */
 export interface AgentResearchStepHandles {
   /** The per-login research agent (feed, enrich, evaluate). */
-  getResearchAgent?: (userLogin: string) => unknown;
+  getResearchExecutor?: (userLogin: string) => unknown;
   /** The publish leg (analyze, generate, deliver) the agent already owns. */
   runResearchAndPublish: PublishEntry<unknown>;
   /**
@@ -454,7 +454,7 @@ export function createAgentResearchStepDeps(
   handles: AgentResearchStepHandles,
 ): ResearchStepDeps {
   const agentFor = (userLogin: string): Record<string, any> | null => {
-    const agent = handles.getResearchAgent?.(userLogin);
+    const agent = handles.getResearchExecutor?.(userLogin);
     return (agent as Record<string, any> | null | undefined) ?? null;
   };
   const requireStage = (userLogin: string, method: string): Record<string, any> => {

@@ -366,3 +366,5 @@ Slack ingress DO-exit (#8479): `handleSlackTradingIngress`
 production Slack routes and the test simulator, delegating to
 `handleTradingIntegrationsRoutes` with D1 orm/audit and the SupraTik
 NLQ scheduling stub. Remaining OrchestratorAgent callers: #8480-#8485.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

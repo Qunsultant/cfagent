@@ -1,10 +1,10 @@
 /**
  * Issue #2361 (#1976 step 4e, ADR 0022 D-I step 4) — the
- * ResearchAgent-private store ports: FOUR ports, one per table
+ * ResearchExecutor-private store ports: FOUR ports, one per table
  * the agent owns outright (step-4 audit §4e): research_settings,
  * research_task_store, research_runs, research_evaluations.
  * Single-host confirmed: no other src module names these tables;
- * ResearchAgent is their only reader and writer.
+ * ResearchExecutor is their only reader and writer.
  *
  * ADR D-0 residency: all four stay DO-resident behind ports —
  * (a) agent-runtime identity (the settings, the durable task
@@ -18,7 +18,7 @@
  * d1ResearchStoreAdapter.ts (production),
  * inMemoryResearchStoreAdapters.ts (test doubles). Composition:
  * createResearchStorePorts.ts — the per-agent composition root
- * ResearchAgent now consumes INSTEAD of its hand-rolled facade
+ * ResearchExecutor now consumes INSTEAD of its hand-rolled facade
  * shim (the class's own `{ exec }` wrapper over ctx.storage.sql).
  *
  * R-7 INVARIANT (step 3a, preserved by construction): these are
@@ -26,7 +26,7 @@
  * ensureSchema — and nowhere else. Nothing in this family knows
  * the shared ORM schema exists: composing these ports executes
  * no DDL, and ensureSchema creates ONLY the four tables above.
- * ResearchAgent never initializes the shared schema; that pin
+ * ResearchExecutor never initializes the shared schema; that pin
  * (tests/orm_step3a_conformance_2345.test.ts) keeps holding over
  * this composition.
  *

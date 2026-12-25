@@ -1,12 +1,12 @@
 /**
- * Issue #2223 (final slice) — ResearchAgent A2A dispatch.
+ * Issue #2223 (final slice) — ResearchExecutor A2A dispatch.
  *
  * Serves the research card's operations for real, following the
  * TradingAgent template and the payments dispatch shape: extract
  * the operation from the body, dispatch (never throws), wrap the
  * result in an outcome with a mandatory human-readable text part.
  *
- * Instance + identity discipline (SURVEY §1.5): ResearchAgent
+ * Instance + identity discipline (SURVEY §1.5): ResearchExecutor
  * instances are research:<login>, and identity comes from the
  * request. The run methods refuse an absent login outright (issue
  * #2327 — they previously defaulted one to the literal string
@@ -28,22 +28,22 @@
  * door resolved to.
  *
  * The executor has no module-local default: the methods are
- * ResearchAgent-bound, so the class injects its bound methods and
+ * ResearchExecutor-bound, so the class injects its bound methods and
  * the dispatch fails honestly when no executor is configured.
  */
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
+import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import type { Env } from "../types";
+import type { Env } from "../../../types";
 import type {
   ResearchDiscoveryRunRequest,
   ResearchDiscoveryRunResult,
   ResearchRunRequest,
   ResearchRunResult,
   ResearchRunSummary,
-} from "./research-agent";
-import type { ResearchReport } from "../services/researchPipeline";
-import type { ResearchConfig } from "../services/researchConfig";
-import type { TrackRecord } from "../services/researchTrackRecord";
+} from "./researchExecutor";
+import type { ResearchReport } from "../../../services/researchPipeline";
+import type { ResearchConfig } from "../../../services/researchConfig";
+import type { TrackRecord } from "../../../services/researchTrackRecord";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -103,7 +103,7 @@ export interface ResearchA2ADataResult {
   error?: string;
 }
 
-/** The ResearchAgent method surface the dispatch delegates to. */
+/** The ResearchExecutor method surface the dispatch delegates to. */
 export interface ResearchA2AExecutor {
   runResearch(req: ResearchRunRequest): Promise<ResearchRunResult>;
   runDiscovery(req: ResearchDiscoveryRunRequest): Promise<ResearchDiscoveryRunResult>;
@@ -116,7 +116,7 @@ export interface ResearchA2AExecutor {
 
 export interface ResearchA2ADeps {
   /**
-   * The bound ResearchAgent methods, injected by the class. No
+   * The bound ResearchExecutor methods, injected by the class. No
    * module-local default exists; without one the dispatch fails
    * honestly instead of fabricating a result.
    */
@@ -288,7 +288,7 @@ export async function dispatchResearchA2A(
   const op = operation as ResearchA2AOperation;
   try {
     if (!deps.executor) {
-      // The methods live on ResearchAgent; without the class's
+      // The methods live on ResearchExecutor; without the class's
       // injected executor there is no honest way to serve this.
       throw new Error("Research executor is not configured for this dispatch context.");
     }

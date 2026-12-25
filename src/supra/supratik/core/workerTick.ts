@@ -10,7 +10,7 @@
  * backfill, the lifecycle digest, and the outcome recorder run
  * in process on the Worker. Only adaptation and corpus-sync fall
  * through to `legacyFetch` (the Orchestrator stub), named residue:
- * adaptation weights live in the ResearchAgent DO store and the
+ * adaptation weights live in the ResearchExecutor DO store and the
  * corpus-sync meta lives in Orchestrator storage — neither has a
  * Worker door yet (corpus consumes the CLO SupraKno doors when
  * they land; this slice builds no corpus door).

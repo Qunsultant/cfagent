@@ -157,10 +157,8 @@
       { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" },
       // Issue #8143 — Payments/Browser/Slack/AiSearch/Sandbox DOs retired (v21 deleted_classes); Worker executors serve their doors.
       // PR #4 — ScheduledAgent DO (autonomous cron-driven goals)
-      { "name": "SCHEDULED_AGENT", "class_name": "ScheduledAgent" },
-      // Issue #319 — ResearchAgent DO (autonomous options research)
-      { "name": "RESEARCH_AGENT", "class_name": "ResearchAgent" }
-      // Issue #7385 — SessionStore deleted: sessions, identity,
+      { "name": "SCHEDULED_AGENT", "class_name": "ScheduledAgent" }
+      // Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor.      // Issue #7385 — SessionStore deleted: sessions, identity,
       // credentials, claims, social, and audit state live on D1
       // (AGENT_DB); no deterministic store runs in a Durable Object.
       // Issue #7153 — ReportAssetAgent retired; binding removed, v19 deletes the class.
@@ -277,8 +275,9 @@
     // deleted here. Historical new_sqlite_classes entries stay.
     { "tag": "v21", "deleted_classes": ["BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent"] },
     // Issue #8470 — TradingAgent full DO exit; drafts/audit D1, approval TradingTradeWorkflow.
-    { "tag": "v22", "deleted_classes": ["TradingAgent"] }
-  ],
+    { "tag": "v22", "deleted_classes": ["TradingAgent"] },
+    // Issue #8468 — ResearchAgent full DO exit; SupraRes Worker executor over D1/R2.
+    { "tag": "v23", "deleted_classes": ["ResearchAgent"] }  ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs
   // in R2 (#605). Correction (#4120, audit 2026-11-11): two namespaces DO

@@ -2,7 +2,7 @@
 /**
  * Issue #3185 — the usage-events doors, #7530 DO-exit form: one D1
  * store (`agent_usage_events`) is the only home. No per-instance DO
- * rows, no ResearchAgent fan-out (that leg read the same D1 table),
+ * rows, no ResearchExecutor fan-out (that leg read the same D1 table),
  * no mirror twin. Fail-closed without AGENT_DB: prune/erase/count
  * throw by name, reconcile refuses by name — never a DO fallback.
  */

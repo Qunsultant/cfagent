@@ -203,7 +203,7 @@ describe("slice wiring (source evidence)", () => {
     "utf8"
   );
   const researchAgent = fs.readFileSync(
-    path.resolve(__dirname, "../src/agents/research-agent.ts"),
+    path.resolve(__dirname, "../src/supra/suprares/core/researchExecutor.ts"),
     "utf8"
   );
   const section = orchestrator.slice(
@@ -211,7 +211,7 @@ describe("slice wiring (source evidence)", () => {
     orchestrator.indexOf("export async function sendResearchSummaryEmail")
   );
 
-  it("ResearchAgent persists the ledger in its own DO store", () => {
+  it("ResearchExecutor persists the ledger in D1", () => {
     expect(researchAgent).toContain("ResearchTaskLedger");
     expect(researchAgent).toContain("research_task_store");
     for (const m of ["createResearchTask", "beginResearchTask", "completeResearchTask", "failResearchTask"]) {
@@ -221,7 +221,7 @@ describe("slice wiring (source evidence)", () => {
 
   it("the orchestrator creates + begins before dispatch, completes after publish, escalates on total failure", () => {
     const createAt = section.indexOf("createResearchTask");
-    const dispatchAt = section.indexOf("runAgentTool(ResearchAgent");
+    const dispatchAt = section.indexOf("agent.runResearch({");
     const completeAt = section.indexOf("completeResearchTask");
     const failAt = section.indexOf("failResearchTask");
     expect(createAt).toBeGreaterThan(-1);
@@ -233,7 +233,7 @@ describe("slice wiring (source evidence)", () => {
     expect(section).toContain("evaluateResearchOutcome");
     // The execution path is the agent dispatch only (#6250 removed
     // the direct-pipeline fallback, so "fallback" can never be recorded).
-    expect(section).toContain('executionPath: ResearchExecutionPath = "agent"');
+    expect(section).toContain('executionPath: ResearchExecutionPath = "executor"');
     expect(section).not.toContain('= "fallback"');
   });
 });
@@ -332,9 +332,9 @@ describe("stale detection and sweep (#615, R4)", () => {
     expect(l.sweepStale(30 * MIN)).toEqual([]);
   });
 
-  it("exposes the operations on ResearchAgent (source evidence)", () => {
+  it("exposes the operations on ResearchExecutor (source evidence)", () => {
     const agent = fs.readFileSync(
-      path.join(process.cwd(), "src/agents/research-agent.ts"),
+      path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
       "utf8"
     );
     expect(agent).toContain("findStaleResearchTasks");
@@ -425,9 +425,9 @@ describe("record retention / pruneExpired (#635)", () => {
     expect(l.pruneExpired({ retentionMs: 5 * DAY })).toEqual([id]);
   });
 
-  it("exposes pruning on ResearchAgent (source evidence)", () => {
+  it("exposes pruning on ResearchExecutor (source evidence)", () => {
     const agent = fs.readFileSync(
-      path.join(process.cwd(), "src/agents/research-agent.ts"),
+      path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
       "utf8"
     );
     expect(agent).toContain("async pruneExpiredResearchTasks(");

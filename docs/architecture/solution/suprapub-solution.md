@@ -246,3 +246,6 @@ screenerFollowups/screenerPublishers split by responsibility;
 research orchestration to SupraRes; outside-home delivery
 adapters/doors/client moved in; TekHub consumes SupraReg
 operationEntries("pub"); independent proof script added.
+
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

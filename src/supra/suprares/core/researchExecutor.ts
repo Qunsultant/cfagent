@@ -1,50 +1,45 @@
 /**
- * Issue #319 — ResearchAgent: the autonomous options-research agent.
+ * Issue #8468 — SupraRes research Worker executor (ResearchExecutor DO exit).
  *
- * One agent owns options research end-to-end: configuration (typed, per
- * tenant), scheduled + manual runs through the single pipeline entry,
- * run history, and §9 evaluations. State lives in this DO's SQLite
- * (research_runs / research_settings / research_evaluations).
+ * Deterministic research execution in the SupraRes home: configuration
+ * (typed, per tenant, D1), scheduled + manual runs through the single
+ * pipeline entry, run history (D1 research_runs), and §9 evaluations.
+ * No Durable Object, no Think turn, no DO storage: capture blobs ride
+ * R2 (createR2CaptureBlobStorage, absent bucket = outcome-only capture
+ * as in workflow residency), artifacts ride R2 via SupraDoc.
  *
- * Publication goes through the orchestrator: runResearch() returns the
- * full report and the orchestrator stores the canonical copy via the #308
- * seam (storeReportAtGeneration) on the orchestrator's mas_reports — the
- * table the Reports tab (#318) and AI Search read. This agent never writes
- * mas_reports itself, so there is exactly one searchable copy.
+ * Publication goes through the caller: runResearch() returns the full
+ * report and the publish leg stores the canonical copy. This executor
+ * never writes the canonical report table itself.
  *
- * READ-ONLY boundary: this agent has no import path to any order-placement
- * function (pinned by tests/research-boundary.test.ts). Research only.
+ * READ-ONLY boundary: no import path to any order-placement function
+ * (pinned by tests/research-boundary.test.ts). Research only.
  */
 
-import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
-import { PortThink } from "../actors/thinkAdapter";
-import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
+import { BusinessError, codedMessage } from "../../../outcomes/outcomeAspects";
 import {
   dispatchResearchA2A,
   researchA2AOutcome,
   type ResearchA2AOutcome,
 } from "./researchA2aDispatch";
-import type { ActorTurnHooks } from "../actors/actorPorts";
-import { tool, type ToolSet } from "ai";
-import { z } from "zod";
-import { resolveAiModelName } from "./model";
-import type { Env } from "../types";
-import { getTenantAccountBinding } from "../services/accountBindings";
-import { isBrokerId, isTradingType } from "../trading";
-import { resolveResearchJobConfig } from "../config/researchJobConfig";
-import { createResearchStorePorts } from "../data/createResearchStorePorts";
-import { createResearchStorePortsFromD1 } from "../data/createResearchStoreD1Ports";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import type { Env } from "../../../types";
+import { getTenantAccountBinding } from "../../../services/accountBindings";
+import { isBrokerId, isTradingType } from "../../../trading";
+import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
+import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
+import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
-import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
-import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
-import type { ResearchSettingsPortAsync, ResearchStorePortsAsync } from "../data/researchStoreD1Ports";
+import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
+import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";
+import type { ResearchSettingsPortAsync, ResearchStorePortsAsync } from "../../../data/researchStoreD1Ports";
 import {
   RESEARCH_CONFIG_DEFAULTS,
   loadResearchConfig,
   saveResearchConfig,
   type ResearchConfig,
-} from "../services/researchConfig";
+} from "../../../services/researchConfig";
 import {
   runResearchPipeline,
   runFeedStage as runFeedStagePipeline,
@@ -54,49 +49,49 @@ import {
   type ResearchReport,
   type ResearchEvaluation,
   type StoredIdeaRecord,
-} from "../services/researchPipeline";
-import { PlatformResearchDataProvider } from "../services/researchProviders";
-import type { TradingPlatformId } from "../trading";
+} from "../../../services/researchPipeline";
+import { PlatformResearchDataProvider } from "../../../services/researchProviders";
+import type { TradingPlatformId } from "../../../trading";
 import {
   resolveYahooHistoryDeps,
   nasdaqUniverseRouteBundle,
   nasdaqUniverseProviderFromRoute,
   bindNasdaqUniverseDeps,
   type NasdaqUniverseDeps,
-} from "../trading";
+} from "../../../trading";
 import {
   runGoalScenarioDiscovery,
   persistDiscoveredGoals,
   type DiscoveredGoalProposal,
   type PortfolioDiscoveryState,
-} from "../services/goalScenarioEngine";
+} from "../../../services/goalScenarioEngine";
 import {
   shouldFireResearchTick,
   researchTickDateKey,
-} from "../services/researchScheduleGuard";
+} from "../../../services/researchScheduleGuard";
 import {
   DEFAULT_STALE_AFTER_MS,
   ResearchTaskLedger,
   type ResearchTask,
   type ResearchTaskEvaluation,
   type ResearchExecutionPath,
-} from "../services/researchTaskLedger";
-import { currentResearchRunId } from "../services/researchTriggers";
+} from "../../../services/researchTaskLedger";
+import { currentResearchRunId } from "../../../services/researchTriggers";
 import {
   createUsageEventMirrorAdapter,
   ensureUsageEventMirrorTables,
-} from "../data/createUsageEventMirrorPorts";
+} from "../../../data/createUsageEventMirrorPorts";
 import {
   reconcileUsageEventsFromD1Source,
   type ReconcileUsageEventsResult,
 } from "@supra/lin";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { actorGateway } from "../services/cloudflareActorGateway";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/research-agent",
+  component: "supra/suprares/researchExecutor",
 });
 
 /**
@@ -249,103 +244,21 @@ export function researchRunSummaryFromReport(
   };
 }
 
-export class ResearchAgent extends PortThink {
-  /**
-   * Issue #1953 (think-fleet, tracker #1951, shape (a)): Think behind
-   * the existing actor port, via the foundation's PortThink — never
-   * raw Think, and never a Think-signature beforeTurn/onChatResponse/
-   * onChatError method on this class (PortThink's translation owns
-   * those; see src/actors/thinkAdapter.ts). The model/tool identity
-   * below is the port facet other actors and the MCP layer read;
-   * live dispatch runs through direct methods (runResearch /
-   * runDiscovery) and the SDK's runAgentTool, not a chat turn.
-   * A turn, when one is driven, goes through the port adapter
-   * (createThinkActorTurn): the adapter owns the lifecycle boot
-   * (await lifecycle.start() before any turn — NEVER lifecycle
-   * .ready?.(), which silently no-ops), calls the port's beforeTurn
-   * exactly once via the one-shot override, and flushes
-   * onChatResponse after appending, restoring runner order.
-   * Direct domain methods below are NOT turns and take no boot.
-   */
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env);
-    // The class's port hooks object. Research is a non-chat actor:
-    // the turn hooks are identity defaults — beforeTurn overrides
-    // nothing (Think defaults apply), onChatResponse has no side
-    // effect (the turn caller owns the result), and onChatError is
-    // SYNCHRONOUS: Think fires it fire-and-forget, so only a sync
-    // hook can control the error text (spike fact #1935). The raw
-    // message is returned, matching Think's own fallback text.
-    // Tree operations (branching, compaction, FTS) have NO port
-    // equivalent and stay outside the port by design.
-    this.portHooks = {
-      getModel: () => this.getModel(),
-      getSystemPrompt: () => this.getSystemPrompt(),
-      getTools: () => this.getTools(),
-      beforeTurn: async () => undefined,
-      onChatResponse: async () => {},
-      onChatError: (error: unknown) =>
-        error instanceof Error ? error.message : String(error),
-    } satisfies ActorTurnHooks;
-  }
-  getModel() {
-    return resolveAiModelName(this.env, "researchAgent");
+export class ResearchExecutor {
+  constructor(
+    private readonly env: Env,
+    private readonly userLogin?: string,
+  ) {}
+
+  /** Tenant identity this executor was composed for, if any. */
+  get name(): string | undefined {
+    const login = explicitResearchLogin(this.userLogin);
+    return login ? `research:${login}` : undefined;
   }
 
-  getSystemPrompt(): string {
-    return "You are the read-only options research agent. For a research request, call run_options_research exactly once and then summarize its result faithfully. For a goal/scenario discovery request, call run_goal_discovery exactly once; discovered goals are proposals for human confirmation, never activated goals. You may discover, analyze, validate, and recommend strategies, but must never place, preview, or submit trades. Use only source-backed market data; report uncertainty and do not fabricate missing fields.";
-  }
-
-  getTools(): ToolSet {
-    return {
-      run_options_research: tool({
-        description: "Run the validated, read-only options research pipeline and persist the resulting report.",
-        inputSchema: z.object({
-          trigger: z.enum(["manual", "scheduled"]),
-          userLogin: z.string().optional(),
-          // Issue #5911 — the run id the engine minted (optional).
-          runId: z.string().optional(),
-          // Issue #5912 — the venue/mode this run names (optional).
-          brokerId: z.string().optional(),
-          mode: z.string().optional(),
-        }),
-        execute: async (input) => {
-          // Issue #5109 (follow-up to the #6297 model-id fix): this turn
-          // runs on a run-scoped facet (the SDK's runAgentTool addresses
-          // the child by runId), not on the tenant research:<login>
-          // instance — so running the pipeline here would persist the
-          // report into the facet's throwaway storage, where the
-          // orchestrator's getLatest() on the tenant instance can never
-          // see it, and the run fails with research_agent_turn_incomplete
-          // even though the turn completed. The pipeline runs on the
-          // tenant instance instead (the one owner of config, history,
-          // track record and account bindings).
-          const result = await this.runResearchOnTenant(input);
-          return JSON.stringify({ success: result.success, error: result.error, runId: result.report?.runId, ideas: result.report?.ideas.length, summary: result.report?.summary });
-        },
-      }),
-      run_goal_discovery: tool({
-        description: "Run goal/scenario discovery (epic #1096 Phase 1 engine, Phase 3 run type): regime + event triggers over the research provider seam, persisting discovered goals as PROPOSED only. Portfolio triggers run only when the caller supplies portfolio state; on this tool path they are skipped and that limitation is reported.",
-        inputSchema: z.object({
-          trigger: z.enum(["manual", "scheduled"]),
-          userLogin: z.string().optional(),
-          symbols: z.array(z.string()).optional(),
-          ivRank: z.number().nullable().optional(),
-        }),
-        execute: async (input) => {
-          // Same tenant-instance discipline as run_options_research
-          // above: discovery persists proposals into the tenant
-          // instance's storage, never the run-scoped facet's.
-          const result = await this.runDiscoveryOnTenant({
-            trigger: input.trigger,
-            userLogin: input.userLogin,
-            symbols: input.symbols,
-            ivRank: input.ivRank ?? null,
-          });
-          return JSON.stringify({ success: result.success, error: result.error, persisted: result.persisted, proposals: result.proposals.map((p) => ({ kind: p.kind, trigger: p.trigger })), limitations: result.limitations });
-        },
-      }),
-    };
+  /** R2 capture-blob storage; absent bucket = outcome-only capture. */
+  private captureBlobStorage() {
+    return createR2CaptureBlobStorage(this.env) ?? undefined;
   }
 
   private researchPortsCache: ResearchStorePortsAsync | null = null;
@@ -394,7 +307,7 @@ export class ResearchAgent extends PortThink {
   private async loadResearchConfigAsync(): Promise<ResearchConfig> {
     const ports = createResearchStorePortsFromD1(this.env);
     if (!ports) {
-      structuredLog.warn("researchAgent.research_config_d1_unbound", {
+      structuredLog.warn("researchExecutor.research_config_d1_unbound", {
         message:
           "[research-agent] research config read with AGENT_DB unbound; reading defaults",
       });
@@ -416,43 +329,46 @@ export class ResearchAgent extends PortThink {
     return saveResearchConfig(ports.settings, patch);
   }
 
-  /** Issue #577: ledger store over this agent's research_task_store table. */
-  private async taskLedger(): Promise<ResearchTaskLedger> {
+  /**
+   * Issue #577/#8468: task ledger over the D1 research_task_store
+   * port. The ledger core is synchronous; preload its keys, run the
+   * transition, flush changed/deleted keys back to D1 in the same
+   * call — no DO serialization, no sync-over-async cast (the #7530
+   * cast silently broke every task transition).
+   */
+  private async withTaskLedger<T>(
+    fn: (ledger: ResearchTaskLedger) => T,
+  ): Promise<T> {
     await this.ensureTables();
-    // #7530: tasks port is async D1; ResearchTaskLedger (outside
-    // this set) still expects a sync store — async adaptation owed there.
-    return new ResearchTaskLedger(this.researchPorts().tasks as never);
+    const port = this.researchPorts().tasks;
+    const rows = new Map<string, string>();
+    for (const prefix of ["task:", "idem:"]) {
+      for (const row of await port.list(prefix)) rows.set(row.key, row.value);
+    }
+    const before = new Map(rows);
+    const ledger = new ResearchTaskLedger({
+      get: (key) => rows.get(key) ?? null,
+      set: (key, value) => { rows.set(key, value); },
+      list: (prefix) =>
+        [...rows.entries()]
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, value]) => ({ key, value })),
+      delete: (key) => { rows.delete(key); },
+    });
+    const result = fn(ledger);
+    for (const [key, value] of rows) {
+      if (before.get(key) !== value) await port.set(key, value);
+    }
+    for (const key of before.keys()) {
+      if (!rows.has(key)) await port.delete(key);
+    }
+    return result;
   }
 
-  /**
-   * Cloudflare Agents lifecycle: reconcile durable work left by a
-   * prior incarnation (issue #2761, tracker #2708 A10). A fresh
-   * incarnation has executed nothing, so every active task-ledger
-   * record found at start belongs to a dead incarnation — that
-   * incarnation's runs were interrupted mid-flight and their
-   * records are recovered (marked interrupted) here, at first
-   * touch, instead of waiting for the orchestrator's #618 stale
-   * sweep to reach this instance. Recovery failure must never
-   * break agent start — a throw out of onStart is terminal for
-   * the instance — so it is logged, not propagated; the #618 sweep
-   * remains the backstop for anything this pass misses.
-   */
-  override async onStart(): Promise<void> {
-    try {
-      const recovered = await this.recoverInterruptedResearchTasks();
-      if (recovered.length > 0) {
-        structuredLog.warn("researchAgent.on_start_recovery_interrupted", {
-          message: `[ResearchAgent] Start-up recovery marked ${recovered.length} interrupted research task(s) as failed → escalated.`,
-          recoveredCount: recovered.length,
-        });
-      }
-    } catch (error) {
-      structuredLog.error("researchAgent.on_start_recovery_failed", {
-        message: "[ResearchAgent][onStart] Interrupted-run recovery failed:",
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
+  // #8468: no onStart — interrupted-task recovery is the periodic
+  // stale sweep (sweepStaleResearchTasks, orchestrator maintenance /
+  // SupraTik), never agent startup. recoverInterruptedResearchTasks
+  // remains for explicit operator/test invocation.
 
   /**
    * Issue #577 — durable task record for a delegated research run.
@@ -464,19 +380,20 @@ export class ResearchAgent extends PortThink {
     userLogin: string;
     idempotencyKey: string;
   }): Promise<{ task: ResearchTask; created: boolean }> {
-    return (await this.taskLedger()).create(input);
+    return this.withTaskLedger((ledger) => ledger.create(input));
   }
 
   /** Claim + start a queued task (the coordinator begins the work). */
   async beginResearchTask(id: string): Promise<ResearchTask> {
-    const ledger = await this.taskLedger();
-    ledger.claim(id);
-    return ledger.start(id);
+    return this.withTaskLedger((ledger) => {
+      ledger.claim(id);
+      return ledger.start(id);
+    });
   }
 
   /** Issue #624: refresh a task's heartbeat during a long run. */
   async heartbeatResearchTask(id: string): Promise<ResearchTask> {
-    return (await this.taskLedger()).heartbeat(id);
+    return this.withTaskLedger((ledger) => ledger.heartbeat(id));
   }
 
   async completeResearchTask(
@@ -487,7 +404,7 @@ export class ResearchAgent extends PortThink {
       evaluation: ResearchTaskEvaluation;
     }
   ): Promise<ResearchTask> {
-    return (await this.taskLedger()).complete(id, outcome);
+    return this.withTaskLedger((ledger) => ledger.complete(id, outcome));
   }
 
   /** Fail a task; escalate=true leaves it in `escalated` for a human. */
@@ -496,31 +413,32 @@ export class ResearchAgent extends PortThink {
     error: string,
     escalate: boolean
   ): Promise<ResearchTask> {
-    const ledger = await this.taskLedger();
-    const failed = ledger.fail(id, error);
-    return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
+    return this.withTaskLedger((ledger) => {
+      const failed = ledger.fail(id, error);
+      return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
+    });
   }
 
   async getResearchTask(id: string): Promise<ResearchTask | null> {
-    return (await this.taskLedger()).get(id);
+    return this.withTaskLedger((ledger) => ledger.get(id));
   }
 
   async listResearchTasks(limit = 50): Promise<ResearchTask[]> {
-    return (await this.taskLedger()).list(limit);
+    return this.withTaskLedger((ledger) => ledger.list(limit));
   }
 
   /** Issue #615 (R4): active research tasks whose heartbeat aged out. */
   async findStaleResearchTasks(
     staleAfterMs: number = DEFAULT_STALE_AFTER_MS
   ): Promise<ResearchTask[]> {
-    return (await this.taskLedger()).findStale(staleAfterMs);
+    return this.withTaskLedger((ledger) => ledger.findStale(staleAfterMs));
   }
 
   /** Issue #615 (R4): close stale research tasks as failed → escalated. */
   async sweepStaleResearchTasks(
     staleAfterMs: number = DEFAULT_STALE_AFTER_MS
   ): Promise<ResearchTask[]> {
-    return (await this.taskLedger()).sweepStale(staleAfterMs);
+    return this.withTaskLedger((ledger) => ledger.sweepStale(staleAfterMs));
   }
 
   /**
@@ -541,14 +459,16 @@ export class ResearchAgent extends PortThink {
    * transitions.
    */
   async recoverInterruptedResearchTasks(): Promise<ResearchTask[]> {
-    return (await this.taskLedger()).recoverInterrupted(
-      "interrupted: agent restarted before the run completed (start-up recovery)"
+    return this.withTaskLedger((ledger) =>
+      ledger.recoverInterrupted(
+        "interrupted: executor restarted before the run completed (recovery sweep)"
+      ),
     );
   }
 
   /** Issue #635: delete terminal task records past the retention tiers. */
   async pruneExpiredResearchTasks(): Promise<string[]> {
-    return (await this.taskLedger()).pruneExpired();
+    return this.withTaskLedger((ledger) => ledger.pruneExpired());
   }
 
   /**
@@ -656,7 +576,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -670,7 +590,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: userLogin,
           runId: crypto.randomUUID(),
@@ -682,7 +602,7 @@ export class ResearchAgent extends PortThink {
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
-        structuredLog.warn("researchAgent.run_research_universe_deps_unavailable", {
+        structuredLog.warn("researchExecutor.run_research_universe_deps_unavailable", {
           message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -741,67 +661,7 @@ export class ResearchAgent extends PortThink {
   }
 
   /**
-   * Issue #5109 (follow-up to the #6297 model-id fix) — the agent-tool
-   * turn runs on a run-scoped facet (the SDK's runAgentTool addresses
-   * the child by runId), not on the tenant research:<login> instance,
-   * so a pipeline run on `this` would persist the report into the
-   * facet's throwaway storage, where the orchestrator's getLatest() on
-   * the tenant instance can never see it. Resolve the tenant instance
-   * through the actor gateway (the same stub the orchestrator uses) and
-   * run there: the tenant is the one owner of config, history, track
-   * record and account bindings. Direct callers (runResearch itself,
-   * the A2A executor) already run on the tenant instance and are
-   * unchanged.
-   */
-  private async runResearchOnTenant(
-    req: ResearchRunRequest
-  ): Promise<ResearchRunResult> {
-    const userLogin = explicitResearchLogin(req.userLogin);
-    if (!userLogin) {
-      return { success: false, report: null, error: RESEARCH_IDENTITY_REQUIRED };
-    }
-    const ns = this.env.RESEARCH_AGENT;
-    if (!ns) {
-      return {
-        success: false,
-        report: null,
-        error: "ResearchAgent binding not configured.",
-      };
-    }
-    const tenant = actorGateway.stub<ResearchAgent>(ns, `research:${userLogin}`);
-    return tenant.runResearch(req);
-  }
-
-  /** Same tenant-instance discipline as runResearchOnTenant, for discovery. */
-  private async runDiscoveryOnTenant(
-    req: ResearchDiscoveryRunRequest
-  ): Promise<ResearchDiscoveryRunResult> {
-    const userLogin = explicitResearchLogin(req.userLogin);
-    if (!userLogin) {
-      return {
-        success: false,
-        proposals: [],
-        persisted: 0,
-        limitations: [RESEARCH_IDENTITY_REQUIRED],
-        error: RESEARCH_IDENTITY_REQUIRED,
-      };
-    }
-    const ns = this.env.RESEARCH_AGENT;
-    if (!ns) {
-      return {
-        success: false,
-        proposals: [],
-        persisted: 0,
-        limitations: ["ResearchAgent binding not configured."],
-        error: "ResearchAgent binding not configured.",
-      };
-    }
-    const tenant = actorGateway.stub<ResearchAgent>(ns, `research:${userLogin}`);
-    return tenant.runDiscovery(req);
-  }
-
-  /**
-   * THE pipeline entry for this agent. Runs the full OODA research loop
+   * THE pipeline entry. Runs the full OODA research loop
    * and persists the run record. Publication (canonical store) is the
    * orchestrator's job — see runResearchAndPublish.
    */
@@ -832,7 +692,7 @@ export class ResearchAgent extends PortThink {
       const provider = await this.buildProvider(userLogin, req, config);
 
       // Issue #773: feed historical evaluation outcomes into the pipeline's Decide stage.
-      let trackRecord: import("../services/researchTrackRecord").TrackRecord | undefined;
+      let trackRecord: import("../../../services/researchTrackRecord").TrackRecord | undefined;
       try {
         trackRecord = await this.getTrackRecord();
       } catch {
@@ -845,11 +705,11 @@ export class ResearchAgent extends PortThink {
           const tuple = await getTenantAccountBinding(this.env, userLogin, {
             broker: req.brokerId,
             mode: req.mode,
-            accountType: resolveResearchJobConfig(this.env).accountBindingType,
+            accountType: resolveResearchJobConfig(this.env as unknown as Record<string, string | undefined>).accountBindingType,
           });
           if (tuple) accountBinding = { accountType: tuple.accountType, accountId: tuple.accountId };
         } catch (err) {
-          structuredLog.warn("researchAgent.account_binding_unavailable", {
+          structuredLog.warn("researchExecutor.account_binding_unavailable", {
             brokerId: req.brokerId,
             mode: req.mode,
             message: err instanceof Error ? err.message : String(err),
@@ -928,7 +788,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -942,7 +802,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: userLogin,
           runId: crypto.randomUUID(),
@@ -954,7 +814,7 @@ export class ResearchAgent extends PortThink {
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
-        structuredLog.warn("researchAgent.run_discovery_universe_deps_unavailable", {
+        structuredLog.warn("researchExecutor.run_discovery_universe_deps_unavailable", {
           message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -1012,7 +872,7 @@ export class ResearchAgent extends PortThink {
     const decision = shouldFireResearchTick(
       now,
       await store.get(RESEARCH_DISCOVERY_LAST_RUN_KEY),
-      resolveResearchJobConfig(this.env)
+      resolveResearchJobConfig(this.env as unknown as Record<string, string | undefined>)
     );
     if (!decision.fire) return { fired: false, dateKey: decision.dateKey };
     const result = await this.runDiscovery({ ...req, trigger: "scheduled" });
@@ -1055,8 +915,8 @@ export class ResearchAgent extends PortThink {
       await putReportPdf(this.env, RESEARCH_PDF_LATEST_KEY, fileName, bytes);
       return perRunKey;
     } catch (err) {
-      structuredLog.warn("researchAgent.store_research_pdf_failed", {
-        message: "[ResearchAgent] PDF store failed:",
+      structuredLog.warn("researchExecutor.store_research_pdf_failed", {
+        message: "[ResearchExecutor] PDF store failed:",
         error: err instanceof Error ? err.message : String(err),
       });
       return null;
@@ -1097,16 +957,16 @@ export class ResearchAgent extends PortThink {
    * the agent's generate/store surface retires (#7153).
    */
   async generateAndStoreResearchArtifacts(
-    report: import("../services/researchPipeline").ResearchReport,
-  ): Promise<import("../trading").ResearchWorkbookOutcome> {
-    const { withRetry } = await import("../services/resilience");
+    report: import("../../../services/researchPipeline").ResearchReport,
+  ): Promise<import("../../../trading").ResearchWorkbookOutcome> {
+    const { withRetry } = await import("../../../services/resilience");
     const { resolvePipelinePolicy } = await import("@supra/set");
     const { putReportPdf } = await import("@supra/doc/storage");
     const { generateResearchReportXlsx, generateResearchReportCsv } = await import("@supra/doc");
-    const { researchReportFileName } = await import("../trading");
+    const { researchReportFileName } = await import("../../../trading");
     const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const id = crypto.randomUUID().slice(0, 8);
-    const outcome: import("../trading").ResearchWorkbookOutcome = {
+    const outcome: import("../../../trading").ResearchWorkbookOutcome = {
       xlsxStatus: "failed",
       csvStatus: "failed",
     };
@@ -1130,8 +990,8 @@ export class ResearchAgent extends PortThink {
       outcome.xlsxStatus = "generated";
     } catch (err) {
       outcome.xlsxError = codedMessage("FAILURE_REPORT_XLSX_GENERATION", err instanceof Error ? err.message : String(err));
-      structuredLog.error("researchAgent.generate_and_store_research_artifacts_xlsx_generation_failed", {
-        message: "[ResearchAgent] Research XLSX generation failed:",
+      structuredLog.error("researchExecutor.generate_and_store_research_artifacts_xlsx_generation_failed", {
+        message: "[ResearchExecutor] Research XLSX generation failed:",
         error: outcome.xlsxError,
       });
     }
@@ -1155,8 +1015,8 @@ export class ResearchAgent extends PortThink {
       outcome.csvStatus = "generated";
     } catch (err) {
       outcome.csvError = codedMessage("FAILURE_REPORT_CSV_GENERATION", err instanceof Error ? err.message : String(err));
-      structuredLog.error("researchAgent.generate_and_store_research_artifacts_csv_generation_failed", {
-        message: "[ResearchAgent] Research CSV generation failed:",
+      structuredLog.error("researchExecutor.generate_and_store_research_artifacts_csv_generation_failed", {
+        message: "[ResearchExecutor] Research CSV generation failed:",
         error: outcome.csvError,
       });
     }
@@ -1228,8 +1088,8 @@ export class ResearchAgent extends PortThink {
     const login =
       explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
     if (!login) {
-      structuredLog.warn("researchAgent.refresh_idea_quotes_pre_entry_refresh_skipped", {
-        message: "[ResearchAgent] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
+      structuredLog.warn("researchExecutor.refresh_idea_quotes_pre_entry_refresh_skipped", {
+        message: "[ResearchExecutor] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
       });
       return flags;
     }
@@ -1244,7 +1104,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -1258,7 +1118,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: login,
           runId: crypto.randomUUID(),
@@ -1270,7 +1130,7 @@ export class ResearchAgent extends PortThink {
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
-        structuredLog.warn("researchAgent.refresh_idea_quotes_universe_deps_unavailable", {
+        structuredLog.warn("researchExecutor.refresh_idea_quotes_universe_deps_unavailable", {
           message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -1309,8 +1169,8 @@ export class ResearchAgent extends PortThink {
         }
       }
     } catch (err) {
-      structuredLog.warn("researchAgent.refresh_idea_quotes_pre_entry_refresh_failed", {
-        message: "[ResearchAgent] Pre-entry refresh failed:",
+      structuredLog.warn("researchExecutor.refresh_idea_quotes_pre_entry_refresh_failed", {
+        message: "[ResearchExecutor] Pre-entry refresh failed:",
         error: err instanceof Error ? err.message : String(err),
       });
     }
@@ -1341,8 +1201,8 @@ export class ResearchAgent extends PortThink {
    * to their latest §9 evaluations. Read-only over the stored rows;
    * never throws (an empty record on any failure).
    */
-  async getTrackRecord(): Promise<import("../services/researchTrackRecord").TrackRecord> {
-    const { buildTrackRecord } = await import("../services/researchTrackRecord");
+  async getTrackRecord(): Promise<import("../../../services/researchTrackRecord").TrackRecord> {
+    const { buildTrackRecord } = await import("../../../services/researchTrackRecord");
     try {
       await this.ensureTables();
       const ports = this.researchPorts();
@@ -1403,7 +1263,7 @@ export class ResearchAgent extends PortThink {
         capturePort: (await buildDataProviderPorts(this.env)).captures,
         env: this.env,
         userLogin: login,
-        blobStorage: this.ctx.storage,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
       // Issue #1378: universe deps, bound the same way as
@@ -1417,7 +1277,7 @@ export class ResearchAgent extends PortThink {
         const universeBundle = await nasdaqUniverseRouteBundle({
           configPort: (await buildDataProviderPorts(this.env)).config,
           capturePort: (await buildDataProviderPorts(this.env)).captures,
-          storage: this.ctx.storage,
+          storage: this.captureBlobStorage(),
           env: this.env,
           userLogin: login,
           runId: crypto.randomUUID(),
@@ -1429,7 +1289,7 @@ export class ResearchAgent extends PortThink {
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
-        structuredLog.warn("researchAgent.evaluate_run_universe_deps_unavailable", {
+        structuredLog.warn("researchExecutor.evaluate_run_universe_deps_unavailable", {
           message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -1461,10 +1321,10 @@ export class ResearchAgent extends PortThink {
       // account row (best-effort: no row stamps NULL).
       try {
         const { recordUsageEvent } = await import(
-          "../services/scheduledReports"
+          "../../../services/scheduledReports"
         );
         const { resolveAccountTenantId } = await import(
-          "../services/accountTenant"
+          "../../../services/accountTenant"
         );
         const tenantId = await resolveAccountTenantId(this.env, login);
         // Issue #6935 (slice 6, D9) — pass env so the D1 post runs
@@ -1492,7 +1352,7 @@ export class ResearchAgent extends PortThink {
         const agentDb = (this.env as unknown as { AGENT_DB?: unknown }).AGENT_DB;
         if (agentDb) {
           const { createTelemetryAdapter, ensureTelemetryTables } =
-            await import("../telemetry/createTelemetryPorts");
+            await import("../../../telemetry/createTelemetryPorts");
           const { resolveIaaaTenant } = await import(
             "@supra/sec"
           );
@@ -1500,20 +1360,20 @@ export class ResearchAgent extends PortThink {
           if (adapter) {
             await ensureTelemetryTables(adapter);
             const { reportRegime } = await import(
-              "../services/researchTrackRecord"
+              "../../../services/researchTrackRecord"
             );
             const { projectEvaluationRealizations } = await import(
-              "../telemetry/telemetryProjection"
+              "../../../telemetry/telemetryProjection"
             );
             // Issue #1743: realization_recorded envelopes flow
             // to the observability stream (best-effort, inside
             // this block's try/catch — the stream never blocks
             // evaluateRun, and unbound degrades to local logs).
             const { createObservabilitySink } = await import(
-              "../observability/createObservabilityPorts"
+              "../../../observability/createObservabilityPorts"
             );
             const { writeEnvelopeToSink } = await import(
-              "../observability/observabilityPorts"
+              "../../../observability/observabilityPorts"
             );
             const observabilitySink = createObservabilitySink(this.env);
             await projectEvaluationRealizations(
@@ -1535,7 +1395,7 @@ export class ResearchAgent extends PortThink {
           }
         }
       } catch (err) {
-        structuredLog.warn("researchAgent.evaluate_due_runs_telemetry_projection_failed", {
+        structuredLog.warn("researchExecutor.evaluate_due_runs_telemetry_projection_failed", {
           message: `[telemetry] realization projection failed (ignored): ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -1568,7 +1428,7 @@ export class ResearchAgent extends PortThink {
           .filter((id): id is string => typeof id === "string")
       );
       const { selectRunsDueForEvaluation } = await import(
-        "../services/researchPipeline"
+        "../../../services/researchPipeline"
       );
       const due = selectRunsDueForEvaluation(
         runs
@@ -1613,10 +1473,23 @@ export class ResearchAgent extends PortThink {
 }
 
 /** Re-exported for the boundary test's module inventory. */
-export const RESEARCH_AGENT_TABLES = [
+export const RESEARCH_EXECUTOR_TABLES = [
   "research_settings",
   "research_runs",
   "research_evaluations",
 ] as const;
 
 export const RESEARCH_DEFAULTS = RESEARCH_CONFIG_DEFAULTS;
+
+/**
+ * Compose the executor for an explicit login, or null when there is
+ * no identity (#2327: missing/blank/retired-literal login fails
+ * closed — callers refuse on the null, never a default identity).
+ */
+export function researchExecutorForLogin(
+  env: Env,
+  userLogin?: string,
+): ResearchExecutor | null {
+  const login = explicitResearchLogin(userLogin);
+  return login ? new ResearchExecutor(env, login) : null;
+}

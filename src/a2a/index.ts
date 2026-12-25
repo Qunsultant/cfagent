@@ -106,7 +106,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // #8143: browser/slack/sandbox/aisearch/payments are Worker
     // dispatch surfaces — their DO classes are retired (v21).
     const isWorkerSurface = resolution.workerHandler !== undefined && !isScreenerShell;
-    if (isScreenerShell && !getServiceUserLogin(env)) {
+    if ((isScreenerShell || resolution.workerHandler === "research") && !getServiceUserLogin(env)) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
         { status: 500 },
@@ -195,7 +195,13 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       outcome = await handleAiSearchA2A(env, body);
     } else if (resolution.workerHandler === "trading") {
       outcome = await handleTradingA2A(env, getServiceUserLogin(env) ?? undefined, body);
-    } else if (resolution.workerHandler === "payments") {
+
+    } else if (resolution.workerHandler === "research") {
+      const { researchExecutorForLogin } = await import("../supra/suprares/core/researchExecutor");
+      const executor = researchExecutorForLogin(env, getServiceUserLogin(env) ?? undefined);
+      outcome = executor
+        ? await executor.handleA2A(body, url.origin)
+        : { text: "Agent is not configured: research" };    } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {
       const dispatch = await dispatchReportAssetA2A(

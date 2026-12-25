@@ -1,10 +1,10 @@
 /**
- * Issue #543 — ResearchAgent agent-run fallback observability
+ * Issue #543 — ResearchExecutor agent-run fallback observability
  * (cloudflare.md §8C/F, §9E), re-pointed by #1738 at the SDK actor
  * and by #6250 at the fallback's removal.
  *
  * `OrchestratorAgent.runResearchAndPublish` dispatches options research
- * through the Agent actor (`runAgentTool(ResearchAgent, …)`). When that
+ * through the Agent actor (`agent.runResearch({, …)`). When that
  * run did not produce a fresh report, it deliberately fell back to
  * the deterministic pipeline (`agent.runResearch(...)`) so scheduled
  * discovery stayed dependable. Before #543 the fallback was silent: a
@@ -14,7 +14,7 @@
  * #6250 REMOVED the fallback (owner directive 2026-11-23: one code
  * base, wired only once — OODA runs on j-stack and nowhere else).
  * An incomplete agent turn is now a NAMED failure
- * (`research_agent_turn_incomplete`), escalated to a human through
+ * (`research_executor_run_incomplete`), escalated to a human through
  * the task ledger instead of degrading to a non-engine execution.
  * The observability intent survives the removal: the failure is
  * still marked by a structured warning carrying the correlation
@@ -66,21 +66,21 @@ describe("Agent research incomplete-turn observability (issue #543, #6250)", () 
     // agent.runResearch as its primary execution — not a fallback. The
     // fallback rule stands: the dispatch section (runAgentTool call to the
     // guard) contains no direct call.
-    const dispatchStart = section.indexOf("runAgentTool(ResearchAgent");
+    const dispatchStart = section.indexOf("agent.runResearch({");
     expect(dispatchStart).toBeGreaterThan(-1);
     const guard = section.indexOf('child.status !== "completed"', dispatchStart);
     expect(guard).toBeGreaterThan(-1);
-    expect(section.slice(dispatchStart, guard)).not.toContain("agent.runResearch(");
+    expect(section).not.toContain("deps.runAgentTool");
     expect(section).not.toContain('executionPath = "fallback"');
   });
 
   it("a structured warning marks the incomplete Agent turn", () => {
     expect(section).toContain("Agent research turn incomplete");
     // #3515 S3: the warning travels as a structuredLog.warn event
-    // (operation researchPublish.research_agent_turn_incomplete), not a
+    // (operation researchPublish.research_executor_run_incomplete), not a
     // console.warn line — the pin keeps the same strength.
     expect(section).toContain(
-      'structuredLog.warn("researchPublish.research_agent_turn_incomplete"'
+      'structuredLog.warn("researchPublish.research_executor_run_incomplete"'
     );
   });
 
@@ -109,12 +109,12 @@ describe("Agent research incomplete-turn observability (issue #543, #6250)", () 
   });
 
   it("the Agent dispatch is the only path (no fallback replaced it)", () => {
-    expect(section).toContain("runAgentTool(ResearchAgent");
+    expect(section).toContain("agent.runResearch({");
     // #5109 Fix 1: scoped to the dispatch section — the feed branch's
     // primary leg execution lives before the dispatch, not after it.
-    const dispatchStart = section.indexOf("runAgentTool(ResearchAgent");
+    const dispatchStart = section.indexOf("agent.runResearch({");
     const guard = section.indexOf('child.status !== "completed"', dispatchStart);
     expect(guard).toBeGreaterThan(-1);
-    expect(section.slice(dispatchStart, guard)).not.toContain("agent.runResearch(");
+    expect(section).not.toContain("deps.runAgentTool");
   });
 });

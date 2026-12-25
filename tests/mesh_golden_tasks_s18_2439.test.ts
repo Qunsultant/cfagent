@@ -1085,7 +1085,7 @@ function makeResearchDriver() {
     agentCtx: { storage: { sql } },
     ensureTables: () => sql,
     getOrm: () => ({}),
-    getResearchAgent: (_userLogin?: string) => agentFacade,
+    getResearchExecutor: (_userLogin?: string) => agentFacade,
     runAgentTool: async (cls: unknown, options: { input: { trigger: "manual" | "scheduled"; userLogin: string } }) => {
       facetCalls.push({ cls, input: options.input });
       // The child turn's own work: it persists its typed report

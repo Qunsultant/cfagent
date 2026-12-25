@@ -1,5 +1,5 @@
 /**
- * Issue #8389 (DO4 remainder, batch) — ResearchAgent latest/history
+ * Issue #8389 (DO4 remainder, batch) — ResearchExecutor latest/history
  * cutover from DO KV (`research:latest` / `research:history` in
  * ctx.storage) to the existing D1 `research_runs` store
  * (report_json, user_login-keyed, #6892/#7530). The DO KV copy was a
@@ -16,7 +16,7 @@ import {
   parseResearchReportJson,
   researchInstanceUserLogin,
   researchRunSummaryFromReport,
-} from "../src/agents/research-agent";
+} from "../src/supra/suprares/core/researchExecutor";
 
 const report = {
   runId: "run-2",
@@ -64,24 +64,22 @@ describe("research latest/history D1 cutover (#8389)", () => {
   });
 
   it("agent no longer reads/writes latest/history in DO KV", () => {
-    const src = readFileSync("src/agents/research-agent.ts", "utf8");
+    const src = readFileSync("src/supra/suprares/core/researchExecutor.ts", "utf8");
     expect(src).not.toContain('LATEST_KEY = "research:latest"');
     expect(src).not.toContain('HISTORY_KEY = "research:history"');
     expect(src).toContain("listReportJsonValuesForUser");
   });
 
-  it("bound DO census is exactly the 4 remainder classes, v21 latest", () => {
+  it("bound DO census excludes research after #8468, v22 deletes ResearchAgent", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bindings = [...wrangler.matchAll(/"name":\s*"([A-Z_]+_AGENT)",\s*"class_name":\s*"(\w+)"/g)].map(
       (m) => `${m[1]}=${m[2]}`,
     );
     expect(bindings.sort()).toEqual([
       "ORCHESTRATOR_AGENT=OrchestratorAgent",
-      "RESEARCH_AGENT=ResearchAgent",
       "SCHEDULED_AGENT=ScheduledAgent",
       "TRADING_AGENT=TradingAgent",
     ]);
-    expect(wrangler).toContain('"tag": "v21"');
-    expect(wrangler).not.toContain('"tag": "v22"');
+    expect(wrangler).toContain('"tag": "v22", "deleted_classes": ["ResearchAgent"]');
   });
 });
