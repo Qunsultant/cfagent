@@ -58,3 +58,11 @@ derives bound classes == migration arithmetic == Env
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,
   net manual growth fails CI.
+
+- **Docker workerd optional dependency (#8679):** build stage
+  `npm ci --include=optional`, runtime
+  `npm ci --omit=dev --include=optional` plus arch-aware presence
+  check (`workerd-linux-64` x64 / `workerd-linux-arm64` arm64)
+  failing the image build closed. Mirrored generated contract
+  `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`
+  derives cases from every root `Dockerfile*`.

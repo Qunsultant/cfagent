@@ -51,3 +51,12 @@ The SupraOps QA generated-tests step executes generated suites
 (drift-checked); Policy Gate check (r) consumes the derived
 manual census and family pairing verdict in CI. One pipeline,
 one gate — no lane-local census, runner, or registry.
+
+## Docker workerd optional dependency (#8679)
+
+Both Docker images (`Dockerfile`, `Dockerfile.hub`) install with
+`--include=optional` and fail the image build if the platform
+`@cloudflare/workerd-linux-*` binary is absent. Missing optional
+dependency is a build failure, never an owner runtime crash-loop.
+CISO #8548 Docker-build CI gate proves the image build in CI when
+its workflow install lands.
