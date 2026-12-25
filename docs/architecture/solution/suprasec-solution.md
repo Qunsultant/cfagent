@@ -72,3 +72,5 @@ import reachable from `src/client/main.tsx`. #CAIO-quns
 Identity-profile config is D1-owned (SupraSec), never DO RPC.
 Route: authHandlers -> resolveSupraSec(env); invalid write -> 400
 FAILURE_IDP_PROFILE_CONFIG_INVALID; unbound AGENT_DB -> named 503.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

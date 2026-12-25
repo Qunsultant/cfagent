@@ -456,3 +456,5 @@ technologies (ts-morph/ast-grep/fast-check/Knip/
 dependency-cruiser/Stryker, #8526) are consumed from SupraOps
 when landed, not duplicated here; generated-contract proof is
 `tests/suprapub_independent_proof_8446.test.ts`.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
