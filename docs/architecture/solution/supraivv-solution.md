@@ -45,3 +45,22 @@ preflight, and daily duty.
 - **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/auto-merge.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment-verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
+
+## Generated operation-contract tests (#8612)
+
+Design: `src/supra/supraops/generation/` — `Generator`
+contract (Strategy), `GeneratorRegistry` (one catalogue,
+duplicate registration fails closed), `GenerationRunner`
+(Template Method: runAll regenerates, check is the drift
+gate), and the `operationContractGenerator` module deriving
+seeded valid/invalid cases from the one zod schema's JSON
+Schema projection, plus invariants, alias/catalogue parity,
+and the default-deny permission matrix. Unsupported schema
+constructs and (in strict mode) missing security metadata
+fail closed named. `gen:all`/`gen:check` package scripts and
+the SupraOps QA runner step execute it in CI automatically.
+GoF Strategy/Template Method/Registry; SOLID SRP/OCP/DIP;
+GRASP Information Expert, Protected Variations. First
+consumer SupraTap (#8599/PR #8601); #8578-missing fields
+(persona/audience/tenant/HITL/audit/operationId) named as
+partials, strict fail-closed until they land.

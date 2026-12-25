@@ -410,3 +410,11 @@ green, and a missing required check fails closed (#8168).
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
 
 Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
+
+Generated operation-contract tests (#8612): `npm run gen:check`
+is the CI drift gate for the one generation component
+(`src/supra/supraops/generation/`, pipeline #8163);
+`npm run gen:all` regenerates. The SupraOps QA runner
+(`scripts/supraops/run-all.mjs`) includes the generated-tests
+step, so every PR runs it automatically — no lane-local
+generator or manual pin where generation covers.
