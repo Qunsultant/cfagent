@@ -28,6 +28,11 @@ export function agentDbBinding(env: unknown): D1Database | undefined {
   return binding(env, "AGENT_DB") as D1Database | undefined;
 }
 
+/** Report blob bucket binding (REPORTS_BUCKET), or undefined when unbound. */
+export function reportsBucketBinding(env: unknown): unknown {
+  return binding(env, "REPORTS_BUCKET");
+}
+
 /** Orchestrator agent binding for schedule callback dispatch. */
 export function orchestratorAgentBinding<T>(env: unknown): T {
   return binding(env, "ORCHESTRATOR_AGENT") as T;

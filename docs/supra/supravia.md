@@ -156,13 +156,36 @@ not restated here.
 Paths follow the resource-path grammar (supravia-SW-10, #7925):
 plural noun collections under the capability slug, methods carry
 the verb, identity in the path, allowlisted colon custom methods,
-declared singletons — generated from the registry entry's typed
-resource declaration, never hand-spelled. Full standard:
+declared singletons, format extensions for binary
+representations, views as queries — generated from the registry
+entry's typed resource declaration, never hand-spelled. The
+screener reference conforms with zero violations and zero
+grandfathered entries. Full standard:
 [`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
-reference conforms).
+reference zero-violation pin).
+
+Screener legacy exit (#7949, merged with the #7838 full-stack
+generated screener): the one definition in SupraRes doors carries
+persona/audience/scope (PDP enforced at both doors) and generates
+REST + all 13 MCP tools + OpenAPI + SupraReg catalogue + typed
+client; execution is the SupraRes service
+(`core/screenerService.ts`) called directly with typed
+`(input, userLogin)` — no legacy dispatch, no platform command,
+no fabricated Request. The emptied legacy preset handler and the
+superseded door/dispatch modules are archived losslessly, and the
+Durable Object chain serves no screener operation. The generated typed client rides CLO's CI generation mechanism
+(#8005/#8072, open at this split) — no parallel screener-only
+generator is landed here; consumers use the typed platform client
+on conforming paths until that mechanism lands. The dispatch pin
+proves authenticated handler outcomes for all 13 doors. The
+grammar census is generated in CI from the served OpenAPI
+document over all mounts (no hand-maintained grandfather list;
+zero screener, count generated never hand-counted) with owners
+named on #7949 — the platform-wide zero remains open programme
+work, not claimed here.
 
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path
@@ -320,27 +343,3 @@ through the SupraTik stub). No OrchestratorAgent DO dispatch on
 Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
-Gateway proving slice (#8575, under #7677): the first generated
-family registers through the one Hono gateway registrar.
-`registerGatewayOperations`
-(`src/supra/supravia/doors/gatewayRegistrar.ts`, exported via the
-narrow `@supra/via/doors` entrypoint beside `defineDoor` /
-`registerDoors` — evolution of Declared Doors, not a parallel
-mechanism) consumes a capability's generated operations registry
-(method/path/description/inputSchema/outputSchema/handler) and
-owns once: OpenAPI route construction on the existing
-`OpenAPIHono` app, caller-presence authentication refusal (401
-`unauthenticated`), door-input reading through an injected
-transport port, `invalid_json` 400 shaping, zod input parsing,
-handler dispatch, and zod output parsing. Duplicate method+path
-declarations refuse at registration. SupraTik is the first
-consumer: `registerV2SupraTikRoutes` is one registrar call over
-`SUPRATIK_DOOR_OPERATIONS`; its hand-repeated auth/parse/error
-block is deleted, behavior unchanged (same operations, paths,
-methods, OpenAPI shapes, error bodies, parsed handler
-input/output). Remaining families migrate onto the same registrar
-in follow-up slices sequenced with their owning lanes; no new
-hand-built doors, and archive only after zero callers are proven
-both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
-CISO #8116 generation seam preserved (no hand catalogue added);
-CFO #8529 plan slice 1.

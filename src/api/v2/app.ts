@@ -108,7 +108,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   app.openapi(
     createRoute({
       method: "get",
-      path: "/api/v2/mcp/catalog",
+      path: "/api/v2/mcp/catalogs",
       tags: ["MCP, agents & chat"],
       summary: "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
       responses: {
