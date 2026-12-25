@@ -468,3 +468,16 @@ accept (wsUpgrade port, marketStream precedent). Scheduling arms
 via the SupraTik Worker runtime; async jobs submit/read via
 SupraFlo/D1. No ORCHESTRATOR_AGENT dispatch in the touched chat
 files; core duplicate POST /api/chat deleted.
+
+Voice/options DO-exit (#8483): `workerChannelContext.ts` composes the
+channel handlers' deps Worker-side — DatabaseORM over D1 AGENT_DB,
+channel ports (`nlqSchedulingPort`/`nlqStockScreenPort`, the existing
+handler port contract) over the D1 worker schedules context +
+`createScreenerDoors`, per-login SupraSet settings reader, and
+`scheduleScreenerFollowups` over the SupraTik Worker host context with
+follow-up report/delivery ports supplied from screener doors. Options
+stage checkpoints without an agentCtx resolve the D1 job-artifact store
+scoped by run id; blob capture is outcome-only (#1661). No NLQ webhook
+mount is composed here: NLQ is deprecated/archived (#8523), Copilot
+uses MCP client -> MCP server over MCP protocol only, and the webhook
+DO exit rides #8480.

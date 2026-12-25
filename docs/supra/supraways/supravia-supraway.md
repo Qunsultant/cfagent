@@ -540,3 +540,10 @@ Chat terminus way (#8480): session gate + origin check at the
 Worker route, then the one shared turn context Worker-side over
 D1 — never a DO forwarder hop for the chat terminus; transcript
 key is the verified login.
+
+Voice/options way (#8483): deterministic channel ingress mounts the
+one shared handler Worker-side over D1-composed deps — never a DO
+forwarder hop; identity is the verified session login, scheduling
+arms through SupraTik D1. Deprecated NLQ surfaces are not re-mounted
+to exit a DO: NLQ stays archived (#8523) and Copilot reaches tools
+over MCP protocol only.

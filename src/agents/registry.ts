@@ -570,7 +570,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     name: "Voice",
     ingress:
       "WebSocket GET /voice/trade and /api/trading/voice/ws in src/server.ts — the socket terminates at the worker and each turn is forwarded per-turn",
-    terminatesAt: "OrchestratorAgent (per-login instance, POST /trading/voice/turn)",
+    terminatesAt: "Worker voice desk (POST /trading/voice/turn handler over D1, #8483)",
     posture: "FORWARDER",
     identity:
       "App session: identity is the verified session login end-to-end; the turn forwarder sets the identity header from the session, never from caller input.",
@@ -578,7 +578,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: same channel services and shared approval engine (#1262); voice adopted the ChannelIntake principal contract in Phase 1.",
     adapter:
-      "src/trading/voice/agent.ts — createOrchestratorVoiceTurnForwarder + ETradeVoiceTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
+      "src/trading/voice/agent.ts — ETradeVoiceTradingService; Worker forwarder createWorkerVoiceTurnForwarder (src/server/routes/workerChannelContext.ts) over the shared route in src/server/routes/handlers/tradingIntegrations.ts.",
   },
   {
     id: "webhook",

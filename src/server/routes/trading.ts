@@ -36,6 +36,7 @@ import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations"
 import { handleSlackTradingIngress } from "@supra/pub";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
+import { workerEtradeOptionsDeps, workerTradingIntegrationsDeps } from "./workerChannelContext";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import {
   BROKER_ENVIRONMENT_SETTING_KEY,
@@ -272,6 +273,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     }
 
     // --- Omnichannel Trading Agent: Voice Trading Turn Simulator & API ---
+    // Issue #8483 — Worker-served voice desk: the shared channel
+    // handler runs in this isolate over D1 deps (getOrm D1,
+    // per-login SupraSet reader, channel scheduling port from the D1
+    // worker schedules context + screener doors); no
+    // OrchestratorAgent DO hop. Session login is the principal.
     if ((path === "/api/trading/voice/turn" || path === "/api/trading/voice/test") && request.method === "POST") {
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
@@ -279,7 +285,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/voice/turn", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(undefined, undefined, workerTradingIntegrationsDeps(env, userLogin), forwardReq, targetUrl, "/trading/voice/turn", userLogin)) ?? Response.json({ error: "Voice turn handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Trading Agent: Voice Welcome Greeting ---
@@ -290,7 +298,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/voice/greeting", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(undefined, undefined, workerTradingIntegrationsDeps(env, userLogin), forwardReq, targetUrl, "/trading/voice/greeting", userLogin)) ?? Response.json({ error: "Voice greeting handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Options Intelligence: Worker-side deterministic endpoints ---
@@ -302,14 +312,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // passing the resolved value matters: `getEtapiConfig` with
     // `undefined` would resolve env-derived PROD and merge the PROD
     // block, while "paper"/"live" both select the baseline values.
-    // Config POST stays on the agent entry below: the runtime overrides
-    // live in the agent isolate's module memory alongside the screening
-    // engines that read them, so a Worker-side POST would not reach the
-    // engines and the modal's "applied live across all screeners"
-    // would go false. Every other /trading/options/* path still
-    // forwards to the Orchestrator below (the agentic legs + the
-    // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
-    // fallback: only catalog + config move in this slice).
+    // Issue #8483: config POST and every other /trading/options/*
+    // path are Worker-mounted below in this same isolate, so the
+    // runtime overrides live alongside the screening engines that
+    // read them.
     if (
       (path === "/api/trading/options/config" ||
         path === "/trading/options/config") &&
@@ -336,13 +342,16 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       return Response.json({ error: "Options endpoint unavailable." }, { status: 500 });
     }
 
-    // --- Omnichannel Options Intelligence: Forwarder for Options Endpoints (llm-ideas, compare, recommend, Strategies, Screen, Unified, Config POST) ---
-    // Issue #6935 slice 5 — the blanket forward narrowed: catalog +
-    // config GET are served Worker-side above; what remains here is
-    // the agentic legs (llm-ideas + the LLM legs of compare /
-    // comparison / unified) and the pipeline branches whose DO state
-    // (chain cache, scans, profiles, outcomes, reviews) has no D1
-    // home yet.
+    // --- Omnichannel Options Intelligence: Worker mount for Options Endpoints (llm-ideas, compare, recommend, Strategies, Screen, Unified, Config POST) ---
+    // Issue #8483 — the blanket OrchestratorAgent forward is
+    // deleted: every remaining leg (agentic llm-ideas/compare/
+    // unified, pipeline screen/strategies, config POST) runs the
+    // shared handleEtradeOptionsRoutes in this isolate over D1
+    // deps (getOrm D1, createScreenerDoors, screener follow-ups
+    // bridge). Config POST runtime overrides now live in the same
+    // Worker isolate as the engines that read them. Stage
+    // checkpoints resolve the D1 artifact store in the handler;
+    // blob capture without an agentCtx is outcome-only (#1661).
     if ((path.startsWith("/api/trading/options/") || path.startsWith("/trading/options/")) && (request.method === "POST" || request.method === "GET")) {
       // Issue #154: session required, identity is the SESSION login only.
       // Previously a null session fell back to the caller-supplied
@@ -357,7 +366,14 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL(subPath + url.search, "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      const storedEnv = await readBrokerEnvironmentForLogin(env, userLogin);
+      const requestedEnv = resolveBrokerEnvironmentFromSettings(
+        (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+        env,
+      );
+      return (
+        (await handleEtradeOptionsRoutes(undefined, undefined, workerEtradeOptionsDeps(env, userLogin, requestedEnv), forwardReq, targetUrl, subPath, userLogin)) ?? Response.json({ error: "Not Found" }, { status: 404 })
+      );
     }
 
     // --- Cloudflare Agents Task Scheduling Management APIs ---

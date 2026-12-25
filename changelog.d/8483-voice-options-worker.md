@@ -1,0 +1,3 @@
+### Changed
+
+- **Voice and options no longer forward to OrchestratorAgent (#8483):** `/api/trading/voice/turn|test|greeting`, the voice WebSocket per-turn forwarder and the `/api/trading/options/*` + `/trading/options/*` blanket are Worker-served over D1 deps (getOrm D1, per-login SupraSet reader, channel scheduling port from the D1 worker schedules context + screener doors, screener follow-ups bridge). Options stage checkpoints resolve the D1 job-artifact store; config POST overrides now live in the Worker isolate with the engines. Voice/options only — no NLQ webhook leg is preserved (NLQ deprecated/archived #8523, Copilot MCP protocol only; webhook DO exit rides #8480). Clear/reset still forwards to the chat terminus (#8480). Deploy held, merged != live.
