@@ -82,7 +82,7 @@ const EXTRA_D1_TABLES_7385 = [
 ];
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (241 tables / 199 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (243 tables / 201 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -180,8 +180,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // (research_tasks + research_task_history + 4 indexes): combined
     // 238 → 241 tables, 195 → 199 indexes. Re-seeded via
     // computeCombinedUnion.
-    expect(Object.keys(model.tables).length).toBe(241);
-    expect(Object.keys(model.indexes).length).toBe(199);
+    // Union re-entry: #7853 tik_goals/tik_goal_provenance + 2 indexes:
+    // combined 241 → 243 tables, 199 → 201 indexes. Re-seeded via
+    // computeCombinedUnion.
+    expect(Object.keys(model.tables).length).toBe(243);
+    expect(Object.keys(model.indexes).length).toBe(201);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -281,7 +284,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // no index): d1 tables 237 → 238. #7895 adds migration
       // 20261218001338 (research_tasks + research_task_history +
       // 4 indexes): d1 tables 238 → 240, d1 indexes 159 → 163.
-      d1: [240, 163],
+      d1: [242, 165], // union re-entry: tik tables/indexes (see harness note)
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],

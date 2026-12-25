@@ -41,8 +41,9 @@ function parseAllocation(): Map<string, string> {
       .split("|")
       .map((cell) => cell.trim())
       .filter((cell) => cell.length > 0);
-    const hub = cells[0];
-    if (!/^[A-Z][A-Za-z]*Hub$/.test(hub ?? "")) continue;
+    // Hub cells may be markdown links ([BizHub](hubs/bizhub.md)).
+    const hub = (cells[0] ?? "").match(/([A-Z][A-Za-z]*Hub)/)?.[1];
+    if (!hub) continue;
     for (const token of (cells[3] ?? "").match(/Supra[A-Za-z]+/g) ?? []) {
       if (isCapability(token)) allocation.set(token, hub);
     }

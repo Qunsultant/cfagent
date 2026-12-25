@@ -10814,6 +10814,16 @@
           "name": "session",
           "type": "TEXT",
           "pk": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "critic_verdict_json",
+          "type": "TEXT",
+          "pk": 0
         }
       ],
       "constraints": {}
@@ -12210,6 +12220,115 @@
           ]
         }
       }
+    },
+    "tik_goals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "owner_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "schedule_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "objective",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "operation",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "budget_cents",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "execution_mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "sub_daily_opt_in",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "builtin_seed",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "state",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk:schedule_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "schedule_id"
+          ]
+        }
+      }
+    },
+    "tik_goal_provenance": {
+      "columns": [
+        {
+          "name": "goal_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "value_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk:goal_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "goal_id"
+          ]
+        }
+      }
     }
   },
   "indexes": {
@@ -13466,6 +13585,21 @@
       "columns": [
         "user_login",
         "created_at"
+      ],
+      "unique": false
+    },
+    "tik_goals_owner_idx": {
+      "table": "tik_goals",
+      "columns": [
+        "owner_login",
+        "state"
+      ],
+      "unique": false
+    },
+    "tik_goals_schedule_idx": {
+      "table": "tik_goals",
+      "columns": [
+        "schedule_id"
       ],
       "unique": false
     }
