@@ -121,7 +121,7 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] // journal entries through 20261223040147 (#7530) plus 20261218001338_research_tasks_7895 (#7895), re-derived 2026-12-24);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] // journal entries through 20261223040147 (#7530) plus 20261218001338_research_tasks_7895 (#7895), re-derived 2026-12-24);
     const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite

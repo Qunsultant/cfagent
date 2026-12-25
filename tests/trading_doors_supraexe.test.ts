@@ -19,8 +19,7 @@ describe("SupraExe trading Declared Doors parity", () => {
       ["start_trade_approval", "mcp:trade", "approval", "sync"],
       ["decide_trade_approval", "mcp:trade", "approval", "sync"],
       ["get_trade_approval_status", "mcp:read", "none", "supraflo"],
-      ["slack_send_pre_trade_approval", "mcp:trade", "approval", "sync"],
     ]);
-    expect(TRADING_OPERATIONS).toHaveLength(9);
+    expect(TRADING_OPERATIONS).toHaveLength(8);
   });
 });

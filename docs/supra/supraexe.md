@@ -113,16 +113,8 @@ The eight trading tools (`propose_stock_trade`,
 `get_trading_positions`, `get_trading_quote`,
 `start_trade_approval`, `decide_trade_approval`,
 `get_trade_approval_status`) are Declared Doors in
-`src/supra/supraexe/doors/tradingMcpTools.ts` (framework via
-`@supra/via/doors`, #8421) over
+`src/supra/supraexe/doors/tradingMcpTools.ts` over
 `tradingDoor.ts`, schemas in `core/tradingDoorSchemas.ts`.
 Scopes mcp:trade / mcp:read and approval HITL on
 start/decide are preserved; proposals remain preview-only and
 settlement stays behind the approval workflow.
-
-Approval ticket (#8388): slack_send_pre_trade_approval moved from
-Orchestrator meshDoors to a SupraExe Declared Door
-(`doors/approvalTicketDoor.ts`, declared in `tradingMcpTools.ts`).
-Scope mcp:trade, HITL approval, sync; posts the ticket only.
-proposerDid is derived server-side from the acting login, never
-caller-supplied.

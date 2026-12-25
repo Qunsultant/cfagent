@@ -359,7 +359,3 @@ definition home; SupraRes owns seeding, clone/customize, and
 resolution (`docs/supra/suprares.md`). Editing a definition here
 updates the system row in place on reseed and never touches user
 clones.
-Snap doors (#8388): Browser tools aggregate from
-SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub registry
-operation pub_slack_transaction_snap, approval ticket through
-TRADING_OPERATIONS. No per-operation catalogue list edit.
