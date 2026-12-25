@@ -15,7 +15,9 @@ import { SUPRATAP_PROVIDER_STRATEGIES } from "../../../../src/supra/supratap/ada
 
 const root = join(__dirname, "../../../..");
 const strategies = Object.values(SUPRATAP_PROVIDER_STRATEGIES);
-const seedByKind = new Map(DEFAULT_PROVIDER_SEEDS.map((s) => [s.adapterKind, s]));
+const seedByKind = new Map(
+  DEFAULT_PROVIDER_SEEDS.map((s) => [s.adapterKind, s]),
+);
 const OLD_PATHS = [
   "src/services/nasdaqListings.ts",
   "src/services/publicData.ts",
@@ -37,8 +39,12 @@ describe("SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)", () => {
         /^src\/supra\/supratap\/adapters\/(providers|brokers)\//,
       );
     }
-    for (const p of ARCHIVED_OLD) expect(existsSync(join(root, p)), p).toBe(true);
-    for (const p of OLD_PATHS) expect(existsSync(join(root, p)), p).toBe(false);
+    for (const p of ARCHIVED_OLD) {
+      expect(existsSync(join(root, p)), p).toBe(true);
+    }
+    for (const p of OLD_PATHS) {
+      expect(existsSync(join(root, p)), p).toBe(false);
+    }
   });
 
   it("strategy registry is keyed by seed adapterKind with precedence", async () => {
@@ -47,7 +53,9 @@ describe("SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)", () => {
       expect(seed, strategy.adapterKind).toBeDefined();
       expect(strategy.precedence).toBe(seed?.precedence);
       expect(strategy.providerId).toBe(seed?.id);
-      expect(SUPRATAP_PROVIDER_STRATEGIES[strategy.adapterKind]).toBe(strategy);
+      expect(SUPRATAP_PROVIDER_STRATEGIES[strategy.adapterKind]).toBe(
+        strategy,
+      );
     }
     const tap = await import("@supra/tap");
     const reg = (tap as any).SUPRATAP_PROVIDER_STRATEGIES;
@@ -67,7 +75,13 @@ describe("SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)", () => {
       { cwd: root, encoding: "utf8" },
     );
     // historical comments naming the old path are not imports
-    const imports = out.split("\n").filter((l: string) => /(?:from|import|require\()\s*["'][^"']*(?:services\/nasdaqListings|services\/publicData|config\/yahooDataMode)["']/.test(l));
+    const imports = out
+      .split("\n")
+      .filter((l: string) =>
+        /(?:from|import|require\()\s*["'][^"']*(?:services\/nasdaqListings|services\/publicData|config\/yahooDataMode)["']/.test(
+          l,
+        ),
+      );
     expect(imports).toEqual([]);
   });
 });
