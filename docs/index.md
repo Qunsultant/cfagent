@@ -343,3 +343,6 @@ Folders: 107. Documents listed in folder indexes: 770.
 | docs/supra/supraways/ | 32 | [supra/supraways/index.md](supra/supraways/index.md) |
 
 <!-- END GENERATED DOCUMENT INDEX (#8051) -->
+
+| SupraOps plan | [plans/supraops-plan.md](plans/supraops-plan.md) |
+| SupraOps solution | [architecture/solution/supraops-solution.md](architecture/solution/supraops-solution.md) |
