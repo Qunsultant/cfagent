@@ -101,9 +101,13 @@ async function main() {
 
   const errors = results.reduce((sum, result) => sum + result.errorCount, 0);
   const warnings = results.reduce((sum, result) => sum + result.warningCount, 0);
-  const linted = results.filter((result) => result.errorCount > 0 || result.warningCount > 0).length;
+  const linted = results.filter(
+    (result) => result.errorCount > 0 || result.warningCount > 0,
+  ).length;
 
-  const scope = all ? "the whole tree" : `${files.length} changed file(s) against ${base ?? "HEAD"}`;
+  const scope = all
+    ? "the whole tree"
+    : `${files.length} changed file(s) against ${base ?? "HEAD"}`;
   if (errors === 0 && warnings === 0) {
     console.log(`lint-changed: clean — ${scope}.`);
     return 0;
@@ -118,6 +122,8 @@ async function main() {
 main()
   .then((code) => process.exit(code))
   .catch((error) => {
-    console.error(`lint-changed: failed — ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `lint-changed: failed — ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exit(1);
   });

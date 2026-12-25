@@ -57,28 +57,15 @@
  * Servers: the production origin from wrangler.jsonc routes.
  */
 
-import {
-  API_ENDPOINT_CATALOG,
-  type ApiEndpointEntry,
-} from "../client/iaaaEndpointCatalog";
-import {
-  COMMERCIAL_ROUTES,
-  type CommercialRoute,
-} from "../data/commercialUrlCatalog";
-import {
-  PLATFORM_ROUTES,
-  type PlatformRoute,
-} from "../data/platformUrlCatalog";
-import {
-  cboSchemasFor,
-  zodSchemaToJsonSchema,
-} from "../api/commercialSchemas";
+import { API_ENDPOINT_CATALOG, type ApiEndpointEntry } from "../client/iaaaEndpointCatalog";
+import { COMMERCIAL_ROUTES, type CommercialRoute } from "../data/commercialUrlCatalog";
+import { PLATFORM_ROUTES, type PlatformRoute } from "../data/platformUrlCatalog";
+import { cboSchemasFor, zodSchemaToJsonSchema } from "../api/commercialSchemas";
 import { routeComponentSchemas } from "../api/routeSchemas";
 import { huntOpenApiDocument } from "../api/huntHonoApp";
 import { contractOpenApiDocument } from "../api/honoAdapter";
 
-export const OPENAPI_NOT_SPECIFIED =
-  "schema: not yet specified (spike pilot coverage)";
+export const OPENAPI_NOT_SPECIFIED = "schema: not yet specified (spike pilot coverage)";
 
 /** Pilot endpoints with hand-written schemas (shapes read from the handlers). */
 const PILOT_PATHS = new Set(["/api/me", "/health", "/api/health", "/api/iaaa/overview"]);
@@ -96,10 +83,7 @@ const errorResponse = {
   },
 };
 
-function operationFor(
-  entry: ApiEndpointEntry,
-  path: string,
-): Operation {
+function operationFor(entry: ApiEndpointEntry, path: string): Operation {
   const isPilot = PILOT_PATHS.has(path);
   const base: Operation = {
     description: entry.authNote,
@@ -120,8 +104,7 @@ function operationFor(
     base.responses = pilotResponses(entry, path);
     return base;
   }
-  base.description =
-    `${entry.authNote}\n\n${OPENAPI_NOT_SPECIFIED}`;
+  base.description = `${entry.authNote}\n\n${OPENAPI_NOT_SPECIFIED}`;
   base.responses = {
     "200": {
       description: "Response schema not yet specified (spike pilot coverage).",
@@ -259,7 +242,9 @@ export function stockPaths(): Record<string, PathItem> {
           "202": {
             description: "Async screen accepted — the workflow run was enqueued.",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/WorkflowAcceptedResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/WorkflowAcceptedResponse" },
+              },
             },
           },
           "400": errorResponse,
@@ -267,7 +252,9 @@ export function stockPaths(): Record<string, PathItem> {
           "429": {
             description: "Already running (retryable, names the in-flight run) or quota exceeded.",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/AlreadyRunningResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AlreadyRunningResponse" },
+              },
             },
           },
           "502": errorResponse,
@@ -275,15 +262,38 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "sector", in: "query", schema: { type: "string" }, description: "Sector filter (ALL when absent)." },
-            { name: "search", in: "query", schema: { type: "string" }, description: "Symbol/name search text." },
-            { name: "universe", in: "query", schema: { type: "string", description: "Universe id (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, ALL)." } },
+            {
+              name: "sector",
+              in: "query",
+              schema: { type: "string" },
+              description: "Sector filter (ALL when absent).",
+            },
+            {
+              name: "search",
+              in: "query",
+              schema: { type: "string" },
+              description: "Symbol/name search text.",
+            },
+            {
+              name: "universe",
+              in: "query",
+              schema: {
+                type: "string",
+                description:
+                  "Universe id (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, ALL).",
+              },
+            },
             { name: "minRsi", in: "query", schema: { type: "number" } },
             { name: "maxRsi", in: "query", schema: { type: "number" } },
             { name: "maxPeRatio", in: "query", schema: { type: "number" } },
             { name: "gainersOnly", in: "query", schema: { type: "boolean" } },
             { name: "losersOnly", in: "query", schema: { type: "boolean" } },
-            { name: "async", in: "query", schema: { type: "string", enum: ["1"] }, description: "1 enqueues the screen as a workflow run (202)." },
+            {
+              name: "async",
+              in: "query",
+              schema: { type: "string", enum: ["1"] },
+              description: "1 enqueues the screen as a workflow run (202).",
+            },
           ],
         },
       ),
@@ -306,7 +316,9 @@ export function stockPaths(): Record<string, PathItem> {
           "202": {
             description: "Async screen accepted — the workflow run was enqueued.",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/WorkflowAcceptedResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/WorkflowAcceptedResponse" },
+              },
             },
           },
           "400": errorResponse,
@@ -314,7 +326,9 @@ export function stockPaths(): Record<string, PathItem> {
           "429": {
             description: "Already running (retryable, names the in-flight run) or quota exceeded.",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/AlreadyRunningResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AlreadyRunningResponse" },
+              },
             },
           },
           "502": errorResponse,
@@ -346,9 +360,23 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "q", in: "query", schema: { type: "string" }, description: "Token search over title/summary/body." },
-            { name: "source", in: "query", schema: { type: "string" }, description: "Source filter (screener, options_scanner, iv_collection)." },
-            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } },
+            {
+              name: "q",
+              in: "query",
+              schema: { type: "string" },
+              description: "Token search over title/summary/body.",
+            },
+            {
+              name: "source",
+              in: "query",
+              schema: { type: "string" },
+              description: "Source filter (screener, options_scanner, iv_collection).",
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 100, default: 50 },
+            },
           ],
         },
       ),
@@ -370,7 +398,13 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "id", in: "path", required: true, schema: { type: "string" }, description: "Canonical mas_reports row id." },
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+              description: "Canonical mas_reports row id.",
+            },
           ],
         },
       ),
@@ -396,7 +430,8 @@ export function stockPaths(): Record<string, PathItem> {
             },
           },
           "422": {
-            description: "Persisted body is not replayable (no full set) — loud failure, never a fabricated report.",
+            description:
+              "Persisted body is not replayable (no full set) — loud failure, never a fabricated report.",
             content: {
               "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } },
             },
@@ -416,18 +451,15 @@ export function stockPaths(): Record<string, PathItem> {
     "/api/screener/presets": {
       description:
         "The caller's stored screener presets (per-user DO/SQLite, mas_screener_presets). Criteria are validated by the same strict parsers the run path uses, so a stored preset can never hold criteria a run would reject.",
-      get: stockOperation(
-        "List the caller's presets.",
-        {
-          "200": {
-            description: "The caller's presets.",
-            content: {
-              "application/json": { schema: { $ref: "#/components/schemas/PresetsListResponse" } },
-            },
+      get: stockOperation("List the caller's presets.", {
+        "200": {
+          description: "The caller's presets.",
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/PresetsListResponse" } },
           },
-          "500": errorResponse,
         },
-      ),
+        "500": errorResponse,
+      }),
       post: stockOperation(
         "Create a preset (201). Validates name (<=100 chars), asset class, and criteria; unknown fields are rejected, never silently dropped.",
         {
@@ -467,7 +499,13 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "id", in: "path", required: true, schema: { type: "string" }, description: "Preset id." },
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+              description: "Preset id.",
+            },
           ],
         },
       ),
@@ -479,7 +517,8 @@ export function stockPaths(): Record<string, PathItem> {
         "PDF bytes as an attachment download; 404 JSON when no report is available yet.",
         {
           "200": {
-            description: "PDF bytes (Content-Type application/pdf, Content-Disposition attachment).",
+            description:
+              "PDF bytes (Content-Type application/pdf, Content-Disposition attachment).",
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           "401": errorResponse,
@@ -488,7 +527,12 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "key", in: "query", schema: { type: "string" }, description: "Stored artifact key; absent serves the latest run's PDF." },
+            {
+              name: "key",
+              in: "query",
+              schema: { type: "string" },
+              description: "Stored artifact key; absent serves the latest run's PDF.",
+            },
           ],
         },
       ),
@@ -500,7 +544,8 @@ export function stockPaths(): Record<string, PathItem> {
         "XLSX bytes as an attachment download; 404 JSON when no report is available yet.",
         {
           "200": {
-            description: "XLSX bytes (Content-Type application/vnd.openxmlformats-officedocument.spreadsheetml.sheet).",
+            description:
+              "XLSX bytes (Content-Type application/vnd.openxmlformats-officedocument.spreadsheetml.sheet).",
             content: {
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 schema: { type: "string", format: "binary" },
@@ -513,7 +558,12 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "key", in: "query", schema: { type: "string" }, description: "Stored artifact key; absent serves the latest run's XLSX." },
+            {
+              name: "key",
+              in: "query",
+              schema: { type: "string" },
+              description: "Stored artifact key; absent serves the latest run's XLSX.",
+            },
           ],
         },
       ),
@@ -534,7 +584,12 @@ export function stockPaths(): Record<string, PathItem> {
         },
         {
           parameters: [
-            { name: "key", in: "query", schema: { type: "string" }, description: "Stored artifact key; absent serves the latest run's CSV." },
+            {
+              name: "key",
+              in: "query",
+              schema: { type: "string" },
+              description: "Stored artifact key; absent serves the latest run's CSV.",
+            },
           ],
         },
       ),
@@ -548,7 +603,9 @@ export function stockPaths(): Record<string, PathItem> {
           "200": {
             description: "Regeneration outcome (generated).",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/RegenerateReportResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/RegenerateReportResponse" },
+              },
             },
           },
           "401": errorResponse,
@@ -556,7 +613,9 @@ export function stockPaths(): Record<string, PathItem> {
           "502": {
             description: "Regeneration failed.",
             content: {
-              "application/json": { schema: { $ref: "#/components/schemas/RegenerateReportResponse" } },
+              "application/json": {
+                schema: { $ref: "#/components/schemas/RegenerateReportResponse" },
+              },
             },
           },
           "500": errorResponse,
@@ -565,7 +624,6 @@ export function stockPaths(): Record<string, PathItem> {
     },
   };
 }
-
 
 /**
  * Issue #5610 (G-8) — CBO path items generated from the shared schemas
@@ -670,8 +728,7 @@ export function huntPaths(): Record<string, PathItem> {
   for (const p of Object.keys(doc.paths)) {
     const item = (doc.paths[p] ?? {}) as PathItem;
     const entry = API_ENDPOINT_CATALOG.find((e) => e.path === p);
-    const authNote =
-      entry?.authNote ?? "Requires an authenticated session.";
+    const authNote = entry?.authNote ?? "Requires an authenticated session.";
     const next: PathItem = { ...item };
     for (const method of ["get", "post", "delete"]) {
       const op = next[method] as Operation | undefined;
@@ -681,8 +738,7 @@ export function huntPaths(): Record<string, PathItem> {
         description: `${authNote}\n\n${(op.description as string) ?? ""}`,
       };
     }
-    next.description =
-      `${authNote}\n\nSchemas generated by @hono/zod-openapi from the zod schemas in src/api/opportunityHuntSchemas.ts (issue #6731 / #7350).`;
+    next.description = `${authNote}\n\nSchemas generated by @hono/zod-openapi from the zod schemas in src/api/opportunityHuntSchemas.ts (issue #6731 / #7350).`;
     out[p] = next;
   }
   return out;
@@ -722,8 +778,7 @@ export function contractPaths(): Record<string, PathItem> {
   for (const p of Object.keys(doc.paths)) {
     const item = (doc.paths[p] ?? {}) as PathItem;
     const entry = API_ENDPOINT_CATALOG.find((e) => e.path === p);
-    const authNote =
-      entry?.authNote ?? "Requires an authenticated session.";
+    const authNote = entry?.authNote ?? "Requires an authenticated session.";
     const next: PathItem = { ...item };
     for (const method of ["get", "post", "put", "patch", "delete"]) {
       const op = next[method] as Operation | undefined;
@@ -733,8 +788,7 @@ export function contractPaths(): Record<string, PathItem> {
         description: `${authNote}\n\n${(op.description as string) ?? ""}`,
       };
     }
-    next.description =
-      `${authNote}\n\nSchemas generated by @hono/zod-openapi from the zod schemas in src/api/routeSchemas.ts (issue #1024 P2 / #7350, the API adapter contract).`;
+    next.description = `${authNote}\n\nSchemas generated by @hono/zod-openapi from the zod schemas in src/api/routeSchemas.ts (issue #1024 P2 / #7350, the API adapter contract).`;
     out[p] = next;
   }
   return out;
@@ -871,7 +925,8 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       security: [{ sessionCookie: [] }],
       responses: {
         "200": {
-          description: "Scalar API Reference page (rendered by @scalar/hono-api-reference from the generated spec).",
+          description:
+            "Scalar API Reference page (rendered by @scalar/hono-api-reference from the generated spec).",
           content: { "text/html": { schema: { type: "string" } } },
         },
         "401": errorResponse,

@@ -106,7 +106,7 @@ describe("validateBudgetConfig (#6281)", () => {
         baselineBytes: 14_187_604,
         baselineCommit: "680f98323",
         maxGrowthPct: 5,
-      })
+      }),
     ).toEqual({
       baselineBytes: 14_187_604,
       baselineCommit: "680f98323",
@@ -147,7 +147,9 @@ describe("parseArgs (#6281)", () => {
   });
 
   it("accepts --out, --config, --runs and --esbuild-only", () => {
-    expect(parseArgs(["--out", "out.json", "--config", "c.json", "--runs", "3", "--esbuild-only"])).toEqual({
+    expect(
+      parseArgs(["--out", "out.json", "--config", "c.json", "--runs", "3", "--esbuild-only"]),
+    ).toEqual({
       out: "out.json",
       esbuildOnly: true,
       runs: 3,

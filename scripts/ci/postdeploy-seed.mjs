@@ -33,10 +33,7 @@
  */
 const base = (process.env.APP_BASE_URL ?? "").replace(/\/+$/, "");
 const token = process.env.SEED_TRIGGER_TOKEN ?? "";
-const maxAttempts = Math.max(
-  1,
-  Number.parseInt(process.env.SEED_MAX_ATTEMPTS ?? "3", 10) || 3,
-);
+const maxAttempts = Math.max(1, Number.parseInt(process.env.SEED_MAX_ATTEMPTS ?? "3", 10) || 3);
 
 if (!base) {
   console.error(

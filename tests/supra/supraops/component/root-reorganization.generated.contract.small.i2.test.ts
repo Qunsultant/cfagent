@@ -15,8 +15,7 @@ const rootScripts = readdirSync("scripts", { withFileTypes: true })
 
 // Workflow-called from ci.yml/deploy.yml; connector cannot edit
 // workflow YAML (403 proven) — GUI packet owed under CTO #8516.
-const workflowBlockers = [
-  ].sort();
+const workflowBlockers = [].sort();
 
 describe("root reorganization (#8667)", () => {
   it("root scripts are only the named workflow blockers", () => {

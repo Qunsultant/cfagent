@@ -28,9 +28,7 @@ function stubFetch(responses: Array<{ status: number; body: string }>) {
 
 describe("checkClientBundle (#3891)", () => {
   it("passes on first attempt when the live asset 200s with the commit marker", async () => {
-    const { fetchFn } = stubFetch([
-      { status: 200, body: "…window.__BUILD_COMMIT__=\"13084a08\"…" },
-    ]);
+    const { fetchFn } = stubFetch([{ status: 200, body: '…window.__BUILD_COMMIT__="13084a08"…' }]);
     const result = await checkClientBundle({
       fetchFn,
       baseUrl: "https://agent.openaimp.com",
@@ -42,15 +40,13 @@ describe("checkClientBundle (#3891)", () => {
     });
     expect(result.ok).toBe(true);
     expect(result.attempts).toBe(1);
-    expect(fetchFn).toHaveBeenCalledWith(
-      "https://agent.openaimp.com/assets/index-C4wpUEeO.js",
-    );
+    expect(fetchFn).toHaveBeenCalledWith("https://agent.openaimp.com/assets/index-C4wpUEeO.js");
   });
 
   it("retries a 404 and passes when the asset appears (propagation grace)", async () => {
     const { fetchFn, calls } = stubFetch([
       { status: 404, body: "Not Found" },
-      { status: 200, body: "…__BUILD_COMMIT__=\"13084a08\"…" },
+      { status: 200, body: '…__BUILD_COMMIT__="13084a08"…' },
     ]);
     const result = await checkClientBundle({
       fetchFn,
@@ -67,9 +63,7 @@ describe("checkClientBundle (#3891)", () => {
   });
 
   it("fails when the live asset 200s but carries an older commit marker (stale deploy)", async () => {
-    const { fetchFn } = stubFetch([
-      { status: 200, body: "…__BUILD_COMMIT__=\"aa751785\"…" },
-    ]);
+    const { fetchFn } = stubFetch([{ status: 200, body: '…__BUILD_COMMIT__="aa751785"…' }]);
     const result = await checkClientBundle({
       fetchFn,
       baseUrl: "https://agent.openaimp.com",
