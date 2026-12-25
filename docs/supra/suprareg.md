@@ -349,6 +349,7 @@ parity is sync for propose/start/decide and queued (`supraflo`) for the
 four reads/status. Discovery only: names, scopes, HITL on start/decide,
 and execution modes are unchanged.
 
+**Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener door names are never hand-carried in the catalogue.
 ## Default screener presets (#8015)
 
 The default preset set is declared once in the catalogue

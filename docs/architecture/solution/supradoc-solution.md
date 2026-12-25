@@ -154,3 +154,8 @@ that changes a state updates this table in the same PR.
 
 One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.
 Framework imported via `@supra/via/doors` (#8421).
+
+
+## Screener old-naming/door removal (#7949)
+
+Screener report PDF rendering consumes the conforming screener door ids/paths from the one SupraRes definition (#7949 old-naming/door removal); no old dispatch path is referenced.
