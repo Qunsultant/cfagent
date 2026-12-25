@@ -33,7 +33,7 @@
  *   path can only ever land on this app, where the SPA's own
  *   routing handles it — it can never redirect off-site.
  */
-import { AUTH_OUTCOME_PARAM } from "@supra/exp/doors";
+import { AUTH_OUTCOME_PARAM } from "./authOutcome";
 
 /** Refuse absurd input rather than sealing it into signed state. */
 const MAX_TARGET_LENGTH = 2048;
