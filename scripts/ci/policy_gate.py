@@ -355,6 +355,74 @@ def evaluate_policy(
         # (o) Doc-sync (owner direction 2026-12-20).
         failures.extend(_doc_sync_failures(base, head, body, touched_files))
 
+        # (q) Fleet routines (owner direction 2026-12-25, issue #8610).
+        # Generation-first: the "Generation:" line names how tests /
+        # catalogue surfaces were produced — generated (derived from
+        # the one definition, evidence named), behavior (generation
+        # does not cover this surface, reason named), or
+        # not-applicable — and declares no new manual pin/census;
+        # check (n) mechanically blocks the pin itself. Decision
+        # documentation: the line names a document in this same diff
+        # (decision documented the same day, docs in the same PR), or
+        # "none — <reason>" when no decision was made; a named doc
+        # outside the diff is the unpromoted-decision failure made
+        # mechanical. Presence + same-diff proof only, like (h)/(k)/(l).
+        gen = re.search(
+            r"(?im)^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?"
+            r"generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$",
+            body,
+        )
+        if not gen:
+            failures.append(
+                "(q) generation: PR body has no 'Generation:' line naming "
+                "generated, behavior, or not-applicable "
+                "(see gitops §9, documentation-promotion §7, issue #8610)"
+            )
+        elif "no new manual pin/census" not in gen.group(0).lower():
+            failures.append(
+                "(q) generation: 'Generation:' line lacks the "
+                "'no new manual pin/census' declaration "
+                "(see gitops §9, documentation-promotion §7, issue #8610)"
+            )
+        dec = re.search(
+            r"(?im)^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?"
+            r"decision documentation\s*:\s*(.+)$",
+            body,
+        )
+        if not dec:
+            failures.append(
+                "(q) decision documentation: PR body has no "
+                "'Decision documentation:' line naming a document updated "
+                "in this PR, or 'none — <reason>' "
+                "(see gitops §9, documentation-promotion §7, issue #8610)"
+            )
+        else:
+            value = dec.group(1).strip().strip("`")
+            if re.match(r"(?i)none\b", value):
+                if not re.match(r"(?i)none\s*[—–-]\s*\S.{9,}", value):
+                    failures.append(
+                        "(q) decision documentation: 'none' needs a reason "
+                        "('none — <reason>'); a decision documented nowhere "
+                        "is an unpromoted decision "
+                        "(see documentation-promotion §7, issue #8610)"
+                    )
+            else:
+                named = re.findall(r"(docs/[\w./-]+\.md|AGENTS\.md)", value)
+                if not named:
+                    failures.append(
+                        "(q) decision documentation: line names no document "
+                        "path (docs/…md or AGENTS.md) and is not "
+                        "'none — <reason>' "
+                        "(see documentation-promotion §7, issue #8610)"
+                    )
+                elif not any(p in touched_files for p in named):
+                    failures.append(
+                        "(q) decision documentation: named document "
+                        f"{named[0]} is not in this PR's diff; update it in "
+                        "this PR or declare 'none — <reason>' "
+                        "(see documentation-promotion §7, issue #8610)"
+                    )
+
     # (d) CHANGELOG entry under ## [Unreleased], or a changelog.d fragment.
     # Fragments (issue #1801) end the prepend race: a PR adds one file
     # under changelog.d/ and never touches CHANGELOG.md, so no two PRs
