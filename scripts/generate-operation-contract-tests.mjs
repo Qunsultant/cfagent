@@ -35,9 +35,15 @@ const bundle = path.join(
 mkdirSync(path.dirname(bundle), { recursive: true });
 try {
   await build({
-    entryPoints: [
-      path.join(root, "src", "supra", "supraops", "generation", "operationContractDefinitions.ts"),
-    ],
+    stdin: {
+      contents: [
+        'import { SUPRATAP_DOOR_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
+        'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
+        "export const artifacts = operationContractArtifacts(SUPRATAP_DOOR_OPERATIONS);",
+      ].join("\n"),
+      resolveDir: root,
+      loader: "ts",
+    },
     bundle: true,
     format: "esm",
     platform: "node",
@@ -46,9 +52,9 @@ try {
     outfile: bundle,
     logLevel: "error",
   });
-  const { operationContractArtifacts } = await import(pathToFileURL(bundle).href);
+  const { artifacts } = await import(pathToFileURL(bundle).href);
   let drift = false;
-  for (const artifact of operationContractArtifacts()) {
+  for (const artifact of artifacts) {
     const target = path.join(root, artifact.path);
     if (check) {
       const current = existsSync(target) ? readFileSync(target, "utf8") : null;

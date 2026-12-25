@@ -23,8 +23,8 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   GenerationRunner,
-  OPERATION_CONTRACT_DEFINITIONS,
   OPERATION_CONTRACT_OPTIONS,
+  operationContractDefinitions,
   catalogueParityViolations,
   defaultGeneratorRegistry,
   generateOperationContractCases,
@@ -33,11 +33,14 @@ import {
   missingSecurityMetadata,
   type OperationDefinition,
 } from "../../../../src/supra/supraops/generation";
-import { SUPRATAP_DOOR_CATALOGUE } from "../../../../src/supra/supratap/doors/indexListDoors";
+import {
+  SUPRATAP_DOOR_CATALOGUE,
+  SUPRATAP_DOOR_OPERATIONS,
+} from "../../../../src/supra/supratap/doors/indexListDoors";
 
 // One context (#8645): the same definitions + options the
 // gen:all/gen:check generator script consumes.
-const definitions: OperationDefinition[] = OPERATION_CONTRACT_DEFINITIONS;
+const definitions: OperationDefinition[] = operationContractDefinitions(SUPRATAP_DOOR_OPERATIONS);
 const options = OPERATION_CONTRACT_OPTIONS;
 
 describe("generated operation-contract component (#8612)", () => {
