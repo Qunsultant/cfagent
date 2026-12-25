@@ -367,7 +367,8 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     const menu = src("client/BrokerDynamicMenu.tsx");
     expect(menu).toContain("onToggleReportDispatchHitl");
     const chat = src("client/Chat.tsx");
-    expect(chat).toContain("/api/trading/settings/report-dispatch-hitl");
+    expect(chat).toContain("/api/v2/set/report-dispatch/hitl");
+    expect(chat).not.toContain("/api/trading/settings/report-dispatch-hitl");
     // The toggle is never backed by localStorage-only state.
     expect(chat).not.toContain("localStorage.getItem(\"cfagent_report_dispatch_hitl");
   });

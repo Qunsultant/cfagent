@@ -29,6 +29,29 @@ No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
 over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
 through this gateway replaces it, no direct service calls.
 
+### Hono middleware gateway migration plan (#8530)
+
+Owner direction 2026-12-24. This is the plan SupraVia owns; coordinate CTO
+(SupraVia owner) before building. SupraTik doors are the first proving slice.
+
+1. **Generated definitions replace doors.** One generated definition per
+   operation — operation, schema, permission, service — generates the API
+   endpoint and the MCP tool with the same name and schema. No hand-built
+   door per operation.
+2. **Middleware checks once.** One Hono middleware gateway, built once and
+   lossless/additive, does validation, user/tenant/broker checks, limits,
+   rate limit, audit, and error format once for every generated operation.
+   Existing door checks migrate into that middleware; they are not rewritten
+   per door.
+3. **Callers migrate to API/MCP.** UI, API, MCP, Copilot, and Autopilot call
+   the generated API/MCP surface through the gateway — no direct service
+   calls. Copilot uses MCP client -> MCP server over MCP protocol only,
+   never in-process communication.
+4. **Doors deprecated/archived.** After callers migrate and zero callers are
+   proven both ways, each door is deprecated/archived via the deprecation
+   lifecycle (`.deprecated.ts` with superseded-by marker, then `archive/`
+   path-mirrored). No new hand-built doors.
+
 ## 1. Ingress contract
 
 1. **Every API call is explicit.** An API request is served only by an

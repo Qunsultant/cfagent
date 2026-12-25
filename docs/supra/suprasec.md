@@ -223,3 +223,8 @@ same keys/validator). The prior OrchestratorAgent RPC methods did not
 exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+## Tenant parent ensure (#8541)
+
+Profile writes ensure the `tenants` parent row first
+(`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
+login-derived tenant never FK-fails first-run; FK never relaxed.
