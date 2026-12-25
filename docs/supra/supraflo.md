@@ -416,3 +416,18 @@ agentic-payments handler over D1 under the service identity (ledger
 gate unchanged); meter usage invokes the meter handler in-process.
 Zero OrchestratorAgent stub references in the touched files. Binding
 stays: privacy/queue/platform/payments.ts stub legs of #8482 remain.
+
+## #8436 Clean+reseed chain execution (2026-12-24)
+
+SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
+(R2) through the one step registry: `clean.run` and
+`verify.run` register beside the existing `seed.run` in
+`registerSeedingStep` (`migrate.run` removed #8439/#8440); the definition is seeded
+in the catalogue (53 definitions) and ensured on both host
+ensure paths like migration/seeding, schedule disabled.
+Door-stamped run params (confirmation + role, stamped by the
+run door after its platform-admin check) ride the existing
+runInputs.params carrier through dispatch and the workflow
+payload into each step's ctx.params; the pre-clean census
+rides the step hand-off to verify. No new engine, scheduler,
+or residency: SupraTik never fires it.
