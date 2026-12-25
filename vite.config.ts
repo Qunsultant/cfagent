@@ -3,8 +3,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { TEST_TIMEOUTS } from "./config/timeouts";
 
-const configPath = (relativePath: string) =>
-  fileURLToPath(new URL(relativePath, import.meta.url));
+const configPath = (relativePath: string) => fileURLToPath(new URL(relativePath, import.meta.url));
 
 function rawSqlPlugin() {
   return {
@@ -47,50 +46,135 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: /^(\.\/|\.\.\/.*\/)TradeExecutionPreview$/, replacement: configPath("./src/client/TradeExecutionPreview.tsx") },
-      { find: /^(\.\/|\.\.\/.*\/)tradeExecutionPreview$/, replacement: configPath("./src/client/tradeExecutionPreview.ts") },
-      { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
-      { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
+      {
+        find: /^(\.\/|\.\.\/.*\/)TradeExecutionPreview$/,
+        replacement: configPath("./src/client/TradeExecutionPreview.tsx"),
+      },
+      {
+        find: /^(\.\/|\.\.\/.*\/)tradeExecutionPreview$/,
+        replacement: configPath("./src/client/tradeExecutionPreview.ts"),
+      },
+      {
+        find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/,
+        replacement: configPath("./src/client/SchedulesHome.tsx"),
+      },
+      {
+        find: /^(\.\/|\.\.\/.*\/)schedulesHome$/,
+        replacement: configPath("./src/client/schedulesHome.ts"),
+      },
       { find: "@supra/via/doors", replacement: configPath("./src/supra/supravia/doors/index.ts") },
-      { find: "@supra/via/door-identity", replacement: configPath("./src/supra/supravia/core/doorIdentity.ts") },
-      { find: "@supra/via/define-door", replacement: configPath("./src/supra/supravia/doors/defineDoor.ts") },
+      {
+        find: "@supra/via/door-identity",
+        replacement: configPath("./src/supra/supravia/core/doorIdentity.ts"),
+      },
+      {
+        find: "@supra/via/define-door",
+        replacement: configPath("./src/supra/supravia/doors/defineDoor.ts"),
+      },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },
-      { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
-      { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
-      { find: "@supra/tap/brokers/alpaca", replacement: configPath("./src/supra/supratap/adapters/brokers/alpaca/index.ts") },
+      {
+        find: "@supra/tap/commands",
+        replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
+      },
+      {
+        find: "@supra/tap/registry",
+        replacement: configPath("./src/supra/supratap/feed/registry.ts"),
+      },
+      {
+        find: "@supra/tap/brokers/alpaca",
+        replacement: configPath("./src/supra/supratap/adapters/brokers/alpaca/index.ts"),
+      },
       { find: "@supra/tap/seeds", replacement: configPath("./src/supra/supratap/seeds/index.ts") },
       { find: "@supra/tap", replacement: configPath("./src/supra/supratap/index.ts") },
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
       { find: "@supra/exp/doors", replacement: configPath("./src/supra/supraexp/doors/index.ts") },
+      {
+        find: "@supra/exp/config",
+        replacement: configPath("./src/supra/supraexp/config/navConfigData.ts"),
+      },
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
-      { find: "@supra/res/taxonomy", replacement: configPath("./src/supra/suprares/taxonomy/index.ts") },
-      { find: "@supra/res/research-publish", replacement: configPath("./src/supra/suprares/adapters/researchPublish.ts") },
-      { find: "@supra/res/research-schedule", replacement: configPath("./src/supra/suprares/adapters/researchScheduleRun.ts") },
+      {
+        find: "@supra/res/taxonomy",
+        replacement: configPath("./src/supra/suprares/taxonomy/index.ts"),
+      },
+      {
+        find: "@supra/res/research-publish",
+        replacement: configPath("./src/supra/suprares/adapters/researchPublish.ts"),
+      },
+      {
+        find: "@supra/res/research-schedule",
+        replacement: configPath("./src/supra/suprares/adapters/researchScheduleRun.ts"),
+      },
       { find: "@supra/res/doors", replacement: configPath("./src/supra/suprares/doors/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
       { find: "@supra/rsi", replacement: configPath("./src/supra/suprarsi/index.ts") },
       { find: "@supra/ivv", replacement: configPath("./src/supra/supraivv/index.ts") },
       { find: "@supra/srv", replacement: configPath("./src/supra/suprasrv/index.ts") },
-      { find: "@supra/pub/doors", replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts") },
-      { find: "@supra/pub/edge", replacement: configPath("./src/supra/suprapub/doors/webhookDoors.ts") },
-      { find: "@supra/pub/delivery", replacement: configPath("./src/supra/suprapub/doors/deliveryEntry.ts") },
-      { find: "@supra/pub/jobs", replacement: configPath("./src/supra/suprapub/doors/jobsEntry.ts") },
-      { find: "@supra/pub/research", replacement: configPath("./src/supra/suprapub/doors/researchEntry.ts") },
-      { find: "@supra/pub/report", replacement: configPath("./src/supra/suprapub/doors/reportEntry.ts") },
-      { find: "@supra/pub/brief", replacement: configPath("./src/supra/suprapub/ports/briefEntry.ts") },
-      { find: "@supra/pub/screen", replacement: configPath("./src/supra/suprapub/doors/screenEntry.ts") },
-      { find: "@supra/pub/client", replacement: configPath("./src/supra/suprapub/client/clientEntry.ts") },
+      {
+        find: "@supra/pub/doors",
+        replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
+      },
+      {
+        find: "@supra/pub/edge",
+        replacement: configPath("./src/supra/suprapub/doors/webhookDoors.ts"),
+      },
+      {
+        find: "@supra/pub/delivery",
+        replacement: configPath("./src/supra/suprapub/doors/deliveryEntry.ts"),
+      },
+      {
+        find: "@supra/pub/jobs",
+        replacement: configPath("./src/supra/suprapub/doors/jobsEntry.ts"),
+      },
+      {
+        find: "@supra/pub/research",
+        replacement: configPath("./src/supra/suprapub/doors/researchEntry.ts"),
+      },
+      {
+        find: "@supra/pub/report",
+        replacement: configPath("./src/supra/suprapub/doors/reportEntry.ts"),
+      },
+      {
+        find: "@supra/pub/brief",
+        replacement: configPath("./src/supra/suprapub/ports/briefEntry.ts"),
+      },
+      {
+        find: "@supra/pub/screen",
+        replacement: configPath("./src/supra/suprapub/doors/screenEntry.ts"),
+      },
+      {
+        find: "@supra/pub/client",
+        replacement: configPath("./src/supra/suprapub/client/clientEntry.ts"),
+      },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
-      { find: "@supra/tik/data-ports", replacement: configPath("./src/supra/supratik/dataPorts.ts") },
-      { find: "@supra/tik/config/catalogue", replacement: configPath("./src/supra/supratik/config/catalogue.ts") },
-      { find: "@supra/tik/config", replacement: configPath("./src/supra/supratik/config/index.ts") },
+      {
+        find: "@supra/tik/data-ports",
+        replacement: configPath("./src/supra/supratik/dataPorts.ts"),
+      },
+      {
+        find: "@supra/tik/config/catalogue",
+        replacement: configPath("./src/supra/supratik/config/catalogue.ts"),
+      },
+      {
+        find: "@supra/tik/config",
+        replacement: configPath("./src/supra/supratik/config/index.ts"),
+      },
       { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
       { find: "@supra/rec/ports", replacement: configPath("./src/supra/suprarec/ports/index.ts") },
       { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
-      { find: "@supra/reg/client", replacement: configPath("./src/supra/suprareg/client/index.ts") },
-      { find: "@supra/reg/seeding", replacement: configPath("./src/supra/suprareg/seeding/index.ts") },
-      { find: "@supra/reg/operations", replacement: configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts") },
+      {
+        find: "@supra/reg/client",
+        replacement: configPath("./src/supra/suprareg/client/index.ts"),
+      },
+      {
+        find: "@supra/reg/seeding",
+        replacement: configPath("./src/supra/suprareg/seeding/index.ts"),
+      },
+      {
+        find: "@supra/reg/operations",
+        replacement: configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
+      },
       { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
       { find: "@supra/set/client", replacement: configPath("./src/supra/supraset/client.ts") },
       { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
@@ -102,135 +186,522 @@ export default defineConfig({
       { find: "@supra/pay", replacement: configPath("./src/supra/suprapay/index.ts") },
       { find: "@supra/sub", replacement: configPath("./src/supra/suprasub/index.ts") },
       { find: "@supra/sku", replacement: configPath("./src/supra/suprasku/index.ts") },
-      { find: "@supra/sec/authz/mcpPermissionPorts", replacement: configPath("./src/supra/suprasec/core/authz/mcpPermissionPorts.ts") },
-      { find: "@supra/sec/doors/authPublicRoutes", replacement: configPath("./src/supra/suprasec/doors/authPublicRoutes.ts") },
-      { find: "@supra/sec/doors/callerMiddleware", replacement: configPath("./src/supra/suprasec/doors/callerMiddleware.ts") },
-      { find: "@supra/sec/doors/commercialRoutes", replacement: configPath("./src/supra/suprasec/doors/commercialRoutes.ts") },
-      { find: "@supra/sec/doors/resolveApiCaller", replacement: configPath("./src/supra/suprasec/doors/resolveApiCaller.ts") },
-      { find: "@supra/sec/doors/identityRoutes", replacement: configPath("./src/supra/suprasec/doors/identityRoutes.ts") },
-      { find: "@supra/sec/doors/platformUsers", replacement: configPath("./src/supra/suprasec/doors/platformUsers.ts") },
-      { find: "@supra/sec/doors/authHandlers", replacement: configPath("./src/supra/suprasec/doors/authHandlers.ts") },
-      { find: "@supra/sec/doors/delegations", replacement: configPath("./src/supra/suprasec/doors/delegations.ts") },
-      { find: "@supra/sec/doors/oauthRoutes", replacement: configPath("./src/supra/suprasec/doors/oauthRoutes.ts") },
-      { find: "@supra/sec/doors/securitySettingsRoutes", replacement: configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts") },
-      { find: "@supra/sec/doors/serviceUser", replacement: configPath("./src/supra/suprasec/doors/serviceUser.ts") },
-      { find: "@supra/sec/doors/iaaaRoutes", replacement: configPath("./src/supra/suprasec/doors/iaaaRoutes.ts") },
-      { find: "@supra/sec/doors/auth", replacement: configPath("./src/supra/suprasec/doors/auth.ts") },
-      { find: "@supra/sec/adapters/d1CredentialAdapter", replacement: configPath("./src/supra/suprasec/adapters/d1CredentialAdapter.ts") },
-      { find: "@supra/sec/adapters/d1SlackLinkAdapter", replacement: configPath("./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts") },
-      { find: "@supra/sec/ports/slackLinkPorts", replacement: configPath("./src/supra/suprasec/ports/slackLinkPorts.ts") },
-      { find: "@supra/sec/doors/sechubClient", replacement: configPath("./src/supra/suprasec/doors/sechubClient.ts") },
-      { find: "@supra/sec/doors/securitySettingsRoutes", replacement: configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts") },
-      { find: "@supra/sec/seedingDispatch.ts/seedingDispatch", replacement: configPath("./src/supra/suprasec/core/seedingDispatch.ts") },
-      { find: "@supra/sec/membership/storeOperatorMigration", replacement: configPath("./src/supra/suprasec/core/membership/storeOperatorMigration.ts") },
-      { find: "@supra/sec/doors/commercialExecutionContext", replacement: configPath("./src/supra/suprasec/doors/commercialExecutionContext.ts") },
-      { find: "@supra/sec/throttle/promptInjectionSanitize", replacement: configPath("./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts") },
-      { find: "@supra/sec/authz/iaaaPermissionDenialStore", replacement: configPath("./src/supra/suprasec/core/authz/iaaaPermissionDenialStore.ts") },
-      { find: "@supra/sec/doors/platformContextInvalidate", replacement: configPath("./src/supra/suprasec/doors/platformContextInvalidate.ts") },
-      { find: "@supra/sec/throttle/sessionQuotaResilience", replacement: configPath("./src/supra/suprasec/core/throttle/sessionQuotaResilience.ts") },
-      { find: "@supra/sec/identity/backgroundAttribution", replacement: configPath("./src/supra/suprasec/core/identity/backgroundAttribution.ts") },
-      { find: "@supra/sec/membership/iaaaLifecycleWiring", replacement: configPath("./src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts") },
-      { find: "@supra/sec/membership/iaaaMembershipStore", replacement: configPath("./src/supra/suprasec/core/membership/iaaaMembershipStore.ts") },
-      { find: "@supra/sec/identity/brokerTokenRejection", replacement: configPath("./src/supra/suprasec/core/identity/brokerTokenRejection.ts") },
-      { find: "@supra/sec/membership/bootstrapProposals", replacement: configPath("./src/supra/suprasec/core/membership/bootstrapProposals.ts") },
-      { find: "@supra/sec/membership/iaaaAccessRequests", replacement: configPath("./src/supra/suprasec/core/membership/iaaaAccessRequests.ts") },
-      { find: "@supra/sec/membership/tenantQueueMapping", replacement: configPath("./src/supra/suprasec/core/membership/tenantQueueMapping.ts") },
-      { find: "@supra/sec/doors/doRoutePlatformContext", replacement: configPath("./src/supra/suprasec/doors/doRoutePlatformContext.ts") },
-      { find: "@supra/sec/identity/payerWalletIdentity", replacement: configPath("./src/supra/suprasec/core/identity/payerWalletIdentity.ts") },
-      { find: "@supra/sec/membership/iaaaAutoProvision", replacement: configPath("./src/supra/suprasec/core/membership/iaaaAutoProvision.ts") },
-      { find: "@supra/sec/sessions/iaaaSessionActivity", replacement: configPath("./src/supra/suprasec/core/sessions/iaaaSessionActivity.ts") },
-      { find: "@supra/sec/sessions/iaaaSessionRegistry", replacement: configPath("./src/supra/suprasec/core/sessions/iaaaSessionRegistry.ts") },
-      { find: "@supra/sec/throttle/outboundRateLimiter", replacement: configPath("./src/supra/suprasec/core/throttle/outboundRateLimiter.ts") },
-      { find: "@supra/sec/adapters/d1GenesisMarkerKv", replacement: configPath("./src/supra/suprasec/adapters/d1GenesisMarkerKv.ts") },
-      { find: "@supra/sec/identity/appleClientSecret", replacement: configPath("./src/supra/suprasec/core/identity/appleClientSecret.ts") },
-      { find: "@supra/sec/sessions/iaaaLoggedInUsers", replacement: configPath("./src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts") },
-      { find: "@supra/sec/audit/attributionEnvelope", replacement: configPath("./src/supra/suprasec/core/audit/attributionEnvelope.ts") },
-      { find: "@supra/sec/doors/workerErrorBoundary", replacement: configPath("./src/supra/suprasec/doors/workerErrorBoundary.ts") },
-      { find: "@supra/sec/identity/etradeTokenCache", replacement: configPath("./src/supra/suprasec/core/identity/etradeTokenCache.ts") },
-      { find: "@supra/sec/identity/iaaaStaleCleanup", replacement: configPath("./src/supra/suprasec/core/identity/iaaaStaleCleanup.ts") },
-      { find: "@supra/sec/identity/idpProfileAccess", replacement: configPath("./src/supra/suprasec/core/identity/idpProfileAccess.ts") },
-      { find: "@supra/sec/membership/grantProposals", replacement: configPath("./src/supra/suprasec/core/membership/grantProposals.ts") },
-      { find: "@supra/sec/throttle/userRequestQuota", replacement: configPath("./src/supra/suprasec/core/throttle/userRequestQuota.ts") },
-      { find: "@supra/sec/doors/iaaaGithubEndToEnd", replacement: configPath("./src/supra/suprasec/doors/iaaaGithubEndToEnd.ts") },
-      { find: "@supra/sec/identity/emailPrincipals", replacement: configPath("./src/supra/suprasec/core/identity/emailPrincipals.ts") },
-      { find: "@supra/sec/identity/identityBinding", replacement: configPath("./src/supra/suprasec/core/identity/identityBinding.ts") },
-      { find: "@supra/sec/identity/identityDisplay", replacement: configPath("./src/supra/suprasec/core/identity/identityDisplay.ts") },
-      { find: "@supra/sec/identity/serviceIdentity", replacement: configPath("./src/supra/suprasec/core/identity/serviceIdentity.ts") },
-      { find: "@supra/sec/membership/iaaaBootstrap", replacement: configPath("./src/supra/suprasec/core/membership/iaaaBootstrap.ts") },
-      { find: "@supra/sec/sessions/iaaaEnforcement", replacement: configPath("./src/supra/suprasec/core/sessions/iaaaEnforcement.ts") },
-      { find: "@supra/sec/sessions/sessionRotation", replacement: configPath("./src/supra/suprasec/core/sessions/sessionRotation.ts") },
-      { find: "@supra/sec/throttle/csrf.deprecated", replacement: configPath("./src/supra/suprasec/core/throttle/csrf.deprecated.ts") },
-      { find: "@supra/sec/throttle/webhookSecurity", replacement: configPath("./src/supra/suprasec/core/throttle/webhookSecurity.ts") },
-      { find: "@supra/sec/authz/permissionDenials", replacement: configPath("./src/supra/suprasec/core/authz/permissionDenials.ts") },
-      { find: "@supra/sec/authz/revocationTargets", replacement: configPath("./src/supra/suprasec/core/authz/revocationTargets.ts") },
-      { find: "@supra/sec/authz/runRevocationGate", replacement: configPath("./src/supra/suprasec/core/authz/runRevocationGate.ts") },
-      { find: "@supra/sec/authz/storeOperatorGate", replacement: configPath("./src/supra/suprasec/core/authz/storeOperatorGate.ts") },
-      { find: "@supra/sec/config/idpProfileConfig", replacement: configPath("./src/supra/suprasec/config/idpProfileConfig.ts") },
-      { find: "@supra/sec/doors/apiRequestContext", replacement: configPath("./src/supra/suprasec/doors/apiRequestContext.ts") },
-      { find: "@supra/sec/doors/iaaaAdminOverview", replacement: configPath("./src/supra/suprasec/doors/iaaaAdminOverview.ts") },
-      { find: "@supra/sec/audit/storageRetention", replacement: configPath("./src/supra/suprasec/core/audit/storageRetention.ts") },
-      { find: "@supra/sec/crypto/fieldEncryption", replacement: configPath("./src/supra/suprasec/core/crypto/fieldEncryption.ts") },
-      { find: "@supra/sec/doors/executionContext", replacement: configPath("./src/supra/suprasec/doors/executionContext.ts") },
-      { find: "@supra/sec/identity/iaaaMigration", replacement: configPath("./src/supra/suprasec/core/identity/iaaaMigration.ts") },
-      { find: "@supra/sec/identity/idpAttributes", replacement: configPath("./src/supra/suprasec/core/identity/idpAttributes.ts") },
-      { find: "@supra/sec/identity/serviceTokens", replacement: configPath("./src/supra/suprasec/core/identity/serviceTokens.ts") },
-      { find: "@supra/sec/sessions/sessionPolicy", replacement: configPath("./src/supra/suprasec/core/sessions/sessionPolicy.ts") },
-      { find: "@supra/sec/throttle/webhookReplay", replacement: configPath("./src/supra/suprasec/core/throttle/webhookReplay.ts") },
-      { find: "@supra/sec/authz/policyProposals", replacement: configPath("./src/supra/suprasec/core/authz/policyProposals.ts") },
-      { find: "@supra/sec/authz/serviceDispatch", replacement: configPath("./src/supra/suprasec/core/authz/serviceDispatch.ts") },
-      { find: "@supra/sec/doors/platformContext", replacement: configPath("./src/supra/suprasec/doors/platformContext.ts") },
-      { find: "@supra/sec/identity/iaaaLoginKey", replacement: configPath("./src/supra/suprasec/core/identity/iaaaLoginKey.ts") },
-      { find: "@supra/sec/identity/oidcProvider", replacement: configPath("./src/supra/suprasec/core/identity/oidcProvider.ts") },
-      { find: "@supra/sec/identity/returnTarget", replacement: configPath("./src/supra/suprasec/core/identity/returnTarget.ts") },
-      { find: "@supra/sec/membership/grantRules", replacement: configPath("./src/supra/suprasec/core/membership/grantRules.ts") },
-      { find: "@supra/sec/membership/roleGrants", replacement: configPath("./src/supra/suprasec/core/membership/roleGrants.ts") },
-      { find: "@supra/sec/sessions/sessionCache", replacement: configPath("./src/supra/suprasec/core/sessions/sessionCache.ts") },
-      { find: "@supra/sec/audit/iaaaAuditStore", replacement: configPath("./src/supra/suprasec/core/audit/iaaaAuditStore.ts") },
-      { find: "@supra/sec/config/sessionLimits", replacement: configPath("./src/supra/suprasec/config/sessionLimits.ts") },
-      { find: "@supra/sec/doors/mcpToolContext", replacement: configPath("./src/supra/suprasec/doors/mcpToolContext.ts") },
-      { find: "@supra/sec/identity/authOutcome", replacement: configPath("./src/supra/suprasec/core/identity/authOutcome.ts") },
-      { find: "@supra/sec/identity/etradeOAuth", replacement: configPath("./src/supra/suprasec/core/identity/etradeOAuth.ts") },
-      { find: "@supra/sec/identity/githubOAuth", replacement: configPath("./src/supra/suprasec/core/identity/githubOAuth.ts") },
-      { find: "@supra/sec/identity/oauthClient", replacement: configPath("./src/supra/suprasec/core/identity/oauthClient.ts") },
-      { find: "@supra/sec/identity/publicOAuth", replacement: configPath("./src/supra/suprasec/core/identity/publicOAuth.ts") },
-      { find: "@supra/sec/membership/lifecycle", replacement: configPath("./src/supra/suprasec/core/membership/lifecycle.ts") },
-      { find: "@supra/sec/registry.ts/registry", replacement: configPath("./src/supra/suprasec/registry.ts") },
-      { find: "@supra/sec/throttle/rateLimiter", replacement: configPath("./src/supra/suprasec/core/throttle/rateLimiter.ts") },
-      { find: "@supra/sec/audit/iaaaAuthAudit", replacement: configPath("./src/supra/suprasec/core/audit/iaaaAuthAudit.ts") },
-      { find: "@supra/sec/authz/authorization", replacement: configPath("./src/supra/suprasec/core/authz/authorization.ts") },
-      { find: "@supra/sec/authz/stepUpActions", replacement: configPath("./src/supra/suprasec/core/authz/stepUpActions.ts") },
-      { find: "@supra/sec/crypto/tokenService", replacement: configPath("./src/supra/suprasec/core/crypto/tokenService.ts") },
-      { find: "@supra/sec/identity/oauth2Core", replacement: configPath("./src/supra/suprasec/core/identity/oauth2Core.ts") },
-      { find: "@supra/sec/sessions/sessionCap", replacement: configPath("./src/supra/suprasec/core/sessions/sessionCap.ts") },
-      { find: "@supra/sec/adapters/d1AliasKv", replacement: configPath("./src/supra/suprasec/adapters/d1AliasKv.ts") },
-      { find: "@supra/sec/adapters/envAdapter", replacement: configPath("./src/supra/suprasec/adapters/envAdapter.ts") },
-      { find: "@supra/sec/doors/staticAssets", replacement: configPath("./src/supra/suprasec/doors/staticAssets.ts") },
-      { find: "@supra/sec/identity/iaaaLogin", replacement: configPath("./src/supra/suprasec/core/identity/iaaaLogin.ts") },
-      { find: "@supra/sec/identity/ibkrOAuth", replacement: configPath("./src/supra/suprasec/core/identity/ibkrOAuth.ts") },
-      { find: "@supra/sec/identity/providers", replacement: configPath("./src/supra/suprasec/core/identity/providers.ts") },
-      { find: "@supra/sec/ports/envPort", replacement: configPath("./src/supra/suprasec/ports/envPort.ts") },
-      { find: "@supra/sec/ports/kvResilience", replacement: configPath("./src/supra/suprasec/ports/kvResilience.ts") },
-      { find: "@supra/sec/authz/agentAccess", replacement: configPath("./src/supra/suprasec/core/authz/agentAccess.ts") },
-      { find: "@supra/sec/authz/iaaaPdpSeam", replacement: configPath("./src/supra/suprasec/core/authz/iaaaPdpSeam.ts") },
-      { find: "@supra/sec/authz/obligations", replacement: configPath("./src/supra/suprasec/core/authz/obligations.ts") },
-      { find: "@supra/sec/doors/openapiSpec", replacement: configPath("./src/supra/suprasec/doors/openapiSpec.ts") },
-      { find: "@supra/sec/audit/auditChain", replacement: configPath("./src/supra/suprasec/core/audit/auditChain.ts") },
-      { find: "@supra/sec/authz/delegation", replacement: configPath("./src/supra/suprasec/core/authz/delegation.ts") },
-      { find: "@supra/sec/authz/pepGateway", replacement: configPath("./src/supra/suprasec/core/authz/pepGateway.ts") },
-      { find: "@supra/sec/identity/apiKeys", replacement: configPath("./src/supra/suprasec/core/identity/apiKeys.ts") },
-      { find: "@supra/sec/sessions/session", replacement: configPath("./src/supra/suprasec/core/sessions/session.ts") },
-      { find: "@supra/sec/audit/iaaaAudit", replacement: configPath("./src/supra/suprasec/core/audit/iaaaAudit.ts") },
-      { find: "@supra/sec/authz/iaaaGates", replacement: configPath("./src/supra/suprasec/core/authz/iaaaGates.ts") },
-      { find: "@supra/sec/ports/pdpPorts", replacement: configPath("./src/supra/suprasec/ports/pdpPorts.ts") },
-      { find: "@supra/sec/membership", replacement: configPath("./src/supra/suprasec/core/membership/index.ts") },
-      { find: "@supra/sec/adapters", replacement: configPath("./src/supra/suprasec/adapters/index.ts") },
-      { find: "@supra/sec/identity", replacement: configPath("./src/supra/suprasec/core/identity/index.ts") },
-      { find: "@supra/sec/sessions", replacement: configPath("./src/supra/suprasec/core/sessions/index.ts") },
-      { find: "@supra/sec/throttle", replacement: configPath("./src/supra/suprasec/core/throttle/index.ts") },
-      { find: "@supra/sec/config", replacement: configPath("./src/supra/suprasec/config/index.ts") },
-      { find: "@supra/sec/crypto", replacement: configPath("./src/supra/suprasec/core/crypto/index.ts") },
-      { find: "@supra/sec/audit", replacement: configPath("./src/supra/suprasec/core/audit/index.ts") },
-      { find: "@supra/sec/authz", replacement: configPath("./src/supra/suprasec/core/authz/index.ts") },
+      {
+        find: "@supra/sec/authz/mcpPermissionPorts",
+        replacement: configPath("./src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
+      },
+      {
+        find: "@supra/sec/doors/authPublicRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/authPublicRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/callerMiddleware",
+        replacement: configPath("./src/supra/suprasec/doors/callerMiddleware.ts"),
+      },
+      {
+        find: "@supra/sec/doors/commercialRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/commercialRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/resolveApiCaller",
+        replacement: configPath("./src/supra/suprasec/doors/resolveApiCaller.ts"),
+      },
+      {
+        find: "@supra/sec/doors/identityRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/identityRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/platformUsers",
+        replacement: configPath("./src/supra/suprasec/doors/platformUsers.ts"),
+      },
+      {
+        find: "@supra/sec/doors/authHandlers",
+        replacement: configPath("./src/supra/suprasec/doors/authHandlers.ts"),
+      },
+      {
+        find: "@supra/sec/doors/delegations",
+        replacement: configPath("./src/supra/suprasec/doors/delegations.ts"),
+      },
+      {
+        find: "@supra/sec/doors/oauthRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/oauthRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/securitySettingsRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/serviceUser",
+        replacement: configPath("./src/supra/suprasec/doors/serviceUser.ts"),
+      },
+      {
+        find: "@supra/sec/doors/iaaaRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/iaaaRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/doors/auth",
+        replacement: configPath("./src/supra/suprasec/doors/auth.ts"),
+      },
+      {
+        find: "@supra/sec/adapters/d1CredentialAdapter",
+        replacement: configPath("./src/supra/suprasec/adapters/d1CredentialAdapter.ts"),
+      },
+      {
+        find: "@supra/sec/adapters/d1SlackLinkAdapter",
+        replacement: configPath("./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"),
+      },
+      {
+        find: "@supra/sec/ports/slackLinkPorts",
+        replacement: configPath("./src/supra/suprasec/ports/slackLinkPorts.ts"),
+      },
+      {
+        find: "@supra/sec/doors/sechubClient",
+        replacement: configPath("./src/supra/suprasec/doors/sechubClient.ts"),
+      },
+      {
+        find: "@supra/sec/doors/securitySettingsRoutes",
+        replacement: configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts"),
+      },
+      {
+        find: "@supra/sec/seedingDispatch.ts/seedingDispatch",
+        replacement: configPath("./src/supra/suprasec/core/seedingDispatch.ts"),
+      },
+      {
+        find: "@supra/sec/membership/storeOperatorMigration",
+        replacement: configPath("./src/supra/suprasec/core/membership/storeOperatorMigration.ts"),
+      },
+      {
+        find: "@supra/sec/doors/commercialExecutionContext",
+        replacement: configPath("./src/supra/suprasec/doors/commercialExecutionContext.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/promptInjectionSanitize",
+        replacement: configPath("./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts"),
+      },
+      {
+        find: "@supra/sec/authz/iaaaPermissionDenialStore",
+        replacement: configPath("./src/supra/suprasec/core/authz/iaaaPermissionDenialStore.ts"),
+      },
+      {
+        find: "@supra/sec/doors/platformContextInvalidate",
+        replacement: configPath("./src/supra/suprasec/doors/platformContextInvalidate.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/sessionQuotaResilience",
+        replacement: configPath("./src/supra/suprasec/core/throttle/sessionQuotaResilience.ts"),
+      },
+      {
+        find: "@supra/sec/identity/backgroundAttribution",
+        replacement: configPath("./src/supra/suprasec/core/identity/backgroundAttribution.ts"),
+      },
+      {
+        find: "@supra/sec/membership/iaaaLifecycleWiring",
+        replacement: configPath("./src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts"),
+      },
+      {
+        find: "@supra/sec/membership/iaaaMembershipStore",
+        replacement: configPath("./src/supra/suprasec/core/membership/iaaaMembershipStore.ts"),
+      },
+      {
+        find: "@supra/sec/identity/brokerTokenRejection",
+        replacement: configPath("./src/supra/suprasec/core/identity/brokerTokenRejection.ts"),
+      },
+      {
+        find: "@supra/sec/membership/bootstrapProposals",
+        replacement: configPath("./src/supra/suprasec/core/membership/bootstrapProposals.ts"),
+      },
+      {
+        find: "@supra/sec/membership/iaaaAccessRequests",
+        replacement: configPath("./src/supra/suprasec/core/membership/iaaaAccessRequests.ts"),
+      },
+      {
+        find: "@supra/sec/membership/tenantQueueMapping",
+        replacement: configPath("./src/supra/suprasec/core/membership/tenantQueueMapping.ts"),
+      },
+      {
+        find: "@supra/sec/doors/doRoutePlatformContext",
+        replacement: configPath("./src/supra/suprasec/doors/doRoutePlatformContext.ts"),
+      },
+      {
+        find: "@supra/sec/identity/payerWalletIdentity",
+        replacement: configPath("./src/supra/suprasec/core/identity/payerWalletIdentity.ts"),
+      },
+      {
+        find: "@supra/sec/membership/iaaaAutoProvision",
+        replacement: configPath("./src/supra/suprasec/core/membership/iaaaAutoProvision.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/iaaaSessionActivity",
+        replacement: configPath("./src/supra/suprasec/core/sessions/iaaaSessionActivity.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/iaaaSessionRegistry",
+        replacement: configPath("./src/supra/suprasec/core/sessions/iaaaSessionRegistry.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/outboundRateLimiter",
+        replacement: configPath("./src/supra/suprasec/core/throttle/outboundRateLimiter.ts"),
+      },
+      {
+        find: "@supra/sec/adapters/d1GenesisMarkerKv",
+        replacement: configPath("./src/supra/suprasec/adapters/d1GenesisMarkerKv.ts"),
+      },
+      {
+        find: "@supra/sec/identity/appleClientSecret",
+        replacement: configPath("./src/supra/suprasec/core/identity/appleClientSecret.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/iaaaLoggedInUsers",
+        replacement: configPath("./src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts"),
+      },
+      {
+        find: "@supra/sec/audit/attributionEnvelope",
+        replacement: configPath("./src/supra/suprasec/core/audit/attributionEnvelope.ts"),
+      },
+      {
+        find: "@supra/sec/doors/workerErrorBoundary",
+        replacement: configPath("./src/supra/suprasec/doors/workerErrorBoundary.ts"),
+      },
+      {
+        find: "@supra/sec/identity/etradeTokenCache",
+        replacement: configPath("./src/supra/suprasec/core/identity/etradeTokenCache.ts"),
+      },
+      {
+        find: "@supra/sec/identity/iaaaStaleCleanup",
+        replacement: configPath("./src/supra/suprasec/core/identity/iaaaStaleCleanup.ts"),
+      },
+      {
+        find: "@supra/sec/identity/idpProfileAccess",
+        replacement: configPath("./src/supra/suprasec/core/identity/idpProfileAccess.ts"),
+      },
+      {
+        find: "@supra/sec/membership/grantProposals",
+        replacement: configPath("./src/supra/suprasec/core/membership/grantProposals.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/userRequestQuota",
+        replacement: configPath("./src/supra/suprasec/core/throttle/userRequestQuota.ts"),
+      },
+      {
+        find: "@supra/sec/doors/iaaaGithubEndToEnd",
+        replacement: configPath("./src/supra/suprasec/doors/iaaaGithubEndToEnd.ts"),
+      },
+      {
+        find: "@supra/sec/identity/emailPrincipals",
+        replacement: configPath("./src/supra/suprasec/core/identity/emailPrincipals.ts"),
+      },
+      {
+        find: "@supra/sec/identity/identityBinding",
+        replacement: configPath("./src/supra/suprasec/core/identity/identityBinding.ts"),
+      },
+      {
+        find: "@supra/sec/identity/identityDisplay",
+        replacement: configPath("./src/supra/suprasec/core/identity/identityDisplay.ts"),
+      },
+      {
+        find: "@supra/sec/identity/serviceIdentity",
+        replacement: configPath("./src/supra/suprasec/core/identity/serviceIdentity.ts"),
+      },
+      {
+        find: "@supra/sec/membership/iaaaBootstrap",
+        replacement: configPath("./src/supra/suprasec/core/membership/iaaaBootstrap.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/iaaaEnforcement",
+        replacement: configPath("./src/supra/suprasec/core/sessions/iaaaEnforcement.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/sessionRotation",
+        replacement: configPath("./src/supra/suprasec/core/sessions/sessionRotation.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/csrf.deprecated",
+        replacement: configPath("./src/supra/suprasec/core/throttle/csrf.deprecated.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/webhookSecurity",
+        replacement: configPath("./src/supra/suprasec/core/throttle/webhookSecurity.ts"),
+      },
+      {
+        find: "@supra/sec/authz/permissionDenials",
+        replacement: configPath("./src/supra/suprasec/core/authz/permissionDenials.ts"),
+      },
+      {
+        find: "@supra/sec/authz/revocationTargets",
+        replacement: configPath("./src/supra/suprasec/core/authz/revocationTargets.ts"),
+      },
+      {
+        find: "@supra/sec/authz/runRevocationGate",
+        replacement: configPath("./src/supra/suprasec/core/authz/runRevocationGate.ts"),
+      },
+      {
+        find: "@supra/sec/authz/storeOperatorGate",
+        replacement: configPath("./src/supra/suprasec/core/authz/storeOperatorGate.ts"),
+      },
+      {
+        find: "@supra/sec/config/idpProfileConfig",
+        replacement: configPath("./src/supra/suprasec/config/idpProfileConfig.ts"),
+      },
+      {
+        find: "@supra/sec/doors/apiRequestContext",
+        replacement: configPath("./src/supra/suprasec/doors/apiRequestContext.ts"),
+      },
+      {
+        find: "@supra/sec/doors/iaaaAdminOverview",
+        replacement: configPath("./src/supra/suprasec/doors/iaaaAdminOverview.ts"),
+      },
+      {
+        find: "@supra/sec/audit/storageRetention",
+        replacement: configPath("./src/supra/suprasec/core/audit/storageRetention.ts"),
+      },
+      {
+        find: "@supra/sec/crypto/fieldEncryption",
+        replacement: configPath("./src/supra/suprasec/core/crypto/fieldEncryption.ts"),
+      },
+      {
+        find: "@supra/sec/doors/executionContext",
+        replacement: configPath("./src/supra/suprasec/doors/executionContext.ts"),
+      },
+      {
+        find: "@supra/sec/identity/iaaaMigration",
+        replacement: configPath("./src/supra/suprasec/core/identity/iaaaMigration.ts"),
+      },
+      {
+        find: "@supra/sec/identity/idpAttributes",
+        replacement: configPath("./src/supra/suprasec/core/identity/idpAttributes.ts"),
+      },
+      {
+        find: "@supra/sec/identity/serviceTokens",
+        replacement: configPath("./src/supra/suprasec/core/identity/serviceTokens.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/sessionPolicy",
+        replacement: configPath("./src/supra/suprasec/core/sessions/sessionPolicy.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/webhookReplay",
+        replacement: configPath("./src/supra/suprasec/core/throttle/webhookReplay.ts"),
+      },
+      {
+        find: "@supra/sec/authz/policyProposals",
+        replacement: configPath("./src/supra/suprasec/core/authz/policyProposals.ts"),
+      },
+      {
+        find: "@supra/sec/authz/serviceDispatch",
+        replacement: configPath("./src/supra/suprasec/core/authz/serviceDispatch.ts"),
+      },
+      {
+        find: "@supra/sec/doors/platformContext",
+        replacement: configPath("./src/supra/suprasec/doors/platformContext.ts"),
+      },
+      {
+        find: "@supra/sec/identity/iaaaLoginKey",
+        replacement: configPath("./src/supra/suprasec/core/identity/iaaaLoginKey.ts"),
+      },
+      {
+        find: "@supra/sec/identity/oidcProvider",
+        replacement: configPath("./src/supra/suprasec/core/identity/oidcProvider.ts"),
+      },
+      {
+        find: "@supra/sec/identity/returnTarget",
+        replacement: configPath("./src/supra/suprasec/core/identity/returnTarget.ts"),
+      },
+      {
+        find: "@supra/sec/membership/grantRules",
+        replacement: configPath("./src/supra/suprasec/core/membership/grantRules.ts"),
+      },
+      {
+        find: "@supra/sec/membership/roleGrants",
+        replacement: configPath("./src/supra/suprasec/core/membership/roleGrants.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/sessionCache",
+        replacement: configPath("./src/supra/suprasec/core/sessions/sessionCache.ts"),
+      },
+      {
+        find: "@supra/sec/audit/iaaaAuditStore",
+        replacement: configPath("./src/supra/suprasec/core/audit/iaaaAuditStore.ts"),
+      },
+      {
+        find: "@supra/sec/config/sessionLimits",
+        replacement: configPath("./src/supra/suprasec/config/sessionLimits.ts"),
+      },
+      {
+        find: "@supra/sec/doors/mcpToolContext",
+        replacement: configPath("./src/supra/suprasec/doors/mcpToolContext.ts"),
+      },
+      {
+        find: "@supra/sec/identity/authOutcome",
+        replacement: configPath("./src/supra/suprasec/core/identity/authOutcome.ts"),
+      },
+      {
+        find: "@supra/sec/identity/etradeOAuth",
+        replacement: configPath("./src/supra/suprasec/core/identity/etradeOAuth.ts"),
+      },
+      {
+        find: "@supra/sec/identity/githubOAuth",
+        replacement: configPath("./src/supra/suprasec/core/identity/githubOAuth.ts"),
+      },
+      {
+        find: "@supra/sec/identity/oauthClient",
+        replacement: configPath("./src/supra/suprasec/core/identity/oauthClient.ts"),
+      },
+      {
+        find: "@supra/sec/identity/publicOAuth",
+        replacement: configPath("./src/supra/suprasec/core/identity/publicOAuth.ts"),
+      },
+      {
+        find: "@supra/sec/membership/lifecycle",
+        replacement: configPath("./src/supra/suprasec/core/membership/lifecycle.ts"),
+      },
+      {
+        find: "@supra/sec/registry.ts/registry",
+        replacement: configPath("./src/supra/suprasec/registry.ts"),
+      },
+      {
+        find: "@supra/sec/throttle/rateLimiter",
+        replacement: configPath("./src/supra/suprasec/core/throttle/rateLimiter.ts"),
+      },
+      {
+        find: "@supra/sec/audit/iaaaAuthAudit",
+        replacement: configPath("./src/supra/suprasec/core/audit/iaaaAuthAudit.ts"),
+      },
+      {
+        find: "@supra/sec/authz/authorization",
+        replacement: configPath("./src/supra/suprasec/core/authz/authorization.ts"),
+      },
+      {
+        find: "@supra/sec/authz/stepUpActions",
+        replacement: configPath("./src/supra/suprasec/core/authz/stepUpActions.ts"),
+      },
+      {
+        find: "@supra/sec/crypto/tokenService",
+        replacement: configPath("./src/supra/suprasec/core/crypto/tokenService.ts"),
+      },
+      {
+        find: "@supra/sec/identity/oauth2Core",
+        replacement: configPath("./src/supra/suprasec/core/identity/oauth2Core.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/sessionCap",
+        replacement: configPath("./src/supra/suprasec/core/sessions/sessionCap.ts"),
+      },
+      {
+        find: "@supra/sec/adapters/d1AliasKv",
+        replacement: configPath("./src/supra/suprasec/adapters/d1AliasKv.ts"),
+      },
+      {
+        find: "@supra/sec/adapters/envAdapter",
+        replacement: configPath("./src/supra/suprasec/adapters/envAdapter.ts"),
+      },
+      {
+        find: "@supra/sec/doors/staticAssets",
+        replacement: configPath("./src/supra/suprasec/doors/staticAssets.ts"),
+      },
+      {
+        find: "@supra/sec/identity/iaaaLogin",
+        replacement: configPath("./src/supra/suprasec/core/identity/iaaaLogin.ts"),
+      },
+      {
+        find: "@supra/sec/identity/ibkrOAuth",
+        replacement: configPath("./src/supra/suprasec/core/identity/ibkrOAuth.ts"),
+      },
+      {
+        find: "@supra/sec/identity/providers",
+        replacement: configPath("./src/supra/suprasec/core/identity/providers.ts"),
+      },
+      {
+        find: "@supra/sec/ports/envPort",
+        replacement: configPath("./src/supra/suprasec/ports/envPort.ts"),
+      },
+      {
+        find: "@supra/sec/ports/kvResilience",
+        replacement: configPath("./src/supra/suprasec/ports/kvResilience.ts"),
+      },
+      {
+        find: "@supra/sec/authz/agentAccess",
+        replacement: configPath("./src/supra/suprasec/core/authz/agentAccess.ts"),
+      },
+      {
+        find: "@supra/sec/authz/iaaaPdpSeam",
+        replacement: configPath("./src/supra/suprasec/core/authz/iaaaPdpSeam.ts"),
+      },
+      {
+        find: "@supra/sec/authz/obligations",
+        replacement: configPath("./src/supra/suprasec/core/authz/obligations.ts"),
+      },
+      {
+        find: "@supra/sec/doors/openapiSpec",
+        replacement: configPath("./src/supra/suprasec/doors/openapiSpec.ts"),
+      },
+      {
+        find: "@supra/sec/audit/auditChain",
+        replacement: configPath("./src/supra/suprasec/core/audit/auditChain.ts"),
+      },
+      {
+        find: "@supra/sec/authz/delegation",
+        replacement: configPath("./src/supra/suprasec/core/authz/delegation.ts"),
+      },
+      {
+        find: "@supra/sec/authz/pepGateway",
+        replacement: configPath("./src/supra/suprasec/core/authz/pepGateway.ts"),
+      },
+      {
+        find: "@supra/sec/identity/apiKeys",
+        replacement: configPath("./src/supra/suprasec/core/identity/apiKeys.ts"),
+      },
+      {
+        find: "@supra/sec/sessions/session",
+        replacement: configPath("./src/supra/suprasec/core/sessions/session.ts"),
+      },
+      {
+        find: "@supra/sec/audit/iaaaAudit",
+        replacement: configPath("./src/supra/suprasec/core/audit/iaaaAudit.ts"),
+      },
+      {
+        find: "@supra/sec/authz/iaaaGates",
+        replacement: configPath("./src/supra/suprasec/core/authz/iaaaGates.ts"),
+      },
+      {
+        find: "@supra/sec/ports/pdpPorts",
+        replacement: configPath("./src/supra/suprasec/ports/pdpPorts.ts"),
+      },
+      {
+        find: "@supra/sec/membership",
+        replacement: configPath("./src/supra/suprasec/core/membership/index.ts"),
+      },
+      {
+        find: "@supra/sec/adapters",
+        replacement: configPath("./src/supra/suprasec/adapters/index.ts"),
+      },
+      {
+        find: "@supra/sec/identity",
+        replacement: configPath("./src/supra/suprasec/core/identity/index.ts"),
+      },
+      {
+        find: "@supra/sec/sessions",
+        replacement: configPath("./src/supra/suprasec/core/sessions/index.ts"),
+      },
+      {
+        find: "@supra/sec/throttle",
+        replacement: configPath("./src/supra/suprasec/core/throttle/index.ts"),
+      },
+      {
+        find: "@supra/sec/config",
+        replacement: configPath("./src/supra/suprasec/config/index.ts"),
+      },
+      {
+        find: "@supra/sec/crypto",
+        replacement: configPath("./src/supra/suprasec/core/crypto/index.ts"),
+      },
+      {
+        find: "@supra/sec/audit",
+        replacement: configPath("./src/supra/suprasec/core/audit/index.ts"),
+      },
+      {
+        find: "@supra/sec/authz",
+        replacement: configPath("./src/supra/suprasec/core/authz/index.ts"),
+      },
       { find: "@supra/sec/doors", replacement: configPath("./src/supra/suprasec/doors/index.ts") },
       { find: "@supra/sec/ports", replacement: configPath("./src/supra/suprasec/ports/index.ts") },
       { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
@@ -251,7 +722,10 @@ export default defineConfig({
       { find: "@supra/pre", replacement: configPath("./src/supra/suprapre/index.ts") },
       { find: "@supra/aud", replacement: configPath("./src/supra/supraaud/index.ts") },
       { find: "@supra/doc/publish", replacement: configPath("./src/supra/supradoc/publish.ts") },
-      { find: "@supra/doc/client", replacement: configPath("./src/supra/supradoc/client/index.ts") },
+      {
+        find: "@supra/doc/client",
+        replacement: configPath("./src/supra/supradoc/client/index.ts"),
+      },
       { find: "@supra/doc/storage", replacement: configPath("./src/supra/supradoc/storage.ts") },
       { find: "@supra/doc", replacement: configPath("./src/supra/supradoc/index.ts") },
       { find: "@", replacement: configPath("./src") },
@@ -264,7 +738,14 @@ export default defineConfig({
     // them with TEST_TIMEOUT_DEFAULT_MS / TEST_TIMEOUT_HOOK_MS, no code edit.
     testTimeout: TEST_TIMEOUTS.defaultMs,
     hookTimeout: TEST_TIMEOUTS.hookMs,
-    exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**", "e2e/**", "archive/**"],
+    exclude: [
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/.worktrees/**",
+      "dist/**",
+      "e2e/**",
+      "archive/**",
+    ],
     // #411: hermetic suite — block outbound fetch in tests by default;
     // suites stub the exact responses they need.
     setupFiles: ["./tests/netblock.setup.ts"],
@@ -280,11 +761,14 @@ export default defineConfig({
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
-      "@supra/tap/brokers/alpaca": configPath("./src/supra/supratap/adapters/brokers/alpaca/index.ts"),
+      "@supra/tap/brokers/alpaca": configPath(
+        "./src/supra/supratap/adapters/brokers/alpaca/index.ts",
+      ),
       "@supra/tap/seeds": configPath("./src/supra/supratap/seeds/index.ts"),
       "@supra/tap": configPath("./src/supra/supratap/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp/doors": configPath("./src/supra/supraexp/doors/index.ts"),
+      "@supra/exp/config": configPath("./src/supra/supraexp/config/navConfigData.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
       "@supra/pub/doors": configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
       "@supra/pub/edge": configPath("./src/supra/suprapub/doors/webhookDoors.ts"),
@@ -304,7 +788,9 @@ export default defineConfig({
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
       "@supra/res/taxonomy": configPath("./src/supra/suprares/taxonomy/index.ts"),
       "@supra/res/research-publish": configPath("./src/supra/suprares/adapters/researchPublish.ts"),
-      "@supra/res/research-schedule": configPath("./src/supra/suprares/adapters/researchScheduleRun.ts"),
+      "@supra/res/research-schedule": configPath(
+        "./src/supra/suprares/adapters/researchScheduleRun.ts",
+      ),
       "@supra/res/doors": configPath("./src/supra/suprares/doors/index.ts"),
       "@supra/res": configPath("./src/supra/suprares/index.ts"),
       "@supra/rsi": configPath("./src/supra/suprarsi/index.ts"),
@@ -324,112 +810,292 @@ export default defineConfig({
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
-      "@supra/sec/authz/mcpPermissionPorts": configPath("./src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
-      "@supra/sec/doors/authPublicRoutes": configPath("./src/supra/suprasec/doors/authPublicRoutes.ts"),
-      "@supra/sec/doors/callerMiddleware": configPath("./src/supra/suprasec/doors/callerMiddleware.ts"),
-      "@supra/sec/doors/commercialRoutes": configPath("./src/supra/suprasec/doors/commercialRoutes.ts"),
-      "@supra/sec/doors/resolveApiCaller": configPath("./src/supra/suprasec/doors/resolveApiCaller.ts"),
+      "@supra/sec/authz/mcpPermissionPorts": configPath(
+        "./src/supra/suprasec/core/authz/mcpPermissionPorts.ts",
+      ),
+      "@supra/sec/doors/authPublicRoutes": configPath(
+        "./src/supra/suprasec/doors/authPublicRoutes.ts",
+      ),
+      "@supra/sec/doors/callerMiddleware": configPath(
+        "./src/supra/suprasec/doors/callerMiddleware.ts",
+      ),
+      "@supra/sec/doors/commercialRoutes": configPath(
+        "./src/supra/suprasec/doors/commercialRoutes.ts",
+      ),
+      "@supra/sec/doors/resolveApiCaller": configPath(
+        "./src/supra/suprasec/doors/resolveApiCaller.ts",
+      ),
       "@supra/sec/doors/identityRoutes": configPath("./src/supra/suprasec/doors/identityRoutes.ts"),
       "@supra/sec/doors/platformUsers": configPath("./src/supra/suprasec/doors/platformUsers.ts"),
       "@supra/sec/doors/authHandlers": configPath("./src/supra/suprasec/doors/authHandlers.ts"),
       "@supra/sec/doors/delegations": configPath("./src/supra/suprasec/doors/delegations.ts"),
       "@supra/sec/doors/oauthRoutes": configPath("./src/supra/suprasec/doors/oauthRoutes.ts"),
-      "@supra/sec/doors/securitySettingsRoutes": configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts"),
+      "@supra/sec/doors/securitySettingsRoutes": configPath(
+        "./src/supra/suprasec/doors/securitySettingsRoutes.ts",
+      ),
       "@supra/sec/doors/serviceUser": configPath("./src/supra/suprasec/doors/serviceUser.ts"),
       "@supra/sec/doors/iaaaRoutes": configPath("./src/supra/suprasec/doors/iaaaRoutes.ts"),
       "@supra/sec/doors/auth": configPath("./src/supra/suprasec/doors/auth.ts"),
-      "@supra/sec/adapters/d1CredentialAdapter": configPath("./src/supra/suprasec/adapters/d1CredentialAdapter.ts"),
-      "@supra/sec/adapters/d1SlackLinkAdapter": configPath("./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"),
+      "@supra/sec/adapters/d1CredentialAdapter": configPath(
+        "./src/supra/suprasec/adapters/d1CredentialAdapter.ts",
+      ),
+      "@supra/sec/adapters/d1SlackLinkAdapter": configPath(
+        "./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts",
+      ),
       "@supra/sec/ports/slackLinkPorts": configPath("./src/supra/suprasec/ports/slackLinkPorts.ts"),
       "@supra/sec/doors/sechubClient": configPath("./src/supra/suprasec/doors/sechubClient.ts"),
-      "@supra/sec/doors/securitySettingsRoutes": configPath("./src/supra/suprasec/doors/securitySettingsRoutes.ts"),
-      "@supra/sec/seedingDispatch.ts/seedingDispatch": configPath("./src/supra/suprasec/core/seedingDispatch.ts"),
-      "@supra/sec/membership/storeOperatorMigration": configPath("./src/supra/suprasec/core/membership/storeOperatorMigration.ts"),
-      "@supra/sec/doors/commercialExecutionContext": configPath("./src/supra/suprasec/doors/commercialExecutionContext.ts"),
-      "@supra/sec/throttle/promptInjectionSanitize": configPath("./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts"),
-      "@supra/sec/authz/iaaaPermissionDenialStore": configPath("./src/supra/suprasec/core/authz/iaaaPermissionDenialStore.ts"),
-      "@supra/sec/doors/platformContextInvalidate": configPath("./src/supra/suprasec/doors/platformContextInvalidate.ts"),
-      "@supra/sec/throttle/sessionQuotaResilience": configPath("./src/supra/suprasec/core/throttle/sessionQuotaResilience.ts"),
-      "@supra/sec/identity/backgroundAttribution": configPath("./src/supra/suprasec/core/identity/backgroundAttribution.ts"),
-      "@supra/sec/membership/iaaaLifecycleWiring": configPath("./src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts"),
-      "@supra/sec/membership/iaaaMembershipStore": configPath("./src/supra/suprasec/core/membership/iaaaMembershipStore.ts"),
-      "@supra/sec/identity/brokerTokenRejection": configPath("./src/supra/suprasec/core/identity/brokerTokenRejection.ts"),
-      "@supra/sec/membership/bootstrapProposals": configPath("./src/supra/suprasec/core/membership/bootstrapProposals.ts"),
-      "@supra/sec/membership/iaaaAccessRequests": configPath("./src/supra/suprasec/core/membership/iaaaAccessRequests.ts"),
-      "@supra/sec/membership/tenantQueueMapping": configPath("./src/supra/suprasec/core/membership/tenantQueueMapping.ts"),
-      "@supra/sec/doors/doRoutePlatformContext": configPath("./src/supra/suprasec/doors/doRoutePlatformContext.ts"),
-      "@supra/sec/identity/payerWalletIdentity": configPath("./src/supra/suprasec/core/identity/payerWalletIdentity.ts"),
-      "@supra/sec/membership/iaaaAutoProvision": configPath("./src/supra/suprasec/core/membership/iaaaAutoProvision.ts"),
-      "@supra/sec/sessions/iaaaSessionActivity": configPath("./src/supra/suprasec/core/sessions/iaaaSessionActivity.ts"),
-      "@supra/sec/sessions/iaaaSessionRegistry": configPath("./src/supra/suprasec/core/sessions/iaaaSessionRegistry.ts"),
-      "@supra/sec/throttle/outboundRateLimiter": configPath("./src/supra/suprasec/core/throttle/outboundRateLimiter.ts"),
-      "@supra/sec/adapters/d1GenesisMarkerKv": configPath("./src/supra/suprasec/adapters/d1GenesisMarkerKv.ts"),
-      "@supra/sec/identity/appleClientSecret": configPath("./src/supra/suprasec/core/identity/appleClientSecret.ts"),
-      "@supra/sec/sessions/iaaaLoggedInUsers": configPath("./src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts"),
-      "@supra/sec/audit/attributionEnvelope": configPath("./src/supra/suprasec/core/audit/attributionEnvelope.ts"),
-      "@supra/sec/doors/workerErrorBoundary": configPath("./src/supra/suprasec/doors/workerErrorBoundary.ts"),
-      "@supra/sec/identity/etradeTokenCache": configPath("./src/supra/suprasec/core/identity/etradeTokenCache.ts"),
-      "@supra/sec/identity/iaaaStaleCleanup": configPath("./src/supra/suprasec/core/identity/iaaaStaleCleanup.ts"),
-      "@supra/sec/identity/idpProfileAccess": configPath("./src/supra/suprasec/core/identity/idpProfileAccess.ts"),
-      "@supra/sec/membership/grantProposals": configPath("./src/supra/suprasec/core/membership/grantProposals.ts"),
-      "@supra/sec/throttle/userRequestQuota": configPath("./src/supra/suprasec/core/throttle/userRequestQuota.ts"),
-      "@supra/sec/doors/iaaaGithubEndToEnd": configPath("./src/supra/suprasec/doors/iaaaGithubEndToEnd.ts"),
-      "@supra/sec/identity/emailPrincipals": configPath("./src/supra/suprasec/core/identity/emailPrincipals.ts"),
-      "@supra/sec/identity/identityBinding": configPath("./src/supra/suprasec/core/identity/identityBinding.ts"),
-      "@supra/sec/identity/identityDisplay": configPath("./src/supra/suprasec/core/identity/identityDisplay.ts"),
-      "@supra/sec/identity/serviceIdentity": configPath("./src/supra/suprasec/core/identity/serviceIdentity.ts"),
-      "@supra/sec/membership/iaaaBootstrap": configPath("./src/supra/suprasec/core/membership/iaaaBootstrap.ts"),
-      "@supra/sec/sessions/iaaaEnforcement": configPath("./src/supra/suprasec/core/sessions/iaaaEnforcement.ts"),
-      "@supra/sec/sessions/sessionRotation": configPath("./src/supra/suprasec/core/sessions/sessionRotation.ts"),
-      "@supra/sec/throttle/csrf.deprecated": configPath("./src/supra/suprasec/core/throttle/csrf.deprecated.ts"),
-      "@supra/sec/throttle/webhookSecurity": configPath("./src/supra/suprasec/core/throttle/webhookSecurity.ts"),
-      "@supra/sec/authz/permissionDenials": configPath("./src/supra/suprasec/core/authz/permissionDenials.ts"),
-      "@supra/sec/authz/revocationTargets": configPath("./src/supra/suprasec/core/authz/revocationTargets.ts"),
-      "@supra/sec/authz/runRevocationGate": configPath("./src/supra/suprasec/core/authz/runRevocationGate.ts"),
-      "@supra/sec/authz/storeOperatorGate": configPath("./src/supra/suprasec/core/authz/storeOperatorGate.ts"),
-      "@supra/sec/config/idpProfileConfig": configPath("./src/supra/suprasec/config/idpProfileConfig.ts"),
-      "@supra/sec/doors/apiRequestContext": configPath("./src/supra/suprasec/doors/apiRequestContext.ts"),
-      "@supra/sec/doors/iaaaAdminOverview": configPath("./src/supra/suprasec/doors/iaaaAdminOverview.ts"),
-      "@supra/sec/audit/storageRetention": configPath("./src/supra/suprasec/core/audit/storageRetention.ts"),
-      "@supra/sec/crypto/fieldEncryption": configPath("./src/supra/suprasec/core/crypto/fieldEncryption.ts"),
-      "@supra/sec/doors/executionContext": configPath("./src/supra/suprasec/doors/executionContext.ts"),
-      "@supra/sec/identity/iaaaMigration": configPath("./src/supra/suprasec/core/identity/iaaaMigration.ts"),
-      "@supra/sec/identity/idpAttributes": configPath("./src/supra/suprasec/core/identity/idpAttributes.ts"),
-      "@supra/sec/identity/serviceTokens": configPath("./src/supra/suprasec/core/identity/serviceTokens.ts"),
-      "@supra/sec/sessions/sessionPolicy": configPath("./src/supra/suprasec/core/sessions/sessionPolicy.ts"),
-      "@supra/sec/throttle/webhookReplay": configPath("./src/supra/suprasec/core/throttle/webhookReplay.ts"),
-      "@supra/sec/authz/policyProposals": configPath("./src/supra/suprasec/core/authz/policyProposals.ts"),
-      "@supra/sec/authz/serviceDispatch": configPath("./src/supra/suprasec/core/authz/serviceDispatch.ts"),
-      "@supra/sec/doors/platformContext": configPath("./src/supra/suprasec/doors/platformContext.ts"),
-      "@supra/sec/identity/iaaaLoginKey": configPath("./src/supra/suprasec/core/identity/iaaaLoginKey.ts"),
-      "@supra/sec/identity/oidcProvider": configPath("./src/supra/suprasec/core/identity/oidcProvider.ts"),
-      "@supra/sec/identity/returnTarget": configPath("./src/supra/suprasec/core/identity/returnTarget.ts"),
-      "@supra/sec/membership/grantRules": configPath("./src/supra/suprasec/core/membership/grantRules.ts"),
-      "@supra/sec/membership/roleGrants": configPath("./src/supra/suprasec/core/membership/roleGrants.ts"),
-      "@supra/sec/sessions/sessionCache": configPath("./src/supra/suprasec/core/sessions/sessionCache.ts"),
-      "@supra/sec/audit/iaaaAuditStore": configPath("./src/supra/suprasec/core/audit/iaaaAuditStore.ts"),
+      "@supra/sec/doors/securitySettingsRoutes": configPath(
+        "./src/supra/suprasec/doors/securitySettingsRoutes.ts",
+      ),
+      "@supra/sec/seedingDispatch.ts/seedingDispatch": configPath(
+        "./src/supra/suprasec/core/seedingDispatch.ts",
+      ),
+      "@supra/sec/membership/storeOperatorMigration": configPath(
+        "./src/supra/suprasec/core/membership/storeOperatorMigration.ts",
+      ),
+      "@supra/sec/doors/commercialExecutionContext": configPath(
+        "./src/supra/suprasec/doors/commercialExecutionContext.ts",
+      ),
+      "@supra/sec/throttle/promptInjectionSanitize": configPath(
+        "./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts",
+      ),
+      "@supra/sec/authz/iaaaPermissionDenialStore": configPath(
+        "./src/supra/suprasec/core/authz/iaaaPermissionDenialStore.ts",
+      ),
+      "@supra/sec/doors/platformContextInvalidate": configPath(
+        "./src/supra/suprasec/doors/platformContextInvalidate.ts",
+      ),
+      "@supra/sec/throttle/sessionQuotaResilience": configPath(
+        "./src/supra/suprasec/core/throttle/sessionQuotaResilience.ts",
+      ),
+      "@supra/sec/identity/backgroundAttribution": configPath(
+        "./src/supra/suprasec/core/identity/backgroundAttribution.ts",
+      ),
+      "@supra/sec/membership/iaaaLifecycleWiring": configPath(
+        "./src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts",
+      ),
+      "@supra/sec/membership/iaaaMembershipStore": configPath(
+        "./src/supra/suprasec/core/membership/iaaaMembershipStore.ts",
+      ),
+      "@supra/sec/identity/brokerTokenRejection": configPath(
+        "./src/supra/suprasec/core/identity/brokerTokenRejection.ts",
+      ),
+      "@supra/sec/membership/bootstrapProposals": configPath(
+        "./src/supra/suprasec/core/membership/bootstrapProposals.ts",
+      ),
+      "@supra/sec/membership/iaaaAccessRequests": configPath(
+        "./src/supra/suprasec/core/membership/iaaaAccessRequests.ts",
+      ),
+      "@supra/sec/membership/tenantQueueMapping": configPath(
+        "./src/supra/suprasec/core/membership/tenantQueueMapping.ts",
+      ),
+      "@supra/sec/doors/doRoutePlatformContext": configPath(
+        "./src/supra/suprasec/doors/doRoutePlatformContext.ts",
+      ),
+      "@supra/sec/identity/payerWalletIdentity": configPath(
+        "./src/supra/suprasec/core/identity/payerWalletIdentity.ts",
+      ),
+      "@supra/sec/membership/iaaaAutoProvision": configPath(
+        "./src/supra/suprasec/core/membership/iaaaAutoProvision.ts",
+      ),
+      "@supra/sec/sessions/iaaaSessionActivity": configPath(
+        "./src/supra/suprasec/core/sessions/iaaaSessionActivity.ts",
+      ),
+      "@supra/sec/sessions/iaaaSessionRegistry": configPath(
+        "./src/supra/suprasec/core/sessions/iaaaSessionRegistry.ts",
+      ),
+      "@supra/sec/throttle/outboundRateLimiter": configPath(
+        "./src/supra/suprasec/core/throttle/outboundRateLimiter.ts",
+      ),
+      "@supra/sec/adapters/d1GenesisMarkerKv": configPath(
+        "./src/supra/suprasec/adapters/d1GenesisMarkerKv.ts",
+      ),
+      "@supra/sec/identity/appleClientSecret": configPath(
+        "./src/supra/suprasec/core/identity/appleClientSecret.ts",
+      ),
+      "@supra/sec/sessions/iaaaLoggedInUsers": configPath(
+        "./src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts",
+      ),
+      "@supra/sec/audit/attributionEnvelope": configPath(
+        "./src/supra/suprasec/core/audit/attributionEnvelope.ts",
+      ),
+      "@supra/sec/doors/workerErrorBoundary": configPath(
+        "./src/supra/suprasec/doors/workerErrorBoundary.ts",
+      ),
+      "@supra/sec/identity/etradeTokenCache": configPath(
+        "./src/supra/suprasec/core/identity/etradeTokenCache.ts",
+      ),
+      "@supra/sec/identity/iaaaStaleCleanup": configPath(
+        "./src/supra/suprasec/core/identity/iaaaStaleCleanup.ts",
+      ),
+      "@supra/sec/identity/idpProfileAccess": configPath(
+        "./src/supra/suprasec/core/identity/idpProfileAccess.ts",
+      ),
+      "@supra/sec/membership/grantProposals": configPath(
+        "./src/supra/suprasec/core/membership/grantProposals.ts",
+      ),
+      "@supra/sec/throttle/userRequestQuota": configPath(
+        "./src/supra/suprasec/core/throttle/userRequestQuota.ts",
+      ),
+      "@supra/sec/doors/iaaaGithubEndToEnd": configPath(
+        "./src/supra/suprasec/doors/iaaaGithubEndToEnd.ts",
+      ),
+      "@supra/sec/identity/emailPrincipals": configPath(
+        "./src/supra/suprasec/core/identity/emailPrincipals.ts",
+      ),
+      "@supra/sec/identity/identityBinding": configPath(
+        "./src/supra/suprasec/core/identity/identityBinding.ts",
+      ),
+      "@supra/sec/identity/identityDisplay": configPath(
+        "./src/supra/suprasec/core/identity/identityDisplay.ts",
+      ),
+      "@supra/sec/identity/serviceIdentity": configPath(
+        "./src/supra/suprasec/core/identity/serviceIdentity.ts",
+      ),
+      "@supra/sec/membership/iaaaBootstrap": configPath(
+        "./src/supra/suprasec/core/membership/iaaaBootstrap.ts",
+      ),
+      "@supra/sec/sessions/iaaaEnforcement": configPath(
+        "./src/supra/suprasec/core/sessions/iaaaEnforcement.ts",
+      ),
+      "@supra/sec/sessions/sessionRotation": configPath(
+        "./src/supra/suprasec/core/sessions/sessionRotation.ts",
+      ),
+      "@supra/sec/throttle/csrf.deprecated": configPath(
+        "./src/supra/suprasec/core/throttle/csrf.deprecated.ts",
+      ),
+      "@supra/sec/throttle/webhookSecurity": configPath(
+        "./src/supra/suprasec/core/throttle/webhookSecurity.ts",
+      ),
+      "@supra/sec/authz/permissionDenials": configPath(
+        "./src/supra/suprasec/core/authz/permissionDenials.ts",
+      ),
+      "@supra/sec/authz/revocationTargets": configPath(
+        "./src/supra/suprasec/core/authz/revocationTargets.ts",
+      ),
+      "@supra/sec/authz/runRevocationGate": configPath(
+        "./src/supra/suprasec/core/authz/runRevocationGate.ts",
+      ),
+      "@supra/sec/authz/storeOperatorGate": configPath(
+        "./src/supra/suprasec/core/authz/storeOperatorGate.ts",
+      ),
+      "@supra/sec/config/idpProfileConfig": configPath(
+        "./src/supra/suprasec/config/idpProfileConfig.ts",
+      ),
+      "@supra/sec/doors/apiRequestContext": configPath(
+        "./src/supra/suprasec/doors/apiRequestContext.ts",
+      ),
+      "@supra/sec/doors/iaaaAdminOverview": configPath(
+        "./src/supra/suprasec/doors/iaaaAdminOverview.ts",
+      ),
+      "@supra/sec/audit/storageRetention": configPath(
+        "./src/supra/suprasec/core/audit/storageRetention.ts",
+      ),
+      "@supra/sec/crypto/fieldEncryption": configPath(
+        "./src/supra/suprasec/core/crypto/fieldEncryption.ts",
+      ),
+      "@supra/sec/doors/executionContext": configPath(
+        "./src/supra/suprasec/doors/executionContext.ts",
+      ),
+      "@supra/sec/identity/iaaaMigration": configPath(
+        "./src/supra/suprasec/core/identity/iaaaMigration.ts",
+      ),
+      "@supra/sec/identity/idpAttributes": configPath(
+        "./src/supra/suprasec/core/identity/idpAttributes.ts",
+      ),
+      "@supra/sec/identity/serviceTokens": configPath(
+        "./src/supra/suprasec/core/identity/serviceTokens.ts",
+      ),
+      "@supra/sec/sessions/sessionPolicy": configPath(
+        "./src/supra/suprasec/core/sessions/sessionPolicy.ts",
+      ),
+      "@supra/sec/throttle/webhookReplay": configPath(
+        "./src/supra/suprasec/core/throttle/webhookReplay.ts",
+      ),
+      "@supra/sec/authz/policyProposals": configPath(
+        "./src/supra/suprasec/core/authz/policyProposals.ts",
+      ),
+      "@supra/sec/authz/serviceDispatch": configPath(
+        "./src/supra/suprasec/core/authz/serviceDispatch.ts",
+      ),
+      "@supra/sec/doors/platformContext": configPath(
+        "./src/supra/suprasec/doors/platformContext.ts",
+      ),
+      "@supra/sec/identity/iaaaLoginKey": configPath(
+        "./src/supra/suprasec/core/identity/iaaaLoginKey.ts",
+      ),
+      "@supra/sec/identity/oidcProvider": configPath(
+        "./src/supra/suprasec/core/identity/oidcProvider.ts",
+      ),
+      "@supra/sec/identity/returnTarget": configPath(
+        "./src/supra/suprasec/core/identity/returnTarget.ts",
+      ),
+      "@supra/sec/membership/grantRules": configPath(
+        "./src/supra/suprasec/core/membership/grantRules.ts",
+      ),
+      "@supra/sec/membership/roleGrants": configPath(
+        "./src/supra/suprasec/core/membership/roleGrants.ts",
+      ),
+      "@supra/sec/sessions/sessionCache": configPath(
+        "./src/supra/suprasec/core/sessions/sessionCache.ts",
+      ),
+      "@supra/sec/audit/iaaaAuditStore": configPath(
+        "./src/supra/suprasec/core/audit/iaaaAuditStore.ts",
+      ),
       "@supra/sec/config/sessionLimits": configPath("./src/supra/suprasec/config/sessionLimits.ts"),
       "@supra/sec/doors/mcpToolContext": configPath("./src/supra/suprasec/doors/mcpToolContext.ts"),
-      "@supra/sec/identity/authOutcome": configPath("./src/supra/suprasec/core/identity/authOutcome.ts"),
-      "@supra/sec/identity/etradeOAuth": configPath("./src/supra/suprasec/core/identity/etradeOAuth.ts"),
-      "@supra/sec/identity/githubOAuth": configPath("./src/supra/suprasec/core/identity/githubOAuth.ts"),
-      "@supra/sec/identity/oauthClient": configPath("./src/supra/suprasec/core/identity/oauthClient.ts"),
-      "@supra/sec/identity/publicOAuth": configPath("./src/supra/suprasec/core/identity/publicOAuth.ts"),
-      "@supra/sec/membership/lifecycle": configPath("./src/supra/suprasec/core/membership/lifecycle.ts"),
+      "@supra/sec/identity/authOutcome": configPath(
+        "./src/supra/suprasec/core/identity/authOutcome.ts",
+      ),
+      "@supra/sec/identity/etradeOAuth": configPath(
+        "./src/supra/suprasec/core/identity/etradeOAuth.ts",
+      ),
+      "@supra/sec/identity/githubOAuth": configPath(
+        "./src/supra/suprasec/core/identity/githubOAuth.ts",
+      ),
+      "@supra/sec/identity/oauthClient": configPath(
+        "./src/supra/suprasec/core/identity/oauthClient.ts",
+      ),
+      "@supra/sec/identity/publicOAuth": configPath(
+        "./src/supra/suprasec/core/identity/publicOAuth.ts",
+      ),
+      "@supra/sec/membership/lifecycle": configPath(
+        "./src/supra/suprasec/core/membership/lifecycle.ts",
+      ),
       "@supra/sec/registry.ts/registry": configPath("./src/supra/suprasec/registry.ts"),
-      "@supra/sec/throttle/rateLimiter": configPath("./src/supra/suprasec/core/throttle/rateLimiter.ts"),
-      "@supra/sec/audit/iaaaAuthAudit": configPath("./src/supra/suprasec/core/audit/iaaaAuthAudit.ts"),
-      "@supra/sec/authz/authorization": configPath("./src/supra/suprasec/core/authz/authorization.ts"),
-      "@supra/sec/authz/stepUpActions": configPath("./src/supra/suprasec/core/authz/stepUpActions.ts"),
-      "@supra/sec/crypto/tokenService": configPath("./src/supra/suprasec/core/crypto/tokenService.ts"),
-      "@supra/sec/identity/oauth2Core": configPath("./src/supra/suprasec/core/identity/oauth2Core.ts"),
-      "@supra/sec/sessions/sessionCap": configPath("./src/supra/suprasec/core/sessions/sessionCap.ts"),
+      "@supra/sec/throttle/rateLimiter": configPath(
+        "./src/supra/suprasec/core/throttle/rateLimiter.ts",
+      ),
+      "@supra/sec/audit/iaaaAuthAudit": configPath(
+        "./src/supra/suprasec/core/audit/iaaaAuthAudit.ts",
+      ),
+      "@supra/sec/authz/authorization": configPath(
+        "./src/supra/suprasec/core/authz/authorization.ts",
+      ),
+      "@supra/sec/authz/stepUpActions": configPath(
+        "./src/supra/suprasec/core/authz/stepUpActions.ts",
+      ),
+      "@supra/sec/crypto/tokenService": configPath(
+        "./src/supra/suprasec/core/crypto/tokenService.ts",
+      ),
+      "@supra/sec/identity/oauth2Core": configPath(
+        "./src/supra/suprasec/core/identity/oauth2Core.ts",
+      ),
+      "@supra/sec/sessions/sessionCap": configPath(
+        "./src/supra/suprasec/core/sessions/sessionCap.ts",
+      ),
       "@supra/sec/adapters/d1AliasKv": configPath("./src/supra/suprasec/adapters/d1AliasKv.ts"),
       "@supra/sec/adapters/envAdapter": configPath("./src/supra/suprasec/adapters/envAdapter.ts"),
       "@supra/sec/doors/staticAssets": configPath("./src/supra/suprasec/doors/staticAssets.ts"),
-      "@supra/sec/identity/iaaaLogin": configPath("./src/supra/suprasec/core/identity/iaaaLogin.ts"),
-      "@supra/sec/identity/ibkrOAuth": configPath("./src/supra/suprasec/core/identity/ibkrOAuth.ts"),
-      "@supra/sec/identity/providers": configPath("./src/supra/suprasec/core/identity/providers.ts"),
+      "@supra/sec/identity/iaaaLogin": configPath(
+        "./src/supra/suprasec/core/identity/iaaaLogin.ts",
+      ),
+      "@supra/sec/identity/ibkrOAuth": configPath(
+        "./src/supra/suprasec/core/identity/ibkrOAuth.ts",
+      ),
+      "@supra/sec/identity/providers": configPath(
+        "./src/supra/suprasec/core/identity/providers.ts",
+      ),
       "@supra/sec/ports/envPort": configPath("./src/supra/suprasec/ports/envPort.ts"),
       "@supra/sec/ports/kvResilience": configPath("./src/supra/suprasec/ports/kvResilience.ts"),
       "@supra/sec/authz/agentAccess": configPath("./src/supra/suprasec/core/authz/agentAccess.ts"),
