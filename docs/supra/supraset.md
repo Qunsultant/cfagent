@@ -360,3 +360,5 @@ reads outside the port.
 
 Email domain allowlist binding read lives in src/config/emailAllowedDomains.ts (config port, Policy Gate m4); adapters consume it, never env directly.
 - #8534: `mcpProtocolVersion` externalized in `defaults.v2Foundation` for the served MCP catalogue. #COO-spr9
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
