@@ -44,7 +44,13 @@ const RAW_CONTROLS = new Set(["button", "input", "select", "textarea", "table"])
 
 /** Count raw JSX controls in one source file, via the TypeScript AST. */
 export function countRawControls1772(source: string, fileName: string): number {
-  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
   let count = 0;
   const visit = (node: ts.Node): void => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -205,7 +211,10 @@ describe("UX primitives exceptions pin (#1772 phases 1-3)", () => {
   it("no exception file is silently dropped: all 43 + 2 still exist under src/client", () => {
     for (const file of [...ALL_43, ...ALREADY_COMPLIANT_2]) {
       expect(existsSync(join(ROOT, file)), file).toBe(true);
-      expect(relative(CLIENT_DIR, join(ROOT, file)).startsWith(".."), `${file} must live under src/client`).toBe(false);
+      expect(
+        relative(CLIENT_DIR, join(ROOT, file)).startsWith(".."),
+        `${file} must live under src/client`,
+      ).toBe(false);
     }
   });
 });

@@ -53,7 +53,8 @@
  */
 import { navConfigData } from "@supra/exp/config";
 
-export type RouteCategory = "Execution" | "Intelligence" | "Playbooks" | "Platform" | "Billing" | "Marketing";
+export type RouteCategory =
+  "Execution" | "Intelligence" | "Playbooks" | "Platform" | "Billing" | "Marketing";
 
 export type RouteBadgeType = "pro" | "live" | "ai" | "mcp" | "new" | "neutral";
 

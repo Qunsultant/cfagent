@@ -78,7 +78,13 @@ describe("EquityHub generated surface (#7838)", () => {
   it("EquityHub renders the surface carrying generated sections", () => {
     const hub = readFileSync(join(__dirname, "../src/client/EquityHub.tsx"), "utf8");
     expect(hub).toContain("<ScreenerResultsView");
-    const view = readFileSync(join(__dirname, "../src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx"), "utf8");
+    const view = readFileSync(
+      join(
+        __dirname,
+        "../src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
+      ),
+      "utf8",
+    );
     expect(view).toContain("GeneratedTableSection");
     expect(view).not.toContain("<Table");
   });

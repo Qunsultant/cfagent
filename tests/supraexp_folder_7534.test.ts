@@ -53,15 +53,11 @@ describe("SupraExp folder (#7534)", () => {
     const tsconfig = JSON.parse(readFileSync("tsconfig.json", "utf8")) as {
       compilerOptions: { paths: Record<string, string[]> };
     };
-    expect(tsconfig.compilerOptions.paths["@supra/exp"]).toEqual([
-      "./src/supra/supraexp/index.ts",
-    ]);
+    expect(tsconfig.compilerOptions.paths["@supra/exp"]).toEqual(["./src/supra/supraexp/index.ts"]);
     const vite = readFileSync("vite.config.ts", "utf8");
     // The alias once in resolve.alias (build) and once in test.alias (vitest).
     expect(vite.split('"@supra/exp"').length - 1).toBe(2);
-    expect(vite).toContain(
-      '"@supra/exp": configPath("./src/supra/supraexp/index.ts")',
-    );
+    expect(vite).toContain('"@supra/exp": configPath("./src/supra/supraexp/index.ts")');
   });
 
   it("one barrel: the registry is importable through @supra/exp", () => {

@@ -38,10 +38,7 @@
 
 import type { BrokerEnvironment } from "../../../client/brokerEnvironment";
 import type { ScreenerResultData } from "@supra/exp";
-import type {
-  OpportunityScanResponse,
-  StoredScanRun,
-} from "../../../client/scannerApi";
+import type { OpportunityScanResponse, StoredScanRun } from "../../../client/scannerApi";
 import type {
   OpportunityRow,
   OpportunityScanResult,
@@ -277,11 +274,17 @@ export const EXPORT_COLUMN_MAPS = {
     { header: "strategy", value: (r: DiscoveryNoViewCandidateRow) => r.strategy },
     { header: "strategyType", value: (r: DiscoveryNoViewCandidateRow) => r.strategyType },
     { header: "compositeScore", value: (r: DiscoveryNoViewCandidateRow) => r.compositeScore },
-    { header: "probabilityOfProfit", value: (r: DiscoveryNoViewCandidateRow) => r.probabilityOfProfit },
+    {
+      header: "probabilityOfProfit",
+      value: (r: DiscoveryNoViewCandidateRow) => r.probabilityOfProfit,
+    },
     { header: "netDebit", value: (r: DiscoveryNoViewCandidateRow) => r.netDebit },
     { header: "maxProfit", value: (r: DiscoveryNoViewCandidateRow) => r.maxProfit },
     { header: "maxLoss", value: (r: DiscoveryNoViewCandidateRow) => r.maxLoss },
-    { header: "structureRewardRisk", value: (r: DiscoveryNoViewCandidateRow) => r.structureRewardRisk },
+    {
+      header: "structureRewardRisk",
+      value: (r: DiscoveryNoViewCandidateRow) => r.structureRewardRisk,
+    },
     { header: "expirationDate", value: (r: DiscoveryNoViewCandidateRow) => r.expirationDate },
     { header: "bestPick", value: (r: DiscoveryNoViewCandidateRow) => r.bestPick },
   ] as Array<ExportColumn<DiscoveryNoViewCandidateRow>>,
@@ -584,18 +587,16 @@ export function scanResultsCsv(run: ScanExportRun): string {
  *  result, in the store's field order (minus the userLogin scoping
  *  stamp; see the section note). */
 export function scanRunJson(run: ScanExportRun): string {
-  return buildJson(
-    {
-      ...(run.id ? { id: run.id } : {}),
-      generatedAt: run.generatedAt,
-      mode: run.mode,
-      modelVersion: run.modelVersion,
-      gate: run.gate,
-      coverage: run.coverage,
-      profileRef: run.profileRef,
-      result: run.result,
-    },
-  );
+  return buildJson({
+    ...(run.id ? { id: run.id } : {}),
+    generatedAt: run.generatedAt,
+    mode: run.mode,
+    modelVersion: run.modelVersion,
+    gate: run.gate,
+    coverage: run.coverage,
+    profileRef: run.profileRef,
+    result: run.result,
+  });
 }
 
 /**
@@ -728,7 +729,9 @@ export function discoveryRunHasCandidates(run: StoredDiscoveryRun): boolean {
   );
 }
 
-export function discoveryTriggerLabel(run: Pick<StoredDiscoveryRun, "trigger" | "scheduleId">): string {
+export function discoveryTriggerLabel(
+  run: Pick<StoredDiscoveryRun, "trigger" | "scheduleId">,
+): string {
   const base = run.trigger === "scheduled" ? "Scheduled" : "Manual trigger";
   return run.scheduleId ? `${base} · schedule ${run.scheduleId}` : base;
 }
@@ -783,8 +786,7 @@ function discoveryCsvHeaderLines(run: StoredDiscoveryRun, rowCount: number): str
     // fall back to the per-outcome records (every no-view outcome
     // carries its set).
     const sets =
-      run.constraintSets ??
-      run.outcomes.flatMap((o) => (o.constraintSet ? [o.constraintSet] : []));
+      run.constraintSets ?? run.outcomes.flatMap((o) => (o.constraintSet ? [o.constraintSet] : []));
     for (const set of sets) {
       lines.push(`# CONSTRAINTS: ${set.request.symbol} — ${formatConstraintSetLine(set)}`);
     }
@@ -811,9 +813,7 @@ function discoveryCsvHeaderLines(run: StoredDiscoveryRun, rowCount: number): str
       // No-view abstention (issue #534): the chain loaded but no
       // structure cleared the stated constraints. The gate reasons
       // are the recorded exclusions — never a manufactured pick.
-      const reasons = (outcome.excluded ?? [])
-        .map((e) => `${e.reason} ×${e.count}`)
-        .join(", ");
+      const reasons = (outcome.excluded ?? []).map((e) => `${e.reason} ×${e.count}`).join(", ");
       lines.push(
         `# ABSTAINED: ${outcome.symbol} — no structure qualified under the stated constraints${reasons ? ` (${reasons})` : ""}`,
       );
@@ -857,7 +857,10 @@ export function discoveryRunJson(run: StoredDiscoveryRun): string {
  * regardless of the viewer's timezone). Downloads of different runs
  * never collide.
  */
-export function discoveryExportFilename(run: StoredDiscoveryRun, kind: DiscoveryExportKind): string {
+export function discoveryExportFilename(
+  run: StoredDiscoveryRun,
+  kind: DiscoveryExportKind,
+): string {
   const stamp = utcRunStamp(run.createdAt, "trimmed");
   return kind === "run-json" ? `discovery-${stamp}.json` : `discovery-${stamp}.csv`;
 }
@@ -961,7 +964,13 @@ export interface OptionsIdeasReportExport {
 }
 
 function rawChainData(chain: unknown): unknown {
-  if (chain && typeof chain === "object" && "raw" in chain && chain.raw && typeof chain.raw === "object") {
+  if (
+    chain &&
+    typeof chain === "object" &&
+    "raw" in chain &&
+    chain.raw &&
+    typeof chain.raw === "object"
+  ) {
     return chain.raw;
   }
   return chain;
@@ -987,27 +996,27 @@ export async function createRawOptionsIdeasXls(input: RawOptionsIdeasExport): Pr
     request: { symbol: input.symbol, naturalLanguageQuestion: input.question },
     ...(groupInputs?.length
       ? {
-        groupInputs: groupInputs.map((group) => ({
-          groupId: group.id,
-          label: group.label,
-          question: group.question,
-          selection: group.selection,
-          systemPrompt: group.systemPrompt,
-          userPrompt: group.userPrompt,
-          etrade: {
-            optionExpirations: group.expirations,
-            optionChains: group.optionChains.map(rawChainData),
-          },
-        })),
-        finalRanking: input.finalRanking,
-      }
+          groupInputs: groupInputs.map((group) => ({
+            groupId: group.id,
+            label: group.label,
+            question: group.question,
+            selection: group.selection,
+            systemPrompt: group.systemPrompt,
+            userPrompt: group.userPrompt,
+            etrade: {
+              optionExpirations: group.expirations,
+              optionChains: group.optionChains.map(rawChainData),
+            },
+          })),
+          finalRanking: input.finalRanking,
+        }
       : {
-        ...(input.selection ? { dataCoverage: input.selection } : {}),
-        etrade: {
-          optionExpirations: input.expirations,
-          optionChains: input.optionChains.map(rawChainData),
-        },
-      }),
+          ...(input.selection ? { dataCoverage: input.selection } : {}),
+          etrade: {
+            optionExpirations: input.expirations,
+            optionChains: input.optionChains.map(rawChainData),
+          },
+        }),
   };
 
   XLSX.utils.book_append_sheet(
@@ -1016,21 +1025,39 @@ export async function createRawOptionsIdeasXls(input: RawOptionsIdeasExport): Pr
       ["Field", "Value"],
       ["Underlying symbol", input.symbol],
       ["Natural-language question", input.question],
-      ["Option expirations", groupInputs?.length ? groupInputs.reduce((count, group) => count + group.expirations.length, 0) : input.expirations.length],
-      ["Option-chain responses", groupInputs?.length ? groupInputs.reduce((count, group) => count + group.optionChains.length, 0) : input.optionChains.length],
+      [
+        "Option expirations",
+        groupInputs?.length
+          ? groupInputs.reduce((count, group) => count + group.expirations.length, 0)
+          : input.expirations.length,
+      ],
+      [
+        "Option-chain responses",
+        groupInputs?.length
+          ? groupInputs.reduce((count, group) => count + group.optionChains.length, 0)
+          : input.optionChains.length,
+      ],
       ...(groupInputs?.length ? [["Expiration groups analyzed", groupInputs.length]] : []),
     ]),
     "Request",
   );
   const systemPromptText = groupInputs?.length
-    ? groupInputs.map((group) => `GROUP: ${group.label}\n${group.systemPrompt}`).concat(
-      input.finalRanking ? [`FINAL CROSS-GROUP RANKING\n${input.finalRanking.systemPrompt}`] : [],
-    ).join("\n\n")
+    ? groupInputs
+        .map((group) => `GROUP: ${group.label}\n${group.systemPrompt}`)
+        .concat(
+          input.finalRanking
+            ? [`FINAL CROSS-GROUP RANKING\n${input.finalRanking.systemPrompt}`]
+            : [],
+        )
+        .join("\n\n")
     : input.systemPrompt;
   const userPromptText = groupInputs?.length
-    ? groupInputs.map((group) => `GROUP: ${group.label}\n${group.userPrompt}`).concat(
-      input.finalRanking ? [`FINAL CROSS-GROUP RANKING\n${input.finalRanking.userPrompt}`] : [],
-    ).join("\n\n")
+    ? groupInputs
+        .map((group) => `GROUP: ${group.label}\n${group.userPrompt}`)
+        .concat(
+          input.finalRanking ? [`FINAL CROSS-GROUP RANKING\n${input.finalRanking.userPrompt}`] : [],
+        )
+        .join("\n\n")
     : input.userPrompt;
   XLSX.utils.book_append_sheet(
     workbook,
@@ -1044,14 +1071,19 @@ export async function createRawOptionsIdeasXls(input: RawOptionsIdeasExport): Pr
   );
   XLSX.utils.book_append_sheet(
     workbook,
-    XLSX.utils.aoa_to_sheet([["Chunk", "Complete JSON input"], ...textChunks(JSON.stringify(requestData))]),
+    XLSX.utils.aoa_to_sheet([
+      ["Chunk", "Complete JSON input"],
+      ...textChunks(JSON.stringify(requestData)),
+    ]),
     "Complete Input JSON",
   );
 
   return new Uint8Array(XLSX.write(workbook, { bookType: "biff8", type: "array" }));
 }
 
-export async function createOptionsIdeasReportXls(report: OptionsIdeasReportExport): Promise<Uint8Array> {
+export async function createOptionsIdeasReportXls(
+  report: OptionsIdeasReportExport,
+): Promise<Uint8Array> {
   const XLSX = await import("@e965/xlsx");
   const workbook = XLSX.utils.book_new();
   const summaryRows = [
@@ -1070,17 +1102,19 @@ export async function createOptionsIdeasReportXls(report: OptionsIdeasReportExpo
   ];
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summaryRows), "Summary");
 
-  const groupRows: string[][] = [[
-    "Group",
-    "Status",
-    "Expirations",
-    "Contracts",
-    "Contracts Sent",
-    "Input Truncated",
-    "Model",
-    "Referenced Contracts",
-    "Analysis / Error",
-  ]];
+  const groupRows: string[][] = [
+    [
+      "Group",
+      "Status",
+      "Expirations",
+      "Contracts",
+      "Contracts Sent",
+      "Input Truncated",
+      "Model",
+      "Referenced Contracts",
+      "Analysis / Error",
+    ],
+  ];
   for (const group of report.groups) {
     groupRows.push([
       group.label,
@@ -1103,63 +1137,73 @@ export async function createOptionsIdeasReportXls(report: OptionsIdeasReportExpo
     })),
   );
   if (verifiedContracts.length) {
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-      [
-        "Expiration Group",
-        "Expiration",
-        "E*TRADE Contract Symbol",
-        "Option Type",
-        "Strike",
-        "Bid",
-        "Ask",
-        "Last",
-        "Volume",
-        "Open Interest",
-        "Delta",
-        "Gamma",
-        "Theta",
-        "Vega",
-        "Rho",
-        "Implied Volatility",
-      ],
-      ...verifiedContracts.map(({ group, expiration, contract }) => [
-        group,
-        expiration,
-        contract.symbol,
-        contract.optionType,
-        contract.strikePrice,
-        contract.bid,
-        contract.ask,
-        contract.lastPrice,
-        contract.volume,
-        contract.openInterest,
-        contract.delta,
-        contract.gamma,
-        contract.theta,
-        contract.vega,
-        contract.rho,
-        contract.impliedVolatility,
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([
+        [
+          "Expiration Group",
+          "Expiration",
+          "E*TRADE Contract Symbol",
+          "Option Type",
+          "Strike",
+          "Bid",
+          "Ask",
+          "Last",
+          "Volume",
+          "Open Interest",
+          "Delta",
+          "Gamma",
+          "Theta",
+          "Vega",
+          "Rho",
+          "Implied Volatility",
+        ],
+        ...verifiedContracts.map(({ group, expiration, contract }) => [
+          group,
+          expiration,
+          contract.symbol,
+          contract.optionType,
+          contract.strikePrice,
+          contract.bid,
+          contract.ask,
+          contract.lastPrice,
+          contract.volume,
+          contract.openInterest,
+          contract.delta,
+          contract.gamma,
+          contract.theta,
+          contract.vega,
+          contract.rho,
+          contract.impliedVolatility,
+        ]),
       ]),
-    ]), "Verified Contracts");
+      "Verified Contracts",
+    );
   }
 
   const rankings = report.finalAnalysis.rankings || [];
   if (rankings.length) {
     const groupLabels = new Map(report.groups.map((group) => [group.id, group.label]));
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-      ["Rank", "Expiration Group", "Winning Strategy", "Rationale"],
-      ...rankings.map((item) => [
-        String(item.rank),
-        groupLabels.get(item.groupId) || item.groupId,
-        item.strategy,
-        item.rationale,
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([
+        ["Rank", "Expiration Group", "Winning Strategy", "Rationale"],
+        ...rankings.map((item) => [
+          String(item.rank),
+          groupLabels.get(item.groupId) || item.groupId,
+          item.strategy,
+          item.rationale,
+        ]),
       ]),
-    ]), "Cross-Group Ranking");
+      "Cross-Group Ranking",
+    );
   }
   return new Uint8Array(XLSX.write(workbook, { bookType: "biff8", type: "array" }));
 }
 
-export async function downloadOptionsIdeasReportXls(report: OptionsIdeasReportExport): Promise<void> {
+export async function downloadOptionsIdeasReportXls(
+  report: OptionsIdeasReportExport,
+): Promise<void> {
   const bytes = await createOptionsIdeasReportXls(report);
   downloadBytesFile(
     datedXlsFilename(`${report.symbol.toLowerCase()}_llm_options_analysis`),
@@ -1177,7 +1221,9 @@ export async function downloadRawOptionsIdeasXls(input: RawOptionsIdeasExport): 
   );
 }
 
-export async function createRetrievedOptionsDataXls(input: RetrievedOptionsDataExport): Promise<Uint8Array> {
+export async function createRetrievedOptionsDataXls(
+  input: RetrievedOptionsDataExport,
+): Promise<Uint8Array> {
   const XLSX = await import("@e965/xlsx");
   const workbook = XLSX.utils.book_new();
   const rawData = {
@@ -1200,13 +1246,18 @@ export async function createRetrievedOptionsDataXls(input: RetrievedOptionsDataE
   );
   XLSX.utils.book_append_sheet(
     workbook,
-    XLSX.utils.aoa_to_sheet([["Chunk", "Complete retrieved E*TRADE JSON"], ...textChunks(JSON.stringify(rawData))]),
+    XLSX.utils.aoa_to_sheet([
+      ["Chunk", "Complete retrieved E*TRADE JSON"],
+      ...textChunks(JSON.stringify(rawData)),
+    ]),
     "Retrieved Raw JSON",
   );
   return new Uint8Array(XLSX.write(workbook, { bookType: "biff8", type: "array" }));
 }
 
-export async function downloadRetrievedOptionsDataXls(input: RetrievedOptionsDataExport): Promise<void> {
+export async function downloadRetrievedOptionsDataXls(
+  input: RetrievedOptionsDataExport,
+): Promise<void> {
   const bytes = await createRetrievedOptionsDataXls(input);
   downloadBytesFile(
     datedXlsFilename(`${input.symbol.toLowerCase()}_etrade_options_raw`),
@@ -1224,7 +1275,7 @@ export async function downloadRetrievedOptionsDataXls(input: RetrievedOptionsDat
 export async function fetchOptionsDataForExport(
   symbol: string,
   activeEnv: BrokerEnvironment = "paper",
-  userLogin?: string
+  userLogin?: string,
 ): Promise<{ retrievedData: RetrievedOptionsDataExport; llmInput?: RawOptionsIdeasExport }> {
   const sym = symbol.trim().toUpperCase() || "SPY";
   const query = `Retrieve complete raw option chains and normalized LLM contract datasets for ${sym}.`;
@@ -1247,10 +1298,12 @@ export async function fetchOptionsDataForExport(
     const hasChains = Boolean(
       data?.retrievedData?.optionChains &&
       Array.isArray(data.retrievedData.optionChains) &&
-      data.retrievedData.optionChains.length > 0
+      data.retrievedData.optionChains.length > 0,
     );
     if (!hasChains) {
-      throw new Error(data?.error || `Failed to retrieve options data for ${sym} (HTTP ${response.status}).`);
+      throw new Error(
+        data?.error || `Failed to retrieve options data for ${sym} (HTTP ${response.status}).`,
+      );
     }
   }
 
@@ -1258,9 +1311,14 @@ export async function fetchOptionsDataForExport(
     throw new Error(data?.error || `No option chain data was returned for ${sym}.`);
   }
 
-  const rawChains = Array.isArray(data.retrievedData.optionChains) ? data.retrievedData.optionChains : [];
+  const rawChains = Array.isArray(data.retrievedData.optionChains)
+    ? data.retrievedData.optionChains
+    : [];
   if (rawChains.length === 0) {
-    throw new Error(data?.error || `No option contracts were returned for ${sym} by the broker. Verify ticker and market hours.`);
+    throw new Error(
+      data?.error ||
+        `No option contracts were returned for ${sym} by the broker. Verify ticker and market hours.`,
+    );
   }
 
   return {
@@ -1272,9 +1330,14 @@ export async function fetchOptionsDataForExport(
 export function buildExportInput(
   symbol: string,
   retrievedData: RetrievedOptionsDataExport,
-  llmInput?: RawOptionsIdeasExport
+  llmInput?: RawOptionsIdeasExport,
 ): RawOptionsIdeasExport {
-  if (llmInput && llmInput.optionChains && Array.isArray(llmInput.optionChains) && llmInput.optionChains.length > 0) {
+  if (
+    llmInput &&
+    llmInput.optionChains &&
+    Array.isArray(llmInput.optionChains) &&
+    llmInput.optionChains.length > 0
+  ) {
     return llmInput;
   }
 
@@ -1304,7 +1367,7 @@ export function buildExportInput(
 export async function downloadRawOptionsData(
   symbol: string,
   activeEnv: BrokerEnvironment = "paper",
-  userLogin?: string
+  userLogin?: string,
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";
   const { retrievedData } = await fetchOptionsDataForExport(sym, activeEnv, userLogin);
@@ -1314,7 +1377,7 @@ export async function downloadRawOptionsData(
 export async function downloadNormalizedOptionsData(
   symbol: string,
   activeEnv: BrokerEnvironment = "paper",
-  userLogin?: string
+  userLogin?: string,
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";
   const { retrievedData, llmInput } = await fetchOptionsDataForExport(sym, activeEnv, userLogin);
@@ -1325,7 +1388,7 @@ export async function downloadNormalizedOptionsData(
 export async function downloadBothOptionsData(
   symbol: string,
   activeEnv: BrokerEnvironment = "paper",
-  userLogin?: string
+  userLogin?: string,
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";
   const { retrievedData, llmInput } = await fetchOptionsDataForExport(sym, activeEnv, userLogin);

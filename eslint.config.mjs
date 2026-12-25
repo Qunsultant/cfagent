@@ -199,12 +199,7 @@ const FEED_BOUNDARY_PATTERNS = [
       "Feed boundary (#7412): no deep imports through the @supra/tap alias — use the @supra/tap barrel, @supra/tap/commands, or @supra/tap/registry.",
   },
 ];
-const FEED_BOUNDARY_FILES = [
-  "src/**/*.ts",
-  "src/**/*.tsx",
-  "tests/**/*.ts",
-  "tests/**/*.tsx",
-];
+const FEED_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx"];
 
 /**
  * #7534 (+ #7188, SupraExp boundary) — the SupraExp barrel boundary.
@@ -276,25 +271,44 @@ const PUB_BOUNDARY_PATTERNS = [
 const STRUCTURE_BOUNDARY_PATTERNS = [
   {
     group: [
-      "**/supra/suprarec", "**/supra/suprarec/**",
-      "**/supra/suprawho", "**/supra/suprawho/**",
-      "**/supra/suprapay", "**/supra/suprapay/**",
-      "**/supra/suprasku", "**/supra/suprasku/**",
-      "**/supra/supraque", "**/supra/supraque/**",
-      "**/supra/supracap", "**/supra/supracap/**",
-      "**/supra/suprasim", "**/supra/suprasim/**",
-      "**/supra/suprabox", "**/supra/suprabox/**",
-      "**/supra/suprakno", "**/supra/suprakno/**",
-      "**/supra/supralin", "**/supra/supralin/**",
-      "**/supra/suprarev", "**/supra/suprarev/**",
-      "**/supra/suprasub", "**/supra/suprasub/**",
-      "**/supra/suprasoc", "**/supra/suprasoc/**",
-      "**/supra/supramkt", "**/supra/supramkt/**",
-      "**/supra/supraexe", "**/supra/supraexe/**",
-      "**/supra/suprasyn", "**/supra/suprasyn/**",
-      "**/supra/suprapre", "**/supra/suprapre/**",
-      "**/supra/supraaud", "**/supra/supraaud/**",
-      "**/supra/supradoc", "**/supra/supradoc/**",
+      "**/supra/suprarec",
+      "**/supra/suprarec/**",
+      "**/supra/suprawho",
+      "**/supra/suprawho/**",
+      "**/supra/suprapay",
+      "**/supra/suprapay/**",
+      "**/supra/suprasku",
+      "**/supra/suprasku/**",
+      "**/supra/supraque",
+      "**/supra/supraque/**",
+      "**/supra/supracap",
+      "**/supra/supracap/**",
+      "**/supra/suprasim",
+      "**/supra/suprasim/**",
+      "**/supra/suprabox",
+      "**/supra/suprabox/**",
+      "**/supra/suprakno",
+      "**/supra/suprakno/**",
+      "**/supra/supralin",
+      "**/supra/supralin/**",
+      "**/supra/suprarev",
+      "**/supra/suprarev/**",
+      "**/supra/suprasub",
+      "**/supra/suprasub/**",
+      "**/supra/suprasoc",
+      "**/supra/suprasoc/**",
+      "**/supra/supramkt",
+      "**/supra/supramkt/**",
+      "**/supra/supraexe",
+      "**/supra/supraexe/**",
+      "**/supra/suprasyn",
+      "**/supra/suprasyn/**",
+      "**/supra/suprapre",
+      "**/supra/suprapre/**",
+      "**/supra/supraaud",
+      "**/supra/supraaud/**",
+      "**/supra/supradoc",
+      "**/supra/supradoc/**",
     ],
     message:
       "Capability boundary (#7631): import a capability only through its @supra/<alias> barrel; no deep imports into src/supra/<capability>/.",
@@ -443,7 +457,11 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          patterns: [DO_BOUNDARY_AGENT_ROUTES, DO_BOUNDARY_AGENT_CLASSES, DO_BOUNDARY_AGENT_ROUTE_HANDLERS],
+          patterns: [
+            DO_BOUNDARY_AGENT_ROUTES,
+            DO_BOUNDARY_AGENT_CLASSES,
+            DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
+          ],
         },
       ],
     },
@@ -459,7 +477,13 @@ export default [
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS, ...STRUCTURE_BOUNDARY_PATTERNS] },
+        {
+          patterns: [
+            ...FEED_BOUNDARY_PATTERNS,
+            ...SUPRAEXP_BOUNDARY_PATTERNS,
+            ...STRUCTURE_BOUNDARY_PATTERNS,
+          ],
+        },
       ],
     },
   },
@@ -472,13 +496,15 @@ export default [
       // so this entry carries the feed patterns as well.
       "no-restricted-imports": [
         "error",
-        { patterns: [
-          ...FEED_BOUNDARY_PATTERNS,
-          ...SUPRAEXP_BOUNDARY_PATTERNS,
-          ...PUB_BOUNDARY_PATTERNS,
-          ...SET_BOUNDARY_PATTERNS,
-          ...STRUCTURE_BOUNDARY_PATTERNS,
-        ] },
+        {
+          patterns: [
+            ...FEED_BOUNDARY_PATTERNS,
+            ...SUPRAEXP_BOUNDARY_PATTERNS,
+            ...PUB_BOUNDARY_PATTERNS,
+            ...SET_BOUNDARY_PATTERNS,
+            ...STRUCTURE_BOUNDARY_PATTERNS,
+          ],
+        },
       ],
     },
   },

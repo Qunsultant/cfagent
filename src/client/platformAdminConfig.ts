@@ -49,8 +49,7 @@ export interface PlatformAdminConfig {
 }
 
 export const DEFAULT_PLATFORM_ADMIN_CONFIG: PlatformAdminConfig = {
-  sections:
-    navConfigData.platformAdminSections as unknown as PlatformAdminSectionConfig[],
+  sections: navConfigData.platformAdminSections as unknown as PlatformAdminSectionConfig[],
 };
 
 /**
