@@ -30,6 +30,9 @@
  *   hand-maintained expected lists in pin/census suites fail; derived
  *   invariants (0/1) and named pin-source pass; a new census suite
  *   must derive from filesystem/registry/catalogue
+ * - (p) client bundle boundary (#8518): src/client / SupraExp value
+ *   imports of a server capability barrel fail; /client entries,
+ *   @supra/exp, and type-only imports pass
  * - (l) reuse-class + dependencies lines (gitops §5/§9, issue #5124:
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
@@ -1624,5 +1627,58 @@ describe("rewritten wrapper", () => {
     });
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("no derivation");
+  });
+
+  // (p) Client bundle boundary (#8518): self-contained fixture repos.
+  function clientFixture(content: string): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-client-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "src", "client"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(path.join(dir, "src", "client", "main.tsx"), "export const a = 1;\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-client"]);
+      fs.writeFileSync(path.join(dir, "src", "client", "main.tsx"), content);
+      fs.writeFileSync(path.join(dir, "changelog.d", "8518-client.md"), "### Added\n\n- client boundary fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "feat: client fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "feat(client): fixture",
+          PR_BODY: "Qunsultant/cfagent#8518\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_LABELS: "lane:coo-spr9",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(p) rejects client value import of a server capability barrel (#8518)", () => {
+    const res = clientFixture('import { APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = APPROVED_FREE_QUOTA_FAMILIES;\n');
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(p) client bundle boundary");
+    expect(res.stdout).toContain("@supra/sec");
+  });
+
+  it("(p) rejects client value import of a server doors subpath (#8518)", () => {
+    const res = clientFixture('import { door } from "@supra/sec/doors";\nexport const a = door;\n');
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(p) client bundle boundary");
+  });
+
+  it("(p) passes /client entry, @supra/exp, and type-only imports (#8518)", () => {
+    const res = clientFixture(
+      'import { AUTH_OUTCOME_PARAM } from "@supra/sec/client";\nimport { navConfigData } from "@supra/exp";\nimport type { UnifiedScheduleRecord } from "@supra/tik";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord;\n'
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
   });
 });

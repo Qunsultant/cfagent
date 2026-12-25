@@ -60,6 +60,16 @@ messages are not fallback context.
     diff, unless the body declares "Process documentation impact:
     none — <reason>". The map is read from the base tree so a PR cannot
     weaken its own gate; head is the bootstrap fallback.
+(p) Client bundle boundary (#8518, mechanism for #8328/#8517):
+    diff-scoped; an added VALUE import in src/client/** or
+    src/supra/supraexp/** of a server capability barrel fails —
+    bare @supra/<slug> (except @supra/exp, the client capability)
+    and @supra/<slug>/<subpath> unless the subpath is client[/...]
+    or config[/...] (the generated client entry / pure config).
+    Type-only imports are erased by the bundler and pass. The
+    client consumes doors/API and generated constants/types via
+    /client entries (Adapter/Facade, DIP), never the server barrel
+    that drags node: modules into the browser graph.
 """
 
 import argparse
@@ -1182,6 +1192,56 @@ def evaluate_policy(
                     )
     except Exception as e:
         failures.append(f"(n) pin discipline verification error: {e}")
+
+    # (p) Client bundle boundary (#8518): see module docstring.
+    try:
+        diff_text = subprocess.run(
+            ["git", "diff", f"{merge_base}...{head}"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+        import_re = re.compile(
+            r"""(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["'](@supra/[a-z]+(?:/[^"']*)?)["']"""
+        )
+        current_path = None
+        for line in diff_text.splitlines():
+            if line.startswith("+++ "):
+                target = line[4:].strip()
+                current_path = target[2:] if target.startswith("b/") else target
+                continue
+            if current_path is None or not line.startswith("+") or line.startswith("+++"):
+                continue
+            if not (
+                current_path.startswith("src/client/")
+                or current_path.startswith("src/supra/supraexp/")
+            ):
+                continue
+            added = line[1:]
+            if re.search(r"\bimport\s+type\b", added) or re.search(
+                r"\bexport\s+type\b", added
+            ):
+                continue
+            for match in import_re.finditer(added):
+                spec = match.group(1)
+                parts = spec.split("/")
+                slug = parts[1]
+                subpath = "/".join(parts[2:])
+                if slug == "exp":
+                    continue
+                if subpath == "client" or subpath.startswith("client/"):
+                    continue
+                if subpath == "config" or subpath.startswith("config/"):
+                    continue
+                failures.append(
+                    f"(p) client bundle boundary: {current_path} value-imports "
+                    f"'{spec}' — a server capability barrel in the client graph "
+                    "drags node: modules into the browser bundle (#8328); "
+                    "consume the capability via its @supra/<slug>/client entry "
+                    "(doors/API, generated constants/types) or a type-only "
+                    "import (#8518)"
+                )
+    except Exception as e:
+        failures.append(f"(p) client bundle boundary verification error: {e}")
 
     return failures
 
