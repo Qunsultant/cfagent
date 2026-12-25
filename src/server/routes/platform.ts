@@ -22,7 +22,6 @@ import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { ResearchExecutor } from "../../supra/suprares/core/researchExecutor";
 import { actorGateway } from "../../services/cloudflareActorGateway";
-import { orchestratorAgentBinding, slackWebhookUrl } from "../../config/envBindings";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
 import { handlePremiumRoutes } from "./handlers/premium";
@@ -140,7 +139,7 @@ export async function handlePlatformTelemetryRoutes(
             headers: { "x-user-login": doLogin },
             signal: AbortSignal.timeout(3000),
           });
-          const fres = await actorGateway.dispatch(orchestratorAgentBinding(env), doLogin, freq);
+          const fres = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, doLogin, freq);
           if (fres.ok) {
             const data = (await fres.json().catch(() => null)) as {
               quality?: import("../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
@@ -557,7 +556,7 @@ export async function handlePlatformBrowserRoutes(
       const targetUrl = body.url || "https://etrade.com";
       const browserService = new BrowserService(env);
       const snapResult = await browserService.captureAndSendToSlack(targetUrl, {
-        webhookUrl: body.webhookUrl || slackWebhookUrl(env),
+        webhookUrl: body.webhookUrl || env.SLACK_WEBHOOK_URL,
         caption: body.caption,
         channel: body.channel,
       });

@@ -21,7 +21,6 @@ import type {
 import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
 import { screenerOutcomeFromRunResult, manualDeliveryIdentity } from "@supra/pub/delivery";
 import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
-import { configuredAppBaseUrl } from "../../../config/envBindings";
 import type { ETradeService } from "../../../services/etrade";
 import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
 import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
@@ -105,7 +104,7 @@ async function publishOrBridge(
     const outcome = screenerOutcomeFromRunResult(
       "stock",
       enriched as Record<string, unknown>,
-      configuredAppBaseUrl(ctx.env),
+      ctx.env.APP_BASE_URL,
     );
     // Issue #2913 (G6): stamp the stable deliveryId the legacy
     // fallback already uses (`manual:<timestamp>:<universe>`)
