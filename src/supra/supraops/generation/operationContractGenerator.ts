@@ -71,11 +71,7 @@ export interface GeneratedContractCase {
 }
 
 export type PermissionPersona =
-  | "anonymous"
-  | "wrong-scope"
-  | "exact-scope"
-  | "wrong-tenant"
-  | "expired-credential";
+  "anonymous" | "wrong-scope" | "exact-scope" | "wrong-tenant" | "expired-credential";
 
 export interface GeneratedPermissionCase {
   operationKey: string;
@@ -110,9 +106,7 @@ const SECURITY_FIELDS = [
 ] as const;
 
 /** Name every missing security-metadata field, per operation. */
-export function missingSecurityMetadata(
-  definitions: readonly OperationDefinition[],
-): string[] {
+export function missingSecurityMetadata(definitions: readonly OperationDefinition[]): string[] {
   const missing: string[] = [];
   for (const def of definitions) {
     for (const field of SECURITY_FIELDS) {
@@ -121,9 +115,7 @@ export function missingSecurityMetadata(
       }
     }
     if (def.hitl && def.hitl.proposerRole === def.hitl.approverRole) {
-      missing.push(
-        `${def.method} ${def.path}: HITL proposer must differ from approver`,
-      );
+      missing.push(`${def.method} ${def.path}: HITL proposer must differ from approver`);
     }
   }
   return missing;
@@ -153,16 +145,10 @@ export function generatedOperationInvariants(
       const apiRemainder = def.apiName.replace(/^api_[a-z]+_/, "");
       const mcpRemainder = def.mcpName.replace(/^mcp_[a-z]+_/, "");
       if (apiRemainder !== mcpRemainder) {
-        violations.push(
-          `${key}: REST/MCP alias drift ${def.apiName} vs ${def.mcpName}`,
-        );
+        violations.push(`${key}: REST/MCP alias drift ${def.apiName} vs ${def.mcpName}`);
       }
     }
-    if (
-      def.scope !== undefined &&
-      def.scope !== "read" &&
-      def.scope !== "write"
-    ) {
+    if (def.scope !== undefined && def.scope !== "read" && def.scope !== "write") {
       violations.push(`${key}: undeclared scope ${def.scope}`);
     }
   }
@@ -178,8 +164,7 @@ export function catalogueParityViolations(
   const catalogued = new Set(catalogue.map((c) => `${c.method} ${c.path}`));
   const violations: string[] = [];
   for (const key of defined) {
-    if (!catalogued.has(key))
-      violations.push(`${key}: defined, not catalogued`);
+    if (!catalogued.has(key)) violations.push(`${key}: defined, not catalogued`);
   }
   for (const key of catalogued) {
     if (!defined.has(key)) violations.push(`${key}: catalogued, not defined`);
@@ -202,8 +187,7 @@ export function generatePermissionCases(
     personas.map((persona) => ({
       operationKey: `${def.method} ${def.path}`,
       persona,
-      expected:
-        persona === "exact-scope" ? ("allow" as const) : ("deny" as const),
+      expected: persona === "exact-scope" ? ("allow" as const) : ("deny" as const),
     })),
   );
 }
@@ -227,11 +211,7 @@ type JsonSchema = Record<string, unknown>;
  * the one zod schema. Unsupported constructs fail closed
  * named — extend this component, never fork a private one.
  */
-function generateValue(
-  schema: JsonSchema,
-  rand: () => number,
-  at: string,
-): unknown {
+function generateValue(schema: JsonSchema, rand: () => number, at: string): unknown {
   if (Array.isArray(schema.enum)) {
     return schema.enum[Math.floor(rand() * schema.enum.length)];
   }
@@ -239,18 +219,11 @@ function generateValue(
   if ("default" in schema && rand() < 0.5) return schema.default;
   const variants = (schema.anyOf ?? schema.oneOf) as JsonSchema[] | undefined;
   if (variants?.length) {
-    return generateValue(
-      variants[Math.floor(rand() * variants.length)],
-      rand,
-      at,
-    );
+    return generateValue(variants[Math.floor(rand() * variants.length)], rand, at);
   }
   switch (schema.type) {
     case "object": {
-      const properties = (schema.properties ?? {}) as Record<
-        string,
-        JsonSchema
-      >;
+      const properties = (schema.properties ?? {}) as Record<string, JsonSchema>;
       const required = new Set((schema.required ?? []) as string[]);
       const out: Record<string, unknown> = {};
       for (const [name, prop] of Object.entries(properties)) {
@@ -275,8 +248,7 @@ function generateValue(
     case "integer":
     case "number": {
       const min = typeof schema.minimum === "number" ? schema.minimum : 0;
-      const max =
-        typeof schema.maximum === "number" ? schema.maximum : min + 100;
+      const max = typeof schema.maximum === "number" ? schema.maximum : min + 100;
       const value = min + rand() * Math.min(max - min, 100);
       return schema.type === "integer" ? Math.floor(value) : value;
     }
@@ -345,9 +317,7 @@ export function generateOperationContractCases(
   if (options.strictSecurityMetadata) {
     const missing = missingSecurityMetadata(definitions);
     if (missing.length > 0) {
-      throw new GenerationError(
-        `fail closed — missing security metadata:\n${missing.join("\n")}`,
-      );
+      throw new GenerationError(`fail closed — missing security metadata:\n${missing.join("\n")}`);
     }
   }
   const cases: GeneratedContractCase[] = [];
@@ -356,10 +326,7 @@ export function generateOperationContractCases(
     const rand = rng(options.seed + index);
     let firstValid: Record<string, unknown> | undefined;
     for (let i = 0; i < options.validCasesPerOperation; i++) {
-      const input = generateValue(schema, rand, def.path) as Record<
-        string,
-        unknown
-      >;
+      const input = generateValue(schema, rand, def.path) as Record<string, unknown>;
       firstValid ??= input;
       cases.push({
         operationKey: `${def.method} ${def.path}`,

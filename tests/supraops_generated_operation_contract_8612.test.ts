@@ -39,19 +39,17 @@ import {
 } from "../src/supra/supratap/doors/indexListDoors";
 import type { V2HonoEnv } from "../src/supra/suprasec/doors/callerMiddleware";
 
-const definitions: OperationDefinition[] = SUPRATAP_DOOR_OPERATIONS.map(
-  (op) => ({
-    method: op.method,
-    path: op.path,
-    description: op.description,
-    inputSchema: op.inputSchema,
-    outputSchema: op.outputSchema,
-    operation: op.operation,
-    apiName: op.apiName,
-    mcpName: op.mcpName,
-    scope: op.scope,
-  }),
-);
+const definitions: OperationDefinition[] = SUPRATAP_DOOR_OPERATIONS.map((op) => ({
+  method: op.method,
+  path: op.path,
+  description: op.description,
+  inputSchema: op.inputSchema,
+  outputSchema: op.outputSchema,
+  operation: op.operation,
+  apiName: op.apiName,
+  mcpName: op.mcpName,
+  scope: op.scope,
+}));
 
 const options = {
   seed: 8612,
@@ -69,9 +67,7 @@ describe("generated operation-contract component (#8612)", () => {
         });
         expect(cases.length).toBeGreaterThan(0);
         for (const testCase of cases) {
-          const def = definitions.find(
-            (d) => `${d.method} ${d.path}` === testCase.operationKey,
-          );
+          const def = definitions.find((d) => `${d.method} ${d.path}` === testCase.operationKey);
           const result = def?.inputSchema.safeParse(testCase.input);
           expect(result?.success).toBe(testCase.kind === "valid");
         }
@@ -88,38 +84,23 @@ describe("generated operation-contract component (#8612)", () => {
 
   it("definition invariants and catalogue parity hold (declared = catalogued)", () => {
     expect(generatedOperationInvariants(definitions)).toEqual([]);
-    expect(
-      catalogueParityViolations(definitions, SUPRATAP_DOOR_CATALOGUE),
-    ).toEqual([]);
+    expect(catalogueParityViolations(definitions, SUPRATAP_DOOR_CATALOGUE)).toEqual([]);
   });
 
   it("permission matrix defaults to deny; only exact scope allows", () => {
     const matrix = generatePermissionCases(definitions);
     expect(matrix.length).toBe(definitions.length * 5);
     for (const entry of matrix) {
-      expect(entry.expected).toBe(
-        entry.persona === "exact-scope" ? "allow" : "deny",
-      );
+      expect(entry.expected).toBe(entry.persona === "exact-scope" ? "allow" : "deny");
     }
   });
 
   it("names the #8578-missing security metadata; strict mode fails closed", () => {
     const missing = missingSecurityMetadata(definitions);
-    for (const field of [
-      "persona",
-      "audience",
-      "tenantBound",
-      "hitl",
-      "audit",
-      "operationId",
-    ]) {
-      expect(missing.some((entry) => entry.includes(`missing ${field}`))).toBe(
-        true,
-      );
+    for (const field of ["persona", "audience", "tenantBound", "hitl", "audit", "operationId"]) {
+      expect(missing.some((entry) => entry.includes(`missing ${field}`))).toBe(true);
     }
-    expect(missing.some((entry) => entry.includes("missing scope"))).toBe(
-      false,
-    );
+    expect(missing.some((entry) => entry.includes("missing scope"))).toBe(false);
     expect(() =>
       generateOperationContractCases(definitions, {
         ...options,
@@ -166,10 +147,7 @@ describe("generated operation-contract component (#8612)", () => {
     const runner = new GenerationRunner(defaultGeneratorRegistry());
     const artifacts = runner.runAll({ definitions, options });
     const onDisk = new Map(
-      artifacts.map((artifact) => [
-        artifact.path,
-        readFileSync(artifact.path, "utf8"),
-      ]),
+      artifacts.map((artifact) => [artifact.path, readFileSync(artifact.path, "utf8")]),
     );
     expect(runner.check({ definitions, options }, onDisk)).toEqual([]);
     const tampered = new Map(onDisk);
@@ -184,10 +162,7 @@ describe("generated operation-contract component (#8612)", () => {
   it("gateway dispatch: generated valid case returns the output envelope; anonymous gets the coded 401", async () => {
     const app = new OpenAPIHono<V2HonoEnv>();
     app.use("*", async (c, next) => {
-      c.set(
-        "caller",
-        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
-      );
+      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
       await next();
     });
     registerV2SupraTapRoutes(app);

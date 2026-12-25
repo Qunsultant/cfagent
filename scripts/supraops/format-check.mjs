@@ -20,9 +20,6 @@ if (!files.length) {
   console.log("format: no changed files");
   process.exit(0);
 }
-execSync(
-  `npx prettier --check ${files.map((f) => JSON.stringify(f)).join(" ")}`,
-  {
-    stdio: "inherit",
-  },
-);
+execSync(`npx prettier --check ${files.map((f) => JSON.stringify(f)).join(" ")}`, {
+  stdio: "inherit",
+});

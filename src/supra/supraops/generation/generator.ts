@@ -66,22 +66,15 @@ export class GenerationRunner {
   constructor(private readonly registry: GeneratorRegistry) {}
 
   runAll(context: GenerationContext): GeneratedArtifact[] {
-    return this.registry
-      .list()
-      .flatMap((generator) => generator.generate(context));
+    return this.registry.list().flatMap((generator) => generator.generate(context));
   }
 
-  check(
-    context: GenerationContext,
-    onDisk: ReadonlyMap<string, string>,
-  ): string[] {
+  check(context: GenerationContext, onDisk: ReadonlyMap<string, string>): string[] {
     const drift: string[] = [];
     for (const artifact of this.runAll(context)) {
       const existing = onDisk.get(artifact.path);
       if (existing === undefined) {
-        drift.push(
-          `${artifact.path}: generated artifact missing — run gen:all`,
-        );
+        drift.push(`${artifact.path}: generated artifact missing — run gen:all`);
       } else if (existing !== artifact.content) {
         drift.push(
           `${artifact.path}: drift from definition — regenerate with gen:all, never hand-edit`,
@@ -104,10 +97,7 @@ export class GenerationRunner {
 export const operationContractGenerator: Generator = {
   id: "operation-contract-tests",
   generate(context) {
-    const cases = generateOperationContractCases(
-      context.definitions,
-      context.options,
-    );
+    const cases = generateOperationContractCases(context.definitions, context.options);
     const record = {
       generator: "operation-contract-tests",
       seed: context.options.seed,
