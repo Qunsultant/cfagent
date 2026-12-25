@@ -64,3 +64,4 @@ researchPublish calls `runResearch` directly (feed/enrich when the
 engine supplied them); executionPath records `executor`. A2A
 research is a workerHandler surface. Registry records ResearchAgent
 retired with this successor; agent-as-a-tool door not-exposed.
+Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; recovery is the periodic stale sweep.

@@ -341,3 +341,4 @@ no Think turn, no runAgentTool, no DO storage, no data migration
 the executor in-process for an explicit login, fail-closed without
 one. Interrupted-task recovery is the periodic stale sweep, never
 agent startup. Deploy held: merged is not live.
+Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; no DO task store in the live path.
