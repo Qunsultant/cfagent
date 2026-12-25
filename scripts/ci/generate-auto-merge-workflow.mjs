@@ -8,6 +8,20 @@ export function generateAutoMergeWorkflow(config) {
     (w) => w !== "Auto-merge trusted PRs",
   );
   const timeout = config.enrollment?.timeoutMinutes ?? 15;
+  const bootstrap = config.enrollment?.bootstrap ?? {};
+  const declared = {
+    pullRequestSameRepo: "head-sha",
+    workflowRun: "default-branch",
+    checkRun: "default-branch",
+    workflowDispatch: "default-branch",
+  };
+  for (const [event, ref] of Object.entries(declared)) {
+    if (bootstrap[event] !== ref) {
+      throw new Error(
+        `enrollment.bootstrap.${event} must declare "${ref}" (#8619 version-matched bootstrap)`,
+      );
+    }
+  }
   return `# GENERATED from config/auto-merge.json by scripts/ci/generate-auto-merge-workflow.mjs (#8618).
 # Do not hand-edit. One enrollment mechanism: scripts/ci/enrollment.mjs.
 name: Auto-merge trusted PRs
@@ -55,16 +69,16 @@ jobs:
           repositories: cfagent
           permission-contents: write
           permission-pull-requests: write
-      - name: Enroll via the one mechanism (default branch, never PR code)
+      - name: Enroll via the one mechanism (version-matched bootstrap, #8619)
         env:
           GH_TOKEN: \${{ steps.app-token.outputs.token || github.token }}
           EVENT_NAME: \${{ github.event_name }}
           PR_NUMBER: \${{ github.event.pull_request.number }}
           HEAD_BRANCH: \${{ github.event.workflow_run.head_branch || github.event.check_run.check_suite.head_branch }}
-          FALLBACK_REF: \${{ github.event.pull_request.head.sha || github.sha }}
+          MECHANISM_REF: \${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: |
           set -euo pipefail
-          fetch() { local out; if out=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1" 2>/dev/null); then printf '%s' "$out"; else gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1?ref=$FALLBACK_REF"; fi; }
+          fetch() { if [ -n "$MECHANISM_REF" ]; then gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1?ref=$MECHANISM_REF"; else gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1"; fi; }
           export AUTO_MERGE_CONFIG="$(fetch config/auto-merge.json)"
           mkdir -p /tmp/enroll
           fetch scripts/ci/enrollment-verdict.mjs > /tmp/enroll/enrollment-verdict.mjs

@@ -57,7 +57,26 @@ describe("enrollment automation (#8618)", () => {
     // capture-then-print makes fallback atomic: exactly one source wins.
     expect(workflow).not.toContain("base64");
     expect(workflow).toContain("application/vnd.github.raw+json");
-    expect(workflow).toContain('if out=$(gh api');
+  });
+
+  it("bootstrap fetches one version-matched mechanism, never mixed refs (#8619)", () => {
+    // Regression: fetch() tried default branch first and fell back to the PR
+    // head per file, so config/verdict came from main while enrollment.mjs
+    // came from the PR — mixed versions, GraphQL $id parse error persisted.
+    // Declared policy: same-repo pull_request (job-gated) fetches the head
+    // SHA the workflow itself came from; workflow_run/check_run/dispatch
+    // fetch the default branch their workflow came from. One ref, all files.
+    expect(config.enrollment.bootstrap).toEqual({
+      pullRequestSameRepo: "head-sha",
+      workflowRun: "default-branch",
+      checkRun: "default-branch",
+      workflowDispatch: "default-branch",
+    });
+    expect(workflow).toContain(
+      "MECHANISM_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}",
+    );
+    expect(workflow).toContain('?ref=$MECHANISM_REF');
+    expect(workflow).not.toContain("FALLBACK_REF");
   });
 
   it("graphql variables are string fields, never typed conversion", () => {
