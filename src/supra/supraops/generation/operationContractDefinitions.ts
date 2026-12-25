@@ -14,8 +14,8 @@ import { SUPRATAP_DOOR_OPERATIONS } from "../../supratap/doors/indexListDoors";
 import { GenerationRunner, defaultGeneratorRegistry, type GeneratedArtifact } from "./generator";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
 
-export const OPERATION_CONTRACT_DEFINITIONS: OperationDefinition[] =
-  SUPRATAP_DOOR_OPERATIONS.map((op) => ({
+export const OPERATION_CONTRACT_DEFINITIONS: OperationDefinition[] = SUPRATAP_DOOR_OPERATIONS.map(
+  (op) => ({
     method: op.method,
     path: op.path,
     description: op.description,
@@ -25,7 +25,8 @@ export const OPERATION_CONTRACT_DEFINITIONS: OperationDefinition[] =
     apiName: op.apiName,
     mcpName: op.mcpName,
     scope: op.scope,
-  }));
+  }),
+);
 
 export const OPERATION_CONTRACT_OPTIONS: GenerationOptions = {
   seed: 8612,
