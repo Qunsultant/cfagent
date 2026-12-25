@@ -355,3 +355,5 @@ Env binding port (#8479): `scheduledAgentBinding` in
 `src/config/envBindings.ts` resolves the SupraTik scheduler host
 binding for Worker-side Slack ingress NLQ arming; no direct env
 reads outside the port.
+
+- #8534: `mcpProtocolVersion` externalized in `defaults.v2Foundation` for the served MCP catalogue. #COO-spr9

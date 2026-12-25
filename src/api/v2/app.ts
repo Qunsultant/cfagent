@@ -88,6 +88,13 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 
   // Unified MCP catalog endpoint spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`.
   const V2McpCatalogResponseSchema = z.object({
+    server: z.object({
+      name: z.string(),
+      title: z.string(),
+      version: z.string(),
+      protocolVersion: z.string(),
+    }),
+    tools: z.array(z.record(z.string(), z.unknown())),
     endpoints: z.array(z.record(z.string(), z.unknown())),
     v2Tools: z.array(z.record(z.string(), z.unknown())),
     platformTools: z.array(z.record(z.string(), z.unknown())),
@@ -95,6 +102,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     resources: z.array(z.unknown()),
     prompts: z.array(z.unknown()),
     totalTools: z.number(),
+    legacyRegistrationError: z.string().nullable(),
   });
 
   app.openapi(
@@ -121,7 +129,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
           401,
         );
       }
-      const catalog = await buildUnifiedV2McpCatalog();
+      const catalog = await buildUnifiedV2McpCatalog(c.env, c.get("caller"));
       return c.json(catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>, 200);
     },
   );

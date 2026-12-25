@@ -23,6 +23,7 @@ export interface V2FoundationConfig {
   openApiVersion: string;
   mcpServerName: string;
   mcpServerVersion: string;
+  mcpProtocolVersion: string;
   tokenIssuer: string;
   tokenAudience: string;
   tokenTtlSeconds: number;
