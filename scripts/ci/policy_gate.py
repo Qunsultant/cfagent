@@ -77,6 +77,22 @@ messages are not fallback context.
     generated constants/types via /client entries (Adapter/Facade,
     DIP), never the server barrel that drags node: modules into
     the browser graph.
+(r) Generated mirrored tests (#8621, owner direction 2026-12-25):
+    test structure mirrors capability structure and manual tests
+    retire per PR. Diff-derived only, no hand pin/list: (1) no new
+    flat manual test file — added tests are classified mirrored per
+    the QA standard (#8187):
+    tests/supra/<capability>/<level>/<subject>.<type>.<size>.
+    <integrity>.test.ts (flat tests/generated/ fails); (2) touching
+    src/supra/<capability>/** requires a
+    generated mirrored test delta for that capability, from the
+    one CTO generation pipeline (#8163/#8116), never a private
+    generator; (3) a capability-code PR retires at least one flat
+    manual test (rename/move into the mirrored suite preserving
+    titles per (i), or delete on generated-equivalence) until none
+    remain — manual count never increases. CISO SupraIVV owns the
+    verdict (#7770/#7772); check (q) (#8610) carries the
+    Generation: declaration, (r) proves the delta mechanically.
 """
 
 import argparse
@@ -219,6 +235,182 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
                     f"update one of {', '.join(docs)} ({rule.get('owner')}) in this PR, "
                     f"or declare 'Process documentation impact: none — <reason>'"
                 )
+    return failures
+
+
+_TEST_FILE_RE = re.compile(r"\.(test|spec)\.(ts|tsx|js|jsx|mts|mjs)$")
+
+
+def _is_test_file(path: str) -> bool:
+    return path.startswith("tests/") and bool(_TEST_FILE_RE.search(path))
+
+
+def _mirrored_capability(path: str) -> Optional[str]:
+    parts = path.split("/")
+    if len(parts) >= 4 and parts[0] == "tests" and parts[1] == "supra":
+        return parts[2]
+    return None
+
+
+def _is_flat_manual_test(path: str) -> bool:
+    return _is_test_file(path) and _mirrored_capability(path) is None
+
+
+_MIRRORED_GRAMMAR_RE = re.compile(
+    r"^tests/supra/(?P<cap>[^/]+)/"
+    r"(component|component-integration|system|system-integration|"
+    r"acceptance|static)/[^/]+\.[a-z][a-z-]*\.(small|medium|large)"
+    r"\.(i1|i2|i3)\.test\.(ts|tsx)$"
+)
+
+
+def _generated_capability(path: str, head: str) -> Optional[str]:
+    match = _MIRRORED_GRAMMAR_RE.match(path)
+    if not match:
+        return None
+    if "generated" in path.rsplit("/", 1)[-1]:
+        return match.group("cap")
+    try:
+        content = subprocess.run(
+            ["git", "show", f"{head}:{path}"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout[:4000]
+    except Exception:
+        return None
+    if "@generated" in content or "generated from" in content.lower():
+        return match.group("cap")
+    return None
+
+
+def _test_structure_failures(
+    merge_base: str, head: str, touched: List[str]
+) -> List[str]:
+    """Check (r): generated mirrored tests + manual retirement (#8621)."""
+    failures: List[str] = []
+    status_text = subprocess.run(
+        ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
+        capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=True,
+    ).stdout
+    added: List[str] = []
+    deleted: List[str] = []
+    renamed: List[tuple] = []
+    modified: List[str] = []
+    for line in status_text.splitlines():
+        fields = line.split("\t")
+        if len(fields) < 2:
+            continue
+        code = fields[0]
+        if code.startswith("R") and len(fields) >= 3:
+            renamed.append((fields[1], fields[2]))
+        elif code == "A":
+            added.append(fields[1])
+        elif code == "D":
+            deleted.append(fields[1])
+        elif code == "M":
+            modified.append(fields[1])
+
+    # (1) No new flat manual tests / flat generated artifacts.
+    for path in added:
+        if _is_flat_manual_test(path) or path.startswith("tests/generated/"):
+            failures.append(
+                f"(r) generated mirrored tests: new flat manual test "
+                f"{path} — tests mirror capabilities: place it under "
+                "classified mirrored tests/supra/<capability>/<level>/ "
+                "per QA grammar (#8187/#8621, "
+                "owner direction 2026-12-25)"
+            )
+    for path in added:
+        if (
+            _is_test_file(path)
+            and _mirrored_capability(path)
+            and not _MIRRORED_GRAMMAR_RE.match(path)
+        ):
+            failures.append(
+                f"(r) generated mirrored tests: unclassified mirrored "
+                f"test {path} — QA standard grammar is "
+                "tests/supra/<capability>/<level>/<subject>.<type>."
+                "<size>.<integrity>.test.ts (#8187/#8621)"
+            )
+    for _old, new in renamed:
+        if (
+            _is_test_file(new)
+            and _mirrored_capability(new)
+            and not _MIRRORED_GRAMMAR_RE.match(new)
+        ):
+            failures.append(
+                f"(r) generated mirrored tests: unclassified mirrored "
+                f"test {new} — QA standard grammar is "
+                "tests/supra/<capability>/<level>/<subject>.<type>."
+                "<size>.<integrity>.test.ts (#8187/#8621)"
+            )
+        if _is_flat_manual_test(new):
+            failures.append(
+                f"(r) generated mirrored tests: test renamed to flat "
+                f"manual path {new} — rename into the mirrored suite "
+                "tests/supra/<capability>/<level>/ per QA grammar "
+                "so the manual suite shrinks (#8621)"
+            )
+
+    # Capability code touched in this diff.
+    touched_caps = set()
+    for path in touched:
+        parts = path.split("/")
+        if (
+            len(parts) >= 4
+            and parts[0] == "src"
+            and parts[1] == "supra"
+            and not path.endswith(".md")
+        ):
+            touched_caps.add(parts[2])
+    if not touched_caps:
+        return failures
+
+    # (2) Generated mirrored delta per touched capability.
+    generated_delta = set()
+    for path in added + modified:
+        cap = _generated_capability(path, head)
+        if cap:
+            generated_delta.add(cap)
+    for _old, new in renamed:
+        cap = _generated_capability(new, head)
+        if cap:
+            generated_delta.add(cap)
+    for cap in sorted(touched_caps - generated_delta):
+        failures.append(
+            f"(r) generated mirrored tests: src/supra/{cap}/ touched "
+            f"without a generated test delta under "
+            f"tests/supra/{cap}/<level>/ (generated, QA grammar) — generate from the one "
+            "definition through the CTO generation pipeline "
+            "(#8163/#8116), no private generator, no manual-only "
+            "coverage (#8621)"
+        )
+
+    # (3) Manual retirement ratchet until no flat manual tests remain.
+    retired = sum(1 for path in deleted if _is_flat_manual_test(path))
+    retired += sum(
+        1
+        for old, new in renamed
+        if _is_flat_manual_test(old) and _mirrored_capability(new)
+    )
+    if retired == 0:
+        head_tests = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", head, "tests"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout.splitlines()
+        flat_remaining = sum(1 for path in head_tests if _is_flat_manual_test(path))
+        if flat_remaining > 0:
+            failures.append(
+                "(r) generated mirrored tests: capability-code PR "
+                "retires no flat manual test — rename/move at least "
+                "one flat manual test into the mirrored generated suite "
+                "preserving its titles (check (i)), or "
+                "delete it on named generated-equivalence, until "
+                f"none remain ({flat_remaining} flat manual test "
+                "file(s) at head) (#8621, owner direction 2026-12-25)"
+            )
     return failures
 
 
@@ -1342,6 +1534,15 @@ def evaluate_policy(
         flush_added()
     except Exception as e:
         failures.append(f"(p) client bundle boundary verification error: {e}")
+
+    # (r) Generated mirrored tests + manual retirement (#8621).
+    if not is_pure_docs:
+        try:
+            failures.extend(
+                _test_structure_failures(merge_base, head, touched_files)
+            )
+        except Exception as e:
+            failures.append(f"(r) generated mirrored tests verification error: {e}")
 
     return failures
 

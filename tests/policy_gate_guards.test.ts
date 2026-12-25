@@ -33,6 +33,8 @@
  * - (p) client bundle boundary (#8518): src/client / SupraExp value
  *   imports of a server capability barrel fail; /client entries,
  *   @supra/exp, and type-only imports pass
+ * - (r) generated mirrored tests (#8621): no new flat manual tests,
+ *   capability code requires generated mirrored delta + manual retirement
  * - (l) reuse-class + dependencies lines (gitops §5/§9, issue #5124:
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
@@ -463,8 +465,9 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-rename-allowed"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "new_modes.test.ts"),
+      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
 import {
   resolveMarketDataSwitch,
@@ -526,8 +529,9 @@ describe("REST market-data routes", () => {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-rename-drops-test"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "new_modes.test.ts"),
+      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
 import {
   resolveMarketDataSwitch,
@@ -627,8 +631,9 @@ export function renamedHelper(): number {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-move-exact-titles"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "tiny.test.ts"));
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "tiny2.test.ts"),
+      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "tiny.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
 import { somethingElse } from "../src/elsewhere";
 describe("rewritten wrapper", () => {
@@ -1154,7 +1159,7 @@ describe("rewritten wrapper", () => {
       ["--base", "main", "--head", "branch-test-rename-allowed"]
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/new_modes.test.ts");
+    expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.functional.small.i1.test.ts");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1212,7 +1217,7 @@ describe("rewritten wrapper", () => {
       ["--base", "main", "--head", "branch-test-move-exact-titles"]
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/tiny2.test.ts");
+    expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.functional.small.i1.test.ts");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1568,8 +1573,9 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
       runGit(dir, ["checkout", "-b", "branch-pin"]);
+      fs.mkdirSync(path.join(dir, "tests", "supra", "supraivv", "static"), { recursive: true });
       for (const [name, content] of Object.entries(files)) {
-        fs.writeFileSync(path.join(dir, "tests", name), content);
+        fs.writeFileSync(path.join(dir, "tests", "supra", "supraivv", "static", name), content);
       }
       fs.writeFileSync(path.join(dir, "changelog.d", "7800-pin.md"), "### Added\n\n- pin discipline fixture\n");
       runGit(dir, ["add", "-A"]);
@@ -1590,7 +1596,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a literal-count pin in a pin suite (SW-23)", () => {
     const res = pinFixture({
-      "catalogue_pin.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
+      "catalogue-pin.static.small.i1.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
     });
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(n) pin discipline");
@@ -1599,7 +1605,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) passes derived invariant pins: 0/1 and source-derived size (SW-23)", () => {
     const res = pinFixture({
-      "catalogue_pin.test.ts":
+      "catalogue-pin.static.small.i1.test.ts":
         "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
     });
     expect(res.status).toBe(0);
@@ -1608,13 +1614,13 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a hand-maintained expected list, passes named pin-source (SW-23)", () => {
     const bad = pinFixture({
-      "things_census.test.ts":
+      "things-census.static.small.i1.test.ts":
         "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
     });
     expect(bad.status).toBe(1);
     expect(bad.stdout).toContain("hand-maintained");
     const good = pinFixture({
-      "things_census.test.ts":
+      "things-census.static.small.i1.test.ts":
         "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
     });
     expect(good.status).toBe(0);
@@ -1622,7 +1628,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a new census suite with no derivation (SW-23)", () => {
     const res = pinFixture({
-      "things_census.test.ts":
+      "things-census.static.small.i1.test.ts":
         "import { expect, it } from 'vitest';\nit('census', () => { expect('a').toBe('a'); });\n",
     });
     expect(res.status).toBe(1);
