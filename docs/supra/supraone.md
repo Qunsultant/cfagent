@@ -183,6 +183,14 @@ SupraOne today from mechanically generated evidence, not prose:
    proof generated is a failed duty day; silence is a named failure, not
    a pass.
 
+5. Decisions vs documentation: every owner decision/discussion outcome
+   from yesterday and today, each with its same-day documentation update
+   in its one home (listed only from `docs/index.md`), or named as the
+   failure class "unpromoted decision" with root cause and mechanism fix
+   made or filed the same day (standing instruction, owner 2026-12-25,
+   #8604). Decision recorded only in chat, Slack, or an issue comment is
+   not documented.
+
 ### How the duty is defined
 
 - **Rotation kept.** The existing 11-lane lead → co-lead 1 → co-lead 2

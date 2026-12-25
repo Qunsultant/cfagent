@@ -53,6 +53,69 @@
    ],
    "id": "process",
    "owner": "process index / gitops"
+  },
+  {
+   "code": [
+    "src/supra/supraops/generation/**",
+    "scripts/**/generat*",
+    "src/supra/supravia/**"
+   ],
+   "docsAny": [
+    "docs/supra/supraway.md"
+   ],
+   "id": "decision-generation",
+   "owner": "SupraOps generation way / capability doc"
+  },
+  {
+   "code": [
+    "src/client/**",
+    "src/supra/supraexp/**",
+    "src/supra/suprasec/client.ts"
+   ],
+   "docsAny": [
+    "docs/architecture/foundations/guidelines/capability-residency.md",
+    "docs/supra/supraway.md"
+   ],
+   "id": "decision-residency",
+   "owner": "capability residency guideline"
+  },
+  {
+   "code": [
+    "src/supra/*/seeds/**",
+    "src/supra/suprareg/**",
+    "src/supra/supraflo/core/seeding/**"
+   ],
+   "docsAny": [
+    "docs/supra/suprareg.md",
+    "docs/supra/supraflo.md"
+   ],
+   "id": "decision-seeds",
+   "owner": "SupraReg/SupraFlo seeding docs"
+  },
+  {
+   "code": [
+    "src/**/gateway*",
+    "src/supra/supravia/**"
+   ],
+   "docsAny": [
+    "docs/supra/supravia.md",
+    "docs/supra/supraway.md"
+   ],
+   "id": "decision-gateway",
+   "owner": "SupraVia gateway doc"
+  },
+  {
+   "code": [
+    "src/data/drizzleSchema.ts",
+    "src/**/drizzleSchemas.ts",
+    "src/supra/*/data/**"
+   ],
+   "docsAny": [
+    "docs/supra/supraway.md",
+    "docs/architecture/standards/standards.md"
+   ],
+   "id": "decision-data-layer",
+   "owner": "data-layer standard / supraway"
   }
  ],
  "version": 1

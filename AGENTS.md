@@ -113,6 +113,16 @@ deployment improvement is a slice of each capability program.
   (`docs/architecture/solution/<capability>-design.md`), and SupraWays
   (`docs/supra/supraways/<capability>-supraway.md`) in the same PR
   (`docs/agents/documentation-promotion.md` §6).
+- **Decision → documentation (standing instruction, owner 2026-12-25, #8604):**
+  every owner decision or discussion outcome results in a documentation
+  update the same day, in its one home, listed only from `docs/index.md`
+  (sole listing place; other documents link, never duplicate lists).
+  Platform rules are owned once platform-wide; capability documents carry
+  pointer/alias only. An owner decision older than a day without its
+  documentation update is the failure class "unpromoted decision", named
+  and root-caused in the SupraOne daily proof (`docs/supra/supraone.md`
+  §5), mechanism fix made or filed the same day. This extends, and does
+  not duplicate, documentation promotion and doc-sync below.
 - **Doc-sync (owner direction 2026-12-20):** every code change updates its
   relevant documentation in the same PR. Enforced by Policy Gate check (o)
   against `config/doc-sync-map.json` (code patterns → owning docs): mapped
