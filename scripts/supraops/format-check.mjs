@@ -13,7 +13,9 @@ try {
       (f) =>
         /\.(ts|tsx|js|mjs|json)$/.test(f) &&
         f !== "package-lock.json" &&
-        !/^generated\//.test(f) && !f.includes("/generated/") && !f.includes(".generated."),
+        !/^generated\//.test(f) &&
+        !f.includes("/generated/") &&
+        !f.includes(".generated."),
     );
 } catch {}
 if (!files.length) {
