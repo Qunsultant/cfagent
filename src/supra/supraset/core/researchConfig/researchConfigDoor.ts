@@ -3,9 +3,9 @@
  * One responsibility: research config read/write over D1.
  *
  * Moved off the Orchestrator's researchConfigDoor (which RPC'd the
- * ResearchAgent's DO research_settings table). The D1 home is
+ * ResearchExecutor's DO research_settings table). The D1 home is
  * research_settings via the #6892 port (already live for workflow
- * stages); the ResearchAgent's own DO table is frozen — nothing
+ * stages); the ResearchExecutor's own DO table is frozen — nothing
  * reads or writes it after this slice. Fail-closed to defaults on
  * corrupt stored config or D1 outage (never a half-loaded filter
  * set); a D1 outage is loudly logged. No scheduling here: the

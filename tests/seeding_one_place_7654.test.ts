@@ -127,7 +127,7 @@ describe("#7654 SupraFlo §4 structure", () => {
 });
 
 describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
-  it("seeds 53 definitions (52 catalogue + migration) + 5 providers + 5 routes; re-run inserts 0", async () => {
+  it("seeds 53 definitions (51 catalogue + seeding + clean-reseed #8436; migration job removed #8439) + 5 providers + 5 routes; re-run inserts 0", async () => {
     const deps = {
       providerConfigStore: new InMemoryProviderConfigAdapter(),
       definitionsStore: createInMemoryJobPipelineStores().definitions,

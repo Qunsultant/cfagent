@@ -1888,7 +1888,7 @@ export async function getScheduledReportById(
 /* columns, no tenant index, and its session_id is the orchestrator     */
 /* instance's session key, not a tenant identity. Writers: the          */
 /* orchestrator meters completed research runs (category                */
-/* "research_run") and ResearchAgent meters evaluations                 */
+/* "research_run") and ResearchExecutor meters evaluations                 */
 /* ("research_evaluation"), each into its OWN DO's database through     */
 /* this module — so no single database holds a tenant's whole usage     */
 /* picture (the cross-DO bridge is the #3185 follow-up slice, not      */
@@ -1900,7 +1900,7 @@ export async function getScheduledReportById(
 /* recorded in src/supra/suprasec/core/audit/storageRetention.ts (the retention record   */
 /* for every mas_* table). Implementation is deferred to the first      */
 /* production reader: rows are split across two DOs' databases (this     */
-/* module writes into the orchestrator's and ResearchAgent's own         */
+/* module writes into the orchestrator's and ResearchExecutor's own         */
 /* storage), so a retention pass on one instance cannot prune the        */
 /* other copy, and a partial prune would misstate tenant totals. Until   */
 /* then the bound is one small row per research run/evaluation.          */

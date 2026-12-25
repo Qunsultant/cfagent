@@ -26,13 +26,13 @@ import {
 } from "./screeningFlags";
 import type { DatabaseORM } from "../orm";
 import { researchTickDateKey } from "./researchScheduleGuard";
-import type { ResearchAgent } from "../agents/research-agent";
+import type { ResearchExecutor } from "../supra/suprares/core/researchExecutor";
 import type { ResearchConfig } from "./researchConfig";
 
 export interface ScheduledScreeningStepsDeps {
   userLogin: string;
   /** The research agent for this login, or null when none is bound. */
-  agent: ResearchAgent | null;
+  agent: ResearchExecutor | null;
   /** The ORM/store the steps write through (mas_settings-adjacent tables). */
   orm: DatabaseORM;
   readSetting: ScreeningSettingRead;

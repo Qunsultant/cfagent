@@ -42,21 +42,12 @@ export { OrchestratorAgent } from "../agents/orchestrator";
 
 // Issue #8143 — Browser/Slack/AiSearch/Sandbox/Payments DO classes retired
 // (wrangler v21 deleted_classes); Worker executors serve their doors.
-// Issue #197: wrangler.jsonc binds SCHEDULED_AGENT as a Durable
-// Objects — wrangler requires every bound DO class to be exported from the
-// entrypoint, otherwise `wrangler deploy` fails.
+// Issue #8494 — ScheduledAgent DO retired (v24 deleted_classes);
+// Worker SupraTik runtime serves scheduling.
 
-
-export { ScheduledAgent } from "../agents/scheduled-agent";
-
-
-// Issue #319 — wrangler requires every bound DO class to be exported from
-// the entrypoint, otherwise `wrangler deploy` fails.
-
-export { ResearchAgent } from "../agents/research-agent";
 
 // Issue #8470 — TradingAgent DO retired (v22); no export remains.
-
+// Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor serves research.
 export { TradingTradeWorkflow } from "../agents/trading-trade-workflow";
 
 

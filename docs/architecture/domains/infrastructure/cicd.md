@@ -343,7 +343,13 @@ as does a relative specifier resolving into
 included — SupraExp owns experiences). `/client` entries (doors/API,
 generated constants/types) and type-only imports — multiline and
 inline `type` specifiers included, read as whole statements — pass;
-a mixed type+value clause fails.
+a mixed type+value clause fails. Third named exception: any
+`src/data/migrations/` change (or `drizzle.config.ts` /
+`scripts/docker-entrypoint.mjs`) selects
+`tests/migration_registry.test.ts` — journal covers every migration
+file exactly once and no breakpoint chunk is empty/comment-only,
+which drizzle-kit/libsql batch rejects with the whole migrate
+rolling back (Docker fatal, #8536).
 
 ## Playwright rendered-page tracking (#8168, #3837)
 
@@ -402,3 +408,5 @@ green, and a missing required check fails closed (#8168).
   artifact. The spec creates no new baseline pins.
 
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
+
+Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.

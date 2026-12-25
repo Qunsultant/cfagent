@@ -85,8 +85,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 // be exported from the entrypoint (Q3, contract §8.3).
 export { OrchestratorAgent } from "./server/exports";
 // Issue #8143 — Ticker/Browser/Slack/AiSearch/Sandbox/Payments retired; no entrypoint exports remain.
-export { ScheduledAgent } from "./server/exports";
-export { ResearchAgent } from "./server/exports";
+// Issue #8494 — ScheduledAgent retired (v24); no entrypoint export remains.
 export { TradingTradeWorkflow } from "./server/exports";
 export { PaymentWorkflow } from "./server/exports";
 export { CrossDomainSagaWorkflow } from "./server/exports";

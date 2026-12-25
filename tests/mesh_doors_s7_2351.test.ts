@@ -74,7 +74,7 @@ vi.mock("../src/agents/browserA2aDispatch", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   createBrowserWorkerExecutor: () => executorSeam.browser,
 }));
-vi.mock("../src/agents/slackA2aDispatch", async (importOriginal) => ({
+vi.mock("../src/supra/suprapub/doors/slackA2aDispatch", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   createSlackWorkerExecutor: () => executorSeam.slack,
 }));

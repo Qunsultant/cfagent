@@ -3,15 +3,15 @@
  *
  * The D1 adapters are the production path; the DO adapters are the
  * deprecated drain, superseded by ./d1.ts. Nothing new imports
- * from ./do.ts. The DO host adapter (./doHost.ts, #7606) wires
- * the extracted services to the ScheduledAgent DO until the
- * firer cutover (#7604) and host retirement (#7607); the
+ * from ./do.ts. The Worker host adapter (./workerHost.ts, #8473)
+ * wires the extracted services to the Worker runtime; the
  * deprecated orchestrator delegations live in
  * ./orchestratorDelegation.ts, never deleted.
  */
 export * from "./d1";
 export * from "./do";
-export * from "./doHost";
+export * from "./serviceRuntime";
+export * from "./workerHost";
 export * from "./budget";
 export * from "./orchestratorDelegation";
 export * from "./d1UnifiedScheduleAdapter";

@@ -11,7 +11,7 @@
  * see tests/fixtures/generateRunExportGoldens.ts for the procedure.
  */
 
-import type { ScreenerResultData } from "../../src/client/ScreenerResultsView";
+import type { ScreenerResultData } from "@supra/exp";
 import type { StoredScanRun } from "../../src/client/scannerApi";
 import type { StoredDiscoveryRun } from "../../src/client/discoveryApi";
 import type {
@@ -24,7 +24,7 @@ import type {
 
 const screenRowFull = {
   symbol: "NVDA",
-  companyName: "NVIDIA, \"Graphics\" Ünïcode\nSecond Line",
+  companyName: 'NVIDIA, "Graphics" Ünïcode\nSecond Line',
   signal: "bullish",
   momentumScore: 91,
   lastPrice: 187.5,
@@ -154,23 +154,45 @@ const scanGateParams = {
 const condorCell = {
   strategyType: "iron_condor",
   best: {
-    candidateId: "aapl-ic", label: "Iron Condor", compositeScore: 66.4, score: 60,
-    expirationDate: "2026-11-20", legs: [], netDebit: -2.1, maxLoss: 290,
-    maxProfit: 210, maxProfitUnbounded: false, targetRewardRisk: 0.72,
+    candidateId: "aapl-ic",
+    label: "Iron Condor",
+    compositeScore: 66.4,
+    score: 60,
+    expirationDate: "2026-11-20",
+    legs: [],
+    netDebit: -2.1,
+    maxLoss: 290,
+    maxProfit: 210,
+    maxProfitUnbounded: false,
+    targetRewardRisk: 0.72,
     probabilityOfProfit: 0.61,
   },
-  evaluatedCount: 5, passedCount: 2, rejectedCount: 3, rejectionReasons: {},
+  evaluatedCount: 5,
+  passedCount: 2,
+  rejectedCount: 3,
+  rejectionReasons: {},
 };
 
 const spreadCell = {
   strategyType: "call_debit_spread",
   best: {
-    candidateId: "aapl-cds", label: "Bull Call, \"Spread\"", compositeScore: 71.2, score: 64,
-    expirationDate: "2026-11-20", legs: [], netDebit: 3.25, maxLoss: 325,
-    maxProfit: 675, maxProfitUnbounded: false, targetRewardRisk: 2.08,
+    candidateId: "aapl-cds",
+    label: 'Bull Call, "Spread"',
+    compositeScore: 71.2,
+    score: 64,
+    expirationDate: "2026-11-20",
+    legs: [],
+    netDebit: 3.25,
+    maxLoss: 325,
+    maxProfit: 675,
+    maxProfitUnbounded: false,
+    targetRewardRisk: 2.08,
     probabilityOfProfit: 0.42,
   },
-  evaluatedCount: 4, passedCount: 1, rejectedCount: 3, rejectionReasons: {},
+  evaluatedCount: 4,
+  passedCount: 1,
+  rejectedCount: 3,
+  rejectionReasons: {},
 };
 
 const fitRowAapl = {
@@ -192,7 +214,7 @@ const fitRowMsft = {
   targetEmUnits: null,
   cells: [condorCell],
   gateBucket: "fit",
-  gateReasons: ["freshness waived, per \"profile\"\nsecond line"],
+  gateReasons: ['freshness waived, per "profile"\nsecond line'],
 };
 
 const fitResult = {
@@ -393,7 +415,7 @@ const discRankedEntry = (cand: Record<string, unknown>, rank: number, compositeS
 
 const DISC_REQUEST_NVDA = {
   symbol: "NVDA",
-  thesis: "bullish, \"strong\" conviction",
+  thesis: 'bullish, "strong" conviction',
   targetPrice: 200,
   targetDate: "2027-12-18",
   expectedIvDirection: "unchanged",
@@ -423,7 +445,13 @@ export const DISCOVERY_VIEWED_PARTIAL = {
       ranked: [
         discRankedEntry(discCandidate(), 1, 87.5),
         discRankedEntry(
-          discCandidate({ id: "cand-2", label: "NVDA Bull Call Spread, Dec", netDebit: 2.1, maxLoss: 210, maxProfit: 0 }),
+          discCandidate({
+            id: "cand-2",
+            label: "NVDA Bull Call Spread, Dec",
+            netDebit: 2.1,
+            maxLoss: 210,
+            maxProfit: 0,
+          }),
           2,
           71.25,
         ),
@@ -448,7 +476,7 @@ export const DISCOVERY_VIEWED_PARTIAL = {
       symbol: "MSFT",
       status: "failed",
       request: { ...DISC_REQUEST_NVDA, symbol: "MSFT" },
-      error: "chain load failed, reason: \"timeout\"\nretry exhausted",
+      error: 'chain load failed, reason: "timeout"\nretry exhausted',
     },
     {
       symbol: "AAPL",
@@ -485,11 +513,21 @@ const discConstraintSet = (request: Record<string, unknown>) => ({
 });
 
 const CONSTRAINT_NVDA_NV = {
-  symbol: "NVDA", maxPlannedLoss: 500, minRewardRisk: 1,
-  minProbabilityOfProfit: 0.35, minDte: 7, maxDte: 45, riskProfile: "balanced",
+  symbol: "NVDA",
+  maxPlannedLoss: 500,
+  minRewardRisk: 1,
+  minProbabilityOfProfit: 0.35,
+  minDte: 7,
+  maxDte: 45,
+  riskProfile: "balanced",
 };
 // Omits the POP floor and the DTE window entirely.
-const CONSTRAINT_AAPL_NV = { symbol: "AAPL", maxPlannedLoss: 250, minRewardRisk: 2, riskProfile: "conservative" };
+const CONSTRAINT_AAPL_NV = {
+  symbol: "AAPL",
+  maxPlannedLoss: 250,
+  minRewardRisk: 2,
+  riskProfile: "conservative",
+};
 // Only a max DTE.
 const CONSTRAINT_MSFT_NV = { symbol: "MSFT", maxPlannedLoss: 300, minRewardRisk: 1.5, maxDte: 30 };
 
@@ -521,8 +559,13 @@ export const DISCOVERY_NOVIEW = {
         discRankedEntry(noViewCandidate(), 1, 82.5),
         discRankedEntry(
           noViewCandidate({
-            id: "nv-2", type: "bull_put_spread", label: "NVDA Bull Put Spread",
-            netDebit: -1.8, maxProfit: 180, maxProfitUnbounded: false, maxLoss: 320,
+            id: "nv-2",
+            type: "bull_put_spread",
+            label: "NVDA Bull Put Spread",
+            netDebit: -1.8,
+            maxProfit: 180,
+            maxProfitUnbounded: false,
+            maxLoss: 320,
             structureRewardRisk: 0.5625,
           }),
           2,
@@ -559,8 +602,9 @@ export const DISCOVERY_NOVIEW = {
 } as unknown as StoredDiscoveryRun;
 // The panel stores the best pick as the ranked ENTRY (best.candidate is
 // the entry's candidate) — mirror that wiring for the pick flag.
-(DISCOVERY_NOVIEW.outcomes[0] as any).bestNoViewTrade.best =
-  (DISCOVERY_NOVIEW.outcomes[0] as any).rankedNoView[0];
+(DISCOVERY_NOVIEW.outcomes[0] as any).bestNoViewTrade.best = (
+  DISCOVERY_NOVIEW.outcomes[0] as any
+).rankedNoView[0];
 
 export const DISCOVERY_FAILED = {
   id: "run-failed",
@@ -574,22 +618,22 @@ export const DISCOVERY_FAILED = {
   failedCount: 1,
   symbols: ["NVDA"],
   requests: [DISC_REQUEST_NVDA],
-  outcomes: [
-    { symbol: "NVDA", status: "failed", request: DISC_REQUEST_NVDA, error: undefined },
-  ],
+  outcomes: [{ symbol: "NVDA", status: "failed", request: DISC_REQUEST_NVDA, error: undefined }],
 } as unknown as StoredDiscoveryRun;
 
 // ---------------------------------------------------------- options XLS ---
 
 const xlsChainRaw = {
   OptionChainResponse: {
-    OptionPair: [{ Call: { symbol: "NVDA261120C00200000" }, Put: { symbol: "NVDA261120P00200000" } }],
+    OptionPair: [
+      { Call: { symbol: "NVDA261120C00200000" }, Put: { symbol: "NVDA261120P00200000" } },
+    ],
   },
 };
 
 export const XLS_RAW_PLAIN: RawOptionsIdeasExport = {
   symbol: "NVDA",
-  question: "What are the best NVDA trades, \"risk-defined\" only? Ünïcode",
+  question: 'What are the best NVDA trades, "risk-defined" only? Ünïcode',
   expirations: [{ year: 2026, month: 11, day: 20, expiryType: "REGULAR" }],
   optionChains: [
     { raw: xlsChainRaw, note: "wrapped chain — raw payload is exported" },
@@ -686,8 +730,11 @@ export const XLS_REPORT: OptionsIdeasReportExport = {
           symbol: "NVDA261120P00180000",
           expiration: "2026-11-20",
           contract: xlsContract({
-            symbol: "NVDA261120P00180000", optionType: "put", strikePrice: 180,
-            delta: -0.31, impliedVolatility: 0.36,
+            symbol: "NVDA261120P00180000",
+            optionType: "put",
+            strikePrice: 180,
+            delta: -0.31,
+            impliedVolatility: 0.36,
           }) as any,
         },
       ],
@@ -712,8 +759,18 @@ export const XLS_REPORT: OptionsIdeasReportExport = {
     model: "model-x",
     answer: "Overall: prefer the November spread.",
     rankings: [
-      { rank: 1, groupId: "g1", strategy: "Bull Call Spread", rationale: "Best reward/risk, liquid" },
-      { rank: 2, groupId: "g-missing", strategy: "Iron Condor", rationale: "Group label falls back to the id" },
+      {
+        rank: 1,
+        groupId: "g1",
+        strategy: "Bull Call Spread",
+        rationale: "Best reward/risk, liquid",
+      },
+      {
+        rank: 2,
+        groupId: "g-missing",
+        strategy: "Iron Condor",
+        rationale: "Group label falls back to the id",
+      },
     ],
   },
 };

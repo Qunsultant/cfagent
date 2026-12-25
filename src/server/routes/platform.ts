@@ -18,9 +18,9 @@
 import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
-import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { ResearchExecutor } from "../../supra/suprares/core/researchExecutor";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
@@ -184,7 +184,6 @@ export async function handlePlatformTelemetryRoutes(request: Request, env: Env, 
       if (path === "/api/telemetry/reconcile") {
         const userLogin =
           url.searchParams.get("userLogin") ?? session?.githubLogin ?? "default";
-        const researchNs = (env as any).RESEARCH_AGENT as ActorNamespaceLike | undefined;
         return handleTelemetryReconcileRoute({
           session,
           method: request.method,
@@ -193,13 +192,7 @@ export async function handlePlatformTelemetryRoutes(request: Request, env: Env, 
           store,
           userLogin,
           loadTrackRecord: async () => {
-            if (!researchNs) {
-              throw new Error("ResearchAgent binding not configured.");
-            }
-            const agent = actorGateway.stub<{
-              getTrackRecord(): Promise<{ ideas: unknown[] }>;
-            }>(researchNs, `research:${userLogin}`);
-            const record = await agent.getTrackRecord();
+            const record = await new ResearchExecutor(env, userLogin).getTrackRecord();
             return { ideas: record.ideas as unknown as TrackRecordIdeaInput[] };
           },
         });

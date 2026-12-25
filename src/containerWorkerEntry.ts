@@ -11,8 +11,6 @@
 export {
   default,
   OrchestratorAgent,
-  ScheduledAgent,
-  ResearchAgent,
   TradingTradeWorkflow,
   PaymentWorkflow,
   CrossDomainSagaWorkflow,

@@ -1,6 +1,6 @@
 /**
  * Issue #896 (from the #785 audit): the payment ledger of record is
- * `mas_transactions`, owned by the OrchestratorAgent's SQLite store.
+ * `mas_transactions` in D1 (AGENT_DB).
  * This module is the single translation + transport layer between the
  * PaymentsAgent / BudgetGuard world (cents, agent ids, idempotency
  * keys) and that ledger:
@@ -8,11 +8,12 @@
  * - Pure mapping/derivation helpers (used by the ledger owner's route
  *   handlers in src/server/routes/handlers/agenticPayments.ts, and unit-pinned
  *   in tests/payments_ledger_state.test.ts).
- * - A client that reaches the ledger owner over the same ORCHESTRATOR_AGENT
- *   Durable Object channel other cross-agent writes use (the
- *   persistAudit pattern, issue #700): stub fetch to the canonical
- *   orchestrator instance. Every client function fails LOUD when the
- *   ledger owner is unbound or unreachable — a payment must never be
+ * - A client that reaches the ledger handler in-process in the
+ *   Worker (issue #8482, OrchestratorAgent DO exit): the same
+ *   handler paymentsWorkerApi.ts invokes, over D1, presenting the
+ *   configured service identity so the handler's ledger gate runs
+ *   unchanged. Every client function fails LOUD when AGENT_DB or
+ *   the service identity is unbound — a payment must never be
  *   recorded into the void again.
  *
  * Attribution rules (the reconciliation contract for BudgetGuard):
@@ -32,7 +33,6 @@
 
 import type { BudgetGuardState } from "./budget-guard";
 import type { Env, TransactionRecord } from "../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 
 /** The PaymentsAgent ledger record shape (its RPC surface, unchanged). */
 export interface PaymentRecord {
@@ -44,14 +44,6 @@ export interface PaymentRecord {
   idempotencyKey: string;
   status: "pending" | "verified" | "failed";
 }
-
-/** Canonical orchestrator instance that owns the system ledger —
- *  the same instance cron/scheduled traffic uses (cf.
- *  INBOUND_EMAIL_ORCHESTRATOR_INSTANCE in src/trading/email/agent.ts).
- *  This is an ADDRESS (the shared instance name), never an identity:
- *  ledger forwards assert the configured service identity instead
- *  (issue #1185). */
-export const PAYMENTS_LEDGER_ORCHESTRATOR_INSTANCE = SHARED_ORCHESTRATOR_INSTANCE;
 
 /** session_id prefix marking a mas_transactions row as PaymentsAgent-origin. */
 export const PAYMENTS_AGENT_SESSION_PREFIX = "payments-agent:";
@@ -209,51 +201,16 @@ export function deriveBudgetGuardState(
 }
 
 // ---------------------------------------------------------------------------
-// Client: PaymentsAgent -> ledger owner (OrchestratorAgent) over ORCHESTRATOR_AGENT
+// Client: PaymentsAgent -> ledger handler, in-process Worker/D1 (#8482)
 // ---------------------------------------------------------------------------
 
-interface LedgerStub {
-  fetch: (req: Request) => Promise<Response>;
-}
-
-function ledgerStub(env: Env): LedgerStub {
-  const ns = (env as any)?.ORCHESTRATOR_AGENT as
-    | { idFromName: (name: string) => unknown; get: (id: unknown) => LedgerStub }
-    | undefined;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    throw new Error(
-      "payment ledger unavailable: ORCHESTRATOR_AGENT (the mas_transactions ledger owner) is not bound"
-    );
-  }
-  return ns.get(ns.idFromName(PAYMENTS_LEDGER_ORCHESTRATOR_INSTANCE));
-}
-
 async function ledgerFetch(env: Env, path: string, init?: RequestInit): Promise<Response> {
-  const stub = ledgerStub(env);
-  // Issue #1185: the forward's identity is the configured service
-  // identity — the instance constant above is only the address.
-  const serviceLogin = getServiceUserLogin(env);
-  if (!serviceLogin) {
-    throw new Error(
-      "payment ledger unavailable: no service identity configured (SERVICE_USER_LOGIN) to forward under"
-    );
-  }
-  try {
-    return await stub.fetch(
-      new Request(new URL(path, "https://agent.internal"), {
-        ...init,
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-login": serviceLogin,
-          ...(init?.headers as Record<string, string> | undefined),
-        },
-      })
-    );
-  } catch (err) {
-    throw new Error(
-      `payment ledger unavailable: ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
+  // Dynamic import breaks the cycle: the handler imports this
+  // module's pure builders above.
+  const { dispatchPaymentsLedgerInProcess } = await import(
+    "../server/routes/paymentsLedgerDispatch"
+  );
+  return dispatchPaymentsLedgerInProcess(env, "payment ledger", path, init);
 }
 
 /** BudgetGuard state derived from the ledger of record. Throws (loud) on any failure. */

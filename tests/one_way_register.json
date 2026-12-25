@@ -1598,7 +1598,7 @@
       {
         "id": "social",
         "surface": "shell",
-        "surfaceFile": "src/client/SocialPostingPanel.tsx"
+        "surfaceFile": "src/supra/suprapub/client/SocialPostingPanel.tsx"
       },
       {
         "id": "stock-hub",

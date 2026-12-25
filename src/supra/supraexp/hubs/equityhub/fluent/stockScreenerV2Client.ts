@@ -89,8 +89,33 @@ export function screenerOutcomeMessage(body: unknown, fallback: string): { code?
   return { message: detail ?? fallback };
 }
 
-async function readBody(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
+interface ScreenerResponseBody {
+  body: Record<string, unknown>;
+  /** Exact detail when the wire body carried no coded JSON envelope
+   * (below-Worker 503: plain text / HTML / empty while Docker or
+   * Miniflare restarts). Discarding it collapsed the failure into
+   * "no coded detail" and destroyed the only evidence. */
+  rawDetail?: string;
+}
+
+const RAW_DETAIL_LIMIT = 240;
+
+async function readBody(res: Response): Promise<ScreenerResponseBody> {
+  const text = await res.text().catch(() => "");
+  if (text.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return { body: parsed as Record<string, unknown> };
+      }
+      return { body: {}, rawDetail: String(parsed).slice(0, RAW_DETAIL_LIMIT) };
+    } catch {
+      const excerpt = text.replace(/\s+/g, " ").trim().slice(0, RAW_DETAIL_LIMIT);
+      return { body: {}, rawDetail: excerpt };
+    }
+  }
+  const contentType = res.headers.get("content-type") ?? "no content-type";
+  return { body: {}, rawDetail: `empty response body (content-type: ${contentType})` };
 }
 
 /** Exact coded failure, never generic: network throw names endpoint + cause. */
@@ -103,9 +128,27 @@ export function networkFailure(endpoint: string, cause: unknown): { ok: false; c
   };
 }
 
-/** Non-OK with no code/detail on the wire still names status + endpoint. */
-export function httpFallback(endpoint: string, status: number): string {
-  return `[FAILURE_SCREEN_RUN_HTTP_${status}] Screening request to ${endpoint} failed with HTTP ${status} and no coded detail from the server.`;
+/** Non-OK with no coded envelope still names status, endpoint, and
+ * the exact raw detail the server (or the layer below it) sent. */
+export function httpFallback(endpoint: string, status: number, rawDetail?: string): string {
+  const detail = rawDetail?.trim()
+    ? ` Server detail: ${rawDetail.trim()}`
+    : " The server sent no detail in the response body.";
+  return `[FAILURE_SCREEN_RUN_HTTP_${status}] Screening request to ${endpoint} failed with HTTP ${status}.${detail}`;
+}
+
+/** Coded result for a non-OK response: server code when present,
+ * otherwise the named HTTP code carrying the raw detail. */
+function httpFailure(
+  endpoint: string,
+  status: number,
+  read: ScreenerResponseBody,
+  runs = false,
+): { code: string; message: string } {
+  const outcome = screenerOutcomeMessage(read.body, httpFallback(endpoint, status, read.rawDetail));
+  if (outcome.code) return { code: outcome.code, message: outcome.message };
+  const code = runs ? `FAILURE_SCREEN_RUNS_HTTP_${status}` : `FAILURE_SCREEN_RUN_HTTP_${status}`;
+  return { code, message: outcome.message.replace(`FAILURE_SCREEN_RUN_HTTP_${status}`, code) };
 }
 
 export async function runStockScreen(
@@ -124,7 +167,8 @@ export async function runStockScreen(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return { res, body: await readBody(res) };
+    const read = await readBody(res);
+    return { res, body: read.body, read };
   };
   let first: Awaited<ReturnType<typeof post>>;
   try {
@@ -151,11 +195,11 @@ export async function runStockScreen(
     } catch (cause) {
       return networkFailure(endpoint, cause);
     }
-    if (!retry.res.ok) return { ok: false, ...screenerOutcomeMessage(retry.body, httpFallback(endpoint, retry.res.status)) };
+    if (!retry.res.ok) return { ok: false, ...httpFailure(endpoint, retry.res.status, retry.read) };
     if (isPaymentStarted(retry.body)) return { ok: true, value: { ...retry.body, async: true } };
     return { ok: true, value: retry.body };
   }
-  if (!first.res.ok) return { ok: false, ...screenerOutcomeMessage(first.body, httpFallback(endpoint, first.res.status)) };
+  if (!first.res.ok) return { ok: false, ...httpFailure(endpoint, first.res.status, first.read) };
   if (isPaymentStarted(first.body)) return { ok: true, value: { ...first.body, async: true } };
   return { ok: true, value: first.body };
 }
@@ -170,8 +214,9 @@ export async function listStockScreenerRuns(
     const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
     return { ok: false, code: "FAILURE_SCREEN_RUNS_NETWORK", message: `[FAILURE_SCREEN_RUNS_NETWORK] Run history request to /api/v2/screener/runs did not complete — ${detail}` };
   }
-  const body = await readBody(res);
-  if (!res.ok) return { ok: false, ...screenerOutcomeMessage(body, `[FAILURE_SCREEN_RUNS_HTTP_${res.status}] Run history request failed with HTTP ${res.status} and no coded detail from the server.`) };
+  const read = await readBody(res);
+  if (!res.ok) return { ok: false, ...httpFailure("/api/v2/screener/runs", res.status, read, true) };
+  const body = read.body;
   const list = body.ok === true && Array.isArray(body.result) ? (body.result as Array<Record<string, unknown>>) : [];
   return { ok: true, value: list };
 }

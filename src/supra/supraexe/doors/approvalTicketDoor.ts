@@ -29,7 +29,7 @@ export function getSlackApprovalTicketDoor(
 ): SlackApprovalTicketDoorStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
   const load = async () =>
-    (await import("../../../agents/slackA2aDispatch")).createSlackWorkerExecutor(env);
+    (await import("../../suprapub/doors/slackA2aDispatch")).createSlackWorkerExecutor(env);
   return {
     sendPreTradeApprovalTicket: async (draft, options) =>
       (await load()).sendPreTradeApprovalTicket(draft, options),

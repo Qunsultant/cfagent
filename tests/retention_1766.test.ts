@@ -20,7 +20,7 @@
  *   30d target is carried, not enforced, until an owner product
  *   decision aligns the two.
  * - research_runs is carried at 30d, not enforced: the track-record
- *   feed reads research_runs directly (ResearchAgent.getTrackRecord),
+ *   feed reads research_runs directly (ResearchExecutor.getTrackRecord),
  *   so pruning would truncate track history — enforcement needs a
  *   track-record source decision first (named follow-up).
  */

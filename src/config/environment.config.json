@@ -503,6 +503,7 @@
       "openApiVersion": "2.0.0",
       "mcpServerName": "suprahub-v2",
       "mcpServerVersion": "2.0.0",
+      "mcpProtocolVersion": "2024-11-05",
       "tokenIssuer": "suprahub-v2",
       "tokenAudience": "suprahub-api",
       "tokenTtlSeconds": 900,

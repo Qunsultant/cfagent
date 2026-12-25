@@ -764,7 +764,7 @@
       "url": "?tab=social",
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
-      "surfaceFile": "src/client/SocialPostingPanel.tsx",
+      "surfaceFile": "src/supra/suprapub/client/SocialPostingPanel.tsx",
       "surfaceWave": "S-U4",
       "audience": "consumer"
     },

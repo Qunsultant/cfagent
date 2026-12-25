@@ -81,7 +81,7 @@ export function toUsageEventDetailRow(row: MirrorUsageEventRow): UsageEventDetai
  * Issue #3185 (bridge slice) — union the DO-half meter rows with
  * the D1 mirror rows, deduped by id (the DO row wins a collision:
  * the mirror is its projection). The mirror carries the
- * ResearchAgent half a DO instance cannot see; the DO rows cover
+ * ResearchExecutor half a DO instance cannot see; the DO rows cover
  * anything not yet projected.
  */
 export function mergeMeterRows(

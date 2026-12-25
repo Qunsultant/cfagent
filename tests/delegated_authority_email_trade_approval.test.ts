@@ -36,7 +36,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { issueApprovalLink } from "../src/trading/channels/signedLinks";
 import type { ChannelPrincipal } from "../src/trading/channels/intake";
-// Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+// Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
 // Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.

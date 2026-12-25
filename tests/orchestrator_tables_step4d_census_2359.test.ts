@@ -260,7 +260,7 @@ describe("4d family census: writer sets", () => {
     expect(writerSet("mas_screener_presets")).toEqual([
       "src/data/migrations/0000_initial_schema.sql",
       // #8015: preset scope/cloned_from ALTER migration.
-      "src/data/migrations/20261220230000_preset_scope_8015.sql",
+      "src/data/migrations/20261224230000_preset_scope_8015.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
       "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts",

@@ -218,7 +218,7 @@ export async function reconcileUsageEventsProjection(args: {
   nowMs?: number;
   /**
    * Whether this leg prunes the D1 mirror (default true). The
-   * OrchestratorActor's fan-out to a ResearchAgent instance
+   * OrchestratorActor's fan-out to a ResearchExecutor instance
    * passes false — the orchestrator leg already pruned the
    * mirror in the same call, and a second prune would only
    * re-count zero rows. The Worker leg also passes false — its

@@ -30,11 +30,8 @@ import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
 import { PERSONA_COMPOSITIONS, type NavPersona } from "../../../client/navConfig";
-import { navConfigData } from "@supra/exp";
-import {
-  PERSONA_IDS,
-  type PersonaId,
-} from "../../supraset/core/personaSettings";
+import { navConfigData } from "@supra/exp/config";
+import { PERSONA_IDS, type PersonaId } from "../../supraset/core/personaSettings";
 
 export type ScreenerAudience = PersonaId;
 
@@ -48,12 +45,8 @@ export const SCREENER_AUDIENCE_FORBIDDEN = "SCREENER_AUDIENCE_FORBIDDEN";
 
 /** The one NavPersona → persona mapping (nav-config data). */
 export function personaForNavPersona(navPersona: NavPersona): PersonaId {
-  const mapped = (
-    navConfigData.personaDefaults as unknown as Record<string, string>
-  )[navPersona];
-  return (PERSONA_IDS as readonly string[]).includes(mapped)
-    ? (mapped as PersonaId)
-    : "consumer";
+  const mapped = (navConfigData.personaDefaults as unknown as Record<string, string>)[navPersona];
+  return (PERSONA_IDS as readonly string[]).includes(mapped) ? (mapped as PersonaId) : "consumer";
 }
 
 /**
@@ -68,10 +61,7 @@ export function personaForNavPersona(navPersona: NavPersona): PersonaId {
  * surface yields null and every caller is refused (fail closed).
  */
 export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
-  const compositions = PERSONA_COMPOSITIONS as Record<
-    string,
-    readonly string[]
-  >;
+  const compositions = PERSONA_COMPOSITIONS as Record<string, readonly string[]>;
   for (const persona of PERSONA_IDS) {
     if (compositions[persona]?.includes(surfaceId)) return persona;
   }
@@ -85,9 +75,7 @@ export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
     deepLinkSurfaces?: { surface: string; audience?: string }[];
   };
   const audienceOf = (audience?: string): PersonaId | null =>
-    (PERSONA_IDS as readonly string[]).includes(audience ?? "")
-      ? (audience as PersonaId)
-      : null;
+    (PERSONA_IDS as readonly string[]).includes(audience ?? "") ? (audience as PersonaId) : null;
   const route = data.routes?.find((r) => r.id === surfaceId);
   if (route) return audienceOf(route.audience);
   const [parent, sub] = surfaceId.split(":");

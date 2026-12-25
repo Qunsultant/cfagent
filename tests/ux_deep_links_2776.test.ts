@@ -338,7 +338,7 @@ describe("Surface-tab catalog (issue #2776, expanded scope)", () => {
   it("every other surface value appears as a TabPanel in its component", () => {
     const checks: Array<[string, string, string[]]> = [
       ["payments", "src/client/PaymentsPage.tsx", ["create", "gateways", "ledger", "stats", "wallet"]],
-      ["social", "src/client/SocialPostingPanel.tsx", ["approvals", "brief", "goal", "posts", "tokens"]],
+      ["social", "src/supra/suprapub/client/SocialPostingPanel.tsx", ["approvals", "brief", "goal", "posts", "tokens"]],
       ["ads", "src/client/chat/tabs/AdsTab.tsx", ["offers", "submit"]],
       ["referrals", "src/client/chat/tabs/ReferralsTab.tsx", ["activity", "community", "links", "share"]],
       ["revenue", "src/client/chat/tabs/RevenueTab.tsx", ["ads", "categories", "metrics", "placements", "schemas"]],

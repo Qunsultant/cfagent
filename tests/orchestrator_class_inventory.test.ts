@@ -181,7 +181,7 @@ const ORCH = "agents/orchestrator.ts";
  *  merged tree, so budget lines rise to 2640 and bytes rise
  *  to 121_700.
  *  Agent Mesh S3 (#2327) makes the research-stub helper fail
- *  closed on a missing identity (the getResearchAgent guard +
+ *  closed on a missing identity (the getResearchExecutor guard +
  *  its comment; no new logic surface) — measured 2,646 lines /
  *  121,915 B on the merged tree (over #2303's step-1 wiring),
  *  so budget lines rise to 2660 and bytes rise to 122_500.

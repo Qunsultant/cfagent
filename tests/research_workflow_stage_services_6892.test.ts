@@ -4,7 +4,7 @@
  * (`src/services/researchWorkflowStageServices.ts`): the six stage
  * bodies (feed / enrich / analyze / generate / deliver / evaluate)
  * compute through D1 ports with every agent namespace poisoned —
- * no ResearchAgent / Orchestrator DO stub is ever reached.
+ * no ResearchExecutor / Orchestrator DO stub is ever reached.
  *
  * Pinned contracts:
  *  - The factory returns the six `ResearchStepDeps` fns with

@@ -154,3 +154,6 @@ that changes a state updates this table in the same PR.
 
 One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.
 Framework imported via `@supra/via/doors` (#8421).
+
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

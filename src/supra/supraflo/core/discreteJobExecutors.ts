@@ -35,12 +35,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createOtelMetrics } from "../../../observability/otelMetricsProvider";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
-import {
-  resourceSlackPost,
-  runResourceCapAlert,
-  runResourceComparison,
-  runResourceRollup,
-} from "../../../agents/resourceGoals";
+import { resourceSlackPost, runResourceCapAlert, runResourceComparison, runResourceRollup } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
