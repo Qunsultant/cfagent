@@ -11,6 +11,12 @@ Listed only from `docs/index.md`.
 
 ## Generation sequencing (owner 2026-12-25)
 
+Design-first: solution and this plan land before pipeline code; the
+fleet conforms to the written design, code follows. The definition
+contract is versioned with generated migration and contract tests;
+security invariant fields live inside the contract, generated
+invariant tests fail closed (see solution amendments).
+
 CTO single accountable owner platform-wide including #8116/#8117;
 slices are collaboration, not ownership. Sequence:
 
@@ -55,4 +61,5 @@ CI selection: #7748. Anti-work-loss: #3437.
 Enrollment first, windows, stacked-PR rule, process rules, CI
 selection, then gap fills, generation sequencing above in parallel
 slices. Each reuses watchdog/auto-merge machinery; no new system.
+
 #CDO-mha7 #CISO-bhdm

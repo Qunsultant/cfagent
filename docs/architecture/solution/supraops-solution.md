@@ -14,6 +14,19 @@ accountable owner platform-wide including #8116/#8117; slices are
 collaboration, not ownership: CDO pipeline, CISO security proof,
 CBO gateway slice, CAIO Copilot MCP-client.
 
+## Amendments (owner 2026-12-25)
+
+1. Design-first: this solution and `docs/plans/supraops-plan.md` land
+   before pipeline code; the fleet conforms to the written design,
+   code follows. No mechanism built before its consumption boundary.
+2. Versioned definition contract: the contract is versioned, and a
+   shape change migrates every capability mechanically with generated
+   contract tests; no lane breaks one by one.
+3. Security invariant inside the contract: permission scope, HITL
+   (proposer ≠ approver), audit, and credential-reference fields are
+   definition fields; generated invariant tests fail closed. The CISO
+   proof slice plugs into the contract, not beside it.
+
 ## Artifact table
 
 | Artifact | Home | Owner | Generated from |
