@@ -23,6 +23,7 @@ import m0011 from "./0011_join_tables_6118.sql";
 import m0012 from "./0012_catalog_kind_equity_7558.sql";
 import mSessionstoreExit7385 from "./20261213172223_sessionstore_exit_7385.sql";
 import m20261217144600 from "./20261217144600_schedule_settings_d1_7894.sql";
+import mResearchTasks7895 from "./20261218001338_research_tasks_7895.sql";
 import m20261220044000 from "./20261220044000_job_enriched_datasets_7838.sql";
 import m20261220161800 from "./20261220161800_tik_goals_7853.sql";
 import m20261223040147 from "./20261223040147_stock_copilot_activity_mode_7530.sql";
@@ -74,6 +75,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "0012_catalog_kind_equity_7558": m0012,
   "20261213172223_sessionstore_exit_7385": mSessionstoreExit7385,
   "20261217144600_schedule_settings_d1_7894": m20261217144600,
+  "20261218001338_research_tasks_7895": mResearchTasks7895,
   "20261220044000_job_enriched_datasets_7838": m20261220044000,
   "20261220161800_tik_goals_7853": m20261220161800,
   "20261223040147_stock_copilot_activity_mode_7530": m20261223040147,
