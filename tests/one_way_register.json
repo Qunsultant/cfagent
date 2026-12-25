@@ -60,7 +60,7 @@
       "home": "src/supra/supraflo",
       "homeStatus": "homed",
       "slots": {
-        "config": true,
+        "config": false,
         "core": true,
         "ports": true,
         "adapters": true,
@@ -304,7 +304,7 @@
     },
     {
       "name": "SupraAud",
-      "ownerHub": "SecHub",
+      "ownerHub": "GRCHub",
       "layer": "RSI & Evolution",
       "classification": "extension",
       "home": "src/supra/supraaud",
@@ -578,7 +578,7 @@
     },
     {
       "name": "SupraPub",
-      "ownerHub": "TekHub",
+      "ownerHub": "OpsHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/suprapub",
@@ -638,7 +638,7 @@
     },
     {
       "name": "SupraDoc",
-      "ownerHub": "TekHub",
+      "ownerHub": "OpsHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/supradoc",
@@ -711,7 +711,7 @@
       "doc": "docs/supra/suprapay.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/commercialRoutes.ts"
+          "src/supra/supramkt/doors/commercialRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/agenticPaymentCommands.ts"
@@ -879,7 +879,7 @@
       "doc": "docs/supra/suprasku.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/commercialRoutes.ts"
+          "src/supra/supramkt/doors/commercialRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/bizCopilotTenantCommands.ts"
@@ -943,7 +943,7 @@
       "doc": "docs/supra/suprarev.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/commercialRoutes.ts"
+          "src/supra/supramkt/doors/commercialRoutes.ts"
         ],
         "mcp": [],
         "service": [],
@@ -1003,7 +1003,7 @@
       "doc": "docs/supra/suprasub.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/commercialRoutes.ts"
+          "src/supra/supramkt/doors/commercialRoutes.ts"
         ],
         "mcp": [],
         "service": [],
@@ -1044,7 +1044,7 @@
     },
     {
       "name": "SupraIVV",
-      "ownerHub": "SecHub",
+      "ownerHub": "GRCHub",
       "layer": "Safety & Audit",
       "classification": "extension",
       "home": "src/supra/supraivv",

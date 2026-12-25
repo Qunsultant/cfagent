@@ -265,7 +265,7 @@ describe("migration 0003 (#1676)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(22); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7385 — version 14 (20261213172223 sessionstore exit) is recorded too. #7894 — version 15 (20261217144600 schedule settings) is recorded too. #7895 — version 16 (20261218001338 research tasks) is recorded too.
     const found = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -782,7 +782,7 @@ describe("port purity (#1676, R1/R9)", () => {
 describe("executor capture via runChain (#1676)", () => {
   it("onLegOutcome receives completed + submitted legs, never skipped/unimplemented", { timeout: TEST_TIMEOUTS.dataFoundationOnLegOutcomeMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
-    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const { runChain } = await import("../src/services/goalChainRunner");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
       budgetCents: 5000,
       budgetCapCents: 10000,
@@ -833,7 +833,7 @@ describe("executor capture via runChain (#1676)", () => {
 
   it("a throwing callback never fails the run; a failed leg is reported, later legs are not", { timeout: TEST_TIMEOUTS.dataFoundationThrowingCallbackMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
-    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const { runChain } = await import("../src/services/goalChainRunner");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
       budgetCents: 5000,
       budgetCapCents: 10000,

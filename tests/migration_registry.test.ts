@@ -11,10 +11,23 @@ const ROOT = path.resolve(__dirname, "..");
 const MIGRATIONS = path.join(ROOT, "src/data/migrations");
 
 describe("drizzle-kit migration registry", () => {
-  it("journal covers every migration file exactly once, in order", () => {
+  it("journal covers every migration file exactly once, in journal order", () => {
+    // Main's journal idx 0-20 stands as-is (preset_scope_8015
+    // journaled idx 20 on main); research_tasks_7895 appends last
+    // (idx 21) so no applied version renumbers.
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
     const journal = JSON.parse(readFileSync(path.join(MIGRATIONS, "meta/_journal.json"), "utf8"));
-    expect(journal.entries.map((e: { tag: string }) => `${e.tag}.sql`)).toEqual(files);
+    const tags = journal.entries.map((e: { tag: string }) => `${e.tag}.sql`);
+    const research = "20261218001338_research_tasks_7895.sql";
+    const expected = files
+      .filter((f) => f !== research)
+      .concat(research);
+    expect(tags).toEqual(expected);
+    expect(journal.entries.map((e: { idx: number }) => e.idx)).toEqual(
+      tags.map((_: string, i: number) => i),
+    );
+    const whens = journal.entries.map((e: { when: number }) => e.when);
+    expect(whens[whens.length - 1]).toBeGreaterThan(whens[whens.length - 2]);
   });
 
   it("no migration chunk is empty or comment-only (libsql batch rejects it)", () => {

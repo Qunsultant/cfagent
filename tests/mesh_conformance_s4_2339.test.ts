@@ -195,13 +195,13 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "ResearchExecutor",
+    className: "ResearchAgent",
     cells: {
       identity: IMPL(
         "Identity arrives per request (ResearchRunRequest.userLogin). Post-S3, explicitResearchLogin (research-agent.ts:89) refuses a missing, blank, or retired-literal login in runResearch (:496) and runDiscovery (:594); evaluateRun/refreshIdeaQuotes resolve from the caller or the run record's recorded owner and decline when neither exists. Behavioral pins: tests/mesh_identity_sweep_s3_2327.test.ts.",
       ),
       state: IMPL(
-        "Instance-local: ctx.storage KV (research:latest, research:history) plus SQLite via ctx.storage.sql; report PDFs via the report blob store.",
+        "D1 via resolveAgentDbBinding(this.env) (#8468 DO exit; research ports + task ledger #7895 in D1, captures/artifacts in R2); no ctx.storage, no DO instance state.",
       ),
       connections: NA(
         "No connection surface terminates on this class: no client connects and it defines no onConnect. Work arrives by DO stub RPC and agent-as-a-tool dispatch, recorded under routing.",
@@ -210,15 +210,15 @@ const MATRIX: MatrixRow[] = [
         "No scheduling role of its own: its daily run is fired by the worker cron through the orchestrator's scheduled-tick route (identity-gated post-S3), and the file contains no schedule calls.",
       ),
       recovery: IMPL(
-        "onStart (research-agent.ts:303) runs start-up recovery over the class's own task ledger: a fresh incarnation has executed nothing, so every active record (queued / claimed / running) it finds belongs to a dead incarnation and is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — by recoverInterruptedResearchTasks (:405) over ResearchTaskLedger.markInterrupted / recoverInterrupted (researchTaskLedger.ts:369 / :386). The disposition is the #615 doctrine (never auto-rerun; a human reviews the escalation); the #618 orchestrator stale sweep remains the backstop for records that go stale inside a live incarnation. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run (this agent has no concurrent-run lock; the idempotency slot is its dedupe surface). Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over one durable store with instance replacement — a prior incarnation's running task (fresh heartbeat: incarnation-keyed, not heartbeat-keyed) is escalated on start, queued records recover, terminal records are byte-identical, a second pass is a no-op, the idempotency slot is freed for a genuinely new run, and onStart never throws when the recovery write fails. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the agent-level mechanism, landed by #2761 (tracker #2708 A10) on the A9 pattern (#2733).",
+        "No onStart (#7895): the research task ledger lives in D1 (`research_tasks` + `research_task_history`, SupraRec run-ledger contract, suprarec-SW-3) and interrupted-run recovery is a bounded, heartbeat-gated service sweep — runResearchTaskRecoverySweep (src/services/researchTaskRecoverySweep.ts) over ResearchTaskLedger.sweepStale, dispatched from the orchestrator's sweepStaleLedgerTasks maintenance callback, never wake-triggered. A stale active record (queued / claimed / running past the 30-minute stale bound) is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — and never auto-rerun (the #615 doctrine; a human reviews the escalation); an active record with a fresh heartbeat is untouched. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run. Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over MockD1Database — a fresh incarnation performs no recovery, the sweep escalates a stale orphaned run, fresh-heartbeat and terminal records are untouched, the sweep is bounded and replay-safe, and the idempotency slot is freed for a genuinely new run. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the service-level mechanism, landed by #7895 superseding the #2761 onStart pass.",
         "Simulation scope: instance replacement at the module seam over the surviving store, not live workerd eviction (the fleet-wide S12 residual). Recovery is terminal marking, not resume: the ledger carries lifecycle state only (no request payload beyond trigger + login, no checkpoint, no partial results), and persistRun publishes the report before the orchestrator completes the task, so an interrupted run is never resumed or re-dispatched at the agent level — retry as a NEW run belongs to the caller/workflow layer.",
       ),
       "sdk-state": SDK_STATE_DIVERGENT,
-      sessions: IMPL(
-        "Turn-capable: portHooks are set in the constructor (:194) as identity pass-throughs of its own getModel/getSystemPrompt/getTools. Turns are driven remotely by the orchestrator (runAgentTool dispatch); the transcript lives in its own instance's port session store. Non-chat: no user-facing session continuity.",
+      sessions: NA(
+        "No Think turn (#8468): the SupraRes Worker executor is deterministic, defines no portHooks and holds no session transcript; runs are driven by orchestrator/routes/A2A dispatch.",
       ),
       routing: IMPL(
-        "Binding RESEARCH_AGENT; stub callers are the orchestrator and server.ts; A2A surface research (registry).",
+        "No RESEARCH_AGENT binding (#8468, wrangler v23 deleted_classes); orchestrator/routes compose the SupraRes executor directly; A2A surface research via Worker handler (registry).",
       ),
       websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
@@ -386,7 +386,7 @@ const MATRIX: MatrixRow[] = [
         "S13 (#2412) retired the synthetic fallback this cell cited: sessionKey() throws when ctx.id is absent instead of returning the retired master literal, and getSlackService no longer re-asserts it (absence pinned below; behavioral pin in tests/mesh_channels_s13_2412.test.ts). S16 (#2426) closed the G14 remainder: the class holds a registry identity record (MESH_IDENTITIES in src/agents/registry.ts — DID did:agent:openaimp:slack, identity source, attribution shape) and its A2A surface carries a per-agent mesh credential (A2A_TOKEN_SLACK, verified timing-safely at the edge; the shared token is its transitional fallback). Channel ingress keeps its own gate — the app-level Slack signing secret — which is the channel's credential, recorded as such in the registry's channel and identity records. Pins: tests/mesh_identity_s16_2426.test.ts.",
       ),
       state: IMPL(
-        "D1 via getOrm() over env.AGENT_DB (#7530 DO exit; schema pre-deploy, no runtime initializer in this class); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
+        "D1 via slackWorkerOrm(resolveAgentDbBinding(env)) in the #8143 Worker successor (src/supra/suprapub/doors/slackA2aDispatch.ts; #7530 DO exit, schema pre-deploy, no runtime initializer); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress.",
       ),
       connections: NA(
         "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
@@ -519,6 +519,11 @@ const agentSource = (className: string): string => {
       read("src/supra/supratik/core/synthesized.ts"),
       read("src/supra/supratik/adapters/doHost.ts"),
     ].join("\n");
+  }
+  if (className === "SlackAgent") {
+    // #8143: SlackAgent DO retired (archived); state facts are
+    // pinned against its Worker successor dispatch home.
+    return read("src/supra/suprapub/doors/slackA2aDispatch.ts");
   }
   return read(entry.sourceFile);
 };
@@ -667,7 +672,7 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("ResearchExecutor's explicit-login guard is present (post-S3 identity cell)", () => {
-    const src = agentSource("ResearchExecutor");
+    const src = agentSource("ResearchAgent");
     expect(src).toContain("explicitResearchLogin");
     expect(src).toContain("Research run requires an explicit userLogin");
   });
@@ -756,7 +761,8 @@ describe("state pins — round 1 (#2339)", () => {
         agentSource(row.className).includes("agent.ctx?.storage") ||
         // #7530: DO-exit state lives in D1 via env.AGENT_DB.
         agentSource(row.className).includes("env.AGENT_DB") ||
-        agentSource(row.className).includes("resolveAgentDbBinding(env)");
+        agentSource(row.className).includes("resolveAgentDbBinding(env)") ||
+        agentSource(row.className).includes("resolveAgentDbBinding(this.env)");
       if (row.cells.state.state === "IMPLEMENTED") {
         expect(uses, row.className).toBe(true);
       } else if (row.cells.state.state === "NOT-APPLICABLE") {
@@ -853,10 +859,9 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchExecutor and ScreenerAgent (#8143)", () => {
+  it("onStart is defined by exactly OrchestratorAgent and ScreenerAgent (#7895 removed ResearchAgent; #8143 removed TickerAgent)", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
-      "ResearchExecutor",
       "ScreenerAgent",
     ]);
   });
