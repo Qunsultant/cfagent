@@ -60,11 +60,11 @@ import {
   createD1UserEmailDestinationDb,
   createD1UserEmailDestinationKv,
   ensureIaaaUserEmailDestinationsSchema,
-} from "../src/data/d1UserEmailDestinationAdapter";
+} from "../src/supra/suprapub/adapters/d1UserEmailDestinationAdapter";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import {
   iaaaClaims,
   iaaaIdentityAliases,

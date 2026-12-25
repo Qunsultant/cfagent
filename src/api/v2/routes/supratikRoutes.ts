@@ -1,66 +1,26 @@
-import { readDoorInput } from "./doorInput";
 /**
- * #7853 — SupraTik REST doors on the v2 Hono API, generated
- * from the one operations registry (@supra/tik): each
+ * #7853 / #8575 — SupraTik REST surface on the v2 Hono API,
+ * generated from the one operations registry (@supra/tik) through
+ * the one SupraVia gateway registrar (@supra/via/doors): each
  * operation's strict Zod schemas generate its route + OpenAPI
  * here and its MCP tool in registerSupraTikMcpTools, so the
- * surfaces cannot drift. No hand-written tik route in this file.
+ * surfaces cannot drift. Route construction, caller-presence
+ * authentication, door-input reading, error shaping, and
+ * input/output parsing are owned once by the registrar; this
+ * module keeps only the registry plus its transport/error ports.
+ * No hand-written tik route in this file.
  */
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import type { OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { registerGatewayOperations } from "@supra/via/doors";
 import { V2ErrorSchema } from "../schemas";
+import { readDoorInput } from "./doorInput";
 
 export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
-  for (const op of SUPRATIK_DOOR_OPERATIONS) {
-    app.openapi(
-      createRoute({
-        method: op.method,
-        path: op.path,
-        tags: ["SupraTik"],
-        summary: op.description,
-        ...(op.method === "post"
-          ? {
-              request: {
-                body: {
-                  content: {
-                    "application/json": { schema: op.inputSchema },
-                  },
-                },
-              },
-            }
-          : {}),
-        responses: {
-          200: {
-            description: op.description,
-            content: {
-              "application/json": { schema: op.outputSchema },
-            },
-          },
-          400: { description: "Invalid input", content: { "application/json": { schema: V2ErrorSchema } } },
-        401: {
-            description: "Authentication required",
-            content: { "application/json": { schema: V2ErrorSchema } },
-          },
-        },
-      }),
-      async (c) => {
-        if (!c.get("caller")) {
-          return c.json(
-            {
-              ok: false as const,
-              code: "unauthenticated",
-              error: "Authentication required.",
-            },
-            401,
-          );
-        }
-        const parsedInput = await readDoorInput(c.req.raw); if (parsedInput.ok === false) return c.json({ ok: false as const, code: "invalid_json", error: parsedInput.error }, 400); const input = op.inputSchema.parse(parsedInput.input);
-        const output = op.outputSchema.parse(
-          await op.handler(c.env, input as Record<string, unknown>),
-        );
-        return c.json(output, 200);
-      },
-    );
-  }
+  registerGatewayOperations(app, SUPRATIK_DOOR_OPERATIONS, {
+    tags: ["SupraTik"],
+    errorSchema: V2ErrorSchema,
+    readInput: readDoorInput,
+  });
 }

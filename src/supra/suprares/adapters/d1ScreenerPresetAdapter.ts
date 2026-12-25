@@ -14,7 +14,6 @@
  */
 import type {
   OrchestratorTableSqlExecutor,
-  ScreenerPresetPort,
   ScreenerPresetRow,
 } from "../../../data/orchestratorTablePorts";
 

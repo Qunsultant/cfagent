@@ -246,6 +246,28 @@ batch, micro-batch, and real-time modes, mostly batch. The
 SupraRes by #8191 predate this correction; removing them is code work
 outside the document change that recorded the decision.
 
+Preset singularity completed (#8015 PR 2): run-time preset
+resolution reads the same D1 ledger CRUD writes
+(`resolvePresetFilter`, D1-only since #7893); the DO-SQLite and in-memory preset
+adapters are retired (DO adapter archived path-mirrored, zero
+callers both ways). An unbound AGENT_DB fails a preset-carrying
+scheduled run loudly, never unfiltered.
+
+### Default presets (#8015)
+
+The default preset set is declared once in the SupraReg catalogue
+(`src/supra/suprareg/catalogue/screenerPresets.ts`, 3 stock + 3
+options) and seeded into the one D1 ledger `mas_screener_presets`
+as `scope='system'` rows (idempotent upsert by stable
+`system:<slug>` id on list). Users run defaults as-is, or customize
+and save their own version: a `scope='user'` row with
+`cloned_from` naming the source preset. System rows are visible to
+every user, resolvable for scheduled runs, and not deletable by
+users. Criteria use the same filter definition (strict parsers) as
+user presets. Presets carry criteria only — no broker, provider
+credential, or execution fields (broker selection/execution is
+SupraExe; providers are read-only data via SupraTap).
+
 ## Filter/preset parity (#8015, 2026-12-20)
 
 One filter definition, generated form: the server vocabulary
@@ -295,7 +317,8 @@ SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now reso
 `run_options_strategy_screen` and `options_copilot_stage_control`
 are declared once with `defineDoor` in
 `src/supra/suprares/doors/optionsCopilotMcpTools.ts` and register
-through the SupraVia framework wrapper (`registerDoors`): same
+through the SupraVia framework wrapper (`registerDoors`,
+imported via `@supra/via/doors`, #8421): same
 tool names, mcp:write gate, HITL none, queued SupraFlo execution,
 identity, mesh trace hop, and audit payloads as before — only the
 hand-rolled registration wrapper is deleted. Metadata and the
@@ -304,3 +327,18 @@ No HTTP route is mounted by this slice; the recorded catalogue
 path is grandfathered as-is.
 
 SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+
+## ResearchAgent DO exit (#8468)
+
+Research execution is the SupraRes Worker executor
+(`src/supra/suprares/core/researchExecutor.ts`) over D1 research
+ports + R2 capture/artifacts. RESEARCH_AGENT binding and the
+ResearchAgent DO class are retired (wrangler v23 deleted_classes);
+no Think turn, no runAgentTool, no DO storage, no data migration
+(old DO rows abandoned). Publish/routes/A2A (workerHandler) compose
+the executor in-process for an explicit login, fail-closed without
+one. Interrupted-task recovery is the periodic stale sweep, never
+agent startup. Deploy held: merged is not live.
+Paid-screen tenant is account-derived for manual and scheduled callers alike (#3179 mechanism): stored account tenant wins, env default only with audited fallback when no account row exists. A fixed env tenant mismatches login-derived personal tenants and refuses pristine users 403; refusals always carry error+code through door projection.

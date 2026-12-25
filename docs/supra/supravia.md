@@ -20,6 +20,38 @@ carries who the caller is; SupraFlo executes after dispatch; SupraTik decides
 scheduled firing; SupraQue carries signals after ingress; SupraExp renders the
 human surface that may call a door.
 
+**Deprecated (owner direction 2026-12-24, #8523):** hand-built doors are
+deprecated/archived. Ingress is one Hono middleware gateway built once,
+lossless/additive: generated definitions (operation, schema, permission,
+service) generate API+MCP, and middleware does validation,
+user/tenant/broker checks, limits, rate limit, audit, and error format once.
+No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
+over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
+through this gateway replaces it, no direct service calls.
+
+### Hono middleware gateway migration plan (#8530)
+
+Owner direction 2026-12-24. This is the plan SupraVia owns; coordinate CTO
+(SupraVia owner) before building. SupraTik doors are the first proving slice.
+
+1. **Generated definitions replace doors.** One generated definition per
+   operation — operation, schema, permission, service — generates the API
+   endpoint and the MCP tool with the same name and schema. No hand-built
+   door per operation.
+2. **Middleware checks once.** One Hono middleware gateway, built once and
+   lossless/additive, does validation, user/tenant/broker checks, limits,
+   rate limit, audit, and error format once for every generated operation.
+   Existing door checks migrate into that middleware; they are not rewritten
+   per door.
+3. **Callers migrate to API/MCP.** UI, API, MCP, Copilot, and Autopilot call
+   the generated API/MCP surface through the gateway — no direct service
+   calls. Copilot uses MCP client -> MCP server over MCP protocol only,
+   never in-process communication.
+4. **Doors deprecated/archived.** After callers migrate and zero callers are
+   proven both ways, each door is deprecated/archived via the deprecation
+   lifecycle (`.deprecated.ts` with superseded-by marker, then `archive/`
+   path-mirrored). No new hand-built doors.
+
 ## 1. Ingress contract
 
 1. **Every API call is explicit.** An API request is served only by an
@@ -271,8 +303,44 @@ SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
 the wrapper is zero.
 
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
 
 DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+OrchestratorAgent DO-exit, Slack ingress (#8479): production
+`/slack/commands|slash`, `/slack|events`, `/slack/interactions` and
+`/api/trading/slack/test` are Worker-served via
+`handleSlackTradingIngress` over D1 (session identity
+`slack_<teamId>` / verified login preserved, NLQ scheduling armed
+through the SupraTik stub). No OrchestratorAgent DO dispatch on
+Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Gateway proving slice (#8575, under #7677): the first generated
+family registers through the one Hono gateway registrar.
+`registerGatewayOperations`
+(`src/supra/supravia/doors/gatewayRegistrar.ts`, exported via the
+narrow `@supra/via/doors` entrypoint beside `defineDoor` /
+`registerDoors` — evolution of Declared Doors, not a parallel
+mechanism) consumes a capability's generated operations registry
+(method/path/description/inputSchema/outputSchema/handler) and
+owns once: OpenAPI route construction on the existing
+`OpenAPIHono` app, caller-presence authentication refusal (401
+`unauthenticated`), door-input reading through an injected
+transport port, `invalid_json` 400 shaping, zod input parsing,
+handler dispatch, and zod output parsing. Duplicate method+path
+declarations refuse at registration. SupraTik is the first
+consumer: `registerV2SupraTikRoutes` is one registrar call over
+`SUPRATIK_DOOR_OPERATIONS`; its hand-repeated auth/parse/error
+block is deleted, behavior unchanged (same operations, paths,
+methods, OpenAPI shapes, error bodies, parsed handler
+input/output). Remaining families migrate onto the same registrar
+in follow-up slices sequenced with their owning lanes; no new
+hand-built doors, and archive only after zero callers are proven
+both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
+CISO #8116 generation seam preserved (no hand catalogue added);
+CFO #8529 plan slice 1.

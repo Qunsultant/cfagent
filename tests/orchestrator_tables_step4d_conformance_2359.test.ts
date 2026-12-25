@@ -168,42 +168,8 @@ for (const [name, make] of TABLE_ADAPTERS) {
     });
   });
 
-  describe(`conformance 4d [${name}]: ScreenerPresetPort`, () => {
-    const preset = (id: string, user: string, updatedAt: string) => ({
-      id,
-      user_login: user,
-      name: `Preset ${id}`,
-      asset_class: "stocks",
-      criteria_json: "{}",
-      created_at: T0,
-      updated_at: updatedAt,
-    });
-
-    it("list/insert are owner-scoped and ordered by updated_at desc", () => {
-      const p = make();
-      p.presets.ensureSchema();
-      p.presets.insertPreset(preset("p1", "alice", T0));
-      p.presets.insertPreset(preset("p2", "alice", T1));
-      p.presets.insertPreset(preset("p3", "bob", T2));
-      expect(p.presets.listByUser("alice").map((r) => r.id)).toEqual(["p2", "p1"]);
-      expect(p.presets.listByUser("carol")).toEqual([]);
-      expect(() => p.presets.insertPreset(preset("p1", "alice", T2))).toThrow();
-    });
-
-    it("exists/delete/resolution never cross users (no existence oracle)", () => {
-      const p = make();
-      p.presets.ensureSchema();
-      p.presets.insertPreset(preset("p1", "alice", T0));
-      expect(p.presets.existsForUser("p1", "alice")).toBe(true);
-      expect(p.presets.existsForUser("p1", "bob")).toBe(false);
-      p.presets.deleteForUser("p1", "bob");
-      expect(p.presets.existsForUser("p1", "alice")).toBe(true);
-      expect(p.presets.getResolutionRow("p1", "bob")).toBeNull();
-      expect(p.presets.getResolutionRow("p1", "alice")?.asset_class).toBe("stocks");
-      p.presets.deleteForUser("p1", "alice");
-      expect(p.presets.existsForUser("p1", "alice")).toBe(false);
-    });
-  });
+  // Issue #8015: ScreenerPresetPort retired — presets live in the
+  // ONE D1 ledger (d1ScreenerPresetsAdapter); no DO/in-memory port.
 }
 
 describe("conformance 4d [DO-SQLite only]: confirmations probed migration", () => {

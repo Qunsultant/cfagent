@@ -45,7 +45,7 @@ import {
 } from "./accountApi";
 import { fmtUsd } from "./portfolioRiskApi";
 import type { BrokerEnvironment } from "./brokerEnvironment";
-import "./accountPanels.deprecated.css";
+import "./accountPanels.css";
 
 const fmtTime = (epochMs: number | undefined) => (epochMs ? new Date(epochMs).toLocaleString() : "—");
 

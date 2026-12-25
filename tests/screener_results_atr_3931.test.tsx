@@ -19,7 +19,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { ScreenerResultsView, type ScreenerResultData } from "../src/client/ScreenerResultsView";
+import { ScreenerResultsView, type ScreenerResultData } from "@supra/exp";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,7 +32,14 @@ function screenRun(overrides: Partial<ScreenerResultData>): ScreenerResultData {
     totalScanned: 2,
     matchedCount: 1,
     opportunities: [
-      { symbol: "AAPL", companyName: "Apple Inc", signal: "bullish", momentumScore: 91, lastPrice: 110, changePercent: 1.5 },
+      {
+        symbol: "AAPL",
+        companyName: "Apple Inc",
+        signal: "bullish",
+        momentumScore: 91,
+        lastPrice: 110,
+        changePercent: 1.5,
+      },
     ],
     allStocks: [
       {
@@ -117,13 +124,11 @@ afterEach(async () => {
 describe("ScreenerResultsView ATR column (#3931)", () => {
   /** The generated all-symbols table: header titles + row cell texts. */
   function allSymbolsTable() {
-    const section = container.querySelector(
-      '[data-section-id="equityhub.all-symbols-table"]',
-    );
+    const section = container.querySelector('[data-section-id="equityhub.all-symbols-table"]');
     expect(section).not.toBeNull();
-    const headers = Array.from(
-      section!.querySelectorAll('[role="columnheader"]'),
-    ).map((h) => (h.textContent ?? "").trim());
+    const headers = Array.from(section!.querySelectorAll('[role="columnheader"]')).map((h) =>
+      (h.textContent ?? "").trim(),
+    );
     const rows = Array.from(section!.querySelectorAll('[role="row"]'))
       .slice(1) // header row
       .map((row) =>
@@ -147,9 +152,7 @@ describe("ScreenerResultsView ATR column (#3931)", () => {
     // Persisted ATR 2 renders exactly (generated formatCell), and
     // the persisted source is named in the same row.
     expect(aapl![atrIdx]).toBe("2");
-    expect(aapl![sourceIdx]).toBe(
-      "Persisted Yahoo daily bars (as of 2026-11-07)",
-    );
+    expect(aapl![sourceIdx]).toBe("Persisted Yahoo daily bars (as of 2026-11-07)");
   });
 
   it("renders — for ATR when history is unavailable, never a zero", async () => {

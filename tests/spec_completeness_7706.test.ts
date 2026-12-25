@@ -89,6 +89,24 @@ describe("one spec surface (#7706)", () => {
     expect(missing).toEqual([]);
   });
 
+  it("declares the real auth schemes + same-origin server so Scalar Try-It can authenticate", () => {
+    const doc = getPlatformOpenApiDocument() as Record<string, any>;
+    expect(doc.servers).toEqual([
+      { url: "/", description: "Same origin (local Docker / production Worker)" },
+    ]);
+    expect(doc.components.securitySchemes.cookieAuth).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+      name: "session_id",
+    });
+    expect(doc.components.securitySchemes.bearerAuth).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    });
+    // No global security claim: public ops must not require auth.
+    expect(doc.security).toBeUndefined();
+  });
+
   it("legacy spec/docs surfaces retired outright (no bridge, no redirect)", () => {
     const core = readFileSync(path.join(ROOT, "src/server/routes/core.ts"), "utf8");
     expect(core).not.toContain('path === "/openapi.json"');

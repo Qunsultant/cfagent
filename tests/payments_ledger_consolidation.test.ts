@@ -3,7 +3,7 @@
  *
  * Pins:
  * - processPaidRequest records into mas_transactions (the ledger of
- *   record, owned by the OrchestratorAgent) — visible via the real
+ *   record, in D1) — visible via the real
  *   GET /payments/transactions route — and writes NOTHING to the
  *   PaymentsAgent ctx.storage `payments` / `budgetGuard` blob keys.
  * - Concurrent-pair safety (the #785 throwaway race demonstration,
@@ -48,9 +48,8 @@ class PaymentsAgent {
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -58,24 +57,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 
 afterEach(() => {
@@ -95,38 +76,22 @@ function makeCtx() {
   };
 }
 
-/** The ledger owner: a real DatabaseORM over FakeD1Database, served through
- *  the REAL agentic-payments route handler (the OrchestratorAgent surface). */
+/** The ledger store: FakeD1Database bound as AGENT_DB; clients
+ *  dispatch in-process to the real handler over it (#8482), with
+ *  the ledger gate's service binding seeded on the same D1. */
 function makeLedger() {
   const sql = new FakeD1Database();
+  seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
   const orm = new DatabaseORM(sql as never);
-  const routeCtx = {
-    env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN } as any,
-    getOrm: () => orm,
-    audit: () => {},
-    executionContextMembershipStore: provisionedGateStore(),
-  };
-  const namespace = {
-    idFromName: (name: string) => name,
-    get: (_id: unknown) => ({
-      fetch: async (req: Request) => {
-        const url = new URL(req.url);
-        const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-        return res ?? Response.json({ error: "no such route" }, { status: 404 });
-      },
-    }),
-  };
-  return { sql, orm, namespace };
+  return { sql, orm };
 }
 
 function makeEnv(ledger?: ReturnType<typeof makeLedger>) {
-  // Issue #1185: the fixture's configured service identity — the
-  // ledger owner login the fake namespace serves.
   const env: any = {
     CF_WALLET_FACILITATOR: "https://facilitator.test",
     SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
   };
-  if (ledger) env.ORCHESTRATOR_AGENT = ledger.namespace;
+  if (ledger) env.AGENT_DB = ledger.sql;
   return env;
 }
 

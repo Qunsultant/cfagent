@@ -33,7 +33,7 @@
  *     on the TradingAgent chat door, no raw paid request on the
  *     PaymentsAgent chat door.
  *  7. The agent-as-a-tool column against the only runAgentTool
- *     facet call site in src/ (ResearchAgent, researchPublish.ts).
+ *     facet call site in src/ (ResearchExecutor, researchPublish.ts).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -109,7 +109,7 @@ describe("capability × door census (#2421)", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
     // #8143 — TickerAgent retired: no door rows remain.
     expect(capabilityDoor("TickerAgent", "a2a")).toBeUndefined();
-    expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
+    expect(classesExposedOn("agent-as-a-tool")).toEqual([]);
     expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
 });
@@ -177,9 +177,9 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
       const entry = capabilityDoor(agent.className, "a2a")!;
       const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
-        expect(src, `${agent.className} must wire handleA2A`).toContain(
-          "async handleA2A",
-        );
+        // #8470: TradingAgent retired to Worker free function handleTradingA2A.
+        const needle = agent.className === "TradingAgent" ? "export async function handleTradingA2A" : "async handleA2A";
+        expect(src, `${agent.className} must wire handleA2A`).toContain(needle);
       } else {
         expect(src, `${agent.className} must not grow an unwired door`).not.toContain(
           "async handleA2A",
@@ -631,7 +631,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "browser_capture_page",
       "browser_scrape_tables",
     ],
-    SlackAgent: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
+    SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -669,6 +669,13 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     const directDoorOps = new Set([
       ...EXPECTED_CHAT_OPS.TradingAgent,
       ...EXPECTED_CHAT_OPS.SupraDoc,
+      // #8388 Mars ruling: snap/capture/scrape SupraRSI +
+      // dispatch SupraPub + ticket SupraExe Declared Doors.
+      "browser_snap_transaction",
+      "browser_capture_page",
+      "browser_scrape_tables",
+      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
     ]);
     expect([
       ...union.filter((op) => !directDoorOps.has(op)),
@@ -725,7 +732,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 // ---------------------------------------------------------------------------
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
-  it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
+  it("no class is exposed after #8468: zero runAgentTool call sites in src/", () => {
     const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
@@ -733,13 +740,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
     for (const rel of srcFiles) {
       const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
-        callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
+        callSites.push(`${rel}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual([]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
-    expect(entry.status).toBe("exposed");
-    expect(entry.operations).toEqual(["runAgentTool"]);
+    expect(entry.status).toBe("not-exposed");
+    expect(entry.operations).toEqual([]);
   });
 });
 

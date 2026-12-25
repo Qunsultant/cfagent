@@ -28,18 +28,18 @@ function region(src: string, from: string, to = "\n  async "): string {
   return src.slice(start, end === -1 ? undefined : end);
 }
 
-const researchAgent = read("src/agents/research-agent.ts");
+const researchAgent = read("src/supra/suprares/core/researchExecutor.ts");
 // #5828: ScreenerAgent DO deleted; the screener task lifecycle
 // lives in the stage services (D1 ledger) + doors (list/sweep/prune).
 const screenerStage = read("src/services/screenerStageServices.ts");
 const screenerDoors = read("src/supra/suprares/doors/screenerDoors.ts");
 const orchestrator = read("src/agents/orchestrator.ts");
 // Issue #992 subset 2: the research-publish bodies moved to this module.
-const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
+const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
 const platformHistory = read("src/trading/platformHistory.ts");
 
 describe("task heartbeat wiring (#624)", () => {
-  it("ResearchAgent exposes heartbeatResearchTask delegating to the ledger", () => {
+  it("ResearchExecutor exposes heartbeatResearchTask delegating to the ledger", () => {
     const m = region(researchAgent, "async heartbeatResearchTask(");
     expect(m).toContain("taskLedger().heartbeat(");
   });

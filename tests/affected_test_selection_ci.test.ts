@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs CI script, no types
-import { classify, selectAffected, shardPartition, DOCUMENT_INDEX_PIN } from "../scripts/ci/select-affected-tests.mjs";
+import { classify, selectAffected, shardPartition, DOCUMENT_INDEX_PIN, CLIENT_GRAPH_GATE } from "../scripts/ci/select-affected-tests.mjs";
 
 describe("classify: affected-only, no full fallback (#8168)", () => {
   it("src/tests/docs diff is affected", () => {
@@ -46,6 +46,7 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
   put("tests/unrelated.test.ts", "export {};");
   put("tests/changed.test.ts", "export {};");
   put(DOCUMENT_INDEX_PIN, "export {};");
+  put(CLIENT_GRAPH_GATE, "export {};");
 
   it("selects direct importers only, excludes pin/census tests and unrelated", () => {
     const got = selectAffected(["src/core.ts"], root);
@@ -74,6 +75,13 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
     expect(selectAffected(["scripts/generate-document-index.mjs"], root)).toContain(DOCUMENT_INDEX_PIN);
     expect(selectAffected(["config/document-index.json"], root)).toContain(DOCUMENT_INDEX_PIN);
     expect(selectAffected(["src/core.ts"], root)).not.toContain(DOCUMENT_INDEX_PIN);
+  });
+  it("src/ change selects the client-graph gate; docs-only does not (#8328)", () => {
+    expect(selectAffected(["src/core.ts"], root)).toContain(CLIENT_GRAPH_GATE);
+    expect(selectAffected(["src/client/Chat.tsx"], root)).toContain(CLIENT_GRAPH_GATE);
+    expect(selectAffected(["tsconfig.json"], root)).toContain(CLIENT_GRAPH_GATE);
+    expect(selectAffected(["vite.config.ts"], root)).toContain(CLIENT_GRAPH_GATE);
+    expect(selectAffected(["docs/new-document.md"], root)).not.toContain(CLIENT_GRAPH_GATE);
   });
   it("shard partition is disjoint and complete", () => {
     const all = ["a", "b", "c", "d", "e"];

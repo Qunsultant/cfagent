@@ -7,7 +7,7 @@
  * (`createWorkflowResearchStageServices`), so workflow residency
  * no longer refuses them. The D1 research stores (in the generated
  * Drizzle SQL `0000_initial_schema`, #7279) are the only persistence
- * the stages touch; no ResearchAgent / Orchestrator DO stub is wired
+ * the stages touch; no ResearchExecutor / Orchestrator DO stub is wired
  * anywhere in the path (#6699).
  *
  * The door-backed deps remain a refusing builder: the door route
@@ -31,7 +31,7 @@ import {
 
 function researchD1StoreUnbound(stage: string): Error {
   return new Error(
-    `research_d1_store_unbound: research stage "${stage}" cannot compute in workflow residency — the D1 research stores are unbound (no AGENT_DB binding); the run was refused rather than falling back to the ResearchAgent DO (#6892)`,
+    `research_d1_store_unbound: research stage "${stage}" cannot compute in workflow residency — the D1 research stores are unbound (no AGENT_DB binding); the run was refused rather than falling back to the ResearchExecutor DO (#6892)`,
   );
 }
 
@@ -45,7 +45,7 @@ function researchStageDoorUnwired(stage: string): Error {
  * Issue #6892 — the workflow-resident research deps: the six stage
  * bodies over the D1 research ports. When the D1 stores are
  * unbound the stages refuse by name rather than falling back to
- * the ResearchAgent DO.
+ * the ResearchExecutor DO.
  */
 export function createWorkflowResearchStepDeps(env: Env): ResearchStepDeps {
   const stores = createResearchStorePortsFromD1(env);

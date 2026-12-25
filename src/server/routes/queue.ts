@@ -59,7 +59,8 @@ import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../..
 import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "@supra/tik/config";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
-import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
+import { resourceSlackPost } from "../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

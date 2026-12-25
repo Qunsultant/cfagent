@@ -641,7 +641,7 @@ if (process.argv.includes("--json")) {
 } else {
   const c = report.counts;
   console.log(`WCAG 2.2 AA static audit — ${report.inventory.routes} routes (${Object.entries(report.inventory).filter(([k]) => k !== "routes").map(([k, v]) => `${k} ${v}`).join(", ")})`);
-  console.log(`focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.deprecated.css, not gated)`);
+  console.log(`focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.css, not gated)`);
   console.log(`positive tabindex: ${c.positiveTabindex}; tabIndex={-1} files: ${c.tabindexMinusOneFiles.join(", ")}`);
   console.log(`keyboard-inoperable clickables: ${c.keyboardInoperableClickables}`);
   console.log(`unnamed: buttons ${c.unnamedButtons}/${c.buttons}, inputs ${c.unnamedInputs}/${c.inputs}, selects ${c.unnamedSelects}/${c.selects}, textareas ${c.unnamedTextareas}/${c.textareas}`);

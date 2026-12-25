@@ -57,12 +57,12 @@ import {
   doIndexSql,
   doStatementSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue.deprecated";
+} from "../src/data/schemaComponent/doCatalogue";
 import {
   remainderAlterSql,
   remainderFrozenTableSql,
-} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
-import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+} from "../src/data/schemaComponent/remainderCatalogue";
+import { ormIndexSql, ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
 import {
@@ -448,7 +448,7 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("surviving triggers execute the expected statement counts and externalized SQL; deleted adapters stay deleted (#7530)", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(55); // #7865 -1 archived paused adapter // #7385: DoSessionQuotaAdapter capture deleted
+    expect(base.length).toBe(54); // #8015 -1 preset DO adapter capture (archived on main, #7531); #7865 -1 archived paused adapter; #7385 DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
     // #7530: only the two frozen catalogue replays and the two
     // schema-marker modules still execute; every other base capture

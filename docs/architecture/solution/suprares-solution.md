@@ -20,7 +20,7 @@ The generated run form's picked properties, the page form data, and the wire pay
 
 Design: deterministic copilot doors are capability code, not agent code. The two options doors moved verbatim from `src/agents/orchestrator/` to `src/supra/suprares/doors/`; only relative import depth changed. The shared door identity gate (`MeshDoorError`/`requireActingLogin`) resolves from the SupraVia core home (`src/supra/supravia/core/doorIdentity.ts`, #8283) — one implementation for every capability door. No new MCP tool, no command registry; existing tools unchanged.
 
-Fix round (#8127): the two options command classes are retired; both tools register directly from `optionsCopilotMcpTools.ts` (one operations registry generating /mcp/v2 registration, catalogue definitions and dispatch), preserving mcp:write scope, identity gate, queued execution and audit.
+Fix round (#8127): the two options command classes are retired; both tools register directly from `optionsCopilotMcpTools.ts` (one operations registry generating /mcp/v2 registration, catalogue definitions and dispatch), preserving mcp:write scope, identity gate, queued execution and audit. Declared Doors framework imported via `@supra/via/doors` (#8421).
 
 ## Stock Copilot door home (#8129, 6d-1)
 
@@ -36,3 +36,32 @@ SupraFlo queue port. The compatibility operations view derived
 from the declarations keeps the SupraReg aggregator and
 catalog/chat dispatch unchanged in this slice.
 
+
+## One D1 preset ledger + default presets (#8015)
+
+Design: preset CRUD, run-time resolution, and the default set share
+one D1 ledger (`mas_screener_presets`). Defaults are declared once
+in the SupraReg catalogue and seeded idempotently as
+`scope='system'` rows on list; a customized default saves as a
+`scope='user'` clone carrying `cloned_from`. System rows resolve
+for every user (including scheduled runs) and are not user-deletable
+(delete is scope='user' + owner-scoped). The in-memory preset
+store/port is removed; the DO-SQLite adapter was already archived
+(#7531). Schema: predeploy migration
+`20261224230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
+scope index). Live proof owed while deploys are paused.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+
+## ResearchAgent DO exit (#8468)
+
+Executor composition: `researchExecutorForLogin(env, login)` (null
+without explicit identity) → D1 research ports (runs/settings/
+evaluations/tasks), SupraSet config, R2 capture blob
+(`createR2CaptureBlobStorage`, absent bucket = outcome-only as in
+workflow residency), SupraDoc artifacts on R2. Analyze leg in
+researchPublish calls `runResearch` directly (feed/enrich when the
+engine supplied them); executionPath records `executor`. A2A
+research is a workerHandler surface. Registry records ResearchAgent
+retired with this successor; agent-as-a-tool door not-exposed.
+Paid-screen submission resolves tenant from the stored commercial account (resolveTickTenant) for every caller; door projection preserves error-only refusal bodies instead of stripping to {}.

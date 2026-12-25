@@ -93,6 +93,8 @@ import { MockD1Database } from "./mock-d1";
 import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 import type { McpToolContext } from "../src/patterns/interfaces";
+import { TradingPlatformRegistry } from "../src/trading";
+import { TradingServiceError } from "../src/agents/trading-agent";
 
 // ---------------------------------------------------------------------------
 // Binding-seam fakes
@@ -147,29 +149,32 @@ const ACCOUNTS = [{ accountIdKey: "acc-1", accountDesc: "Individual" }];
 const POSITIONS = { account: { accountIdKey: "acc-1" }, positions: [{ symbol: "AAPL", quantity: 10 }] };
 const QUOTE = { symbol: "AAPL", lastPrice: 231.5 };
 
-function makeTradingStub() {
+// #8470: TradingAgent DO retired — the door executes in the Worker
+// under the explicit acting login. The fake platform records the
+// identity the factory was built for + every platform call.
+const tradingRecorder = {
+  calls: [] as Array<{ method: string; args: unknown[] }>,
+  logins: [] as string[],
+  failPreview: null as Error | null,
+};
+TradingPlatformRegistry.register("fake2349" as any, (_env: any, _orm: any, userLogin: string) => {
+  tradingRecorder.logins.push(userLogin);
   return {
-    calls: [] as Array<{ method: string; args: unknown[] }>,
-    async executeService(call: { serviceId: string; input?: Record<string, unknown>; userLogin?: string }) {
-      this.calls.push({ method: "executeService", args: [call] });
-      if (call.serviceId === "stock_trading") return JSON.parse(JSON.stringify(STOCK_PROPOSAL_RESULT));
-      if (call.serviceId === "options_trading") return JSON.parse(JSON.stringify(OPTIONS_PROPOSAL_RESULT));
-      throw new Error(`unexpected service: ${call.serviceId}`);
+    platformId: "fake2349",
+    name: "Fake Provider (test)",
+    getStatus: async () => ({}),
+    async previewOrder(input: any) {
+      tradingRecorder.calls.push({ method: "executeService", args: [{ serviceId: input.assetClass === "options" ? "options_trading" : "stock_trading", userLogin, input }] });
+      if (tradingRecorder.failPreview) throw tradingRecorder.failPreview;
+      return JSON.parse(JSON.stringify(input.assetClass === "options" ? OPTIONS_PROPOSAL_RESULT.proposal : STOCK_PROPOSAL_RESULT.proposal));
     },
-    async getAccounts(provider?: string) {
-      this.calls.push({ method: "getAccounts", args: [provider] });
-      return ACCOUNTS;
-    },
-    async getPositions(accountKey?: string, provider?: string) {
-      this.calls.push({ method: "getPositions", args: [accountKey, provider] });
-      return POSITIONS;
-    },
-    async getQuote(symbol: string, provider?: string) {
-      this.calls.push({ method: "getQuote", args: [symbol, provider] });
-      return QUOTE;
-    },
-  };
-}
+    async getAccounts() { tradingRecorder.calls.push({ method: "getAccounts", args: [] }); return ACCOUNTS; },
+    async getPositions(accountKey?: string) { tradingRecorder.calls.push({ method: "getPositions", args: [accountKey] }); return POSITIONS; },
+    async getQuote(symbol: string) { tradingRecorder.calls.push({ method: "getQuote", args: [symbol] }); return QUOTE; },
+    executeOrder: () => ({}),
+  } as any;
+});
+function makeTradingStub() { return tradingRecorder; }
 
 const ASSET_METAS = [
   { key: "report:pdf:screener:bbb", fileName: "screener-report.pdf", storedAt: "2026-10-29T10:00:00.000Z" },
@@ -297,16 +302,18 @@ function fakeNamespace<T>(stub: T, seen: string[]) {
 }
 
 function makeDoorEnv() {
-  const tradingSeen: string[] = [];
+  tradingRecorder.calls = [];
+  tradingRecorder.logins = [];
+  tradingRecorder.failPreview = null;
   const reportSeen: string[] = [];
-  const trading = makeTradingStub();
   const reports = makeReportAssetStub();
   const env = {
-    TRADING_AGENT: fakeNamespace(trading, tradingSeen),
+    TRADING_AGENT_PROVIDERS: "fake2349",
+    TRADING_AGENT_DEFAULT_PROVIDER: "fake2349",
     REPORT_ASSET_AGENT: fakeNamespace(reports, reportSeen),
     SERVICE_USER_LOGIN: "svc-background",
   } as any;
-  return { env, trading, reports, tradingSeen, reportSeen };
+  return { env, trading: tradingRecorder, reports, tradingSeen: tradingRecorder.logins, reportSeen };
 }
 
 // ---------------------------------------------------------------------------
@@ -321,7 +328,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
       action: "BUY",
       quantity: 10,
     });
-    expect(tradingSeen).toEqual(["trading:alice"]);
+    expect(tradingSeen).toEqual(["alice"]);
     expect(trading.calls).toHaveLength(1);
     const call = trading.calls[0].args[0] as {
       serviceId: string;
@@ -333,7 +340,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
     // input deliberately carries NO userLogin — identity is never
     // taken from (or smuggled through) tool-shaped arguments.
     expect(call.userLogin).toBe("alice");
-    expect(call.input).toEqual({ symbol: "AAPL", action: "BUY", quantity: 10 });
+    expect(call.input).toMatchObject({ symbol: "AAPL", action: "BUY", quantity: 10 });
     expect(call.input).not.toHaveProperty("userLogin");
     // The proposal is the service's own pending-approval envelope.
     expect(result.status).toBe("pending_approval");
@@ -375,42 +382,35 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
     await expect(getTradingPositionsViaDoor(env, "alice", { accountKey: "acc-1" })).resolves.toEqual(POSITIONS);
     await expect(getTradingQuoteViaDoor(env, "alice", { symbol: "AAPL" })).resolves.toEqual(QUOTE);
     expect(trading.calls.map((c) => c.method)).toEqual(["getAccounts", "getPositions", "getQuote"]);
-    expect(trading.calls[1].args).toEqual(["acc-1", undefined]);
-    expect(trading.calls[2].args).toEqual(["AAPL", undefined]);
+    expect(trading.calls[1].args).toEqual(["acc-1"]);
+    expect(trading.calls[2].args).toEqual(["AAPL"]);
   });
 
-  it("addresses the service identity to the bare 'trading' instance", async () => {
+  it("executes under the service identity login explicitly (#8470)", async () => {
     const { env, tradingSeen } = makeDoorEnv();
     await getTradingAccountsViaDoor(env, "svc-background");
-    expect(tradingSeen).toEqual(["trading"]);
+    expect(tradingSeen).toEqual(["svc-background"]);
   });
 
   it("propagates the agent's own typed errors unchanged (never converted to success)", async () => {
-    const thrown = Object.assign(new Error("Provider \"yahoo\" does not support order preview."), {
-      name: "TradingServiceError",
-      code: "provider_unsupported",
-    });
-    const stub = makeTradingStub();
-    stub.executeService = async () => {
-      throw thrown;
-    };
-    const env = { TRADING_AGENT: fakeNamespace(stub, []), SERVICE_USER_LOGIN: "svc-background" } as any;
+    const thrown = new TradingServiceError("provider_unsupported", "Provider \"fake2349\" does not support order preview.");
+    const { env } = makeDoorEnv();
+    tradingRecorder.failPreview = thrown;
     const err = await proposeStockTradeViaDoor(env, "alice", {
       symbol: "AAPL",
       action: "BUY",
       quantity: 1,
-      provider: "yahoo",
+      provider: "fake2349",
     }).catch((e) => e);
-    expect(err).toBe(thrown);
+    expect(err.message).toBe(thrown.message);
     expect(err.code).toBe("provider_unsupported");
   });
 
-  it("an unbound namespace fails honestly (door_unavailable), never a fabricated result", async () => {
-    const err = await getTradingAccountsViaDoor({ SERVICE_USER_LOGIN: "svc-background" } as any, "alice").catch(
+  it("an unconfigured provider fails honestly, never a fabricated result (#8470)", async () => {
+    const err = await getTradingAccountsViaDoor({ SERVICE_USER_LOGIN: "svc-background", TRADING_AGENT_PROVIDERS: "ghost2349", TRADING_AGENT_DEFAULT_PROVIDER: "ghost2349" } as any, "alice").catch(
       (e) => e,
     );
-    expect(err).toBeInstanceOf(MeshDoorError);
-    expect(err.code).toBe("door_unavailable");
+    expect(err.code).toBe("provider_not_registered");
   });
 });
 
@@ -505,26 +505,22 @@ describe("mesh doors batch B: the approval-door boundary, as re-scoped by S9 (#2
   it("no door module source calls the synchronous settle — the workflow's step is its only caller", () => {
     for (const file of ["src/supra/supraexe/doors/tradingDoor.ts", "src/supra/supraexe/doors/tradingMcpTools.ts"]) {
       const text = readFileSync(join(__dirname, "..", file), "utf8");
-      expect(text, file).not.toMatch(/\.executeApprovedOrder\s*\(/);
+      expect(text, file).not.toMatch(/executeApprovedOrder\s*\(/);
     }
     // #2375: start/decide ARE door-called by design now — the door
     // crosses the approval boundary through the door itself.
     const doors = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
-    expect(doors).toMatch(/\.startTradeApproval\s*\(/);
-    expect(doors).toMatch(/\.decideTradeApproval\s*\(/);
+    expect(doors).toMatch(/startTradeApproval\s*\(/);
+    expect(doors).toMatch(/decideTradeApproval\s*\(/);
   });
 
-  it("the TradingAgent door stub types the workflow operations but never the synchronous settle", () => {
+  it("the trading door has no DO stub surface (#8470)", () => {
     const text = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
-    const start = text.indexOf("interface TradingAgentDoorStub");
-    const end = text.indexOf("export function getTradingAgentDoor", start);
-    const block = text.slice(start, end);
-    expect(block).toContain("executeService");
-    // A signature check, not a word check: the stub's own comment
-    // names the settle to say it is NOT typed here.
-    expect(block).not.toMatch(/executeApprovedOrder\s*\(/);
-    expect(block).toContain("startTradeApproval");
-    expect(block).toContain("decideTradeApproval");
+    expect(text).not.toContain("TradingAgentDoorStub");
+    expect(text).not.toContain("getTradingAgentDoor");
+    expect(text).not.toMatch(/executeApprovedOrder\s*\(/);
+    expect(text).toContain("startTradeApproval");
+    expect(text).toContain("decideTradeApproval");
   });
 
   it("no batch-B command name carries an execute/approve/decide path", () => {
@@ -814,7 +810,7 @@ describe("mesh doors batch B: queued turn call executes through the door (#2349)
     const result = JSON.parse(String(row?.result_json));
     expect(result.status).toBe("pending_approval");
     expect(result.proposal.orderId).toBe("ord-1001");
-    expect(tradingSeen).toEqual(["trading:alice"]);
+    expect(tradingSeen).toEqual(["alice"]);
     const call = trading.calls[0].args[0] as { userLogin?: string };
     expect(call.userLogin).toBe("alice");
   });

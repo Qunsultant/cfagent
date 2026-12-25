@@ -4,7 +4,7 @@
  * PaymentsAgent.
  *
  * G1's discipline is the one the two existing wires already keep
- * (the ScreenerAgent typed stub, the ResearchAgent runAgentTool
+ * (the ScreenerAgent typed stub, the ResearchExecutor runAgentTool
  * dispatch): typed methods, explicit acting identity, honest typed
  * errors. A door resolves identity first, checks gates second,
  * dispatches third (docs/architecture/domains/agentic/doors-and-layers.md
@@ -67,40 +67,14 @@
  * it is called only by the workflow's settle step, inside the
  * agent that holds the draft store.
  *
- * Batch C (#2351, G1) adds the BrowserAgent and SlackAgent doors
- * below, under the same discipline. Addressing follows the A2A
- * resolution precedent (#2223, src/a2a/resolution.ts): both
- * classes are stateless/env-driven, so each door resolves the
- * fixed instance its A2A surface name denotes ("browser" /
- * "slack"). The SlackAgent door exposes only the class's two
- * outbound domain helpers; Slack ingress (the server forwarders
- * and the class's own gated onRequest) is S13/G10 and is not
- * touched, and the approval-ticket operation only POSTS the HITL
- * ticket — it approves and executes nothing.
- *
- * The webhookUrl policy (survey §2.8's open call, decided here):
- * a chat-turn caller may NOT supply a delivery webhook URL
- * through these doors. The stub option types carry no webhookUrl
- * field and the door operations build options field-by-field, so
- * no caller-supplied URL can reach the services; delivery goes
- * only where env configuration sends it (the services fall back
- * to env SLACK_WEBHOOK_URL, and with nothing configured they
- * return an honest not-delivered result, which the door
- * propagates verbatim). This is the same delivery-target
- * discipline the #2223 A2A doors already hold for these agents —
- * an arbitrary caller-chosen webhook would be an SSRF-shaped
- * surface, and no new allowlist is invented here.
+ * Batch C (#2351) homes (#8388, Mars ruling 2026-12-23: agent
+ * tools belong to SupraRSI, all eight): snap/capture/scrape are
+ * SupraRSI Declared Doors, Slack dispatch SupraPub, approval
+ * ticket SupraExe — no Batch C code remains in this module.
  */
 
-import type {
-  Env,
-  TransactionSnapData,
-  PreTradeApprovalDraft,
-  BrowserAgentSnapResult,
-  BrowserInspectResult,
-} from "../../types";
+import type { Env } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
-import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import {
   AGENTIC_SPEND_AGENT_ID,
@@ -157,163 +131,9 @@ import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
-// real RPC surfaces (the getScreenerDoors/getResearchAgent cast
+// real RPC surfaces (the getScreenerDoors/getResearchExecutor cast
 // precedent); tests fake the namespace at this boundary.
 // ---------------------------------------------------------------------------
-
-export interface ScheduledAgentDoorStub {
-  listGoals(): Promise<ScheduledGoal[]>;
-  addGoal(goal: Parameters<ScheduledAgent["addGoal"]>[0]): Promise<ScheduledGoal>;
-  removeGoal(id: string, actor?: string | null): Promise<boolean>;
-  setGoalEnabled(id: string, enabled: boolean, actor?: string | null): Promise<boolean>;
-  triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<ScheduleTick>;
-  // Issue #3535 (Pipeline J2): the job-pipeline door — the
-  // ScheduledAgent host's control-plane RPC surface (#3543).
-  runPipelineJob(
-    jobId: string,
-    opts?: {
-      userLogin?: string;
-      trigger?: JobRunTrigger;
-      /** Issue #6557 — the firing schedule payload's provenance. */
-      provenance?: JobRunProvenance | null;
-    },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  pausePipelineJob(jobId: string): Promise<JobInstanceRecord>;
-  /** Issue #3121 #3310 — the stage registry read for the stages adapter: one job's status view (carries its definition). */
-  getPipelineJobStatus(jobId: string): Promise<JobStatusView>;
-  resumePipelineJob(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  // Issue #3121 #3310 — run one pipeline job stage on its own
-  // schedule: the scoped dispatch (scopePath = the stage's node
-  // path) with the dispatching schedule id threaded for the
-  // terminal run record's linkage.
-  runPipelineStage(
-    jobId: string,
-    opts?: { nodePath?: string; userLogin?: string; scheduleId?: string; trigger?: JobRunTrigger },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  cancelPipelineJob(jobId: string): Promise<JobInstanceRecord>;
-  retryPipelineJob(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  // Issue #3530 (scheduling-config): reconfigure one pipeline job
-  // through the engine — the schedule write path.
-  configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition>;
-  getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView>;
-  listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]>;
-  // Issue #3536 (Pipeline J3): the enrich jobs' surface on the
-  // same host — the run/manage operations above are the generic
-  // pipeline RPCs (every job on the plane, enrich included);
-  // these two are the enrich merged-status reads.
-  getEnrichJobSurfaceStatus(jobId: string): Promise<EnrichJobSurfaceView>;
-  listEnrichJobSurfaceStatuses(): Promise<EnrichJobSurfaceView[]>;
-  // Issue #3537 (Pipeline J4): the analyze jobs' surface on the
-  // same host — same rule: the generic pipeline RPCs above run
-  // and manage them; these two are the analyze merged-status reads.
-  getAnalyzeJobSurfaceStatus(jobId: string): Promise<AnalyzeJobSurfaceView>;
-  listAnalyzeJobSurfaceStatuses(): Promise<AnalyzeJobSurfaceView[]>;
-  // Issue #3538 (Pipeline J5): the generate jobs' surface on the
-  // same host — same rule again; these two are the generate
-  // merged-status reads.
-  getGenerateJobSurfaceStatus(jobId: string): Promise<GenerateJobSurfaceView>;
-  listGenerateJobSurfaceStatuses(): Promise<GenerateJobSurfaceView[]>;
-  // Issue #3539 (Pipeline J6): the deliver jobs' surface on the
-  // same host — same rule again; these two are the deliver
-  // merged-status reads.
-  getDeliverJobSurfaceStatus(jobId: string): Promise<DeliverJobSurfaceView>;
-  listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]>;
-  // Issue #3540 (Pipeline J7): the composed chains' surface on
-  // the same host — the end-to-end roll-up reads, the chain
-  // dispatches (which refresh the chain definition from the
-  // stored stage definitions first), and the per-stage control
-  // operations inside a chain run. Chain pause/cancel ride the
-  // generic pipeline RPCs above, like every job on the plane.
-  runPipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string; trigger?: JobRunTrigger },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  resumePipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  retryPipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  getPipelineChainSurfaceStatus(jobId: string): Promise<PipelineChainSurfaceView>;
-  listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]>;
-  /**
-   * Issue #4359 — the Workflow Runs stage read: one batch call for the
-   * page's engine job ids, each entry carrying the checkpoint's views
-   * and the run they describe.
-   */
-  getPipelineRunStages(jobIds: string[]): Promise<Record<string, JobStagesRead>>;
-  /** Issue #4363 — set a job's execution mode for its next run (refused mid-run). */
-  definePipelineJobFromSpec(
-    specId: string,
-    jobId: string,
-    opts?: {
-      userLogin?: string;
-      params?: Record<string, unknown>;
-      stageParams?: Record<string, Record<string, unknown>>;
-      stageModes?: Record<string, Partial<import("../../data/jobPipelinePorts").JobExecutionMode>>;
-      stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
-    },
-  ): Promise<{ jobId: string; name: string; version: number; stages: number }>;
-  setPipelineJobExecutionMode(
-    jobId: string,
-    mode: unknown,
-  ): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }>;
-  /**
-   * Issue #4360 — persist one `job.stage.*` publication in the host's
-   * stage store (the queue consumer's write door), and read a run's
-   * recorded stage events back.
-   */
-  recordStageEvent(event: JobStageEventRecord): Promise<boolean>;
-  listStageEvents(runId: string): Promise<JobStageEventRecord[]>;
-  /**
-   * Issue #4362 — drive one stage of one engine run (run / rerun / stop /
-   * resume / cancel), addressed by stage id, kind or node path.
-   */
-  /**
-   * Issue #4467 — replay one past run as a new run of its recorded
-   * definition version. Issue #6400 — `opts.stage` narrows the replay to
-   * ONE stage of that run (a stage id or node path; a composite refuses).
-   */
-  replayPipelineRun(
-    jobId: string,
-    runId: string,
-    opts?: { userLogin?: string; stage?: string },
-  ): Promise<{
-    jobId: string;
-    replayedRunId: string;
-    runId: string;
-    state: string;
-    stage?: string;
-  }>;
-  controlPipelineStage(
-    jobId: string,
-    stage: string,
-    operation: "run" | "rerun" | "stop" | "resume" | "cancel",
-    opts?: { userLogin?: string },
-  ): Promise<{
-    jobId: string;
-    stageId: string;
-    nodePath: string;
-    operation: string;
-    state: string;
-    runId: string | null;
-  }>;
-  stopPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
-  resumePipelineChainStage(
-    jobId: string,
-    stage: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  cancelPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
-}
 
 export interface PaymentsAgentDoorStub {
   budgetCheck(req: {
@@ -334,8 +154,6 @@ export interface PaymentsAgentDoorStub {
     paymentProof: string;
   }): Promise<PaymentRecord>;
 }
-
-const SCHEDULED_AGENT_INSTANCE = "default";
 
 function resolveStub<T>(
   namespace: DurableObjectNamespace | undefined,
@@ -369,14 +187,6 @@ export function jobStatusRouteContext(
     replayJobRun: (jobId, runId, stage) =>
       replayPipelineRunViaDoor(env, actingLogin, jobId, runId, stage),
   };
-}
-
-export function getScheduledAgentDoor(env: Env): ScheduledAgentDoorStub {
-  return resolveStub<ScheduledAgentDoorStub>(
-    env.SCHEDULED_AGENT,
-    SCHEDULED_AGENT_INSTANCE,
-    "ScheduledAgent door",
-  );
 }
 
 export function getPaymentsAgentDoor(env: Env): PaymentsAgentDoorStub {
@@ -1667,268 +1477,4 @@ export async function getPaymentsOverviewViaDoor(
   const todaySpentCents = await door.todaySpent();
   const recentPayments = await door.listPayments(limit);
   return { todaySpentCents, recentPayments };
-}
-
-// ---------------------------------------------------------------------------
-// BrowserAgent door (#2351) — transaction snap, page capture, table
-// scrape. Fixed instance "browser" (A2A parity: the class is
-// stateless, every method delegates to a service built from env,
-// so any instance name behaves identically). Delivery options are
-// typed WITHOUT a webhookUrl field — see the header's policy.
-// ---------------------------------------------------------------------------
-
-export interface BrowserAgentDoorStub {
-  sendTransactionSnapToSlack(
-    tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  capturePageSnapshot(
-    url: string,
-    options: { caption?: string; channel?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  scrapeTables(url: string): Promise<BrowserInspectResult>;
-}
-
-
-export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
-  // #8143: Worker executor — no DO stub, no binding (lazy import).
-  const load = async () =>
-    (await import("../browserA2aDispatch")).createBrowserWorkerExecutor(env);
-  return {
-    sendTransactionSnapToSlack: async (tx, options) =>
-      (await load()).sendTransactionSnapToSlack(tx, options),
-    capturePageSnapshot: async (url, options) =>
-      (await load()).capturePageSnapshot(url, options),
-    scrapeTables: async (url) => (await load()).scrapeTables(url),
-  };
-}
-
-/**
- * The door-local transaction shape: the TransactionSnapData
- * fields a chat caller may supply. The door builds the
- * TransactionSnapData field-by-field from it, so nothing else a
- * caller attaches (an identity field, a delivery URL) can travel
- * into the agent call.
- */
-export interface TransactionSnapDoorInput {
-  transactionId: string;
-  symbol: string;
-  action: string;
-  quantity: number;
-  status: string;
-  price?: number;
-  orderType?: string;
-  totalValue?: number;
-  environment?: string;
-  accountKey?: string;
-  commission?: number;
-  timestamp?: string;
-  humanApproved?: boolean;
-  notes?: string;
-  legs?: Array<{
-    action: string;
-    symbol: string;
-    strike?: number;
-    expiry?: string;
-    type?: string;
-  }>;
-}
-
-function buildTransactionSnap(input: TransactionSnapDoorInput): TransactionSnapData {
-  const tx: TransactionSnapData = {
-    transactionId: input.transactionId,
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-    status: input.status,
-  };
-  if (input.price !== undefined) tx.price = input.price;
-  if (input.orderType !== undefined) tx.orderType = input.orderType;
-  if (input.totalValue !== undefined) tx.totalValue = input.totalValue;
-  if (input.environment !== undefined) tx.environment = input.environment;
-  if (input.accountKey !== undefined) tx.accountKey = input.accountKey;
-  if (input.commission !== undefined) tx.commission = input.commission;
-  if (input.timestamp !== undefined) tx.timestamp = input.timestamp;
-  if (input.humanApproved !== undefined) tx.humanApproved = input.humanApproved;
-  if (input.notes !== undefined) tx.notes = input.notes;
-  if (input.legs !== undefined) tx.legs = input.legs;
-  return tx;
-}
-
-/**
- * Generate a transaction snap receipt and deliver it to the
- * configured Slack destination through BrowserAgent. The
- * agent's result propagates verbatim: a not-delivered outcome
- * (success: false with its reason) is the honest result, never
- * converted into a success shape.
- */
-export async function sendTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
-}
-
-/**
- * Capture a rendered page snapshot through BrowserAgent and
- * deliver it to the configured Slack destination. Same
- * verbatim-result discipline as the transaction snap.
- */
-export async function capturePageSnapshotViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { url: string; caption?: string; channel?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { caption?: string; channel?: string } = {};
-  if (input.caption !== undefined) options.caption = input.caption;
-  if (input.channel !== undefined) options.channel = input.channel;
-  return door.capturePageSnapshot(input.url, options);
-}
-
-/**
- * Scrape structured DOM tables from a rendered page through
- * BrowserAgent. The inspect result propagates verbatim —
- * including its provenance labelling: when no real Browser
- * Rendering capture was available, the service marks the
- * screenshot "placeholder" (#120), and the door returns that
- * label untouched rather than presenting the image as a capture
- * of the page.
- */
-export async function scrapePageTablesViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  url: string,
-): Promise<BrowserInspectResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  return door.scrapeTables(url);
-}
-
-// ---------------------------------------------------------------------------
-// SlackAgent door (#2351) — the class's two outbound domain
-// helpers. Fixed instance "slack" (A2A parity). Slack ingress is
-// NOT part of this door (S13/G10): nothing here parses Slack
-// payloads, and the class's sessionKey fallback is untouched.
-// ---------------------------------------------------------------------------
-
-export interface SlackAgentDoorStub {
-  sendPreTradeApprovalTicket(
-    draft: PreTradeApprovalDraft,
-    options: { channel?: string; threadTs?: string },
-  ): Promise<{ success: boolean; payload: unknown; orderId: string }>;
-  dispatchTransactionSnap(
-    tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-}
-
-
-export function getSlackAgentDoor(env: Env): SlackAgentDoorStub {
-  // #8143: Worker executor — no DO stub, no binding (lazy import).
-  const load = async () =>
-    (await import("../slackA2aDispatch")).createSlackWorkerExecutor(env);
-  return {
-    sendPreTradeApprovalTicket: async (draft, options) =>
-      (await load()).sendPreTradeApprovalTicket(draft, options),
-    dispatchTransactionSnap: async (tx, options) =>
-      (await load()).dispatchTransactionSnap(tx, options),
-  };
-}
-
-/**
- * The door-local approval-draft shape: the PreTradeApprovalDraft
- * fields a chat caller may supply (its channel field is
- * deliberately not one of them — the delivery channel is a door
- * option, as on the A2A door). The door builds the draft
- * field-by-field, so no extra caller field travels.
- */
-export interface PreTradeApprovalDraftDoorInput {
-  orderId: string;
-  symbol: string;
-  action: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
-  quantity: number;
-  orderType?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
-  limitPrice?: number;
-  estimatedPrice?: number | string;
-  estimatedTotal?: number | string;
-  commission?: number | string;
-  proposerDid?: string;
-  expiresAt?: string;
-  notes?: string;
-}
-
-function buildPreTradeApprovalDraft(
-  input: PreTradeApprovalDraftDoorInput,
-): PreTradeApprovalDraft {
-  const draft: PreTradeApprovalDraft = {
-    orderId: input.orderId,
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-  };
-  if (input.orderType !== undefined) draft.orderType = input.orderType;
-  if (input.limitPrice !== undefined) draft.limitPrice = input.limitPrice;
-  if (input.estimatedPrice !== undefined) draft.estimatedPrice = input.estimatedPrice;
-  if (input.estimatedTotal !== undefined) draft.estimatedTotal = input.estimatedTotal;
-  if (input.commission !== undefined) draft.commission = input.commission;
-  if (input.proposerDid !== undefined) draft.proposerDid = input.proposerDid;
-  if (input.expiresAt !== undefined) draft.expiresAt = input.expiresAt;
-  if (input.notes !== undefined) draft.notes = input.notes;
-  return draft;
-}
-
-/** The approval-ticket service result, as SlackAgent returns it. */
-export interface PreTradeApprovalTicketDoorResult {
-  success: boolean;
-  payload: unknown;
-  orderId: string;
-}
-
-/**
- * Post a pre-trade approval ticket (the strict HITL gate card)
- * to the configured Slack destination through SlackAgent. This
- * door only REQUESTS the human decision: it approves nothing
- * and executes nothing — the trade stays blocked until a human
- * authorizes it through the ticket's own flow. The service
- * result propagates verbatim.
- */
-export async function sendPreTradeApprovalTicketViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { draft: PreTradeApprovalDraftDoorInput; channel?: string; threadTs?: string },
-): Promise<PreTradeApprovalTicketDoorResult> {
-  requireActingLogin(actingLogin);
-  const door = getSlackAgentDoor(env);
-  const options: { channel?: string; threadTs?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.threadTs !== undefined) options.threadTs = input.threadTs;
-  return door.sendPreTradeApprovalTicket(buildPreTradeApprovalDraft(input.draft), options);
-}
-
-/**
- * Dispatch a transaction snap to the configured Slack
- * destination through SlackAgent (which coordinates BrowserAgent
- * for the receipt image; its delivery target likewise falls back
- * to env configuration inside the class). The agent's result
- * propagates verbatim.
- */
-export async function dispatchTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getSlackAgentDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.dispatchTransactionSnap(buildTransactionSnap(input.transaction), options);
 }

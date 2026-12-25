@@ -19,7 +19,7 @@ import {
   screenRunJson,
   screenStandoutsCsv,
 } from "@supra/doc";
-import type { ScreenerResultData } from "../src/client/ScreenerResultsView";
+import type { ScreenerResultData } from "@supra/exp";
 
 const RUN: ScreenerResultData = {
   timestamp: "2026-10-20T13:55:00.000Z",
@@ -145,7 +145,7 @@ describe("csvEscape (#125 PR-B)", () => {
   });
 
   it("quotes fields carrying commas, quotes, or newlines and doubles quotes", () => {
-    expect(csvEscape('Acme, Inc')).toBe('"Acme, Inc"');
+    expect(csvEscape("Acme, Inc")).toBe('"Acme, Inc"');
     expect(csvEscape('Say "Holdings" Co')).toBe('"Say ""Holdings"" Co"');
     expect(csvEscape("Line1\nLine2")).toBe('"Line1\nLine2"');
   });
@@ -169,9 +169,7 @@ describe("screenStandoutsCsv (#125 PR-B)", () => {
   it("escapes company names carrying commas and quotes", () => {
     const tricky: ScreenerResultData = {
       ...RUN,
-      opportunities: [
-        { ...RUN.opportunities[0], companyName: 'Acme, "Global"\nHoldings' },
-      ],
+      opportunities: [{ ...RUN.opportunities[0], companyName: 'Acme, "Global"\nHoldings' }],
     };
     const csv = screenStandoutsCsv(tricky);
     expect(csv).toContain('"Acme, ""Global""\nHoldings"');
@@ -247,8 +245,12 @@ describe("screenRunJson (#125 PR-B)", () => {
 
 describe("screenExportFilename (#125 PR-B)", () => {
   it("identifies the run: UTC date-time stamp + sector scope + set", () => {
-    expect(screenExportFilename(RUN, "standouts")).toBe("screen-20261020-135500-technology-standouts.csv");
-    expect(screenExportFilename(RUN, "all-stocks")).toBe("screen-20261020-135500-technology-all-stocks.csv");
+    expect(screenExportFilename(RUN, "standouts")).toBe(
+      "screen-20261020-135500-technology-standouts.csv",
+    );
+    expect(screenExportFilename(RUN, "all-stocks")).toBe(
+      "screen-20261020-135500-technology-all-stocks.csv",
+    );
     expect(screenExportFilename(RUN, "run-json")).toBe("screen-20261020-135500-technology.json");
   });
 

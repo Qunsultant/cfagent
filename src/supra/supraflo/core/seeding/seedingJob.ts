@@ -50,6 +50,8 @@ import type {
 } from "../../../../data/jobPipelinePorts";
 import type { ProviderConfigStore } from "../../../../data/providerConfigPorts";
 import {
+  buildCleanReseedJobDefinition,
+  CLEAN_RESEED_JOB_ID,
   runSeedAreas,
   SPINE_SEED_AREAS,
   createD1SeedRowStore,
@@ -133,6 +135,21 @@ export async function ensureSeedingJobDefinition(
     control,
     buildSeedingJobDefinition(cadenceMinutes),
     SEEDING_JOB_ID,
+  );
+}
+
+/**
+ * Issue #8436 — the clean+reseed chain definition, ensured like
+ * seeding so the one dispatch door and the Workflows catalogue
+ * carry it (schedule disabled; manual Run Now only).
+ */
+export async function ensureCleanReseedJobDefinition(
+  control: JobPipelineControl,
+): Promise<string> {
+  return ensureCatalogueJobDefinition(
+    control,
+    buildCleanReseedJobDefinition(),
+    CLEAN_RESEED_JOB_ID,
   );
 }
 
@@ -251,6 +268,8 @@ export function buildAllCatalogueJobDefinitions(
   // plus seeding. One list, logical sequence at read.
   return buildJobDefinitionSeedRows(env, [
     buildSeedingJobDefinition(cadenceMinutes),
+    // #8436: clean+reseed chain beside seeding (53 total: main 52 after #8439 migration-job removal + clean-reseed).
+    buildCleanReseedJobDefinition(),
   ]).map((row) => row.definition.rawConfig);
 }
 

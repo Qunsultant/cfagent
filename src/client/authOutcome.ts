@@ -9,7 +9,7 @@
  *   string so a shown outcome is never reshown on refresh. Other
  *   parameters are preserved untouched.
  */
-import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
+import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/exp/doors";
 
 export function signedInMessage(
   outcome: unknown,

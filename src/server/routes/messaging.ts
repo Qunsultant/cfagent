@@ -19,7 +19,7 @@ import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { routeAgentRequest } from "agents";
 import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
-import { handleSlackHttpRequest } from "../../agents/slackA2aDispatch";
+import { handleSlackHttpRequest, handleSlackTradingIngress } from "@supra/pub";
 import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
 import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
@@ -32,7 +32,7 @@ import {
   createMemoryDryRunSink,
   ETradeWebhookService,
 } from "@supra/pub";
-import { createSocialStoresFromEnv } from "../../data/d1SocialAdapter";
+import { createSocialStoresFromEnv } from "@supra/pub";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
@@ -489,13 +489,9 @@ export async function handleMessagingSlackRoutes(request: Request, env: Env, url
 
       const params = new URLSearchParams(rawBody);
       const teamId = params.get("team_id") || "default_workspace";
-      const targetUrl = new URL("/trading/slack/command", "https://agent.internal");
-      const forwardReq = new Request(targetUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: rawBody,
-      });
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, `slack_${teamId}`, forwardReq);
+      // DO-exit: Worker-served ingress (D1), session identity
+      // `slack_<teamId>` preserved; no OrchestratorAgent dispatch.
+      return handleSlackTradingIngress(env, "/trading/slack/command", rawBody, "application/x-www-form-urlencoded", `slack_${teamId}`);
     }
 
     // --- Omnichannel Trading Agent: Slack Events Webhook ---
@@ -519,13 +515,7 @@ export async function handleMessagingSlackRoutes(request: Request, env: Env, url
 
       // Multi-tenant: Route to workspace DO or fallback receiver
       const teamId = parsed.team_id || "default_workspace";
-      const targetUrl = new URL("/trading/slack/event", "https://agent.internal");
-      const forwardReq = new Request(targetUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: rawBody,
-      });
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, `slack_${teamId}`, forwardReq);
+      return handleSlackTradingIngress(env, "/trading/slack/event", rawBody, "application/json", `slack_${teamId}`);
     }
 
     // --- Omnichannel Trading Agent: Slack Interactive Component Actions ---
@@ -613,13 +603,7 @@ export async function handleMessagingSlackRoutes(request: Request, env: Env, url
       }
 
       const teamId = payload.team?.id || "default_workspace";
-      const targetUrl = new URL("/trading/slack/interaction", "https://agent.internal");
-      const forwardReq = new Request(targetUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, `slack_${teamId}`, forwardReq);
+      return handleSlackTradingIngress(env, "/trading/slack/interaction", JSON.stringify(payload), "application/json", `slack_${teamId}`);
     }
 
     // --- Omnichannel Trading Agent: Slack OAuth Install & Callback ---

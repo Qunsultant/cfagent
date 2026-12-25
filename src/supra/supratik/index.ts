@@ -81,16 +81,20 @@ export {
   createFailClosedTickDispatchPort,
 } from "./adapters/do";
 export {
-  installScheduledAgentDelegates,
-  scheduledAgentRuntime,
+  createScheduledServiceRuntime,
   scheduledAgentService,
   SCHEDULED_AGENT_SERVICE_METHODS,
-} from "./adapters/doHost";
+} from "./adapters/serviceRuntime";
+export {
+  createWorkerScheduledRuntime,
+  createWorkerScheduledHostPort,
+  WORKER_SCHEDULED_HOST_SESSION_ID,
+} from "./adapters/workerHost";
 export { scheduledAgentBudgetService } from "./adapters/budget";
 export {
   scheduledAgentDeprecatedDelegationService,
   createDeprecatedOrchestratorLegacyFetch,
-} from "./adapters/orchestratorDelegation.deprecated";
+} from "./adapters/orchestratorDelegation";
 export * from "./config";
 /**
  * Host config/types (#7606) and the managed floor resolver keep
@@ -123,6 +127,7 @@ export * from "./core/feedSchedules";
 export { scheduledAgentStoresService } from "./core/stores";
 export { scheduledAgentWatchdogService } from "./core/watchdog";
 export { scheduledAgentServiceTriggerService } from "./core/serviceTriggers";
+export * from "./core/declaredTaskObserve";
 export { createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm } from "./adapters/d1Alarms";
 export { fireDueUnifiedSchedules, type UnifiedFirerDeps, type UnifiedFirerResult } from "./core/fireDueUnifiedSchedules";
 export { dispatchScheduleCallbackFromWorker } from "./core/dispatchScheduleCallback";
@@ -158,7 +163,6 @@ export {
   type AsyncJobAlarmRetirementHost,
   type AsyncJobAlarmRetirementOnStartHost,
 } from "./core/asyncJobAlarmRetirement";
-export { createLazyScheduledAgentStub } from "./doors/scheduledAgentDoor";
 export {
   SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS,
   SupraTikAsyncJobAlarmCatalogueSchema,

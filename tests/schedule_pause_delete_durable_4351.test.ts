@@ -42,8 +42,10 @@ import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inM
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// #7406: declared-task observe mechanics live in the SupraTik home;
+// the orchestrator product declaration delegates to them.
 const observe = readFileSync(
-  join(here, "..", "src/agents/orchestrator/scheduledTasksObserve.ts"),
+  join(here, "..", "src/supra/supratik/core/declaredTaskObserve.ts"),
   "utf8",
 );
 // Issue #6796 (D8) — the Worker-side tick is the second declarer now:
@@ -246,9 +248,9 @@ describe("4351-P05 resume re-declares instead of arming", () => {
 describe("4351-P06 one declaration path", () => {
   it("both declarers go through the one filter", () => {
     expect(observe).toContain("filterUndeclaredTasks");
-    expect(observe).toContain("createUnifiedSchedulePorts");
+    expect(observe).toContain("createD1UnifiedSchedulePorts");
     expect(pipeline).toContain("filterUndeclaredTasks");
-    expect(pipeline).toContain("createUnifiedSchedulePorts");
+    expect(pipeline).toContain("createD1UnifiedSchedulePorts");
   });
 
   it("the schedules route re-reconciles on resume", () => {

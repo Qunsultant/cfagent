@@ -19,7 +19,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SocialPostingPanel } from "../src/client/SocialPostingPanel";
+import { SocialPostingPanel } from "../src/supra/suprapub/client/SocialPostingPanel";
 import {
   SOCIAL_BRIEF_MAX_CHARS,
   getBrief,
@@ -27,7 +27,7 @@ import {
   listPendingApprovals,
   saveBrief,
   listPosts,
-} from "../src/client/socialPostingApi";
+} from "../src/supra/suprapub/client/socialPostingApi";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

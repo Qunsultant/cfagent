@@ -479,7 +479,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveCopilotChatExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/stockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/core/callbackDispatch.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
   ["src/supra/supralin/core/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/adminTenantQueues.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveAdsViewer", "standalone", 1, "CANONICAL"],
@@ -737,7 +737,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/runRegistryPorts.ts", "resolveId", "interface-method", 1, "DUPLICATE-NAME"],
   ["src/data/scanRunPorts.ts", "resolveScanBackfillLinkage", "standalone", 1, "CANONICAL"],
   ["src/data/schemaComponent/executor.ts", "resolveStatementText", "standalone", 1, "CANONICAL"],
-  ["src/data/schemaComponent/recreateRunner.deprecated.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"], // S4 (#6118) renamed recreateRunner.ts → recreateRunner.deprecated.ts (gitops §22); same function, same count, same disposition — path only.
+  ["src/data/schemaComponent/recreateRunner.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"], // S4 (#6118) renamed recreateRunner.ts → recreateRunner.ts (gitops §22); same function, same count, same disposition — path only.
   ["src/data/socialRewardModel.ts", "resolveFreeMonthEligibility", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveRunCoverage", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveSocialRewardAvailability", "standalone", 1, "CANONICAL"],

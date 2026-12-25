@@ -1,5 +1,15 @@
 # SupraFlo design
 
+Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
+`createPipelineDoDoors` has one responsibility (composition),
+adapting existing env-only SupraPub services
+(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
+`recordPipelineGenerateReportFromEnv`,
+`persistOptionsServeReportFromEnv`,
+`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
+port. No hand-built door, no parallel gateway, no DO stub;
+behaviour stays in SupraPub, stage wiring in SupraFlo adapters.
+
 Capability: SupraFlo (`docs/supra/supraflo.md`). Ways: `docs/supra/supraways/supraflo-supraway.md`.
 
 ## DO-exit D1 adapters (#7530)
@@ -37,3 +47,50 @@ the same service, A2A resolution becomes a workerHandler surface,
 mesh doors return the executor, HTTP surfaces intercept at the same
 SDK-routed path behind the same session gate, and binding/Env/
 exports/registry-live entries are removed in the same change.
+Legacy batch #8142: live code under a deprecated name cuts over to its canonical home first (body unchanged, importers rewired, parity by construction), then the deprecated copy archives path-mirrored with superseded-by marker and §10 record; pin ratchets 20 -> 0, never weakened.
+
+DO4 remainder design (#8389): ResearchAgent latest/history are
+derived on read from D1 research_runs.report_json filtered by
+user_login (newest first, history capped 20, summary shape
+unchanged); persistRun writes only the D1 row. Orchestrator chat
+history migrates to D1 mas_* (not abandoned), sub-agent root
+resolves via Worker explicit routes/SupraReg, Trading cutover
+requires draft->approve->settle proof, Scheduled/Orchestrator
+alarms wait on #7605 SupraTik due-dispatch. No class unbinds
+before its successor executes the real path.
+
+Snap doors (#8388): the SupraExe approval ticket is synchronous
+(isSynchronousMcpTool), replacing the retired pub approval name.
+DO exit batch design (#8470): Trading successor is the Worker
+free-function executor over D1 drafts/audit + TRADE_WORKFLOW
+binding seam; ResearchAgent excluded (COO #8468/PR #8492 owns
+its full exit); IdP config reads/writes
+D1 via resolveSupraSec. Census pin ratchets 4 -> 3, v22 deletes
+TradingAgent only; Scheduled stays bound (#7605 alarm plane).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+Payments leg design (#8482): one handler, two transports retired —
+clients build the same internal Request the stub carried (service
+login header, context header) and invoke handleAgenticPaymentsRoutes
+in-process via paymentsLedgerDispatch (dynamic import breaks the
+builder cycle); AGENT_DB unbound fails loud before dispatch so the
+handler's empty-ORM stub can never absorb a payment. Saga/cfpay
+audit uses recordSupraLinAudit directly (saga blocking, cfpay
+best-effort at its call site); meter uses handleMeterRoutes
+in-process behind the service-identity check. Budget-state reads
+getWorkerSafeOrm (D1) like sibling ledger routes — deps.getOrm is
+absent under Worker invocation and derived empty state.
+
+## #8436 Clean+reseed chain (2026-12-24)
+
+`clean.run`/`verify.run` register in `registerSeedingStep`
+beside `seed.run` (`migrate.run` removed #8439/#8440); `ensureCleanReseedJobDefinition`
+runs at both ensure sites (host + workflow file-first).
+`runParams` (door-stamped, string map) threads
+runPipelineJob -> dispatch options -> workflow payload / host
+runJob -> engine runInputs.params -> ctx.params, reusing the
+#7146 merge; screen params win on overlap. The clean census
+hand-off (`cleanReseed` in step outputs) survives residency
+because it rides the persisted step artifact, not host memory.

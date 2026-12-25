@@ -38,7 +38,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/auto-merge-trusted.yml` | Auto-merge trusted PRs | Labels eligible PRs, enrolls in the merge queue when the required checks are green by name (`config/auto-merge.json` `requiredChecks`, judged by `scripts/ci/enrollment-verdict.mjs`; advisory checks excluded, missing required fails closed, #8168); watchdog re-enroll on check completions | workflow_run (the four gates), check_run, check_suite, pull_request, workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/auto-ready-drafts.yml` | Auto-ready draft PRs | Marks eligible drafts ready when the full gating set is green on the head SHA (#4315) | workflow_run, schedule (*/5 backstop), workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/watchdog.yml` | Watchdog | One parameterized sweep replacing the four former schedule sweeps: workflow-failure watch, CodeQL stale-check watch, security-findings watch, dependency audit (targets in `config/watchdogs.json`) | schedule (*/15), workflow_run (CodeQL), push (main, deletion watch), workflow_dispatch (optional target/before inputs) | — | Fleet delivery machinery (TekHub-stewarded) | active |
-| `.github/workflows/pr-closed.yml` | PR closed handlers | Both PR-closed handlers: merged → §17 issue reconciliation (closing keywords incl. former repo slug, #4565); closed unmerged → anti-work-loss verify/alert/reopen-or-salvage (#3437); successor merge → superseded-proof auto-close (#8112: `scripts/ci/superseded_proof_bundle.sh` builds merge-tree absorption evidence — identical/moved/deleted plus classifier clauses in `scripts/ci/superseded_classify.py` (import-by-symbol, evolved-v2, census full-key incl. count sites, adjacent same-site anchor, large-PR paginated patches + git-blob content + patch-null backfill) — and `scripts/ci/verify_pr_closure.py --successor-proof` fails closed on any unabsorbed file; mixed obsolete+rewire is `obsolete-import` so security/money paths (incl. checkout/monetization/cfpay/paid/charge) need an authenticated `Obsolete-Proposal:` by the proposer plus `Obsolete-Evidence:` approval by a different author; label alone never proof). Base-branch scripts only | pull_request_target [closed], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/pr-closed.yml` | PR closed handlers | Both PR-closed handlers: merged → §17 issue reconciliation (closing keywords incl. former repo slug, #4565); closed unmerged → anti-work-loss verify/alert/reopen-or-salvage (#3437); successor merge → superseded-proof auto-close (#8112: `scripts/ci/superseded_proof_bundle.sh` builds merge-tree absorption evidence — identical/moved/deleted/obsolete (kind=obsolete entries emitted from structured Obsolete-Evidence claims, #8416) plus classifier clauses in `scripts/ci/superseded_classify.py` (import-by-symbol, evolved-v2, census full-key incl. count sites, adjacent same-site anchor, large-PR paginated patches + git-blob content + patch-null backfill) — and `scripts/ci/verify_pr_closure.py --successor-proof` fails closed on any unabsorbed file; mixed obsolete+rewire is `obsolete-import` so security/money paths (incl. checkout/monetization/cfpay/paid/charge) need an authenticated `Obsolete-Proposal:` by the proposer plus `Obsolete-Evidence:` approval by a different author; label alone never proof). Base-branch scripts only | pull_request_target [closed], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/conflict-label-workflow.yml` | Label conflicted PRs | Detection-only `has-conflicts` label on confirmed-conflicting PRs (#1853) | push (main), pull_request [synchronize, reopened], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/deletion-watchdog.yml.deprecated` | Deletion watchdog | Retired: consolidated into `watchdog.yml` (`watch-deletions` job, #6578); backstop for file deletions landing on main (#1894) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/deploy.yml` | Deploy NextGenTP | Build & deploy to Cloudflare, secret sync, release tag, post-deploy QA; binds to the queue-validated tree via push to main (#7096) | push (main), workflow_dispatch | — | TekHub (CTO) | active |
@@ -327,7 +327,29 @@ One named exception to pin exclusion: any `docs/` change (or a change
 to `scripts/generate-document-index.mjs` / `config/document-index.json`)
 selects `tests/document_index_pin_8051.test.ts`, so a document move
 without regenerating the per-folder indexes (`npm run docs:index`)
-fails named in existing CI (#8051 slice 6).
+fails named in existing CI (#8051 slice 6). Second named exception:
+any `src/` change (or `tsconfig.json` / `vite.config.ts`) selects
+`tests/client_graph_no_node_8328.test.ts`, the mechanical gate that
+no server-only `node:` module is reachable from the browser entry —
+vite build only warns when externalizing node builtins, so without
+selection a server-barrel leak reaches the browser as a runtime
+crash (blank page after sign-in, #8328 class). Policy Gate check
+(p) (#8518) rejects the import itself, diff-scoped and platform-wide:
+an added value import in `src/client/**` or `src/supra/supraexp/**`
+of a server capability barrel (bare `@supra/<slug>` except the client
+capability `@supra/exp`, or a non-`client`/`config` subpath) fails,
+as does a relative specifier resolving into
+`src/supra/<capability>/` outside `client`/`config` (`components/`
+included — SupraExp owns experiences). `/client` entries (doors/API,
+generated constants/types) and type-only imports — multiline and
+inline `type` specifiers included, read as whole statements — pass;
+a mixed type+value clause fails. Third named exception: any
+`src/data/migrations/` change (or `drizzle.config.ts` /
+`scripts/docker-entrypoint.mjs`) selects
+`tests/migration_registry.test.ts` — journal covers every migration
+file exactly once and no breakpoint chunk is empty/comment-only,
+which drizzle-kit/libsql batch rejects with the whole migrate
+rolling back (Docker fatal, #8536).
 
 ## Playwright rendered-page tracking (#8168, #3837)
 
@@ -386,3 +408,5 @@ green, and a missing required check fails closed (#8168).
   artifact. The spec creates no new baseline pins.
 
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
+
+Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.

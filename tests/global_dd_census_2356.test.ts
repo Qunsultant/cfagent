@@ -289,7 +289,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4e families: zero above-layer sites remain. */
 const STEP4E_SERVICE_FILES = [
-  "src/agents/research-agent.ts",
+  "src/supra/suprares/core/researchExecutor.ts",
 ] as const;
 
 /** The step-4e statements live in the data layer, exactly. */
@@ -1125,7 +1125,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
+  ["src/supra/supratik/core/callbackDispatch.ts", "wiredAliasKv", 1],
   ["src/supra/suprasec/doors/resolveApiCaller.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listSessionFamilyEntries", 24],
   ["src/supra/suprasec/doors/authHandlers.ts", "wiredAccessRequestStore", 1],
@@ -1255,7 +1255,7 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
   // listTokenFamilyEntries site moves verbatim from src/server.ts
   // to src/supra/suprasec/doors/authHandlers.ts with the E*TRADE OAuth family;
   // the count is unchanged, only the file.
-  ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
+  ["src/supra/suprasec/adapters/createTokenPorts.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/doors/authHandlers.ts", "listTokenFamilyEntries", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "listTokenFamilyEntries", 2],
@@ -1278,7 +1278,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
     const factories = new Set([
       "src/supra/suprasec/core/identity/etradeOAuth.ts",
       "src/supra/suprasec/core/identity/publicOAuth.ts",
-      "src/data/createTokenPorts.ts",
+      "src/supra/suprasec/adapters/createTokenPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>

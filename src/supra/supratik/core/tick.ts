@@ -27,7 +27,7 @@
  * (src/supra/supratik/doors/) for riders with a door; the stub
  * fetch remains only as the fallback for these two until their
  * Worker doors exist:
- * - adaptation — the route reads the ResearchAgent DO's track
+ * - adaptation — the route reads the ResearchExecutor DO's track
  *   record (`getTrackRecord`); no Worker door exists for it.
  * - corpus-sync — the route needs the knowledge route's full
  *   deps (blob store + AI Search backfill); calling the route

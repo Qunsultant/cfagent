@@ -40,18 +40,11 @@ const ALARM_CALLBACKS = [
 ] as const;
 
 describe("SupraTik thin agent (#7606)", () => {
-  it("the agent file is a few lines and carries no behaviour", () => {
-    const host = read("src/agents/scheduled-agent.ts");
-    expect(host.split("\n").length).toBeLessThan(80);
+  it("the agent file is retired to archive (#8494)", () => {
+    expect(() => read("src/agents/scheduled-agent.ts")).toThrow();
+    const host = read("archive/src/agents/scheduled-agent.deprecated.ts");
+    expect(host).toContain("superseded-by:");
     expect(host).toContain("export class ScheduledAgent extends PortThink {}");
-    expect(host).toContain('from "@supra/tik"');
-    expect(host).not.toMatch(/from ["']\.\.\/supra\/supratik\//);
-    // No deterministic surface left in the agent file.
-    expect(host).not.toContain("ctx.storage");
-    expect(host).not.toContain("scheduleEvery");
-    expect(host).not.toContain("async onCron");
-    expect(host).not.toContain("async onStart");
-    expect(host).not.toContain("async onRequest");
   });
 
   it("every extracted surface lives in its SupraTik folder home", () => {
@@ -72,8 +65,8 @@ describe("SupraTik thin agent (#7606)", () => {
       "src/supra/supratik/adapters/budget.ts": "budgetCheckPort",
       "src/supra/supratik/config/host.ts": "ScheduledAgentCronOpts",
       "src/supra/supratik/ports/host.ts": "ScheduledAgentHostPort",
-      "src/supra/supratik/adapters/doHost.ts": "installScheduledAgentDelegates",
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts":
+      "src/supra/supratik/adapters/workerHost.ts": "createWorkerScheduledRuntime",
+      "src/supra/supratik/adapters/orchestratorDelegation.ts":
         "delegateScheduleExecutionToOrchestrator",
     };
     for (const [file, needle] of Object.entries(homes)) {
@@ -83,7 +76,7 @@ describe("SupraTik thin agent (#7606)", () => {
 
   it("alarm callback names are contract and stay on the surface", () => {
     const surface = read("src/supra/supratik/ports/host.ts");
-    const doHost = read("src/supra/supratik/adapters/doHost.ts");
+    const doHost = read("src/supra/supratik/adapters/serviceRuntime.ts");
     for (const name of ALARM_CALLBACKS) {
       expect(surface, `${name} must stay on the service surface`).toContain(
         `${name}(`,
@@ -148,7 +141,7 @@ describe("synthesized records D1 home (#7617)", () => {
     expect(service).not.toContain("SYNTHESIZED_SCHEDULES_KEY");
     expect(service).toContain("loadSynthesizedRecords");
     expect(service).toContain("saveSynthesizedRecords");
-    const host = read("src/agents/scheduled-agent.ts");
+    const host = read("archive/src/agents/scheduled-agent.deprecated.ts");
     expect(host).not.toContain("loadSynthesizedRecords");
   });
 });

@@ -35,7 +35,7 @@ import { screenerStepDepsForWorkflow } from "../src/supra/supraflo/adapters/scre
 import { createWorkflowResearchStepDeps } from "../src/supra/supraflo/adapters/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
@@ -153,8 +153,8 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
       "src/supra/suprapub/adapters/followupChainServices.ts",
       "src/services/researchWorkflowStageServices.ts",
       "src/supra/suprapub/core/researchPublication.ts",
-      "src/data/d1DeliveryClaimsAdapter.ts",
-      "src/data/d1UserRequestQuotaAdapter.ts",
+      "src/supra/suprapub/adapters/d1DeliveryClaimsAdapter.ts",
+      "src/supra/suprasec/adapters/d1UserRequestQuotaAdapter.ts",
     ]) {
       expectNoStubWiring(rel, readSrc(rel));
     }

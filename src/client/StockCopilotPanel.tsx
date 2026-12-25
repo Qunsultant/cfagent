@@ -63,7 +63,7 @@ import {
   type StockCopilotStatus,
   type StockCopilotStatusKind,
 } from "./stockCopilotApi";
-import "./stockCopilotPanel.deprecated.css";
+import "./stockCopilotPanel.css";
 
 /** Auto-refresh cadence for the panel (the loop itself runs every 30 minutes). */
 const REFRESH_MS = 60_000;
