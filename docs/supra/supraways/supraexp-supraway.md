@@ -32,7 +32,7 @@ global `fetch`; the wrapper validates payload shape before the
 panel sees it. **Enforcement:** pin tests fail the build on direct
 `fetch(` in a panel, `apiFetch` outside the legacy allow-list
 (deprecated #7390), an MCP client in the browser, or an unvalidated
-payload. Steward: API programme (#6439), CTO lane.
+payload. Steward: API programme (#6439).
 
 ### Screener surface way (supraexp-SW-3)
 
