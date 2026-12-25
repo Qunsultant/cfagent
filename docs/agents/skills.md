@@ -131,3 +131,5 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
   port (e.g. Zitadel/Logto-class IdP) → custom only on named grounds.
   Catalogue entry in `docs/supra/supraway.md` once merged; until then the
   staged entry rides the documentation PR package.
+
+Fleet collaboration (#8523): Slack #agentic-org plus Muse Network. Batch writes, one agent for single/simple tasks, no census loops.
