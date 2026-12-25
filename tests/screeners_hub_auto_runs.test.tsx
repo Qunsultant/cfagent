@@ -2,7 +2,7 @@
 /**
  * Issue #125 (PR-A): the Autonomous Screen panel in ScreenersHub must let
  * the user REVIEW retained runs, not just the latest. The ScreenerAgent
- * persists up to 20 runs and GET /api/screener/latest returns them all
+ * persists up to 20 runs and GET /api/v2/screener/runs?view=latest returns them all
  * ({ count, runs, latest }, newest first); before this change the hub
  * rendered only runs[0] and dismissed the rest as inert text
  * ("N earlier runs retained").
@@ -37,7 +37,7 @@ import { DEFAULT_SCREENER_CONFIG } from "../src/trading/screenerConfig";
 const HISTORY_LIMIT = DEFAULT_SCREENER_CONFIG.acquisition.historyLimit;
 
 // Fixtures -----------------------------------------------------------------
-// Shaped like the ScreenerRunResult objects GET /api/screener/latest
+// Shaped like the ScreenerRunResult objects GET /api/v2/screener/runs?view=latest
 // returns in `runs` (newest first), so a server shape change breaks these
 // tests on purpose.
 
@@ -161,7 +161,7 @@ function runItems(): HTMLElement[] {
 
 function pdfHref(): string | null {
   const anchor = Array.from(container.querySelectorAll<HTMLAnchorElement>("a")).find((a) =>
-    (a.getAttribute("href") || "").includes("/api/v2/screener/report.pdf"),
+    (a.getAttribute("href") || "").includes("/api/v2/screener/reports.pdf"),
   );
   return anchor?.getAttribute("href") ?? null;
 }
@@ -189,7 +189,12 @@ describe("screenRunStatus (#125)", () => {
     expect(
       screenRunStatus({
         success: true,
-        partial: { quotedCount: 47, requestedCount: 100, failedSymbols: ["XYZ"], failureReasons: { other: 53 } },
+        partial: {
+          quotedCount: 47,
+          requestedCount: 100,
+          failedSymbols: ["XYZ"],
+          failureReasons: { other: 53 },
+        },
       }),
     ).toBe("partial");
     expect(screenRunStatus({ success: false })).toBe("failed");
@@ -200,7 +205,11 @@ describe("screenRunStatus (#125)", () => {
         partial: { quotedCount: 0, requestedCount: 100, failedSymbols: [], failureReasons: {} },
       }),
     ).toBe("failed");
-    expect(SCREEN_RUN_STATUS_LABELS).toEqual({ success: "Success", partial: "Partial", failed: "Failed" });
+    expect(SCREEN_RUN_STATUS_LABELS).toEqual({
+      success: "Success",
+      partial: "Partial",
+      failed: "Failed",
+    });
   });
 });
 
@@ -278,7 +287,9 @@ describe("EquityHub autonomous run history (#125, moved by #2896)", () => {
     });
     await flush();
 
-    expect(container.textContent).toContain("Partial screen — qualified results: 47 of 100 symbols quoted");
+    expect(container.textContent).toContain(
+      "Partial screen — qualified results: 47 of 100 symbols quoted",
+    );
     expect(container.textContent).toContain("MSFT");
     expect(pdfHref()).toContain(encodeURIComponent(RUN_PARTIAL.pdfKey));
     expect(items[1].getAttribute("aria-pressed")).toBe("true");
@@ -316,7 +327,13 @@ const RUN_MANUAL_TECH = {
   success: true,
   totalScanned: 50,
   matchedCount: 50,
-  opportunities: [opp("NVDA", 91), opp("PLTR", 88), opp("MSFT", 84), opp("AAPL", 82), opp("AMD", 80)],
+  opportunities: [
+    opp("NVDA", 91),
+    opp("PLTR", 88),
+    opp("MSFT", 84),
+    opp("AAPL", 82),
+    opp("AMD", 80),
+  ],
   allStocks: [
     { ...opp("NVDA", 91), rsi14: 62, source: "E*TRADE live" },
     { ...opp("PLTR", 88), rsi14: 58, source: "E*TRADE live" },
@@ -369,7 +386,7 @@ describe("EquityHub autonomous panel truth (#2075, moved by #2896)", () => {
     expect(card.textContent).toContain("Scheduled");
   });
 
-  it("states no false cadence, states the retention cap and refresh, and defines the counts", async () => {
+  it("states no false cadence, states the refresh, and defines the counts", async () => {
     stubRuns([RUN_MANUAL_TECH]);
     await renderHub();
     const text = panelEl().textContent || "";

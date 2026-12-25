@@ -11,7 +11,7 @@
  *    remaining legacy inventory endpoints, and `/mcp` + `/mcp/v2` + `/mcp/scanner`
  *    are included in the unified OpenAPI 3.1 surface.
  * 3. `/mcp/v2` converges both native `v2_*` SupraFlo tools and all legacy
- *    `McpToolFactory` tools (`commands.ts`), and `GET /api/v2/mcp/catalog` serves
+ *    `McpToolFactory` tools (`commands.ts`), and `GET /api/v2/mcp/catalogs` serves
  *    the unified catalog.
  */
 import { readFileSync } from "node:fs";
@@ -43,7 +43,9 @@ function extractGeneratedOperations(sourceText: string): string[] {
       if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeLiteralNode(member.type)) {
         continue;
       }
-      const routePath = ts.isStringLiteral(member.name) ? member.name.text : member.name.getText(sf);
+      const routePath = ts.isStringLiteral(member.name)
+        ? member.name.text
+        : member.name.getText(sf);
       for (const methodMember of member.type.members) {
         if (!ts.isPropertySignature(methodMember) || methodMember.questionToken) continue;
         const methodName = ts.isIdentifier(methodMember.name)
@@ -126,17 +128,20 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
       "POST /payments/webhook",
       "POST /api/nlq/webhook",
       "POST /api/ops/usage-events-reconcile",
-      "GET /api/v2/mcp/catalog",
+      "GET /api/v2/mcp/catalogs",
       "POST /mcp/v2",
       "POST /mcp/scanner",
     ];
     for (const entry of expectedPaths) {
       const [method, p] = entry.split(" ");
-      expect(doc.paths[p]?.[method.toLowerCase()], `Missing ${entry} from OpenAPI spec`).toBeDefined();
+      expect(
+        doc.paths[p]?.[method.toLowerCase()],
+        `Missing ${entry} from OpenAPI spec`,
+      ).toBeDefined();
     }
   });
 
-  it("exposes legacy McpToolFactory tools alongside v2_* SupraFlo tools on /mcp/v2 and /api/v2/mcp/catalog", async () => {
+  it("exposes legacy McpToolFactory tools alongside v2_* SupraFlo tools on /mcp/v2 and /api/v2/mcp/catalogs", async () => {
     const env = createV2TestEnv();
     const { token } = await signV2Jwt({
       secret: "drift-test-secret",
@@ -146,7 +151,7 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
 
     // 1. Unified catalog returns native v2 tools + legacy platformTools + scannerTools.
     const catRes = await worker.fetch(
-      new Request("https://example.test/api/v2/mcp/catalog", {
+      new Request("https://example.test/api/v2/mcp/catalogs", {
         headers: { Authorization: `Bearer ${token}` },
       }),
       env,

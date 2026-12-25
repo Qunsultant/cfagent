@@ -127,7 +127,7 @@ describe("run-summary normalization (S5)", () => {
     expect(row.status).toBe("completed");
     expect(row.resultCount).toBe(5);
     expect(row.pdfKey).toBe("screener:pdf:abc");
-    expect(row.reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(row.reportUrl).toBe("/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc");
     expect(row.reportId).toBe("rep-screener-1");
     expect(row.scanRunId).toBeNull();
   });
@@ -206,11 +206,13 @@ describe("run-summary normalization (S5)", () => {
     expect(row.status).toBe("completed");
     expect(row.resultCount).toBe(5);
     expect(row.reportId).toBeNull();
-    expect(row.reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(row.reportUrl).toBe("/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc");
   });
 
   it("canonicalScanRunId reads the link from every body shape the writers produce", () => {
-    expect(canonicalScanRunId(JSON.stringify({ report: { result: { scanRunId: "a" } } }))).toBe("a");
+    expect(canonicalScanRunId(JSON.stringify({ report: { result: { scanRunId: "a" } } }))).toBe(
+      "a",
+    );
     expect(canonicalScanRunId(JSON.stringify({ result: { scanRunId: "b" } }))).toBe("b");
     expect(canonicalScanRunId(JSON.stringify({ scanRunId: "c" }))).toBe("c");
     expect(canonicalScanRunId(JSON.stringify({ report: { result: {} } }))).toBeNull();
@@ -263,12 +265,7 @@ describe("run-summary merge (S5)", () => {
       50,
     );
     // scan-1 + the feed twin of the canonical screener are deduped away.
-    expect(rows.map((r) => r.id)).toEqual([
-      "disc-1",
-      "rep-options-1",
-      "scan-2",
-      "rep-screener-1",
-    ]);
+    expect(rows.map((r) => r.id)).toEqual(["disc-1", "rep-options-1", "scan-2", "rep-screener-1"]);
     expect(rows.map((r) => r.createdAt)).toEqual([TS.discovery, TS.options, TS.scan2, TS.screener]);
   });
 
@@ -288,20 +285,33 @@ describe("run-summary merge (S5)", () => {
 
 describe("#1239 UI truth (pdfStatus/pdfError + twin inheritance)", () => {
   it("canonical body carries pdfStatus/pdfError (top-level and result-nested)", () => {
-    const top = runSummaryFromReport(reportHit({
-      body: JSON.stringify({ success: true, pdfKey: "screener:pdf:abc", pdfStatus: "generated" }),
-    }));
+    const top = runSummaryFromReport(
+      reportHit({
+        body: JSON.stringify({ success: true, pdfKey: "screener:pdf:abc", pdfStatus: "generated" }),
+      }),
+    );
     expect(top.pdfStatus).toBe("generated");
     expect(top.pdfError).toBeNull();
-    const nested = runSummaryFromReport(reportHit({
-      body: JSON.stringify({ success: true, report: { result: { pdfStatus: "failed", pdfError: "render blew up" } } }),
-    }));
+    const nested = runSummaryFromReport(
+      reportHit({
+        body: JSON.stringify({
+          success: true,
+          report: { result: { pdfStatus: "failed", pdfError: "render blew up" } },
+        }),
+      }),
+    );
     expect(nested.pdfStatus).toBe("failed");
     expect(nested.pdfError).toBe("render blew up");
   });
 
   it("screener-feed run carries its pdfStatus/pdfError", () => {
-    const row = runSummaryFromScreenerRun(screenerRun({ pdfKey: undefined, pdfStatus: "failed", pdfError: "boom" } as Partial<ScreenerRunResult>));
+    const row = runSummaryFromScreenerRun(
+      screenerRun({
+        pdfKey: undefined,
+        pdfStatus: "failed",
+        pdfError: "boom",
+      } as Partial<ScreenerRunResult>),
+    );
     expect(row.pdfKey).toBeNull();
     expect(row.reportUrl).toBeNull();
     expect(row.pdfStatus).toBe("failed");
@@ -316,27 +326,38 @@ describe("#1239 UI truth (pdfStatus/pdfError + twin inheritance)", () => {
   });
 
   it("merge: the canonical winner inherits PDF facts from its dropped screener twin", () => {
-    const canonical = runSummaryFromReport(reportHit({
-      body: JSON.stringify({ trigger: "scheduled", success: true, matchedCount: 5, timestamp: TS.screener }),
-    }));
+    const canonical = runSummaryFromReport(
+      reportHit({
+        body: JSON.stringify({
+          trigger: "scheduled",
+          success: true,
+          matchedCount: 5,
+          timestamp: TS.screener,
+        }),
+      }),
+    );
     expect(canonical.pdfKey).toBeNull();
-    const twin = runSummaryFromScreenerRun(screenerRun({ pdfStatus: "generated" } as Partial<ScreenerRunResult>));
+    const twin = runSummaryFromScreenerRun(
+      screenerRun({ pdfStatus: "generated" } as Partial<ScreenerRunResult>),
+    );
     const merged = mergeRunSummaries([[canonical], [], [], [twin]], 50);
     expect(merged).toHaveLength(1);
     expect(merged[0].pdfKey).toBe("screener:pdf:abc");
-    expect(merged[0].reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(merged[0].reportUrl).toBe("/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc");
     expect(merged[0].pdfStatus).toBe("generated");
   });
 
   it("merge: the canonical winner inherits from its dropped scan twin (options join)", () => {
-    const canonical = runSummaryFromReport(reportHit({
-      id: "rep-options-1",
-      runId: `options_scanner:${TS.options}:balanced`,
-      source: "options_scanner",
-      title: "Options scanner — balanced",
-      body: JSON.stringify({ report: { result: { scanRunId: "scan-1", withTrades: 7 } } }),
-      createdAt: TS.options,
-    }));
+    const canonical = runSummaryFromReport(
+      reportHit({
+        id: "rep-options-1",
+        runId: `options_scanner:${TS.options}:balanced`,
+        source: "options_scanner",
+        title: "Options scanner — balanced",
+        body: JSON.stringify({ report: { result: { scanRunId: "scan-1", withTrades: 7 } } }),
+        createdAt: TS.options,
+      }),
+    );
     const twin = runSummaryFromScanRun(scanSummary({ pdfKey: "options:pdf:xyz" }));
     const merged = mergeRunSummaries([[canonical], [twin], [], []], 50);
     expect(merged).toHaveLength(1);
@@ -346,7 +367,13 @@ describe("#1239 UI truth (pdfStatus/pdfError + twin inheritance)", () => {
 
   it("merge: the winner's own PDF facts are never overwritten by the twin", () => {
     const canonical = runSummaryFromReport(reportHit());
-    const twin = runSummaryFromScreenerRun(screenerRun({ pdfKey: "screener:pdf:OTHER", pdfStatus: "failed", pdfError: "twin error" } as Partial<ScreenerRunResult>));
+    const twin = runSummaryFromScreenerRun(
+      screenerRun({
+        pdfKey: "screener:pdf:OTHER",
+        pdfStatus: "failed",
+        pdfError: "twin error",
+      } as Partial<ScreenerRunResult>),
+    );
     const merged = mergeRunSummaries([[canonical], [], [], [twin]], 50);
     expect(merged).toHaveLength(1);
     expect(merged[0].pdfKey).toBe("screener:pdf:abc");
@@ -361,8 +388,15 @@ describe("scan-row partial projection (issue #1850)", () => {
         partial: { evaluatedCount: 7, consideredCount: 10, coverageErrors: 2, truncatedCount: 1 },
       }),
     );
-    expect(row.partial).toEqual({ evaluatedCount: 7, consideredCount: 10, coverageErrors: 2, truncatedCount: 1 });
-    expect(row.summary).toContain("Partial coverage — qualified partial results: evaluated 7 of 10 underlyings (2 failures, 1 truncated).");
+    expect(row.partial).toEqual({
+      evaluatedCount: 7,
+      consideredCount: 10,
+      coverageErrors: 2,
+      truncatedCount: 1,
+    });
+    expect(row.summary).toContain(
+      "Partial coverage — qualified partial results: evaluated 7 of 10 underlyings (2 failures, 1 truncated).",
+    );
   });
 
   it("absent partial reads as null and leaves the summary untouched", () => {
@@ -388,9 +422,9 @@ describe("run documents and recorded run source (#2062)", () => {
       }),
     );
     expect(summary.xlsxKey).toBe("screener:xlsx:x1");
-    expect(summary.xlsxUrl).toBe("/api/v2/screener/report.xlsx?key=screener%3Axlsx%3Ax1");
+    expect(summary.xlsxUrl).toBe("/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Ax1");
     expect(summary.csvKey).toBe("screener:csv:c1");
-    expect(summary.csvUrl).toBe("/api/v2/screener/report.csv?key=screener%3Acsv%3Ac1");
+    expect(summary.csvUrl).toBe("/api/v2/screener/reports.csv?key=screener%3Acsv%3Ac1");
     expect(summary.runSource).toBe("stock");
   });
 

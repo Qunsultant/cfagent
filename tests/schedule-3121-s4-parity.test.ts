@@ -59,7 +59,14 @@ import {
   restampLedgerLinkageAsyncJobId,
   stampLedgerLinkageIntoResult,
 } from "../src/services/consolidatedScheduling";
-import { planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  planDeliveryFollowups,
+  planInitialFollowups,
+  planLifecycleNotifications,
+  resolveScreenerFollowupConfig,
+  type ScreenerFollowupConfig,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import { MockD1Database } from "./mock-d1";
 
@@ -72,14 +79,24 @@ import { MockD1Database } from "./mock-d1";
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -138,14 +155,18 @@ class StatefulAsyncSql {
           if (c.includes("?")) ai++;
         }
       }
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-      if (/ORDER BY created_at ASC/i.test(q)) rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at ASC/i.test(q))
+        rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -155,12 +176,14 @@ const STOCK_BODY = JSON.stringify({
   universe: "NASDAQ100",
   totalScanned: 50,
   matchedCount: 2,
-  opportunities: [{ symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 }],
+  opportunities: [
+    { symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 },
+  ],
   stocks: [],
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 function makeCtx(
@@ -171,7 +194,11 @@ function makeCtx(
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
+    env: {
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+      SCREENER_EMAIL_TO: "ops@example.com",
+      AGENT_DB: asyncJobTestDb(sql),
+    },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -189,7 +216,8 @@ function makeCtx(
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -208,7 +236,7 @@ const linkedOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
   scheduleId: "sched-1",
   workflowId: "wf-1",
 } as unknown as ScreenerRunOutcome;
@@ -252,7 +280,11 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
   };
 
   it("restampLedgerLinkageAsyncJobId swaps only asyncJobId, to the minted id", async () => {
-    const payload = { outcome: { kind: "stock" }, userLogin: "alice", ledgerLinkage: plannerLinkage };
+    const payload = {
+      outcome: { kind: "stock" },
+      userLogin: "alice",
+      ledgerLinkage: plannerLinkage,
+    };
     const stamped = restampLedgerLinkageAsyncJobId(payload, "own-9") as Record<string, unknown>;
     expect(stamped).not.toBe(payload);
     expect(stamped.ledgerLinkage).toEqual({
@@ -271,7 +303,9 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     expect(restampLedgerLinkageAsyncJobId(payload, "own-9")).toBe(payload);
     expect(restampLedgerLinkageAsyncJobId(null, "own-9")).toBeNull();
     expect(restampLedgerLinkageAsyncJobId("junk", "own-9")).toBe("junk");
-    expect(restampLedgerLinkageAsyncJobId({ ledgerLinkage: "junk" }, "own-9")).toEqual({ ledgerLinkage: "junk" });
+    expect(restampLedgerLinkageAsyncJobId({ ledgerLinkage: "junk" }, "own-9")).toEqual({
+      ledgerLinkage: "junk",
+    });
   });
 
   it("stampLedgerLinkageIntoResult carries the four fields flat on the run record", async () => {
@@ -288,7 +322,12 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     // asyncJobId is forced to the executing row's own id even when the
     // payload still stamps a pre-S4 parent id (S1-era rows).
     expect(
-      (stampLedgerLinkageIntoResult(payload, { status: "sent" }, "own-9") as Record<string, unknown>).asyncJobId,
+      (
+        stampLedgerLinkageIntoResult(payload, { status: "sent" }, "own-9") as Record<
+          string,
+          unknown
+        >
+      ).asyncJobId,
     ).toBe("own-9");
   });
 
@@ -296,10 +335,14 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     const linked = { ledgerLinkage: plannerLinkage };
     expect(stampLedgerLinkageIntoResult(linked, "plain-text", "own-9")).toBe("plain-text");
     expect(stampLedgerLinkageIntoResult(linked, null, "own-9")).toBeNull();
-    expect(stampLedgerLinkageIntoResult({}, { status: "sent" }, "own-9")).toEqual({ status: "sent" });
+    expect(stampLedgerLinkageIntoResult({}, { status: "sent" }, "own-9")).toEqual({
+      status: "sent",
+    });
     expect(
       stampLedgerLinkageIntoResult(
-        { ledgerLinkage: { trigger: "bogus", scheduleId: null, asyncJobId: "x", workflowId: null } },
+        {
+          ledgerLinkage: { trigger: "bogus", scheduleId: null, asyncJobId: "x", workflowId: null },
+        },
         { status: "sent" },
         "own-9",
       ),
@@ -307,7 +350,14 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     // "unknown" is legacy-rows-only: it is never stamped onto a new run record.
     expect(
       stampLedgerLinkageIntoResult(
-        { ledgerLinkage: { trigger: "unknown", scheduleId: null, asyncJobId: "x", workflowId: null } },
+        {
+          ledgerLinkage: {
+            trigger: "unknown",
+            scheduleId: null,
+            asyncJobId: "x",
+            workflowId: null,
+          },
+        },
         { status: "sent" },
         "own-9",
       ),
@@ -322,7 +372,9 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
     const config = followupConfig();
     const [spec] = planInitialFollowups(linkedOutcome, config, "main-job-1", "alice");
     // The planner stamps the parent id (S1-P13 — still true at plan time).
-    expect((spec.payload as { ledgerLinkage: { asyncJobId: string } }).ledgerLinkage.asyncJobId).toBe("main-job-1");
+    expect(
+      (spec.payload as { ledgerLinkage: { asyncJobId: string } }).ledgerLinkage.asyncJobId,
+    ).toBe("main-job-1");
     const submitted = await submitAsyncJob(undefined, undefined, ctx, spec);
     const row = sql.rows.find((r) => r.job_id === submitted.jobId)!;
     expect(linkageOf(row)).toEqual({
@@ -341,7 +393,10 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
     const config = followupConfig();
-    const chainedOutcome = { ...linkedOutcome, stageChain: { serveDelaySeconds: 120, deliverDelaySeconds: 300 } } as unknown as ScreenerRunOutcome;
+    const chainedOutcome = {
+      ...linkedOutcome,
+      stageChain: { serveDelaySeconds: 120, deliverDelaySeconds: 300 },
+    } as unknown as ScreenerRunOutcome;
     const [spec] = planInitialFollowups(chainedOutcome, config, "main-job-1", "alice", {
       chainId: "chain-1",
       nowIso: "2026-11-06T12:00:00.000Z",
@@ -360,7 +415,12 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
     const ctx = makeCtx(sql);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId)!;
     expect("ledgerLinkage" in payloadOf(row)).toBe(false);
@@ -371,7 +431,13 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
   it("the main job row carries its own id in the payload linkage and flat in the result", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      linkedOutcome,
+      "alice",
+    );
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId)!;
     // S4: the payload linkage — the run's trigger (not async-chain:
     // the main job is the chain root, not a chain step), the run's
@@ -404,8 +470,19 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(
-      undefined, undefined, ctx,
-      { kind: "options", trigger: "scheduled", success: false, pdfKeys: [], error: "chain fetch failed", thesis: "vol", scheduleId: "sched-9", workflowId: "wf-9" },
+      undefined,
+      undefined,
+      ctx,
+      {
+        kind: "options",
+        trigger: "scheduled",
+        success: false,
+        pdfKeys: [],
+        error: "chain fetch failed",
+        thesis: "vol",
+        scheduleId: "sched-9",
+        workflowId: "wf-9",
+      },
       "bob",
     );
     const notes = sql.rows.filter((r) => r.capability === "followup.notify");
@@ -424,7 +501,13 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
   it("an outcome with no schedule/workflow records explicit nulls everywhere", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, unlinkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      unlinkedOutcome,
+      "alice",
+    );
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId)!;
     expect(linkageOf(mainRow)).toEqual({
       trigger: "manual",
@@ -447,7 +530,13 @@ describe("S4-P04 end-to-end chain parity — same graph, same channels, plus lin
   it("bridge → report → deliveries → delivered notice, with own-id linkage on every row", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      linkedOutcome,
+      "alice",
+    );
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     // Same delivery channels as pre-S4, parented to the MAIN job.
@@ -506,7 +595,9 @@ describe("S4-P05 retry preserves the original's linkage, restamping only the id 
     // The failed row stays failed: the failure record is kept.
     expect(row.status).toBe("failed");
     // A second retry while the first retry is queued is refused.
-    await expect(retryAsyncJob(undefined, undefined, ctx, first.jobId)).rejects.toThrow("already retried");
+    await expect(retryAsyncJob(undefined, undefined, ctx, first.jobId)).rejects.toThrow(
+      "already retried",
+    );
   });
 
   it("a retried job without linkage resubmits without inventing any", async () => {
@@ -514,7 +605,12 @@ describe("S4-P05 retry preserves the original's linkage, restamping only the id 
     const ctx = makeCtx(sql);
     const first = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     sql.rows.find((r) => r.job_id === first.jobId)!.status = "failed";
     const retried = await retryAsyncJob(undefined, undefined, ctx, first.jobId);
@@ -530,7 +626,10 @@ describe("S4-P06 recovery re-arms at the remaining delay and leaves the payload 
     const scheduleCalls: Array<{ delaySeconds: number; payload: unknown }> = [];
     const ctx = makeCtx(sql, scheduleCalls);
     const config = followupConfig();
-    const chainedOutcome = { ...linkedOutcome, stageChain: { serveDelaySeconds: 3600 } } as unknown as ScreenerRunOutcome;
+    const chainedOutcome = {
+      ...linkedOutcome,
+      stageChain: { serveDelaySeconds: 3600 },
+    } as unknown as ScreenerRunOutcome;
     const [spec] = planInitialFollowups(chainedOutcome, config, "main-job-1", "alice", {
       chainId: "chain-1",
       nowIso: new Date().toISOString(),
@@ -545,7 +644,10 @@ describe("S4-P06 recovery re-arms at the remaining delay and leaves the payload 
     expect(scheduleCalls).toHaveLength(1);
     expect(scheduleCalls[0].delaySeconds).toBeGreaterThan(3500);
     expect(scheduleCalls[0].delaySeconds).toBeLessThanOrEqual(3600);
-    const rearm = scheduleCalls[0].payload as { jobId: string; provenance: { origin: string; reason: string } };
+    const rearm = scheduleCalls[0].payload as {
+      jobId: string;
+      provenance: { origin: string; reason: string };
+    };
     expect(rearm.jobId).toBe(submitted.jobId);
     expect(rearm.provenance.origin).toBe("system");
     expect(rearm.provenance.reason).toBe("recovery");
@@ -559,7 +661,13 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
   it("a completed report step's result carries trigger/schedule/own-id/workflow", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      linkedOutcome,
+      "alice",
+    );
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     const completed = sql.rows.find((r) => r.job_id === reportRow.job_id)!;
@@ -571,7 +679,9 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
       asyncJobId: String(reportRow.job_id),
       workflowId: "wf-1",
     });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(reportRow.job_id)))?.result).toMatchObject({
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(reportRow.job_id)))?.result,
+    ).toMatchObject({
       trigger: "async-chain",
       asyncJobId: String(reportRow.job_id),
     });
@@ -583,10 +693,18 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
     const ctx = makeCtx(sql);
     const config = followupConfig();
     // Delivery: planned by the report completion, then executed.
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(
+      undefined,
+      undefined,
+      ctx,
+      linkedOutcome,
+      "alice",
+    );
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
-    const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack")!;
+    const deliveryRow = sql.rows.find(
+      (r) => r.capability === "followup.deliver" && r.channel === "slack",
+    )!;
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow.job_id) });
     expect(resultOf(deliveryRow)).toMatchObject({
       status: "sent",
@@ -597,7 +715,13 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
       workflowId: "wf-1",
     });
     // Notification: planned directly, then executed.
-    const [notifySpec] = planLifecycleNotifications("failed", linkedOutcome, config, mainJobId, "alice");
+    const [notifySpec] = planLifecycleNotifications(
+      "failed",
+      linkedOutcome,
+      config,
+      mainJobId,
+      "alice",
+    );
     const notify = await submitAsyncJob(undefined, undefined, ctx, notifySpec);
     const notifyRow = sql.rows.find((r) => r.job_id === notify.jobId)!;
     await executeAsyncJob(undefined, undefined, ctx, { jobId: notify.jobId });
@@ -616,7 +740,12 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
     const ctx = makeCtx(sql);
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const row = sql.rows.find((r) => r.job_id === main.jobId)!;
@@ -662,7 +791,12 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
     // threading those ids into the outcome; S4 stamps the nulls).
     const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
-      payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+      payload: {
+        pathAndQuery: "/api/etrade/screen",
+        method: "POST",
+        headers: { "x-user-login": "alice" },
+        body: "{}",
+      },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
@@ -684,7 +818,9 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
   it("an unchained run's notifications still carry explicit nulls (chainReport:false)", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    await recordScreenerRunMainJob(undefined, undefined, ctx, unlinkedOutcome, "alice", { chainReport: false });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, unlinkedOutcome, "alice", {
+      chainReport: false,
+    });
     const notes = sql.rows.filter((r) => r.capability === "followup.notify");
     // chainReport:false records + notifies without the report chain,
     // so there is no delivery to be the completion message and no
@@ -722,7 +858,14 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     ]
       .map((column) => remainderAlterSql("mas_async_jobs", column))
       .join("\n");
-    for (const column of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
+    for (const column of [
+      "parent_job_id",
+      "job_kind",
+      "channel",
+      "not_before",
+      "stage",
+      "chain_id",
+    ]) {
       expect(src).toContain(`ADD \`${column}\``);
       expect(alters).toContain(`ADD COLUMN ${column}`);
     }
@@ -736,7 +879,9 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     expect(alters).not.toMatch(/ADD COLUMN workflow_id/);
     // The S1 planners already stamp the payload (not a column); S4
     // restamps at submit.
-    expect(readFileSync("src/supra/suprapub/core/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
+    expect(readFileSync("src/supra/suprapub/core/screenerFollowups.ts", "utf8")).toContain(
+      "followupLedgerLinkage",
+    );
   });
 
   it("planDeliveryFollowups still stamps the same linkage (S1-P13 preserved)", async () => {

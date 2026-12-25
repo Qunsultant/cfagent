@@ -13,8 +13,8 @@
  * their own rows; deleting another user's id returns 404, the same as
  * missing — no existence oracle.
  *
- * Routes (client calls /api/screener/presets; server.ts strips /api
- * before the DO, so conditions match the stripped path):
+ * Routes (client calls /api/v2/screener/presets; dispatch strips /api
+ * before the handler, so conditions match the stripped path):
  *  - GET /screener/presets — list the caller's presets
  *  - POST /screener/presets — create (201); validates name, asset class,
  *    and criteria with business errors
@@ -27,10 +27,7 @@
 import type { SqlStorage } from "../../../orm";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import type { ScreenerPresetPort, ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
-import {
-  parseOptionScreenerFilter,
-  parseStockScreenerFilter,
-} from "../../../trading";
+import { parseOptionScreenerFilter, parseStockScreenerFilter } from "../../../trading";
 
 import {
   deleteD1ScreenerPreset,
@@ -57,7 +54,9 @@ function rowToPreset(row: ScreenerPresetRow) {
   };
 }
 
-function validatePresetInput(body: unknown):
+function validatePresetInput(
+  body: unknown,
+):
   | { ok: true; name: string; assetClass: "stocks" | "options"; criteria: unknown }
   | { ok: false; error: string } {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
@@ -88,7 +87,8 @@ function validatePresetInput(body: unknown):
   if (Object.keys(parsed.value).length === 0) {
     return {
       ok: false,
-      error: "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
+      error:
+        "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
     };
   }
   return { ok: true, name: name.trim(), assetClass, criteria: parsed.value };
@@ -177,15 +177,16 @@ export async function handleScreenerPresetRoutes(
             updatedAt: now,
           },
         },
-        { status: 201 }
+        { status: 201 },
       );
     } catch {
       return Response.json({ error: "Failed to save preset." }, { status: 500 });
     }
   }
 
-  if (path.startsWith("/screener/presets/") && request.method === "DELETE") {
-    const id = path.slice("/screener/presets/".length);
+  const presetDeleteMatch = path.match(/\/screener\/presets\/([^/]+)$/);
+  if (presetDeleteMatch && request.method === "DELETE") {
+    const id = decodeURIComponent(presetDeleteMatch[1]);
     try {
       if (deps.ensureTables) {
         if (!presets().existsForUser(id, userLogin)) {

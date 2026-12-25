@@ -20,13 +20,18 @@
  * record renders as absent, never invented.
  */
 import { useState } from "react";
-import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageSection, Spinner } from "./components/ui";
-import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
 import {
-  resolveStockReportFormatStatus,
-  type StockReportFormatStatus,
-} from "@supra/doc/client";
-
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Notice,
+  PageSection,
+  Spinner,
+} from "./components/ui";
+import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
+import { resolveStockReportFormatStatus, type StockReportFormatStatus } from "@supra/doc/client";
 
 export interface RunDetailPartial {
   quotedCount: number;
@@ -147,9 +152,15 @@ export function RunDetailView({
   onRegenerated,
 }: RunDetailViewProps) {
   const outcome = outcomeOf(run);
-  const pdfUrl = run.reportUrl || (run.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
-  const xlsxUrl = run.xlsxKey ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
-  const csvUrl = run.csvKey ? `/api/v2/screener/report.csv?key=${encodeURIComponent(run.csvKey)}` : null;
+  const pdfUrl =
+    run.reportUrl ||
+    (run.pdfKey ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
+  const xlsxUrl = run.xlsxKey
+    ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(run.xlsxKey)}`
+    : null;
+  const csvUrl = run.csvKey
+    ? `/api/v2/screener/reports.csv?key=${encodeURIComponent(run.csvKey)}`
+    : null;
   const [replayLoading, setReplayLoading] = useState(false);
   const [regenerateLoading, setRegenerateLoading] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
@@ -200,15 +211,28 @@ export function RunDetailView({
           <CardHeader title="Run detail" />
 
           <section aria-label="Outcome" style={{ marginBottom: "1rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--space-2)",
+                flexWrap: "wrap",
+              }}
+            >
               <Badge tone={outcome.tone}>{outcome.label}</Badge>
               <span>
                 {run.matchedCount} matched of {run.totalScanned} scanned
               </span>
             </div>
-            <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-              {(run.universe || "nasdaq100").toUpperCase()} · {run.sector} · {run.trigger || "unknown"} ·{" "}
-              {new Date(run.timestamp).toLocaleString()}
+            <div
+              style={{
+                fontSize: "var(--font-size-body)",
+                color: "var(--color-text-muted)",
+                marginTop: "0.25rem",
+              }}
+            >
+              {(run.universe || "nasdaq100").toUpperCase()} · {run.sector} ·{" "}
+              {run.trigger || "unknown"} · {new Date(run.timestamp).toLocaleString()}
             </div>
           </section>
         </>
@@ -216,11 +240,14 @@ export function RunDetailView({
 
       {run.partial && (
         <Notice tone="warning" variant="strip" density="compact">
-          <strong>Partial run — qualified, not complete.</strong> This screen ran on {run.partial.quotedCount} of{" "}
-          {run.partial.requestedCount} requested symbols; {run.partial.requestedCount - run.partial.quotedCount}{" "}
-          failed to quote and were not substituted.
+          <strong>Partial run — qualified, not complete.</strong> This screen ran on{" "}
+          {run.partial.quotedCount} of {run.partial.requestedCount} requested symbols;{" "}
+          {run.partial.requestedCount - run.partial.quotedCount} failed to quote and were not
+          substituted.
           {run.partial.failedSymbols.length > 0 && (
-            <div style={{ marginTop: "0.25rem" }}>Failed symbols: {run.partial.failedSymbols.join(", ")}</div>
+            <div style={{ marginTop: "0.25rem" }}>
+              Failed symbols: {run.partial.failedSymbols.join(", ")}
+            </div>
           )}
           {Object.keys(run.partial.failureReasons).length > 0 && (
             <div style={{ marginTop: "0.25rem" }}>
@@ -245,7 +272,8 @@ export function RunDetailView({
           )}
           {run.patternQualifications && run.patternQualifications.length > 0 && (
             <Notice tone="warning" density="compact">
-              Qualified run — these pattern guardrails were NOT enforced by this screen and are recorded here, never silently dropped:
+              Qualified run — these pattern guardrails were NOT enforced by this screen and are
+              recorded here, never silently dropped:
               <ul style={{ marginTop: "var(--space-1)", paddingLeft: "var(--space-4)" }}>
                 {run.patternQualifications.map((line) => (
                   <li key={line}>{line}</li>
@@ -273,7 +301,11 @@ export function RunDetailView({
                 📄{" "}
                 {artifactStatusText(
                   "PDF",
-                  resolveStockReportFormatStatus({ key: run.pdfKey, status: run.pdfStatus, runFailed: !run.success }),
+                  resolveStockReportFormatStatus({
+                    key: run.pdfKey,
+                    status: run.pdfStatus,
+                    runFailed: !run.success,
+                  }),
                 )}
               </span>
             )}
@@ -292,7 +324,11 @@ export function RunDetailView({
                 📊{" "}
                 {artifactStatusText(
                   "XLSX",
-                  resolveStockReportFormatStatus({ key: run.xlsxKey, status: run.xlsxStatus, runFailed: !run.success }),
+                  resolveStockReportFormatStatus({
+                    key: run.xlsxKey,
+                    status: run.xlsxStatus,
+                    runFailed: !run.success,
+                  }),
                 )}
               </span>
             )}
@@ -311,7 +347,11 @@ export function RunDetailView({
                 📋{" "}
                 {artifactStatusText(
                   "CSV",
-                  resolveStockReportFormatStatus({ key: run.csvKey, status: run.csvStatus, runFailed: !run.success }),
+                  resolveStockReportFormatStatus({
+                    key: run.csvKey,
+                    status: run.csvStatus,
+                    runFailed: !run.success,
+                  }),
                 )}
               </span>
             )}
@@ -358,21 +398,24 @@ export function RunDetailView({
             <div style={{ marginTop: "0.5rem" }}>
               <Notice tone={replay.replay.partial ? "warning" : "success"} density="compact">
                 {replaySummary(replay.replay)}
-                {replay.replay.partial && replay.replay.partialReasons && replay.replay.partialReasons.length > 0 && (
-                  <div style={{ marginTop: "0.25rem" }}>
-                    Partial: {replay.replay.partialReasons.join(" ")}
-                  </div>
-                )}
-                {replay.replay.patternQualifications && replay.replay.patternQualifications.length > 0 && (
-                  <div style={{ marginTop: "0.25rem" }}>
-                    Qualified — guardrails not enforced on this run:
-                    <ul style={{ marginTop: "var(--space-1)", paddingLeft: "var(--space-4)" }}>
-                      {replay.replay.patternQualifications.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                {replay.replay.partial &&
+                  replay.replay.partialReasons &&
+                  replay.replay.partialReasons.length > 0 && (
+                    <div style={{ marginTop: "0.25rem" }}>
+                      Partial: {replay.replay.partialReasons.join(" ")}
+                    </div>
+                  )}
+                {replay.replay.patternQualifications &&
+                  replay.replay.patternQualifications.length > 0 && (
+                    <div style={{ marginTop: "0.25rem" }}>
+                      Qualified — guardrails not enforced on this run:
+                      <ul style={{ marginTop: "var(--space-1)", paddingLeft: "var(--space-4)" }}>
+                        {replay.replay.patternQualifications.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
               </Notice>
             </div>
           )}
@@ -399,14 +442,39 @@ export function RunDetailView({
                   padding: "var(--space-2) var(--space-3)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                  <Badge tone={c.status === "approved" ? "success" : c.status === "pending" ? "warning" : "neutral"}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "var(--space-2)",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <Badge
+                    tone={
+                      c.status === "approved"
+                        ? "success"
+                        : c.status === "pending"
+                          ? "warning"
+                          : "neutral"
+                    }
+                  >
                     {confirmationLabel(c.status)}
                   </Badge>
                   <span style={{ fontWeight: 600 }}>{c.kind}</span>
-                  <span style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>{c.detail}</span>
+                  <span
+                    style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}
+                  >
+                    {c.detail}
+                  </span>
                 </div>
-                <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
+                <div
+                  style={{
+                    fontSize: "var(--font-size-body)",
+                    color: "var(--color-text-muted)",
+                    marginTop: "0.25rem",
+                  }}
+                >
                   Created {new Date(c.createdAt).toLocaleString()}
                   {c.decidedAt ? ` · decided ${new Date(c.decidedAt).toLocaleString()}` : ""}
                   {c.decidedBy ? ` by ${c.decidedBy}` : ""}

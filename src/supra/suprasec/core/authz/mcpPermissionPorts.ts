@@ -87,14 +87,28 @@ import {
   type ObservabilityEvent,
   type ObservabilitySink,
 } from "../../../../observability/observabilityPorts";
-import { authorizeAgentInvocation, type AgentAccessDeps, type AgentAccessMode, type AgentInvocationRequest } from "@supra/sec/authz/agentAccess";
-import { getCompiledPolicySnapshot, type Permission, type PolicySnapshot, type Role } from "@supra/sec/authz/authorization";
+import {
+  authorizeAgentInvocation,
+  type AgentAccessDeps,
+  type AgentAccessMode,
+  type AgentInvocationRequest,
+} from "@supra/sec/authz/agentAccess";
+import {
+  getCompiledPolicySnapshot,
+  type Permission,
+  type PolicySnapshot,
+  type Role,
+} from "@supra/sec/authz/authorization";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { ObligationAuditWriter } from "@supra/sec/authz/obligations";
-import { createExecutionStore, type ExecutionRecord, type ExecutionSeal } from "../../../../mcps/openaimp/executionStore";
 import {
+  createExecutionStore,
+  type ExecutionRecord,
+  type ExecutionSeal,
+} from "../../../../mcps/openaimp/executionStore";
+import {
+  SCREENER_OPERATION_ACCESS,
   SCREENER_OPERATION_NAMES,
-  SCREENER_OPERATION_SCOPES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
 
@@ -131,12 +145,7 @@ export type McpScope = (typeof MCP_SCOPES)[number];
  * be resolved — always denied, never defaulted to system.
  */
 export type McpPrincipalKind =
-  | "session"
-  | "api-key"
-  | "agent-turn"
-  | "system"
-  | "scanner-payment"
-  | "unknown";
+  "session" | "api-key" | "agent-turn" | "system" | "scanner-payment" | "unknown";
 
 export interface McpPrincipal {
   login: string | null;
@@ -363,15 +372,13 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #8388: Slack dispatch (SupraPub registry) posts a snap — write;
   // approval ticket (SupraExe Declared Door) is trade-gated below.
   pub_slack_transaction_snap: "mcp:write",
-  // #2488: the generated screener door — starting a screen workflow
-  // changes state (and is budget-gated inside the door when
-  // monetization is on); the command itself moves no money.
-  // All 12 generated screener tools, derived from the one operation
-  // definition — registered on the v2 MCP server, scopes declared here.
+  // #7949: all 12 screener MCP doors declare scope in the one
+  // definition (SCREENER_OPERATION_ACCESS) — generated here,
+  // never hand-listed.
   ...Object.fromEntries(
     SCREENER_OPERATION_NAMES.map((name) => [
       screenerMcpToolName(name),
-      SCREENER_OPERATION_SCOPES[name] === "write" ? "mcp:write" : "mcp:read",
+      SCREENER_OPERATION_ACCESS[name].scope,
     ]),
   ),
   // #2581: the mesh options-strategy door — runs the options
@@ -686,9 +693,10 @@ export interface ProductionMcpPermissionPortOptions {
 export function createProductionMcpPermissionPort(
   options: ProductionMcpPermissionPortOptions = {},
 ): ToolPermissionPort {
-  return basePort(async (principal) =>
-    (await resolveScopesWithRoleAdapter(principal, options.resolveRoles)) ??
-    defaultScopesForKind(principal.kind),
+  return basePort(
+    async (principal) =>
+      (await resolveScopesWithRoleAdapter(principal, options.resolveRoles)) ??
+      defaultScopesForKind(principal.kind),
   );
 }
 
@@ -710,7 +718,7 @@ export interface InMemoryPermissionPortOptions {
 
 /** In-memory adapter: explicit overrides over the adapter over the production default policy. */
 export function createInMemoryMcpPermissionPort(
-  options: InMemoryPermissionPortOptions = {}
+  options: InMemoryPermissionPortOptions = {},
 ): ToolPermissionPort {
   const overrides =
     options.overrides instanceof Map
@@ -856,7 +864,7 @@ export async function authorizeMcpToolCall(
   port: ToolPermissionPort,
   principal: McpPrincipal,
   toolName: string,
-  opts: Omit<PermissionGateOptions, "port" | "principal" | "toolName">
+  opts: Omit<PermissionGateOptions, "port" | "principal" | "toolName">,
 ): Promise<PermissionDecision> {
   const decision = await port.authorize(principal, toolName);
   if (decision.allowed) {
@@ -933,7 +941,13 @@ export async function authorizeMcpToolCall(
   if (opts.decisionSink) {
     try {
       await opts.decisionSink.write(
-        denialStreamEvent(toolName, decision.scope, principal, opts.sessionId, opts.executionContext)
+        denialStreamEvent(
+          toolName,
+          decision.scope,
+          principal,
+          opts.sessionId,
+          opts.executionContext,
+        ),
       );
     } catch {
       // Sink failure never fails the producer (#1743 discipline).
@@ -953,7 +967,7 @@ export async function authorizeMcpToolCall(
  * KEY never leaves the gate.
  */
 export async function executeWithPermissionGate<T>(
-  opts: PermissionGateOptions & { run: (executionId: string) => Promise<T> }
+  opts: PermissionGateOptions & { run: (executionId: string) => Promise<T> },
 ): Promise<T> {
   await authorizeMcpToolCall(opts.port, opts.principal, opts.toolName, opts);
   const seal = opts.port.beginExecution(opts.principal, opts.toolName);
