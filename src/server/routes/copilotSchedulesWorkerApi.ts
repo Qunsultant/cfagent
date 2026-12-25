@@ -14,6 +14,7 @@ import { handleStockCopilotRoutes } from "./handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "./handlers/copilotChannels";
 import { handleAutopilotRoutes } from "./handlers/autopilot";
 import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
+import { createWorkerChatContext } from "./handlers/workerChatContext";
 import { handleSearchHubRoutes } from "./handlers/searchHub";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
@@ -179,10 +180,17 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/mcp" ||
     subPath.startsWith("/mcp/")
   ) {
-    const res = await handleMcpChatNlqRoutes(undefined, undefined, {
-        env,
-        audit: auditFn,
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+    // Issue #8480: full Worker chat/NLQ deps (D1 transcript,
+    // scheduling/social ports) — no stub, no DO dispatch.
+    const res = await handleMcpChatNlqRoutes(
+      undefined,
+      undefined,
+      createWorkerChatContext(env, userLogin).mcpChatNlqDeps,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 

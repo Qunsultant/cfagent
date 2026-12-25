@@ -535,3 +535,8 @@ Implements: #8599 under SupraVia #7677.
 Combines: SupraVia, SupraSec (caller identity), SupraTap
 (second consumer), SupraReg (#8116 generation seam).
 Owned by: TekHub (SupraVia); CBO builds the slice.
+
+Chat terminus way (#8480): session gate + origin check at the
+Worker route, then the one shared turn context Worker-side over
+D1 — never a DO forwarder hop for the chat terminus; transcript
+key is the verified login.

@@ -751,7 +751,7 @@ describe("worker email export: agent channel vs NLQ fallthrough (#3490)", () => 
     };
   }
 
-  it("agent-addressed mail reaches the addressed PortThink instance's hook", async () => {
+  it("orchestrator-agent mail is the Worker no-op, never the DO hook (#8480)", async () => {
     const agent = new WorkerRoutedAgent(CTX, ENV_WITH_BINDING);
     const env = {
       ...ENV_WITH_BINDING,
@@ -767,11 +767,8 @@ describe("worker email export: agent channel vs NLQ fallthrough (#3490)", () => 
       message,
       env,
     );
-    expect(routeCalls).toHaveLength(1);
-    expect(agent.received).toHaveLength(1);
-    expect(agent.received[0].from).toBe("human@example.com");
-    expect(agent.received[0].subject).toBe("Hello copilot");
-    expect(agent.received[0].text).toContain("please summarize this");
+    expect(routeCalls).toHaveLength(0);
+    expect(agent.received).toHaveLength(0);
   });
 
   it("NLQ mail (bare mailbox) falls through to the existing handler untouched", async () => {

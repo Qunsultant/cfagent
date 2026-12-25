@@ -33,50 +33,26 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 
 /**
- * Issue #312 — POST /api/chat inherits the sibling /api route posture:
- * requireAuth at the Worker edge (401 without a session), then forwarding
- * to the per-user ORCHESTRATOR_AGENT instance with the /api prefix stripped and
- * x-user-login set. It must not be queued as an async job (immediate sync).
+ * Issue #312 / #8480 — POST /api/chat inherits the sibling /api route
+ * posture: requireAuth at the Worker edge (401 without a session),
+ * then the direct Worker turn (D1 transcript keyed by login). It must
+ * not be queued as an async job (immediate sync) and must not
+ * dispatch to a Durable Object.
  */
 const LOGIN = "octocat-312";
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000001";
 
-interface ForwardedCall {
-  id: string;
-  pathname: string;
-  body: any;
-  userLogin: string | null;
-  asyncEligible: string | null;
-}
-
 async function makeEnv() {
-  const forwarded: ForwardedCall[] = [];
   // #6989: sessions live on D1 now — seed the fixed session id there
-  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  // and bind AGENT_DB. #8480: no ORCHESTRATOR_AGENT fake — chat runs
+  // in the Worker; a DO dispatch would throw on the missing binding.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
     githubLogin: LOGIN,
     userLogin: LOGIN,
   });
-  const env: any = {
-    AGENT_DB: d1 as unknown as D1Database,
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: (id: string) => ({
-        fetch: async (req: Request) => {
-          forwarded.push({
-            id,
-            pathname: new URL(req.url).pathname,
-            body: await req.json().catch(() => null),
-            userLogin: req.headers.get("x-user-login"),
-            asyncEligible: req.headers.get("x-async-eligible"),
-          });
-          return Response.json({ ok: true });
-        },
-      }),
-    },
-  };
-  return { env: env as Env, forwarded };
+  const env: any = { AGENT_DB: d1 as unknown as D1Database };
+  return { env: env as Env, d1 };
 }
 
 const req = (
@@ -96,38 +72,50 @@ const req = (
 
 const CHAT_BODY = { messages: [{ role: "user", content: "Hello AI Assistant" }] };
 
-describe("POST /api/chat auth + forwarding (#312)", () => {
-  it("unauthenticated → 401, nothing forwarded", async () => {
-    const { env, forwarded } = await makeEnv();
+describe("POST /api/chat auth + Worker turn (#312, #8480)", () => {
+  it("unauthenticated → 401", async () => {
+    const { env } = await makeEnv();
     const res = await worker.fetch(req("/api/chat", { method: "POST", body: CHAT_BODY }), env);
     expect(res.status).toBe(401);
-    expect(forwarded).toHaveLength(0);
   });
 
-  it("unknown session → 401, nothing forwarded", async () => {
-    const { env, forwarded } = await makeEnv();
+  it("unknown session → 401", async () => {
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/api/chat", { method: "POST", cookie: "nope", body: CHAT_BODY }),
       env,
     );
     expect(res.status).toBe(401);
-    expect(forwarded).toHaveLength(0);
   });
 
-  it("authenticated → forwarded to the per-user instance as /chat, immediate sync", async () => {
-    const { env, forwarded } = await makeEnv();
+  it("authenticated → Worker turn answers JSON, transcript keyed by login, no DO", async () => {
+    const { env, d1 } = await makeEnv();
     const res = await worker.fetch(
       req("/api/chat", { method: "POST", cookie: SESSION_ID, body: CHAT_BODY }),
       env,
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
-    expect(forwarded[0].pathname).toBe("/chat");
-    expect(forwarded[0].userLogin).toBe(LOGIN);
-    expect(forwarded[0].body).toEqual(CHAT_BODY);
-    // Immediate-sync: not marked async-eligible, so the DO answers directly
-    // instead of queueing an async job.
-    expect(forwarded[0].asyncEligible).toBeNull();
+    const json: any = await res.json();
+    // No AI binding / tenant timeout in the harness: the turn maps
+    // to the degraded fallback JSON, exactly as the DO route did.
+    expect(typeof json.reply).toBe("string");
+    expect(json.streaming).toBe(false);
+    const rows = d1.sqlite
+      .prepare("SELECT DISTINCT session_id FROM mas_messages")
+      .all() as Array<{ session_id: string }>;
+    expect(rows.map((r) => r.session_id)).toContain(LOGIN);
+  });
+
+  it("GET /api/chat/history requires auth and returns the transcript", async () => {
+    const { env } = await makeEnv();
+    const unauth = await worker.fetch(req("/api/chat/history"), env);
+    expect(unauth.status).toBe(401);
+    const res = await worker.fetch(
+      req("/api/chat/history", { cookie: SESSION_ID }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(Array.isArray(json.messages)).toBe(true);
   });
 });
