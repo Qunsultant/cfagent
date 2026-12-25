@@ -14,7 +14,7 @@ import {
   isChainOperationAllowed,
   type ChainOperation,
   type ChainRole,
-} from "../src/supra/supratik/core/chainAuthority";
+} from "../../../../src/supra/supratik/core/chainAuthority";
 
 const operations = Object.keys(CHAIN_OPERATION_MATRIX) as ChainOperation[];
 const roles = [...new Set(Object.values(CHAIN_OPERATION_MATRIX).flat())] as ChainRole[];
