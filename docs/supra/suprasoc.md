@@ -121,3 +121,10 @@ are SupraSoc capability-service doors
 operations registry) — not platform commands (issue 7793 shrink-only).
 
 Commercial doors (Phase B batch 1, #7388): 24 referral/lifecycle operations live in `src/supra/suprasoc/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSoc in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md). Distinct from the CLO #8008 biz/tenant direct doors (no operation-id overlap).
+
+Referral door projection (#8569): `referralBalance` declares the full
+handler view (expired/total/attribution/extension/rules) and one shared
+referral-rules schema serves balance + rules GET/POST in
+`src/api/commercialSchemas.ts`; undeclared fields are stripped at the
+door, so schema and handler fields must match exactly
+(`tests/referral_projection_8569.test.ts`).
