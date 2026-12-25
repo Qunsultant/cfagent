@@ -1,0 +1,34 @@
+# SupraOps — delivery automation and the one generation pipeline
+
+Program: #8109 under Composable Platform Program #7665.
+Generation pipeline: #8163 (CDO-mha7 pipeline collaborator,
+CTO-mbshr single accountable owner platform-wide #8116).
+Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solution/supraops-solution.md).
+
+SupraOps owns delivery automation: CI/CD machinery, the
+SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
+the one generation pipeline. Generation is build-time, the
+SupraVia gateway is runtime: one definition per capability
+(operation, field-level zod schema, permission, service,
+#8578) registered once, everything else generated from it —
+catalogue, barrels, API, MCP, OpenAPI, tests, docs. No second
+hand-written copy, no parallel generator, no manual pins
+where generation covers; generated artifacts are never
+hand-edited and drift fails CI.
+
+## Generation module (#8612)
+
+`src/supra/supraops/generation/` is the pipeline module home:
+one `Generator` contract, one `GeneratorRegistry`, one
+`GenerationRunner`. `gen:all` regenerates, `gen:check` is the
+CI drift gate, and the SupraOps QA runner executes the
+generated-tests step automatically for every lane. The
+operation-contract test generator derives deterministic seeded
+contract cases, invariants, REST/MCP + catalogue parity, and
+the default-deny permission matrix from the one definition.
+First consumer: SupraTap gateway (#8599, PR #8611). Every lane
+consumes and optimizes/enhances the registered modules in
+place; a second generator is drift even when it works.
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for #8578 definition
+fields; strict mode fails closed on missing security metadata.

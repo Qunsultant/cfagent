@@ -1,0 +1,43 @@
+# SupraOps solution — one generation pipeline
+
+Capability: [`docs/supra/supraops.md`](../../supra/supraops.md).
+Pipeline issue #8163 under SupraOps #8109; CTO-mbshr single
+owner (#8116), CDO-mha7 builds the pipeline (registry, runner,
+drift gate, data-schema derivation), collaborators build
+modules: CISO security proof, CBO gateway proving slice and
+the operation-contract test generator (#8612), CAIO Copilot
+MCP-client leg as NLQ retires.
+
+## Design
+
+- One definition per capability in its folder, registered in
+  SupraReg; the pipeline generates catalogue/census/barrels
+  (#8116 module), SupraVia route table, MCP tool list,
+  OpenAPI, typed client, Zod validation, permission checks,
+  and generated tests. Hand-written code is only the business
+  service.
+- Module contract (#8612): `Generator` (Strategy) registered
+  in the one `GeneratorRegistry` (duplicate registration
+  fails closed), run by the one `GenerationRunner`
+  (Template Method): `runAll`/`gen:all` regenerates,
+  `check`/`gen:check` fails CI on any drift between generated
+  content and disk. Deterministic seeded generation; same
+  definition + seed, same artifacts.
+- Operation-contract generator: seeded valid/invalid cases
+  from the one zod schema's JSON Schema projection,
+  invariants, REST/MCP alias parity, catalogue parity,
+  default-deny permission matrix (anonymous/wrong-scope/
+  exact-scope/wrong-tenant/expired-credential). Unsupported
+  schema constructs and strict-mode missing security metadata
+  fail closed named.
+- Doors and NLQ retire into generation + gateway on
+  equivalence + zero-caller proof; no new hand-built doors.
+
+## Partial, named
+
+Definition fields consumed today: method, path, description,
+inputSchema, outputSchema, operation, apiName, mcpName,
+scope. Waiting #8578: persona/audience, tenant binding,
+HITL proposer/approver, audit declaration, immutable
+operationId, credential audience/TTL. Declared = registered
+= gated = audited full equality completes when those land.

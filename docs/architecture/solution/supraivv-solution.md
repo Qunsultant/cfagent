@@ -56,3 +56,22 @@ Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice â
   One gate, one CTO generation pipeline (#8163/#8116/#8612), SupraIVV
   verdict; no private generator/gate/census. Selector routing remains
   #7772/#7773.
+
+## Generated operation-contract tests (#8612)
+
+Design: `src/supra/supraops/generation/` â€” `Generator`
+contract (Strategy), `GeneratorRegistry` (one catalogue,
+duplicate registration fails closed), `GenerationRunner`
+(Template Method: runAll regenerates, check is the drift
+gate), and the `operationContractGenerator` module deriving
+seeded valid/invalid cases from the one zod schema's JSON
+Schema projection, plus invariants, alias/catalogue parity,
+and the default-deny permission matrix. Unsupported schema
+constructs and (in strict mode) missing security metadata
+fail closed named. `gen:all`/`gen:check` package scripts and
+the SupraOps QA runner step execute it in CI automatically.
+GoF Strategy/Template Method/Registry; SOLID SRP/OCP/DIP;
+GRASP Information Expert, Protected Variations. First
+consumer SupraTap (#8599/PR #8601); #8578-missing fields
+(persona/audience/tenant/HITL/audit/operationId) named as
+partials, strict fail-closed until they land.

@@ -15,13 +15,10 @@ import {
   INDEX_LIST_ADAPTER_KINDS,
   type IndexListStrategy,
 } from "@supra/tap";
-import {
-  SUPRATAP_DOOR_OPERATIONS,
-  indexListRefreshInputSchema,
-} from "@supra/tap/doors";
-import { FEED_JOB_SEEDS } from "../src/supra/supratap/seeds/feedJobs";
+import { SUPRATAP_DOOR_OPERATIONS, indexListRefreshInputSchema } from "@supra/tap/doors";
+import { FEED_JOB_SEEDS } from "../../../../src/supra/supratap/seeds/feedJobs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = new URL("../../../..", import.meta.url).pathname;
 const read = (p: string) => readFileSync(`${root}${p}`, "utf8");
 
 function membership(index: string, n: number) {
@@ -47,7 +44,8 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/seeds/feedJobs.ts",
       "src/supra/supratap/doors/indexListDoors.ts",
       "src/supra/supratap/index.ts",
-    ]) expect(existsSync(`${root}${p}`), p).toBe(true);
+    ])
+      expect(existsSync(`${root}${p}`), p).toBe(true);
     // services remainder delegates only (iShares section stays for #8040)
     const svc = read("src/services/indexListJob.ts");
     expect(svc).not.toContain("executeIndexListRefreshJob(args");
@@ -65,11 +63,11 @@ describe("#8045 parameterized index-list job", () => {
     expect(indexListRefreshInputSchema.parse({ operation: "index.refresh_wikipedia" })).toEqual({
       operation: "index.refresh_wikipedia",
     });
-    expect(() =>
-      indexListRefreshInputSchema.parse({ operation: "index.nope" }),
-    ).toThrow();
+    expect(() => indexListRefreshInputSchema.parse({ operation: "index.nope" })).toThrow();
     expect(indicesForRefreshOperation("index.refresh_wikipedia")).toContain("sector-energy");
-    expect(() => indicesForRefreshOperation("index.nope")).toThrow(/Unknown index refresh operation/);
+    expect(() => indicesForRefreshOperation("index.nope")).toThrow(
+      /Unknown index refresh operation/,
+    );
   });
 
   it("seed rows carry parameters: adapterKind + freshness + indices", () => {
@@ -103,14 +101,24 @@ describe("#8045 parameterized index-list job", () => {
     };
     const made = createIndexListStrategy("wikipedia", { wikipedia: () => wiki });
     await expect(made.fetch("dow" as never)).resolves.toMatchObject({ index: "dow" });
-    expect(() => createIndexListStrategy("nope" as never, {})).toThrow(/FAILURE_INDEX_LIST_ADAPTER_UNKNOWN/);
-    expect(() => createIndexListStrategy("nasdaq-listings", {})).toThrow(/FAILURE_INDEX_LIST_ADAPTER_UNBOUND/);
+    expect(() => createIndexListStrategy("nope" as never, {})).toThrow(
+      /FAILURE_INDEX_LIST_ADAPTER_UNKNOWN/,
+    );
+    expect(() => createIndexListStrategy("nasdaq-listings", {})).toThrow(
+      /FAILURE_INDEX_LIST_ADAPTER_UNBOUND/,
+    );
   });
 
   it("template method: partial completes naming failures, all-failed throws, floor never stored", async () => {
     const stored: string[] = [];
     const store = {
-      store: async (row: { index: string; symbols: unknown[]; snapshotDate: string; source: string; sourceLabel: string }) => {
+      store: async (row: {
+        index: string;
+        symbols: unknown[];
+        snapshotDate: string;
+        source: string;
+        sourceLabel: string;
+      }) => {
         stored.push(row.index);
         return { id: `a-${row.index}`, ...row };
       },
@@ -133,7 +141,11 @@ describe("#8045 parameterized index-list job", () => {
     await expect(
       executeIndexListRefreshJob({
         store: store as never,
-        service: { getMembers: async () => { throw new Error("down"); } } as never,
+        service: {
+          getMembers: async () => {
+            throw new Error("down");
+          },
+        } as never,
         indices: ["dow"] as never,
       }),
     ).rejects.toThrow(/failed for every index/);
