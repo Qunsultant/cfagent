@@ -29,7 +29,11 @@ import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePo
 import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 import { buildJobStatusReport } from "../src/supra/supraflo/core/jobStageStatus";
-import { runFromJobs, stagesFromEngineViews, type WorkflowRunJobRow } from "../src/supra/supraflo/core/workflowRuns";
+import {
+  runFromJobs,
+  stagesFromEngineViews,
+  type WorkflowRunJobRow,
+} from "../src/supra/supraflo/core/workflowRuns";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
@@ -199,27 +203,42 @@ describe("4363-P04 a mid-run change refuses by name", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the refusal
     // and the mode write live in the one module function, which the
     // dispatcher calls (and the DO delegates to).
-    const controlPlane = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
-    expect(controlPlane).toContain("the execution mode is fixed at start and cannot change mid-run");
-    expect(controlPlane).toContain("Next-run-only: stop or cancel this run, set the mode, then start a new run.");
-    expect(controlPlane).toContain('state === "running" || state === "queued" || state === "paused"');
+    const controlPlane = readFileSync(
+      join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"),
+      "utf8",
+    );
+    expect(controlPlane).toContain(
+      "the execution mode is fixed at start and cannot change mid-run",
+    );
+    expect(controlPlane).toContain(
+      "Next-run-only: stop or cancel this run, set the mode, then start a new run.",
+    );
+    expect(controlPlane).toContain(
+      'state === "running" || state === "queued" || state === "paused"',
+    );
     // The write goes through the one engine resolver and the definition plane.
     // Issue #4773 — the patch lands on the root node: the engine resolves
     // the job-level mode from root.executionMode only, so a top-level
     // executionMode was never read and the set silently did nothing.
     expect(controlPlane).toContain("resolveExecutionMode(mode)");
     expect(controlPlane).toContain("assertExecutionModeSupported(resolved)");
-    expect(controlPlane).toContain("control.configureJob(jobId, { root: { executionMode: resolved } })");
+    expect(controlPlane).toContain(
+      "control.configureJob(jobId, { root: { executionMode: resolved } })",
+    );
   });
 });
 
 describe("4363-P05 the tool surfaces", () => {
   it("mcp_screener_screen_run accepts the mode; set_job_execution_mode is registered and gated", () => {
-    // #7838: no mesh command — the generated mcp_screener_screen_run
-    // tool's input schema is the one RunStockScreenInputSchema,
-    // carried by the operation definition itself.
-    const door = readFileSync(join(root, "src/supra/suprares/doors/screenerRoutes.ts"), "utf8");
-    expect(door).toContain("mcpInputSchema: asSchema(RunStockScreenInputSchema)");
+    const door = readFileSync(join(root, "src/mcps/openaimp/index.ts"), "utf8");
+    // G1 #7055: the mode input is declared once, in the zod schema —
+    // the hand-written jsonSchema literal is gone. #7949: the MCP
+    // door is generated from the one definition; its zodSchema is
+    // the definition's mcpInputSchema (ScreenerScreenRunInputSchema
+    // for the screen run, declared in screenerRoutes.ts).
+    expect(door).toContain("op.mcpInputSchema");
+    const routes = readFileSync(join(root, "src/supra/suprares/doors/screenerRoutes.ts"), "utf8");
+    expect(routes).toContain("mcpInputSchema: asSchema(ScreenerScreenRunInputSchema),");
     const schemaHome = readFileSync(
       join(root, "src/supra/suprares/doors/screenerSchemas.ts"),
       "utf8",
@@ -228,7 +247,10 @@ describe("4363-P05 the tool surfaces", () => {
     expect(schemaHome).toContain("online+sync is refused");
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
     expect(commands).toContain("new SetJobExecutionModeCommand()");
-    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
+    const perms = readFileSync(
+      join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
+      "utf8",
+    );
     expect(perms).toContain('set_job_execution_mode: "mcp:write"');
     const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
     expect(modes).toContain('"set_job_execution_mode"');

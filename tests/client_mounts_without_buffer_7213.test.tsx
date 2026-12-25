@@ -42,73 +42,77 @@ describe("client mounts without Buffer (#7213)", () => {
   // 60s: the test imports the whole client root (Chat + panels), which is
   // slow under parallel load; the 25s default flaked on a loaded runner.
   // (Same reason the boundary test gives its heavy index import 120s.)
-  it("imports and mounts Chat with globalThis.Buffer deleted", { timeout: TEST_TIMEOUTS.clientMountsWithoutBufferMs }, async () => {
-    // Simulate the browser: no Node Buffer global.
-    delete (globalThis as any).Buffer;
-    expect((globalThis as any).Buffer).toBeUndefined();
-    vi.resetModules();
+  it(
+    "imports and mounts Chat with globalThis.Buffer deleted",
+    { timeout: TEST_TIMEOUTS.clientMountsWithoutBufferMs },
+    async () => {
+      // Simulate the browser: no Node Buffer global.
+      delete (globalThis as any).Buffer;
+      expect((globalThis as any).Buffer).toBeUndefined();
+      vi.resetModules();
 
-    const React = (await import("react")).default;
-    const { act } = await import("react");
-    const { createRoot } = await import("react-dom/client");
-    // RED before the fix: csv-stringify's top level calls Buffer.from at
-    // import time, so this import throws `ReferenceError: Buffer is not defined`.
-    const { Chat } = await import("../src/client/Chat");
+      const React = (await import("react")).default;
+      const { act } = await import("react");
+      const { createRoot } = await import("react-dom/client");
+      // RED before the fix: csv-stringify's top level calls Buffer.from at
+      // import time, so this import throws `ReferenceError: Buffer is not defined`.
+      const { Chat } = await import("../src/client/Chat");
 
-    // Restore Buffer before rendering so unrelated Node paths in the test
-    // doubles keep working; the import above is what this test pins.
-    (globalThis as any).Buffer = realBuffer;
+      // Restore Buffer before rendering so unrelated Node paths in the test
+      // doubles keep working; the import above is what this test pins.
+      (globalThis as any).Buffer = realBuffer;
 
-    window.history.replaceState({}, "", "/?tab=docs&view=stocks");
-    (window as any).__FEATURES__ = { screener: true };
-    globalThis.fetch = vi.fn(async (input: any) => {
-      const url = String(input);
-      if (url.includes("/api/runs")) {
-        return Response.json({
-          count: 1,
-          runs: [
-            {
-              kind: "screener",
-              id: "rep-1",
-              runId: "screener:2026-10-27T12:00:00.000Z",
-              title: "Market screen — NASDAQ100",
-              summary: "Scanned 100 symbols, 12 matched.",
-              trigger: "scheduled",
-              createdAt: "2026-10-27T12:00:00.000Z",
-              status: "completed",
-              resultCount: 12,
-              reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
-              xlsxUrl: null,
-              csvUrl: null,
-              source: "screener",
-              runSource: "stock",
-            },
-          ],
-        });
-      }
-      return Response.json({});
-    }) as any;
+      window.history.replaceState({}, "", "/?tab=docs&view=stocks");
+      (window as any).__FEATURES__ = { screener: true };
+      globalThis.fetch = vi.fn(async (input: any) => {
+        const url = String(input);
+        if (url.includes("/api/runs")) {
+          return Response.json({
+            count: 1,
+            runs: [
+              {
+                kind: "screener",
+                id: "rep-1",
+                runId: "screener:2026-10-27T12:00:00.000Z",
+                title: "Market screen — NASDAQ100",
+                summary: "Scanned 100 symbols, 12 matched.",
+                trigger: "scheduled",
+                createdAt: "2026-10-27T12:00:00.000Z",
+                status: "completed",
+                resultCount: 12,
+                reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
+                xlsxUrl: null,
+                csvUrl: null,
+                source: "screener",
+                runSource: "stock",
+              },
+            ],
+          });
+        }
+        return Response.json({});
+      }) as any;
 
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(
-        React.createElement(Chat, {
-          user: { login: "tester", name: "Tester", avatar: "" },
-        }),
-      );
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () => {
+        root!.render(
+          React.createElement(Chat, {
+            user: { login: "tester", name: "Tester", avatar: "" },
+          }),
+        );
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
 
-    // Something mounted: the production symptom was a wholly empty page.
-    // The docs tab is used for the mount proof (same harness as the #2078
-    // docs-tab mount pin); the import above is what pins the Buffer fix.
-    expect(container.firstElementChild).not.toBeNull();
-    expect(container.textContent ?? "").toContain("Docs & Reports");
-  });
+      // Something mounted: the production symptom was a wholly empty page.
+      // The docs tab is used for the mount proof (same harness as the #2078
+      // docs-tab mount pin); the import above is what pins the Buffer fix.
+      expect(container.firstElementChild).not.toBeNull();
+      expect(container.textContent ?? "").toContain("Docs & Reports");
+    },
+  );
 
   it("root ErrorBoundary shows the fallback instead of a blank page on a render throw", async () => {
     function Thrower(): React.ReactElement {
@@ -119,11 +123,7 @@ describe("client mounts without Buffer (#7213)", () => {
     root = createRoot(container);
     await act(async () => {
       root!.render(
-        React.createElement(
-          ErrorBoundary,
-          { label: "app" },
-          React.createElement(Thrower),
-        ),
+        React.createElement(ErrorBoundary, { label: "app" }, React.createElement(Thrower)),
       );
     });
     const text = container.textContent ?? "";

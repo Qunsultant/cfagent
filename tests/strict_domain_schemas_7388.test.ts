@@ -148,17 +148,22 @@ function routeFilePath(file: string): string {
 }
 const SPEC_FILE = join(ROOT, "generated", "openapi", "platformV2.ts");
 
-const SLICE_1_FILES = [
-  "sagaRoutes.ts",
-  "authPublicRoutes.ts",
-  "messagingSocialRoutes.ts",
-];
+const SLICE_1_FILES = ["sagaRoutes.ts", "authPublicRoutes.ts", "messagingSocialRoutes.ts"];
 
 /** Slice 2 (feeds): the marketData routes file. */
 const SLICE_2_FILES = ["marketDataRoutes.ts"];
 
 /** Slice 3 (privacy + commercial): the privacyUser + commercial routes files. */
-const SLICE_3_FILES = ["privacyUserRoutes.ts", "../../../supra/suprasku/doors/commercialRoutes.ts", "../../../supra/suprasub/doors/commercialRoutes.ts", "../../../supra/suprapay/doors/commercialRoutes.ts", "../../../supra/suprasoc/doors/commercialRoutes.ts", "../../../supra/supramkt/doors/commercialRoutes.ts", "../../../supra/suprarev/doors/commercialRoutes.ts", "../../../supra/suprasec/doors/commercialRoutes.ts"]; // Phase B batch 1: commercial doors in capability homes
+const SLICE_3_FILES = [
+  "privacyUserRoutes.ts",
+  "../../../supra/suprasku/doors/commercialRoutes.ts",
+  "../../../supra/suprasub/doors/commercialRoutes.ts",
+  "../../../supra/suprapay/doors/commercialRoutes.ts",
+  "../../../supra/suprasoc/doors/commercialRoutes.ts",
+  "../../../supra/supramkt/doors/commercialRoutes.ts",
+  "../../../supra/suprarev/doors/commercialRoutes.ts",
+  "../../../supra/suprasec/doors/commercialRoutes.ts",
+]; // Phase B batch 1: commercial doors in capability homes
 /** Slice 4 (agentsChat): the agentsChat routes file. */
 const SLICE_4_FILES = ["agentsChatRoutes.ts"];
 /** Slice 5 (ops + trading): the ops + trading routes files. */
@@ -218,9 +223,9 @@ const PASSTHROUGH_OPERATIONS = new Set([
   // #7706: screener report downloads answer binary like research;
   // GET /api/market-data/snapshot is a dead route (handler exists,
   // no Worker router reaches it) kept declared passthrough.
-  "GET /api/screener/report.pdf",
-  "GET /api/screener/report.xlsx",
-  "GET /api/screener/report.csv",
+  "GET /api/v2/screener/reports.pdf",
+  "GET /api/v2/screener/reports.xlsx",
+  "GET /api/v2/screener/reports.csv",
   "GET /api/market-data/snapshot",
   // Slice 3 (privacy + commercial): the billing webhook's request
   // body is raw and signature-verified (z.unknown() by design in the
@@ -343,11 +348,7 @@ function countGenericReferences(file: string): number {
 
 function isFreeFormType(typeText: string): boolean {
   const t = typeText.replace(/\s+/g, "");
-  return (
-    t === "{[key:string]:unknown;}" ||
-    t === "Record<string,unknown>" ||
-    t === "unknown"
-  );
+  return t === "{[key:string]:unknown;}" || t === "Record<string,unknown>" || t === "unknown";
 }
 
 type SlotKind = "requestBody" | "response200";
@@ -390,7 +391,9 @@ function measureFreeFormSlots(specText: string): FreeFormSlot[] {
   // line index i; returns [typeText, nextIndex].
   const captureType = (start: number): [string, number] => {
     const first = lines[start] ?? "";
-    const afterColon = first.slice(first.indexOf('"application/json":') + '"application/json":'.length);
+    const afterColon = first.slice(
+      first.indexOf('"application/json":') + '"application/json":'.length,
+    );
     if (afterColon.trim().startsWith("{")) {
       let collected = afterColon;
       let d = braceDelta(afterColon);
@@ -432,7 +435,10 @@ function measureFreeFormSlots(specText: string): FreeFormSlot[] {
         if (lj.includes('"application/json":')) {
           const [typeText] = captureType(j);
           if (isFreeFormType(typeText)) {
-            slots.push({ operation: `${currentMethod.toUpperCase()} ${currentPath}`, kind: "requestBody" });
+            slots.push({
+              operation: `${currentMethod.toUpperCase()} ${currentPath}`,
+              kind: "requestBody",
+            });
           }
           break;
         }
@@ -449,7 +455,10 @@ function measureFreeFormSlots(specText: string): FreeFormSlot[] {
         if (lj.includes('"application/json":')) {
           const [typeText] = captureType(j);
           if (isFreeFormType(typeText)) {
-            slots.push({ operation: `${currentMethod.toUpperCase()} ${currentPath}`, kind: "response200" });
+            slots.push({
+              operation: `${currentMethod.toUpperCase()} ${currentPath}`,
+              kind: "response200",
+            });
           }
           break;
         }
@@ -472,14 +481,18 @@ describe("strict domain schemas 7388 — slice 1 pattern + baseline", () => {
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 baseline] GenericDomain references in slice-1 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 baseline] GenericDomain references in slice-1 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-1 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 baseline] GenericDomain usages total: ${total} (baseline 192, slice-1 target ${TOTAL_USAGES_AFTER_SLICE_1})`);
+    console.log(
+      `[7388 baseline] GenericDomain usages total: ${total} (baseline 192, slice-1 target ${TOTAL_USAGES_AFTER_SLICE_1})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 baseline]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_1);
   });
@@ -506,8 +519,12 @@ describe("strict domain schemas 7388 — slice 1 pattern + baseline", () => {
       );
     });
     const unexpected = slice1Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 baseline] free-form slots total: ${slots.length} (baseline 343, slice-1 target ${TOTAL_FREE_FORM_AFTER_SLICE_1})`);
-    console.log(`[7388 baseline] free-form slots in slice-1 operations: ${slice1Ops.length} (${slice1Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 baseline] free-form slots total: ${slots.length} (baseline 343, slice-1 target ${TOTAL_FREE_FORM_AFTER_SLICE_1})`,
+    );
+    console.log(
+      `[7388 baseline] free-form slots in slice-1 operations: ${slice1Ops.length} (${slice1Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 baseline] unexpected free-form slice-1 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_1);
     expect(unexpected).toEqual([]);
@@ -525,14 +542,18 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 slice-2] GenericDomain references in slice-2 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 slice-2] GenericDomain references in slice-2 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-2 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-2] GenericDomain usages total: ${total} (slice-1 target ${TOTAL_USAGES_AFTER_SLICE_1}, slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2})`);
+    console.log(
+      `[7388 slice-2] GenericDomain usages total: ${total} (slice-1 target ${TOTAL_USAGES_AFTER_SLICE_1}, slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 slice-2]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_2);
   });
@@ -548,14 +569,18 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
         p.startsWith("/api/foss/") ||
         p.startsWith("/api/reports") ||
         p.startsWith("/api/runs") ||
-        p.startsWith("/api/screener/") ||
+        p.startsWith("/api/v2/screener/") ||
         p.startsWith("/api/research") ||
         p.startsWith("/api/retrieval/")
       );
     });
     const unexpected = slice2Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-2] free-form slots total: ${slots.length} (slice-1 target ${TOTAL_FREE_FORM_AFTER_SLICE_1}, slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2})`);
-    console.log(`[7388 slice-2] free-form slots in slice-2 operations: ${slice2Ops.length} (${slice2Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 slice-2] free-form slots total: ${slots.length} (slice-1 target ${TOTAL_FREE_FORM_AFTER_SLICE_1}, slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2})`,
+    );
+    console.log(
+      `[7388 slice-2] free-form slots in slice-2 operations: ${slice2Ops.length} (${slice2Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 slice-2] unexpected free-form slice-2 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_2);
     expect(unexpected).toEqual([]);
@@ -598,14 +623,18 @@ describe("strict domain schemas 7388 — slice 3 privacy + commercial (privacyUs
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 slice-3] GenericDomain references in slice-3 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 slice-3] GenericDomain references in slice-3 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-3 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-3] GenericDomain usages total: ${total} (slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2}, slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3})`);
+    console.log(
+      `[7388 slice-3] GenericDomain usages total: ${total} (slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2}, slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 slice-3]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_3);
   });
@@ -640,8 +669,12 @@ describe("strict domain schemas 7388 — slice 3 privacy + commercial (privacyUs
       );
     });
     const unexpected = slice3Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-3] free-form slots total: ${slots.length} (slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2}, slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3})`);
-    console.log(`[7388 slice-3] free-form slots in slice-3 operations: ${slice3Ops.length} (${slice3Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 slice-3] free-form slots total: ${slots.length} (slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2}, slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3})`,
+    );
+    console.log(
+      `[7388 slice-3] free-form slots in slice-3 operations: ${slice3Ops.length} (${slice3Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 slice-3] unexpected free-form slice-3 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_3);
     expect(unexpected).toEqual([]);
@@ -650,90 +683,130 @@ describe("strict domain schemas 7388 — slice 3 privacy + commercial (privacyUs
     }
   });
 
-describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)", () => {
-  it("slice-4 file contains zero GenericDomain* references", () => {
-    const offenders: string[] = [];
-    for (const file of SLICE_4_FILES) {
-      const n = countGenericReferences(file);
-      if (n > 0) offenders.push(`${file}: ${n}`);
-    }
-    console.log(`[7388 slice-4] GenericDomain references in slice-4 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
-    expect(offenders).toEqual([]);
-  });
-
-  it("total GenericDomain* usages do not exceed the slice-4 baseline", () => {
-    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
-    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-4] GenericDomain usages total: ${total} (slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2}, slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4})`);
-    for (const [f, n] of perFile) console.log(`[7388 slice-4]   ${f}: ${n}`);
-    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_4);
-  });
-
-  it("free-form spec slots: slice-4 operations are strict except documented passthroughs", () => {
-    const specText = readFileSync(SPEC_FILE, "utf-8");
-    const slots = measureFreeFormSlots(specText);
-    const slice4Ops = slots.filter((s) => {
-      const p = s.operation.split(" ").slice(1).join(" ");
-      return (
-        p === "/.well-known/agent.json" ||
-        p === "/a2a/rpc" ||
-        p === "/api/agents/registry" ||
-        p === "/api/chat" ||
-        p === "/api/nlq" ||
-        p === "/api/mcp/servers" ||
-        p === "/api/mcp/tools" ||
-        p.startsWith("/api/search/") ||
-        p.startsWith("/api/enrichment/")
-      );
-    });
-    const unexpected = slice4Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-4] free-form slots total: ${slots.length} (slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2}, slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4})`);
-    console.log(`[7388 slice-4] free-form slots in slice-4 operations: ${slice4Ops.length} (${slice4Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
-    console.log(`[7388 slice-4] unexpected free-form slice-4 slots: ${unexpected.length}`);
-    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_4);
-    expect(unexpected).toEqual([]);
-    for (const s of slice4Ops) {
-      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
-    }
-  });
-
-  it("slice-3 routes declare path parameters for every {param} route", () => {
-    const specText = readFileSync(SPEC_FILE, "utf-8");
-    // Same openapi-typescript shape as the slice-2 test: a declared
-    // path parameter types as a non-never `path` object on the
-    // operation's parameters. All 15 parameterized slice-3 routes —
-    // 9 commercial catalog routes + 6 platform catalog routes —
-    // derive requestParams from the catalog's own `params`.
-    const paramPaths: Array<[string, string, string[]]> = [
-      ["/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move", "post", ["subscriptionId: string"]],
-      ["/api/payments/agentic/commercial/accounts/{userId}/segment", "post", ["userId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/rank", "post", ["productId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/versions", "get", ["productId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve", "post", ["productId: string", "versionId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate", "post", ["productId: string", "versionId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/bulk-move", "post", ["productId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/bulk-moves", "get", ["productId: string"]],
-      ["/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}", "get", ["productId: string", "bulkMoveId: string"]],
-      ["/api/platform-tenants/{tenantId}", "get", ["tenantId: string"]],
-      ["/api/platform-tenants/{tenantId}/settings", "patch", ["tenantId: string"]],
-      ["/api/platform-channels/{tenantId}", "get", ["tenantId: string"]],
-      ["/api/platform-channels/{tenantId}/channels", "patch", ["tenantId: string"]],
-      ["/api/platform-channels/{tenantId}/slack-channel", "get", ["tenantId: string"]],
-      ["/api/platform-channels/{tenantId}/webhook-url", "get", ["tenantId: string"]],
-    ];
-    for (const [p, method, params] of paramPaths) {
-      const idx = specText.indexOf(`"${p}": {`);
-      expect(idx).toBeGreaterThan(-1);
-      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
-      expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 6000);
-      expect(chunk).toContain("path: {");
-      for (const param of params) {
-        expect(chunk).toContain(param);
+  describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)", () => {
+    it("slice-4 file contains zero GenericDomain* references", () => {
+      const offenders: string[] = [];
+      for (const file of SLICE_4_FILES) {
+        const n = countGenericReferences(file);
+        if (n > 0) offenders.push(`${file}: ${n}`);
       }
-    }
+      console.log(
+        `[7388 slice-4] GenericDomain references in slice-4 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+      );
+      expect(offenders).toEqual([]);
+    });
+
+    it("total GenericDomain* usages do not exceed the slice-4 baseline", () => {
+      const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+      const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+      console.log(
+        `[7388 slice-4] GenericDomain usages total: ${total} (slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2}, slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4})`,
+      );
+      for (const [f, n] of perFile) console.log(`[7388 slice-4]   ${f}: ${n}`);
+      expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_4);
+    });
+
+    it("free-form spec slots: slice-4 operations are strict except documented passthroughs", () => {
+      const specText = readFileSync(SPEC_FILE, "utf-8");
+      const slots = measureFreeFormSlots(specText);
+      const slice4Ops = slots.filter((s) => {
+        const p = s.operation.split(" ").slice(1).join(" ");
+        return (
+          p === "/.well-known/agent.json" ||
+          p === "/a2a/rpc" ||
+          p === "/api/agents/registry" ||
+          p === "/api/chat" ||
+          p === "/api/nlq" ||
+          p === "/api/mcp/servers" ||
+          p === "/api/mcp/tools" ||
+          p.startsWith("/api/search/") ||
+          p.startsWith("/api/enrichment/")
+        );
+      });
+      const unexpected = slice4Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+      console.log(
+        `[7388 slice-4] free-form slots total: ${slots.length} (slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2}, slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4})`,
+      );
+      console.log(
+        `[7388 slice-4] free-form slots in slice-4 operations: ${slice4Ops.length} (${slice4Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+      );
+      console.log(`[7388 slice-4] unexpected free-form slice-4 slots: ${unexpected.length}`);
+      expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_4);
+      expect(unexpected).toEqual([]);
+      for (const s of slice4Ops) {
+        expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+      }
+    });
+
+    it("slice-3 routes declare path parameters for every {param} route", () => {
+      const specText = readFileSync(SPEC_FILE, "utf-8");
+      // Same openapi-typescript shape as the slice-2 test: a declared
+      // path parameter types as a non-never `path` object on the
+      // operation's parameters. All 15 parameterized slice-3 routes —
+      // 9 commercial catalog routes + 6 platform catalog routes —
+      // derive requestParams from the catalog's own `params`.
+      const paramPaths: Array<[string, string, string[]]> = [
+        [
+          "/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move",
+          "post",
+          ["subscriptionId: string"],
+        ],
+        ["/api/payments/agentic/commercial/accounts/{userId}/segment", "post", ["userId: string"]],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/rank",
+          "post",
+          ["productId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/versions",
+          "get",
+          ["productId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve",
+          "post",
+          ["productId: string", "versionId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate",
+          "post",
+          ["productId: string", "versionId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/bulk-move",
+          "post",
+          ["productId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/bulk-moves",
+          "get",
+          ["productId: string"],
+        ],
+        [
+          "/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}",
+          "get",
+          ["productId: string", "bulkMoveId: string"],
+        ],
+        ["/api/platform-tenants/{tenantId}", "get", ["tenantId: string"]],
+        ["/api/platform-tenants/{tenantId}/settings", "patch", ["tenantId: string"]],
+        ["/api/platform-channels/{tenantId}", "get", ["tenantId: string"]],
+        ["/api/platform-channels/{tenantId}/channels", "patch", ["tenantId: string"]],
+        ["/api/platform-channels/{tenantId}/slack-channel", "get", ["tenantId: string"]],
+        ["/api/platform-channels/{tenantId}/webhook-url", "get", ["tenantId: string"]],
+      ];
+      for (const [p, method, params] of paramPaths) {
+        const idx = specText.indexOf(`"${p}": {`);
+        expect(idx).toBeGreaterThan(-1);
+        const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+        expect(methodIdx).toBeGreaterThan(-1);
+        const chunk = specText.slice(methodIdx, methodIdx + 6000);
+        expect(chunk).toContain("path: {");
+        for (const param of params) {
+          expect(chunk).toContain(param);
+        }
+      }
+    });
   });
-});
 
   it("slice-4 routes declare path parameters for every {param} route", () => {
     const specText = readFileSync(SPEC_FILE, "utf-8");
@@ -764,14 +837,18 @@ describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradi
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 slice-5] GenericDomain references in slice-5 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 slice-5] GenericDomain references in slice-5 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-5 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-5] GenericDomain usages total: ${total} (slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3}, slice-5 target ${TOTAL_USAGES_AFTER_SLICE_5})`);
+    console.log(
+      `[7388 slice-5] GenericDomain usages total: ${total} (slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3}, slice-5 target ${TOTAL_USAGES_AFTER_SLICE_5})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 slice-5]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_5);
   });
@@ -813,8 +890,12 @@ describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradi
       );
     });
     const unexpected = slice5Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-5] free-form slots total: ${slots.length} (slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3}, slice-5 target ${TOTAL_FREE_FORM_AFTER_SLICE_5})`);
-    console.log(`[7388 slice-5] free-form slots in slice-5 operations: ${slice5Ops.length} (${slice5Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 slice-5] free-form slots total: ${slots.length} (slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3}, slice-5 target ${TOTAL_FREE_FORM_AFTER_SLICE_5})`,
+    );
+    console.log(
+      `[7388 slice-5] free-form slots in slice-5 operations: ${slice5Ops.length} (${slice5Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 slice-5] unexpected free-form slice-5 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_5);
     expect(unexpected).toEqual([]);
@@ -856,14 +937,18 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 slice-6] GenericDomain references in slice-6 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 slice-6] GenericDomain references in slice-6 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-6 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-6] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-6 target ${TOTAL_USAGES_AFTER_SLICE_6})`);
+    console.log(
+      `[7388 slice-6] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-6 target ${TOTAL_USAGES_AFTER_SLICE_6})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 slice-6]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_6);
   });
@@ -884,8 +969,12 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
       );
     });
     const unexpected = slice6Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-6] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-6 target ${TOTAL_FREE_FORM_AFTER_SLICE_6})`);
-    console.log(`[7388 slice-6] free-form slots in slice-6 operations: ${slice6Ops.length} (${slice6Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 slice-6] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-6 target ${TOTAL_FREE_FORM_AFTER_SLICE_6})`,
+    );
+    console.log(
+      `[7388 slice-6] free-form slots in slice-6 operations: ${slice6Ops.length} (${slice6Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 slice-6] unexpected free-form slice-6 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_6);
     expect(unexpected).toEqual([]);
@@ -903,8 +992,7 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
     // Same openapi-typescript shape as the slice-2/3 tests: a
     // declared path parameter types as a non-never `path` object on
     // the operation's parameters.
-    const paramPaths: Array<[string, string, string[]]> = [
-    ];
+    const paramPaths: Array<[string, string, string[]]> = [];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
@@ -919,7 +1007,6 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
   });
 });
 
-
 describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
   it("slice-7 file contains zero GenericDomain* references", () => {
     const offenders: string[] = [];
@@ -927,14 +1014,18 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 slice-7] GenericDomain references in slice-7 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 slice-7] GenericDomain references in slice-7 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the slice-7 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 slice-7] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-7 target ${TOTAL_USAGES_AFTER_SLICE_7})`);
+    console.log(
+      `[7388 slice-7] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-7 target ${TOTAL_USAGES_AFTER_SLICE_7})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 slice-7]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_7);
   });
@@ -952,8 +1043,12 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
       );
     });
     const unexpected = slice7Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 slice-7] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-7 target ${TOTAL_FREE_FORM_AFTER_SLICE_7})`);
-    console.log(`[7388 slice-7] free-form slots in slice-7 operations: ${slice7Ops.length} (${slice7Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 slice-7] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-7 target ${TOTAL_FREE_FORM_AFTER_SLICE_7})`,
+    );
+    console.log(
+      `[7388 slice-7] free-form slots in slice-7 operations: ${slice7Ops.length} (${slice7Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 slice-7] unexpected free-form slice-7 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_7);
     expect(unexpected).toEqual([]);
@@ -972,8 +1067,16 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
     const queryPaths: Array<[string, string, string[]]> = [
       ["/api/v2/sec/iaaa/role-grants", "get", ["review?: string"]],
       ["/api/v2/sec/iaaa/quota-usage", "get", ["userLogin?: string", "tenantId?: string"]],
-      ["/api/v2/sec/iaaa/identity/lookup", "get", ["attribute?: string", "value?: string", "tenantId?: string"]],
-      ["/api/v2/sec/iaaa/identity/profile", "get", ["internalUserId?: string", "tenantId?: string"]],
+      [
+        "/api/v2/sec/iaaa/identity/lookup",
+        "get",
+        ["attribute?: string", "value?: string", "tenantId?: string"],
+      ],
+      [
+        "/api/v2/sec/iaaa/identity/profile",
+        "get",
+        ["internalUserId?: string", "tenantId?: string"],
+      ],
     ];
     for (const [p, method, params] of queryPaths) {
       const idx = specText.indexOf(`"${p}": {`);
@@ -1004,14 +1107,18 @@ describe("strict domain schemas 7388 — #7523 data providers (dataProvidersRout
       const n = countGenericReferences(file);
       if (n > 0) offenders.push(`${file}: ${n}`);
     }
-    console.log(`[7388 7523] GenericDomain references in #7523 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    console.log(
+      `[7388 7523] GenericDomain references in #7523 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`,
+    );
     expect(offenders).toEqual([]);
   });
 
   it("total GenericDomain* usages do not exceed the #7523 baseline", () => {
     const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
     const total = perFile.reduce((sum, [, n]) => sum + n, 0);
-    console.log(`[7388 7523] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, #7523 target ${TOTAL_USAGES_AFTER_7523})`);
+    console.log(
+      `[7388 7523] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, #7523 target ${TOTAL_USAGES_AFTER_7523})`,
+    );
     for (const [f, n] of perFile) console.log(`[7388 7523]   ${f}: ${n}`);
     expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_7523);
   });
@@ -1024,8 +1131,12 @@ describe("strict domain schemas 7388 — #7523 data providers (dataProvidersRout
       return p.startsWith("/api/data-providers");
     });
     const unexpected = slice5Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
-    console.log(`[7388 7523] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, #7523 target ${TOTAL_FREE_FORM_AFTER_7523})`);
-    console.log(`[7388 7523] free-form slots in #7523 operations: ${slice5Ops.length} (${slice5Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(
+      `[7388 7523] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, #7523 target ${TOTAL_FREE_FORM_AFTER_7523})`,
+    );
+    console.log(
+      `[7388 7523] free-form slots in #7523 operations: ${slice5Ops.length} (${slice5Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`,
+    );
     console.log(`[7388 7523] unexpected free-form #7523 slots: ${unexpected.length}`);
     expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_7523);
     expect(unexpected).toEqual([]);
@@ -1038,7 +1149,11 @@ describe("strict domain schemas 7388 — #7523 data providers (dataProvidersRout
     const specText = readFileSync(SPEC_FILE, "utf-8");
     const paramPaths: Array<[string, string, string[]]> = [
       ["/api/data-providers/{id}/feed-run", "post", ["id: string"]],
-      ["/api/data-providers/{id}/feed-jobs/{jobId}/{action}", "post", ["id: string", "jobId: string", 'action: "run" | "pause" | "resume" | "cancel" | "retry"']],
+      [
+        "/api/data-providers/{id}/feed-jobs/{jobId}/{action}",
+        "post",
+        ["id: string", "jobId: string", 'action: "run" | "pause" | "resume" | "cancel" | "retry"'],
+      ],
       ["/api/data-providers/{id}/feed-artifact", "get", ["id: string"]],
     ];
     for (const [p, method, params] of paramPaths) {

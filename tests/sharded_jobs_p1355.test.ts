@@ -49,11 +49,11 @@ import { buildOptionsChainJobDefinition } from "../src/services/optionsChainJobD
 import { executeShardJob } from "../src/services/shardExecutors";
 import { MockD1Database } from "./mock-sql";
 import { collateOpportunityScanShards } from "../src/trading/options/opportunityScanner";
-import { marketScreenScheduleCriteriaSchema, optionsAnalysisScheduleCriteriaSchema } from "../src/trading/screeningSchemas";
 import {
-  runSummaryFromReport,
-  runSummaryFromScreenerRun,
-} from "../src/services/runSummaries";
+  marketScreenScheduleCriteriaSchema,
+  optionsAnalysisScheduleCriteriaSchema,
+} from "../src/trading/screeningSchemas";
+import { runSummaryFromReport, runSummaryFromScreenerRun } from "../src/services/runSummaries";
 
 const chain = (over: Partial<ShardChainContext> = {}): ShardChainContext => ({
   chainId: "chain-1",
@@ -128,10 +128,22 @@ const optionsResult = (over: Record<string, unknown> = {}) => ({
 describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", () => {
   it("stock columns match the XLSX Screened Stocks tab order", () => {
     expect(SCREENER_CSV_COLUMNS).toEqual([
-      "Symbol", "Company Name", "Sector", "Price", "Chg%", "Gap%",
-      "Sentiment", "Quant Rating", "Value Grade", "Momentum Grade",
-      "RSI-14", "MACD Histogram", "Score", "P/E Ratio",
-      "Technical Signal", "Data Source",
+      "Symbol",
+      "Company Name",
+      "Sector",
+      "Price",
+      "Chg%",
+      "Gap%",
+      "Sentiment",
+      "Quant Rating",
+      "Value Grade",
+      "Momentum Grade",
+      "RSI-14",
+      "MACD Histogram",
+      "Score",
+      "P/E Ratio",
+      "Technical Signal",
+      "Data Source",
     ]);
   });
 
@@ -140,15 +152,28 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
     const parsed = parseScreenerCsv(csv);
     expect(parsed[0]).toEqual([...SCREENER_CSV_COLUMNS]);
     expect(parsed[1]).toEqual([
-      "AAPL", "Apple, Inc.", "Technology", "250.13", "1.23", "0.57",
-      "very bullish", "A", "B", "A", "62.3", "0.12", "87", "28.4",
-      "BULLISH_MOMENTUM", "E*TRADE live",
+      "AAPL",
+      "Apple, Inc.",
+      "Technology",
+      "250.13",
+      "1.23",
+      "0.57",
+      "very bullish",
+      "A",
+      "B",
+      "A",
+      "62.3",
+      "0.12",
+      "87",
+      "28.4",
+      "BULLISH_MOMENTUM",
+      "E*TRADE live",
     ]);
   });
 
   it("stock CSV falls back to opportunities when allStocks is empty", () => {
     const csv = generateScreenerCsv(
-      stockResult({ allStocks: [], opportunities: [{ symbol: "MSFT", lastPrice: 10 }] }) as any
+      stockResult({ allStocks: [], opportunities: [{ symbol: "MSFT", lastPrice: 10 }] }) as any,
     );
     expect(parseScreenerCsv(csv)).toHaveLength(2);
     expect(parseScreenerCsv(csv)[1][0]).toBe("MSFT");
@@ -161,10 +186,28 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
 
   it("options columns match the XLSX Screened Contracts tab order", () => {
     expect(OPTIONS_CSV_COLUMNS).toEqual([
-      "Underlying", "Underlying Price", "Type", "Strike", "Expiration",
-      "DTE", "Moneyness", "Bid", "Ask", "Last", "Spread %", "Volume",
-      "Open Interest", "Vol/OI", "IV %", "Delta", "Gamma", "Theta",
-      "Vega", "Quote Freshness", "Technical Signal", "Highlight",
+      "Underlying",
+      "Underlying Price",
+      "Type",
+      "Strike",
+      "Expiration",
+      "DTE",
+      "Moneyness",
+      "Bid",
+      "Ask",
+      "Last",
+      "Spread %",
+      "Volume",
+      "Open Interest",
+      "Vol/OI",
+      "IV %",
+      "Delta",
+      "Gamma",
+      "Theta",
+      "Vega",
+      "Quote Freshness",
+      "Technical Signal",
+      "Highlight",
     ]);
   });
 
@@ -177,9 +220,28 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
     // cell is byte-identical to before. The XLSX twin keeps the
     // numeric -0.012 (numbers are never prefixed).
     expect(parsed[1]).toEqual([
-      "AAPL", "250.12", "call", "260", "2026-11-21", "28", "OTM",
-      "1.2", "1.35", "1.28", "11.8", "120", "1500", "0.08", "23.4",
-      "0.321", "0.046", "'-0.012", "0.123", "FRESH", "BULLISH", "High OI",
+      "AAPL",
+      "250.12",
+      "call",
+      "260",
+      "2026-11-21",
+      "28",
+      "OTM",
+      "1.2",
+      "1.35",
+      "1.28",
+      "11.8",
+      "120",
+      "1500",
+      "0.08",
+      "23.4",
+      "0.321",
+      "0.046",
+      "'-0.012",
+      "0.123",
+      "FRESH",
+      "BULLISH",
+      "High OI",
     ]);
   });
 
@@ -192,7 +254,7 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
     const csv = generateScreenerCsv(
       stockResult({
         allStocks: [{ symbol: 'A"B', companyName: "Acme, Co\nLine2", lastPrice: 1 }],
-      }) as any
+      }) as any,
     );
     expect(csv).toContain('"A""B"');
     expect(csv).toContain('"Acme, Co\nLine2"');
@@ -201,11 +263,11 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
   });
 
   it("filenames mirror the XLSX filenames with a .csv extension", () => {
-    expect(screenerCsvFileName({ universe: "NASDAQ100", timestamp: "2026-10-24T12:00:00.000Z" })).toBe(
-      "screener-report-nasdaq100-2026-10-24.csv"
-    );
+    expect(
+      screenerCsvFileName({ universe: "NASDAQ100", timestamp: "2026-10-24T12:00:00.000Z" }),
+    ).toBe("screener-report-nasdaq100-2026-10-24.csv");
     expect(optionsCsvFileName({ scannedAt: "2026-10-24T12:00:00.000Z" })).toBe(
-      "options-report-2026-10-24.csv"
+      "options-report-2026-10-24.csv",
     );
   });
 
@@ -225,7 +287,12 @@ describe("Retry-After override on withRetry (issue #1355)", () => {
   it("parses bare seconds, numeric strings, and HTTP dates; rejects the rest", () => {
     expect(parseRetryAfterSeconds(30)).toBe(30);
     expect(parseRetryAfterSeconds("45")).toBe(45);
-    expect(parseRetryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT", Date.parse("Wed, 21 Oct 2026 07:27:30 GMT"))).toBe(30);
+    expect(
+      parseRetryAfterSeconds(
+        "Wed, 21 Oct 2026 07:28:00 GMT",
+        Date.parse("Wed, 21 Oct 2026 07:27:30 GMT"),
+      ),
+    ).toBe(30);
     expect(parseRetryAfterSeconds("garbage")).toBeUndefined();
     expect(parseRetryAfterSeconds(-5)).toBeUndefined();
     expect(parseRetryAfterSeconds(undefined)).toBeUndefined();
@@ -248,7 +315,11 @@ describe("Retry-After override on withRetry (issue #1355)", () => {
         return "ok";
       },
       policy,
-      { sleep: async (ms) => { sleeps.push(ms); } }
+      {
+        sleep: async (ms) => {
+          sleeps.push(ms);
+        },
+      },
     );
     expect(out).toBe("ok");
     expect(sleeps).toEqual([5000, 5000]);
@@ -264,8 +335,12 @@ describe("Retry-After override on withRetry (issue #1355)", () => {
           throw new RateLimitError("slow down", 60);
         },
         policy,
-        { sleep: async (ms) => { sleeps.push(ms); } }
-      )
+        {
+          sleep: async (ms) => {
+            sleeps.push(ms);
+          },
+        },
+      ),
     ).rejects.toThrow("slow down");
     expect(attempts).toBe(3);
     expect(sleeps).toEqual([60000, 60000]);
@@ -281,8 +356,12 @@ describe("Retry-After override on withRetry (issue #1355)", () => {
           throw new Error("plain failure");
         },
         policy,
-        { sleep: async (ms) => { sleeps.push(ms); } }
-      )
+        {
+          sleep: async (ms) => {
+            sleeps.push(ms);
+          },
+        },
+      ),
     ).rejects.toThrow("plain failure");
     expect(attempts).toBe(3);
     expect(sleeps).toEqual([250, 500]);
@@ -298,9 +377,20 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
     const definition = buildOptionsChainJobDefinition(
       chain({
         screenType: "options",
-        options: { symbols: ["AAPL", "MSFT", "NVDA"], thesis: "bullish", targetDate: "2026-11-23", riskProfile: "balanced" },
+        options: {
+          symbols: ["AAPL", "MSFT", "NVDA"],
+          thesis: "bullish",
+          targetDate: "2026-11-23",
+          riskProfile: "balanced",
+        },
       }),
-    ) as { root: { kind: string; processing?: { shards?: string[] }; executionMode?: Record<string, unknown> } };
+    ) as {
+      root: {
+        kind: string;
+        processing?: { shards?: string[] };
+        executionMode?: Record<string, unknown>;
+      };
+    };
     expect(definition.root.kind).toBe("options-chain.feed");
     expect(definition.root.processing?.shards).toEqual(["AAPL", "MSFT", "NVDA"]);
     // The root node IS the feed node: its effective shape is
@@ -318,7 +408,12 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
     const definition = buildOptionsChainJobDefinition(
       chain({
         screenType: "options",
-        options: { symbols: ["AAPL", "MSFT"], thesis: "bullish", targetDate: "2026-11-23", riskProfile: "balanced" },
+        options: {
+          symbols: ["AAPL", "MSFT"],
+          thesis: "bullish",
+          targetDate: "2026-11-23",
+          riskProfile: "balanced",
+        },
         scheduleId: "sched-9",
       }),
     ) as { chain: ShardChainContext };
@@ -349,7 +444,10 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
     expect(first).toEqual([]);
     const ready = planShardAdvance({
       chain: optionsChain,
-      rows: [row({ jobId: "aapl", shardKey: "AAPL" }), row({ jobId: "msft", shardKey: "MSFT", status: "failed", error: "timeout" })],
+      rows: [
+        row({ jobId: "aapl", shardKey: "AAPL" }),
+        row({ jobId: "msft", shardKey: "MSFT", status: "failed", error: "timeout" }),
+      ],
       completedStage: "feed",
       completedKey: "AAPL",
       rootJobId: "aapl",
@@ -475,10 +573,34 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
       row({ jobId: "n", shardKey: "nasdaq" }),
       row({ jobId: "e", shardKey: "etrade" }),
       row({ jobId: "y", shardKey: "yahoo" }),
-      row({ jobId: "a", stage: "generate", shardKey: "assemble", parentJobId: "n", result: { totalScanned: 10, matchedCount: 2 } }),
-      row({ jobId: "p", stage: "generate", shardKey: "pdf", parentJobId: "a", result: { format: "pdf", key: "screener:pdf:1", fileName: "r.pdf" } }),
-      row({ jobId: "x", stage: "generate", shardKey: "xlsx", parentJobId: "a", result: { format: "xlsx", key: "screener:xlsx:1", fileName: "r.xlsx" } }),
-      row({ jobId: "v", stage: "generate", shardKey: "csv", parentJobId: "a", result: { format: "csv", key: "screener:csv:1", fileName: "r.csv" } }),
+      row({
+        jobId: "a",
+        stage: "generate",
+        shardKey: "assemble",
+        parentJobId: "n",
+        result: { totalScanned: 10, matchedCount: 2 },
+      }),
+      row({
+        jobId: "p",
+        stage: "generate",
+        shardKey: "pdf",
+        parentJobId: "a",
+        result: { format: "pdf", key: "screener:pdf:1", fileName: "r.pdf" },
+      }),
+      row({
+        jobId: "x",
+        stage: "generate",
+        shardKey: "xlsx",
+        parentJobId: "a",
+        result: { format: "xlsx", key: "screener:xlsx:1", fileName: "r.xlsx" },
+      }),
+      row({
+        jobId: "v",
+        stage: "generate",
+        shardKey: "csv",
+        parentJobId: "a",
+        result: { format: "csv", key: "screener:csv:1", fileName: "r.csv" },
+      }),
     ];
     const storeSpecs = planShardAdvance({
       chain: c,
@@ -559,10 +681,35 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
       row({ jobId: "e", shardKey: "etrade" }),
       row({ jobId: "y", shardKey: "yahoo" }),
       row({ jobId: "a", stage: "generate", shardKey: "assemble", parentJobId: "n" }),
-      row({ jobId: "p", stage: "generate", shardKey: "pdf", parentJobId: "a", result: { format: "pdf", key: "k1", fileName: "r.pdf" } }),
-      row({ jobId: "x1", stage: "generate", shardKey: "xlsx", parentJobId: "a", status: "failed", error: "x" }),
-      row({ jobId: "x2", stage: "generate", shardKey: "xlsx", parentJobId: "a", result: { format: "xlsx", key: "k2", fileName: "r.xlsx" } }),
-      row({ jobId: "v", stage: "generate", shardKey: "csv", parentJobId: "a", result: { format: "csv", key: "k3", fileName: "r.csv" } }),
+      row({
+        jobId: "p",
+        stage: "generate",
+        shardKey: "pdf",
+        parentJobId: "a",
+        result: { format: "pdf", key: "k1", fileName: "r.pdf" },
+      }),
+      row({
+        jobId: "x1",
+        stage: "generate",
+        shardKey: "xlsx",
+        parentJobId: "a",
+        status: "failed",
+        error: "x",
+      }),
+      row({
+        jobId: "x2",
+        stage: "generate",
+        shardKey: "xlsx",
+        parentJobId: "a",
+        result: { format: "xlsx", key: "k2", fileName: "r.xlsx" },
+      }),
+      row({
+        jobId: "v",
+        stage: "generate",
+        shardKey: "csv",
+        parentJobId: "a",
+        result: { format: "csv", key: "k3", fileName: "r.csv" },
+      }),
     ];
     const specs = planShardAdvance({
       chain: chain(),
@@ -593,7 +740,12 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
   it("provenance lists chain ids in pipeline order", () => {
     const ids = shardProvenanceIds([
       row({ jobId: "s1", stage: "store", shardKey: "pdf", createdAt: "2026-10-24T12:05:00.000Z" }),
-      row({ jobId: "a", stage: "generate", shardKey: "assemble", createdAt: "2026-10-24T12:02:00.000Z" }),
+      row({
+        jobId: "a",
+        stage: "generate",
+        shardKey: "assemble",
+        createdAt: "2026-10-24T12:02:00.000Z",
+      }),
       row({ jobId: "n", shardKey: "nasdaq", createdAt: "2026-10-24T12:00:00.000Z" }),
     ]);
     expect(ids).toEqual(["n", "a", "s1"]);
@@ -604,10 +756,20 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
       chain(),
       "a",
       [
-        row({ jobId: "a", stage: "generate", shardKey: "assemble", result: { totalScanned: 5, matchedCount: 1 } }),
-        row({ jobId: "p", stage: "generate", shardKey: "pdf", result: { format: "pdf", key: "k1", fileName: "r.pdf" } }),
+        row({
+          jobId: "a",
+          stage: "generate",
+          shardKey: "assemble",
+          result: { totalScanned: 5, matchedCount: 1 },
+        }),
+        row({
+          jobId: "p",
+          stage: "generate",
+          shardKey: "pdf",
+          result: { format: "pdf", key: "k1", fileName: "r.pdf" },
+        }),
       ],
-      "2026-10-24T12:00:00.000Z"
+      "2026-10-24T12:00:00.000Z",
     ) as any;
     expect(serve.capability).toBe("followup.report");
     expect(serve.parentJobId).toBe("a");
@@ -621,12 +783,21 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
       chain(),
       "a",
       [
-        row({ jobId: "p", stage: "generate", shardKey: "pdf", result: { format: "pdf", key: "k1", fileName: "r.pdf" } }),
+        row({
+          jobId: "p",
+          stage: "generate",
+          shardKey: "pdf",
+          result: { format: "pdf", key: "k1", fileName: "r.pdf" },
+        }),
       ],
-      "2026-10-24T12:00:00.000Z"
+      "2026-10-24T12:00:00.000Z",
     );
     expect(specs).toHaveLength(1);
-    expect((specs[0] as any).payload.inputs).toEqual({ format: "pdf", key: "k1", fileName: "r.pdf" });
+    expect((specs[0] as any).payload.inputs).toEqual({
+      format: "pdf",
+      key: "k1",
+      fileName: "r.pdf",
+    });
   });
 
   it("planAssembleShard + planGenerateShards carry the chain", () => {
@@ -654,7 +825,18 @@ describe("options shard collation", () => {
       skipped: [],
       truncatedSymbols: 0,
       assumptions: [],
-      matrix: [{ symbol, verdict: "pass", targetPrice: 10, targetSource: "thesis", targetEmUnits: null, cells: [], gateBucket: "borderline", gateReasons: [] }],
+      matrix: [
+        {
+          symbol,
+          verdict: "pass",
+          targetPrice: 10,
+          targetSource: "thesis",
+          targetEmUnits: null,
+          cells: [],
+          gateBucket: "borderline",
+          gateReasons: [],
+        },
+      ],
       typeRollup: [],
       mode: "per_name_best",
       fits: [],
@@ -665,19 +847,43 @@ describe("options shard collation", () => {
       profileRef: null,
       generatedAt: "2026-10-24T12:00:00.000Z",
       modelVersion: "1.2.0",
-      requestSnapshot: { template: {}, mode: "per_name_best", riskProfile: "balanced", profile: null },
+      requestSnapshot: {
+        template: {},
+        mode: "per_name_best",
+        riskProfile: "balanced",
+        profile: null,
+      },
       configSnapshot: {},
-      coverage: { considered: 1, scanned: 1, truncated: 0, evaluated: 1, errors: 0, withTrades: 1, eventCalendar: { covered: 1, total: 1, coveragePct: 100 } },
+      coverage: {
+        considered: 1,
+        scanned: 1,
+        truncated: 0,
+        evaluated: 1,
+        errors: 0,
+        withTrades: 1,
+        eventCalendar: { covered: 1, total: 1, coveragePct: 100 },
+      },
     });
     const result = collateOpportunityScanShards(
       ["AAPL", "MSFT", "NVDA"],
       [scan("AAPL", 50), scan("MSFT", 80)],
       [{ symbol: "NVDA", reason: "rate limit" }],
-      new Date("2026-10-24T12:01:00.000Z")
+      new Date("2026-10-24T12:01:00.000Z"),
     );
     expect(result.opportunities.map((item) => item.symbol)).toEqual(["MSFT", "AAPL"]);
-    expect(result.coverage).toMatchObject({ considered: 3, scanned: 3, evaluated: 2, errors: 1, withTrades: 2 });
-    expect(result.partial).toMatchObject({ evaluatedCount: 2, consideredCount: 3, coverageErrors: 1, topSkipReason: "rate limit" });
+    expect(result.coverage).toMatchObject({
+      considered: 3,
+      scanned: 3,
+      evaluated: 2,
+      errors: 1,
+      withTrades: 2,
+    });
+    expect(result.partial).toMatchObject({
+      evaluatedCount: 2,
+      consideredCount: 3,
+      coverageErrors: 1,
+      topSkipReason: "rate limit",
+    });
   });
 });
 
@@ -686,71 +892,125 @@ describe("assemble gate enforced at execution (issue #1355 job2.1)", () => {
     const sql = {
       exec: () => [
         {
-          job_id: "n", stage: "feed", status: "completed",
+          job_id: "n",
+          stage: "feed",
+          status: "completed",
           payload_json: JSON.stringify({ shard: { stage: "feed", key: "nasdaq" } }),
-          result_json: JSON.stringify({ listings: [] }), error: null,
-          created_at: "2026-10-24T12:00:00.000Z", parent_job_id: null,
+          result_json: JSON.stringify({ listings: [] }),
+          error: null,
+          created_at: "2026-10-24T12:00:00.000Z",
+          parent_job_id: null,
         },
         {
-          job_id: "e", stage: "feed", status: "failed",
+          job_id: "e",
+          stage: "feed",
+          status: "failed",
           payload_json: JSON.stringify({ shard: { stage: "feed", key: "etrade" } }),
-          result_json: null, error: "broker 429",
-          created_at: "2026-10-24T12:01:00.000Z", parent_job_id: "n",
+          result_json: null,
+          error: "broker 429",
+          created_at: "2026-10-24T12:01:00.000Z",
+          parent_job_id: "n",
         },
       ],
     };
     await expect(
       executeShardJob(
-        { sql, env: { AGENT_DB: new MockD1Database(sql as never) }, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
-        { shard: { stage: "generate", key: "assemble" }, chain: chain() }
-      )
+        {
+          sql,
+          env: { AGENT_DB: new MockD1Database(sql as never) },
+          orm: {} as any,
+          storage: {},
+          createETradeService: (() => {
+            throw new Error("unused");
+          }) as any,
+          sessionId: "s1",
+        },
+        { shard: { stage: "generate", key: "assemble" }, chain: chain() },
+      ),
     ).rejects.toThrow("Assembly blocked by feed shard(s): etrade (broker 429)");
   });
 
   it("fails cleanly when every options shard failed", async () => {
     const sql = {
-      exec: () => [{
-        job_id: "aapl", stage: "feed", status: "failed",
-        payload_json: JSON.stringify({ shard: { stage: "feed", key: "AAPL" } }),
-        result_json: null, error: "chain rate limited",
-        created_at: "2026-10-24T12:01:00.000Z", parent_job_id: null,
-      }],
+      exec: () => [
+        {
+          job_id: "aapl",
+          stage: "feed",
+          status: "failed",
+          payload_json: JSON.stringify({ shard: { stage: "feed", key: "AAPL" } }),
+          result_json: null,
+          error: "chain rate limited",
+          created_at: "2026-10-24T12:01:00.000Z",
+          parent_job_id: null,
+        },
+      ],
     };
-    await expect(executeShardJob(
-      { sql, env: { AGENT_DB: new MockD1Database(sql as never) }, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
-      { shard: { stage: "generate", key: "assemble" }, chain: chain({ screenType: "options", options: { symbols: ["AAPL"] } } as any) }
-    )).rejects.toThrow("Options chain shards produced no evaluable symbols. AAPL: chain rate limited");
+    await expect(
+      executeShardJob(
+        {
+          sql,
+          env: { AGENT_DB: new MockD1Database(sql as never) },
+          orm: {} as any,
+          storage: {},
+          createETradeService: (() => {
+            throw new Error("unused");
+          }) as any,
+          sessionId: "s1",
+        },
+        {
+          shard: { stage: "generate", key: "assemble" },
+          chain: chain({ screenType: "options", options: { symbols: ["AAPL"] } } as any),
+        },
+      ),
+    ).rejects.toThrow(
+      "Options chain shards produced no evaluable symbols. AAPL: chain rate limited",
+    );
   });
 });
 
 describe("schedule schema + RunSummary surfacing (issues #1355, #1346)", () => {
   it("keeps options sharding an explicit schedule opt-in", () => {
-    expect(optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100", sharded: true }).success).toBe(true);
-    expect(optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100" }).success).toBe(true);
-    expect(optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100", sharded: "yes" }).success).toBe(false);
+    expect(
+      optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100", sharded: true })
+        .success,
+    ).toBe(true);
+    expect(optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100" }).success).toBe(
+      true,
+    );
+    expect(
+      optionsAnalysisScheduleCriteriaSchema.safeParse({ universe: "NASDAQ100", sharded: "yes" })
+        .success,
+    ).toBe(false);
   });
   it("the market-screen schedule schema accepts sharded and stays strict", () => {
     expect(marketScreenScheduleCriteriaSchema.safeParse({ sharded: true }).success).toBe(true);
-    expect(marketScreenScheduleCriteriaSchema.safeParse({ sharded: true, bogus: 1 }).success).toBe(false);
+    expect(marketScreenScheduleCriteriaSchema.safeParse({ sharded: true, bogus: 1 }).success).toBe(
+      false,
+    );
   });
 
   it("report rows surface csvUrl per source (screener, options, goal-screen, discovery)", () => {
-    const hit = (source: string, body: Record<string, unknown>) => ({
-      id: "r1", source, createdAt: "2026-10-24T12:00:00.000Z",
-      title: "t", summary: "s", body,
-    }) as any;
+    const hit = (source: string, body: Record<string, unknown>) =>
+      ({
+        id: "r1",
+        source,
+        createdAt: "2026-10-24T12:00:00.000Z",
+        title: "t",
+        summary: "s",
+        body,
+      }) as any;
     expect(runSummaryFromReport(hit("screener", { csvKey: "screener:csv:abc" })).csvUrl).toBe(
-      "/api/v2/screener/report.csv?key=screener%3Acsv%3Aabc"
+      "/api/v2/screener/reports.csv?key=screener%3Acsv%3Aabc",
     );
     expect(runSummaryFromReport(hit("options_scanner", { csvKey: "options:csv:abc" })).csvUrl).toBe(
-      "/api/options/report.csv?key=options%3Acsv%3Aabc"
+      "/api/options/report.csv?key=options%3Acsv%3Aabc",
     );
     expect(runSummaryFromReport(hit("goal_screen", { csvKey: "goal_screen:csv:abc" })).csvUrl).toBe(
-      "/api/screening/goal-screen/report.csv?key=goal_screen%3Acsv%3Aabc"
+      "/api/screening/goal-screen/report.csv?key=goal_screen%3Acsv%3Aabc",
     );
     // Issue #2180: discovery runs now serve their own CSV.
     expect(runSummaryFromReport(hit("discovery", { csvKey: "discovery:csv:abc" })).csvUrl).toBe(
-      "/api/discovery/report.csv?key=discovery%3Acsv%3Aabc"
+      "/api/discovery/report.csv?key=discovery%3Acsv%3Aabc",
     );
     expect(runSummaryFromReport(hit("screener", {})).csvUrl).toBeNull();
   });
@@ -771,7 +1031,7 @@ describe("schedule schema + RunSummary surfacing (issues #1355, #1346)", () => {
       csvKey: "screener:csv:abc",
     } as any);
     expect(row.csvKey).toBe("screener:csv:abc");
-    expect(row.csvUrl).toBe("/api/v2/screener/report.csv?key=screener%3Acsv%3Aabc");
+    expect(row.csvUrl).toBe("/api/v2/screener/reports.csv?key=screener%3Acsv%3Aabc");
   });
 });
 // Issue #5833 (leftover from #4780): src/config/shardPacing.ts and

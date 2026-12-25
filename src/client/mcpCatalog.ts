@@ -2,7 +2,7 @@
  * Client side of the served MCP catalogue (#6438, sub-issue of #6266).
  *
  * The Tools tab, the chat Endpoints tab, and the IAAA admin MCP tab all
- * read GET /api/v2/mcp/catalog (built server-side from the live registries
+ * read GET /api/v2/mcp/catalogs (built server-side from the live registries
  * by `buildMcpCatalog`) instead of the hand-maintained
  * `src/client/mcpEndpointsData.ts`. A newly registered tool appears in
  * every surface after deploy, with no client-file edit.
@@ -84,7 +84,7 @@ export interface ClientMcpCatalog {
 }
 
 /** The single route that serves the catalogue. */
-export const MCP_CATALOG_URL = "/api/v2/mcp/catalog";
+export const MCP_CATALOG_URL = "/api/v2/mcp/catalogs";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -112,8 +112,10 @@ export function parseMcpCatalog(data: unknown): ServedMcpCatalogWire {
     if (typeof tool.name !== "string") invalid("tool.name is not a string");
     if (typeof tool.description !== "string") invalid("tool.description is not a string");
     if (!isRecord(tool.inputSchema)) invalid(`tool ${tool.name}: inputSchema is not an object`);
-    if (tool.inputSchema.type !== "object") invalid(`tool ${tool.name}: inputSchema.type is not "object"`);
-    if (!isRecord(tool.inputSchema.properties)) invalid(`tool ${tool.name}: inputSchema.properties is not an object`);
+    if (tool.inputSchema.type !== "object")
+      invalid(`tool ${tool.name}: inputSchema.type is not "object"`);
+    if (!isRecord(tool.inputSchema.properties))
+      invalid(`tool ${tool.name}: inputSchema.properties is not an object`);
     if (tool.inputSchema.required !== undefined && !Array.isArray(tool.inputSchema.required)) {
       invalid(`tool ${tool.name}: inputSchema.required is not an array`);
     }
@@ -161,7 +163,9 @@ function placeholderForType(def: Record<string, unknown> | undefined): unknown {
  * props only, one typed placeholder each. Optional props are omitted
  * — the runner starts from the minimum valid call.
  */
-export function sampleArgsFromSchema(schema: ServedMcpToolWire["inputSchema"]): Record<string, unknown> {
+export function sampleArgsFromSchema(
+  schema: ServedMcpToolWire["inputSchema"],
+): Record<string, unknown> {
   const args: Record<string, unknown> = {};
   for (const prop of schema.required ?? []) {
     args[prop] = placeholderForType(
