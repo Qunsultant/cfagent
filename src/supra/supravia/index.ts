@@ -22,6 +22,11 @@ export {
   type DoorExecution,
   type DoorHitl,
   type DoorMethod,
+  type DoorDeclaration,
+  type DoorDefinitionInput,
+  type DoorPermission,
+  type DoorSchema,
+  type DoorService,
 } from "./doors/defineDoor";
 export {
   registerGatewayOperations,

@@ -23,6 +23,11 @@ export {
   type DoorExecution,
   type DoorHitl,
   type DoorMethod,
+  type DoorDeclaration,
+  type DoorDefinitionInput,
+  type DoorPermission,
+  type DoorSchema,
+  type DoorService,
 } from "./defineDoor";
 export {
   registerDoors,
@@ -37,8 +42,4 @@ export {
   type GatewayOperation,
   type GatewayRegistrarDeps,
 } from "./gatewayRegistrar";
-export const SUPRAVIA_DOORS = [
-  "defineDoor",
-  "registerDoors",
-  "registerGatewayOperations",
-] as const;
+export const SUPRAVIA_DOORS = ["defineDoor", "registerDoors", "registerGatewayOperations"] as const;

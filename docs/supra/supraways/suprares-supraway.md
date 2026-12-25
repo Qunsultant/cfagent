@@ -498,7 +498,7 @@ Options Copilot doors declare with `defineDoor` and register
 through SupraVia `registerDoors` — no hand-rolled wrapper in the
 SupraRes home, gate/HITL/execution preserved verbatim, metadata
 and catalogue view derived from the declaration. Enforcement:
-`tests/framework_door_middleware_8167.test.ts`.
+`tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`.
 
 ### Research executor way (#8468)
 
@@ -509,3 +509,15 @@ login or fail closed; D1 is the record, R2 the blob home, SupraFlo
 the stage engine, SupraTik the scheduler, SupraPub delivery only.
 
 Never stamp a paid screen with a fixed env tenant; derive from the account row, audit env-default fallback, and refuse with named code + detail.
+
+## Screener one definition (#8578 slice 1, 2026-12-25)
+
+The 13 screener operations are declared once via SupraVia
+`defineDoor` (`SCREENER_DOOR_DEFINITIONS` in
+`src/supra/suprares/doors/screenerRoutes.ts`): schema,
+permission (scope/persona/audience), named
+`screenerService.*` service entry, immutable
+`api_screener_*` operationId. `SCREENER_OPERATIONS`, catalogue,
+REST routes and MCP tools derive from the definitions; dispatch
+executes `definition.service.execute`. Paths/names/scopes/
+persona minimums unchanged (tasks stays tenant-minimum).

@@ -26,33 +26,42 @@ import {
   OPTIONS_COPILOT_DOORS,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
   OPTIONS_COPILOT_OPERATIONS,
-} from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+} from "../../../../src/supra/suprares/doors/optionsCopilotMcpTools";
 
 const baseDoor = {
   capability: "suprares",
   slug: "res",
   operation: "probe_door",
   mcpName: "probe_door",
-  scope: "write" as const,
   method: "post" as const,
   path: "/api/v2/res/probe_door",
   description: "Probe door for framework tests.",
-  inputSchema: z.object({ value: z.string().min(1) }),
-  source: "tests/framework_door_middleware_8167.test.ts:probe",
-  auth: { scope: "mcp:write" as const, mode: "session" as const },
-  hitl: "none" as const,
+  schema: { input: { tool: z.object({ value: z.string().min(1) }) } },
+  source:
+    "tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts:probe",
+  permission: { scope: "mcp:write" as const, mode: "session" as const, hitl: "none" as const },
   execution: "sync" as const,
   audit: { event: "probe_door" },
-  handler: async (input: { value: string }, context: { audit: (t: string, a: string, p: Record<string, unknown>) => void }) => {
-    context.audit("probe_door", "mcp", { value: input.value });
-    return { echoed: input.value };
+  service: {
+    name: "suprares.probe_door",
+    execute: async (
+      input: { value: string },
+      context: { audit: (t: string, a: string, p: Record<string, unknown>) => void },
+    ) => {
+      context.audit("probe_door", "mcp", { value: input.value });
+      return { echoed: input.value };
+    },
   },
 };
 
 function fakeServer() {
   const tools = new Map<string, (args: unknown) => Promise<unknown>>();
   const server = {
-    registerTool: (name: string, _config: unknown, handler: (args: unknown) => Promise<unknown>) => {
+    registerTool: (
+      name: string,
+      _config: unknown,
+      handler: (args: unknown) => Promise<unknown>,
+    ) => {
       tools.set(name, handler);
     },
   };
@@ -64,13 +73,13 @@ const env = {} as never;
 
 describe("defineDoor declaration (#8167)", () => {
   it("refuses missing auth — no default, never an open door", () => {
-    const { auth: _auth, ...withoutAuth } = baseDoor;
+    const { permission: _permission, ...withoutAuth } = baseDoor;
     expect(() => defineDoor(withoutAuth as never)).toThrow(/auth is required/);
   });
 
   it("refuses a public door without a reviewable reason", () => {
     expect(() =>
-      defineDoor({ ...baseDoor, auth: { public: true, reason: " " } } as never),
+      defineDoor({ ...baseDoor, permission: { public: true, reason: " ", hitl: "none" } } as never),
     ).toThrow(/public door requires/);
   });
 
@@ -86,7 +95,7 @@ describe("defineDoor declaration (#8167)", () => {
       method: "post",
       path: "/api/v2/res/probe_door",
     });
-    expect(projection.inputSchema).toBe(baseDoor.inputSchema);
+    expect(projection.inputSchema).toBe(baseDoor.schema.input.tool);
   });
 });
 
@@ -104,12 +113,12 @@ describe("registerDoors wrapper (#8167)", () => {
   it("refuses registration of an unscoped tool and of a scoped tool redeclared public", () => {
     const { server } = fakeServer();
     const door = defineDoor(baseDoor) as AnyDoorDeclaration;
-    expect(() =>
-      registerDoors(server, env, caller, [door], { resolveScope: () => null }),
-    ).toThrow(/unscoped/);
+    expect(() => registerDoors(server, env, caller, [door], { resolveScope: () => null })).toThrow(
+      /unscoped/,
+    );
     const publicDoor = defineDoor({
       ...baseDoor,
-      auth: { public: true, reason: "probe" },
+      permission: { public: true, reason: "probe", hitl: "none" as const },
     }) as AnyDoorDeclaration;
     expect(() =>
       registerDoors(server, env, caller, [publicDoor], {
@@ -140,12 +149,22 @@ describe("registerDoors wrapper (#8167)", () => {
   it("denial propagates, handler never runs, denial audit forwards once", async () => {
     const { server, tools } = fakeServer();
     const handler = vi.fn(async () => ({}));
-    const authorize = vi.fn(async (_port: unknown, _principal: unknown, _tool: unknown, opts: { audit: (t: string, a: string, p: Record<string, unknown>) => void }) => {
-      opts.audit("mcp.permission_denied", "mcp", { tool: "probe_door" });
-      throw new Error("denied");
-    });
+    const authorize = vi.fn(
+      async (
+        _port: unknown,
+        _principal: unknown,
+        _tool: unknown,
+        opts: { audit: (t: string, a: string, p: Record<string, unknown>) => void },
+      ) => {
+        opts.audit("mcp.permission_denied", "mcp", { tool: "probe_door" });
+        throw new Error("denied");
+      },
+    );
     const audit = vi.fn();
-    const door = defineDoor({ ...baseDoor, handler }) as AnyDoorDeclaration;
+    const door = defineDoor({
+      ...baseDoor,
+      service: { name: "suprares.probe_door", execute: handler },
+    }) as AnyDoorDeclaration;
     registerDoors(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
@@ -202,10 +221,10 @@ describe("Options Copilot migration parity (#8167 PR1)", () => {
       expect(door.hitl).toBe("none");
       expect(door.execution).toBe("supraflo");
     }
-    expect(OPTIONS_COPILOT_MCP_TOOL_METADATA).toEqual(
-      doorMcpToolMetadata(OPTIONS_COPILOT_DOORS),
-    );
-    expect(OPTIONS_COPILOT_MCP_TOOL_METADATA.map((m) => [m.name, m.scope, m.executionMode])).toEqual([
+    expect(OPTIONS_COPILOT_MCP_TOOL_METADATA).toEqual(doorMcpToolMetadata(OPTIONS_COPILOT_DOORS));
+    expect(
+      OPTIONS_COPILOT_MCP_TOOL_METADATA.map((m) => [m.name, m.scope, m.executionMode]),
+    ).toEqual([
       ["run_options_strategy_screen", "mcp:write", "supraflo"],
       ["options_copilot_stage_control", "mcp:write", "supraflo"],
     ]);

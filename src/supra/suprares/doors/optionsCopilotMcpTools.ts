@@ -93,7 +93,11 @@ export const RunOptionsStrategyScreenInputSchema = z.object({
     .describe("The universe to screen (default NASDAQ100)"),
   strategyType: z.string().min(1).optional().describe("Strategy catalog id, label, or alias"),
   maxLoss: z.number().positive().optional().describe("Max loss cap per spread in dollars"),
-  minProfit: z.number().nonnegative().optional().describe("Minimum max-profit floor per spread in dollars"),
+  minProfit: z
+    .number()
+    .nonnegative()
+    .optional()
+    .describe("Minimum max-profit floor per spread in dollars"),
   minRewardRisk: z.number().nonnegative().optional().describe("Reward/risk scoring floor"),
   thesis: z
     .enum(["bullish", "bearish", "range_bound", "large_move"])
@@ -103,29 +107,33 @@ export const RunOptionsStrategyScreenInputSchema = z.object({
     .enum(["conservative", "balanced", "aggressive"])
     .optional()
     .describe("Ranking posture (default balanced)"),
-  broker: z.enum(
-      [...OPTIONS_STRATEGY_BROKER_IDS] as [
-        (typeof OPTIONS_STRATEGY_BROKER_IDS)[number],
-        ...(typeof OPTIONS_STRATEGY_BROKER_IDS)[number][],
-      ],
-    ).optional().describe("Run against this broker's option chains"),
+  broker: z
+    .enum([...OPTIONS_STRATEGY_BROKER_IDS] as [
+      (typeof OPTIONS_STRATEGY_BROKER_IDS)[number],
+      ...(typeof OPTIONS_STRATEGY_BROKER_IDS)[number][],
+    ])
+    .optional()
+    .describe("Run against this broker's option chains"),
   mode: z.enum(["paper", "live"]).optional().describe("Execution mode for this run"),
   accountId: z.string().min(1).optional().describe("Broker account to scope the run to"),
   minDte: z.number().int().positive().optional().describe("Minimum days to expiration"),
   maxDte: z.number().int().positive().optional().describe("Maximum days to expiration"),
-  minProbabilityOfProfit: z.number().min(0).max(1).optional().describe("Probability-of-profit floor, 0–1"),
+  minProbabilityOfProfit: z
+    .number()
+    .min(0)
+    .max(1)
+    .optional()
+    .describe("Probability-of-profit floor, 0–1"),
   requireFresh: z.boolean().optional().describe("Require fresh quotes only"),
-  });
+});
 
 export const OptionsCopilotStageControlInputSchema = z.object({
   runId: z.string().min(1).describe("The options or strategy run id to control"),
   stage: z
     .enum([...OPTIONS_PIPELINE_STAGES] as [OptionsPipelineStage, ...OptionsPipelineStage[]])
     .describe("One of the 8 addressable options/strategy stages"),
-  operation: z
-    .enum(["run", "rerun", "stop", "resume", "cancel"])
-    .describe("The stage operation"),
-  });
+  operation: z.enum(["run", "rerun", "stop", "resume", "cancel"]).describe("The stage operation"),
+});
 
 /**
  * The two Options Copilot door declarations (#8167): declared once
@@ -147,39 +155,40 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     operation: "run_options_strategy_screen",
     apiName: "run_options_strategy_screen",
     mcpName: "run_options_strategy_screen",
-    scope: "write",
     method: "post",
     path: "/api/v2/res/options-copilot/run_options_strategy_screen",
     description:
-      "Screen options strategies over a named universe (NASDAQ100, SP100, SP500, RUSSELL2000, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.",
-    inputSchema: RunOptionsStrategyScreenInputSchema,
+      'Screen options strategies over a named universe (NASDAQ100, SP100, SP500, RUSSELL2000, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine\'s strategy catalog (an id, label, or alias — e.g. "put_credit_spread" or "Bull Put Credit Spread"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine\'s ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn\'s acting identity.',
+    schema: { input: { tool: RunOptionsStrategyScreenInputSchema } },
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
+    permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
     audit: { event: "run_options_strategy_screen" },
-    handler: async (parsed, context) => {
-      const input = parsed as MeshOptionsStrategyDoorInput;
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
-      const result = await runOptionsStrategyScreenViaDoor(
-        undefined,
-        undefined,
-        meshOptionsStrategyDoorContextFromMcp(context),
-        actingLogin,
-        input,
-      );
-      context.audit("run_options_strategy_screen", "mcp", {
-        actingLogin: actingLogin ?? null,
-        universe: result.universe,
-        status: result.status,
-        count: result.count,
-        strategyTypes: result.constraints.strategyTypes,
-        broker: typeof input.broker === "string" ? input.broker : "tenant",
-        mode: input.mode ?? "resolved",
-        accountId: input.accountId ?? null,
-      });
-      return result;
+    service: {
+      name: "suprares.run_options_strategy_screen",
+      execute: async (parsed, context) => {
+        const input = parsed as MeshOptionsStrategyDoorInput;
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
+        const result = await runOptionsStrategyScreenViaDoor(
+          undefined,
+          undefined,
+          meshOptionsStrategyDoorContextFromMcp(context),
+          actingLogin,
+          input,
+        );
+        context.audit("run_options_strategy_screen", "mcp", {
+          actingLogin: actingLogin ?? null,
+          universe: result.universe,
+          status: result.status,
+          count: result.count,
+          strategyTypes: result.constraints.strategyTypes,
+          broker: typeof input.broker === "string" ? input.broker : "tenant",
+          mode: input.mode ?? "resolved",
+          accountId: input.accountId ?? null,
+        });
+        return result;
+      },
     },
   }),
   defineDoor({
@@ -188,36 +197,37 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     operation: "options_copilot_stage_control",
     apiName: "options_copilot_stage_control",
     mcpName: "options_copilot_stage_control",
-    scope: "write",
     method: "post",
     path: "/api/v2/res/options-copilot/options_copilot_stage_control",
     description:
       "Drive one stage of one options or strategy screen run from the Options Copilot turn: run, re-run, stop, resume, or cancel a stage by (runId, stageId) on the 8-stage options/strategy vocabulary (plan, chainFetch, enrich, screen, risk, persistCanonicalResults, shapeReport, deliver). The strategy vocabulary (#4272) is the same 8 stages by design — the strategy pipeline is the eight-stage options pipeline over strategy ports — so a strategy run (engine job strategy-screen:<runId>) supports the same per-stage operations as an options run (engine job options-screen:<runId>), with the same gates. The run must have been dispatched from the copilot turn through the engine-routed workflow, so its engine record is durable in this host; runs on other hosts, in-memory paid-screen runs, and runs dispatched before #4066 persisted requests refuse by name with the stage + reason, never as an absence. A goal-shape run dispatched through the workflow host (#4859) is controllable per stage over the D1 residency stores; a goal run whose job record is not D1-addressable still refuses by name (#4274). The manual route's shapeReport/deliver cannot be rebuilt in a chat turn and refuse by name. Research only — places no orders. Requires the chat turn's acting identity.",
-    inputSchema: OptionsCopilotStageControlInputSchema,
+    schema: { input: { tool: OptionsCopilotStageControlInputSchema } },
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
+    permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
     audit: { event: "options_copilot_stage_control" },
-    handler: async (parsed, context) => {
-      const input = parsed as OptionsStageControlDoorInput;
-      const actingLogin = context.actingLogin?.();
-      await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
-      const result = await controlOptionsStageViaDoor(
-        undefined,
-        undefined,
-        meshOptionsStageControlDoorContextFromMcp(context),
-        actingLogin,
-        input,
-      );
-      context.audit("options_copilot_stage_control", "mcp", {
-        actingLogin: actingLogin ?? null,
-        runId: result.runId,
-        stage: result.stage,
-        operation: result.operation,
-        state: result.state,
-      });
-      return result;
+    service: {
+      name: "suprares.options_copilot_stage_control",
+      execute: async (parsed, context) => {
+        const input = parsed as OptionsStageControlDoorInput;
+        const actingLogin = context.actingLogin?.();
+        await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
+        const result = await controlOptionsStageViaDoor(
+          undefined,
+          undefined,
+          meshOptionsStageControlDoorContextFromMcp(context),
+          actingLogin,
+          input,
+        );
+        context.audit("options_copilot_stage_control", "mcp", {
+          actingLogin: actingLogin ?? null,
+          runId: result.runId,
+          stage: result.stage,
+          operation: result.operation,
+          state: result.state,
+        });
+        return result;
+      },
     },
   }),
 ];
