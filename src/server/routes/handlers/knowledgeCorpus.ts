@@ -112,7 +112,7 @@ import type { SqlStorage } from "../../../orm";
 // is never rewritten by this route. Residency (#8550): the manifest is
 // SupraKno seed data and lives in the capability seeds/ home — code
 // never imports from docs/ (Policy Gate check (q)).
-import seedManifest from "../../../supra/suprakno/seeds/knowledge-corpus-seed-manifest.json";
+import { knowledgeCorpusSeedManifest as seedManifest } from "@supra/kno";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,
