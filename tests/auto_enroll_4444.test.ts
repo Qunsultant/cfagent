@@ -1,5 +1,5 @@
 // #8618: shell-text pins superseded by generated-workflow drift + behavior tests
-// (tests/enrollment_automation_8618.test.ts); suites commented via skip, not archived.
+// (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 // @vitest-environment node
 /**
  * Issues #4444 / #4325 / #4346 — the publish-early chain's triggers and its

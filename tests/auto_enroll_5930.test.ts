@@ -1,5 +1,5 @@
 // #8618: shell-text pins superseded by generated-workflow drift + behavior tests
-// (tests/enrollment_automation_8618.test.ts); suites commented via skip, not archived.
+// (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 /**
  * Issue #7725 — the enrollment race is pending, not failure.
  *
