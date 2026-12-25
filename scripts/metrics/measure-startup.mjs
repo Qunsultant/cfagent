@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/measure-startup.mjs — worker startup measurement harness (#6281).
+ * scripts/metrics/measure-startup.mjs — worker startup measurement harness (#6281).
  *
  * Rebuilds the #3185 diagnosis measurement as an in-repo script (the original
  * lived in /tmp and is gone; this one is committed, so it cannot be lost to a
@@ -15,7 +15,7 @@
  *     median. Node is not workerd — this is a regression signal, not a
  *     deploy prediction, and it is reported, never gated on.
  *  5. Budget check: fail when the wrangler bundle bytes exceed
- *     baselineBytes + maxGrowthPct from scripts/measure-startup.config.json
+ *     baselineBytes + maxGrowthPct from scripts/metrics/measure-startup.config.json
  *     (PROPOSED 5%, owner decision). Startup time is reported as a CI
  *     artifact, never a failing gate (CI machine timing is too noisy).
  *
@@ -23,7 +23,7 @@
  * src/server.ts, bundle, minify, format esm, target es2022, platform node
  * (the static graph imports node:* builtins, which platform browser
  * rejects), conditions [workerd, worker, browser], and `cloudflare:*`
- * aliased to the measurement stub (scripts/measure-startup.cloudflare-stub.mjs)
+ * aliased to the measurement stub (scripts/metrics/measure-startup.cloudflare-stub.mjs)
  * so the bundle imports in plain Node. Calibrated 2026-11-23 on main
  * 1841712537: esbuild 13,667,629 bytes / 4,342 modules vs wrangler dry-run
  * 14,197,253 bytes — the ~3.7% gap is wrangler's node-compat shims, which
@@ -31,10 +31,10 @@
  * enforced on the wrangler number, never the esbuild number.
  *
  * Usage:
- *   node scripts/measure-startup.mjs [--out <report.json>]
+ *   node scripts/metrics/measure-startup.mjs [--out <report.json>]
  *       [--config <config.json>] [--runs <n>] [--esbuild-only]
  * Defaults: --out startup-measurement.json, --config
- * scripts/measure-startup.config.json, --runs 5. --esbuild-only skips the
+ * scripts/metrics/measure-startup.config.json, --runs 5. --esbuild-only skips the
  * wrangler dry-run (local iteration; the budget verdict is skipped too,
  * because the esbuild bytes are not the deploy bytes). Requires dist/ for
  * the wrangler dry-run — run `npm run build` first.
@@ -47,26 +47,19 @@
  */
 
 import { spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
 
 export const DEFAULT_OUT = "startup-measurement.json";
-export const DEFAULT_CONFIG = "scripts/measure-startup.config.json";
+export const DEFAULT_CONFIG = "scripts/metrics/measure-startup.config.json";
 export const DEFAULT_RUNS = 5;
 export const TOP_MODULES = 10;
 
-const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
-const STUB_PATH = join(REPO_ROOT, "scripts", "measure-startup.cloudflare-stub.mjs");
+const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const STUB_PATH = join(REPO_ROOT, "scripts", "metrics", "measure-startup.cloudflare-stub.mjs");
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-tested in tests/measure_startup_6281.test.ts)
@@ -79,9 +72,7 @@ export function median(values) {
   }
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? sorted[mid]
-    : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /**
@@ -275,7 +266,7 @@ export async function measureParseMs(bundlePath, runs) {
 
 /**
  * Time importing a bundle in a fresh Node process per run (cold module cache).
- * Runs with `--import scripts/measure-startup.import-setup.mjs`, which
+ * Runs with `--import scripts/metrics/measure-startup.import-setup.mjs`, which
  * defines globalThis.require: the bundle's ESM output contains esbuild's
  * `require` shim and some bundled CJS modules call `require("process")` at
  * module scope. Workerd defines `require` (nodejs_compat); plain Node ESM
@@ -287,7 +278,9 @@ export async function measureParseMs(bundlePath, runs) {
  */
 export async function measureImportMs(bundlePath, runs) {
   const samples = [];
-  const setupHref = pathToFileURL(join(REPO_ROOT, "scripts", "measure-startup.import-setup.mjs")).href;
+  const setupHref = pathToFileURL(
+    join(REPO_ROOT, "scripts", "metrics", "measure-startup.import-setup.mjs"),
+  ).href;
   const bundleHref = pathToFileURL(bundlePath).href;
   const code = [
     "try {",
@@ -333,14 +326,16 @@ export async function measureImportMs(bundlePath, runs) {
  */
 export async function measureWranglerBytes() {
   if (!existsSync(join(REPO_ROOT, "dist"))) {
-    throw new Error("dist/ is missing — run `npm run build` first (wrangler dry-run needs the assets directory)");
+    throw new Error(
+      "dist/ is missing — run `npm run build` first (wrangler dry-run needs the assets directory)",
+    );
   }
   const outDir = mkdtempSync(join(tmpdir(), "measure-startup-wrangler-"));
   try {
     const result = await runCommand(
       process.platform === "win32" ? "npx.cmd" : "npx",
       ["wrangler", "deploy", "--dry-run", "--outdir", outDir],
-      { cwd: REPO_ROOT, shell: process.platform === "win32" }
+      { cwd: REPO_ROOT, shell: process.platform === "win32" },
     );
     const bundlePath = join(outDir, "server.js");
     if (result.code !== 0 || !existsSync(bundlePath)) {
@@ -414,27 +409,25 @@ function printSummary(report, esbuildOnly) {
   } else {
     console.log("wrangler bundle: skipped (--esbuild-only)");
   }
-  console.log(
-    `esbuild bundle: ${report.esbuild.bytes} bytes, ${report.esbuild.modules} modules`
-  );
+  console.log(`esbuild bundle: ${report.esbuild.bytes} bytes, ${report.esbuild.modules} modules`);
   console.log("largest modules:");
   for (const mod of report.esbuild.topModules) {
     console.log(`  ${mod.bytes.toString().padStart(9)}  ${mod.path}`);
   }
   console.log(
     `parse (node --check): median ${Math.round(report.parseMs.median)} ms ` +
-      `(range ${Math.round(Math.min(...report.parseMs.samples))}–${Math.round(Math.max(...report.parseMs.samples))} ms, ${report.parseMs.samples.length} runs)`
+      `(range ${Math.round(Math.min(...report.parseMs.samples))}–${Math.round(Math.max(...report.parseMs.samples))} ms, ${report.parseMs.samples.length} runs)`,
   );
   console.log(
     `import (cold, Node): median ${Math.round(report.importMs.median)} ms ` +
-      `(range ${Math.round(Math.min(...report.importMs.samples))}–${Math.round(Math.max(...report.importMs.samples))} ms, ${report.importMs.samples.length} runs)`
+      `(range ${Math.round(Math.min(...report.importMs.samples))}–${Math.round(Math.max(...report.importMs.samples))} ms, ${report.importMs.samples.length} runs)`,
   );
   if (report.budget) {
     const b = report.budget;
     console.log(
       `budget: ${b.over ? "EXCEEDED" : "OK"} — ${b.bytes} bytes vs limit ${b.limitBytes} ` +
         `(baseline ${b.baselineBytes} + ${b.maxGrowthPct}%)` +
-        (b.over ? `, over by ${b.overByBytes} bytes` : "")
+        (b.over ? `, over by ${b.overByBytes} bytes` : ""),
     );
   } else if (esbuildOnly) {
     console.log("budget: skipped (--esbuild-only; esbuild bytes are not the deploy bytes)");
@@ -448,7 +441,7 @@ export async function main(argv = process.argv.slice(2)) {
   } catch (err) {
     console.error(`error: ${err.message}`);
     console.error(
-      "usage: node scripts/measure-startup.mjs [--out <report.json>] [--config <config.json>] [--runs <n>] [--esbuild-only]"
+      "usage: node scripts/metrics/measure-startup.mjs [--out <report.json>] [--config <config.json>] [--runs <n>] [--esbuild-only]",
     );
     process.exit(2);
   }
@@ -469,7 +462,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (result.over) {
     console.error(
       "BUDGET EXCEEDED: worker bundle bytes are over baseline + maxGrowthPct. " +
-        "Split a heavy module out of the startup bundle (see program #6280) or record a new baseline with an owner decision."
+        "Split a heavy module out of the startup bundle (see program #6280) or record a new baseline with an owner decision.",
     );
     process.exit(1);
   }

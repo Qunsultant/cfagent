@@ -269,4 +269,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_URL: https://agent.openaimp.com
-        run: node scripts/qa-smoke.mjs
+        run: node scripts/qa/qa-smoke.mjs

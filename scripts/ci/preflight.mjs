@@ -31,14 +31,32 @@ export function staleBaseVerdict(behindCount, allowStale = false) {
 // --preview-only never writes proof.
 export const PROOF_FILE = ".preflight-proof.json";
 export function proofVerdict(proof, expected) {
-  if (!proof) return { ok: false, reason: "no impacted-test proof recorded — run npm run preflight (preview-only is not proof)" };
-  if (proof.head !== expected.head) return { ok: false, reason: `stale proof: recorded head ${proof.head} != HEAD ${expected.head} — rerun preflight` };
-  if (proof.base !== expected.base) return { ok: false, reason: "stale proof: base moved — rerun preflight" };
-  if (JSON.stringify(proof.changed) !== JSON.stringify(expected.changed)) return { ok: false, reason: "stale proof: changed-file set differs — rerun preflight" };
-  if (proof.mode !== expected.mode) return { ok: false, reason: `proof mode ${proof.mode} != required ${expected.mode} (cross-cutting = full shards)` };
-  if (JSON.stringify(proof.affected) !== JSON.stringify(expected.affected)) return { ok: false, reason: "stale proof: impacted test list differs — rerun preflight" };
+  if (!proof)
+    return {
+      ok: false,
+      reason: "no impacted-test proof recorded — run npm run preflight (preview-only is not proof)",
+    };
+  if (proof.head !== expected.head)
+    return {
+      ok: false,
+      reason: `stale proof: recorded head ${proof.head} != HEAD ${expected.head} — rerun preflight`,
+    };
+  if (proof.base !== expected.base)
+    return { ok: false, reason: "stale proof: base moved — rerun preflight" };
+  if (JSON.stringify(proof.changed) !== JSON.stringify(expected.changed))
+    return { ok: false, reason: "stale proof: changed-file set differs — rerun preflight" };
+  if (proof.mode !== expected.mode)
+    return {
+      ok: false,
+      reason: `proof mode ${proof.mode} != required ${expected.mode} (cross-cutting = full shards)`,
+    };
+  if (JSON.stringify(proof.affected) !== JSON.stringify(expected.affected))
+    return { ok: false, reason: "stale proof: impacted test list differs — rerun preflight" };
   if (proof.result !== "passed") return { ok: false, reason: "proof result is not passed" };
-  return { ok: true, reason: `impacted-test proof ok: mode=${proof.mode} impacted=${proof.affected.length} head=${proof.head}` };
+  return {
+    ok: true,
+    reason: `impacted-test proof ok: mode=${proof.mode} impacted=${proof.affected.length} head=${proof.head}`,
+  };
 }
 
 export function formatPinImpact(hits) {
@@ -62,7 +80,11 @@ function run(label, command, args, { cwd = ROOT, env = process.env } = {}) {
 }
 
 function runGit(args) {
-  const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const result = spawnSync("git", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
   return result.stdout.trim();
 }
@@ -92,7 +114,8 @@ function selectedBase(args) {
 function selectedPr(args) {
   const index = args.indexOf("--pr");
   if (index >= 0) {
-    if (!/^\d+$/.test(args[index + 1] ?? "")) throw new Error("--pr requires a pull request number");
+    if (!/^\d+$/.test(args[index + 1] ?? ""))
+      throw new Error("--pr requires a pull request number");
     return args[index + 1];
   }
   return "";
@@ -102,16 +125,25 @@ function readPullRequest(number) {
   const args = ["pr", "view"];
   if (number) args.push(number);
   args.push("--json", "number,title,body,labels");
-  const result = spawnSync("gh", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const result = spawnSync("gh", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   if (result.status !== 0) {
-    throw new Error(`Could not read PR metadata with gh; open a draft PR or pass --pr <number>. ${result.stderr.trim()}`);
+    throw new Error(
+      `Could not read PR metadata with gh; open a draft PR or pass --pr <number>. ${result.stderr.trim()}`,
+    );
   }
   const pr = JSON.parse(result.stdout);
   return {
     number: String(pr.number),
     title: pr.title ?? "",
     body: pr.body ?? "",
-    labels: (pr.labels ?? []).map((label) => label.name).filter(Boolean).join(" "),
+    labels: (pr.labels ?? [])
+      .map((label) => label.name)
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -129,77 +161,126 @@ async function main() {
   try {
     baseSha = runGit(["rev-parse", "--verify", `${baseRef}^{commit}`]);
   } catch {
-    console.error(`Base ref "${baseRef}" is unavailable. Fetch the base branch or pass --base <ref>.`);
+    console.error(
+      `Base ref "${baseRef}" is unavailable. Fetch the base branch or pass --base <ref>.`,
+    );
     process.exitCode = 2;
     return;
   }
 
   const config = JSON.parse(await readFile(join(ROOT, "config/quality-gates.json"), "utf8"));
-  const environmentConfig = JSON.parse(await readFile(join(ROOT, "src/config/environment.config.json"), "utf8"));
+  const environmentConfig = JSON.parse(
+    await readFile(join(ROOT, "src/config/environment.config.json"), "utf8"),
+  );
   const nodeRequirement = (await readFile(join(ROOT, ".nvmrc"), "utf8")).trim();
   const environmentName = environmentConfig.environment;
   if (!Number.isInteger(config.coverageShardCount) || config.coverageShardCount < 1) {
     throw new Error("config/quality-gates.json must define a positive coverageShardCount");
   }
   if (!environmentConfig.environments?.[environmentName]) {
-    throw new Error(`Active environment "${environmentName}" is not defined in environment.config.json`);
+    throw new Error(
+      `Active environment "${environmentName}" is not defined in environment.config.json`,
+    );
   }
   if (Number(process.versions.node.split(".")[0]) !== Number(nodeRequirement.split(".")[0])) {
-    throw new Error(`Preflight requires Node ${nodeRequirement} from .nvmrc; found ${process.versions.node}. Switch runtimes before preflight.`);
+    throw new Error(
+      `Preflight requires Node ${nodeRequirement} from .nvmrc; found ${process.versions.node}. Switch runtimes before preflight.`,
+    );
   }
   // 1. Stale-base check (fetch fresh base unless --no-fetch).
   if (!args.includes("--no-fetch")) {
     spawnSync("git", ["fetch", "origin", "main", "--quiet"], { cwd: ROOT, stdio: "ignore" });
-    try { baseSha = runGit(["rev-parse", "--verify", `${baseRef}^{commit}`]); } catch { /* keep prior */ }
+    try {
+      baseSha = runGit(["rev-parse", "--verify", `${baseRef}^{commit}`]);
+    } catch {
+      /* keep prior */
+    }
   }
   const behind = Number(runGit(["rev-list", "--count", `HEAD..${baseSha}`])) || 0;
   const verdict = staleBaseVerdict(behind, args.includes("--allow-stale"));
   console.log(`Stale-base check: ${verdict.reason}`);
-  if (!verdict.ok) { process.exitCode = 1; return; }
+  if (!verdict.ok) {
+    process.exitCode = 1;
+    return;
+  }
   const dirty = runGit(["status", "--porcelain", "--untracked-files=no"]);
-  if (dirty) console.log("note: uncommitted changes present; CI replicates committed HEAD only — commit before push.");
+  if (dirty)
+    console.log(
+      "note: uncommitted changes present; CI replicates committed HEAD only — commit before push.",
+    );
 
   // 2. Pin impact preview + affected classification (same as CI).
   const committed = runGit(["diff", "--name-only", `${baseSha}...HEAD`])
-    .split("\n").map((s) => s.trim()).filter(Boolean);
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
   // Preview includes uncommitted work: the author runs preflight before
   // committing/pushing, so pin impact must cover the working tree too.
   const working = runGit(["status", "--porcelain"])
-    .split("\n").map((s) => s.slice(3).trim().split(" -> ").pop()).filter(Boolean);
+    .split("\n")
+    .map((s) => s.slice(3).trim().split(" -> ").pop())
+    .filter(Boolean);
   const changed = [...new Set([...committed, ...working])].sort();
   let { mode, reason } = classify(changed);
   let affected = [];
   if (mode === "affected") {
     affected = selectAffected(changed, ROOT);
     if (affected.length > fullThreshold(ROOT)) {
-      mode = "full"; reason = `affected set ${affected.length} > ${fullThreshold(ROOT)}: full suite`; affected = [];
+      mode = "full";
+      reason = `affected set ${affected.length} > ${fullThreshold(ROOT)}: full suite`;
+      affected = [];
     }
   }
-  if (args.includes("--full")) { mode = "full"; reason = "--full: full suite replication"; affected = []; }
+  if (args.includes("--full")) {
+    mode = "full";
+    reason = "--full: full suite replication";
+    affected = [];
+  }
   console.log(`Changed files: ${changed.length}; CI mode: ${mode} (${reason})`);
   console.log(formatPinImpact(pinImpact(changed, ROOT)));
-  if (mode === "affected") console.log(`Affected tests: ${affected.length} selected locally exactly as CI will select them.`);
-  if (args.includes("--preview-only")) { console.log("Preview only: no gates run, no proof recorded."); return; }
+  if (mode === "affected")
+    console.log(
+      `Affected tests: ${affected.length} selected locally exactly as CI will select them.`,
+    );
+  if (args.includes("--preview-only")) {
+    console.log("Preview only: no gates run, no proof recorded.");
+    return;
+  }
   const headSha = runGit(["rev-parse", "HEAD"]);
   const expectedProof = { head: headSha, base: baseSha, changed, mode, affected };
   if (args.includes("--verify-proof")) {
     let proof = null;
-    try { proof = JSON.parse(await readFile(join(ROOT, PROOF_FILE), "utf8")); } catch { proof = null; }
+    try {
+      proof = JSON.parse(await readFile(join(ROOT, PROOF_FILE), "utf8"));
+    } catch {
+      proof = null;
+    }
     const v = proofVerdict(proof, expectedProof);
     console.log(`Impacted-test proof: ${v.reason}`);
     if (!v.ok) process.exitCode = 1;
     return;
   }
   const recordProof = async () => {
-    await writeFile(join(ROOT, PROOF_FILE), JSON.stringify({ ...expectedProof, result: "passed", recordedAt: new Date().toISOString() }, null, 2) + "\n");
-    console.log(`Impacted-test proof recorded: ${PROOF_FILE} mode=${mode} impacted=${affected.length}`);
+    await writeFile(
+      join(ROOT, PROOF_FILE),
+      JSON.stringify(
+        { ...expectedProof, result: "passed", recordedAt: new Date().toISOString() },
+        null,
+        2,
+      ) + "\n",
+    );
+    console.log(
+      `Impacted-test proof recorded: ${PROOF_FILE} mode=${mode} impacted=${affected.length}`,
+    );
   };
 
   const pullRequest = readPullRequest(prNumber);
 
   console.log(`Preflight PR: #${pullRequest.number}`);
   console.log(`Preflight base: ${baseRef} (${baseSha})`);
-  console.log(`CI environment: ${environmentName}; ${config.coverageShardCount} test shards; no automatic retries.`);
+  console.log(
+    `CI environment: ${environmentName}; ${config.coverageShardCount} test shards; no automatic retries.`,
+  );
 
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "cfagent-preflight-"));
   try {
@@ -208,20 +289,21 @@ async function main() {
       // operation doors/client/seed/OpenAPI fail preflight by name.
       () => npm(["run", "gen:check"]),
       () => npm(["run", "typecheck"]),
-      () => nodeScript("scripts/lint-changed.mjs", ["--base", baseSha]),
-      () => run(
-        "GitOps Policy Gate",
-        process.platform === "win32" ? "python" : "python3",
-        [resolve(ROOT, "scripts/ci/policy_gate.py"), "--base", baseSha, "--head", "HEAD"],
-        {
-          env: {
-            ...process.env,
-            PR_TITLE: pullRequest.title,
-            PR_BODY: pullRequest.body,
-            PR_LABELS: pullRequest.labels,
+      () => nodeScript("scripts/ci/lint-changed.mjs", ["--base", baseSha]),
+      () =>
+        run(
+          "GitOps Policy Gate",
+          process.platform === "win32" ? "python" : "python3",
+          [resolve(ROOT, "scripts/ci/policy_gate.py"), "--base", baseSha, "--head", "HEAD"],
+          {
+            env: {
+              ...process.env,
+              PR_TITLE: pullRequest.title,
+              PR_BODY: pullRequest.body,
+              PR_LABELS: pullRequest.labels,
+            },
           },
-        },
-      ),
+        ),
       () => npm(["run", "test:pins"]),
       () => nodeScript("scripts/ci/validate-quarantine.mjs"),
       () => npm(["run", "build"]),
@@ -235,7 +317,9 @@ async function main() {
     for (const gate of fastGates) {
       const status = gate();
       if (status !== 0) {
-        console.error("\nPreflight stopped at a fast gate failure. Fix it before opening or marking the PR ready.");
+        console.error(
+          "\nPreflight stopped at a fast gate failure. Fix it before opening or marking the PR ready.",
+        );
         process.exitCode = status;
         return;
       }
@@ -254,13 +338,17 @@ async function main() {
           { env: testEnvironment },
         );
         if (status !== 0) {
-          console.error("\nAffected-test replication failed; CI would fail identically. Fix before push.");
+          console.error(
+            "\nAffected-test replication failed; CI would fail identically. Fix before push.",
+          );
           process.exitCode = status;
           return;
         }
       }
       await recordProof();
-      console.log("\nPreflight passed (affected mode): stale-base, pin impact, fast gates, and CI-selected tests all green locally — first-attempt merge ready.");
+      console.log(
+        "\nPreflight passed (affected mode): stale-base, pin impact, fast gates, and CI-selected tests all green locally — first-attempt merge ready.",
+      );
       return;
     }
     const reports = [];
@@ -292,7 +380,9 @@ async function main() {
     }
 
     if (failedShards > 0) {
-      console.error(`\n${failedShards} Vitest shard(s) failed; no automatic retries were attempted.`);
+      console.error(
+        `\n${failedShards} Vitest shard(s) failed; no automatic retries were attempted.`,
+      );
       for (const [index, item] of reports.entries()) {
         if (item.status === 0) continue;
         let report;
@@ -301,14 +391,12 @@ async function main() {
         } catch {
           report = null;
         }
-        process.stdout.write(`\n${formatVitestSummary(
-          report,
-          `Vitest shard ${index + 1}/${reports.length}`,
-          {
+        process.stdout.write(
+          `\n${formatVitestSummary(report, `Vitest shard ${index + 1}/${reports.length}`, {
             maxFailures: config.vitestFailureSummaryMaxTests,
             maxMessageLength: config.vitestFailureSummaryMaxMessageChars,
-          },
-        )}`);
+          })}`,
+        );
       }
       process.exitCode = 1;
       return;
@@ -340,7 +428,9 @@ async function main() {
     }
 
     await recordProof();
-    console.log("\nPreflight passed: local gates match CI checks. The merge queue still validates the final merge-group commit.");
+    console.log(
+      "\nPreflight passed: local gates match CI checks. The merge queue still validates the final merge-group commit.",
+    );
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

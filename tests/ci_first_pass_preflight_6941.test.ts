@@ -4,7 +4,9 @@ import { formatVitestSummary } from "../scripts/ci/summarize-vitest.mjs";
 
 const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const preflight = readFileSync(new URL("../scripts/ci/preflight.mjs", import.meta.url), "utf8");
-const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+const packageJson = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as {
   scripts: Record<string, string>;
 };
 const qualityGates = JSON.parse(
@@ -22,7 +24,7 @@ const summaryLimits = {
 describe("first-pass CI preflight and diagnostics (#6941)", () => {
   it("provides one local command that runs the configured fast gates and every CI shard once", () => {
     expect(packageJson.scripts.preflight).toBe("node scripts/ci/preflight.mjs");
-    expect(preflight).toContain('"scripts/lint-changed.mjs"');
+    expect(preflight).toContain('"scripts/ci/lint-changed.mjs"');
     expect(preflight).toContain('"scripts/ci/policy_gate.py"');
     expect(preflight).toContain("readPullRequest(prNumber)");
     expect(preflight).toContain('"scripts/ci/validate-quarantine.mjs"');
@@ -47,7 +49,7 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
     // CI still enforces both removed checks — the budget check is not a
     // duplicate to delete, it stays exactly where it is.
     expect(ci).toContain("npx wrangler deploy --dry-run --outdir /tmp/wrangler-dry-run");
-    expect(ci).toContain("node scripts/measure-startup.mjs --out startup-measurement.json");
+    expect(ci).toContain("node scripts/metrics/measure-startup.mjs --out startup-measurement.json");
   });
 
   it("publishes actionable failing test names and bounded error details", () => {
@@ -55,15 +57,19 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
       success: false,
       numPassedTests: 2,
       numFailedTests: 1,
-      testResults: [{
-        name: "tests/example.test.ts",
-        status: "failed",
-        assertionResults: [{
+      testResults: [
+        {
+          name: "tests/example.test.ts",
           status: "failed",
-          fullName: "suite rejects an invalid result",
-          failureMessages: ["Expected value to be valid"],
-        }],
-      }],
+          assertionResults: [
+            {
+              status: "failed",
+              fullName: "suite rejects an invalid result",
+              failureMessages: ["Expected value to be valid"],
+            },
+          ],
+        },
+      ],
     };
     const summary = formatVitestSummary(report, "Tests PR shard 2/4", summaryLimits);
     expect(summary).toContain("Result: **failed** — 2 passed, 1 failed.");
@@ -76,14 +82,16 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
       success: false,
       numPassedTests: 0,
       numFailedTests: 2,
-      testResults: [{
-        name: "tests/example.test.ts",
-        status: "failed",
-        assertionResults: [
-          { status: "failed", fullName: "first failure", failureMessages: [] },
-          { status: "failed", fullName: "second failure", failureMessages: [] },
-        ],
-      }],
+      testResults: [
+        {
+          name: "tests/example.test.ts",
+          status: "failed",
+          assertionResults: [
+            { status: "failed", fullName: "first failure", failureMessages: [] },
+            { status: "failed", fullName: "second failure", failureMessages: [] },
+          ],
+        },
+      ],
     };
     const summary = formatVitestSummary(report, "Vitest shard", {
       maxFailures: 1,

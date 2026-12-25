@@ -7,7 +7,7 @@
  *
  *   - this config enables only defect-class rules — never style, never naming,
  *     never formatting — so a finding is always something worth fixing;
- *   - the gate lints **only the files a PR changes** (scripts/lint-changed.mjs),
+ *   - the gate lints **only the files a PR changes** (scripts/ci/lint-changed.mjs),
  *     so untouched legacy files never block anyone;
  *   - new code must be clean; the backlog is paid down by touching it.
  *

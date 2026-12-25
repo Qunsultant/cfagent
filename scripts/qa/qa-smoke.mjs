@@ -1,7 +1,7 @@
 /**
  * Post-deploy QA smoke test for cfagent.
  *
- * Ported from cfpay's scripts/qa-smoke.mjs (battle-tested).
+ * Ported from cfpay's scripts/qa/qa-smoke.mjs (battle-tested).
  * Runs against the deployed Worker after a successful deploy.
  *
  * Exit code is the contract: 0 means every check that RAN passed.
@@ -98,7 +98,11 @@ async function fetchJson(url, opts = {}) {
   });
   const text = await res.text();
   let json = null;
-  try { json = JSON.parse(text); } catch { /* not JSON */ }
+  try {
+    json = JSON.parse(text);
+  } catch {
+    /* not JSON */
+  }
   return { res, json, text };
 }
 
@@ -113,9 +117,14 @@ async function main() {
     record(
       "worker responds on /health",
       res.ok && versionMatches,
-      versionMatches ? `status=${res.status}` : `live commit=${json?.commit ?? "missing"}, expected=${expectedDeploySha}`,
+      versionMatches
+        ? `status=${res.status}`
+        : `live commit=${json?.commit ?? "missing"}, expected=${expectedDeploySha}`,
     );
-    if (!res.ok) { await finish(); return; }
+    if (!res.ok) {
+      await finish();
+      return;
+    }
   } catch (err) {
     record("worker responds on /health", false, err.message);
     await finish();
@@ -245,7 +254,7 @@ async function fileSelfHealIssues() {
       // Check for existing open issue with same title (dedup)
       const searchRes = await fetch(
         `https://api.github.com/search/issues?q=${encodeURIComponent(`repo:OpenAIMP/cfagent "${title}" state:open`)}`,
-        { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
+        { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } },
       );
       const searchJson = await searchRes.json();
       if (searchJson.total_count > 0) {
@@ -325,12 +334,12 @@ async function postInvestigationComment(token, issueNumber, failure) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ body: comment }),
-      }
+      },
     );
     console.log(
       commentRes.ok
         ? `  [INVESTIGATE] diagnosis posted on #${issueNumber}`
-        : `  [WARN] failed to post diagnosis: ${commentRes.status}`
+        : `  [WARN] failed to post diagnosis: ${commentRes.status}`,
     );
   } catch (err) {
     console.log(`  [WARN] investigation error for ${failure.name}: ${err.message}`);
@@ -343,8 +352,7 @@ async function postInvestigationComment(token, issueNumber, failure) {
 // scripts/ci/deploy-worker.mjs.
 const isMain =
   process.argv[1] &&
-  (process.argv[1].endsWith("qa-smoke.mjs") ||
-    process.argv[1].endsWith("qa-smoke.js"));
+  (process.argv[1].endsWith("qa-smoke.mjs") || process.argv[1].endsWith("qa-smoke.js"));
 
 if (isMain) {
   main().catch((err) => {

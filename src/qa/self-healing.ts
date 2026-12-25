@@ -1,5 +1,5 @@
 /**
- * DEPRECATED — superseded by scripts/qa-smoke.mjs (issue filing,
+ * DEPRECATED — superseded by scripts/qa/qa-smoke.mjs (issue filing,
  * `fileSelfHealIssues`) and src/qa/investigate.ts (the supervised
  * diagnosis served by POST /api/qa/investigate). Disposition
  * recorded by issue #2439 (Agent Mesh S18), on this evidence:
@@ -47,12 +47,7 @@ interface Deps {
   orchestrator: any; // OrchestratorAgent DO stub
 }
 
-async function gh(
-  deps: Deps,
-  path: string,
-  method: string = "GET",
-  body?: unknown
-): Promise<any> {
+async function gh(deps: Deps, path: string, method: string = "GET", body?: unknown): Promise<any> {
   const res = await fetch(`https://api.github.com/repos/${deps.repo}${path}`, {
     method,
     headers: {
@@ -70,10 +65,7 @@ async function gh(
  * Handle a QA failure: dedup → issue → supervised fix job.
  * The fix PR must reference "Fixes #<issue>" for auto-close.
  */
-export async function handleQAFailure(
-  deps: Deps,
-  failure: QAFailure
-): Promise<SelfHealIssue> {
+export async function handleQAFailure(deps: Deps, failure: QAFailure): Promise<SelfHealIssue> {
   const signature = failureSignature(failure);
 
   // Dedup: reuse an open issue with the same signature from the last 24h

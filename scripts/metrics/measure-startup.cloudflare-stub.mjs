@@ -1,5 +1,5 @@
 /**
- * scripts/measure-startup.cloudflare-stub.mjs — workerd API stub (#6281).
+ * scripts/metrics/measure-startup.cloudflare-stub.mjs — workerd API stub (#6281).
  *
  * The worker bundle imports `cloudflare:workers` / `cloudflare:email`,
  * which do not exist in plain Node. The harness aliases those specifiers to
