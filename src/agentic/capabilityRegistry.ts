@@ -39,13 +39,7 @@
  * the spec-based workflows land (later programme steps).
  */
 export type RegistryStage =
-  | "feed"
-  | "enrich"
-  | "analyze"
-  | "generate"
-  | "store"
-  | "serve"
-  | "deliver";
+  "feed" | "enrich" | "analyze" | "generate" | "store" | "serve" | "deliver";
 
 export type RegistryStatus = "shipped" | "in_flight" | "planned";
 
@@ -192,7 +186,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "feed-index-refresh",
     stage: "feed",
-    capability: "Index-list refresh: Wikipedia tables and ETF holdings files into the stored index lists",
+    capability:
+      "Index-list refresh: Wikipedia tables and ETF holdings files into the stored index lists",
     source: "src/supra/supratap/core/indexListJob.ts#executeIndexListRefreshJob (#1980)",
     inputs: ["index list store", "index list fetch service", "index ids"],
     outputs: ["index list descriptors", "per-index failures"],
@@ -205,7 +200,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "enrich-dataset",
     stage: "enrich",
-    capability: "Enrich a quotes copy with fundamentals, technicals, and sentiment joins into the enriched dataset",
+    capability:
+      "Enrich a quotes copy with fundamentals, technicals, and sentiment joins into the enriched dataset",
     source: "src/services/enrichJobs.ts#runEnrichJob (#3536)",
     inputs: ["persisted quotes artifact", "fundamentals/technicals/sentiment copies"],
     outputs: ["enriched dataset artifact"],
@@ -258,7 +254,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-screener-csv",
     stage: "generate",
     capability: "Screener run rendered as a stored CSV report",
-    source: "src/supra/supradoc/core/renderers/screenerReportCsv.ts (#1346; consumed by #1355 job2.4)",
+    source:
+      "src/supra/supradoc/core/renderers/screenerReportCsv.ts (#1346; consumed by #1355 job2.4)",
     inputs: ["ScreenerRunResult", "OptionScreenResult"],
     outputs: ["CSV bytes"],
     provenance: "run id + report key (screener:csv: / options:csv:)",
@@ -337,8 +334,10 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "store-feed-dataset",
     stage: "store",
-    capability: "Persisted feed copy: one artifact per (source, dataset) with its run record; reads never fetch",
-    source: "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts#createFeedDatasetAdapter (#3530)",
+    capability:
+      "Persisted feed copy: one artifact per (source, dataset) with its run record; reads never fetch",
+    source:
+      "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts#createFeedDatasetAdapter (#3530)",
     inputs: ["fetched dataset rows"],
     outputs: ["stored feed artifact + run record"],
     provenance: "source id + dataset + run id",
@@ -437,7 +436,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "serve-report-pdf",
     stage: "serve",
     capability: "Serve a stored report PDF by per-run key",
-    source: "GET /api/options/report.pdf, GET /api/v2/screener/report.pdf",
+    source: "GET /api/options/report.pdf, GET /api/v2/screener/reports.pdf",
     inputs: ["per-run key"],
     outputs: ["PDF bytes"],
     provenance: "per-run key",
@@ -448,8 +447,10 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "serve-feed-dataset",
     stage: "serve",
-    capability: "Serve reads from the persisted feed copy (latest / latestUsable); a missing copy is a typed missing, never a fetch",
-    source: "src/supra/supratap/feed/ports/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact (#3530)",
+    capability:
+      "Serve reads from the persisted feed copy (latest / latestUsable); a missing copy is a typed missing, never a fetch",
+    source:
+      "src/supra/supratap/feed/ports/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact (#3530)",
     inputs: ["stored feed artifact"],
     outputs: ["quotes resolution"],
     provenance: "source id + dataset",
@@ -488,8 +489,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     stage: "deliver",
     capability:
       "Channel delivery via NLQ: email/Slack/voice with mapped-principal identity, shared approval engine, and signed email links",
-    source:
-      "src/trading/channels/intake.ts, approval.ts, signedLinks.ts (#1262 Phases 1–5)",
+    source: "src/trading/channels/intake.ts, approval.ts, signedLinks.ts (#1262 Phases 1–5)",
     inputs: ["stored report record", "resolved channel principal"],
     outputs: ["channel message with report link / approval flow"],
     provenance: "report id + channel principal login",
@@ -501,7 +501,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "deliver-social",
     stage: "deliver",
-    capability: "Social publish: build daily drafts then publish due drafts under the approval gating",
+    capability:
+      "Social publish: build daily drafts then publish due drafts under the approval gating",
     source: "src/supra/suprapub/adapters/socialGoalExecutor.ts#executeSocialGoal (#1077)",
     inputs: ["brief", "social ledger", "approvals"],
     outputs: ["drafts + publish results + catch-up"],
@@ -513,7 +514,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
   {
     id: "deliver-resource-cap-alert",
     stage: "deliver",
-    capability: "Resource cap alert: evaluate the UTC day-to-date against the 70%/90%/100% tiers and post breaches to Slack, deduped per budget-day",
+    capability:
+      "Resource cap alert: evaluate the UTC day-to-date against the 70%/90%/100% tiers and post breaches to Slack, deduped per budget-day",
     source: "src/agents/resourceGoals.ts#runResourceCapAlert (#1819)",
     inputs: ["D1 resource projection", "Slack destination"],
     outputs: ["alerted / undelivered / noDestination per budget"],
@@ -584,7 +586,8 @@ export const COMPOSITION_MEMORY: MemoryEntry[] = [
   {
     id: "memory-plan-composition",
     capability: "Plan-level composition memory: goal text → plan used → outcome → reuse",
-    source: "src/agentic/compositionMemory.ts + src/memory/vector-memory.ts rememberPlan/recallPlans (#1461, Phase 4 of #1362)",
+    source:
+      "src/agentic/compositionMemory.ts + src/memory/vector-memory.ts rememberPlan/recallPlans (#1461, Phase 4 of #1362)",
     status: "shipped",
     verification: "tests/composition_memory.test.ts",
   },

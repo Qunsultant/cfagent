@@ -162,9 +162,12 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "async-job substrate arming executeAsyncJob (submit, recovery, not-before re-arm) — job execution, not schedule creation",
   },
-  "src/agents/orchestrator/scheduleMaintenance.ts": {
+  // #7406: arming lifecycle moved to the SupraTik home; payload
+  // still built by buildSchedulePayload in the orchestrator's
+  // product binding Strategy, supplied to the lifecycle.
+  "src/supra/supratik/core/scheduleMaintenance.ts": {
     count: 2,
-    role: "strategy-scan baseline arm; payload built by buildSchedulePayload (#1277) + the #6301 blank-broker repair re-stamp (a re-arm, not a new creation: it overlays the resolved binding tuple onto the existing payload and preserves its cron)",
+    role: "strategy-scan baseline arm (#1277 payload via product binding Strategy) + the #6301 blank-broker repair re-stamp (a re-arm, not a new creation: it overlays the resolved binding tuple onto the existing payload and preserves its cron)",
   },
   "src/server/routes/handlers/etradeBrokerOrders.ts": {
     count: 1,

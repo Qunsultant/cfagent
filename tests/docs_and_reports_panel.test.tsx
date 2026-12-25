@@ -40,11 +40,11 @@ function run(over: Partial<RunSummary> = {}): RunSummary {
     status: "completed",
     resultCount: 12,
     pdfKey: "screener:pdf:rep-1",
-    reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
+    reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
     xlsxKey: "screener:xlsx:rep-1",
-    xlsxUrl: "/api/screener/report.xlsx?key=screener%3Axlsx%3Arep-1",
+    xlsxUrl: "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Arep-1",
     csvKey: "screener:csv:rep-1",
-    csvUrl: "/api/screener/report.csv?key=screener%3Acsv%3Arep-1",
+    csvUrl: "/api/v2/screener/reports.csv?key=screener%3Acsv%3Arep-1",
     pdfStatus: "generated",
     pdfError: null,
     reportId: "rep-1",
@@ -58,7 +58,9 @@ function run(over: Partial<RunSummary> = {}): RunSummary {
 describe("document run source", () => {
   it("maps every screener-workflow kind to its family", () => {
     expect(documentRunSource({ kind: "screener", source: "screener" })).toBe("stock");
-    expect(documentRunSource({ kind: "options_scanner", source: "options_scanner" })).toBe("options");
+    expect(documentRunSource({ kind: "options_scanner", source: "options_scanner" })).toBe(
+      "options",
+    );
     expect(documentRunSource({ kind: "goal", source: "goal_screen" })).toBe("goal");
     expect(documentRunSource({ kind: "discovery", source: "discovery" })).toBe("strategy");
   });
@@ -69,14 +71,20 @@ describe("document run source", () => {
   });
 
   it("prefers the family recorded on the run over the kind derivation (#2062)", () => {
-    expect(documentRunSource({ kind: "report", source: "research_report", runSource: "goal" })).toBe("goal");
-    expect(documentRunSource({ kind: "report", source: "research_report", runSource: "unknown" })).toBeNull();
+    expect(
+      documentRunSource({ kind: "report", source: "research_report", runSource: "goal" }),
+    ).toBe("goal");
+    expect(
+      documentRunSource({ kind: "report", source: "research_report", runSource: "unknown" }),
+    ).toBeNull();
   });
 
   it("excludes non-screener products instead of relabeling them", () => {
     expect(documentRunSource({ kind: "report", source: "research_report" })).toBeNull();
     expect(documentRunSource({ kind: "report", source: "iv_collection" })).toBeNull();
-    expect(toDocumentRows([run({ kind: "report", source: "research_report", id: "r2" })])).toEqual([]);
+    expect(toDocumentRows([run({ kind: "report", source: "research_report", id: "r2" })])).toEqual(
+      [],
+    );
   });
 });
 
@@ -111,9 +119,9 @@ describe("toDocumentRows", () => {
         createdAt: "2026-10-27T12:00:00.000Z",
       }),
     ]);
-    expect(withArtifacts.pdfUrl).toBe("/api/screener/report.pdf?key=screener%3Apdf%3Arep-1");
-    expect(withArtifacts.xlsxUrl).toContain("/api/screener/report.xlsx");
-    expect(withArtifacts.csvUrl).toContain("/api/screener/report.csv");
+    expect(withArtifacts.pdfUrl).toBe("/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1");
+    expect(withArtifacts.xlsxUrl).toContain("/api/v2/screener/reports.xlsx");
+    expect(withArtifacts.csvUrl).toContain("/api/v2/screener/reports.csv");
     expect(without.xlsxUrl).toBeNull();
     expect(without.csvUrl).toBeNull();
     expect(without.runType).toBeNull();
@@ -202,10 +210,21 @@ describe("DocsAndReportsPanel", () => {
     };
     await renderPanel();
 
-    const headers = [...container.querySelectorAll("th button > span:first-child")].map((el) => el.textContent);
+    const headers = [...container.querySelectorAll("th button > span:first-child")].map(
+      (el) => el.textContent,
+    );
     // Issue #5102 (F5 of #5094): the Account column sits after Run
     // Source, before the artifact columns.
-    expect(headers).toEqual(["Date-Time", "Run Type", "Run Source", "Account", "PDF", "XLSX", "CSV", "Run ID"]);
+    expect(headers).toEqual([
+      "Date-Time",
+      "Run Type",
+      "Run Source",
+      "Account",
+      "PDF",
+      "XLSX",
+      "CSV",
+      "Run ID",
+    ]);
 
     const rows = container.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);
@@ -216,9 +235,9 @@ describe("DocsAndReportsPanel", () => {
     expect(first.textContent).toContain("screener:2026-10-27T13:05:00.000Z");
     const links = [...first.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual([
-      "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
-      "/api/screener/report.xlsx?key=screener%3Axlsx%3Arep-1",
-      "/api/screener/report.csv?key=screener%3Acsv%3Arep-1",
+      "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
+      "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Arep-1",
+      "/api/v2/screener/reports.csv?key=screener%3Acsv%3Arep-1",
     ]);
 
     const second = rows[1];

@@ -1599,7 +1599,10 @@ const BASELINE: Array<[string, string, number]> = [
   // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
   // identifier, moved not new brand framing).
   ["src/supra/supratik/core/scheduleCallbackTypes.ts", "etrade", 1],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
+  // #7406: maintenance lifecycle moved to SupraTik home; the 2 rows are the
+  // stored callback string autoRenewETradeTokens (stable, data-bearing).
+  ["src/supra/supratik/core/scheduleMaintenance.ts", "etrade", 2],
+  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
   ["src/agents/orchestrator/skills/chat-screening-doors/SKILL.md", "etrade", 1],
@@ -3964,14 +3967,13 @@ const BASELINE: Array<[string, string, number]> = [
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
-  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  // #7949: grammar census generated in CI, no hand grandfather list; pathGrammar names no provider.
   // #7838 INTEGRATION: the SupraRes screen service names the serving
   // provider route and the authenticated-broker refusal verbatim
-  // (provider route id + preserved error contract); legacy dispatch
-  // preserves the same refusal. Naming the provider is their job.
+  // (provider route id + preserved error contract). Naming the
+  // provider is their job; no new brand usage.
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
-  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
   // #8045 INTEGRATION: index-list job move-in — provider adapter home,
   // strategy port, barrel, seed adapterKind (feedJobs nasdaq 22->23 is
   // the "nasdaq-listings" seed identity), and three-document sync name
