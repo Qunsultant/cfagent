@@ -88,7 +88,19 @@ vi.mock("../src/trading", async () => {
   const universes = await vi.importActual<any>("../src/trading/universes");
   const contract = await vi.importActual<any>("../src/trading/dataProviders/contract");
   const pipeline = await vi.importActual<any>("../src/trading/screenerPipeline");
+  const brokerCatalog = await vi.importActual<any>("../src/trading/brokerCatalog");
+  const advancedOrders = await vi.importActual<any>("../src/trading/advancedOrders");
+  const leaf_trading_limit_keys = await vi.importActual<any>("../src/trading/limits");
+  const leaf_routed_broker_ids = await vi.importActual<any>("../src/trading/brokerCatalog");
+  const leaf_optionscreenerfilterfields = await vi.importActual<any>("../src/trading/screeningSchemas");
+  const leaf_cancel_order_classes = await vi.importActual<any>("../src/trading/cancelFilters");
+  const leaf_time_in_force_values = await vi.importActual<any>("../src/trading/timeInForce");
   return {
+    TIME_IN_FORCE_VALUES: leaf_time_in_force_values.TIME_IN_FORCE_VALUES,
+    CANCEL_ORDER_CLASSES: leaf_cancel_order_classes.CANCEL_ORDER_CLASSES,
+    optionScreenerFilterFields: leaf_optionscreenerfilterfields.optionScreenerFilterFields,
+    ROUTED_BROKER_IDS: leaf_routed_broker_ids.ROUTED_BROKER_IDS,
+    TRADING_LIMIT_KEYS: leaf_trading_limit_keys.TRADING_LIMIT_KEYS,
     parseStockScreenRequest: schemas.parseStockScreenRequest,
     // Issue #6836: the dispatch door's import chain reaches
     // screenIntentInterpreter, which reads stockScreenerFilterSchema
@@ -101,6 +113,9 @@ vi.mock("../src/trading", async () => {
     UNIVERSES: universes.UNIVERSES,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,
     isStockScreenProvider: pipeline.isStockScreenProvider,
+    BROKER_CATALOG: brokerCatalog.BROKER_CATALOG,
+    isBrokerId: brokerCatalog.isBrokerId,
+    ADVANCED_ORDER_TYPES: advancedOrders.ADVANCED_ORDER_TYPES,
   };
 });
 
@@ -167,11 +182,11 @@ import {
 } from "../src/server/routes/handlers/marketDataResearch";
 import * as marketDataMod from "../src/services/marketDataResearch";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreen } from "./screenerDoorTestHelper";
 
-/** #7838: the screen serves through the SupraRes service. */
-const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, path: string) =>
-  handleLegacyScreenerServicePath(
+/** #7838/#7949: the screen serves through the generated SupraRes door. */
+const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, _path: string) =>
+  doorScreen(
     createScreenerService(ctx.env, {
       audit: ctx.audit,
       readSettingRaw: ctx.readSettingRaw,
@@ -179,9 +194,8 @@ const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, path: 
       persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
     }),
     request,
-    path,
     "alice",
-    20,
+    ctx.env,
   );
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as {
@@ -348,10 +362,10 @@ describe("market-data research handler behavior (extraction #377)", () => {
     expect(await res!.json()).toEqual({ providers: [{ provider: "yfinance", ok: true }] });
   });
 
-  it("POST /market-data/screen runs the screener and audits, returning stocks as results", async () => {
+  it("POST /api/v2/screener/screens runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await legacyScreen(ctx, req("POST", "/api/market-data/screen", filters), "/api/market-data/screen");
+    const res = await legacyScreen(ctx, req("POST", "/api/v2/screener/screens", filters), "/api/v2/screener/screens");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -373,8 +387,8 @@ describe("market-data research handler behavior (extraction #377)", () => {
     );
   });
 
-  it("GET /market-data/screen maps query params to filters", async () => {
-    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/market-data/screen");
+  it("GET /api/v2/screener/screens maps query params to filters", async () => {
+    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/v2/screener/screens");
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({
