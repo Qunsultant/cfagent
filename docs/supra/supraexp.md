@@ -899,3 +899,5 @@ refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,
 `SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+
+- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns

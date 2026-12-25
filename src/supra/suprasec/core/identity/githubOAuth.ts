@@ -25,8 +25,8 @@ import { SERVER_PALETTE } from "../../../../theme/serverPalette";
 import {
   authOutcomeNoticeHtml,
   type AuthOutcomeCode,
-} from "./authOutcome";
-import { validateReturnTarget } from "./returnTarget";
+} from "@supra/exp/doors";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
