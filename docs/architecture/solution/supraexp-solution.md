@@ -289,3 +289,6 @@ input, not commentary:
 Proof per slice: census delta, related tests, standalone Docker
 build, rendered in owner Chrome with run scanned > 0 and exact coded
 error on failure. Merged is never working.
+## Screener old-naming/door removal (#7949)
+
+Screener surfaces consume generated/presentation sections keyed by the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); ScreenerResultsView residency is CPO #8376, sequenced before this successor.

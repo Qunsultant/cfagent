@@ -114,7 +114,7 @@ function installFetch() {
     if (url.includes("/api/v2/screener/presets") && method === "POST") {
       return jsonResponse(201, { preset: { id: "p3", ...(body as object) } });
     }
-    if (url.startsWith("/api/screener/presets/") && method === "DELETE") {
+    if (url.startsWith("/api/v2/screener/presets/") && method === "DELETE") {
       return jsonResponse(200, { deleted: true });
     }
     return jsonResponse(404, { error: "Preset not found." });
@@ -146,7 +146,7 @@ async function renderManager(onApplyPreset = vi.fn(), onApplyPresetIdentity = vi
         currentFilter={{ minRsi: 25 }}
         onApplyPreset={onApplyPreset}
         onApplyPresetIdentity={onApplyPresetIdentity}
-      />
+      />,
     );
   });
   await act(async () => {});
@@ -162,7 +162,7 @@ describe("Issue #1497 — preset helpers", () => {
 
   it("list surfaces the server's business message on failure", async () => {
     (globalThis as any).fetch = vi.fn(async () =>
-      jsonResponse(500, { error: "Failed to list presets." })
+      jsonResponse(500, { error: "Failed to list presets." }),
     );
     await expect(listPresets("alice")).rejects.toThrow("Failed to list presets.");
   });
@@ -175,7 +175,7 @@ describe("Issue #1497 — preset helpers", () => {
 
   it("delete of a missing id surfaces 'Preset not found.'", async () => {
     (globalThis as any).fetch = vi.fn(async () =>
-      jsonResponse(404, { error: "Preset not found." })
+      jsonResponse(404, { error: "Preset not found." }),
     );
     await expect(deletePreset("alice", "nope")).rejects.toThrow("Preset not found.");
   });
@@ -192,7 +192,7 @@ describe("Issue #1497 — stockFilterToCriteria", () => {
         maxPeRatio: 25,
         rsiFilter: "oversold",
         momentum: "bullish_breakout",
-      })
+      }),
     ).toEqual({
       ...defaultStockCriteria,
       minRsi: { enabled: true, value: "30" },
@@ -218,10 +218,12 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
   });
 
   it("shows readable preset criteria labels and formatted values", async () => {
-    listPayload = [{
-      ...presetA,
-      criteria: { minMarketCap: 5_000_000_000, gainersOnly: true },
-    }];
+    listPayload = [
+      {
+        ...presetA,
+        criteria: { minMarketCap: 5_000_000_000, gainersOnly: true },
+      },
+    ];
     const { container } = await renderManager();
     expect(container.textContent).toContain("Min market cap: $5B");
     expect(container.textContent).toContain("Gainers only: Yes");
@@ -230,7 +232,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
 
   it("a failed list shows the error, not an empty state", async () => {
     (globalThis as any).fetch = vi.fn(async () =>
-      jsonResponse(500, { error: "Failed to list presets." })
+      jsonResponse(500, { error: "Failed to list presets." }),
     );
     const { container } = await renderManager();
     expect(container.textContent).toContain("Failed to list presets.");
@@ -240,7 +242,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
   it("Load re-lists and applies the mapped criteria", async () => {
     const { container, onApplyPreset } = await renderManager();
     const load = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Load"
+      (b) => b.textContent === "Load",
     );
     expect(load).toBeDefined();
     await act(async () => {
@@ -259,7 +261,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     const { container, onApplyPreset, onApplyPresetIdentity } = await renderManager();
     listPayload = [presetOptions];
     const load = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Load"
+      (b) => b.textContent === "Load",
     );
     await act(async () => {
       load!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -273,7 +275,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
   it("Load reports the applied preset's identity after the criteria (issue #4432)", async () => {
     const { container, onApplyPreset, onApplyPresetIdentity } = await renderManager();
     const load = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Load"
+      (b) => b.textContent === "Load",
     );
     expect(load).toBeDefined();
     await act(async () => {
@@ -292,19 +294,17 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
 
   it("Save posts the current filter and refreshes the list", async () => {
     const { container } = await renderManager();
-    const nameInput = container.querySelector(
-      "#preset-manager-name"
-    ) as HTMLInputElement;
+    const nameInput = container.querySelector("#preset-manager-name") as HTMLInputElement;
     await act(async () => {
       const nativeSetter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
-        "value"
+        "value",
       )!.set!;
       nativeSetter.call(nameInput, "My preset");
       nameInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
     const save = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Save preset"
+      (b) => b.textContent === "Save preset",
     );
     await act(async () => {
       save!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -321,7 +321,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
   it("Delete asks for Modal confirmation showing the name, then deletes", async () => {
     const { container } = await renderManager();
     const del = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Delete"
+      (b) => b.textContent === "Delete",
     );
     await act(async () => {
       del!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -329,7 +329,7 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     await act(async () => {});
     expect(document.body.textContent).toContain("RSI bounce");
     const confirm = Array.from(document.body.querySelectorAll("button")).find(
-      (b) => b.textContent === "Delete preset"
+      (b) => b.textContent === "Delete preset",
     );
     expect(confirm).toBeDefined();
     await act(async () => {
@@ -388,12 +388,12 @@ describe("Issue #2886 (S2) — empty saves refused, full filter round-trips", ()
           userLogin="alice"
           currentFilter={{}}
           onApplyPreset={vi.fn()}
-        />
+        />,
       );
     });
     await act(async () => {});
     const save = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Save preset"
+      (b) => b.textContent === "Save preset",
     );
     expect(save).toBeDefined();
     expect((save as HTMLButtonElement).disabled).toBe(true);

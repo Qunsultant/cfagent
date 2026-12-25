@@ -29,7 +29,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
-import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
+import {
+  getPublicAccessToken,
+  getPublicConnectionStatus,
+  getPublicCredentialSource,
+  storePublicPersonalToken,
+} from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
@@ -70,7 +75,14 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
 
 const TOOL_RESULTS: Record<string, unknown> = {
   get_accounts: {
-    accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual", cash_available: 4200 }],
+    accounts: [
+      {
+        account_id: "acc-1",
+        account_number: "P-1234",
+        account_type: "individual",
+        cash_available: 4200,
+      },
+    ],
   },
   get_portfolio: {
     positions: [
@@ -84,34 +96,31 @@ const TOOL_RESULTS: Record<string, unknown> = {
 };
 
 function installFakeMcp(calls: RpcCall[]) {
-  vi.stubGlobal(
-    "fetch",
-    async (url: string, init?: { body?: string }): Promise<Response> => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as {
-        method: string;
-        params?: { name?: string; arguments?: Record<string, unknown> };
-      };
-      if (body.method === "tools/list") {
-        calls.push({ method: "tools/list" });
-        return Response.json({
-          result: {
-            tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
-              name,
-              inputSchema: { type: "object", ...schema },
-            })),
-          },
-        });
-      }
-      if (body.method === "tools/call") {
-        const name = body.params?.name ?? "";
-        calls.push({ method: "tools/call", tool: name });
-        return Response.json({
-          result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULTS[name] ?? {}) }] },
-        });
-      }
-      return Response.json({}, { status: 404 });
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }): Promise<Response> => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      method: string;
+      params?: { name?: string; arguments?: Record<string, unknown> };
+    };
+    if (body.method === "tools/list") {
+      calls.push({ method: "tools/list" });
+      return Response.json({
+        result: {
+          tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
+            name,
+            inputSchema: { type: "object", ...schema },
+          })),
+        },
+      });
     }
-  );
+    if (body.method === "tools/call") {
+      const name = body.params?.name ?? "";
+      calls.push({ method: "tools/call", tool: name });
+      return Response.json({
+        result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULTS[name] ?? {}) }] },
+      });
+    }
+    return Response.json({}, { status: 404 });
+  });
 }
 
 function makeOrm(): DatabaseORM {
@@ -189,10 +198,26 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
       cashAvailableForInvestment: 4200,
     };
     const positions = [
-      { symbol: "AAPL", quantity: 10, marketValue: 3423.7, pricePaid: 300, costBasis: 3000, costBasisKnown: true, totalGain: 423.7 },
+      {
+        symbol: "AAPL",
+        quantity: 10,
+        marketValue: 3423.7,
+        pricePaid: 300,
+        costBasis: 3000,
+        costBasisKnown: true,
+        totalGain: 423.7,
+      },
       // basis the broker did not send: the derived fields must be dropped, not
       // reported as marketValue − 0 (the #4048 rule in the command)
-      { symbol: "MSFT", quantity: 2, marketValue: 800, pricePaid: 400, costBasis: 800, costBasisKnown: false, totalGain: 0 },
+      {
+        symbol: "MSFT",
+        quantity: 2,
+        marketValue: 800,
+        pricePaid: 400,
+        costBasis: 800,
+        costBasisKnown: false,
+        totalGain: 0,
+      },
     ];
     const platformStub = {
       getPositions: vi.fn(async () => ({ account, positions })),
@@ -226,7 +251,12 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "deployment", login: LOGIN, accountId: "acc-1", positions: 2 })
+      expect.objectContaining({
+        source: "deployment",
+        login: LOGIN,
+        accountId: "acc-1",
+        positions: 2,
+      }),
     );
 
     // read-only: the read reached the platform, and no trade path did
@@ -270,7 +300,12 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "deployment", login: LOGIN, accountId: "acc-1", positions: 2 })
+      expect.objectContaining({
+        source: "deployment",
+        login: LOGIN,
+        accountId: "acc-1",
+        positions: 2,
+      }),
     );
 
     // read-only: the two account reads, and no preflight, placement or cancel
@@ -292,7 +327,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "user" })
+      expect.objectContaining({ source: "user" }),
     );
   });
 
@@ -310,7 +345,9 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     };
     for (const [name, input] of Object.entries(inputs)) {
       const tool = McpToolFactory.getTool(name)!;
-      await expect(tool.execute(input, context)).rejects.toThrow(/PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/);
+      await expect(tool.execute(input, context)).rejects.toThrow(
+        /PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/,
+      );
     }
     // nothing reached the broker: no preflight, no placement, no cancel
     expect(calls.filter((c) => c.method === "tools/call")).toEqual([]);
@@ -321,23 +358,38 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     const platform = new PublicTradingPlatform(env, makeOrm(), LOGIN, "PROD");
     const refusal = /PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/;
     await expect(
-      platform.previewOrder({ symbol: "AAPL", quantity: 1, action: "BUY", orderType: "MARKET" } as any)
+      platform.previewOrder({
+        symbol: "AAPL",
+        quantity: 1,
+        action: "BUY",
+        orderType: "MARKET",
+      } as any),
     ).rejects.toThrow(refusal);
     await expect(platform.executeOrder("draft-1", "did:test", "approved")).rejects.toThrow(refusal);
-    await expect(platform.placeOrderRemote({ orderId: "draft-1", symbol: "AAPL", action: "BUY", quantity: 1 } as any)).rejects.toThrow(
-      refusal
-    );
+    await expect(
+      platform.placeOrderRemote({
+        orderId: "draft-1",
+        symbol: "AAPL",
+        action: "BUY",
+        quantity: 1,
+      } as any),
+    ).rejects.toThrow(refusal);
     await expect(platform.cancelOrderRemote("ord-1")).rejects.toThrow(refusal);
   });
 });
 
 describe("Issue #4048 — the declaration surfaces the new tool touches", () => {
   it("registers public_account in the mesh family, the scope map and the attribution audit", () => {
-    const family = MESH_TOOL_FAMILIES.find((entry: any) => entry.commands?.includes("public_get_quote"));
+    const family = MESH_TOOL_FAMILIES.find((entry: any) =>
+      entry.commands?.includes("public_get_quote"),
+    );
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync(
+      "docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
+      "utf8",
+    );
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -406,6 +458,7 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(queuedInBody).not.toBeNull();
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
+
     expect(Number(headings![1])).toBe(sync);
     expect(Number(headings![2])).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);

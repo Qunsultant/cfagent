@@ -30,9 +30,7 @@ import {
   ScheduledTasksService,
   type AutonomousStrategyDiscoveryOptions,
 } from "../../services/scheduledTasks";
-import {
-  buildOptionsDiscoveryPorts,
-} from "../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
 import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
 import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
@@ -67,7 +65,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 type ETradeEnvironment = TradingMode;
-
 
 /**
  * Issue #2178 (Q7 S2) — report family: make a failed canonical
@@ -133,14 +130,27 @@ export async function autoRenewETradeTokens(
     if (dispatch.reason === "NO_IDENTITY") {
       await deps.removeUnownedBaselineSchedules();
       structuredLog.warn("scheduledCallbacks.token_renewal_skipped_no_owner", {
-        message: "[OrchestratorAgent] Skipping token renewal without an authenticated account owner.",
+        message:
+          "[OrchestratorAgent] Skipping token renewal without an authenticated account owner.",
       });
     }
     return;
   }
   const userLogin = dispatch.login;
   const environment = context?.environment || payload?.env;
-  const service = new ScheduledTasksService(deps.env, deps.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, screenerEventsQueue(deps.env));
+  const service = new ScheduledTasksService(
+    deps.env,
+    deps.getOrm(),
+    userLogin,
+    (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+    undefined,
+    undefined,
+    undefined,
+    deps.scheduleScreenerFollowups,
+    undefined,
+    undefined,
+    screenerEventsQueue(deps.env),
+  );
   const res = await service.autoRenewETradeTokens(userLogin, environment);
   if (!res.success) {
     structuredLog.warn("scheduledCallbacks.token_renewal_failed", {
@@ -151,7 +161,8 @@ export async function autoRenewETradeTokens(
     // warning — raise the deduplicated reconnect alert NOW (shared
     // episode flag with the run-time guard) instead of leaving it as
     // a log line nobody reads until six runs have failed.
-    const { etradeAuthEpisodeKey, fireAuthEpisodeAlertOnce } = await import("../../services/etradeAuthPreflight");
+    const { etradeAuthEpisodeKey, fireAuthEpisodeAlertOnce } =
+      await import("../../services/etradeAuthPreflight");
     await fireAuthEpisodeAlertOnce(
       deps.agentCtx.storage as any,
       etradeAuthEpisodeKey(userLogin, Date.now()),
@@ -162,7 +173,7 @@ export async function autoRenewETradeTokens(
         await deliverGatedSlack(deps.env, {
           text: "⚠️ E*TRADE connection expired — automatic token renewal failed. Reconnect your account in Settings to keep scheduled runs working. Runs stay blocked (quietly) until you reconnect.",
         });
-      }
+      },
     );
   }
   // Issue #2178 (Q7 S2) — token-ops family: the renewal OUTCOME
@@ -176,20 +187,23 @@ export async function autoRenewETradeTokens(
   // #6102: the blocking claim writes to D1 now; a null port
   // (AGENT_DB unbound) throws — the renewal surfaces as an error,
   // never as a success with no record.
-  await recordBlockingAuditAsync(await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }), {
-    id: crypto.randomUUID(),
-    sessionId: userLogin,
-    type: "etrade.token_renewal_claim",
-    agent: "orchestrator",
-    payload: {
-      userLogin: userLogin,
-      environment: environment ?? "default",
-      success: res.success,
-      renewed: (res as { data?: { renewed?: boolean } }).data?.renewed ?? false,
-      ...(res.success ? {} : { error: res.error }),
+  await recordBlockingAuditAsync(
+    await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }),
+    {
+      id: crypto.randomUUID(),
+      sessionId: userLogin,
+      type: "etrade.token_renewal_claim",
+      agent: "orchestrator",
+      payload: {
+        userLogin: userLogin,
+        environment: environment ?? "default",
+        success: res.success,
+        renewed: (res as { data?: { renewed?: boolean } }).data?.renewed ?? false,
+        ...(res.success ? {} : { error: res.error }),
+      },
+      createdAt: new Date().toISOString(),
     },
-    createdAt: new Date().toISOString(),
-  });
+  );
 }
 
 /**
@@ -202,49 +216,49 @@ export async function autonomousMarketScreen(
   universal: UniversalEnvContext | undefined,
   deps: ScheduledCallbacksDeps,
   payload?: {
-  sector?: string;
-  universe?: string;
-  maxItems?: number;
-  broadcast?: boolean;
-  trigger?: JobRunTrigger;
-  userLogin?: string;
-  environment?: ETradeEnvironment;
-  emailTo?: string;
-  slackChannel?: string;
-  webhookUrl?: string;
-  pushToSlack?: boolean;
-  filters?: import("../../types").StockScreenerFilter;
-  /** Issue #1499 (#940-E): id of a stored preset, resolved at RUN time
-   *  by the service (preset edits apply to future runs; the preset's
-   *  criteria replace filters). Carried through the {...payload} spread
-   *  below — including Trigger-Now dispatches of the same schedule. */
-  presetId?: string;
-  /** Issue #2908 (G1): the arming schedule's id, when the caller knows it — rides the canonical body (see run below). */
-  scheduleId?: string;
-  /** Issue #1007: data provider for the scheduled run (#5516: absent → the externalized default). */
-  provider?: import("../../trading").StockScreenProvider;
-  /** Issue #3655: broker + data provider + mode recorded on the schedule
-   *  at creation (server-stamped). Read for the run record only — the
-   *  service re-resolves the live selections at run time. */
-  brokerId?: string;
-  dataProviderId?: string;
-  mode?: "live" | "paper";
-  /** Issue #3655 (effective mode): which resolver leg produced the mode — pin | selection | inference. */
-  modeSource?: "pin" | "selection" | "inference";
-  /** Consolidation C3 (#1277): stage-chain config from the schedule
-   *  payload, forwarded to the service so the run's stage jobs are
-   *  stamped at the follow-up bridge. */
-  stageChain?: import("../../types").StageChainConfig;
-  /** Issue #1355: run this scheduled screen as sharded jobs
-   *  (validated by marketScreenScheduleCriteriaSchema). */
-  sharded?: boolean;
-  /** Issue #2373 (slice C): schedule kind + submission
-   *  authorization, carried through the {...payload} spread to
-   *  ScheduledTasksService.autonomousMarketScreen. Absent fails
-   *  closed to recurring at the tick. */
-  scheduleKind?: "one_off" | "recurring";
-  authorizedAtSubmission?: boolean;
-},
+    sector?: string;
+    universe?: string;
+    maxItems?: number;
+    broadcast?: boolean;
+    trigger?: JobRunTrigger;
+    userLogin?: string;
+    environment?: ETradeEnvironment;
+    emailTo?: string;
+    slackChannel?: string;
+    webhookUrl?: string;
+    pushToSlack?: boolean;
+    filters?: import("../../types").StockScreenerFilter;
+    /** Issue #1499 (#940-E): id of a stored preset, resolved at RUN time
+     *  by the service (preset edits apply to future runs; the preset's
+     *  criteria replace filters). Carried through the {...payload} spread
+     *  below — including Trigger-Now dispatches of the same schedule. */
+    presetId?: string;
+    /** Issue #2908 (G1): the arming schedule's id, when the caller knows it — rides the canonical body (see run below). */
+    scheduleId?: string;
+    /** Issue #1007: data provider for the scheduled run (#5516: absent → the externalized default). */
+    provider?: import("../../trading").StockScreenProvider;
+    /** Issue #3655: broker + data provider + mode recorded on the schedule
+     *  at creation (server-stamped). Read for the run record only — the
+     *  service re-resolves the live selections at run time. */
+    brokerId?: string;
+    dataProviderId?: string;
+    mode?: "live" | "paper";
+    /** Issue #3655 (effective mode): which resolver leg produced the mode — pin | selection | inference. */
+    modeSource?: "pin" | "selection" | "inference";
+    /** Consolidation C3 (#1277): stage-chain config from the schedule
+     *  payload, forwarded to the service so the run's stage jobs are
+     *  stamped at the follow-up bridge. */
+    stageChain?: import("../../types").StageChainConfig;
+    /** Issue #1355: run this scheduled screen as sharded jobs
+     *  (validated by marketScreenScheduleCriteriaSchema). */
+    sharded?: boolean;
+    /** Issue #2373 (slice C): schedule kind + submission
+     *  authorization, carried through the {...payload} spread to
+     *  ScheduledTasksService.autonomousMarketScreen. Absent fails
+     *  closed to recurring at the tick. */
+    scheduleKind?: "one_off" | "recurring";
+    authorizedAtSubmission?: boolean;
+  },
 ): Promise<ScheduledCallbackOutcome> {
   void execution;
   void universal;
@@ -292,9 +306,33 @@ export async function autonomousMarketScreen(
     const orm = deps.getOrm();
     // Scheduled callbacks have no authenticated HTTP headers. Use the
     // identity and environment saved from the user's schedules requests.
-    const service = new ScheduledTasksService(deps.env, orm, resolvedLogin, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { blobStorage: deps.agentCtx.storage as any, env: deps.env, capturePort: (await buildDataProviderPorts(deps.env)).captures },
-      undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, {});
-    const res = await service.autonomousMarketScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
+    const service = new ScheduledTasksService(
+      deps.env,
+      orm,
+      resolvedLogin,
+      (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+      undefined,
+      undefined,
+      undefined,
+      deps.scheduleScreenerFollowups,
+      {
+        blobStorage: deps.agentCtx.storage as any,
+        env: deps.env,
+        capturePort: (await buildDataProviderPorts(deps.env)).captures,
+      },
+      undefined,
+      screenerEventsQueue(deps.env),
+      undefined,
+      undefined,
+      undefined,
+      {},
+    );
+    const res = await service.autonomousMarketScreen({
+      ...payload,
+      userLogin: resolvedLogin,
+      environment,
+      trigger,
+    });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
@@ -373,36 +411,41 @@ export async function autonomousMarketScreen(
       // canonical row per generation (generationId = run id).
       // Skipped for queued sharded chains (see above).
       if (!res.data?.sharded && userLogin) {
-      const stored = await orm.storeCanonicalReport({
-        runId: `screener:${res.timestamp}`,
-        generationId: `screener:${res.timestamp}`,
-        title: `Autonomous market screen — ${res.data?.universe || payload?.universe || defaultUniverseId()}`,
-        source: "screener",
-        summary: res.success
-          ? `Scanned ${run.totalScanned} symbols, ${run.matchedCount} matched, ${run.opportunities.length} opportunities.`
-          : `Scheduled screen failed: ${res.error ?? "unknown error"}.`,
-        body: {
-          ...run,
-          pdfKey: run.pdfKey,
-          runSource: "stock",
-          reportUrl: run.pdfKey
-            ? `${appBaseUrl(deps.env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
-            : undefined,
-        },
-        createdAt: res.timestamp,
-        userLogin,
-      },
-      // Issue #1169 S4-1: thread ctx.env so the seam indexes this
-      // screener row at write time.
-      deps.env);
-      // Issue #2178 (Q7 S2): the canonical store never throws — null
-      // IS its failure signal. Ignoring it (the old behavior) made a
-      // run with no stored report read exactly like a stored one.
-      // Record the failure visibly instead; no throw, preserving
-      // this callback's deliberate no-throw contract.
-      if (!stored) {
-        await recordReportStoreFailure(deps.env as unknown as { AGENT_DB?: unknown }, { runId: `screener:${res.timestamp}`, userLogin });
-      }
+        const stored = await orm.storeCanonicalReport(
+          {
+            runId: `screener:${res.timestamp}`,
+            generationId: `screener:${res.timestamp}`,
+            title: `Autonomous market screen — ${res.data?.universe || payload?.universe || defaultUniverseId()}`,
+            source: "screener",
+            summary: res.success
+              ? `Scanned ${run.totalScanned} symbols, ${run.matchedCount} matched, ${run.opportunities.length} opportunities.`
+              : `Scheduled screen failed: ${res.error ?? "unknown error"}.`,
+            body: {
+              ...run,
+              pdfKey: run.pdfKey,
+              runSource: "stock",
+              reportUrl: run.pdfKey
+                ? `${appBaseUrl(deps.env)}/api/v2/screener/reports.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+                : undefined,
+            },
+            createdAt: res.timestamp,
+            userLogin,
+          },
+          // Issue #1169 S4-1: thread ctx.env so the seam indexes this
+          // screener row at write time.
+          deps.env,
+        );
+        // Issue #2178 (Q7 S2): the canonical store never throws — null
+        // IS its failure signal. Ignoring it (the old behavior) made a
+        // run with no stored report read exactly like a stored one.
+        // Record the failure visibly instead; no throw, preserving
+        // this callback's deliberate no-throw contract.
+        if (!stored) {
+          await recordReportStoreFailure(deps.env as unknown as { AGENT_DB?: unknown }, {
+            runId: `screener:${res.timestamp}`,
+            userLogin,
+          });
+        }
       }
     } catch {
       // Non-critical: persistence failure must not break the screen.
@@ -417,7 +460,7 @@ export async function autonomousMarketScreen(
               count: res.data.opportunities.length,
               opportunities: res.data.opportunities,
               timestamp: res.timestamp,
-            })
+            }),
           );
         } catch {
           // Non-critical broadcast error
@@ -440,7 +483,7 @@ export async function autonomousMarketScreen(
               sector: payload?.sector,
               error: res.error,
               timestamp: res.timestamp,
-            })
+            }),
           );
         } catch {
           // Non-critical broadcast error
@@ -487,29 +530,29 @@ export async function autonomousGoalScreen(
   universal: UniversalEnvContext | undefined,
   deps: ScheduledCallbacksDeps,
   payload?: {
-  goalKind?: string;
-  direction?: string;
-  scenarioId?: string;
-  symbols?: string[];
-  assetClasses?: ("stocks" | "options")[];
-  trigger?: "manual" | "scheduled";
-  userLogin?: string;
-  environment?: ETradeEnvironment;
-  emailTo?: string;
-  slackChannel?: string;
-  pushToSlack?: boolean;
-  /** Consolidation C4 (#1329): stage-chain config from the schedule
-   *  payload, forwarded to the service (spread into the service call
-   *  below) so a completed goal screen bridges generate + serve. */
-  stageChain?: import("../../types").StageChainConfig;
-  /** Issue #2373 (slice C): schedule kind + submission
-   *  authorization, carried through the {...payload} spread to
-   *  ScheduledTasksService.autonomousGoalScreen (which already
-   *  declared these options; the wrapper type did not). Absent
-   *  fails closed to recurring at the tick. */
-  scheduleKind?: "one_off" | "recurring";
-  authorizedAtSubmission?: boolean;
-},
+    goalKind?: string;
+    direction?: string;
+    scenarioId?: string;
+    symbols?: string[];
+    assetClasses?: ("stocks" | "options")[];
+    trigger?: "manual" | "scheduled";
+    userLogin?: string;
+    environment?: ETradeEnvironment;
+    emailTo?: string;
+    slackChannel?: string;
+    pushToSlack?: boolean;
+    /** Consolidation C4 (#1329): stage-chain config from the schedule
+     *  payload, forwarded to the service (spread into the service call
+     *  below) so a completed goal screen bridges generate + serve. */
+    stageChain?: import("../../types").StageChainConfig;
+    /** Issue #2373 (slice C): schedule kind + submission
+     *  authorization, carried through the {...payload} spread to
+     *  ScheduledTasksService.autonomousGoalScreen (which already
+     *  declared these options; the wrapper type did not). Absent
+     *  fails closed to recurring at the tick. */
+    scheduleKind?: "one_off" | "recurring";
+    authorizedAtSubmission?: boolean;
+  },
 ): Promise<ScheduledCallbackOutcome> {
   void execution;
   void universal;
@@ -540,8 +583,33 @@ export async function autonomousGoalScreen(
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
     }
     const resolvedLogin = dispatch.login;
-    const service = new ScheduledTasksService(deps.env, deps.getOrm(), resolvedLogin, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { blobStorage: deps.agentCtx.storage as any, env: deps.env, capturePort: (await buildDataProviderPorts(deps.env)).captures }, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, {});
-    const res = await service.autonomousGoalScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
+    const service = new ScheduledTasksService(
+      deps.env,
+      deps.getOrm(),
+      resolvedLogin,
+      (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+      undefined,
+      undefined,
+      undefined,
+      deps.scheduleScreenerFollowups,
+      {
+        blobStorage: deps.agentCtx.storage as any,
+        env: deps.env,
+        capturePort: (await buildDataProviderPorts(deps.env)).captures,
+      },
+      undefined,
+      screenerEventsQueue(deps.env),
+      undefined,
+      undefined,
+      undefined,
+      {},
+    );
+    const res = await service.autonomousGoalScreen({
+      ...payload,
+      userLogin: resolvedLogin,
+      environment,
+      trigger,
+    });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
@@ -567,8 +635,8 @@ export async function autonomousGoalScreen(
                   goalKind: payload?.goalKind,
                   error: res.error,
                   timestamp: res.timestamp,
-                }
-          )
+                },
+          ),
         );
       } catch {
         // Non-critical broadcast error
@@ -578,7 +646,8 @@ export async function autonomousGoalScreen(
     return (outcome = res.success
       ? {
           outcome: "success",
-          descriptor: `goal screen ${res.data?.goalKind || payload?.goalKind || ""} ${res.data?.status || ""} (hits: ${res.data?.hits ?? 0})`.trim(),
+          descriptor:
+            `goal screen ${res.data?.goalKind || payload?.goalKind || ""} ${res.data?.status || ""} (hits: ${res.data?.hits ?? 0})`.trim(),
         }
       : { outcome: "failure", error: res.error ?? "goal screen failed" });
   };
@@ -663,7 +732,7 @@ export async function autonomousStrategyDiscovery(
           watchlistName: payload?.watchlistName,
           profileId: payload?.profileId,
           constraintSets: payload?.constraintSets,
-        }
+        },
       );
       let hash = 0;
       for (let i = 0; i < requestsJson.length; i++) {
@@ -706,13 +775,25 @@ export async function autonomousStrategyDiscovery(
       (await buildOptionsDiscoveryPorts(deps.env)).discoveryRuns,
       discoveryPorts.strategyProfiles,
       deps.scheduleScreenerFollowups,
-      { blobStorage: deps.agentCtx.storage as any, env: deps.env, capturePort: (await buildDataProviderPorts(deps.env)).captures },
-      (await buildOptionsDiscoveryPorts(deps.env)).feedSnapshots, screenerEventsQueue(deps.env),
+      {
+        blobStorage: deps.agentCtx.storage as any,
+        env: deps.env,
+        capturePort: (await buildDataProviderPorts(deps.env)).captures,
+      },
+      (await buildOptionsDiscoveryPorts(deps.env)).feedSnapshots,
+      screenerEventsQueue(deps.env),
       // Issue #4275: the firer's engine run record is durable in
       // the host DO (runStockScreenViaEngine seam: none).
-      undefined, undefined, undefined, {},
+      undefined,
+      undefined,
+      undefined,
+      {},
     );
-    const res = await service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment });
+    const res = await service.autonomousStrategyDiscovery({
+      ...payload,
+      userLogin: resolvedLogin,
+      environment,
+    });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
@@ -731,7 +812,7 @@ export async function autonomousStrategyDiscovery(
               completedCount: res.data.completedCount,
               failedCount: res.data.failedCount,
               timestamp: res.timestamp,
-            })
+            }),
           );
         } else if (!res.success) {
           (deps.self as any).broadcast(
@@ -744,7 +825,7 @@ export async function autonomousStrategyDiscovery(
                 : (payload?.symbols ?? (payload?.constraintSets ?? []).map((s) => s?.symbol)),
               error: res.error,
               timestamp: res.timestamp,
-            })
+            }),
           );
         }
       } catch {
@@ -755,7 +836,8 @@ export async function autonomousStrategyDiscovery(
     return (outcome = res.success
       ? {
           outcome: "success",
-          descriptor: `discovery run ${res.data?.runId || ""} ${res.data?.status || ""} (${res.data?.completedCount ?? 0} completed, ${res.data?.failedCount ?? 0} failed)`.trim(),
+          descriptor:
+            `discovery run ${res.data?.runId || ""} ${res.data?.status || ""} (${res.data?.completedCount ?? 0} completed, ${res.data?.failedCount ?? 0} failed)`.trim(),
         }
       : { outcome: "failure", error: res.error ?? "strategy discovery failed" });
   };
@@ -801,7 +883,8 @@ export async function collectIvHistory(
       if (dispatch.reason === "NO_IDENTITY") {
         await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.iv_collection_skipped_no_owner", {
-          message: "[OrchestratorAgent] Skipping IV collection without an authenticated account owner.",
+          message:
+            "[OrchestratorAgent] Skipping IV collection without an authenticated account owner.",
         });
       }
       return;
@@ -820,7 +903,10 @@ export async function collectIvHistory(
       (await buildOptionsDiscoveryPorts(deps.env)).ivHistory,
       undefined,
       undefined,
-      deps.scheduleScreenerFollowups, undefined, undefined, screenerEventsQueue(deps.env)
+      deps.scheduleScreenerFollowups,
+      undefined,
+      undefined,
+      screenerEventsQueue(deps.env),
     );
     const res = await service.collectDailyIvHistory({ symbols: payload?.symbols, environment });
     if (!res.success) {
@@ -840,7 +926,7 @@ export async function collectIvHistory(
             failed: res.data?.failed,
             tracked: res.data?.trackedCount,
             timestamp: res.timestamp,
-          })
+          }),
         );
       } catch {
         // Non-critical broadcast error
@@ -871,12 +957,30 @@ export async function expireStaleOrderDraft(
   // #2331 slice 2: dispatch enforcement, before construction. Order
   // state is owner-attached: a service identity never expires drafts,
   // and the shared address is never an identity.
-  const dispatch = await resolveCallbackDispatch(execution, universal, deps, payload.userLogin || deps.sessionKey(), true);
+  const dispatch = await resolveCallbackDispatch(
+    execution,
+    universal,
+    deps,
+    payload.userLogin || deps.sessionKey(),
+    true,
+  );
   if ("denied" in dispatch) {
     auditCallbackDenial(execution, universal, deps, "expireStaleOrderDraft", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(deps.env, deps.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, screenerEventsQueue(deps.env));
+  const service = new ScheduledTasksService(
+    deps.env,
+    deps.getOrm(),
+    dispatch.login,
+    (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+    undefined,
+    undefined,
+    undefined,
+    deps.scheduleScreenerFollowups,
+    undefined,
+    undefined,
+    screenerEventsQueue(deps.env),
+  );
   await service.expireStaleOrderDraft(payload.orderId);
 }
 
@@ -896,12 +1000,30 @@ export async function sendScheduledReminder(
   // #2331 slice 2: dispatch enforcement, before construction. Chat
   // delivery is not brokerage, so a provisioned service identity may
   // deliver; an unprovisioned one and the shared address may not.
-  const dispatch = await resolveCallbackDispatch(execution, universal, deps, payload.userLogin || deps.sessionKey(), false);
+  const dispatch = await resolveCallbackDispatch(
+    execution,
+    universal,
+    deps,
+    payload.userLogin || deps.sessionKey(),
+    false,
+  );
   if ("denied" in dispatch) {
     auditCallbackDenial(execution, universal, deps, "sendScheduledReminder", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(deps.env, deps.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, screenerEventsQueue(deps.env));
+  const service = new ScheduledTasksService(
+    deps.env,
+    deps.getOrm(),
+    dispatch.login,
+    (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+    undefined,
+    undefined,
+    undefined,
+    deps.scheduleScreenerFollowups,
+    undefined,
+    undefined,
+    screenerEventsQueue(deps.env),
+  );
   const res = await service.dispatchReminder(payload.reminderId, payload.message);
   if (typeof (deps.self as any).broadcast === "function") {
     try {
@@ -925,8 +1047,8 @@ export async function sendScheduledReminder(
                 success: false,
                 error: res.error,
                 timestamp: res.timestamp,
-              }
-        )
+              },
+        ),
       );
     } catch {
       // Non-critical broadcast error

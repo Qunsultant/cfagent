@@ -17,12 +17,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const authState = { ok: true, userLogin: "alice" };
 vi.mock("../src/server/routes/workerApiDispatch", () => ({
-  authenticateWorkerApiRequest: async (
-    request: Request,
-    _env: unknown,
-    url: URL,
-    path: string,
-  ) => {
+  authenticateWorkerApiRequest: async (request: Request, _env: unknown, url: URL, path: string) => {
     if (!authState.ok) {
       return {
         ok: false,
@@ -53,7 +48,6 @@ vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
 
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
 import { isStartupGatePath } from "../src/supra/supraflo/core/startupGate";
 import { resolveStockReportFormatStatus } from "../src/supra/supradoc/core/stockReportFormatStatus";
 import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
@@ -197,7 +191,7 @@ describe("#7146 defect 1 — one SupraRes door read path, parent+child", () => {
     ]);
   });
 
-  it("dispatch GET /api/screener/latest answers the StockHub contract", async () => {
+  it("latest read (runs?view=latest door service) answers the collation contract (#7949 reconform)", async () => {
     const tenant = "tenant-7146";
     const mock = new MockD1Database();
     const db = createD1AuditReportDb(mock as never);
@@ -242,26 +236,11 @@ describe("#7146 defect 1 — one SupraRes door read path, parent+child", () => {
       SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
     } as never;
     const service = createScreenerService(env, { audit: () => {} });
-    const req = new Request("https://example.com/api/screener/latest");
-    const res = await handleLegacyScreenerServicePath(
-      service,
-      req,
-      "/screener/latest",
-      "alice",
-      7,
-    );
-    expect(res).not.toBeNull();
-    expect(res!.status).toBe(200);
-    const body = (await res!.json()) as Record<string, never>;
-    expect(body.ok).toBeUndefined();
-    expect(body.count).toBe(1);
-    expect(body.historyLimit).toBe(7);
-    expect(body.runs).toHaveLength(1);
-    expect(body.latest.timestamp).toBe("2026-12-16T00:02:00.000Z");
-    expect(body.latest.opportunities.map((o: { symbol: string }) => o.symbol)).toEqual([
-      "NVDA",
-    ]);
-    expect(body.latest.pdfStatus).toBe("failed");
+    const latest = await service.latest({}, "alice");
+    expect(latest).not.toBeNull();
+    expect(latest!.timestamp).toBe("2026-12-16T00:02:00.000Z");
+    expect(latest!.opportunities.map((o: { symbol: string }) => o.symbol)).toEqual(["NVDA"]);
+    expect(latest!.pdfStatus).toBe("failed");
 
     const history = await service.history({}, "alice");
     expect(history).toHaveLength(1);
@@ -269,19 +248,9 @@ describe("#7146 defect 1 — one SupraRes door read path, parent+child", () => {
     expect(history[0].pdfStatus).toBe("failed");
   });
 
-  it("legacy latest refuses an unresolved identity (no x-user-login trust)", async () => {
-    const service = createScreenerService({} as never, { audit: () => {} });
-    const req = new Request("https://example.com/api/screener/latest", {
-      headers: { "x-user-login": "alice" },
-    });
-    const res = await handleLegacyScreenerServicePath(
-      service,
-      req,
-      "/screener/latest",
-      "",
-      7,
-    );
-    expect(res!.status).toBe(401);
+  it("latest door refuses an unresolved identity (no x-user-login trust)", async () => {
+    const doors = createScreenerDoors({} as never, {});
+    await expect(doors.getLatest("")).rejects.toThrow();
   });
 });
 
@@ -388,10 +357,12 @@ describe("#7146 defect 3 — startup gate entry coverage", () => {
   it("gates screen dispatch and screener read paths", () => {
     expect(isStartupGatePath("/api/v2/health")).toBe(false);
     expect(isStartupGatePath("/api/workflow-runs/catalogue")).toBe(true);
-    expect(isStartupGatePath("/api/market-data/screen")).toBe(true);
     expect(isStartupGatePath("/api/broker/screen")).toBe(true);
-    expect(isStartupGatePath("/api/screener/latest")).toBe(true);
-    expect(isStartupGatePath("/api/screener/history")).toBe(true);
+    expect(isStartupGatePath("/api/v2/screener/screens")).toBe(true);
+    expect(isStartupGatePath("/api/v2/screener/runs")).toBe(true);
+    // #7949 retired spellings are not gated (404, not masked 503).
+    expect(isStartupGatePath("/api/market-data/screen")).toBe(false);
+    expect(isStartupGatePath("/api/screener/latest")).toBe(false);
     // Archived legacy route: gating it would mask its 404 with a 503.
     expect(isStartupGatePath("/api/schedules/trigger-screen")).toBe(false);
     expect(isStartupGatePath("/api/market-data/quotes")).toBe(false);
@@ -401,12 +372,10 @@ describe("#7146 defect 3 — startup gate entry coverage", () => {
 describe("#7146 defect 4 — generated only with a stored key", () => {
   it("the shared status resolver never answers generated without a key", () => {
     expect(resolveStockReportFormatStatus({ status: "generated" })).toBe("missing");
-    expect(
-      resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" }),
-    ).toBe("generated");
-    expect(
-      resolveStockReportFormatStatus({ status: "generated", runFailed: true }),
-    ).toBe("failed");
+    expect(resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" })).toBe(
+      "generated",
+    );
+    expect(resolveStockReportFormatStatus({ status: "generated", runFailed: true })).toBe("failed");
   });
 
   it("the SupraDoc writer fails a requested format by name when no artifact key was minted", async () => {
