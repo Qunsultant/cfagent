@@ -15,16 +15,15 @@
  * the routes/ relative path by the extractor.
  */
 
-import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec";
-import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { wiredMembershipStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { ResearchExecutor } from "../../supra/suprares/core/researchExecutor";
-import { actorGateway } from "../../services/cloudflareActorGateway";
-import { orchestratorAgentBinding, slackWebhookUrl } from "../../config/envBindings";
+import { handleEnrichmentRoutes } from "./handlers/enrichment";
+import { slackWebhookUrl } from "../../config/envBindings";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
-import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
+import { handlePaymentsRoutes } from "./handlers/payments";
 import { handlePremiumRoutes } from "./handlers/premium";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
@@ -46,7 +45,6 @@ import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
 import { gatewayStatsSnapshot } from "../../gateway/createGatewayPorts";
 import { retrievalStatsSnapshot } from "../../telemetry/retrievalStats";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { resolveDoNameForUser } from "@supra/sec/identity/iaaaMigration";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import type { Env, TransactionSnapData } from "../../types";
@@ -101,47 +99,35 @@ export async function handlePlatformTelemetryRoutes(
     if (path === "/api/telemetry/summary") {
       if (store) await ensureTelemetryTables(store);
       // Issue #1888: enrichment quality feeds the telemetry
-      // summary. Best-effort read of the session user's
-      // orchestrator DO enrichment status (the DO owns the run
-      // records); any failure leaves the field absent and never
-      // fails the summary.
+      // summary. Best-effort read of the enrichment status
+      // (D1 store, #7530); any failure leaves the field absent
+      // and never fails the summary. Issue #8559: the handler
+      // runs in the Worker — the store is global D1, so no
+      // per-login instance resolution remains; the verified
+      // login is the handler gate/audit actor only.
       let enrichmentQuality:
         import("../../enrichment/enrichmentPorts").EnrichmentQualitySummary | null = null;
       if (session?.githubLogin) {
         try {
-          // Issue #1759 (alias-forever cutover, executed): the
-          // SearchAgent instance lives under the login the user
-          // had when its state was created. A renamed wired user
-          // resolves through the alias to that login; everyone
-          // else resolves to their current login (unchanged).
-          // Any alias-store failure falls back to the current
-          // login — enrichment is best-effort and must never fail
-          // the summary. The header carries the resolved login so
-          // the instance and the identity it scopes by agree.
-          let doLogin = session.githubLogin;
-          if (session.internalUserId) {
-            try {
-              // #6989: login aliases live on D1 now — the DO name
-              // resolves through the D1 alias store.
-              const resolved = await resolveDoNameForUser(
-                createD1AliasKv(d1SessionFamilyPorts(env).aliases),
-                {
-                  currentLogin: session.githubLogin,
-                  internalUserId: session.internalUserId,
-                },
-              );
-              doLogin = resolved.login;
-            } catch {
-              doLogin = session.githubLogin;
-            }
-          }
-          const targetUrl = new URL("/enrichment/status", "https://agent.internal");
-          const freq = new Request(targetUrl, {
-            headers: { "x-user-login": doLogin },
-            signal: AbortSignal.timeout(3000),
-          });
-          const fres = await actorGateway.dispatch(orchestratorAgentBinding(env), doLogin, freq);
-          if (fres.ok) {
+          const login = session.githubLogin;
+          const audit = createWorkerAuditFn(env, login);
+          const fres = await handleEnrichmentRoutes(
+            undefined,
+            undefined,
+            {
+              env,
+              userLogin: login,
+              recordAudit: async (type, agent, payload) => audit(type, agent, payload),
+            },
+            new Request("https://worker.internal/enrichment/status", {
+              headers: { "x-user-login": login },
+              signal: AbortSignal.timeout(3000),
+            }),
+            new URL("https://worker.internal/enrichment/status"),
+            "/enrichment/status",
+            login,
+          );
+          if (fres?.ok) {
             const data = (await fres.json().catch(() => null)) as {
               quality?: import("../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
             } | null;
@@ -320,7 +306,7 @@ export async function handlePlatformRetrievalRoutes(
  * Slice 7 of Qunsultant/cfagent#2902 (Platform & commerce) — moves only.
  * Scanner MCP family only (#7865 legacy /mcp, /api/mcp and
  * /api/mcp/catalog removed; unified surface /mcp/v2, catalogue
- * GET /api/v2/mcp/catalogs), /mcp/scanner and
+ * GET /api/v2/mcp/catalog), /mcp/scanner and
  * /mcp/scanner/* (x402 pay-per-use options scanner). Returns null when
  * no branch matches, so handleFetch falls through to the next
  * delegation exactly as the inline chain did.
@@ -508,14 +494,20 @@ export async function handlePlatformPaymentsRoutes(
   if (path.startsWith("/api/payments/webhook") || path === "/payments/webhook") {
     const targetUrl = new URL("/payments/webhook" + url.search, "https://worker.internal");
     const webhookReq = new Request(targetUrl, request);
-    const resp = await handleAgenticPaymentsRoutes(
+    // Issue #8559: settlement executes in the Worker against
+    // the shared D1 ledger (handlers/payments.ts); the audit
+    // lands under the draft owner's session there. (This
+    // branch previously called the agentic-payments handler,
+    // which serves no /payments/webhook path — settlement
+    // 404'd instead of settling.)
+    const resp = await handlePaymentsRoutes(
       undefined,
       undefined,
       {
         env,
         audit: createWorkerAuditFn(env, "system_webhook_receiver"),
         getAuditPolicyPort: () => createEnsuredAuditPolicyAdapter(env as { AGENT_DB?: unknown }),
-      } as never,
+      },
       webhookReq,
       new URL(webhookReq.url),
       "/payments/webhook",

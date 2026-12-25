@@ -274,3 +274,16 @@ under #8494. Deploy held, crons off — merged is not live-proven.
 
 Schedule-maintenance split (#7406): the generic maintenance lifecycle — legacy migration sweep, unowned-baseline removal, unified-store adoption/record saving, IV record ensure, blank-broker repair sweep, and strategy-scan arm/adopt — moved into `core/scheduleMaintenance.ts` behind the barrel Facade. Gang of Four patterns named in code: Facade (barrel), Template Method (arm/adopt skeleton in `ensureStrategyScanSchedule`), Strategy (`BaselineRecordBuilderStrategy` per baseline kind; product `BaselineBindingStrategy` for broker binding/payload), Adapter (D1 unified-schedule ports adapted to `ScheduleStore`, unbound AGENT_DB adapts to null), Observer (`deps.audit` notification sink). Product screener execution context, storage keys, cron alias, and broker binding stay in `src/agents/orchestrator/scheduleMaintenance.ts` (954 to 207 lines), delegating to SupraTik. ScheduledAgent host retired on main (#8473); no host file touched. Behaviour unchanged: stored callback strings, storage keys, log events, audit types, and payload/record shapes identical. COO owns SupraTik; CFO optimizing. SOLID: single-responsibility core vs product binding, open/closed via Strategy, Liskov-substitutable ScheduleStore adapters, interface-segregated ports, dependency inversion on ports not D1. GRASP: Information Expert (maintenance owns lifecycle), Creator (baseline builders), Controller (Facade barrel), Low Coupling/High Cohesion (product stays orchestrator), Polymorphism (Strategy), Indirection (ports), Protected Variations (adapter null-store).
 NLQ scheduling port split (#7406 slice B): `nlqSchedulingPort` (Adapter pattern: SDK scheduler surface adapted to the NLQ executor's `NLQSchedulingPort`) and `ScheduledAgentScheduleStub` (Proxy pattern: typed remote scheduler stub) moved from `src/agents/orchestrator/nlqPorts.ts` (1228 to 1180 lines) into `src/supra/supratik/ports/nlqScheduling.ts`, exported only through the `@supra/tik` Facade barrel; external callers consume the barrel, SupraTik-internal callers the relative port. Stock-screen and social-brief product ports stay in the orchestrator. No legacy re-export shim remains. Host retired on main (#8473). Behaviour unchanged. SOLID: SRP port vs product ports, OCP new adapters, LSP stub substitutable for port, ISP narrow NLQSchedulingPort, DIP executor depends on port. GRASP: Information Expert, Controller Facade, Low Coupling/High Cohesion, Polymorphism, Indirection, Protected Variations.
+## Stub-caller exit: cron record, retention, adaptation (#8559)
+
+The Worker cron entry (`src/server/routes/queue.ts`) records its
+dispatch row direct to the D1 run ledger
+(`recordCronDispatchRun`), runs retention through the schedules
+handler over the Worker context, and posts watchdog audit events
+D1-direct — no stub fetch. The tick adaptation rider dispatches
+in process (`core/tick.ts`: Worker ResearchExecutor + D1 settings
+week marker). Corpus-sync remains the one named blocker: its
+knowledge record store is DO blob KV with no D1 record-store
+adapter, so the legacy fetch answers `CORPUS_SYNC_NO_WORKER_HOME`
+503 by name instead of reaching a stub. Deploy held — merged is
+not live-proven.

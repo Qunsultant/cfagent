@@ -1439,6 +1439,24 @@
       "retryable": false,
       "httpStatus": 503
     },
+    "FAILURE_CORPUS_SYNC_NO_WORKER_HOME": {
+      "code": "FAILURE_CORPUS_SYNC_NO_WORKER_HOME",
+      "outcome": "failure",
+      "businessMessage": "CORPUS_SYNC_NO_WORKER_HOME (#8559): corpus-sync has no Worker home yet; the sync did not run.",
+      "technicalDetail": "Knowledge record store (knowledge:<category>:<sha256>) is DO blob KV with no D1 record-store adapter (#8559, blocker #8622); tick rider fails closed by name.",
+      "category": "system",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_ADAPTATION_ROUTE_UNAVAILABLE": {
+      "code": "FAILURE_ADAPTATION_ROUTE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "adaptation route unavailable (#8559)",
+      "technicalDetail": "Tick adaptation rider dispatched in process to the Worker research route and it threw; cause preserved on the BusinessError (#8559).",
+      "category": "system",
+      "retryable": true,
+      "httpStatus": 503
+    },
     "FAILURE_SCREENER_AUDIENCE_FORBIDDEN": {
       "code": "FAILURE_SCREENER_AUDIENCE_FORBIDDEN",
       "outcome": "failure",

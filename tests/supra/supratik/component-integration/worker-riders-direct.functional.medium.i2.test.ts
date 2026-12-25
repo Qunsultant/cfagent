@@ -6,9 +6,10 @@
  * stub. With `tickRiderFetch` wired to the direct door
  * (`createDirectTickFetch` / `createWorkerTickFetch`), reflection,
  * reports-index-backfill, the lifecycle digest, and the outcome
- * recorder run in process; ONLY adaptation and corpus-sync fall
- * through to the legacy stub fetch (named residue: adaptation
- * weights DO store, corpus meta Orchestrator storage).
+ * recorder run in process. #8559: adaptation also runs in
+ * process (Worker ResearchExecutor + D1 settings); ONLY
+ * corpus-sync falls through to the legacy fetch (named blocker:
+ * knowledge record store is DO blob KV, no D1 adapter).
  *
  * Retention is NOT swapped in this slice: the Worker retention
  * entry still POSTs trigger-retention to the Orchestrator (its
@@ -21,7 +22,7 @@ import { describe, expect, it, vi } from "vitest";
 const mockDispatchDiscreteJob = vi.hoisted(() =>
   vi.fn(async () => ({ outcome: { outcome: "success" } })),
 );
-vi.mock("../src/supra/supraflo/core/discreteJobDispatch", () => ({
+vi.mock("../../../../src/supra/supraflo/core/discreteJobDispatch", () => ({
   dispatchDiscreteJob: mockDispatchDiscreteJob,
 }));
 
@@ -30,18 +31,19 @@ import {
   runTickEntryPoint,
   type CronDispatchRecordInput,
   type CronEntryPointDeps,
-} from "../src/services/consolidatedCronEntries";
-import { createDirectTickFetch } from "../src/supra/supratik/core/tick";
-import { createWorkerTickFetch } from "../src/supra/supratik/core/workerTick";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import type { Env } from "../src/types";
+} from "../../../../src/services/consolidatedCronEntries";
+import { createDirectTickFetch } from "../../../../src/supra/supratik/core/tick";
+import { createWorkerTickFetch } from "../../../../src/supra/supratik/core/workerTick";
+import { InMemoryObservabilityAdapter } from "../../../../src/observability/inMemoryObservabilityAdapter";
+import type { Env } from "../../../../src/types";
 
 const SERVICE_LOGIN = "svc-background";
 const env = { SERVICE_USER_LOGIN: SERVICE_LOGIN } as unknown as Env;
 
-function makeDeps(
-  overrides: Partial<CronEntryPointDeps>,
-): { deps: CronEntryPointDeps; records: CronDispatchRecordInput[] } {
+function makeDeps(overrides: Partial<CronEntryPointDeps>): {
+  deps: CronEntryPointDeps;
+  records: CronDispatchRecordInput[];
+} {
   const records: CronDispatchRecordInput[] = [];
   const deps: CronEntryPointDeps = {
     cron: "*/30 * * * *",
@@ -73,7 +75,7 @@ function makeDeps(
 }
 
 describe("#7734 Worker tick riders direct", () => {
-  it("runs reflection/backfill/digest/outcome in process; legacy fallthrough is only adaptation + corpus-sync", async () => {
+  it("runs reflection/backfill/digest/outcome/adaptation in process; legacy fallthrough is only corpus-sync", async () => {
     mockDispatchDiscreteJob.mockClear();
     const legacyPaths: string[] = [];
     const auditTypes: string[] = [];
@@ -94,12 +96,6 @@ describe("#7734 Worker tick riders direct", () => {
       legacyFetch: async (request) => {
         const path = new URL(request.url).pathname;
         legacyPaths.push(path);
-        // Adaptation fails on the legacy leg: the observer must
-        // record that failure through the DIRECT outcome door
-        // (audit), never through the legacy stub.
-        if (path.endsWith("/adaptation/weights/run")) {
-          throw new Error("adaptation legacy leg failed");
-        }
         return new Response("{}", { status: 200 });
       },
     });
@@ -107,15 +103,15 @@ describe("#7734 Worker tick riders direct", () => {
 
     await runTickEntryPoint(deps);
 
-    // Legacy fallthrough: exactly adaptation + corpus-sync, in order.
-    expect(legacyPaths).toEqual([
-      "/adaptation/weights/run",
-      "/knowledge/corpus-sync",
-    ]);
+    // Legacy fallthrough: exactly corpus-sync (#8559 blocker).
+    // Adaptation ran in process and failed by name (no AGENT_DB
+    // in this env) — recorded through the direct outcome door.
+    expect(legacyPaths).toEqual(["/knowledge/corpus-sync"]);
     // Reports backfill + digest dispatched as discrete jobs in process.
-    expect(
-      mockDispatchDiscreteJob.mock.calls.map((call) => call[1]),
-    ).toEqual(["reports-index-backfill", "lifecycle-digest"]);
+    expect(mockDispatchDiscreteJob.mock.calls.map((call) => call[1])).toEqual([
+      "reports-index-backfill",
+      "lifecycle-digest",
+    ]);
     // Reflection ran in process (its outcome audit landed) and the
     // adaptation failure was recorded through the direct outcome
     // recorder — both are scheduled_job.outcome audits, neither
@@ -141,16 +137,17 @@ describe("#7734 Worker tick riders direct", () => {
     expect(reflection.status).toBe(200);
     await post("/trading/reports/index-backfill-sweep");
     await post("/lifecycle/digest/run-due");
-    await post("/adaptation/weights/run");
+    // Adaptation direct: no AGENT_DB in this env, so the door
+    // throws by name (observer-recorded in the tick) instead of
+    // falling through to legacy.
+    await expect(post("/adaptation/weights/run")).rejects.toThrow(/adaptation route unavailable/);
     await post("/knowledge/corpus-sync");
 
-    expect(legacyPaths).toEqual([
-      "/adaptation/weights/run",
-      "/knowledge/corpus-sync",
+    expect(legacyPaths).toEqual(["/knowledge/corpus-sync"]);
+    expect(mockDispatchDiscreteJob.mock.calls.map((call) => call[1])).toEqual([
+      "reports-index-backfill",
+      "lifecycle-digest",
     ]);
-    expect(
-      mockDispatchDiscreteJob.mock.calls.map((call) => call[1]),
-    ).toEqual(["reports-index-backfill", "lifecycle-digest"]);
   });
 
   it("retention entry remains on the Orchestrator POST (named residue, not swapped)", async () => {

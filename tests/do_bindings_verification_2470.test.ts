@@ -38,17 +38,14 @@ import { readFileSync } from "node:fs";
 const wrangler = readFileSync("wrangler.jsonc", "utf8");
 
 describe("DO bindings verification (#2470 S3)", () => {
-  it("ORCHESTRATOR_AGENT is bound and used by the merged cross-tenant fan-out (#2465, repointed by #2516; binding renamed by #2570)", () => {
+  it("ORCHESTRATOR_AGENT stays bound; the cross-tenant fan-out no longer uses it (#8559)", () => {
     expect(wrangler).toMatch(/"name":\s*"ORCHESTRATOR_AGENT",\s*"class_name":\s*"OrchestratorAgent"/);
     const queues = readFileSync("src/server/routes/handlers/adminTenantQueues.ts", "utf8");
-    expect(queues).toContain("ORCHESTRATOR_AGENT");
-    expect(queues).toContain("idFromName");
-    // instanceStub resolves the target instance through the binding.
-    expect(queues).toMatch(/ORCHESTRATOR_AGENT[\s\S]*?idFromName[\s\S]*?\.get\(/);
-    // The fan-out must not drift back to the retired SEARCH_AGENT
-    // binding name (#2570): the per-login instances live in the
-    // OrchestratorAgent namespace, reached through the one binding
-    // now named ORCHESTRATOR_AGENT.
+    // #8559: fan-out dispatches in the Worker over D1 state
+    // (workerInstanceDispatch); the binding remains only for
+    // sibling caller legs (#8480-#8485).
+    expect(queues).not.toContain("ORCHESTRATOR_AGENT");
+    expect(queues).toContain("workerInstanceStub");
     expect(queues).not.toContain("SEARCH_AGENT");
   });
 

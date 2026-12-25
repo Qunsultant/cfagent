@@ -1027,8 +1027,10 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["GET", "/api/payments/agentic/balance", 401],
       ["GET", "/payments/agentic/commercial/balance", 401],
       ["GET", "/api/premium/foo", 404],
-      ["POST", "/api/payments/webhook", 404],
-      ["POST", "/payments/webhook", 404],
+      // #8559: settlement executes in the Worker; an unverifiable
+      // provider is default-denied 401 (#148), not the old 404.
+      ["POST", "/api/payments/webhook", 401],
+      ["POST", "/payments/webhook", 401],
       ["POST", "/api/browser/snapshot", 401],
       ["POST", "/browser/snapshot", 401],
       ["POST", "/api/browser/transaction-snap", 401],
