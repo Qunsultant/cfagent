@@ -356,7 +356,7 @@ from the canonical payload (markdown included, all types); generation
 stamps its own timestamp when the payload carries none; failures return
 coded per-format outcomes; existing platform data generates by
 runId/reportId reference resolved owner-scoped from the canonical row.
-Proof: `tests/supradoc_live_generation_7800.test.ts` (generate → store →
+Proof: `tests/supra/supradoc/system/live-generation.generated.functional.medium.i2.test.ts` (generate → store →
 list → retrieve, exact live payload).
 
 Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS

@@ -94,7 +94,7 @@ export interface TestTimeouts {
   marketDataResearchReportMs: number;
   /** omnichannel_trading.test.ts — "handles portfolio balance inquiries via email". */
   omnichannelTradingPortfolioBalanceMs: number;
-  /** operation_generation_7793.test.ts — "generator reads definitions directly and is wired into build/gen:check/pins" (spawns the full generator --check subprocess). */
+  /** operation-generation.generated.contract.medium.i2.test.ts — "generator reads definitions directly and is wired into build/gen:check/pins" (spawns the full generator --check subprocess). */
   operationGenerationGenCheckMs: number;
   /** options_flow_925.test.ts — "GET /live with all sources failing returns empty flows + dataUnavailable". */
   optionsFlow925LiveMs: number;
