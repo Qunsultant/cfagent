@@ -27,8 +27,10 @@ export function registerV2SupraTapRoutes(app: OpenAPIHono<V2HonoEnv>): void {
     app,
     SUPRATAP_DOOR_OPERATIONS.map((op) => ({
       ...op,
-      handler: (env: Parameters<typeof op.handler>[0], input: Record<string, unknown>) =>
-        op.handler(env, input as Parameters<typeof op.handler>[1]),
+      handler: (
+        env: Parameters<typeof op.handler>[0],
+        input: Record<string, unknown>,
+      ) => op.handler(env, input as Parameters<typeof op.handler>[1]),
     })),
     {
       tags: ["SupraTap"],

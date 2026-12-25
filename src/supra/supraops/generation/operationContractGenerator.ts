@@ -158,7 +158,11 @@ export function generatedOperationInvariants(
         );
       }
     }
-    if (def.scope !== undefined && def.scope !== "read" && def.scope !== "write") {
+    if (
+      def.scope !== undefined &&
+      def.scope !== "read" &&
+      def.scope !== "write"
+    ) {
       violations.push(`${key}: undeclared scope ${def.scope}`);
     }
   }
@@ -174,7 +178,8 @@ export function catalogueParityViolations(
   const catalogued = new Set(catalogue.map((c) => `${c.method} ${c.path}`));
   const violations: string[] = [];
   for (const key of defined) {
-    if (!catalogued.has(key)) violations.push(`${key}: defined, not catalogued`);
+    if (!catalogued.has(key))
+      violations.push(`${key}: defined, not catalogued`);
   }
   for (const key of catalogued) {
     if (!defined.has(key)) violations.push(`${key}: catalogued, not defined`);
@@ -197,7 +202,8 @@ export function generatePermissionCases(
     personas.map((persona) => ({
       operationKey: `${def.method} ${def.path}`,
       persona,
-      expected: persona === "exact-scope" ? ("allow" as const) : ("deny" as const),
+      expected:
+        persona === "exact-scope" ? ("allow" as const) : ("deny" as const),
     })),
   );
 }
@@ -221,7 +227,11 @@ type JsonSchema = Record<string, unknown>;
  * the one zod schema. Unsupported constructs fail closed
  * named — extend this component, never fork a private one.
  */
-function generateValue(schema: JsonSchema, rand: () => number, at: string): unknown {
+function generateValue(
+  schema: JsonSchema,
+  rand: () => number,
+  at: string,
+): unknown {
   if (Array.isArray(schema.enum)) {
     return schema.enum[Math.floor(rand() * schema.enum.length)];
   }
@@ -229,11 +239,18 @@ function generateValue(schema: JsonSchema, rand: () => number, at: string): unkn
   if ("default" in schema && rand() < 0.5) return schema.default;
   const variants = (schema.anyOf ?? schema.oneOf) as JsonSchema[] | undefined;
   if (variants?.length) {
-    return generateValue(variants[Math.floor(rand() * variants.length)], rand, at);
+    return generateValue(
+      variants[Math.floor(rand() * variants.length)],
+      rand,
+      at,
+    );
   }
   switch (schema.type) {
     case "object": {
-      const properties = (schema.properties ?? {}) as Record<string, JsonSchema>;
+      const properties = (schema.properties ?? {}) as Record<
+        string,
+        JsonSchema
+      >;
       const required = new Set((schema.required ?? []) as string[]);
       const out: Record<string, unknown> = {};
       for (const [name, prop] of Object.entries(properties)) {
@@ -258,7 +275,8 @@ function generateValue(schema: JsonSchema, rand: () => number, at: string): unkn
     case "integer":
     case "number": {
       const min = typeof schema.minimum === "number" ? schema.minimum : 0;
-      const max = typeof schema.maximum === "number" ? schema.maximum : min + 100;
+      const max =
+        typeof schema.maximum === "number" ? schema.maximum : min + 100;
       const value = min + rand() * Math.min(max - min, 100);
       return schema.type === "integer" ? Math.floor(value) : value;
     }

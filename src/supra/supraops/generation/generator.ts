@@ -79,7 +79,9 @@ export class GenerationRunner {
     for (const artifact of this.runAll(context)) {
       const existing = onDisk.get(artifact.path);
       if (existing === undefined) {
-        drift.push(`${artifact.path}: generated artifact missing — run gen:all`);
+        drift.push(
+          `${artifact.path}: generated artifact missing — run gen:all`,
+        );
       } else if (existing !== artifact.content) {
         drift.push(
           `${artifact.path}: drift from definition — regenerate with gen:all, never hand-edit`,

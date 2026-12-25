@@ -117,7 +117,9 @@ describe("generated operation-contract component (#8612)", () => {
         true,
       );
     }
-    expect(missing.some((entry) => entry.includes("missing scope"))).toBe(false);
+    expect(missing.some((entry) => entry.includes("missing scope"))).toBe(
+      false,
+    );
     expect(() =>
       generateOperationContractCases(definitions, {
         ...options,

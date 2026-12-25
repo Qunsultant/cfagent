@@ -21,7 +21,10 @@ import { readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { registerGatewayOperations, type GatewayOperation } from "@supra/via/doors";
+import {
+  registerGatewayOperations,
+  type GatewayOperation,
+} from "@supra/via/doors";
 import { readDoorInput } from "../src/api/v2/routes/doorInput";
 import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
 import { registerV2SupraTikRoutes } from "../src/api/v2/routes/supratikRoutes";
@@ -33,7 +36,10 @@ const errorSchema = z.object({
   error: z.string(),
 });
 
-type ProbeEnv = { Bindings: Record<string, never>; Variables: { caller: unknown } };
+type ProbeEnv = {
+  Bindings: Record<string, never>;
+  Variables: { caller: unknown };
+};
 
 function probeApp(handler: GatewayOperation<Record<string, never>>["handler"]) {
   const app = new OpenAPIHono<ProbeEnv>();
@@ -113,11 +119,13 @@ describe("registerGatewayOperations (#8575)", () => {
   });
 
   it("zod-parses input with defaults, dispatches once, and zod-parses output", async () => {
-    const handler = vi.fn(async (_env: Record<string, never>, input: Record<string, unknown>) => ({
-      echoed: input.value,
-      count: input.count,
-      undeclared: "stripped by output schema",
-    }));
+    const handler = vi.fn(
+      async (_env: Record<string, never>, input: Record<string, unknown>) => ({
+        echoed: input.value,
+        count: input.count,
+        undeclared: "stripped by output schema",
+      }),
+    );
     const app = probeApp(handler);
     const res = await app.request(
       "/api/v2/probe/echo",
@@ -169,7 +177,10 @@ describe("SupraTik consumer parity (#8575)", () => {
   function tikApp() {
     const app = new OpenAPIHono<V2HonoEnv>();
     app.use("*", async (c, next) => {
-      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
+      c.set(
+        "caller",
+        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
+      );
       await next();
     });
     registerV2SupraTikRoutes(app);
@@ -178,7 +189,11 @@ describe("SupraTik consumer parity (#8575)", () => {
 
   it("health operation keeps its path, auth refusal, and envelope", async () => {
     const app = tikApp();
-    const refused = await app.request("/api/v2/tik/api_tik_health", {}, {} as never);
+    const refused = await app.request(
+      "/api/v2/tik/api_tik_health",
+      {},
+      {} as never,
+    );
     expect(refused.status).toBe(401);
     expect(await refused.json()).toEqual({
       ok: false,
@@ -220,7 +235,10 @@ describe("SupraTap consumer parity (#8599)", () => {
   function tapApp() {
     const app = new OpenAPIHono<V2HonoEnv>();
     app.use("*", async (c, next) => {
-      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
+      c.set(
+        "caller",
+        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
+      );
       await next();
     });
     registerV2SupraTapRoutes(app);
