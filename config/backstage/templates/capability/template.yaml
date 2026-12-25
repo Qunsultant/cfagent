@@ -1,0 +1,25 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: supra-capability
+  title: Supra capability
+  description: Golden-path scaffold for a new src/supra/<capability> folder (ports/adapters/doors/barrel + pin test).
+spec:
+  owner: group:ceo-aimp
+  type: service
+  parameters:
+    - title: Capability
+      required: [capability]
+      properties:
+        capability:
+          type: string
+          title: Capability folder name (e.g. suprarexample)
+          pattern: '^supra[a-z]+$'
+  steps:
+    - id: fetch
+      name: Fetch skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          capability: ${{ parameters.capability }}

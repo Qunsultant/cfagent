@@ -122,11 +122,12 @@ messages are not fallback context.
     requires editing this trusted gate itself. No hand pin/list.
 (t) Root reorganization ratchet (#8667, owner direction 2026-12-25):
     no files in root — a PR may not add or rename-to a file directly
-    under scripts/ or tests/, and modifying a root script requires
-    moving it into its category subfolder in the same PR. Existing
-    root files only shrink (scripts 34 -> 6 workflow-called named
-    blocker; flat tests retire per check (r) / #7772). Diff-derived,
-    no hand pin/list.
+    under scripts/ or tests/, modifying a root script requires moving
+    it into its category subfolder in the same PR, and no PR may add
+    a root file or top-level folder outside the externalized
+    config/root-layout.json allowlist (trusted-base read, #8698).
+    Residual root entries are named there with owner/blocker and move
+    on touch. Existing root entries only shrink.
 """
 
 import argparse
@@ -491,9 +492,33 @@ def _manual_census(ref: str) -> Dict[str, int]:
         census[family] = census.get(family, 0) + 1
         census["total"] += 1
     return census
+def _root_layout(merge_base: str, head: str) -> Dict[str, Any]:
+    """Externalized root layout, trusted base first (#8698)."""
+    for ref in (merge_base, head):
+        proc = subprocess.run(
+            ["git", "show", f"{ref}:config/root-layout.json"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if proc.returncode == 0:
+            try:
+                return json.loads(proc.stdout)
+            except Exception:
+                return {}
+    return {}
+
+
 def _root_ratchet_failures(merge_base: str, head: str) -> List[str]:
-    """Check (t): no new root script/test files; root scripts move on touch (#8667)."""
+    """Check (t): root layout ratchet (#8667 scripts/tests, #8698 repo root)."""
     failures: List[str] = []
+    layout = _root_layout(merge_base, head)
+    allowed_dirs = set(layout.get("allowedRootDirs") or [])
+    allowed_files = set(layout.get("allowedRootFiles") or [])
+    residual_dirs = {
+        entry.get("path") for entry in layout.get("residualRootDirs") or []
+    }
+    residual_files = {
+        entry.get("path") for entry in layout.get("residualRootFiles") or []
+    }
     status_text = subprocess.run(
         ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
         capture_output=True, text=True, encoding="utf-8",
@@ -504,18 +529,40 @@ def _root_ratchet_failures(merge_base: str, head: str) -> List[str]:
             continue
         status, path = parts[0], parts[-1]
         seg = path.split("/")
-        if len(seg) != 2 or seg[0] not in ("scripts", "tests"):
+        if len(seg) == 2 and seg[0] in ("scripts", "tests"):
+            if status.startswith("A") or status.startswith("R"):
+                failures.append(
+                    f"(t) root reorganization: new root file {path} — place it in "
+                    "its category/capability subfolder, no files in root (#8667)"
+                )
+            elif status.startswith("M") and seg[0] == "scripts":
+                failures.append(
+                    f"(t) root reorganization: root script {path} modified in place "
+                    "— move it into its category subfolder in the same PR (#8667)"
+                )
             continue
-        if status.startswith("A") or status.startswith("R"):
-            failures.append(
-                f"(t) root reorganization: new root file {path} — place it in "
-                "its category/capability subfolder, no files in root (#8667)"
-            )
-        elif status.startswith("M") and seg[0] == "scripts":
-            failures.append(
-                f"(t) root reorganization: root script {path} modified in place "
-                "— move it into its category subfolder in the same PR (#8667)"
-            )
+        if not layout:
+            continue
+        if len(seg) == 1:
+            if (status.startswith("A") or status.startswith("R")) and path not in allowed_files:
+                failures.append(
+                    f"(t) root reorganization: new root file {path} — place it "
+                    "where it belongs under src/tests/scripts/docs/config, "
+                    "no files in root (#8698)"
+                )
+            elif status.startswith("M") and path in residual_files:
+                failures.append(
+                    f"(t) root reorganization: residual root file {path} modified "
+                    "in place — move it into its home in the same PR (#8698)"
+                )
+        elif status.startswith("A") or status.startswith("R"):
+            top = seg[0]
+            if top not in allowed_dirs and top not in residual_dirs:
+                failures.append(
+                    f"(t) root reorganization: new top-level folder {top}/ "
+                    f"({path}) — place it under an existing root folder, "
+                    "no new root folders (#8698)"
+                )
     return failures
 
 
