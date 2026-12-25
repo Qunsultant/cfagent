@@ -42,7 +42,9 @@ import {
 import type { Env } from "../../../types";
 import { KNOWN_SOCIAL_CHANNELS } from "../core/socialConfig";
 import { isBriefDate, type SocialDraft } from "../core/socialDraft";
-import { isSocialDraft, type SocialLedger, type PendingApproval, type PendingApprovalStore, SOCIAL_BRIEF_MAX_CHARS, type SocialBriefStore } from "@supra/pub/delivery";
+import { isSocialDraft, type SocialLedger } from "./socialLedger";
+import type { PendingApproval, PendingApprovalStore } from "../core/socialApprovals";
+import { SOCIAL_BRIEF_MAX_CHARS, type SocialBriefStore } from "../ports/socialBriefStore";
 import type {
   PipelineLedger,
   PipelineRunRecord,
