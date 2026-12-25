@@ -7,19 +7,13 @@
   "rules": [
     {
       "code": ["src/supra/{cap}/**"],
-      "docsAll": [
-        "docs/supra/{cap}.md",
-        "docs/architecture/solution/{cap}-solution.md"
-      ],
+      "docsAll": ["docs/supra/{cap}.md", "docs/architecture/solution/{cap}-solution.md"],
       "id": "supra-capability",
       "owner": "capability doc + solution doc (both required; missing solution fails named)"
     },
     {
       "code": [".github/workflows/**", "scripts/ci/**"],
-      "docsAny": [
-        "docs/architecture/domains/infrastructure/cicd.md",
-        "docs/agents/gitops.md"
-      ],
+      "docsAny": ["docs/architecture/domains/infrastructure/cicd.md", "docs/agents/gitops.md"],
       "id": "cicd",
       "owner": "CI/CD machinery reference / gitops rulebook"
     },
@@ -46,21 +40,13 @@
       "owner": "process index / gitops"
     },
     {
-      "code": [
-        "src/supra/supraops/generation/**",
-        "scripts/**/generat*",
-        "src/supra/supravia/**"
-      ],
+      "code": ["src/supra/supraops/generation/**", "scripts/**/generat*", "src/supra/supravia/**"],
       "docsAny": ["docs/supra/supraway.md"],
       "id": "decision-generation",
       "owner": "SupraOps generation way / capability doc"
     },
     {
-      "code": [
-        "src/client/**",
-        "src/supra/supraexp/**",
-        "src/supra/suprasec/client.ts"
-      ],
+      "code": ["src/client/**", "src/supra/supraexp/**", "src/supra/suprasec/client.ts"],
       "docsAny": [
         "docs/architecture/foundations/guidelines/capability-residency.md",
         "docs/supra/supraway.md"
@@ -85,15 +71,8 @@
       "owner": "SupraVia gateway doc"
     },
     {
-      "code": [
-        "src/data/drizzleSchema.ts",
-        "src/**/drizzleSchemas.ts",
-        "src/supra/*/data/**"
-      ],
-      "docsAny": [
-        "docs/supra/supraway.md",
-        "docs/architecture/standards/standards.md"
-      ],
+      "code": ["src/data/drizzleSchema.ts", "src/**/drizzleSchemas.ts", "src/supra/*/data/**"],
+      "docsAny": ["docs/supra/supraway.md", "docs/architecture/standards/standards.md"],
       "id": "decision-data-layer",
       "owner": "data-layer standard / supraway"
     }
