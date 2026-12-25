@@ -392,3 +392,40 @@ auth/parse/error block deleted from `supratikRoutes.ts`.
 Platform-wide family migration follows in sequenced slices under
 #7677; the SupraReg generator (#8116) can later emit the registry
 this registrar consumes, with no hand catalogue in between.
+
+## Gateway registrar second consumer + one-schema rule (#8599)
+
+Design: SupraTap is the second consumer of
+`registerGatewayOperations` — same registrar, same ports
+(tags, error schema, transport reader), no registrar change.
+This is the OCP proof of the #8575 design: a new family
+registers by supplying its generated registry; where the
+registry handler is typed by its own input schema (SupraTap),
+the consumer adapts it at the gateway boundary (GoF Adapter)
+and the registrar's parse with that same schema is what makes
+the adaptation sound. Behavior unchanged: identical OpenAPI
+shape and exact 401/400 error bodies, proven by consumer
+parity tests beside the SupraTik case in
+`tests/supravia_gateway_registrar_8575.test.ts`. Families with
+non-identical shapes (SupraSet, SupraLin, SupraDoc) wait for
+#8578 definition extensions rather than inventing registrar
+features per family.
+
+The one-schema rule (owner direction 2026-12-25, recorded
+#8599): the field-level Zod schema in the capability core is
+the ONE schema for an operation — never two schemas. Where the
+operation touches a table, drizzle-zod CREATES/derives that
+schema from the Drizzle table (the table is the single source
+of truth), using pick/omit/extend when the operation shape
+differs from the DB row; raw row fields never go on the wire.
+`@hono/zod-openapi` (hono-zod) CONSUMES that same schema object
+at the gateway for request validation and OpenAPI generation,
+and the MCP tool derives from the same object, so API and MCP
+cannot drift. Non-table operations use a plain strict zod
+schema in the capability core, consumed the same way. Honest
+current state: drizzle-zod is adopted in only 3 modules today
+(#8578 census, CTO-owned one-definition work) and generated
+catalogue/census CI (#8116, CISO) is not yet proven — families
+migrating onto the registrar consume their existing registry
+shape until that generation lands; no parallel definition or
+hand catalogue is added in between.
