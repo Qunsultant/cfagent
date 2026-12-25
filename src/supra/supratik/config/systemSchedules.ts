@@ -8,7 +8,7 @@
  * literal in code: `systemScheduleSeedSpecs` in
  * `src/services/unifiedScheduleManagement.ts` derives the six
  * stored duties from here, `ensureStrategyScanSchedule` in
- * `src/agents/orchestrator/scheduleMaintenance.ts` reads the
+ * `src/supra/supratik/core/scheduleMaintenance.ts` reads the
  * strategy-scan baseline from here, and the old literals
  * (`STRATEGY_SCAN_CRON`, `NIGHTLY_RESEARCH_INTERVAL_SECONDS`)
  * survive only as derived aliases of these values, so existing
@@ -19,7 +19,7 @@
  * Values moved here unchanged from the code literals they replace:
  * - strategy-scan-baseline (`35 * * * *`, NASDAQ100): the
  *   system-armed hourly full-catalog scan (`STRATEGY_SCAN_CRON`,
- *   `src/agents/orchestrator/scheduleMaintenance.ts`).
+ *   `src/supra/supratik/core/scheduleMaintenance.ts`).
  * - nightly-research (86400 s, active): the nightly research run
  *   (`NIGHTLY_RESEARCH_INTERVAL_SECONDS`,
  *   `src/services/unifiedScheduleManagement.ts`, #6798 D5).

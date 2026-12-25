@@ -87,7 +87,7 @@ import type { GoalScheduleService } from "../core/goalScheduleService";
 import type { ScheduleCallbackRecordFailure } from "../core/scheduleCallbackRunRecords";
 import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTasksPipeline";
 import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
-import type { ScheduleMaintenanceDeps } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScheduleMaintenanceDeps } from "../core/scheduleMaintenance";
 import type { ScheduleWatchdogDeps } from "../core/scheduleWatchdog";
 import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
 import type {
