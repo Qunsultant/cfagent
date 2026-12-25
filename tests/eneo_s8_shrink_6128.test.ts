@@ -23,6 +23,7 @@ const BASELINE = new Set([
   "config_json",
   "constraints_json",
   "cost_detail_json",
+  "critic_verdict_json",
   "criteria_json",
   "definition_json",
   "delegation_json",
