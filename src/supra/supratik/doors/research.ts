@@ -16,16 +16,8 @@ import {
   type AutopilotDeps,
 } from "../../../services/autopilotPolicy";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
-import {
-  createReportConfirmation as createReportConfirmationModule,
-  sendReportEmail as sendReportEmailModule,
-  sendReportWebhook as sendReportWebhookModule,
-  type ReportDispatchDeps,
-} from "@supra/pub/research";
-import {
-  runResearchAndPublish as runResearchAndPublishModule,
-  type ResearchPublishDeps,
-} from "@supra/pub/research";
+import { createReportConfirmation as createReportConfirmationModule, sendReportEmail as sendReportEmailModule, sendReportWebhook as sendReportWebhookModule, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish as runResearchAndPublishModule, type ResearchPublishDeps } from "@supra/res/research-publish";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
 import { resolveSupraSet } from "@supra/set";
 import {

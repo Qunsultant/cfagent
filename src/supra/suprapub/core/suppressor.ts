@@ -21,7 +21,7 @@
  * No DO dependency: no Durable Object, no DO storage, no DO binding.
  */
 
-import { createD1DeliveryClaims } from "../../../data/d1DeliveryClaimsAdapter";
+import { createD1DeliveryClaims } from "../adapters/d1DeliveryClaimsAdapter";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import {
   type AsyncDeliverySuppressor,

@@ -192,6 +192,7 @@ export {
   SUPRAPUB_DOOR_OPERATIONS,
   SUPRAPUB_MCP_TOOL_METADATA,
   SUPRAPUB_OPERATION_REGISTRATIONS,
+  SUPRAPUB_GENERATED_DEFINITIONS,
   SUPRAPUB_GENERATED_SURFACE,
   SupraPubCatalogueOperationSchema,
   SupraPubDoorCatalogueSchema,
@@ -329,3 +330,8 @@ export {
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
 } from "./core/screenerDeliveryConfig";
+
+// #8446: moved-home adapters/doors consumed through the barrel only.
+export { createD1DeliveryClaims } from "./adapters/d1DeliveryClaimsAdapter";
+export { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./adapters/d1DeliveryDatasetAdapter";
+export { createSocialBriefStoreFromEnv, createSocialStoresFromEnv, createSocialPipelineStoresFromEnv } from "./adapters/d1SocialAdapter";
