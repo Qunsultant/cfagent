@@ -410,3 +410,10 @@ green, and a missing required check fails closed (#8168).
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
 
 Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
+
+Generated mirrored tests (#8621): Policy Gate check (r) mechanically
+enforces owner direction 2026-12-25 — no new flat manual tests,
+generated classified tests mirrored by level, generated
+delta per touched capability, at least one flat manual test retired
+per capability-code PR until none remain. One gate, CTO generation
+pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
