@@ -74,7 +74,7 @@ through the queue.
 
 The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 `auto-ready-drafts.yml`) and for the delivery-state scripts
-(`scripts/prDeliveryState.mjs`, `scripts/verify-before-merge.sh`).
+(`scripts/ci/prDeliveryState.mjs`, `scripts/ci/verify-before-merge.sh`).
 
 | Key | Allowed values | Current value | Effect |
 |---|---|---|---|
@@ -142,7 +142,7 @@ failure files the deduped issue and fails the job).
   is outside `allowedMergeMethods`, can never merge — a dead request. With
   `deadMethodHandling: disable-and-enroll`, the enrollment workflow
   disables dead requests and enqueues the PR properly.
-  `scripts/prDeliveryState.mjs` names the state from `mergeMethod`.
+  `scripts/ci/prDeliveryState.mjs` names the state from `mergeMethod`.
 - **Enroll-race classification (#7725).** The rollup can read green while
   a required status check is still in progress; `enqueuePullRequest`
   then rejects with UNPROCESSABLE ("Required status check … is in
@@ -324,7 +324,7 @@ the nightly release follows only a green scheduled run. Parameters and
 defaults live in `config/quality-gates.json` under `ci.*`; repository
 variables are not used. Deployment remains disabled and Docker only.
 One named exception to pin exclusion: any `docs/` change (or a change
-to `scripts/generate-document-index.mjs` / `config/document-index.json`)
+to `scripts/generate/generate-document-index.mjs` / `config/document-index.json`)
 selects `tests/document_index_pin_8051.test.ts`, so a document move
 without regenerating the per-folder indexes (`npm run docs:index`)
 fails named in existing CI (#8051 slice 6). Second named exception:
@@ -345,7 +345,7 @@ generated constants/types) and type-only imports — multiline and
 inline `type` specifiers included, read as whole statements — pass;
 a mixed type+value clause fails. Third named exception: any
 `src/data/migrations/` change (or `drizzle.config.ts` /
-`scripts/docker-entrypoint.mjs`) selects
+`scripts/docker/docker-entrypoint.mjs`) selects
 `tests/migration_registry.test.ts` — journal covers every migration
 file exactly once and no breakpoint chunk is empty/comment-only,
 which drizzle-kit/libsql batch rejects with the whole migrate
@@ -446,5 +446,22 @@ generated family pairs in the Generation: line with named retired
 equivalent manual test(s) deleted/archived in the same PR.
 Documented and mechanically implemented in the same PR; planted
 net-growth proof fixture fails the gate. See docs/supra/supraivv.md.
+## Root reorganization ratchet (#8667)
+
+Owner direction 2026-12-25: no files in root. Root scripts moved
+into category subfolders (`scripts/generate/`, `scripts/qa/`,
+`scripts/ci/`, `scripts/docker/`, `scripts/data/`,
+`scripts/scaffold/`) with every reference updated; 34 root scripts
+shrink to the 6 workflow-called blockers (`lint-changed.mjs`,
+`measure-startup*`, `qa-smoke.mjs` in `ci.yml`/`deploy.yml`), whose
+move needs the workflow GUI edit packet under CTO #8516 (connector
+403 on workflow YAML). Policy Gate check (t) rejects any PR adding
+or renaming-to a file directly under `scripts/` or `tests/`, and
+modifying a root script requires moving it into its subfolder in
+the same PR. Flat tests (2,723 at #8667) retire family-by-family
+into `tests/supra/<capability>/<level>/` under check (r) / CISO
+#7772; root counts only shrink. No script is deprecated/archived
+without a proven better/faster successor — `reset-pristine` and
+`new-page` moved, not retired.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
