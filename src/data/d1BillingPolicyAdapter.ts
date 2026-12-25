@@ -1,140 +1,173 @@
 /**
- * Issue #2202 — Drizzle D1 adapter for the billing-policy
- * port. This module is the ONLY place billing-policy code
- * touches a store client: all SQL-adjacent code (the
- * Drizzle query builder) lives here, behind the port
- * interface. Every operation is a single statement, which
- * is atomic on any store (same rule as the other D1
- * adapters; see migrationRunner.ts).
+ * ENEO S8 (#6128): billing policy over typed tables.
+ * Singleton agent_billing_policy row + child tables for periods,
+ * dunning schedule, and Stripe price maps. Replaces EAV value_json.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { eq } from "drizzle-orm";
-import { agentBillingPolicy } from "./drizzleSchema";
+import { asc, eq, isNotNull } from "drizzle-orm";
+import {
+  agentBillingPolicy,
+  agentBillingPolicyDunning,
+  agentBillingPolicyPeriods,
+  agentBillingPolicyStripePrices,
+} from "./drizzleSchema";
 import {
   assertBillingPolicy,
-  BILLING_POLICY_KEYS,
   PROPOSED_SEED_BILLING_POLICY,
+  type BillingPeriod,
   type BillingPolicy,
   type BillingPolicyStore,
 } from "./billingPolicyPorts";
-import { BusinessError } from "../outcomes/outcomeAspects";
 
-/** Drizzle D1 database object carrying the billing-policy schema. */
-export type BillingPolicyDb = DrizzleD1Database<{
-  agentBillingPolicy: typeof agentBillingPolicy;
-}>;
+const schema = {
+  agentBillingPolicy,
+  agentBillingPolicyDunning,
+  agentBillingPolicyPeriods,
+  agentBillingPolicyStripePrices,
+};
+export type BillingPolicyDb = DrizzleD1Database<typeof schema>;
 
-/** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1BillingPolicyDb(d1: D1Database): BillingPolicyDb {
-  return createDrizzleD1Db(d1, {
-    schema: {
-      agentBillingPolicy,
-    },
-  });
+  return createDrizzleD1Db(d1, { schema });
 }
 
-/**
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
- * Idempotent schema-ensure: applies migration 0014 if
- * unapplied, then seeds the proposed policy rows (INSERT
- * OR IGNORE — re-seeding is a no-op, so an operator-edited
- * value is never overwritten by a later ensure). PREREQUISITE:
- * the subscription schema (migrations 0008 + 0013) must be
- * applied first, because 0014 alters agent_subscriptions
- * (same precedent as 0008 altering the 0007 accounts
- * table). The seeds are PROPOSED defaults pending owner
- * approval, not an activation.
- */
+function policyRow(policy: BillingPolicy, now: number) {
+  const o = policy.offerRules;
+  return {
+    id: 1,
+    billingPeriodDefault: policy.billingPeriodDefault,
+    gracePeriodDays: policy.gracePeriodDays,
+    downgradeTiming: policy.downgradeTiming,
+    prorationBehavior: policy.prorationBehavior,
+    repurchaseMigration: policy.repurchaseMigration,
+    cfpayChannelFixedPriceUSD: policy.cfpayChannelFixedPriceUSD,
+    topUpMinUSD: policy.topUpMinUSD,
+    topUpMaxUSD: policy.topUpMaxUSD,
+    annualDiscountPct: policy.annualDiscountPct,
+    offerEnabled: o.enabled ? 1 : 0,
+    offerTriggerManual402: o.triggersEnabled.manual402 ? 1 : 0,
+    offerTriggerSkipNotice: o.triggersEnabled.skipNotice ? 1 : 0,
+    offerTriggerTrialEnd: o.triggersEnabled.trialEnd ? 1 : 0,
+    offerTriggerQuotaExhausted: o.triggersEnabled.quotaExhausted ? 1 : 0,
+    offerTriggerAmbient: o.triggersEnabled.ambient ? 1 : 0,
+    offerDismissCooldownDays: o.dismissCooldownDays,
+    offerShowProposed: o.showProposed ? 1 : 0,
+    offerDowngradesEnabled: o.downgradesEnabled ? 1 : 0,
+    offerRunsPacksEnabled: o.runsPacksEnabled ? 1 : 0,
+    offerMentionReferral: o.mentionsEnabled.referral ? 1 : 0,
+    offerMentionFreeAccess: o.mentionsEnabled.freeAccess ? 1 : 0,
+    updatedAtMs: now,
+  };
+}
+
+/** Seed proposed policy if absent; operator edits survive. */
 export async function ensureBillingPolicySchema(db: BillingPolicyDb): Promise<number[]> {
-  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
-  const now = Date.now();
-  const seedRows: Array<[string, unknown]> = [
-    [BILLING_POLICY_KEYS.billingPeriodDefault, PROPOSED_SEED_BILLING_POLICY.billingPeriodDefault],
-    [BILLING_POLICY_KEYS.billingPeriodsAllowed, PROPOSED_SEED_BILLING_POLICY.billingPeriodsAllowed],
-    [BILLING_POLICY_KEYS.dunningRetryDelayDays, PROPOSED_SEED_BILLING_POLICY.dunningRetryDelayDays],
-    [BILLING_POLICY_KEYS.gracePeriodDays, PROPOSED_SEED_BILLING_POLICY.gracePeriodDays],
-    [BILLING_POLICY_KEYS.downgradeTiming, PROPOSED_SEED_BILLING_POLICY.downgradeTiming],
-    [BILLING_POLICY_KEYS.prorationBehavior, PROPOSED_SEED_BILLING_POLICY.prorationBehavior],
-    [BILLING_POLICY_KEYS.repurchaseMigration, PROPOSED_SEED_BILLING_POLICY.repurchaseMigration],
-    [BILLING_POLICY_KEYS.stripePriceByPlan, PROPOSED_SEED_BILLING_POLICY.stripePriceByPlan],
-    [BILLING_POLICY_KEYS.stripePriceByBundle, PROPOSED_SEED_BILLING_POLICY.stripePriceByBundle],
-    [BILLING_POLICY_KEYS.cfpayChannelFixedPriceUSD, PROPOSED_SEED_BILLING_POLICY.cfpayChannelFixedPriceUSD],
-    [BILLING_POLICY_KEYS.topUpMinUSD, PROPOSED_SEED_BILLING_POLICY.topUpMinUSD],
-    [BILLING_POLICY_KEYS.topUpMaxUSD, PROPOSED_SEED_BILLING_POLICY.topUpMaxUSD],
-    [BILLING_POLICY_KEYS.annualDiscountPct, PROPOSED_SEED_BILLING_POLICY.annualDiscountPct],
-    [BILLING_POLICY_KEYS.offerRules, PROPOSED_SEED_BILLING_POLICY.offerRules],
-  ];
-  for (const [key, value] of seedRows) {
-    await db
-      .insert(agentBillingPolicy)
-      .values({ key, valueJson: JSON.stringify(value), updatedAtMs: now })
-      .onConflictDoNothing();
+  const existing = await db.select().from(agentBillingPolicy).where(eq(agentBillingPolicy.id, 1));
+  if (existing.length === 0) {
+    const adapter = new D1BillingPolicyAdapter(db);
+    await adapter.writePolicy(PROPOSED_SEED_BILLING_POLICY);
   }
-  return applied;
+  return [];
 }
 
-function keyFor(field: keyof BillingPolicy): string {
-  return BILLING_POLICY_KEYS[field];
-}
-
-/** Billing policy over D1 via Drizzle. */
 export class D1BillingPolicyAdapter implements BillingPolicyStore {
   constructor(readonly db: BillingPolicyDb) {}
 
-  async getPolicy(): Promise<BillingPolicy> {
-    const rows = await this.db.select().from(agentBillingPolicy);
-    const stored: Record<string, unknown> = { ...PROPOSED_SEED_BILLING_POLICY };
-    const byKey: Record<string, string> = {};
-    for (const row of rows) byKey[row.key] = row.valueJson;
-    const fieldByKey: Record<string, keyof BillingPolicy> = {
-      [BILLING_POLICY_KEYS.billingPeriodDefault]: "billingPeriodDefault",
-      [BILLING_POLICY_KEYS.billingPeriodsAllowed]: "billingPeriodsAllowed",
-      [BILLING_POLICY_KEYS.dunningRetryDelayDays]: "dunningRetryDelayDays",
-      [BILLING_POLICY_KEYS.gracePeriodDays]: "gracePeriodDays",
-      [BILLING_POLICY_KEYS.downgradeTiming]: "downgradeTiming",
-      [BILLING_POLICY_KEYS.prorationBehavior]: "prorationBehavior",
-      [BILLING_POLICY_KEYS.repurchaseMigration]: "repurchaseMigration",
-      [BILLING_POLICY_KEYS.stripePriceByPlan]: "stripePriceByPlan",
-      [BILLING_POLICY_KEYS.stripePriceByBundle]: "stripePriceByBundle",
-      [BILLING_POLICY_KEYS.cfpayChannelFixedPriceUSD]: "cfpayChannelFixedPriceUSD",
-      [BILLING_POLICY_KEYS.topUpMinUSD]: "topUpMinUSD",
-      [BILLING_POLICY_KEYS.topUpMaxUSD]: "topUpMaxUSD",
-      [BILLING_POLICY_KEYS.annualDiscountPct]: "annualDiscountPct",
-      [BILLING_POLICY_KEYS.offerRules]: "offerRules",
-    };
-    for (const [key, field] of Object.entries(fieldByKey)) {
-      const raw = byKey[key];
-      if (raw === undefined) continue;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        throw new BusinessError("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"); // #5606 (G-3)
-      }
-      stored[field] = parsed;
+  async writePolicy(policy: BillingPolicy): Promise<void> {
+    const now = Date.now();
+    const statements: unknown[] = [
+      this.db
+        .insert(agentBillingPolicy)
+        .values(policyRow(policy, now))
+        .onConflictDoUpdate({ target: agentBillingPolicy.id, set: policyRow(policy, now) }),
+      this.db.delete(agentBillingPolicyPeriods).where(isNotNull(agentBillingPolicyPeriods.period)),
+      this.db
+        .delete(agentBillingPolicyDunning)
+        .where(isNotNull(agentBillingPolicyDunning.position)),
+      this.db
+        .delete(agentBillingPolicyStripePrices)
+        .where(isNotNull(agentBillingPolicyStripePrices.kind)),
+    ];
+    for (const period of policy.billingPeriodsAllowed) {
+      statements.push(this.db.insert(agentBillingPolicyPeriods).values({ period }));
     }
-    return assertBillingPolicy(stored);
+    policy.dunningRetryDelayDays.forEach((delayDays, position) => {
+      statements.push(this.db.insert(agentBillingPolicyDunning).values({ position, delayDays }));
+    });
+    for (const [itemId, stripePriceId] of Object.entries(policy.stripePriceByPlan)) {
+      statements.push(
+        this.db
+          .insert(agentBillingPolicyStripePrices)
+          .values({ kind: "plan", itemId, stripePriceId }),
+      );
+    }
+    for (const [itemId, stripePriceId] of Object.entries(policy.stripePriceByBundle)) {
+      statements.push(
+        this.db
+          .insert(agentBillingPolicyStripePrices)
+          .values({ kind: "bundle", itemId, stripePriceId }),
+      );
+    }
+    // One batch: policy and children change atomically or not at all.
+    await (this.db as unknown as { batch(s: unknown[]): Promise<unknown> }).batch(statements);
+  }
+
+  async getPolicy(): Promise<BillingPolicy> {
+    const rows = await this.db
+      .select()
+      .from(agentBillingPolicy)
+      .where(eq(agentBillingPolicy.id, 1));
+    if (rows.length === 0) return assertBillingPolicy({ ...PROPOSED_SEED_BILLING_POLICY });
+    const r = rows[0];
+    const periods = await this.db.select().from(agentBillingPolicyPeriods);
+    const dunning = await this.db
+      .select()
+      .from(agentBillingPolicyDunning)
+      .orderBy(asc(agentBillingPolicyDunning.position));
+    const prices = await this.db.select().from(agentBillingPolicyStripePrices);
+    const byKind = (kind: string) =>
+      Object.fromEntries(
+        prices.filter((p) => p.kind === kind).map((p) => [p.itemId, p.stripePriceId]),
+      );
+    return assertBillingPolicy({
+      billingPeriodDefault: r.billingPeriodDefault,
+      billingPeriodsAllowed: periods.map((p) => p.period as BillingPeriod),
+      dunningRetryDelayDays: dunning.map((d) => d.delayDays),
+      gracePeriodDays: r.gracePeriodDays,
+      downgradeTiming: r.downgradeTiming,
+      prorationBehavior: r.prorationBehavior,
+      repurchaseMigration: r.repurchaseMigration,
+      stripePriceByPlan: byKind("plan"),
+      stripePriceByBundle: byKind("bundle"),
+      cfpayChannelFixedPriceUSD: r.cfpayChannelFixedPriceUSD,
+      topUpMinUSD: r.topUpMinUSD,
+      topUpMaxUSD: r.topUpMaxUSD,
+      annualDiscountPct: r.annualDiscountPct,
+      offerRules: {
+        enabled: r.offerEnabled === 1,
+        triggersEnabled: {
+          manual402: r.offerTriggerManual402 === 1,
+          skipNotice: r.offerTriggerSkipNotice === 1,
+          trialEnd: r.offerTriggerTrialEnd === 1,
+          quotaExhausted: r.offerTriggerQuotaExhausted === 1,
+          ambient: r.offerTriggerAmbient === 1,
+        },
+        dismissCooldownDays: r.offerDismissCooldownDays,
+        showProposed: r.offerShowProposed === 1,
+        downgradesEnabled: r.offerDowngradesEnabled === 1,
+        runsPacksEnabled: r.offerRunsPacksEnabled === 1,
+        mentionsEnabled: {
+          referral: r.offerMentionReferral === 1,
+          freeAccess: r.offerMentionFreeAccess === 1,
+        },
+      },
+    });
   }
 
   async updatePolicy(partial: Partial<BillingPolicy>): Promise<BillingPolicy> {
-    const current = await this.getPolicy();
-    const merged: BillingPolicy = { ...current, ...partial };
-    // Validate the merged result (partial itself is validated by the caller-facing service; re-validating here keeps the store fail-closed even for direct callers).
-    const validated = assertBillingPolicy(merged);
-    const now = Date.now();
-    for (const field of Object.keys(partial) as Array<keyof BillingPolicy>) {
-      const key = keyFor(field);
-      const valueJson = JSON.stringify(validated[field]);
-      try {
-        await this.db.insert(agentBillingPolicy).values({ key, valueJson, updatedAtMs: now });
-      } catch {
-        await this.db
-          .update(agentBillingPolicy)
-          .set({ valueJson, updatedAtMs: now })
-          .where(eq(agentBillingPolicy.key, key));
-      }
-    }
+    const validated = assertBillingPolicy({ ...(await this.getPolicy()), ...partial });
+    await this.writePolicy(validated);
     return validated;
   }
 }
