@@ -73,7 +73,7 @@ import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
   type ReportAssetA2AExecutor,
-} from "../src/a2a/reportAssetDispatch";
+} from "../src/supra/supradoc/doors/a2aDispatch";
 import {
   BROWSER_A2A_OPERATIONS,
   dispatchBrowserA2A,

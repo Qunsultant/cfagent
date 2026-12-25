@@ -302,6 +302,7 @@ export function GeneratedSchemaForm({
       widgets={fluentWidgets}
       templates={fluentTemplates}
       showErrorList={false}
+      noHtml5Validate
       onChange={(event) => onChange?.((event.formData ?? {}) as Record<string, unknown>)}
       onSubmit={(event) => onSubmit((event.formData ?? {}) as Record<string, unknown>)}
     >
