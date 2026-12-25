@@ -57,3 +57,5 @@ binding seam; ResearchAgent excluded (COO #8468/PR #8492 owns
 its full exit); IdP config reads/writes
 D1 via resolveSupraSec. Census pin ratchets 4 -> 3, v22 deletes
 TradingAgent only; Scheduled stays bound (#7605 alarm plane).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

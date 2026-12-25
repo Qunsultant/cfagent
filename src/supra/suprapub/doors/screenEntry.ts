@@ -10,11 +10,11 @@ export {
   type WorkflowGoalScreenEnvelope,
   persistWorkflowGoalScreenReport,
   deliverWorkflowGoalScreenOutcome,
-} from "./doors/goalScreenDispatch";
-export { createD1DeliverySuppressor } from "./core/suppressor";
+} from "./goalScreenDispatch";
+export { createD1DeliverySuppressor } from "../core/suppressor";
 export {
   type WorkflowScreenStoreService,
   type WorkflowScreenDeliverService,
   createWorkflowScreenStoreService,
   createWorkflowScreenDeliverService,
-} from "./adapters/workflowScreenDelivery";
+} from "../adapters/workflowScreenDelivery";

@@ -13,15 +13,15 @@
  * All reads/writes go through the existing session-gated routes.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Flex, Grid, Notice, PageSection, PageShell, Stack, Tabs, TabPanel, TextInput } from "./components/ui";
-import type { TabOption } from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { Badge, Button, Card, Flex, Grid, Notice, PageSection, PageShell, Stack, Tabs, TabPanel, TextInput } from "../../../client/components/ui";
+import type { TabOption } from "../../../client/components/ui";
+import { useUrlSyncedTabs } from "../../../client/useUrlSyncedTabs";
 import {
   listGoals,
   triggerGoal,
   type ScheduledGoal,
   type ScheduleTick,
-} from "./jobsApi";
+} from "../../../client/jobsApi";
 import {
   DAILY_SOCIAL_POST_GOAL_ID,
   SOCIAL_BRIEF_MAX_CHARS,

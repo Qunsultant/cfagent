@@ -10,7 +10,7 @@
  * re-claimed; pruneExpired is a no-op report (rows are released
  * on re-claim, retention sweep is the claims store's concern).
  */
-import { createD1DeliveryClaims } from "../../../data/d1DeliveryClaimsAdapter";
+import { createD1DeliveryClaims } from "./d1DeliveryClaimsAdapter";
 import type { ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 

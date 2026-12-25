@@ -50,3 +50,4 @@ store/port is removed; the DO-SQLite adapter was already archived
 (#7531). Schema: predeploy migration
 `20261220230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
 scope index). Live proof owed while deploys are paused.
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.

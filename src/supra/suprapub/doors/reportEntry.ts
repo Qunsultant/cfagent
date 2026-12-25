@@ -26,4 +26,4 @@ export {
   persistParentScreenReportCanonical,
   sendReportEmail,
   sendReportWebhook,
-} from "./adapters/reportDispatch";
+} from "../adapters/reportDispatch";

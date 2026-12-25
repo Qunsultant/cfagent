@@ -45,7 +45,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const orchestrator = fs.readFileSync(
-  path.resolve(__dirname, "../src/supra/suprapub/adapters/researchPublish.ts"),
+  path.resolve(__dirname, "../src/supra/suprares/adapters/researchPublish.ts"),
   "utf8"
 );
 

@@ -31,6 +31,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { ResearchAgent } from "../../../agents/research-agent";
 import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
+import { agentDb } from "../../../config/agentDb";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
@@ -114,7 +115,7 @@ export async function executeResearchScheduleRun(
       trigger: "scheduled",
       ...(storedStageModes ? { stageModes: storedStageModes } : {}),
       ...(storedLimits ?? {}),
-      d1: deps.env.AGENT_DB,
+      d1: agentDb(deps.env),
       env: deps.env as unknown as Record<string, string | undefined>,
       // Issue #6035 (b) — the full env, so a deployment hosting the
       // job-pipeline workflow executes the run durably, one step per stage.

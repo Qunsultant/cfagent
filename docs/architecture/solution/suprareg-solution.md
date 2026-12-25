@@ -18,3 +18,7 @@ Snap doors (#8388): Browser snap/capture/scrape aggregate from
 SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub
 registry operation pub_slack_transaction_snap, approval ticket
 through TRADING_OPERATIONS. No per-operation catalogue list edit.
+
+## SupraPub uniform fields (#8446)
+
+Design: aggregator reads uniform fields from SUPRAPUB_DOOR_OPERATIONS entries; scope read stays read, write/trade map write. CLO #8394 generator reads same fields.

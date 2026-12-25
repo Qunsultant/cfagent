@@ -15,9 +15,9 @@ import {
   type ResearchExecutionPath,
 } from "../../../services/researchTaskLedger";
 import type { ResearchAgent } from "../../../agents/research-agent";
-import { deliverResearchReport, type ResearchDeliveryOutcome } from "./researchDelivery";
+import { deliverResearchReport, type ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";
 export { deliverResearchReport };
-export type { ResearchDeliverDeps, ResearchDeliveryOutcome } from "./researchDelivery";
+export type { ResearchDeliverDeps, ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";
 import type { ResearchReport } from "../../../services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../../../trading";
@@ -26,6 +26,7 @@ import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveSharedTradingEnvironmentAsync } from "../../../server/routes/handlers/brokerEnvironment";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { tradingTypeFor } from "../../../trading";
+import { emailAllowedDomains } from "../../../config/emailAllowedDomains";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
@@ -40,7 +41,7 @@ import {
   failedPublication,
   publicationFromGenerateStageOutput,
   type ResearchPublication,
-} from "../core/researchPublication";
+} from "../../suprapub/core/researchPublication";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -626,7 +627,7 @@ export async function sendResearchSummaryEmail(
   void execution;
   void universal;
   const { validateEmailRecipient } = await import("@supra/sec");
-  const check = validateEmailRecipient(recipient, deps.env.EMAIL_TO_ALLOWED_DOMAINS);
+  const check = validateEmailRecipient(recipient, emailAllowedDomains(deps.env));
   if (!check.ok) return false;
   try {
     const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm(), userLogin);

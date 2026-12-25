@@ -237,3 +237,12 @@ Dispatch only in the SupraPub home (#8388): pub_slack_transaction_snap
 registry operation over doors/snapDoor.ts. Scope mcp:write, HITL none,
 sync. Correction (Mars, 2026-12-23): snap/capture/scrape are SupraRSI
 Browser Declared Doors; approval ticket is SupraExe.
+
+
+## Conformance completion (#8446)
+
+Root collapsed to one barrel; oversized deliverJobs/
+screenerFollowups/screenerPublishers split by responsibility;
+research orchestration to SupraRes; outside-home delivery
+adapters/doors/client moved in; TekHub consumes SupraReg
+operationEntries("pub"); independent proof script added.

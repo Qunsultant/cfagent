@@ -409,7 +409,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/orchestrator/chatTurnHelpers.ts",
   "src/agents/orchestrator/nlqPorts.ts",
   "src/supra/suprapub/adapters/reportDispatch.ts",
-  "src/supra/suprapub/adapters/researchPublish.ts",
+  "src/supra/suprares/adapters/researchPublish.ts",
   "src/agents/orchestrator/scheduleMaintenance.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
   "src/agents/research-agent.ts",

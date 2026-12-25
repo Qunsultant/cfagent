@@ -416,3 +416,43 @@ pub_slack_transaction_snap executes through `doors/snapDoor.ts`
 no webhookUrl and no caller-supplied humanApproved flag. The approval
 ticket is SupraExe. Correction (Mars, 2026-12-23): snap/capture/scrape
 are SupraRSI Browser Declared Doors, not SupraPub.
+
+## Conformance completion (#8446)
+
+One barrel root (`index.ts` only; entry compositions live in
+`doors/`, `core/`, `ports/`, `client/` behind the same
+`@supra/pub/*` aliases). Research orchestration
+(`researchPublish`, `researchScheduleRun`) moved to SupraRes
+(`@supra/res/research-publish`, `@supra/res/research-schedule`):
+SupraPub publishes, it never runs research or calls
+ResearchAgent/any DO — pinned by
+`tests/suprapub_independent_proof_8446.test.ts`
+(`npm run proof:suprapub`). D1 delivery/social adapters,
+schedule-webhook followup core, Slack A2A dispatch door, and
+the social posting panel/API moved into the home. Trading
+email/slack agents and native payments webhook are consumers/
+other capabilities, not delivery code — excluded with reason,
+not moved. SupraReg `operationEntries("pub")` is consumed by
+TekHub's door list (real consumer). Remaining exact: agent
+DOs still execute some pub adapters in-process (orchestrator
+host deps), Slack ingress is Worker/D1 (#8487),
+deliver-job commands via ScheduledAgent door, Pay/Sku no
+consumer, deploy-held live proof.
+
+CFO stack applied (#8523/#8524, gateway plan #8531): the one
+registry projects `SUPRAPUB_GENERATED_DEFINITIONS` (operation,
+schema, permission, service; immutable operationId, `api_pub_*`/
+`mcp_pub_*` same remainder) — the exact inputs the one SupraVia
+Hono middleware gateway consumes to generate API+MCP, with
+validation/user/tenant/broker/limits/rate/audit/error once in
+middleware (SupraSec permission verdict, SupraAud audit). No
+parallel gateway, no new hand-built doors; existing Hono OpenAPI
++ MCP generation from the same definitions serves until the
+gateway lands (CFO/CTO, SupraTik first proving slice), then
+SupraPub consumes it and doors archive on successor proof.
+Copilot reaches `pub_*` only MCP client -> MCP server over MCP
+protocol, never in-process; no NLQ/direct service calls. CI
+technologies (ts-morph/ast-grep/fast-check/Knip/
+dependency-cruiser/Stryker, #8526) are consumed from SupraOps
+when landed, not duplicated here; generated-contract proof is
+`tests/suprapub_independent_proof_8446.test.ts`.

@@ -1,16 +1,11 @@
 /**
  * SupraPub research entry (@supra/pub/research) — slice 5 of
- * #7579: research publish/dispatch composition (host-context
- * ports; no agent/DO ownership). Separate entry so pipeline
+ * #7579: report dispatch composition only; research orchestration
+ * lives in SupraRes (@supra/res/research-publish) — SupraPub
+ * publishes, it never runs research or calls an agent/DO. Separate entry so pipeline
  * consumers do not load this graph (init cycle).
  */
 
-export {
-  type ResearchPublishDeps,
-  runResearchAndPublish,
-  createScheduledResearchExecute,
-  sendResearchSummaryEmail,
-} from "./adapters/researchPublish";
 export {
   REPORT_DISPATCH_HITL_KEY,
   type ReportDispatchDeps,
@@ -34,7 +29,4 @@ export {
   persistParentScreenReportCanonical,
   sendReportEmail,
   sendReportWebhook,
-} from "./adapters/reportDispatch";export {
-  executeResearchScheduleRun,
-  type ResearchScheduleRunDeps,
-} from "./adapters/researchScheduleRun";
+} from "../adapters/reportDispatch";

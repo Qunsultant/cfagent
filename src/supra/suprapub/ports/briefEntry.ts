@@ -7,4 +7,4 @@ export {
   SOCIAL_BRIEF_MAX_CHARS,
   resolveBriefDate,
   type SocialBriefStore,
-} from "./ports/socialBriefStore";
+} from "./socialBriefStore";

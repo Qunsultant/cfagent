@@ -22,9 +22,9 @@
  * are re-set through the UX. Genesis is unaffected.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { eq } from "drizzle-orm";
-import { iaaaUserEmailDestinations } from "./drizzleSchema";
+import { iaaaUserEmailDestinations } from "../../../data/drizzleSchema";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /**

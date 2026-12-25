@@ -32,7 +32,7 @@ import {
   readResearchStages,
 } from "../src/workflows/researchScreenEngine";
 import { readResearchRunStages } from "../src/server/routes/handlers/workflowRuns";
-import { runResearchAndPublish } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 
 const USER = "alice@example.com";
 

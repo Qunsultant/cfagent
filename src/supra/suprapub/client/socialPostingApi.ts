@@ -10,8 +10,8 @@
  * The brief editor stores only what the user types; this
  * module never invents content.
  */
-import { platformApiClient, type GeneratedPlatformPaths } from "./v2/apiClient";
-import { SupraPubApiError } from "./suprapubApi";
+import { platformApiClient, type GeneratedPlatformPaths } from "../../../client/v2/apiClient";
+import { SupraPubApiError } from "../../../client/suprapubApi";
 
 /** Server cap (src/supra/suprapub/ports/socialBriefStore.ts SOCIAL_BRIEF_MAX_CHARS). */
 export const SOCIAL_BRIEF_MAX_CHARS = 4000;

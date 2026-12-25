@@ -85,7 +85,7 @@ import {
   dispatchSlackA2A,
   slackA2AOutcome,
   type SlackA2AExecutor,
-} from "../src/agents/slackA2aDispatch";
+} from "../src/supra/suprapub/doors/slackA2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";
 import {
   resolveA2AAgent,

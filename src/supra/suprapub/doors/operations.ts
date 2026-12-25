@@ -127,6 +127,16 @@ export type SupraPubDoorCatalogue = z.infer<
 
 /** One door operation: one schema pair generating REST + MCP. */
 export interface SupraPubDoorOperation {
+  /** Uniform operation declaration fields (#8394 generator): capability home. */
+  capability: "suprapub";
+  slug: "pub";
+  /** Operation remainder (name without pub_ prefix). */
+  operation: string;
+  /** Actual API door name. */
+  apiName: string;
+  /** Actual MCP tool name. */
+  mcpName: string;
+  source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS";
   /** MCP tool name (pub_* short slug). */
   name: string;
   description: string;
@@ -161,6 +171,12 @@ export interface SupraPubDoorOperation {
 export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   {
     name: "pub_door_catalogue",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "door_catalogue",
+    apiName: "pub_door_catalogue",
+    mcpName: "pub_door_catalogue",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description:
       "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
     scope: "mcp:read",
@@ -172,6 +188,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: SUPRAPUB_EMAIL_DOOR.name,
+    capability: "suprapub",
+    slug: "pub",
+    operation: "email_channel",
+    apiName: "pub_email_channel",
+    mcpName: "pub_email_channel",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: SUPRAPUB_EMAIL_DOOR.description,
     scope: "mcp:read",
     method: "get",
@@ -183,6 +205,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: SUPRAPUB_SOCIAL_DOOR.name,
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_channel",
+    apiName: "pub_social_channel",
+    mcpName: "pub_social_channel",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: SUPRAPUB_SOCIAL_DOOR.description,
     scope: "mcp:read",
     method: "get",
@@ -194,6 +222,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: SUPRAPUB_SEND_DOOR.name,
+    capability: "suprapub",
+    slug: "pub",
+    operation: "send",
+    apiName: "pub_send",
+    mcpName: "pub_send",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: SUPRAPUB_SEND_DOOR.description,
     scope: "mcp:write",
     method: "post",
@@ -205,6 +239,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_brief_read",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_brief_read",
+    apiName: "pub_social_brief_read",
+    mcpName: "pub_social_brief_read",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "Read the social media brief for a date (default today, America/New_York).",
     scope: "mcp:read",
     method: "get",
@@ -217,6 +257,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_brief_write",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_brief_write",
+    apiName: "pub_social_brief_write",
+    mcpName: "pub_social_brief_write",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "Provision the social media brief for a date (overwrite; never auto-posted).",
     scope: "mcp:write",
     method: "post",
@@ -228,6 +274,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_approval_decide",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_approval_decide",
+    apiName: "pub_social_approval_decide",
+    mcpName: "pub_social_approval_decide",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "Approve (publish promptly) or reject a pending social draft.",
     scope: "mcp:write",
     method: "post",
@@ -239,6 +291,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_approvals",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_approvals",
+    apiName: "pub_social_approvals",
+    mcpName: "pub_social_approvals",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "List pending social approvals for a date, with draft text.",
     scope: "mcp:read",
     method: "get",
@@ -251,6 +309,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_posts",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_posts",
+    apiName: "pub_social_posts",
+    mcpName: "pub_social_posts",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "List social posts/drafts for a date, including platform URLs.",
     scope: "mcp:read",
     method: "get",
@@ -263,6 +327,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_social_token_health",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "social_token_health",
+    apiName: "pub_social_token_health",
+    mcpName: "pub_social_token_health",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description: "Social channel token presence/validity status (never a token value).",
     scope: "mcp:read",
     method: "get",
@@ -274,6 +344,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_slack_transaction_snap",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "slack_transaction_snap",
+    apiName: "pub_slack_transaction_snap",
+    mcpName: "pub_slack_transaction_snap",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description:
       "Dispatch a transaction snap to the configured Slack destination. Accepts no webhook URL; a not-delivered outcome is reported as such.",
     scope: "mcp:write",
@@ -286,6 +362,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_managed_webhook_ingress",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "managed_webhook_ingress",
+    apiName: "pub_managed_webhook_ingress",
+    mcpName: "pub_managed_webhook_ingress",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description:
       "Managed webhook ingress (HMAC credential, SupraVia core). External callback /api/webhooks/:endpointId delegates here.",
     scope: "mcp:write",
@@ -299,6 +381,12 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
   {
     name: "pub_schedule_webhook_followup",
+    capability: "suprapub",
+    slug: "pub",
+    operation: "schedule_webhook_followup",
+    apiName: "pub_schedule_webhook_followup",
+    mcpName: "pub_schedule_webhook_followup",
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
     description:
       "Schedule webhook followup ingress (HMAC credential). External callback /api/schedules/webhook/followup delegates here.",
     scope: "mcp:write",
@@ -414,6 +502,40 @@ export const SUPRAPUB_OPERATION_REGISTRATIONS = SUPRAPUB_DOOR_OPERATIONS.map(
     mcpTool: op.name,
     scope: op.scope,
     surface: SUPRAPUB_GENERATED_SURFACE.id,
+  }),
+);
+
+/**
+ * Gateway-ready generated definitions (#8523/#8524 CFO stack,
+ * #8531 SupraVia Hono gateway plan): derived projection of the
+ * one registry — never a second declaration. Each definition
+ * carries operation + schema + permission + service, the exact
+ * inputs the one Hono middleware gateway consumes to generate
+ * API+MCP (validation/user/tenant/broker/limits/rate/audit/
+ * error once in middleware; SupraSec owns permission verdict,
+ * SupraAud audit). Until the gateway lands (CFO/CTO, SupraTik
+ * first proving slice) the existing Hono OpenAPI routes +
+ * registerSupraPubMcpTools generate both surfaces from these
+ * same definitions. No new hand-built doors; Copilot reaches
+ * pub_* only as MCP client -> MCP server over MCP protocol,
+ * never in-process, no NLQ/direct service call.
+ * operationId is immutable; api_/mcp_ share the exact remainder.
+ */
+export const SUPRAPUB_GENERATED_DEFINITIONS = SUPRAPUB_DOOR_OPERATIONS.map(
+  (op) => ({
+    operationId: op.name,
+    capability: op.capability,
+    slug: op.slug,
+    operation: op.operation,
+    apiName: `api_${op.slug}_${op.operation}`,
+    mcpName: `mcp_${op.slug}_${op.operation}`,
+    method: op.method,
+    path: op.path,
+    description: op.description,
+    schema: { input: op.inputSchema, output: op.outputSchema },
+    permission: op.scope,
+    service: op.handler,
+    source: op.source,
   }),
 );
 
