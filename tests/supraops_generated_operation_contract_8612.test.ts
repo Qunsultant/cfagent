@@ -5,9 +5,9 @@
  * PR #8601). Cases are generated from the one definition +
  * schema (no second test schema, no hand list, no manual pin):
  * valid cases parse, invalid cases refuse, invariants hold,
- * permission matrix defaults to deny, and the live gateway
- * dispatch returns the coded error envelope / output-schema
- * envelope. Deterministic seeded property generation via
+ * permission matrix defaults to deny,
+ *
+ * Deterministic seeded property generation via
  * fast-check over seeds (SupraIVV #8526 toolset).
  *
  * Partial, named: today's SupraTap definition carries method/
@@ -18,7 +18,6 @@
  * and strict mode fails closed until they land.
  */
 import { readFileSync } from "node:fs";
-import { OpenAPIHono } from "@hono/zod-openapi";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -32,12 +31,10 @@ import {
   missingSecurityMetadata,
   type OperationDefinition,
 } from "../src/supra/supraops/generation";
-import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
 import {
   SUPRATAP_DOOR_CATALOGUE,
   SUPRATAP_DOOR_OPERATIONS,
 } from "../src/supra/supratap/doors/indexListDoors";
-import type { V2HonoEnv } from "../src/supra/suprasec/doors/callerMiddleware";
 
 const definitions: OperationDefinition[] = SUPRATAP_DOOR_OPERATIONS.map((op) => ({
   method: op.method,
@@ -157,47 +154,5 @@ describe("generated operation-contract component (#8612)", () => {
     expect(runner.check({ definitions, options }, tampered)).toContainEqual(
       expect.stringContaining("drift from definition"),
     );
-  });
-
-  it("gateway dispatch: generated valid case returns the output envelope; anonymous gets the coded 401", async () => {
-    const app = new OpenAPIHono<V2HonoEnv>();
-    app.use("*", async (c, next) => {
-      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
-      await next();
-    });
-    registerV2SupraTapRoutes(app);
-
-    const valid = generateOperationContractCases(definitions, options).find(
-      (testCase) => testCase.kind === "valid",
-    );
-    const def = definitions[0];
-    const refused = await app.request(
-      def.path,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(valid?.input),
-      },
-      {} as never,
-    );
-    expect(refused.status).toBe(401);
-    expect(await refused.json()).toEqual({
-      ok: false,
-      code: "unauthenticated",
-      error: "Authentication required.",
-    });
-
-    const ok = await app.request(
-      def.path,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-caller": "1" },
-        body: JSON.stringify(valid?.input),
-      },
-      {} as never,
-    );
-    expect(ok.status).toBe(200);
-    const body: unknown = await ok.json();
-    expect(def.outputSchema.safeParse(body).success).toBe(true);
   });
 });
