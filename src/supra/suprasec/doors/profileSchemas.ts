@@ -4,7 +4,7 @@
  * Derived from the agentUserProfiles Drizzle table via drizzle-zod
  * (createSelectSchema pick), never hand-copied: the previous
  * hand-written schema in src/api/commercialSchemas.ts (#5610)
- * omitted userLogin/updatedAtMs/tenantId/idp*/diverged/provenance,
+ * omitted userLogin/updatedAtMs/tenantId/idp fields/diverged/provenance,
  * so SupraVia response projection (#8242) stripped them and the
  * client rejected the profile. View-only fields (effective IdP
  * values, diverged, provenance, coded envelope) extend the table
