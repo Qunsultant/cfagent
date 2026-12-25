@@ -8438,22 +8438,22 @@
     [
       "src/supra/supratap/seeds/providers.ts",
       "etrade",
-      7
+      8
     ],
     [
       "src/supra/supratap/seeds/providers.ts",
       "alpaca",
-      5
+      6
     ],
     [
       "src/supra/supratap/seeds/providers.ts",
       "yahoo",
-      3
+      4
     ],
     [
       "src/supra/supratap/seeds/providers.ts",
       "nasdaq",
-      3
+      4
     ],
     [
       "src/supra/supratap/seeds/feedJobs.ts",
@@ -8763,7 +8763,7 @@
     [
       "docs/supra/supratap.md",
       "nasdaq",
-      6
+      7
     ],
     [
       "src/supra/supratap/adapters/index.ts",
@@ -8853,12 +8853,12 @@
     [
       "docs/supra/supratap.md",
       "interactive brokers / ibkr",
-      1
+      2
     ],
     [
       "docs/supra/supratap.md",
       "tastytrade",
-      1
+      2
     ],
     [
       "src/supra/supraexe/adapters/brokers/alpaca/README.md",
@@ -8913,12 +8913,12 @@
     [
       "src/supra/supratap/seeds/providers.ts",
       "interactive brokers / ibkr",
-      5
+      6
     ],
     [
       "src/supra/supratap/seeds/providers.ts",
       "tastytrade",
-      8
+      9
     ],
     [
       "docs/architecture/solution/supratap-solution.md",
@@ -9138,12 +9138,12 @@
     [
       "docs/supra/supratap.md",
       "etrade",
-      9
+      10
     ],
     [
       "docs/supra/supratap.md",
       "yahoo",
-      6
+      7
     ],
     [
       "docs/architecture/planning/transition/deprecations.md",
@@ -9407,6 +9407,26 @@
     ],
     [
       "src/supra/suprares/adapters/researchPublish.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
+      "yahoo",
+      3
+    ],
+    [
+      "docs/supra/supraways/supratap-supraway.md",
+      "interactive brokers / ibkr",
+      1
+    ],
+    [
+      "docs/supra/supraways/supratap-supraway.md",
+      "tastytrade",
+      1
+    ],
+    [
+      "src/supra/supratik/core/scheduleMaintenance.ts",
       "etrade",
       2
     ]

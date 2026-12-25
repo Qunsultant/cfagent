@@ -161,6 +161,10 @@
   "1803": "#7523 INTEGRATION: the SupraTap standard-layout folder READMEs (suprahub.md section 4, owner 2026-12-11). A provider folder's README naming its own provider and the verified files moving into it is the integration's own documentation \u2014 naming the provider is its job; the listings README names the exchange listing source file it maps. 6 rows, no PLATFORM growth, no existing row raised.",
   "1809": "#5828 INTEGRATION: screener types extracted verbatim from the deprecated agent into the SupraRes port; provider names are the existing contract fields, no new brand usage. Deprecated file rows renamed above with the file.",
   "1812": "#7743 INTEGRATION: one SupraReg catalogue naming brokers/providers is its job; restored archive docs.",
-  "1836": "#7743 disposition: catalogue routes name primary + gap-fill providers by design (quotes/optionsChains gap-fill rows)."
+  "1836": "#7743 disposition: catalogue routes name primary + gap-fill providers by design (quotes/optionsChains gap-fill rows).",
+  "1882": "#7838 INTEGRATION: screener results residency view names its data source; baselined on re-conform vs main e626ca15.",
+  "1883": "INTEGRATION: main-landed provider naming (SupraTap/SupraTik, re-conform vs a0ff429c).",
+  "1884": "INTEGRATION: main-landed provider naming (SupraTap/SupraTik, re-conform vs a0ff429c).",
+  "1885": "INTEGRATION: main-landed provider naming (SupraTap/SupraTik, re-conform vs a0ff429c)."
  }
 }
