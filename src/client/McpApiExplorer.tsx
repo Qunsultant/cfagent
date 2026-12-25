@@ -12,7 +12,9 @@ import {
 import { REST_APIS_CATALOG, type RestEndpointMeta } from "./restEndpointsData";
 
 export function McpApiExplorer() {
-  const [subTab, setSubTab] = useState<"tools" | "resources" | "prompts" | "rest" | "config">("tools");
+  const [subTab, setSubTab] = useState<"tools" | "resources" | "prompts" | "rest" | "config">(
+    "tools",
+  );
   const [toolSearch, setToolSearch] = useState("");
   const [restCategoryFilter, setRestCategoryFilter] = useState<string>("all");
 
@@ -42,7 +44,7 @@ export function McpApiExplorer() {
   // Interactive REST API Runner State
   const [activeRest, setActiveRest] = useState<RestEndpointMeta>(REST_APIS_CATALOG[0]);
   const [restBodyJson, setRestBodyJson] = useState(
-    REST_APIS_CATALOG[0].sampleBody ? JSON.stringify(REST_APIS_CATALOG[0].sampleBody, null, 2) : ""
+    REST_APIS_CATALOG[0].sampleBody ? JSON.stringify(REST_APIS_CATALOG[0].sampleBody, null, 2) : "",
   );
 
   useEffect(() => {
@@ -216,11 +218,11 @@ export function McpApiExplorer() {
     (t) =>
       t.name.toLowerCase().includes(toolSearch.toLowerCase()) ||
       t.description.toLowerCase().includes(toolSearch.toLowerCase()) ||
-      t.category.toLowerCase().includes(toolSearch.toLowerCase())
+      t.category.toLowerCase().includes(toolSearch.toLowerCase()),
   );
 
   const filteredRest = REST_APIS_CATALOG.filter((r) =>
-    restCategoryFilter === "all" ? true : r.category === restCategoryFilter
+    restCategoryFilter === "all" ? true : r.category === restCategoryFilter,
   );
 
   const claudeConfigSnippet = JSON.stringify(
@@ -235,7 +237,7 @@ export function McpApiExplorer() {
       },
     },
     null,
-    2
+    2,
   );
 
   const cursorConfigSnippet = JSON.stringify(
@@ -245,7 +247,7 @@ export function McpApiExplorer() {
       url: "https://agent.openaimp.com/mcp/v2",
     },
     null,
-    2
+    2,
   );
 
   return (
@@ -253,14 +255,19 @@ export function McpApiExplorer() {
       {/* Top Protocol Status Banner */}
       <div className="endpoints-hero-card">
         <div className="hero-badge-row">
-          <span className="protocol-badge">⚡ Model Context Protocol (MCP) {catalog?.server.protocolVersion ?? "…"}</span>
+          <span className="protocol-badge">
+            ⚡ Model Context Protocol (MCP) {catalog?.server.protocolVersion ?? "…"}
+          </span>
           <span className="live-status-pill">● Server Active: JSON-RPC 2.0</span>
           <span className="transport-badge">HTTP POST & SSE Ready</span>
         </div>
         <CardHeader title="Model Context Protocol & REST API Developer Gateway" />
         <p>
-          Seamlessly connect autonomous agents, Claude Desktop, Cursor, and enterprise workflows to Multi-Agent Studio.
-          Expose, test, and introspect all {catalog ? catalog.tools.length : "…"} tools, {catalog ? catalog.resources.length : "…"} resources, {catalog ? catalog.prompts.length : "…"} prompts, and {REST_APIS_CATALOG.length} REST APIs with live execution.
+          Seamlessly connect autonomous agents, Claude Desktop, Cursor, and enterprise workflows to
+          Multi-Agent Studio. Expose, test, and introspect all{" "}
+          {catalog ? catalog.tools.length : "…"} tools, {catalog ? catalog.resources.length : "…"}{" "}
+          resources, {catalog ? catalog.prompts.length : "…"} prompts, and{" "}
+          {REST_APIS_CATALOG.length} REST APIs with live execution.
         </p>
 
         {/* Global Endpoints Stats Ribbon */}
@@ -282,7 +289,9 @@ export function McpApiExplorer() {
             <span className="ep-lbl">REST Endpoints</span>
           </div>
           <div className="ep-stat">
-            <span className="ep-num"><code>/mcp/v2</code></span>
+            <span className="ep-num">
+              <code>/mcp/v2</code>
+            </span>
             <span className="ep-lbl">Unified Gateway</span>
           </div>
         </div>
@@ -296,7 +305,7 @@ export function McpApiExplorer() {
           description="Browse and execute Model Context Protocol tools exposed to autonomous agent swarms."
         >
           <Button
-          variant={subTab === "tools" ? "primary" : "secondary"}
+            variant={subTab === "tools" ? "primary" : "secondary"}
             onClick={() => setSubTab("tools")}
           >
             🛠️ MCP Tools{catalog ? ` (${catalog.tools.length})` : ""}
@@ -309,7 +318,7 @@ export function McpApiExplorer() {
           description="Read static and dynamic context resources provided by connected MCP servers."
         >
           <Button
-          variant={subTab === "resources" ? "primary" : "secondary"}
+            variant={subTab === "resources" ? "primary" : "secondary"}
             onClick={() => setSubTab("resources")}
           >
             📦 MCP Resources{catalog ? ` (${catalog.resources.length})` : ""}
@@ -322,7 +331,7 @@ export function McpApiExplorer() {
           description="Pre-configured system and agent prompt templates for specialized workflows."
         >
           <Button
-          variant={subTab === "prompts" ? "primary" : "secondary"}
+            variant={subTab === "prompts" ? "primary" : "secondary"}
             onClick={() => setSubTab("prompts")}
           >
             💡 MCP Prompts{catalog ? ` (${catalog.prompts.length})` : ""}
@@ -335,7 +344,7 @@ export function McpApiExplorer() {
           description="Interactive cURL commands and response samples for all serverless HTTP routes."
         >
           <Button
-          variant={subTab === "rest" ? "primary" : "secondary"}
+            variant={subTab === "rest" ? "primary" : "secondary"}
             onClick={() => setSubTab("rest")}
           >
             🚀 REST APIs ({REST_APIS_CATALOG.length})
@@ -348,7 +357,7 @@ export function McpApiExplorer() {
           description="Ready-to-copy JSON configuration files to connect Claude Desktop and Cursor IDE."
         >
           <Button
-          variant={subTab === "config" ? "primary" : "secondary"}
+            variant={subTab === "config" ? "primary" : "secondary"}
             onClick={() => setSubTab("config")}
           >
             📋 Claude / Cursor Config
@@ -361,123 +370,135 @@ export function McpApiExplorer() {
         <div className="endpoints-split-view">
           {catalog && activeTool ? (
             <>
-          {/* Left: Tools List */}
-          <div className="endpoints-list-pane">
-            <div className="pane-header">
-              <CardHeader title={<>Available MCP Tools ({filteredTools.length})</>} />
-              <TextInput
-                type="text"
-                placeholder="Filter tools by name or description..."
-                value={toolSearch}
-                onChange={(e) => setToolSearch(e.target.value)}
-                className="filter-input"
-              />
-            </div>
-
-            <div className="tools-cards-scroll">
-              {filteredTools.map((t) => (
-                <div
-                  key={t.name}
-                  className={`tool-item-card ${activeTool.name === t.name ? "selected" : ""}`}
-                  onClick={() => {
-                    setActiveTool(t);
-                    setToolArgsJson(JSON.stringify(t.sampleArgs, null, 2));
-                    setMcpResult(null);
-                    setMcpError("");
-                  }}
-                >
-                  <div className="tool-card-top">
-                    <span className="tool-name"><code>{t.name}</code></span>
-                    <span className="tool-cat-tag">{t.category}</span>
-                  </div>
-                  <p className="tool-desc">{t.description}</p>
+              {/* Left: Tools List */}
+              <div className="endpoints-list-pane">
+                <div className="pane-header">
+                  <CardHeader title={<>Available MCP Tools ({filteredTools.length})</>} />
+                  <TextInput
+                    type="text"
+                    placeholder="Filter tools by name or description..."
+                    value={toolSearch}
+                    onChange={(e) => setToolSearch(e.target.value)}
+                    className="filter-input"
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Right: Interactive Test Sandbox */}
-          <div className="endpoints-runner-pane">
-            <div className="runner-header">
-              <div className="runner-title-group">
-                <span className="runner-badge">Interactive MCP Sandbox</span>
-                <CardHeader title={<code>{activeTool.name}</code>} />
-              </div>
-              <span className="category-pill">{activeTool.category}</span>
-            </div>
-            <p className="runner-desc">{activeTool.description}</p>
-
-            {/* Input Schema Parameters */}
-            <div className="schema-section">
-              <SmallHeader title="Input Schema Parameters:" />
-              <div className="schema-props-list">
-                {Object.entries(activeTool.schema.properties || {}).map(([propName, propDef]: [string, any]) => {
-                  const isRequired = (activeTool.schema.required || []).includes(propName);
-                  return (
-                    <div key={propName} className="prop-row">
-                      <span className="prop-name"><code>{propName}</code></span>
-                      <span className={`prop-type ${isRequired ? "required" : ""}`}>
-                        {propDef.type} {isRequired ? "(required)" : "(optional)"}
-                      </span>
-                      <span className="prop-desc">{propDef.description}</span>
+                <div className="tools-cards-scroll">
+                  {filteredTools.map((t) => (
+                    <div
+                      key={t.name}
+                      className={`tool-item-card ${activeTool.name === t.name ? "selected" : ""}`}
+                      onClick={() => {
+                        setActiveTool(t);
+                        setToolArgsJson(JSON.stringify(t.sampleArgs, null, 2));
+                        setMcpResult(null);
+                        setMcpError("");
+                      }}
+                    >
+                      <div className="tool-card-top">
+                        <span className="tool-name">
+                          <code>{t.name}</code>
+                        </span>
+                        <span className="tool-cat-tag">{t.category}</span>
+                      </div>
+                      <p className="tool-desc">{t.description}</p>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* JSON Arguments Editor */}
-            <div className="arguments-section">
-              <div className="args-header">
-                <SmallHeader title="Call Arguments (JSON):" />
-                <Button
-                variant="secondary"
-                size="sm"
-                  className="reset-args-btn"
-                  onClick={() => setToolArgsJson(JSON.stringify(activeTool.sampleArgs, null, 2))}
-                >
-                  ↺ Reset Sample
-                </Button>
-              </div>
-              <TextInput multiline
-                className="code-editor"
-                rows={5}
-                value={toolArgsJson}
-                onChange={(e) => setToolArgsJson(e.target.value)}
-              />
-            </div>
+              {/* Right: Interactive Test Sandbox */}
+              <div className="endpoints-runner-pane">
+                <div className="runner-header">
+                  <div className="runner-title-group">
+                    <span className="runner-badge">Interactive MCP Sandbox</span>
+                    <CardHeader title={<code>{activeTool.name}</code>} />
+                  </div>
+                  <span className="category-pill">{activeTool.category}</span>
+                </div>
+                <p className="runner-desc">{activeTool.description}</p>
 
-            {/* Execution Trigger */}
-            <div className="runner-actions">
-              <Button
-              variant="primary"
-                className="run-mcp-btn"
-                disabled={mcpLoading}
-                onClick={handleExecuteMcpTool}
-               loading={mcpLoading}>
-                {"▶️ Send MCP Tool Call (Live)"}
-              </Button>
-            </div>
+                {/* Input Schema Parameters */}
+                <div className="schema-section">
+                  <SmallHeader title="Input Schema Parameters:" />
+                  <div className="schema-props-list">
+                    {Object.entries(activeTool.schema.properties || {}).map(
+                      ([propName, propDef]: [string, any]) => {
+                        const isRequired = (activeTool.schema.required || []).includes(propName);
+                        return (
+                          <div key={propName} className="prop-row">
+                            <span className="prop-name">
+                              <code>{propName}</code>
+                            </span>
+                            <span className={`prop-type ${isRequired ? "required" : ""}`}>
+                              {propDef.type} {isRequired ? "(required)" : "(optional)"}
+                            </span>
+                            <span className="prop-desc">{propDef.description}</span>
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                </div>
 
-            {/* Live Result View */}
-            {mcpError && <div className="runner-alert error">❌ {mcpError}</div>}
-            {mcpResult && (
-              <div className="runner-result-box">
-                <div className="result-header">
-                  <span className="result-tag success">JSON-RPC 2.0 Response</span>
+                {/* JSON Arguments Editor */}
+                <div className="arguments-section">
+                  <div className="args-header">
+                    <SmallHeader title="Call Arguments (JSON):" />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="reset-args-btn"
+                      onClick={() =>
+                        setToolArgsJson(JSON.stringify(activeTool.sampleArgs, null, 2))
+                      }
+                    >
+                      ↺ Reset Sample
+                    </Button>
+                  </div>
+                  <TextInput
+                    multiline
+                    className="code-editor"
+                    rows={5}
+                    value={toolArgsJson}
+                    onChange={(e) => setToolArgsJson(e.target.value)}
+                  />
+                </div>
+
+                {/* Execution Trigger */}
+                <div className="runner-actions">
                   <Button
-                  variant="secondary"
-                  size="sm"
-                    className="copy-btn"
-                    onClick={() => copyToClipboard(JSON.stringify(mcpResult, null, 2), "mcp-res")}
+                    variant="primary"
+                    className="run-mcp-btn"
+                    disabled={mcpLoading}
+                    onClick={handleExecuteMcpTool}
+                    loading={mcpLoading}
                   >
-                    {copiedId === "mcp-res" ? "✓ Copied!" : "📋 Copy"}
+                    {"▶️ Send MCP Tool Call (Live)"}
                   </Button>
                 </div>
-                <pre className="result-pre">{JSON.stringify(mcpResult, null, 2)}</pre>
+
+                {/* Live Result View */}
+                {mcpError && <div className="runner-alert error">❌ {mcpError}</div>}
+                {mcpResult && (
+                  <div className="runner-result-box">
+                    <div className="result-header">
+                      <span className="result-tag success">JSON-RPC 2.0 Response</span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="copy-btn"
+                        onClick={() =>
+                          copyToClipboard(JSON.stringify(mcpResult, null, 2), "mcp-res")
+                        }
+                      >
+                        {copiedId === "mcp-res" ? "✓ Copied!" : "📋 Copy"}
+                      </Button>
+                    </div>
+                    <pre className="result-pre">{JSON.stringify(mcpResult, null, 2)}</pre>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
             </>
           ) : (
             <p>{loadError || "Loading the server catalogue…"}</p>
@@ -490,63 +511,70 @@ export function McpApiExplorer() {
         <div className="endpoints-split-view">
           {catalog && activeResource ? (
             <>
-          <div className="endpoints-list-pane">
-            <div className="pane-header">
-              <CardHeader title={<>Exposed MCP Resources ({catalog.resources.length})</>} />
-              <p className="pane-sub">Direct access to stateful data records, revenue metrics, and memory vaults.</p>
-            </div>
-            <div className="tools-cards-scroll">
-              {catalog.resources.map((res) => (
-                <div
-                  key={res.uri}
-                  className={`tool-item-card ${activeResource.uri === res.uri ? "selected" : ""}`}
-                  onClick={() => handleReadResource(res)}
-                >
-                  <div className="tool-card-top">
-                    <span className="tool-name"><code>{res.uri}</code></span>
-                    <span className="tool-cat-tag">JSON</span>
-                  </div>
-                  <SmallHeader title={res.name} />
-                  <p className="tool-desc">{res.description}</p>
+              <div className="endpoints-list-pane">
+                <div className="pane-header">
+                  <CardHeader title={<>Exposed MCP Resources ({catalog.resources.length})</>} />
+                  <p className="pane-sub">
+                    Direct access to stateful data records, revenue metrics, and memory vaults.
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="endpoints-runner-pane">
-            <div className="runner-header">
-              <div className="runner-title-group">
-                <span className="runner-badge">Live Resource Inspector</span>
-                <CardHeader title={<code>{activeResource.uri}</code>} />
+                <div className="tools-cards-scroll">
+                  {catalog.resources.map((res) => (
+                    <div
+                      key={res.uri}
+                      className={`tool-item-card ${activeResource.uri === res.uri ? "selected" : ""}`}
+                      onClick={() => handleReadResource(res)}
+                    >
+                      <div className="tool-card-top">
+                        <span className="tool-name">
+                          <code>{res.uri}</code>
+                        </span>
+                        <span className="tool-cat-tag">JSON</span>
+                      </div>
+                      <SmallHeader title={res.name} />
+                      <p className="tool-desc">{res.description}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <Button
-              variant="primary"
-                className="run-mcp-btn"
-                disabled={resourceLoading}
-                onClick={() => handleReadResource(activeResource)}
-               loading={resourceLoading}>
-                {"📖 Read Resource"}
-              </Button>
-            </div>
-            <p className="runner-desc">{activeResource.description}</p>
 
-            {resourceResult && (
-              <div className="runner-result-box">
-                <div className="result-header">
-                  <span className="result-tag success">Live Resource Content</span>
+              <div className="endpoints-runner-pane">
+                <div className="runner-header">
+                  <div className="runner-title-group">
+                    <span className="runner-badge">Live Resource Inspector</span>
+                    <CardHeader title={<code>{activeResource.uri}</code>} />
+                  </div>
                   <Button
-                  variant="secondary"
-                  size="sm"
-                    className="copy-btn"
-                    onClick={() => copyToClipboard(JSON.stringify(resourceResult, null, 2), "res-res")}
+                    variant="primary"
+                    className="run-mcp-btn"
+                    disabled={resourceLoading}
+                    onClick={() => handleReadResource(activeResource)}
+                    loading={resourceLoading}
                   >
-                    {copiedId === "res-res" ? "✓ Copied!" : "📋 Copy"}
+                    {"📖 Read Resource"}
                   </Button>
                 </div>
-                <pre className="result-pre">{JSON.stringify(resourceResult, null, 2)}</pre>
+                <p className="runner-desc">{activeResource.description}</p>
+
+                {resourceResult && (
+                  <div className="runner-result-box">
+                    <div className="result-header">
+                      <span className="result-tag success">Live Resource Content</span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="copy-btn"
+                        onClick={() =>
+                          copyToClipboard(JSON.stringify(resourceResult, null, 2), "res-res")
+                        }
+                      >
+                        {copiedId === "res-res" ? "✓ Copied!" : "📋 Copy"}
+                      </Button>
+                    </div>
+                    <pre className="result-pre">{JSON.stringify(resourceResult, null, 2)}</pre>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
             </>
           ) : (
             <p>{loadError || "Loading the server catalogue…"}</p>
@@ -559,66 +587,75 @@ export function McpApiExplorer() {
         <div className="endpoints-split-view">
           {catalog && activePrompt ? (
             <>
-          <div className="endpoints-list-pane">
-            <div className="pane-header">
-              <CardHeader title={<>Pre-Engineered Agent Prompts ({catalog.prompts.length})</>} />
-              <p className="pane-sub">Structured reasoning prompts for security audits and revenue analysis.</p>
-            </div>
-            <div className="tools-cards-scroll">
-              {catalog.prompts.map((p) => (
-                <div
-                  key={p.name}
-                  className={`tool-item-card ${activePrompt.name === p.name ? "selected" : ""}`}
-                  onClick={() => handleGetPrompt(p)}
-                >
-                  <div className="tool-card-top">
-                    <span className="tool-name"><code>{p.name}</code></span>
-                    <span className="tool-cat-tag">{p.args.length} args</span>
-                  </div>
-                  <p className="tool-desc">{p.description}</p>
+              <div className="endpoints-list-pane">
+                <div className="pane-header">
+                  <CardHeader
+                    title={<>Pre-Engineered Agent Prompts ({catalog.prompts.length})</>}
+                  />
+                  <p className="pane-sub">
+                    Structured reasoning prompts for security audits and revenue analysis.
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="endpoints-runner-pane">
-            <div className="runner-header">
-              <div className="runner-title-group">
-                <span className="runner-badge">Prompt Generator</span>
-                <CardHeader title={<code>{activePrompt.name}</code>} />
-              </div>
-              <Button
-              variant="primary"
-                className="run-mcp-btn"
-                disabled={promptLoading}
-                onClick={() => handleGetPrompt(activePrompt)}
-               loading={promptLoading}>
-                {"💬 Get Prompt Preview"}
-              </Button>
-            </div>
-            <p className="runner-desc">{activePrompt.description}</p>
-
-            <div className="schema-section">
-              <SmallHeader title="Prompt Arguments:" />
-              <div className="schema-props-list">
-                {activePrompt.args.map((a) => (
-                  <div key={a.name} className="prop-row">
-                    <span className="prop-name"><code>{a.name}</code></span>
-                    <span className="prop-desc">{a.description}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {promptResult && (
-              <div className="runner-result-box">
-                <div className="result-header">
-                  <span className="result-tag success">Prompt Messages</span>
+                <div className="tools-cards-scroll">
+                  {catalog.prompts.map((p) => (
+                    <div
+                      key={p.name}
+                      className={`tool-item-card ${activePrompt.name === p.name ? "selected" : ""}`}
+                      onClick={() => handleGetPrompt(p)}
+                    >
+                      <div className="tool-card-top">
+                        <span className="tool-name">
+                          <code>{p.name}</code>
+                        </span>
+                        <span className="tool-cat-tag">{p.args.length} args</span>
+                      </div>
+                      <p className="tool-desc">{p.description}</p>
+                    </div>
+                  ))}
                 </div>
-                <pre className="result-pre">{JSON.stringify(promptResult, null, 2)}</pre>
               </div>
-            )}
-          </div>
+
+              <div className="endpoints-runner-pane">
+                <div className="runner-header">
+                  <div className="runner-title-group">
+                    <span className="runner-badge">Prompt Generator</span>
+                    <CardHeader title={<code>{activePrompt.name}</code>} />
+                  </div>
+                  <Button
+                    variant="primary"
+                    className="run-mcp-btn"
+                    disabled={promptLoading}
+                    onClick={() => handleGetPrompt(activePrompt)}
+                    loading={promptLoading}
+                  >
+                    {"💬 Get Prompt Preview"}
+                  </Button>
+                </div>
+                <p className="runner-desc">{activePrompt.description}</p>
+
+                <div className="schema-section">
+                  <SmallHeader title="Prompt Arguments:" />
+                  <div className="schema-props-list">
+                    {activePrompt.args.map((a) => (
+                      <div key={a.name} className="prop-row">
+                        <span className="prop-name">
+                          <code>{a.name}</code>
+                        </span>
+                        <span className="prop-desc">{a.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {promptResult && (
+                  <div className="runner-result-box">
+                    <div className="result-header">
+                      <span className="result-tag success">Prompt Messages</span>
+                    </div>
+                    <pre className="result-pre">{JSON.stringify(promptResult, null, 2)}</pre>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <p>{loadError || "Loading the server catalogue…"}</p>
@@ -663,7 +700,9 @@ export function McpApiExplorer() {
                 >
                   <div className="tool-card-top">
                     <span className={`method-tag ${r.method.toLowerCase()}`}>{r.method}</span>
-                    <span className="path-text"><code>{r.path}</code></span>
+                    <span className="path-text">
+                      <code>{r.path}</code>
+                    </span>
                   </div>
                   <SmallHeader title={r.title} />
                   <p className="tool-desc">{r.description}</p>
@@ -675,10 +714,14 @@ export function McpApiExplorer() {
           <div className="endpoints-runner-pane">
             <div className="runner-header">
               <div className="runner-title-group">
-                <span className={`method-pill ${activeRest.method.toLowerCase()}`}>{activeRest.method}</span>
+                <span className={`method-pill ${activeRest.method.toLowerCase()}`}>
+                  {activeRest.method}
+                </span>
                 <CardHeader title={<code>{activeRest.path}</code>} />
               </div>
-              <span className="auth-pill">{activeRest.authRequired ? "🔒 Auth Required" : "🌐 Public"}</span>
+              <span className="auth-pill">
+                {activeRest.authRequired ? "🔒 Auth Required" : "🌐 Public"}
+              </span>
             </div>
             <p className="runner-desc">{activeRest.description}</p>
 
@@ -689,16 +732,19 @@ export function McpApiExplorer() {
                   <SmallHeader title="Request Body (JSON):" />
                   {activeRest.sampleBody && (
                     <Button
-                    variant="secondary"
-                    size="sm"
+                      variant="secondary"
+                      size="sm"
                       className="reset-args-btn"
-                      onClick={() => setRestBodyJson(JSON.stringify(activeRest.sampleBody, null, 2))}
+                      onClick={() =>
+                        setRestBodyJson(JSON.stringify(activeRest.sampleBody, null, 2))
+                      }
                     >
                       ↺ Load Sample
                     </Button>
                   )}
                 </div>
-                <TextInput multiline
+                <TextInput
+                  multiline
                   className="code-editor"
                   rows={4}
                   value={restBodyJson}
@@ -710,11 +756,12 @@ export function McpApiExplorer() {
             {/* Execute Request */}
             <div className="runner-actions">
               <Button
-              variant="primary"
+                variant="primary"
                 className="run-mcp-btn"
                 disabled={restLoading}
                 onClick={handleSendRestRequest}
-               loading={restLoading}>
+                loading={restLoading}
+              >
                 {`▶️ Send ${activeRest.method} Request (Live)`}
               </Button>
             </div>
@@ -724,15 +771,17 @@ export function McpApiExplorer() {
               <div className="curl-header">
                 <SmallHeader title="Sample cURL Command:" />
                 <Button
-                variant="secondary"
-                size="sm"
+                  variant="secondary"
+                  size="sm"
                   className="copy-btn"
                   onClick={() => copyToClipboard(activeRest.sampleCurl, `curl-${activeRest.id}`)}
                 >
                   {copiedId === `curl-${activeRest.id}` ? "✓ Copied!" : "📋 Copy cURL"}
                 </Button>
               </div>
-              <pre className="curl-code"><code>{activeRest.sampleCurl}</code></pre>
+              <pre className="curl-code">
+                <code>{activeRest.sampleCurl}</code>
+              </pre>
             </div>
 
             {/* Documented Response Shape (issue #325) */}
@@ -741,7 +790,9 @@ export function McpApiExplorer() {
                 <div className="curl-header">
                   <SmallHeader title="Sample Response (JSON):" />
                 </div>
-                <pre className="curl-code"><code>{JSON.stringify(activeRest.sampleResponse, null, 2)}</code></pre>
+                <pre className="curl-code">
+                  <code>{JSON.stringify(activeRest.sampleResponse, null, 2)}</code>
+                </pre>
               </div>
             )}
 
@@ -751,16 +802,22 @@ export function McpApiExplorer() {
               <div className="runner-result-box">
                 <div className="result-header">
                   <div className="status-group">
-                    <span className={`status-code ${restStatusCode && restStatusCode < 400 ? "ok" : "err"}`}>
+                    <span
+                      className={`status-code ${restStatusCode && restStatusCode < 400 ? "ok" : "err"}`}
+                    >
                       {restStatusCode} {restStatusCode === 200 ? "OK" : ""}
                     </span>
-                    {restLatencyMs !== null && <span className="latency-tag">⚡ {restLatencyMs}ms</span>}
+                    {restLatencyMs !== null && (
+                      <span className="latency-tag">⚡ {restLatencyMs}ms</span>
+                    )}
                   </div>
                   <Button
-                  variant="secondary"
-                  size="sm"
+                    variant="secondary"
+                    size="sm"
                     className="copy-btn"
-                    onClick={() => copyToClipboard(JSON.stringify(restResponse, null, 2), "rest-res")}
+                    onClick={() =>
+                      copyToClipboard(JSON.stringify(restResponse, null, 2), "rest-res")
+                    }
                   >
                     {copiedId === "rest-res" ? "✓ Copied!" : "📋 Copy JSON"}
                   </Button>
@@ -782,21 +839,28 @@ export function McpApiExplorer() {
                 <span className="config-icon">🤖</span>
                 <div>
                   <CardHeader title="Claude Desktop Configuration" />
-                  <p>Add Multi-Agent Studio to Claude Desktop by editing <code>claude_desktop_config.json</code>.</p>
+                  <p>
+                    Add Multi-Agent Studio to Claude Desktop by editing{" "}
+                    <code>claude_desktop_config.json</code>.
+                  </p>
                 </div>
               </div>
               <div className="code-box-header">
-                <span><code>claude_desktop_config.json</code></span>
+                <span>
+                  <code>claude_desktop_config.json</code>
+                </span>
                 <Button
-                variant="secondary"
-                size="sm"
+                  variant="secondary"
+                  size="sm"
                   className="copy-btn"
                   onClick={() => copyToClipboard(claudeConfigSnippet, "claude-cfg")}
                 >
                   {copiedId === "claude-cfg" ? "✓ Copied Config!" : "📋 Copy Config"}
                 </Button>
               </div>
-              <pre className="config-pre"><code>{claudeConfigSnippet}</code></pre>
+              <pre className="config-pre">
+                <code>{claudeConfigSnippet}</code>
+              </pre>
             </div>
 
             {/* Cursor IDE */}
@@ -811,15 +875,17 @@ export function McpApiExplorer() {
               <div className="code-box-header">
                 <span>Cursor MCP Settings</span>
                 <Button
-                variant="secondary"
-                size="sm"
+                  variant="secondary"
+                  size="sm"
                   className="copy-btn"
                   onClick={() => copyToClipboard(cursorConfigSnippet, "cursor-cfg")}
                 >
                   {copiedId === "cursor-cfg" ? "✓ Copied Config!" : "📋 Copy Config"}
                 </Button>
               </div>
-              <pre className="config-pre"><code>{cursorConfigSnippet}</code></pre>
+              <pre className="config-pre">
+                <code>{cursorConfigSnippet}</code>
+              </pre>
             </div>
           </div>
         </div>

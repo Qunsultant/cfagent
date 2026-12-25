@@ -53,7 +53,10 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     cors({
       origin: (origin) => {
         if (!origin) return undefined;
-        if (cfg.corsAllowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        if (
+          cfg.corsAllowedOrigins.includes(origin) ||
+          /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+        ) {
           return origin;
         }
         return undefined;
@@ -160,7 +163,10 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
       summary: "Unified v2 + legacy MCP Streamable HTTP endpoint (`@hono/mcp`)",
       responses: {
         200: { description: "MCP JSON-RPC 2.0 / Streamable HTTP response" },
-        401: { description: "Authentication required", content: { "application/json": { schema: V2ErrorSchema } } },
+        401: {
+          description: "Authentication required",
+          content: { "application/json": { schema: V2ErrorSchema } },
+        },
       },
     });
   }
@@ -333,7 +339,10 @@ export async function handleV2HttpRequest(
     const domainRequest = request.clone() as unknown as Request;
     const res = await v2App.fetch(request, env, ctx);
     if (res.status !== 404) return res;
-    const body = (await res.clone().json().catch(() => null)) as {
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as {
       code?: unknown;
     } | null;
     if (body?.code !== "route_not_found") return res;

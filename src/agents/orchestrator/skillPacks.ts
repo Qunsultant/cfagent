@@ -233,9 +233,7 @@ const parsedPack = parseSkill(CHAT_SCREENING_DOORS_SKILL_MD, {
   directory: CHAT_SCREENING_PACK_NAME,
 });
 if (!parsedPack.ok) {
-  throw new Error(
-    `chat-screening-doors pack does not parse: ${parsedPack.error.message}`,
-  );
+  throw new Error(`chat-screening-doors pack does not parse: ${parsedPack.error.message}`);
 }
 if (parsedPack.warnings.length > 0) {
   throw new Error(

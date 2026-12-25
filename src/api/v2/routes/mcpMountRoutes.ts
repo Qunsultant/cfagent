@@ -33,8 +33,7 @@ const SCANNER_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED, x-scanner-receipt",
-  "Access-Control-Expose-Headers":
-    "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt",
+  "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt",
 };
 
 function withMergedHeaders(resp: Response, extra: Record<string, string>): Response {
@@ -86,7 +85,10 @@ export function registerMcpMountRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       summary: "Public x402 Paid Options Scanner MCP endpoint (`@hono/mcp`)",
       responses: {
         200: { description: "MCP Streamable HTTP / JSON-RPC response" },
-        401: { description: "Unauthorized", content: { "application/json": { schema: McpErrorSchema } } },
+        401: {
+          description: "Unauthorized",
+          content: { "application/json": { schema: McpErrorSchema } },
+        },
       },
     });
   }

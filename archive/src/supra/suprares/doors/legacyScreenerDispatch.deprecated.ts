@@ -14,10 +14,7 @@
  * (/screener/latest's {count,runs,latest,historyLimit}); the
  * v2 doors answer the one {ok:true,result} envelope instead.
  */
-import {
-  ScreenerServiceError,
-  type ScreenerService,
-} from "../core/screenerService";
+import { ScreenerServiceError, type ScreenerService } from "../core/screenerService";
 
 function errorResponse(err: unknown): Response {
   if (err instanceof ScreenerServiceError) {
@@ -57,10 +54,7 @@ export async function handleLegacyScreenerServicePath(
     if (inScope("presets") && path.endsWith("/screener/presets") && request.method === "POST") {
       const body: unknown = await request.json().catch(() => undefined);
       if (body === undefined) {
-        return Response.json(
-          { error: "Request body must be valid JSON." },
-          { status: 400 },
-        );
+        return Response.json({ error: "Request body must be valid JSON." }, { status: 400 });
       }
       return Response.json(
         await service.presetsCreate(body as Record<string, unknown>, userLogin),
@@ -82,7 +76,11 @@ export async function handleLegacyScreenerServicePath(
         timestamp: new Date().toISOString(),
       });
     }
-    if (inScope("reports") && path.endsWith("/screener/report/regenerate") && request.method === "POST") {
+    if (
+      inScope("reports") &&
+      path.endsWith("/screener/report/regenerate") &&
+      request.method === "POST"
+    ) {
       if (!userLogin) return unauthenticated();
       const outcome = await service.reportRegenerate({}, userLogin);
       return Response.json(outcome.body, { status: outcome.status });
@@ -90,12 +88,12 @@ export async function handleLegacyScreenerServicePath(
     const downloadFormat = !inScope("reports")
       ? null
       : path.endsWith("/screener/report.pdf")
-      ? "pdf"
-      : path.endsWith("/screener/report.xlsx")
-        ? "xlsx"
-        : path.endsWith("/screener/report.csv")
-          ? "csv"
-          : null;
+        ? "pdf"
+        : path.endsWith("/screener/report.xlsx")
+          ? "xlsx"
+          : path.endsWith("/screener/report.csv")
+            ? "csv"
+            : null;
     if (downloadFormat && request.method === "GET") {
       if (!userLogin) return unauthenticated();
       const download =

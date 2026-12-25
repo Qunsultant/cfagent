@@ -133,7 +133,9 @@ describe("issue #4434 — mcp_screener_screen_run schema (presetId + screenMode/
   });
 
   it("exposes presetId, screenMode, and screenIntent on the JSON schema", () => {
-    const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
+    const props = (
+      zodSchemaToJsonSchema(command.zodSchema) as any as { properties: Record<string, unknown> }
+    ).properties;
     expect(Object.keys(props).sort()).toContain("presetId");
     expect(Object.keys(props).sort()).toContain("screenMode");
     expect(Object.keys(props).sort()).toContain("screenIntent");
@@ -192,7 +194,9 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
   it("refuses a missing preset coded preset_not_found — zero starts, never unfiltered", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "nope" })).rejects.toMatchObject({
+    await expect(
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "nope" }),
+    ).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -207,7 +211,9 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ minRsi: 30 }),
     });
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" })).rejects.toMatchObject({
+    await expect(
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" }),
+    ).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -222,9 +228,9 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ contractType: "CALL", minDelta: 0.2 }),
     });
     const h = makeDoorHarness({}, sql);
-    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p2" }).catch(
-      (e: unknown) => e,
-    );
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
+      presetId: "p2",
+    }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect((err as MeshDoorError).message).toMatch(/options preset/);
     expect(h.started).toHaveLength(0);
@@ -239,16 +245,18 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: "{not json",
     });
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" })).rejects.toThrow(
-      /unreadable/,
-    );
+    await expect(
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" }),
+    ).rejects.toThrow(/unreadable/);
     expect(h.started).toHaveLength(0);
   });
 
   it("refuses a blank presetId — zero starts", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "   " })).rejects.toMatchObject({
+    await expect(
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "   " }),
+    ).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -259,7 +267,9 @@ describe("issue #4434 — provider refusal surfaces coded to chat (S6/N5)", () =
   it("refuses pre-start with [FAILURE_NO_SCREENING_PROVIDER] when the tenant's provider is not a screen provider", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({ TENANT_DATA_PROVIDER_ID: "nasdaq" }, sql);
-    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {}).catch((e: unknown) => e);
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {}).catch(
+      (e: unknown) => e,
+    );
     expect(err).toBeInstanceOf(MeshDoorError);
     expect((err as MeshDoorError).message).toContain("[FAILURE_NO_SCREENING_PROVIDER]");
     expect((err as MeshDoorError).message).toMatch(/No workflow was started/);

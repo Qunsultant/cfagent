@@ -27,10 +27,7 @@
 import type { SqlStorage } from "../../../orm";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import type { ScreenerPresetPort, ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
-import {
-  parseOptionScreenerFilter,
-  parseStockScreenerFilter,
-} from "../../../trading";
+import { parseOptionScreenerFilter, parseStockScreenerFilter } from "../../../trading";
 
 import {
   deleteD1ScreenerPreset,
@@ -57,7 +54,9 @@ function rowToPreset(row: ScreenerPresetRow) {
   };
 }
 
-function validatePresetInput(body: unknown):
+function validatePresetInput(
+  body: unknown,
+):
   | { ok: true; name: string; assetClass: "stocks" | "options"; criteria: unknown }
   | { ok: false; error: string } {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
@@ -88,7 +87,8 @@ function validatePresetInput(body: unknown):
   if (Object.keys(parsed.value).length === 0) {
     return {
       ok: false,
-      error: "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
+      error:
+        "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
     };
   }
   return { ok: true, name: name.trim(), assetClass, criteria: parsed.value };
@@ -177,7 +177,7 @@ export async function handleScreenerPresetRoutes(
             updatedAt: now,
           },
         },
-        { status: 201 }
+        { status: 201 },
       );
     } catch {
       return Response.json({ error: "Failed to save preset." }, { status: 500 });

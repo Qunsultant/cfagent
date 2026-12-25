@@ -21,10 +21,7 @@
  * A user lists only their own rows; deleting another user's id
  * returns 404, the same as missing — no existence oracle.
  */
-import {
-  parseOptionScreenerFilter,
-  parseStockScreenerFilter,
-} from "../../../trading";
+import { parseOptionScreenerFilter, parseStockScreenerFilter } from "../../../trading";
 import {
   deleteD1ScreenerPreset,
   insertD1ScreenerPreset,
@@ -46,7 +43,9 @@ function rowToPreset(row: ScreenerPresetRow) {
   };
 }
 
-function validatePresetInput(body: unknown):
+function validatePresetInput(
+  body: unknown,
+):
   | { ok: true; name: string; assetClass: "stocks" | "options"; criteria: unknown }
   | { ok: false; error: string } {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
@@ -76,7 +75,8 @@ function validatePresetInput(body: unknown):
   if (Object.keys(parsed.value).length === 0) {
     return {
       ok: false,
-      error: "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
+      error:
+        "Preset criteria must include at least one criterion — turn on at least one criterion before saving.",
     };
   }
   return { ok: true, name: name.trim(), assetClass, criteria: parsed.value };

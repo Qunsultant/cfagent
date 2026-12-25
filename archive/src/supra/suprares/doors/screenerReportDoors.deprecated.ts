@@ -119,19 +119,13 @@ function screenRunFromParentReportRow(
   const b = parsed as Record<string, unknown>;
   if (typeof b.parentJobId !== "string" || !b.parentJobId) return null;
   const timestamp = new Date(row.createdAtMs).toISOString();
-  const universe =
-    typeof b.universe === "string" && b.universe ? b.universe : undefined;
+  const universe = typeof b.universe === "string" && b.universe ? b.universe : undefined;
   const totalScanned = typeof b.totalScanned === "number" ? b.totalScanned : 0;
-  const opportunityCount =
-    typeof b.opportunityCount === "number" ? b.opportunityCount : 0;
-  const pdfKey =
-    typeof b.pdfKey === "string" && b.pdfKey ? b.pdfKey : undefined;
-  const xlsxKey =
-    typeof b.xlsxKey === "string" && b.xlsxKey ? b.xlsxKey : undefined;
-  const csvKey =
-    typeof b.csvKey === "string" && b.csvKey ? b.csvKey : undefined;
-  const trigger =
-    b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
+  const opportunityCount = typeof b.opportunityCount === "number" ? b.opportunityCount : 0;
+  const pdfKey = typeof b.pdfKey === "string" && b.pdfKey ? b.pdfKey : undefined;
+  const xlsxKey = typeof b.xlsxKey === "string" && b.xlsxKey ? b.xlsxKey : undefined;
+  const csvKey = typeof b.csvKey === "string" && b.csvKey ? b.csvKey : undefined;
+  const trigger = b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
   const success = b.success === true;
   const pdfStatus: D1ScreenRun["pdfStatus"] = pdfKey
     ? "generated"
@@ -239,12 +233,9 @@ function screenRunFromReportRow(
   const parsed = screenerRunResultFromReportBody(body);
   if (!parsed) return null;
   const success = parsed.success === true;
-  const pdfKey =
-    typeof parsed.pdfKey === "string" && parsed.pdfKey ? parsed.pdfKey : undefined;
-  const xlsxKey =
-    typeof parsed.xlsxKey === "string" && parsed.xlsxKey ? parsed.xlsxKey : undefined;
-  const csvKey =
-    typeof parsed.csvKey === "string" && parsed.csvKey ? parsed.csvKey : undefined;
+  const pdfKey = typeof parsed.pdfKey === "string" && parsed.pdfKey ? parsed.pdfKey : undefined;
+  const xlsxKey = typeof parsed.xlsxKey === "string" && parsed.xlsxKey ? parsed.xlsxKey : undefined;
+  const csvKey = typeof parsed.csvKey === "string" && parsed.csvKey ? parsed.csvKey : undefined;
   const trigger =
     parsed.trigger === "manual" || parsed.trigger === "scheduled" ? parsed.trigger : undefined;
   const opportunities = Array.isArray(parsed.opportunities)
@@ -275,14 +266,16 @@ function screenRunFromReportRow(
     ...(pdfKey
       ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
       : {}),
-    pdfStatus: pdfKey ? "generated" : parsed.pdfStatus ?? (success ? "skipped" : "failed"),
+    pdfStatus: pdfKey ? "generated" : (parsed.pdfStatus ?? (success ? "skipped" : "failed")),
     ...(parsed.pdfError ? { pdfError: parsed.pdfError } : {}),
     ...(xlsxKey ? { xlsxKey } : {}),
-    xlsxStatus: xlsxKey ? "generated" : parsed.xlsxStatus ?? (success ? "skipped" : "failed"),
+    xlsxStatus: xlsxKey ? "generated" : (parsed.xlsxStatus ?? (success ? "skipped" : "failed")),
     ...(parsed.xlsxError ? { xlsxError: parsed.xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
     ...(trigger ? { trigger } : {}),
-    ...(typeof parsed.universe === "string" && parsed.universe ? { universe: parsed.universe } : {}),
+    ...(typeof parsed.universe === "string" && parsed.universe
+      ? { universe: parsed.universe }
+      : {}),
     sector: typeof parsed.sector === "string" && parsed.sector ? parsed.sector : "ALL",
     success,
     totalScanned: typeof parsed.totalScanned === "number" ? parsed.totalScanned : 0,
@@ -355,12 +348,7 @@ async function latestScreenerRunsFromD1(
   }
   const runs: Array<{ run: D1ScreenRun; atMs: number }> = [];
   for (const parent of parents) {
-    const opportunities = await childOpportunitiesForParent(
-      env,
-      adapter,
-      tenantId,
-      parent.body,
-    );
+    const opportunities = await childOpportunitiesForParent(env, adapter, tenantId, parent.body);
     parent.run.opportunities = opportunities;
     if (opportunities.length > parent.run.matchedCount) {
       parent.run.matchedCount = opportunities.length;
@@ -398,7 +386,6 @@ async function reportBlobFromR2(
   return { bytes: obj.bytes, fileName };
 }
 
-
 const REPORT_FORMATS = {
   pdf: { contentType: "application/pdf", keyField: "pdfKey", label: "screener report" },
   xlsx: {
@@ -427,10 +414,7 @@ export async function downloadScreenerReport(
     }
     const blob = key ? await reportBlobFromR2(store.env, key, format) : null;
     if (!blob) {
-      return Response.json(
-        { error: `No ${spec.label} available yet` },
-        { status: 404 },
-      );
+      return Response.json({ error: `No ${spec.label} available yet` }, { status: 404 });
     }
     return new Response(blob.bytes as unknown as BodyInit, {
       headers: {

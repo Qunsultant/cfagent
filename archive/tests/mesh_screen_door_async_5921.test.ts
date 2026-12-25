@@ -92,7 +92,11 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
     // path; a test that needs the paid path overrides via
     // ctx.monetizationOn (as the paid-async test does) or passes
     // MONETIZATION_ENABLED explicitly.
-    env: { MONETIZATION_ENABLED: "false", AGENT_DB: asyncJobTestDb(sql as never), ...env } as MeshScreenDoorDeps["env"],
+    env: {
+      MONETIZATION_ENABLED: "false",
+      AGENT_DB: asyncJobTestDb(sql as never),
+      ...env,
+    } as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => {
@@ -126,9 +130,9 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
 }
 
 function bridgeRows(sql: MockSqlStorage, jobId: string): Array<Record<string, unknown>> {
-  return Array.from(
-    sql.exec("SELECT * FROM mas_async_jobs WHERE job_id = ?", jobId),
-  ) as Array<Record<string, unknown>>;
+  return Array.from(sql.exec("SELECT * FROM mas_async_jobs WHERE job_id = ?", jobId)) as Array<
+    Record<string, unknown>
+  >;
 }
 
 describe("issue #5921 — async early return (free path)", () => {
@@ -143,9 +147,7 @@ describe("issue #5921 — async early return (free path)", () => {
     expect(result.jobId).toBe(h.started[0].jobId);
     expect(result.jobId).toMatch(/^screener:chat:NASDAQ100:/);
     expect(result.statusUrl).toBe(workflowRunUrl(result.jobId!));
-    expect(result.statusUrl).toBe(
-      `?tab=workflow-runs&run=${encodeURIComponent(result.jobId!)}`,
-    );
+    expect(result.statusUrl).toBe(`?tab=workflow-runs&run=${encodeURIComponent(result.jobId!)}`);
     expect(result.matchedCount).toBe(0);
     expect(result.totalScanned).toBe(0);
     expect(result.allStocks).toEqual([]);
@@ -170,10 +172,17 @@ describe("issue #5921 — read-back parity: the async run's record is the sync r
     const h = makeDoorHarness({}, sql);
     // #6983: the session id rode on the bag; it is now an explicit trailing arg.
     const asyncJobSessionId = "owner-login-1";
-    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
-      presetId: "p1",
-      executionMode: { delivery: "async" },
-    }, asyncJobSessionId);
+    const result = await runStockScreenViaDoor(
+      undefined,
+      undefined,
+      h.ctx,
+      LOGIN,
+      {
+        presetId: "p1",
+        executionMode: { delivery: "async" },
+      },
+      asyncJobSessionId,
+    );
     expect(h.started).toHaveLength(1);
     const started = h.started[0];
     expect(result.jobId).toBe(started.jobId);
@@ -219,7 +228,7 @@ describe("issue #5921 — refusal parity: async refuses coded before any start",
 });
 
 describe("issue #5921 — sync leg unchanged: explicit sync and the family default still await", () => {
-  it("explicit delivery:\"sync\" awaits the Failed collation result (no run id, no status link)", async () => {
+  it('explicit delivery:"sync" awaits the Failed collation result (no run id, no status link)', async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
     const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
@@ -278,10 +287,17 @@ describe("issue #5921 — paid async: receipt after the payment submission, no a
         return { id };
       },
     } as never;
-    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
-      executionMode: { delivery: "async" },
-      receiptEmail: PAID_EMAIL,
-    }, asyncJobSessionId);
+    const result = await runStockScreenViaDoor(
+      undefined,
+      undefined,
+      h.ctx,
+      LOGIN,
+      {
+        executionMode: { delivery: "async" },
+        receiptEmail: PAID_EMAIL,
+      },
+      asyncJobSessionId,
+    );
     expect(paymentCreates).toHaveLength(1);
     expect(result.success).toBe(true);
     expect(result.jobId).toBe(paymentCreates[0]);
@@ -304,8 +320,11 @@ describe("issue #5921 — tool description names the async dispatch receipt", ()
     const command = screenerScreenRunDoor();
     expect(command.description).toContain("dispatch receipt");
     expect(command.description).toContain('delivery:"async"');
-    const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, { description?: string }> })
-      .properties;
+    const props = (
+      zodSchemaToJsonSchema(command.zodSchema) as any as {
+        properties: Record<string, { description?: string }>;
+      }
+    ).properties;
     expect(props.executionMode.description).toContain("online+sync is refused");
     expect(props.executionMode.description).toContain("delivery async returns promptly");
   });
