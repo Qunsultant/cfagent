@@ -69,8 +69,8 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(first.providersTotal).toBe(5);
     expect(first.routesAdded).toBe(5);
     expect(first.routesTotal).toBe(5);
-    // #7654: the whole catalogue seeds — 52 catalogue definitions
-    // (specs + families + maintenance) + migration.
+    // #7654/#8436: 51 catalogue + seeding + clean-reseed = 53
+    // (migration job removed #8439).
     expect(first.definitionsWritten).toBe(53);
     expect(first.definitionsTotal).toBe(53);
     expect(first.retiredDisabled).toBe(0);

@@ -39,6 +39,7 @@ import type { PipelineChainSurfaceView } from "../../../supra/supraflo/adapters/
 import { FEED_JOB_SEEDS } from "@supra/tap/seeds";
 import { SEEDING_JOB_ID } from "@supra/flo";
 import { canTriggerReseed, seedingAccessRefusal } from "@supra/who";
+import { CLEAN_RESEED_CONFIRMATION, CLEAN_RESEED_JOB_ID } from "@supra/reg";
 import type { DomainHonoEnv } from "./domainBridge";
 
 const TAG = "Schedules, jobs & runs";
@@ -115,6 +116,8 @@ const CatalogueResponseSchema = z.object({
 
 const RunBodySchema = z.object({
   jobId: z.string().min(1),
+  /** #8436 — explicit destructive confirmation, clean+reseed only. */
+  confirmation: z.string().min(1).optional(),
   runInputs: z
     .object({
       universe: z.string().min(1).optional(),
@@ -356,6 +359,35 @@ export function registerWorkflowRunDoorRoutes(
         return c.json({ error: "Unauthorized: a signed-in session is required to run a job." }, 401);
       }
       const body = c.req.valid("json");
+      // #8436 — clean+reseed is destructive: platform-admin only
+      // (stricter than seeding's platform/tenant admin) plus the
+      // explicit confirmation, both refused by name before any
+      // dispatch, so zero tables drop on refusal. The role the
+      // clean step guard reads is stamped here, after this check
+      // — never caller-supplied.
+      let cleanReseedRunParams: Record<string, string> | undefined;
+      if (body.jobId === CLEAN_RESEED_JOB_ID) {
+        const caller = await resolveScheduleControlCaller(auth.normalizedRequest, {
+          env,
+          getScreenerExecutionContext: async () => ({ userLogin: auth.userLogin }),
+        });
+        if (caller.kind !== "platform-admin") {
+          return c.json(
+            { error: "CLEAN_RESEED_PLATFORM_ADMIN_ONLY: clean and reseed requires a platform admin." },
+            403,
+          );
+        }
+        if (body.confirmation !== CLEAN_RESEED_CONFIRMATION) {
+          return c.json(
+            { error: `CLEAN_RESEED_CONFIRMATION_REQUIRED: pass confirmation="${CLEAN_RESEED_CONFIRMATION}" to run clean and reseed.` },
+            409,
+          );
+        }
+        cleanReseedRunParams = {
+          confirmation: CLEAN_RESEED_CONFIRMATION,
+          role: "platform-admin",
+        };
+      }
       if (body.jobId === SEEDING_JOB_ID) {
         const caller = await resolveScheduleControlCaller(auth.normalizedRequest, {
           env,
@@ -374,6 +406,9 @@ export function registerWorkflowRunDoorRoutes(
         const outcome = await getPipelineDispatcher(env).runPipelineJob(body.jobId, {
           userLogin: auth.userLogin,
           ...(body.runInputs ? { runInputs: { ...body.runInputs } } : {}),
+          ...(cleanReseedRunParams
+            ? { trigger: "manual" as const, runParams: cleanReseedRunParams }
+            : {}),
         });
         return c.json(
           {
