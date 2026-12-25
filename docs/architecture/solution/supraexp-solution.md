@@ -282,6 +282,16 @@ input, not commentary:
    client imports from the resident file (`components/ui`,
    `RegeneratePdfButton`) are named seams to converge in later
    slices, not hidden.
+   Security residency slice 8 (#8602) first sub-slice:
+   `ApiKeysPanel` + `ServiceTokensPanel` + `apiKeysApi` +
+   `serviceTokensApi` moved from `src/client/` to
+   `src/supra/supraexp/hubs/exphub/security/`, exported through the
+   barrel; SupraExp is the client, SupraSec the server — the resident
+   APIs consume SupraSec doors over the typed HTTP client only, zero
+   SupraSec server-barrel imports in the client graph. Remaining
+   client seams (`components/ui`, `identityDisplay`, `apiFetch`,
+   `v2/apiClient`) named; remainder of the 50-file census sequenced
+   on #8602.
 4. **SupraOne way + SupraOps way.** One implementation, proven;
    operationalization automated (build/verify/deliver/release/
    operate), duplicates and manual custom code removed on evidence.
