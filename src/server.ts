@@ -27,7 +27,8 @@ import {
   resolveApiIngressMode,
 } from "./config/apiIngressModes";
 
-import { handleVoiceWebSocketConnection, createOrchestratorVoiceTurnForwarder } from "./trading";
+import { handleVoiceWebSocketConnection } from "./trading";
+import { createWorkerVoiceTurnForwarder } from "./server/routes/workerChannelContext";
 import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 
 import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
@@ -292,14 +293,12 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
         const wsPort = createCloudflareWsUpgradePort();
         const { client: clientWs, server: serverWs } = wsPort.acceptPair();
 
-        // Issue #815: the worker isolate has no ORM (an ORM wraps a
-        // specific Durable Object's storage.sql), so voice turns are
-        // forwarded per-turn to the session user's orchestrator DO, whose
-        // POST /trading/voice/turn route runs the voice service against
-        // the DO's real ORM. The forwarder keys the DO instance by, and
-        // sets the identity header from, the verified session login above
+        // Issue #8483: voice turns run Worker-side over D1 deps
+        // (the shared voice desk handler in this isolate); no
+        // OrchestratorAgent DO forward remains. The forwarder sets
+        // the identity header from the verified session login above
         // — never from caller input.
-        const forwardVoiceTurn = createOrchestratorVoiceTurnForwarder(env, userLogin);
+        const forwardVoiceTurn = createWorkerVoiceTurnForwarder(env, userLogin);
         handleVoiceWebSocketConnection(serverWs, env, undefined, userLogin, forwardVoiceTurn).catch((err: unknown) =>
           structuredLog.warn("voice.connection_failed", {
             message: "Voice WebSocket connection failed",

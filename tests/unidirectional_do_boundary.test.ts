@@ -148,6 +148,10 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "#7838 D1-backed schedules context: reaches the gateway only through dispatchScheduleCallbackFromWorker (executeScheduleCallback on the shared orchestrator) — the dispatch leg, no ScheduledAgent reach.",
     owner: "#7838",
   },
+  "src/server/routes/workerChannelContext.ts": {
+    reason: "#8483 voice/options Worker composition: reaches the gateway only through workerSchedulesContext -> dispatchScheduleCallbackFromWorker — the same documented dispatch leg as workerSchedulesContext above; voice/options mounts dispatch to no DO.",
+    owner: "#8483",
+  },
   "src/server/routes/messaging.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "conversational",

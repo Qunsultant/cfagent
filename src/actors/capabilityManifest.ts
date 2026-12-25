@@ -350,7 +350,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
     ),
     voice: entry(
       "enabled",
-      "The production voice channel terminates on per-login instances of this class: voice WebSocket ingress forwards each turn to the instance's POST /trading/voice/turn desk (src/trading/voice/agent.ts, #3418; per-turn forwarder #815), which runs the channel NLQ pipeline against the instance's real ORM with HITL order confirmation. Activated for the Stock Copilot as S3 (#3720).",
+      "The production voice channel is Worker-served (#8483): voice WebSocket ingress forwards each turn to the shared POST /trading/voice/turn desk handler over D1 deps (src/trading/voice/agent.ts, #3418; per-turn forwarder #815, Worker-composed), which runs the channel turn pipeline against the D1 ORM with HITL order confirmation. Activated for the Stock Copilot as S3 (#3720).",
     ),
     mcpClient: entry(
       "enabled",
