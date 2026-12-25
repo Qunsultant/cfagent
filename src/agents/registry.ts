@@ -531,7 +531,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     ingress:
       "POST /slack/commands, /slack, /slack/events, /slack/interactions routes in src/server.ts; SDK-routed /agents/slack-agent/* reaches the same handler hosted by SlackAgent",
     terminatesAt:
-      "OrchestratorAgent (per-team instance slack_<teamId>) in production; SlackAgent when SDK-routed — both hosts run the one shared channel handler",
+      "Worker (handleSlackTradingIngress, session identity slack_<teamId>) in production; SDK-routed /agents/slack-agent/* runs the same shared channel handler Worker-side — no OrchestratorAgent DO hop",
     posture: "FORWARDER",
     identity:
       "Connect-code link store (#1262): Slack team+user → session login at tier trade, confirmed in an authenticated web session (POST /api/trading/slack/link); an unlinked Slack user gets an explicit refusal and can run the `link` DM command — workspace membership alone grants no tier. The session-authenticated simulator (/api/trading/slack/test) asserts the verified session login instead.",
@@ -540,9 +540,9 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: the channel runs the shared NLQ dependency set and the shared approval engine (#1262); channel NLQ is flagged untrustedContent unconditionally (#880).",
     adapter:
-      "src/server/routes/handlers/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production forward and SlackAgent.onRequest delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
+      "src/server/routes/handlers/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production Worker ingress and the SDK-routed ingress delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
     notes:
-      "Converged in S13 (#2412): SlackAgent.onRequest previously carried a parallel ingress (own principal resolution, service built with no NLQ deps); it now delegates to the shared handler with an agent-hosted context, so behavior cannot differ by entry point. The production host stays the per-team orchestrator instance because the NLQ dep set is host-bound (scheduling callbacks live on OrchestratorAgent; the draft ledger lives in the host instance's ORM).",
+      "Converged in S13 (#2412): SlackAgent.onRequest previously carried a parallel ingress (own principal resolution, service built with no NLQ deps); it now delegates to the shared handler with an agent-hosted context, so behavior cannot differ by entry point. Production ingress is Worker-served (DO-exit): D1 orm/audit, NLQ scheduling armed through the SupraTik ScheduledAgent stub, session identity slack_<teamId> preserved.",
   },
   {
     id: "email",
@@ -858,9 +858,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -995,6 +992,26 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
     notes:
       "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+  },
+  {
+    id: "suprapub-snap-doors",
+    name: "SupraPub Dispatch door",
+    source: "src/supra/suprapub/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["pub_slack_transaction_snap"],
+    notes:
+      "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "suprarsi-browser-tools",
+    name: "SupraRSI Browser tools",
+    source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",
@@ -1828,9 +1845,9 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SlackAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"],
+    operations: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
-    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this door (#2351), exposed as SupraPub registry operations since #7884.",
+    notes: "Worker executor (#8143, SlackAgent DO retired); approval ticket is a SupraExe Declared Door and dispatch a SupraPub registry operation (#8388 corrected homes).",
   },
   {
     className: "SlackAgent",
@@ -1839,7 +1856,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "Slack signing secret via gateSlackRequest — mandatory (unconfigured → 503, bad signature → 401, 5-minute replay window).",
     notes:
-      "Since S13 (#2412) the SDK-routed /agents/slack-agent/* ingress runs the one shared channel handler on this class; production ingress primarily terminates on per-team OrchestratorAgent instances running the same handler (see MESH_CHANNELS).",
+      "Since S13 (#2412) the SDK-routed /agents/slack-agent/* ingress runs the one shared channel handler on this class; production ingress terminates Worker-side running the same handler (see MESH_CHANNELS).",
   },
   {
     className: "SlackAgent",

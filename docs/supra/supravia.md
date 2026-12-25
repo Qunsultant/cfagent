@@ -271,8 +271,18 @@ SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
 the wrapper is zero.
 
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+
 SupraTik move slice C (#8303): `routeDispatch` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraVia semantics unchanged.
 
 DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+OrchestratorAgent DO-exit, Slack ingress (#8479): production
+`/slack/commands|slash`, `/slack|events`, `/slack/interactions` and
+`/api/trading/slack/test` are Worker-served via
+`handleSlackTradingIngress` over D1 (session identity
+`slack_<teamId>` / verified login preserved, NLQ scheduling armed
+through the SupraTik stub). No OrchestratorAgent DO dispatch on
+Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).

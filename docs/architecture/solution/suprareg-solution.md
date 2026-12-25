@@ -13,3 +13,8 @@ the stable `system:<slug>` ids and criteria; SupraRes owns seeding
 them into the D1 preset ledger as `scope='system'` rows,
 clone/customize, and run-time resolution. No second preset
 definition lives in SupraRes, the client, or seed SQL.
+
+Snap doors (#8388): Browser snap/capture/scrape aggregate from
+SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub
+registry operation pub_slack_transaction_snap, approval ticket
+through TRADING_OPERATIONS. No per-operation catalogue list edit.
