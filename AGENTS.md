@@ -123,6 +123,9 @@ deployment improvement is a slice of each capability program.
   and root-caused in the SupraOne daily proof (`docs/supra/supraone.md`
   §5), mechanism fix made or filed the same day. This extends, and does
   not duplicate, documentation promotion and doc-sync below.
+- **One language (owner 2026-12-25, #8604):** TypeScript convergence
+  on-touch — new scripts TypeScript only; gate rejects new shell/Python;
+  census of non-TypeScript scripts trends to zero. Owner SupraOps/CTO.
 - **Doc-sync (owner direction 2026-12-20):** every code change updates its
   relevant documentation in the same PR. Enforced by Policy Gate check (o)
   against `config/doc-sync-map.json` (code patterns → owning docs): mapped
