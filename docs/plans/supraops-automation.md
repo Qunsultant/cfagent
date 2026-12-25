@@ -24,3 +24,7 @@ CI selection: #7748. Anti-work-loss: #3437.
 Enrollment first, windows, stacked-PR rule, process rules, CI
 selection, then gap fills. Each reuses watchdog/auto-merge
 machinery; no new system. #CDO-mha7
+
+Generation pipeline (#8163/#8645): one gen:all/gen:check
+generator set, required build fails on drift; explicit ci.yml
+step via web-UI packet on #8645.

@@ -61,3 +61,33 @@ derives bound classes == migration arithmetic == Env
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,
   net manual growth fails CI.
+
+## Architectural conformance automation (#8163)
+
+System and documentation stay in sync in the same PR: every
+code change updates the capability, solution, and SupraWay
+documents it touches (doc-sync Policy Gate (o)), or declares
+no process-documentation impact with reason.
+
+Conformance is mechanical, framework packages only, one owner
+per rule family, running in existing CI on every PR:
+dependency-cruiser (import graph, data-dialect-seam),
+eslint-plugin-boundaries + import-x (per-file layers),
+ast-grep (no raw prepare outside seam), knip (dead code),
+jscpd (duplication), Spectral (OpenAPI), syncpack (one
+version), size-limit (budget), axe-playwright
+(accessibility), CodeQL/gitleaks/dependabot (security).
+ArchUnit rejected: dependency-cruiser owns graph rules.
+Config externalized; SupraOps QA run-all executes gates
+automatically — nobody runs them manually.
+
+## Architectural conformance automation (#8163)
+
+System and documentation stay in sync in the same PR.
+Conformance is mechanical, framework packages only, one owner
+per rule family, existing CI: dependency-cruiser (graph,
+data-dialect-seam), eslint boundaries/import-x, ast-grep
+(no raw prepare), knip, jscpd, Spectral, syncpack,
+size-limit, axe-playwright, CodeQL/gitleaks/dependabot.
+ArchUnit rejected. Config externalized; SupraOps QA
+run-all executes gates automatically.

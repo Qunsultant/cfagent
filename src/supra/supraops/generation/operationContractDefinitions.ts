@@ -3,7 +3,7 @@
  *
  * The generated operation-contract suite (#8612) and the
  * `gen:all`/`gen:check` generator script
- * (scripts/generate-operation-contract-tests.mjs) consume exactly
+ * (scripts/generate/generate-operation-contract-tests.mjs) consume exactly
  * this mapping + options, derived from the one door definition
  * registry each consumer injects — never a second hand mapping in
  * the script or the test, and no capability import here (DIP:

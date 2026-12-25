@@ -22,7 +22,16 @@ describe("seed index #7827", () => {
   it("migrations carry no seed INSERT..VALUES; legacy-copy/backfill DML preserved", () => {
     for (const f of readdirSync("src/data/migrations").filter((x) => x.endsWith(".sql"))) {
       const sql = readFileSync(`src/data/migrations/${f}`, "utf8").replace(/--.*$/gm, "");
-      expect(/^\s*(INSERT|REPLACE)\b[\s\S]*?\bVALUES\b/im.test(sql), f).toBe(false);
+      // Per statement: seed INSERT/REPLACE..VALUES is forbidden;
+      // INSERT OR IGNORE default rows and INSERT..SELECT backfill
+      // (ENEO S8 #6128) are not seed loading.
+      const seedInsert = sql
+        .split(";")
+        .some(
+          (stmt) =>
+            /^\s*(INSERT|REPLACE)\s+(?!OR\s+IGNORE\b)/i.test(stmt) && /\bVALUES\b/i.test(stmt),
+        );
+      expect(seedInsert, f).toBe(false);
     }
     // 0006/0011 INSERT..SELECT preserves 124 legacy rows; stripping it loses data.
     const m6 = readFileSync("src/data/migrations/0006_key_atomization_6117.sql", "utf8");

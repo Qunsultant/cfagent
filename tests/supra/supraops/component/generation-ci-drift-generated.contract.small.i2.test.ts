@@ -42,8 +42,8 @@ describe("CI generation drift gate (#8645)", () => {
     expect(check).toEqual(all);
     // The two gaps #8631 left: Ctrl+K/nav catalogue and the
     // generated operation-contract test artifact.
-    expect(check).toContain("scripts/generate-ctrlk-index.mjs");
-    expect(check).toContain("scripts/generate-operation-contract-tests.mjs");
+    expect(check).toContain("scripts/generate/generate-ctrlk-index.mjs");
+    expect(check).toContain("scripts/generate/generate-operation-contract-tests.mjs");
   });
 
   it("every gen:check segment checks; no gen:all segment does", () => {
