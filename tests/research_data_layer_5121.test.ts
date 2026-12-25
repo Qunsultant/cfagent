@@ -69,7 +69,9 @@ describe("Issue #5121 (Sub-issue 1 of #5109) — Research Data Layer", () => {
     });
 
     const missingOwner = await recordResearchRunThroughLeg(
-      createTenantAwareCanonicalReportStore({ record: async () => ({ reportId: "x", created: true }) }),
+      createTenantAwareCanonicalReportStore({
+        record: async () => ({ reportId: "x", created: true }),
+      }),
       { report },
     );
     expect(missingOwner.leg).toEqual({

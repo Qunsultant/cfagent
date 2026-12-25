@@ -15,13 +15,13 @@ describe("drizzle-kit migration registry", () => {
     // Main's journal idx 0-20 stands as-is (preset_scope_8015
     // journaled idx 20 on main); research_tasks_7895 appends last
     // (idx 21) so no applied version renumbers.
-    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+    const files = readdirSync(MIGRATIONS)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
     const journal = JSON.parse(readFileSync(path.join(MIGRATIONS, "meta/_journal.json"), "utf8"));
     const tags = journal.entries.map((e: { tag: string }) => `${e.tag}.sql`);
     const research = "20261218001338_research_tasks_7895.sql";
-    const expected = files
-      .filter((f) => f !== research)
-      .concat(research);
+    const expected = files.filter((f) => f !== research).concat(research);
     expect(tags).toEqual(expected);
     expect(journal.entries.map((e: { idx: number }) => e.idx)).toEqual(
       tags.map((_: string, i: number) => i),
@@ -32,7 +32,9 @@ describe("drizzle-kit migration registry", () => {
 
   it("no migration chunk is empty or comment-only (libsql batch rejects it)", () => {
     for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith(".sql"))) {
-      for (const chunk of readFileSync(path.join(MIGRATIONS, f), "utf8").split("--> statement-breakpoint")) {
+      for (const chunk of readFileSync(path.join(MIGRATIONS, f), "utf8").split(
+        "--> statement-breakpoint",
+      )) {
         expect(chunk.replace(/--.*/g, "").trim(), `${f} has an empty chunk`).not.toBe("");
       }
     }

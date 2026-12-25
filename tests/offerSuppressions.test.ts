@@ -12,11 +12,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
 import { describe, expect, it } from "vitest";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index";
 import {
   assertOfferSuppressionInput,
@@ -86,12 +82,17 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 describe("offer trigger asserts (#3246 §4.4)", () => {
   it("accepts the five triggers and rejects anything else", () => {
-    expect(OFFER_TRIGGERS).toEqual(["manual_402", "skip_notice", "trial_end", "quota_exhausted", "ambient"]);
+    expect(OFFER_TRIGGERS).toEqual([
+      "manual_402",
+      "skip_notice",
+      "trial_end",
+      "quota_exhausted",
+      "ambient",
+    ]);
     for (const trigger of OFFER_TRIGGERS) expect(assertOfferTrigger(trigger)).toBe(trigger);
     for (const bad of ["manual402", "Manual_402", "", "dismissed", 1, null, undefined, {}]) {
       expect(() => assertOfferTrigger(bad)).toThrow();
@@ -111,10 +112,38 @@ describe("offer trigger asserts (#3246 §4.4)", () => {
       suppressedUntilMs: NOW + 7 * 86400000,
       dismissedAtMs: NOW,
     });
-    expect(() => assertOfferSuppressionInput({ login: "  ", trigger: "manual_402", suppressedUntilMs: NOW, dismissedAtMs: NOW })).toThrow();
-    expect(() => assertOfferSuppressionInput({ login: "u1", trigger: "bogus", suppressedUntilMs: NOW, dismissedAtMs: NOW })).toThrow();
-    expect(() => assertOfferSuppressionInput({ login: "u1", trigger: "manual_402", suppressedUntilMs: NaN, dismissedAtMs: NOW })).toThrow();
-    expect(() => assertOfferSuppressionInput({ login: "u1", trigger: "manual_402", suppressedUntilMs: NOW, dismissedAtMs: Infinity })).toThrow();
+    expect(() =>
+      assertOfferSuppressionInput({
+        login: "  ",
+        trigger: "manual_402",
+        suppressedUntilMs: NOW,
+        dismissedAtMs: NOW,
+      }),
+    ).toThrow();
+    expect(() =>
+      assertOfferSuppressionInput({
+        login: "u1",
+        trigger: "bogus",
+        suppressedUntilMs: NOW,
+        dismissedAtMs: NOW,
+      }),
+    ).toThrow();
+    expect(() =>
+      assertOfferSuppressionInput({
+        login: "u1",
+        trigger: "manual_402",
+        suppressedUntilMs: NaN,
+        dismissedAtMs: NOW,
+      }),
+    ).toThrow();
+    expect(() =>
+      assertOfferSuppressionInput({
+        login: "u1",
+        trigger: "manual_402",
+        suppressedUntilMs: NOW,
+        dismissedAtMs: Infinity,
+      }),
+    ).toThrow();
   });
 });
 
@@ -141,7 +170,12 @@ describe("in-memory suppression adapter (#3246 §4.4)", () => {
 
   it("scopes by (login, trigger): other triggers and logins are unaffected", async () => {
     const store = new InMemoryOfferSuppressionAdapter();
-    await store.setSuppression({ login: "u1", trigger: "manual_402", suppressedUntilMs: NOW + 1000, dismissedAtMs: NOW });
+    await store.setSuppression({
+      login: "u1",
+      trigger: "manual_402",
+      suppressedUntilMs: NOW + 1000,
+      dismissedAtMs: NOW,
+    });
     expect(await store.getSuppression("u1", "trial_end")).toBeNull();
     expect(await store.getSuppression("u2", "manual_402")).toBeNull();
   });
@@ -152,7 +186,9 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     expect(INITIAL_SCHEMA_SQL).toContain("`agent_offer_suppressions`");
     expect(INITIAL_SCHEMA_SQL).toContain("`rank` integer");
     expect(SEEDS_SQL).not.toContain("INSERT INTO"); // #7654: prod-free rank 1 is a spine seed row
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]);
   });
 
   it("applies on an empty store: the D1 adapter round-trips and prod-free reads rank 1", async () => {
@@ -175,7 +211,9 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
       suppressedUntilMs: NOW + 14 * 86400000,
       dismissedAtMs: NOW + 7 * 86400000,
     });
-    expect((await store.getSuppression("u1", "manual_402"))?.suppressedUntilMs).toBe(NOW + 14 * 86400000);
+    expect((await store.getSuppression("u1", "manual_402"))?.suppressedUntilMs).toBe(
+      NOW + 14 * 86400000,
+    );
     expect(await store.getSuppression("u1", "skip_notice")).toBeNull();
     // The rank backfill seeds prod-free rank = 1.
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
@@ -190,7 +228,12 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     const second = await ensureOfferSuppressionSchema(db);
     expect(second).toEqual([]);
     const store = new D1OfferSuppressionAdapter(db);
-    await store.setSuppression({ login: "u1", trigger: "trial_end", suppressedUntilMs: NOW + 1000, dismissedAtMs: NOW });
+    await store.setSuppression({
+      login: "u1",
+      trigger: "trial_end",
+      suppressedUntilMs: NOW + 1000,
+      dismissedAtMs: NOW,
+    });
     await ensureOfferSuppressionSchema(db);
     expect((await store.getSuppression("u1", "trial_end"))?.suppressedUntilMs).toBe(NOW + 1000);
   });

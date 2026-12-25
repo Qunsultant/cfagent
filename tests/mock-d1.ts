@@ -17,10 +17,10 @@ const DDL_DIR = path.resolve(__dirname, "../src/data/ddl/d1");
 let cachedInitSql: string | null = null;
 function getCachedInitSql(): string {
   if (cachedInitSql !== null) return cachedInitSql;
-  const schemaSql = readFileSync(path.join(MIGRATIONS_DIR, "0000_initial_schema.sql"), "utf8").replaceAll(
-    "--> statement-breakpoint",
-    ";",
-  );
+  const schemaSql = readFileSync(
+    path.join(MIGRATIONS_DIR, "0000_initial_schema.sql"),
+    "utf8",
+  ).replaceAll("--> statement-breakpoint", ";");
   const seedsSql = readFileSync(path.join(MIGRATIONS_DIR, "0001_seeds.sql"), "utf8").replaceAll(
     "--> statement-breakpoint",
     ";",
@@ -168,7 +168,7 @@ function getCachedInitSql(): string {
     `${spineParentsSql};\n` +
     `${loopSettingsSql};\n` +
     `${asyncJobsSql};\n` +
-      `${profilesBrokerSql};\n` +
+    `${profilesBrokerSql};\n` +
     `${watchdogMarkersSql};\n` +
     `${sessionQuotaExitSql};\n` +
     `${scheduleSettingsSql};\n` +
@@ -219,10 +219,18 @@ export class MockD1Database {
     const db = this.sqlite;
     const statement = {
       // Real D1PreparedStatement exposes run/all/first/raw unbound too.
-      async run() { return statement.bind().run(); },
-      async all() { return statement.bind().all(); },
-      async first() { return statement.bind().first(); },
-      async raw() { return statement.bind().raw(); },
+      async run() {
+        return statement.bind().run();
+      },
+      async all() {
+        return statement.bind().all();
+      },
+      async first() {
+        return statement.bind().first();
+      },
+      async raw() {
+        return statement.bind().raw();
+      },
       bind(...params: unknown[]) {
         return {
           async run() {

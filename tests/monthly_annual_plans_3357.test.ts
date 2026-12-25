@@ -34,10 +34,7 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
@@ -52,11 +49,7 @@ import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryBillingPolicyAdapter } from "../src/data/inMemoryBillingPolicyAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  applyMigrations,
-  DRIZZLE_MIGRATIONS,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 import {
   annualPriceUSD,
   assertAnnualDiscountPct,
@@ -130,7 +123,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 const NOW = 1_800_000_000_000;
@@ -188,12 +180,22 @@ describe("annual price derivation (#3357)", () => {
   });
 
   it("policy validation accepts the new field and rejects an out-of-range value", () => {
-    expect(assertBillingPolicyPartial({ annualDiscountPct: 20 })).toEqual({ annualDiscountPct: 20 });
-    expectBusinessError(() => assertBillingPolicyPartial({ annualDiscountPct: 150 }), "FAILURE_ANNUAL_DISCOUNT_INVALID");
-    expect(() => assertBillingPolicyPartial({ annualDiscountPct: 20, nope: 1 })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
+    expect(assertBillingPolicyPartial({ annualDiscountPct: 20 })).toEqual({
+      annualDiscountPct: 20,
+    });
+    expectBusinessError(
+      () => assertBillingPolicyPartial({ annualDiscountPct: 150 }),
+      "FAILURE_ANNUAL_DISCOUNT_INVALID",
+    );
+    expect(() => assertBillingPolicyPartial({ annualDiscountPct: 20, nope: 1 })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
     const seed = { ...PROPOSED_SEED_BILLING_POLICY };
     expect(assertBillingPolicy(seed).annualDiscountPct).toBe(15);
-    expectBusinessError(() => assertBillingPolicy({ ...seed, annualDiscountPct: -5 }), "FAILURE_ANNUAL_DISCOUNT_INVALID");
+    expectBusinessError(
+      () => assertBillingPolicy({ ...seed, annualDiscountPct: -5 }),
+      "FAILURE_ANNUAL_DISCOUNT_INVALID",
+    );
   });
 });
 
@@ -220,7 +222,9 @@ describe("billing policy annualDiscountPct (#3357)", () => {
 
   it("refuses an invalid discount at update time on both adapters", async () => {
     for (const { policy } of await policyAdapters()) {
-      const err = await policy.updatePolicy({ annualDiscountPct: 101 } as Partial<BillingPolicy>).catch((e) => e);
+      const err = await policy
+        .updatePolicy({ annualDiscountPct: 101 } as Partial<BillingPolicy>)
+        .catch((e) => e);
       expect(err).toBeInstanceOf(BusinessError);
       expect(err.code).toBe("FAILURE_ANNUAL_DISCOUNT_INVALID");
       expect(err.message).toBe(getOutcome("FAILURE_ANNUAL_DISCOUNT_INVALID")?.businessMessage);
@@ -233,7 +237,13 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
   it("seeds the PROPOSED defaults: enabled, all triggers on, 7-day cooldown, all visibility on", () => {
     expect(PROPOSED_SEED_OFFER_RULES).toEqual({
       enabled: true,
-      triggersEnabled: { manual402: true, skipNotice: true, trialEnd: true, quotaExhausted: true, ambient: true },
+      triggersEnabled: {
+        manual402: true,
+        skipNotice: true,
+        trialEnd: true,
+        quotaExhausted: true,
+        ambient: true,
+      },
       dismissCooldownDays: 7,
       showProposed: true,
       downgradesEnabled: true,
@@ -246,20 +256,41 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
 
   it("rejects non-boolean toggles, out-of-range cooldowns, and unknown keys with the catalog code", () => {
     const bad = (mutate: (r: Record<string, unknown>) => void) => {
-      const rules = JSON.parse(JSON.stringify(PROPOSED_SEED_OFFER_RULES)) as Record<string, unknown>;
+      const rules = JSON.parse(JSON.stringify(PROPOSED_SEED_OFFER_RULES)) as Record<
+        string,
+        unknown
+      >;
       mutate(rules);
       return rules;
     };
     const cases = [
-      bad((r) => { r.enabled = "yes"; }),
-      bad((r) => { (r.triggersEnabled as Record<string, unknown>).manual402 = 1; }),
-      bad((r) => { (r.triggersEnabled as Record<string, unknown>).bogus = true; }),
-      bad((r) => { r.dismissCooldownDays = 0; }),
-      bad((r) => { r.dismissCooldownDays = 366; }),
-      bad((r) => { r.dismissCooldownDays = 7.5; }),
-      bad((r) => { r.dismissCooldownDays = "7"; }),
-      bad((r) => { r.mentionsEnabled = { referral: true }; }),
-      bad((r) => { r.surprise = true; }),
+      bad((r) => {
+        r.enabled = "yes";
+      }),
+      bad((r) => {
+        (r.triggersEnabled as Record<string, unknown>).manual402 = 1;
+      }),
+      bad((r) => {
+        (r.triggersEnabled as Record<string, unknown>).bogus = true;
+      }),
+      bad((r) => {
+        r.dismissCooldownDays = 0;
+      }),
+      bad((r) => {
+        r.dismissCooldownDays = 366;
+      }),
+      bad((r) => {
+        r.dismissCooldownDays = 7.5;
+      }),
+      bad((r) => {
+        r.dismissCooldownDays = "7";
+      }),
+      bad((r) => {
+        r.mentionsEnabled = { referral: true };
+      }),
+      bad((r) => {
+        r.surprise = true;
+      }),
       null,
       "on",
       [PROPOSED_SEED_OFFER_RULES],
@@ -267,8 +298,20 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
     for (const value of cases) {
       expectBusinessError(() => assertOfferRules(value), "FAILURE_OFFER_RULES_INVALID");
     }
-    expect(assertOfferRules(bad((r) => { r.dismissCooldownDays = 1; })).dismissCooldownDays).toBe(1);
-    expect(assertOfferRules(bad((r) => { r.dismissCooldownDays = 365; })).dismissCooldownDays).toBe(365);
+    expect(
+      assertOfferRules(
+        bad((r) => {
+          r.dismissCooldownDays = 1;
+        }),
+      ).dismissCooldownDays,
+    ).toBe(1);
+    expect(
+      assertOfferRules(
+        bad((r) => {
+          r.dismissCooldownDays = 365;
+        }),
+      ).dismissCooldownDays,
+    ).toBe(365);
   });
 
   it("policy validation accepts the block and rejects a malformed one with the catalog code", () => {
@@ -276,7 +319,9 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
     expect(assertBillingPolicyPartial({ offerRules: rules })).toEqual({ offerRules: rules });
     const err = (() => {
       try {
-        assertBillingPolicyPartial({ offerRules: { ...PROPOSED_SEED_OFFER_RULES, dismissCooldownDays: 0 } });
+        assertBillingPolicyPartial({
+          offerRules: { ...PROPOSED_SEED_OFFER_RULES, dismissCooldownDays: 0 },
+        });
       } catch (e) {
         return e as BusinessError;
       }
@@ -284,7 +329,9 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
     })();
     expect(err).toBeInstanceOf(BusinessError);
     expect(err?.code).toBe("FAILURE_OFFER_RULES_INVALID");
-    expect(assertBillingPolicy({ ...PROPOSED_SEED_BILLING_POLICY }).offerRules).toEqual(PROPOSED_SEED_OFFER_RULES);
+    expect(assertBillingPolicy({ ...PROPOSED_SEED_BILLING_POLICY }).offerRules).toEqual(
+      PROPOSED_SEED_OFFER_RULES,
+    );
   });
 
   it("persists operator edits on both adapters and survives re-ensure when edited", async () => {
@@ -294,7 +341,10 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
         offerRules: { ...PROPOSED_SEED_OFFER_RULES, enabled: false, dismissCooldownDays: 30 },
       });
       expect(updated.offerRules).toMatchObject({ enabled: false, dismissCooldownDays: 30 });
-      expect((await policy.getPolicy()).offerRules).toMatchObject({ enabled: false, dismissCooldownDays: 30 });
+      expect((await policy.getPolicy()).offerRules).toMatchObject({
+        enabled: false,
+        dismissCooldownDays: 30,
+      });
       const refused = await policy
         .updatePolicy({ offerRules: { ...PROPOSED_SEED_OFFER_RULES, dismissCooldownDays: 0 } })
         .catch((e) => e);
@@ -310,16 +360,19 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
     const policyDb = createD1BillingPolicyDb(mock as unknown as D1Database);
     await ensureBillingPolicySchema(policyDb);
     const adapter = new D1BillingPolicyAdapter(policyDb);
-    await adapter.updatePolicy({ offerRules: { ...PROPOSED_SEED_OFFER_RULES, dismissCooldownDays: 21 } });
+    await adapter.updatePolicy({
+      offerRules: { ...PROPOSED_SEED_OFFER_RULES, dismissCooldownDays: 21 },
+    });
     await ensureBillingPolicySchema(policyDb);
     expect((await adapter.getPolicy()).offerRules.dismissCooldownDays).toBe(21);
   });
 });
 
-
 describe("migration 0049 — plan price approval (#3357)", () => {
   it("is consolidated into Drizzle 0000_initial_schema with approval columns on agent_subscription_plans", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]);
     const ddl = externalTableSql("agent_subscription_plans");
     expect(ddl).toContain("approval_status");
     expect(ddl).toContain("approved_by");
@@ -330,7 +383,9 @@ describe("migration 0049 — plan price approval (#3357)", () => {
     const mock = new MockD1Database();
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
-    const after = mock.sqlite.prepare("PRAGMA table_info(agent_subscription_plans)").all() as Array<{ name: string }>;
+    const after = mock.sqlite
+      .prepare("PRAGMA table_info(agent_subscription_plans)")
+      .all() as Array<{ name: string }>;
     expect(after.map((c) => c.name)).toContain("approval_status");
     expect(after.map((c) => c.name)).toContain("approved_by");
     expect(after.map((c) => c.name)).toContain("approved_at_ms");
@@ -372,29 +427,49 @@ describe("migration 0049 — plan price approval (#3357)", () => {
     expect("approvalStatus" in (plans as unknown as Record<string, unknown>)).toBe(true);
     expect("approvedBy" in (plans as unknown as Record<string, unknown>)).toBe(true);
     expect("approvedAtMs" in (plans as unknown as Record<string, unknown>)).toBe(true);
-    expect((plans as unknown as { approvalStatus: { name: string } }).approvalStatus.name).toBe("approval_status");
-    expect((plans as unknown as { approvedBy: { name: string } }).approvedBy.name).toBe("approved_by");
-    expect((plans as unknown as { approvedAtMs: { name: string } }).approvedAtMs.name).toBe("approved_at_ms");
+    expect((plans as unknown as { approvalStatus: { name: string } }).approvalStatus.name).toBe(
+      "approval_status",
+    );
+    expect((plans as unknown as { approvedBy: { name: string } }).approvedBy.name).toBe(
+      "approved_by",
+    );
+    expect((plans as unknown as { approvedAtMs: { name: string } }).approvedAtMs.name).toBe(
+      "approved_at_ms",
+    );
   });
 });
 
 describe("plan price approval — port contract (#3357)", () => {
   it("createPlan lands PROPOSED with no approver on both adapters", async () => {
     for (const { subs } of await planAdapters()) {
-      const plan = await subs.createPlan({ id: "new-plan", name: "New", priceUSD: 49.99, periodDays: 30, includedRuns: 10 });
+      const plan = await subs.createPlan({
+        id: "new-plan",
+        name: "New",
+        priceUSD: 49.99,
+        periodDays: 30,
+        includedRuns: 10,
+      });
       expect(plan.approvalStatus).toBe("proposed");
       expect(plan.approvedBy).toBeNull();
       expect(plan.approvedAtMs).toBeNull();
       expect(isPlanPriceApproved(plan)).toBe(false);
       const reloaded = await subs.getPlan("new-plan");
       expect(reloaded?.approvalStatus).toBe("proposed");
-      expect((await subs.listPlans(true)).find((p) => p.id === "new-plan")?.approvalStatus).toBe("proposed");
+      expect((await subs.listPlans(true)).find((p) => p.id === "new-plan")?.approvalStatus).toBe(
+        "proposed",
+      );
     }
   });
 
   it("approvePlan records approver + time and persists on both adapters", async () => {
     for (const { subs } of await planAdapters()) {
-      await subs.createPlan({ id: "to-approve", name: "To Approve", priceUSD: 509.9, periodDays: 365, includedRuns: 120 });
+      await subs.createPlan({
+        id: "to-approve",
+        name: "To Approve",
+        priceUSD: 509.9,
+        periodDays: 365,
+        includedRuns: 120,
+      });
       const approved = await subs.approvePlan("to-approve", "op1");
       expect(approved.approvalStatus).toBe("approved");
       expect(approved.approvedBy).toBe("op1");
@@ -483,7 +558,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -585,7 +668,9 @@ describe("POST /plans annual derivation + approve route (#3357)", () => {
 
   it("an operator-edited discount changes the derived price; an explicit price overrides", async () => {
     const s = await setupRoute();
-    await call(s.ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", { annualDiscountPct: 20 });
+    await call(s.ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", {
+      annualDiscountPct: 20,
+    });
     expect((await s.policy.getPolicy()).annualDiscountPct).toBe(20);
     await call(s.ctx, "POST", "/payments/agentic/commercial/plans", "op1", {
       id: "basic-monthly",
@@ -651,9 +736,15 @@ describe("POST /plans annual derivation + approve route (#3357)", () => {
       periodDays: 365,
       includedRuns: 120,
     });
-    const forbidden = await call(s.ctx, "POST", "/payments/agentic/commercial/plans/approve", "u1", {
-      planId: "basic-annual",
-    });
+    const forbidden = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/plans/approve",
+      "u1",
+      {
+        planId: "basic-annual",
+      },
+    );
     expect(forbidden?.status).toBe(403);
     expect((await s.subs.getPlan("basic-annual"))?.approvalStatus).toBe("proposed");
     const missing = await call(s.ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", {
@@ -661,9 +752,15 @@ describe("POST /plans annual derivation + approve route (#3357)", () => {
     });
     expect(missing?.status).toBe(404);
     expectCodedFailure(await bodyOf(missing), "FAILURE_PLAN_NOT_FOUND");
-    const approved = await call(s.ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", {
-      planId: "basic-annual",
-    });
+    const approved = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/plans/approve",
+      "op1",
+      {
+        planId: "basic-annual",
+      },
+    );
     expect(approved?.status).toBe(200);
     const approvedBody = (await bodyOf(approved)) as any;
     expect(approvedBody.code).toBe("SUCCESS_PLAN_APPROVED");
@@ -693,26 +790,52 @@ describe("approval gate on charging routes (#3357)", () => {
 
   async function seedUnapprovedAndApproved() {
     const s = await setupRoute({ monetization: true });
-    await s.subs.createPlan({ id: "plan-unapproved", name: "Unapproved", priceUSD: 509.9, periodDays: 365, includedRuns: 120 });
-    await s.subs.createPlan({ id: "plan-approved", name: "Approved", priceUSD: 49.99, periodDays: 30, includedRuns: 10 });
+    await s.subs.createPlan({
+      id: "plan-unapproved",
+      name: "Unapproved",
+      priceUSD: 509.9,
+      periodDays: 365,
+      includedRuns: 120,
+    });
+    await s.subs.createPlan({
+      id: "plan-approved",
+      name: "Approved",
+      priceUSD: 49.99,
+      periodDays: 30,
+      includedRuns: 10,
+    });
     await s.subs.approvePlan("plan-approved", "op1");
-    await s.policy.updatePolicy({ stripePriceByPlan: { "plan-unapproved": "price_annual", "plan-approved": "price_monthly" } });
+    await s.policy.updatePolicy({
+      stripePriceByPlan: { "plan-unapproved": "price_annual", "plan-approved": "price_monthly" },
+    });
     return s;
   }
 
   it("Billing checkout refuses an unapproved plan with 402 before any Stripe call", async () => {
     const s = await seedUnapprovedAndApproved();
-    const refused = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/billing-checkout", "u1", {
-      planId: "plan-unapproved",
-    });
+    const refused = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/billing-checkout",
+      "u1",
+      {
+        planId: "plan-unapproved",
+      },
+    );
     expect(refused?.status).toBe(402);
     const refusedBody = (await bodyOf(refused)) as any;
     expectCodedFailure(refusedBody, "FAILURE_PLAN_PRICE_NOT_APPROVED");
     expect(JSON.stringify(refusedBody)).not.toContain("plan-unapproved");
     // An approved plan passes the gate (no Stripe configured here, so the next check fires).
-    const passed = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/billing-checkout", "u1", {
-      planId: "plan-approved",
-    });
+    const passed = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/billing-checkout",
+      "u1",
+      {
+        planId: "plan-approved",
+      },
+    );
     expect(passed?.status).toBe(503);
   });
 
@@ -741,43 +864,73 @@ describe("approval gate on charging routes (#3357)", () => {
 
   it("native checkout refuses an unapproved plan with 402 before any Stripe call", async () => {
     const s = await seedUnapprovedAndApproved();
-    const refused = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/checkout", "u1", {
-      planId: "plan-unapproved",
-      email: "u1@example.test",
-    });
+    const refused = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/checkout",
+      "u1",
+      {
+        planId: "plan-unapproved",
+        email: "u1@example.test",
+      },
+    );
     expect(refused?.status).toBe(402);
     const refusedBody = (await bodyOf(refused)) as any;
     expectCodedFailure(refusedBody, "FAILURE_PLAN_PRICE_NOT_APPROVED");
     expect(JSON.stringify(refusedBody)).not.toContain("plan-unapproved");
-    const passed = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/checkout", "u1", {
-      planId: "plan-approved",
-      email: "u1@example.test",
-    });
+    const passed = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/checkout",
+      "u1",
+      {
+        planId: "plan-approved",
+        email: "u1@example.test",
+      },
+    );
     expect(passed?.status).toBe(503);
   });
 
   it("native purchase refuses an unapproved plan with 402 before any Stripe call", async () => {
     const s = await seedUnapprovedAndApproved();
-    const refused = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/purchase", "u1", {
-      planId: "plan-unapproved",
-      checkoutRequestId: "sub-1",
-      checkoutSessionId: "cs_test_1",
-    });
+    const refused = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/purchase",
+      "u1",
+      {
+        planId: "plan-unapproved",
+        checkoutRequestId: "sub-1",
+        checkoutSessionId: "cs_test_1",
+      },
+    );
     expect(refused?.status).toBe(402);
     const refusedBody = (await bodyOf(refused)) as any;
     expectCodedFailure(refusedBody, "FAILURE_PLAN_PRICE_NOT_APPROVED");
     expect(JSON.stringify(refusedBody)).not.toContain("plan-unapproved");
-    const passed = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/purchase", "u1", {
-      planId: "plan-approved",
-      checkoutRequestId: "sub-1",
-      checkoutSessionId: "cs_test_1",
-    });
+    const passed = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/purchase",
+      "u1",
+      {
+        planId: "plan-approved",
+        checkoutRequestId: "sub-1",
+        checkoutSessionId: "cs_test_1",
+      },
+    );
     expect(passed?.status).toBe(503);
   });
 
   it("billing-change-plan refuses an unapproved target plan (service throws before any provider call)", async () => {
     const subs = new InMemorySubscriptionAdapter();
-    await subs.createPlan({ id: "target", name: "Target", priceUSD: 509.9, periodDays: 365, includedRuns: 120 });
+    await subs.createPlan({
+      id: "target",
+      name: "Target",
+      priceUSD: 509.9,
+      periodDays: 365,
+      includedRuns: 120,
+    });
     await subs.createSubscription({
       id: "sub-1",
       userId: "u1",
@@ -790,8 +943,14 @@ describe("approval gate on charging routes (#3357)", () => {
       periodStartMs: NOW,
       periodEndMs: NOW + 30 * 86_400_000,
     });
-    const billing = { retrieveProviderSubscription: vi.fn(), updateProviderSubscriptionPrice: vi.fn() };
-    const policy = { ...PROPOSED_SEED_BILLING_POLICY, stripePriceByPlan: { target: "price_annual" } } as BillingPolicy;
+    const billing = {
+      retrieveProviderSubscription: vi.fn(),
+      updateProviderSubscriptionPrice: vi.fn(),
+    };
+    const policy = {
+      ...PROPOSED_SEED_BILLING_POLICY,
+      stripePriceByPlan: { target: "price_annual" },
+    } as BillingPolicy;
     const svcErr = await changeBillingPlanPrice({
       billing: billing as any,
       subs,
@@ -808,7 +967,13 @@ describe("approval gate on charging routes (#3357)", () => {
 
   it("billing-change-plan route maps an unapproved target to 402 (catalog-coded)", async () => {
     const s = await setupRoute({ monetization: true, stripe: true });
-    await s.subs.createPlan({ id: "target", name: "Target", priceUSD: 509.9, periodDays: 365, includedRuns: 120 });
+    await s.subs.createPlan({
+      id: "target",
+      name: "Target",
+      priceUSD: 509.9,
+      periodDays: 365,
+      includedRuns: 120,
+    });
     await s.subs.createSubscription({
       id: "sub-1",
       userId: "u1",
@@ -821,10 +986,16 @@ describe("approval gate on charging routes (#3357)", () => {
       periodStartMs: NOW,
       periodEndMs: NOW + 30 * 86_400_000,
     });
-    const res = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/billing-change-plan", "op1", {
-      subscriptionId: "sub-1",
-      planId: "target",
-    });
+    const res = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/billing-change-plan",
+      "op1",
+      {
+        subscriptionId: "sub-1",
+        planId: "target",
+      },
+    );
     expect(res?.status).toBe(402);
     expectCodedFailure(await bodyOf(res), "FAILURE_PLAN_PRICE_NOT_APPROVED");
   });
@@ -867,11 +1038,26 @@ describe("per-user within a tenant (#3357, #1069)", () => {
 
   it("GET /subscription is self-or-operator: another user gets 403", async () => {
     const s = await setupRoute();
-    const forbidden = await call(s.ctx, "GET", "/payments/agentic/commercial/subscription?userId=u2", "u1");
+    const forbidden = await call(
+      s.ctx,
+      "GET",
+      "/payments/agentic/commercial/subscription?userId=u2",
+      "u1",
+    );
     expect(forbidden?.status).toBe(403);
-    const own = await call(s.ctx, "GET", "/payments/agentic/commercial/subscription?userId=u1", "u1");
+    const own = await call(
+      s.ctx,
+      "GET",
+      "/payments/agentic/commercial/subscription?userId=u1",
+      "u1",
+    );
     expect(own?.status).toBe(200);
-    const asOperator = await call(s.ctx, "GET", "/payments/agentic/commercial/subscription?userId=u2", "op1");
+    const asOperator = await call(
+      s.ctx,
+      "GET",
+      "/payments/agentic/commercial/subscription?userId=u2",
+      "op1",
+    );
     expect(asOperator?.status).toBe(200);
   });
 
@@ -883,9 +1069,23 @@ describe("per-user within a tenant (#3357, #1069)", () => {
       currentPeriodStartMs: NOW,
       currentPeriodEndMs: NOW + 30 * 86_400_000,
     };
-    await recordBillingSubscription({ subs, provider: provider as any, userId: "u1", tenantId: "tenant-a", planId: "p", nowMs: NOW });
+    await recordBillingSubscription({
+      subs,
+      provider: provider as any,
+      userId: "u1",
+      tenantId: "tenant-a",
+      planId: "p",
+      nowMs: NOW,
+    });
     await expect(
-      recordBillingSubscription({ subs, provider: provider as any, userId: "u2", tenantId: "tenant-b", planId: "p", nowMs: NOW }),
+      recordBillingSubscription({
+        subs,
+        provider: provider as any,
+        userId: "u2",
+        tenantId: "tenant-b",
+        planId: "p",
+        nowMs: NOW,
+      }),
     ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
     expect((await subs.listSubscriptions("u2")).length).toBe(0);
     expect((await subs.listSubscriptions("u1")).length).toBe(1);
@@ -934,21 +1134,39 @@ describe("AOP coded messages + build standards (#3357)", () => {
 
   it("an invalid discount is a catalog-coded 400, and the discount change is audited with code + login", async () => {
     const s = await setupRoute();
-    const invalid = await call(s.ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", {
-      annualDiscountPct: 150,
-    });
+    const invalid = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/billing-policy",
+      "op1",
+      {
+        annualDiscountPct: 150,
+      },
+    );
     expect(invalid?.status).toBe(400);
     expectCodedFailure(await bodyOf(invalid), "FAILURE_ANNUAL_DISCOUNT_INVALID");
     // A non-numeric discount is the same coded failure, never a raw throw.
-    const nonNumeric = await call(s.ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", {
-      annualDiscountPct: "15",
-    });
+    const nonNumeric = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/billing-policy",
+      "op1",
+      {
+        annualDiscountPct: "15",
+      },
+    );
     expect(nonNumeric?.status).toBe(400);
     expectCodedFailure(await bodyOf(nonNumeric), "FAILURE_ANNUAL_DISCOUNT_INVALID");
     // A valid change lands and its audit carries code + message + login.
-    const changed = await call(s.ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", {
-      annualDiscountPct: 20,
-    });
+    const changed = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/billing-policy",
+      "op1",
+      {
+        annualDiscountPct: 20,
+      },
+    );
     expect(changed?.status).toBe(200);
     expect((await s.policy.getPolicy()).annualDiscountPct).toBe(20);
     expect(s.ctx.audit).toHaveBeenCalledWith(
@@ -1023,17 +1241,29 @@ describe("AOP coded messages + build standards (#3357)", () => {
 
   it("a client-supplied tenantId on a charging call is never authority", async () => {
     const s = await setupRoute({ monetization: true });
-    await s.subs.createPlan({ id: "plan-approved", name: "Approved", priceUSD: 49.99, periodDays: 30, includedRuns: 10 });
+    await s.subs.createPlan({
+      id: "plan-approved",
+      name: "Approved",
+      priceUSD: 49.99,
+      periodDays: 30,
+      includedRuns: 10,
+    });
     await s.subs.approvePlan("plan-approved", "op1");
     await s.policy.updatePolicy({ stripePriceByPlan: { "plan-approved": "price_monthly" } });
     // Forged tenant: the charging path resolves the tenant server-side
     // (#2219) and never reads body.tenantId — the value must not appear
     // in, or affect, the response. (No Stripe is configured here, so the
     // next check after the approval gate fires: 503.)
-    const res = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/billing-checkout", "u1", {
-      planId: "plan-approved",
-      tenantId: "tenant-b",
-    });
+    const res = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/billing-checkout",
+      "u1",
+      {
+        planId: "plan-approved",
+        tenantId: "tenant-b",
+      },
+    );
     expect(res?.status).toBe(503);
     expect(JSON.stringify(await bodyOf(res))).not.toContain("tenant-b");
   });

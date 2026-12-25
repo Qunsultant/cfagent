@@ -66,24 +66,50 @@ function stripComments(src: string): string {
     const c = src[i];
     const n = src[i + 1] ?? "";
     if (mode === "line") {
-      if (c === "\n") { mode = null; out += c; } else out += " ";
-      i++; continue;
+      if (c === "\n") {
+        mode = null;
+        out += c;
+      } else out += " ";
+      i++;
+      continue;
     }
     if (mode === "block") {
-      if (c === "*" && n === "/") { mode = null; out += "  "; i += 2; }
-      else { out += c === "\n" ? "\n" : " "; i++; }
+      if (c === "*" && n === "/") {
+        mode = null;
+        out += "  ";
+        i += 2;
+      } else {
+        out += c === "\n" ? "\n" : " ";
+        i++;
+      }
       continue;
     }
     if (mode) {
       out += c;
-      if (c === "\\") { out += n; i += 2; continue; }
+      if (c === "\\") {
+        out += n;
+        i += 2;
+        continue;
+      }
       if (c === mode) mode = null;
-      i++; continue;
+      i++;
+      continue;
     }
-    if (c === "/" && n === "/") { mode = "line"; out += "  "; i += 2; continue; }
-    if (c === "/" && n === "*") { mode = "block"; out += "  "; i += 2; continue; }
+    if (c === "/" && n === "/") {
+      mode = "line";
+      out += "  ";
+      i += 2;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      mode = "block";
+      out += "  ";
+      i += 2;
+      continue;
+    }
     if (c === "'" || c === '"' || c === "`") mode = c;
-    out += c; i++;
+    out += c;
+    i++;
   }
   return out;
 }
@@ -126,8 +152,16 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // into src/data/ ports & adapters.
   ["src/actors/cfAgentsAdapter.ts", 1, "permanent — Agents-SDK shim (ADR-out)"],
   // #7530: receiptSurface D1/ORM read-back holds zero prepare() sites (surface 3 entry retired on main).
-  ["src/server/routes/handlers/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
-  ["src/supra/supratik/doors/schedulesHandler.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
+  [
+    "src/server/routes/handlers/orchestratorMigration.ts",
+    3,
+    "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy",
+  ],
+  [
+    "src/supra/supratik/doors/schedulesHandler.ts",
+    3,
+    "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump",
+  ],
   // Issue #2437: checkpointed audit-chain verification — one read-only
   // rowid-window SELECT (WHERE rowid > ?) over the DO's own mas_events.
   // No repository port can express a rowid window (the where-language
@@ -288,9 +322,7 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
 ];
 
 /** The step-4e families: zero above-layer sites remain. */
-const STEP4E_SERVICE_FILES = [
-  "src/supra/suprares/core/researchExecutor.ts",
-] as const;
+const STEP4E_SERVICE_FILES = ["src/supra/suprares/core/researchExecutor.ts"] as const;
 
 /** The step-4e statements live in the data layer, exactly. */
 const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
@@ -469,8 +501,16 @@ describe("global D-D census: surface 2 — (x as any).exec above the layer", () 
 
 const PREPARE_ALLOW_LIST: Array<[string, number, string]> = [
   ["src/aspects/transactionAspect.ts", 1, "permanent — the aspect's own D1 leg, in-role"],
-  ["src/server/routes/handlers/maintenance.ts", 2, "#7530 DO-exit (#8250): mas_job_outcomes_meta / mas_events count+clear D1-direct over prepare(), table names only from the CLEARABLE_TABLES allowlist union; port move still owed"],
-  ["src/supra/suprares/core/challengerPromotionD1.ts", 4, "#7530 DO-exit: challenger promotion batch over D1 prepare() in core/ — adapter-home move still owed"],
+  [
+    "src/server/routes/handlers/maintenance.ts",
+    2,
+    "#7530 DO-exit (#8250): mas_job_outcomes_meta / mas_events count+clear D1-direct over prepare(), table names only from the CLEARABLE_TABLES allowlist union; port move still owed",
+  ],
+  [
+    "src/supra/suprares/core/challengerPromotionD1.ts",
+    4,
+    "#7530 DO-exit: challenger promotion batch over D1 prepare() in core/ — adapter-home move still owed",
+  ],
   // Since step 4f (#2362) this is the ONLY above-layer prepare
   // population: the surface is fully regularized.
 ];
@@ -532,39 +572,79 @@ describe("global D-D census: step-4f prepare placement", () => {
 
 const PORTED_TABLES = [
   // step 1
-  "mas_data_providers", "mas_data_provider_routes", "mas_data_captures",
+  "mas_data_providers",
+  "mas_data_provider_routes",
+  "mas_data_captures",
   // step 2
-  "mas_opportunity_scans", "mas_discovery_runs", "mas_discovery_setup_runs",
-  "mas_discovery_alerts", "mas_iv_history", "mas_strategy_profiles",
-  "mas_feed_snapshots", "paused_schedules", "unified_schedules", "mas_enrichment_runs",
+  "mas_opportunity_scans",
+  "mas_discovery_runs",
+  "mas_discovery_setup_runs",
+  "mas_discovery_alerts",
+  "mas_iv_history",
+  "mas_strategy_profiles",
+  "mas_feed_snapshots",
+  "paused_schedules",
+  "unified_schedules",
+  "mas_enrichment_runs",
   // step 3a (+ marketplace)
-  "mas_messages", "mas_events", "mas_memory", "mas_watchlists",
-  "mas_transactions", "mas_trades", "mas_categories", "mas_external_ads",
-  "mas_ads", "mas_referrals", "webhook_replay_nonces",
-  "mas_options_chain_cache", "mas_reports",
+  "mas_messages",
+  "mas_events",
+  "mas_memory",
+  "mas_watchlists",
+  "mas_transactions",
+  "mas_trades",
+  "mas_categories",
+  "mas_external_ads",
+  "mas_ads",
+  "mas_referrals",
+  "webhook_replay_nonces",
+  "mas_options_chain_cache",
+  "mas_reports",
   // step 4c (this slice)
-  "mas_goals", "mas_scenarios", "mas_outcomes", "mas_job_outcomes",
-  "mas_job_outcomes_meta", "mas_strategy_reviews", "mas_outcome_tracking",
-  "mas_comparison_arm_outcomes", "mas_screening_activity",
+  "mas_goals",
+  "mas_scenarios",
+  "mas_outcomes",
+  "mas_job_outcomes",
+  "mas_job_outcomes_meta",
+  "mas_strategy_reviews",
+  "mas_outcome_tracking",
+  "mas_comparison_arm_outcomes",
+  "mas_screening_activity",
   // step 4b (#2357)
-  "mas_challengers", "mas_challenger_approvals", "mas_challenger_promotions",
-  "mas_strategy_bank_active", "mas_strategy_weights_v2",
-  "mas_strategy_weight_versions", "mas_strategy_weight_caps",
-  "mas_strategy_gates", "mas_strategy_bank_proposals", "mas_adaptation_audit",
+  "mas_challengers",
+  "mas_challenger_approvals",
+  "mas_challenger_promotions",
+  "mas_strategy_bank_active",
+  "mas_strategy_weights_v2",
+  "mas_strategy_weight_versions",
+  "mas_strategy_weight_caps",
+  "mas_strategy_gates",
+  "mas_strategy_bank_proposals",
+  "mas_adaptation_audit",
   // step 4a (#2358)
   "mas_async_jobs",
   // #5175 slice 2 (the run registry: canonical run rows + legacy
   // aliases — the resolution half of the one id authority)
-  "mas_runs", "mas_run_aliases",
+  "mas_runs",
+  "mas_run_aliases",
   // step 4d (#2359)
-  "mas_autopilot", "mas_policy_verdicts", "mas_report_confirmations",
-  "mas_screener_presets", "usage_events",
+  "mas_autopilot",
+  "mas_policy_verdicts",
+  "mas_report_confirmations",
+  "mas_screener_presets",
+  "usage_events",
   // step 4e (#2361)
-  "research_settings", "research_task_store", "research_runs",
-  "research_evaluations", "screen_run_locks",
+  "research_settings",
+  "research_task_store",
+  "research_runs",
+  "research_evaluations",
+  "screen_run_locks",
   // step 4f (#2362)
-  "quote_source_setting", "resource_sql_ops", "resource_daily_rollups",
-  "resource_alert_state", "resource_comparison_reports",
+  "quote_source_setting",
+  "resource_sql_ops",
+  "resource_daily_rollups",
+  "resource_alert_state",
+  "resource_comparison_reports",
 ] as const;
 
 /**
@@ -622,16 +702,40 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_job_outcomes_meta: { layer: ["src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"] },
   mas_strategy_reviews: { layer: ["src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
   mas_outcome_tracking: { layer: ["src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
-  mas_comparison_arm_outcomes: { layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/data/d1ScreeningActivity.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
-  mas_challengers: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
+  mas_comparison_arm_outcomes: {
+    layer: ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"],
+  },
+  mas_screening_activity: {
+    layer: [
+      "src/data/d1ScreeningActivity.ts",
+      "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts",
+    ],
+  },
+  mas_challengers: {
+    layer: [
+      "src/supra/suprares/adapters/d1ChallengerAdapter.ts",
+      "src/supra/suprares/core/challengerPromotionD1.ts",
+    ],
+  },
   mas_challenger_approvals: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
   mas_challenger_promotions: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
   mas_strategy_bank_active: { layer: ["src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_strategy_weights_v2: { layer: ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
-  mas_strategy_weight_versions: { layer: ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
+  mas_strategy_weights_v2: {
+    layer: [
+      "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts",
+      "src/supra/suprares/core/challengerPromotionD1.ts",
+    ],
+  },
+  mas_strategy_weight_versions: {
+    layer: ["src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"],
+  },
   mas_strategy_weight_caps: { layer: ["src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
-  mas_strategy_gates: { layer: ["src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts", "src/supra/suprares/core/challengerPromotionD1.ts"] },
+  mas_strategy_gates: {
+    layer: [
+      "src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts",
+      "src/supra/suprares/core/challengerPromotionD1.ts",
+    ],
+  },
   mas_strategy_bank_proposals: { layer: ["src/supra/suprares/adapters/d1ReselectionAdapter.ts"] },
   mas_adaptation_audit: { layer: ["src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts"] },
   mas_async_jobs: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
@@ -661,7 +765,9 @@ const WRITE_VERB =
  *  short ambiguous names (bare TABLE) resolve per-file only. */
 const GLOBAL_CONSTANTS = new Map<string, string>();
 for (const text of STRIPPED.values()) {
-  for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=;]+)?=\s*"([a-z_0-9]+)"/g)) {
+  for (const m of text.matchAll(
+    /(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=;]+)?=\s*"([a-z_0-9]+)"/g,
+  )) {
     if ((PORTED_TABLES as readonly string[]).includes(m[2]) && m[1].length > 5) {
       GLOBAL_CONSTANTS.set(m[1], m[2]);
     }
@@ -671,7 +777,9 @@ for (const text of STRIPPED.values()) {
 function fileWritesTable(file: string, table: string): boolean {
   const text = STRIPPED.get(file)!;
   const constants = new Map(GLOBAL_CONSTANTS);
-  for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=;]+)?=\s*"([a-z_0-9]+)"/g)) {
+  for (const m of text.matchAll(
+    /(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=;]+)?=\s*"([a-z_0-9]+)"/g,
+  )) {
     if ((PORTED_TABLES as readonly string[]).includes(m[2])) constants.set(m[1], m[2]);
   }
   const names = [`${table}(?![\\w])`];
@@ -708,10 +816,7 @@ describe("global D-D census: writer sets by table for ported tables", () => {
   for (const table of PORTED_TABLES) {
     it(`${table} is written only by its port (+ named bypasses)`, () => {
       const expected = PORTED_TABLE_WRITERS[table];
-      const allowed = new Set([
-        ...expected.layer,
-        ...Object.keys(expected.bypass ?? {}),
-      ]);
+      const allowed = new Set([...expected.layer, ...Object.keys(expected.bypass ?? {})]);
       const actual = SRC_FILES.filter((f) => fileWritesTable(f, table));
       expect(actual.sort()).toEqual([...allowed].sort());
     });
@@ -789,9 +894,7 @@ const FUNNEL_FUNCTIONS = [
 ] as const;
 
 function sameFileStringConst(text: string, name: string): string | null {
-  const m = text.match(
-    new RegExp(`(?:const|let|var)\\s+${name}\\s*(?::[^=;]+)?=\\s*"([^"]+)"`),
-  );
+  const m = text.match(new RegExp(`(?:const|let|var)\\s+${name}\\s*(?::[^=;]+)?=\\s*"([^"]+)"`));
   return m ? m[1] : null;
 }
 
@@ -805,18 +908,14 @@ function funnelCallSites(): Array<[string, string, string]> {
         const window = text.slice(m.index, m.index + 500);
         let bucket: string | null = null;
         if (fn === "createStoreSender") {
-          const args = window.match(
-            /^createStoreSender\s*\(\s*[^,]+,\s*"([^"]+)"/,
-          );
+          const args = window.match(/^createStoreSender\s*\(\s*[^,]+,\s*"([^"]+)"/);
           bucket = args ? args[1] : null;
         } else {
           const literal = window.match(/namespaceName:\s*"([^"]+)"/);
           if (literal) {
             bucket = literal[1];
           } else {
-            const ident = window.match(
-              /namespaceName:\s*([A-Za-z_$][A-Za-z0-9_$]*)/,
-            );
+            const ident = window.match(/namespaceName:\s*([A-Za-z_$][A-Za-z0-9_$]*)/);
             if (ident) bucket = sameFileStringConst(text, ident[1]);
           }
         }
@@ -1194,7 +1293,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {
   it("the family's factories compose ports at exactly the pinned sites", () => {
-    expect(step5bPortSites()).toEqual([...STEP5B_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(step5bPortSites()).toEqual(
+      [...STEP5B_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))),
+    );
   });
 
   it("sessions-bucket funnel use outside the factories is exactly the named remainder", () => {
@@ -1264,7 +1365,9 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
 
 describe("global D-D census: step 5c — token family port composition sites (#2434)", () => {
   it("the family's façades compose ports at exactly the pinned sites", () => {
-    expect(step5cPortSites()).toEqual([...STEP5C_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(step5cPortSites()).toEqual(
+      [...STEP5C_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))),
+    );
   });
 
   it("etrade/public-bucket funnel use outside the factories is exactly the named remainder", () => {
@@ -1282,8 +1385,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>
-        (bucket === "etrade" || bucket === "public" || bucket === "<dynamic>") &&
-        !factories.has(f),
+        (bucket === "etrade" || bucket === "public" || bucket === "<dynamic>") && !factories.has(f),
     );
     expect(rest).toEqual([]); // #7385: funnel deleted
   });
@@ -1301,10 +1403,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
 // src (comments stripped). A re-introduced DO composition site
 // fails here.
 
-const STEP5D_PORT_FUNCTIONS = [
-  "createAuditPorts",
-  "isAuditPortsEnabled",
-] as const;
+const STEP5D_PORT_FUNCTIONS = ["createAuditPorts", "isAuditPortsEnabled"] as const;
 
 function step5dPortSites(): Array<[string, string, number]> {
   const out: Array<[string, string, number]> = [];
@@ -1375,10 +1474,7 @@ describe("global D-D census: step 5d — audit log family port composition sites
 // unconditionally); its createBucketPorts count stays 2
 // (the claim + the release, both through the port).
 
-const STEP5E_PORT_FUNCTIONS = [
-  "createBucketPorts",
-  "isBucketPortsEnabled",
-] as const;
+const STEP5E_PORT_FUNCTIONS = ["createBucketPorts", "isBucketPortsEnabled"] as const;
 
 function step5ePortSites(): Array<[string, string, number]> {
   const out: Array<[string, string, number]> = [];
@@ -1420,9 +1516,7 @@ describe("global D-D census: step 5e — residual bucket family port composition
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>
-        (bucket === "payments" ||
-          bucket === "slack_principal_links") &&
-        !factories.has(f),
+        (bucket === "payments" || bucket === "slack_principal_links") && !factories.has(f),
     );
     expect(rest).toEqual([]);
   });

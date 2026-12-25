@@ -134,7 +134,8 @@ const SCOPE_FILES: string[] = [];
 function walk(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name).replace(/\\/g, "/");
-    if (entry.isDirectory()) walk(path); // entry: the directory entry being classified
+    if (entry.isDirectory())
+      walk(path); // entry: the directory entry being classified
     else SCOPE_FILES.push(path);
   }
 }
@@ -1288,16 +1289,13 @@ function measure(): Map<string, number> {
  */
 
 const BASELINE: Array<[string, string, number]> = (
-  JSON.parse(
-    readFileSync(join(__dirname, "neutrality_census_3525.baseline.json"), "utf8"),
-  ) as { rows: Array<[string, string, number]> }
+  JSON.parse(readFileSync(join(__dirname, "neutrality_census_3525.baseline.json"), "utf8")) as {
+    rows: Array<[string, string, number]>;
+  }
 ).rows;
 
-
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
-const PLATFORM_KEYS = new Set(
-  BASELINE.slice(0, 188).map(([f, t]) => `${f}\t${t}`),
-);
+const PLATFORM_KEYS = new Set(BASELINE.slice(0, 188).map(([f, t]) => `${f}\t${t}`));
 // #3917: derived, not a hand-maintained literal — the platform slice is the
 // first 188 rows, so its total follows from them.
 const PLATFORM_BASELINE_TOTAL = BASELINE.slice(0, 188).reduce((sum, [, , count]) => sum + count, 0);
@@ -1324,7 +1322,8 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     const offenders: string[] = [];
     for (const [key, n] of measured) {
       const base = BASELINE_MAP.get(key);
-      if (base !== undefined && n > base) offenders.push(`${key.replaceAll("\t", " / ")}: ${base} -> ${n}`);
+      if (base !== undefined && n > base)
+        offenders.push(`${key.replaceAll("\t", " / ")}: ${base} -> ${n}`);
     }
     expect(
       offenders,

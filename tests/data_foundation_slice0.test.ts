@@ -38,19 +38,11 @@ import {
   ensureGovernanceSchema,
 } from "../src/data/d1GovernanceAdapter";
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
-import {
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentGovernance } from "../src/data/drizzleSchema";
-import {
-  setGovernedHalt,
-  seedGovernanceHalt,
-} from "../src/data/governedHalt";
-import type {
-  GovernanceHaltRow,
-  GovernanceStore,
-} from "../src/data/governancePorts";
+import { setGovernedHalt, seedGovernanceHalt } from "../src/data/governedHalt";
+import type { GovernanceHaltRow, GovernanceStore } from "../src/data/governancePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only). */
 class MockD1Database {
@@ -118,9 +110,7 @@ async function makeD1Store(): Promise<{
   return { mock, store: new D1GovernanceAdapter(db) };
 }
 
-function haltRow(
-  overrides: Partial<GovernanceHaltRow> & { eventId: string },
-): GovernanceHaltRow {
+function haltRow(overrides: Partial<GovernanceHaltRow> & { eventId: string }): GovernanceHaltRow {
   return {
     tenantId: "primary",
     scope: "global",
@@ -161,28 +151,20 @@ describe("governance port / dialect suite (#1548)", () => {
         const store = await factory.make();
         await store.recordHalt(haltRow({ eventId: "e1", state: "halted" }));
         expect(await store.isHalted("primary")).toBe(true);
-        await store.recordHalt(
-          haltRow({ eventId: "e2", state: "clear", setAtMs: 2000 }),
-        );
+        await store.recordHalt(haltRow({ eventId: "e2", state: "clear", setAtMs: 2000 }));
         expect(await store.isHalted("primary")).toBe(false);
       });
 
       it("latest row wins regardless of insert order", async () => {
         const store = await factory.make();
-        await store.recordHalt(
-          haltRow({ eventId: "e-late", state: "clear", setAtMs: 9000 }),
-        );
-        await store.recordHalt(
-          haltRow({ eventId: "e-early", state: "halted", setAtMs: 1000 }),
-        );
+        await store.recordHalt(haltRow({ eventId: "e-late", state: "clear", setAtMs: 9000 }));
+        await store.recordHalt(haltRow({ eventId: "e-early", state: "halted", setAtMs: 1000 }));
         expect(await store.isHalted("primary")).toBe(false);
       });
 
       it("tenant isolation: one tenant halted, another reads clear", async () => {
         const store = await factory.make();
-        await store.recordHalt(
-          haltRow({ eventId: "e-a", tenantId: "tenant-a", state: "halted" }),
-        );
+        await store.recordHalt(haltRow({ eventId: "e-a", tenantId: "tenant-a", state: "halted" }));
         expect(await store.isHalted("tenant-a")).toBe(true);
         expect(await store.isHalted("tenant-b")).toBe(false);
         expect(await store.isHalted("primary")).toBe(false);
@@ -243,9 +225,7 @@ describe("migration 0001 (#1548)", () => {
       .all() as any[];
     expect(rows).toHaveLength(22); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7385 — version 14 (20261213172223 sessionstore exit) is recorded too. #7894 — version 15 (20261217144600 schedule settings) is recorded too. #7895 — version 16 (20261218001338 research tasks) is recorded too.
     const tables = mock.sqlite
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'",
-      )
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'")
       .all();
     expect(tables).toHaveLength(1);
   });
@@ -257,9 +237,7 @@ describe("migration 0001 (#1548)", () => {
     const rawColumns = getTableConfig(agentGovernance).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(externalTableSql("agent_governance"));
@@ -282,9 +260,7 @@ describe("safety-directed halt ordering (#1548)", () => {
     const db = new MockD1Database();
     if (initial !== null) {
       db.sqlite
-        .prepare(
-          "INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)",
-        )
+        .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
         .run("adaptation.killSwitch", initial, "1970-01-01T00:00:00.000Z");
     }
     return {
@@ -436,9 +412,7 @@ describe("one-time halt seed (#1548)", () => {
     const db = new MockD1Database();
     if (value !== null) {
       db.sqlite
-        .prepare(
-          "INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)",
-        )
+        .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
         .run("adaptation.killSwitch", value, "1970-01-01T00:00:00.000Z");
     }
     return db;
@@ -487,10 +461,7 @@ describe("one-time halt seed (#1548)", () => {
 describe("port purity (#1548, R1)", () => {
   it("port and setter modules never import drizzle-orm or a D1 client", () => {
     for (const file of ["governancePorts.ts", "governedHalt.ts"]) {
-      const text = readFileSync(
-        resolve(__dirname, "../src/data", file),
-        "utf8",
-      );
+      const text = readFileSync(resolve(__dirname, "../src/data", file), "utf8");
       expect(text).not.toMatch(/from "drizzle-orm/);
       // #7530: no DO storage leg remains in the setter.
       expect(text).not.toMatch(/ctx\.storage/);
@@ -498,29 +469,20 @@ describe("port purity (#1548, R1)", () => {
     }
     // The port itself stays binding-free; only the setter takes
     // the D1Database handle (fail-closed in the settings port).
-    const port = readFileSync(
-      resolve(__dirname, "../src/data/governancePorts.ts"),
-      "utf8",
-    );
+    const port = readFileSync(resolve(__dirname, "../src/data/governancePorts.ts"), "utf8");
     expect(port).not.toMatch(/D1Database/);
     expect(port).not.toMatch(/env\.AGENT_DB/);
   });
 
   it("domain modules never import drizzle-orm", () => {
-    for (const file of [
-      "../src/agentic/chainGovernance.ts",
-      "../src/agentic/chainFiring.ts",
-    ]) {
+    for (const file of ["../src/agentic/chainGovernance.ts", "../src/agentic/chainFiring.ts"]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
     }
   });
 
   it("no projection writer accepts a session or credential row", () => {
-    const text = readFileSync(
-      resolve(__dirname, "../src/data/governancePorts.ts"),
-      "utf8",
-    );
+    const text = readFileSync(resolve(__dirname, "../src/data/governancePorts.ts"), "utf8");
     expect(text).not.toMatch(/session|credential/i);
   });
 });
@@ -531,9 +493,23 @@ describe("single-leg D1 governed halt (#7577 SupraSec)", () => {
     const db = createD1GovernanceDb(mock as any);
     await ensureGovernanceSchema(db);
     expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
-    await setGovernedHaltD1({ db, tenantId: "primary", state: "halted", setBy: "tester", reason: "set", nowMs: 1000 });
+    await setGovernedHaltD1({
+      db,
+      tenantId: "primary",
+      state: "halted",
+      setBy: "tester",
+      reason: "set",
+      nowMs: 1000,
+    });
     expect(await isGovernedHaltedD1(db, "primary")).toBe(true);
-    await setGovernedHaltD1({ db, tenantId: "primary", state: "clear", setBy: "tester", reason: "clear", nowMs: 2000 });
+    await setGovernedHaltD1({
+      db,
+      tenantId: "primary",
+      state: "clear",
+      setBy: "tester",
+      reason: "clear",
+      nowMs: 2000,
+    });
     expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
   });
 });

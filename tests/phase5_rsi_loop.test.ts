@@ -76,10 +76,7 @@ import {
   getActiveStrategySet,
   SYSTEM_ACTORS,
 } from "../src/services/championChallenger";
-import {
-  isStrategyGatedOff,
-  hasStrategyGateRow,
-} from "../src/services/strategyPolicyState";
+import { isStrategyGatedOff, hasStrategyGateRow } from "../src/services/strategyPolicyState";
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
@@ -105,9 +102,11 @@ function setKillSwitch(env: any, on: boolean): void {
   const db = env.AGENT_DB.sqlite;
   db.prepare(`DELETE FROM mas_settings WHERE key = ?`).run("adaptation.killSwitch");
   if (on) {
-    db.prepare(
-      `INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)`
-    ).run("adaptation.killSwitch", "on", NOW.toISOString());
+    db.prepare(`INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)`).run(
+      "adaptation.killSwitch",
+      "on",
+      NOW.toISOString(),
+    );
   }
 }
 
@@ -119,7 +118,7 @@ function ideas(
   pnl: number,
   r: number | null,
   evaluatedAt: string,
-  contractsPerUnit: number | null = 2
+  contractsPerUnit: number | null = 2,
 ): WeightsV2IdeaInput[] {
   return Array.from({ length: n }, () => ({
     structure: strategy,
@@ -139,7 +138,7 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
     // per unit → after-cost pnl is negative: costs decide the sign.
     const slices = buildWeightsV2Slices(
       ideas("iron_condor", "chop", 25, 0.01, 0.02, "2026-10-20T00:00:00.000Z"),
-      COSTS
+      COSTS,
     );
     expect(slices).toHaveLength(1);
     expect(slices[0].evaluated).toBe(25);
@@ -150,7 +149,7 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
   it("excludes ideas whose contract count is unknown instead of assuming costs", () => {
     const slices = buildWeightsV2Slices(
       ideas("iron_condor", "chop", 5, 1.0, 0.1, "2026-10-20T00:00:00.000Z", null),
-      COSTS
+      COSTS,
     );
     expect(slices[0].evaluated).toBe(0);
     expect(slices[0].unpriced).toBe(5);
@@ -163,7 +162,7 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
         ...ideas("iron_condor", "chop", 25, 1.0, 0.1, "2026-10-20T00:00:00.000Z"),
         ...ideas("iron_condor", "high_vol", 25, -1.0, -0.1, "2026-10-20T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     expect(slices).toHaveLength(2);
     const chop = slices.find((s) => s.regime === "chop")!;
@@ -183,7 +182,7 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
         ...ideas("bull_put_spread", "chop", 25, 0, 0, "2026-10-20T00:00:00.000Z"),
         ...ideas("bull_put_spread", "high_vol", 25, 1, 0.1, "2026-10-20T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     const proposals = proposeWeightAdjustmentsV2(slices, {}, { now: NOW });
     const chop = proposals.find((p) => p.strategy === "iron_condor" && p.regime === "chop");
@@ -213,12 +212,12 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
         ...ideas("iron_condor", "chop", 19, 5, 0.5, "2026-10-20T00:00:00.000Z"), // below min sample
         ...ideas("bull_put_spread", "chop", 25, 0.5, 0.05, "2026-10-20T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     const proposals = proposeWeightAdjustmentsV2(
       slices,
       { "bull_put_spread|chop": 1.98 },
-      { now: NOW }
+      { now: NOW },
     );
     expect(proposals.find((p) => p.strategy === "iron_condor")).toBeUndefined();
     for (const p of proposals) {
@@ -241,20 +240,20 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
         ...ideas("iron_condor", "chop", 25, 1, 0.1, "2026-10-20T00:00:00.000Z"),
         ...ideas("bull_put_spread", "chop", 25, 0, 0, "2026-10-20T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     const stale = buildWeightsV2Slices(
       [
         ...ideas("iron_condor", "chop", 25, 1, 0.1, "2026-01-01T00:00:00.000Z"),
         ...ideas("bull_put_spread", "chop", 25, 0, 0, "2026-01-01T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     const freshP = proposeWeightAdjustmentsV2(fresh, {}, { now: NOW }).find(
-      (p) => p.strategy === "iron_condor"
+      (p) => p.strategy === "iron_condor",
     )!;
     const staleP = proposeWeightAdjustmentsV2(stale, {}, { now: NOW }).find(
-      (p) => p.strategy === "iron_condor"
+      (p) => p.strategy === "iron_condor",
     );
     // ~295 days old: decay may shrink the step under the deadband (then
     // no proposal at all) — either way it must never exceed fresh.
@@ -270,7 +269,7 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
         ...ideas("iron_condor", "chop", 25, 1, 0.1, "2026-10-20T00:00:00.000Z"),
         ...ideas("bull_put_spread", "chop", 25, 0, 0, "2026-10-20T00:00:00.000Z"),
       ],
-      COSTS
+      COSTS,
     );
     const v0 = await currentWeightsVersion(sql);
     const res = await runWeightsV2Adjustment(sql, slices, { now: NOW });
@@ -307,29 +306,41 @@ describe("strategyWeights v2 — after-cost, regime-conditioned evidence", () =>
 /* ------------------------------------------------------------------ */
 
 async function seedPaperBundle(sql: any, userLogin = "alice") {
-  const goal = await createGoal(null, {
-    userLogin,
-    kind: "income",
-    title: "Income goal",
-    source: "user",
-    status: "active",
-  }, sql);
-  const scenario = (await createScenario(null, {
-    userLogin,
-    goalId: goal.id,
-    portfolioRef: { kind: "real" },
-    shocks: {},
-    constraints: {},
-  }, sql))!;
-  const outcome = (await recordOutcome(null, {
-    userLogin,
-    goalId: goal.id,
-    scenarioId: scenario.id,
-    recommendationRef: "bundle-1",
-    screenRunRef: "run-100",
-    kind: "paper",
-    metrics: { decision: "trade", score: 0.42 },
-  }, sql))!;
+  const goal = await createGoal(
+    null,
+    {
+      userLogin,
+      kind: "income",
+      title: "Income goal",
+      source: "user",
+      status: "active",
+    },
+    sql,
+  );
+  const scenario = (await createScenario(
+    null,
+    {
+      userLogin,
+      goalId: goal.id,
+      portfolioRef: { kind: "real" },
+      shocks: {},
+      constraints: {},
+    },
+    sql,
+  ))!;
+  const outcome = (await recordOutcome(
+    null,
+    {
+      userLogin,
+      goalId: goal.id,
+      scenarioId: scenario.id,
+      recommendationRef: "bundle-1",
+      screenRunRef: "run-100",
+      kind: "paper",
+      metrics: { decision: "trade", score: 0.42 },
+    },
+    sql,
+  ))!;
   return { goal, scenario, outcome };
 }
 
@@ -374,13 +385,18 @@ describe("outcomes tracking — one append-only path to expiry", () => {
   it("tracks a Phase 4 paper bundle with full provenance and deduplicates duplicate starts", async () => {
     const sql = newSql();
     await seedPaperBundle(sql);
-    const first = await startOutcomeTracking(null, "alice", {
-      recommendationRef: "bundle-1",
-      weightsVersion: 3,
-      evalSetVersion: "v2",
-      expiryDate: "2026-11-20",
-      now: NOW,
-    }, sql);
+    const first = await startOutcomeTracking(
+      null,
+      "alice",
+      {
+        recommendationRef: "bundle-1",
+        weightsVersion: 3,
+        evalSetVersion: "v2",
+        expiryDate: "2026-11-20",
+        now: NOW,
+      },
+      sql,
+    );
     expect(first).not.toBeNull();
     expect(first!.status).toBe("open");
     expect(first!.provenance.screenRunRef).toBe("run-100");
@@ -388,12 +404,17 @@ describe("outcomes tracking — one append-only path to expiry", () => {
     expect(first!.provenance.weightsVersion).toBe(3);
     expect(first!.provenance.evalSetVersion).toBe("v2");
 
-    const dupe = await startOutcomeTracking(null, "alice", {
-      recommendationRef: "bundle-1",
-      weightsVersion: 99,
-      evalSetVersion: "v2",
-      now: NOW,
-    }, sql);
+    const dupe = await startOutcomeTracking(
+      null,
+      "alice",
+      {
+        recommendationRef: "bundle-1",
+        weightsVersion: 99,
+        evalSetVersion: "v2",
+        now: NOW,
+      },
+      sql,
+    );
     expect(dupe!.provenance.weightsVersion).toBe(3); // first record wins
     const rows = rawRows(sql, `SELECT COUNT(*) AS count FROM mas_outcome_tracking`);
     expect(Number(rows[0].count)).toBe(1);
@@ -403,7 +424,7 @@ describe("outcomes tracking — one append-only path to expiry", () => {
     const sql = newSql();
     await seedPaperBundle(sql, "alice");
     expect(
-      await startOutcomeTracking(null, "bob", { recommendationRef: "bundle-1", now: NOW }, sql)
+      await startOutcomeTracking(null, "bob", { recommendationRef: "bundle-1", now: NOW }, sql),
     ).toBeNull();
     expect(await listOutcomeTracking(null, "bob", sql)).toEqual([]);
   });
@@ -411,27 +432,50 @@ describe("outcomes tracking — one append-only path to expiry", () => {
   it("appends terminal events without editing prior records, and refuses a second terminal", async () => {
     const sql = newSql();
     await seedPaperBundle(sql);
-    await startOutcomeTracking(null, "alice", {
-      recommendationRef: "bundle-1",
-      expiryDate: "2026-11-20",
-      now: NOW,
-    }, sql);
-    const before = rawRows(sql, `SELECT event_json FROM mas_outcome_tracking ORDER BY created_at, rowid`);
-    const term = await recordOutcomeTerminal(null, "alice", "bundle-1", {
-      kind: "expired",
-      pnlAfterCost: 118.5,
-      now: new Date("2026-11-21T12:00:00.000Z"),
-    }, sql);
+    await startOutcomeTracking(
+      null,
+      "alice",
+      {
+        recommendationRef: "bundle-1",
+        expiryDate: "2026-11-20",
+        now: NOW,
+      },
+      sql,
+    );
+    const before = rawRows(
+      sql,
+      `SELECT event_json FROM mas_outcome_tracking ORDER BY created_at, rowid`,
+    );
+    const term = await recordOutcomeTerminal(
+      null,
+      "alice",
+      "bundle-1",
+      {
+        kind: "expired",
+        pnlAfterCost: 118.5,
+        now: new Date("2026-11-21T12:00:00.000Z"),
+      },
+      sql,
+    );
     expect(term.appended).toBe(true);
-    const after = rawRows(sql, `SELECT event_json FROM mas_outcome_tracking ORDER BY created_at, rowid`);
+    const after = rawRows(
+      sql,
+      `SELECT event_json FROM mas_outcome_tracking ORDER BY created_at, rowid`,
+    );
     expect(after.length).toBe(before.length + 1);
     expect(after[0].event_json).toBe(before[0].event_json); // byte-identical
 
-    const second = await recordOutcomeTerminal(null, "alice", "bundle-1", {
-      kind: "realized",
-      pnlAfterCost: 999,
-      now: new Date("2026-11-22T12:00:00.000Z"),
-    }, sql);
+    const second = await recordOutcomeTerminal(
+      null,
+      "alice",
+      "bundle-1",
+      {
+        kind: "realized",
+        pnlAfterCost: 999,
+        now: new Date("2026-11-22T12:00:00.000Z"),
+      },
+      sql,
+    );
     expect(second.appended).toBe(false);
     const summary = (await listOutcomeTracking(null, "alice", sql))[0];
     expect(summary.status).toBe("expired");
@@ -452,23 +496,38 @@ describe("outcomes tracking — one append-only path to expiry", () => {
   it("expires due outcomes only when a final price exists; otherwise reports awaiting-price", async () => {
     const sql = newSql();
     await seedPaperBundle(sql);
-    await startOutcomeTracking(null, "alice", {
-      recommendationRef: "bundle-1",
-      expiryDate: "2026-11-20",
-      now: NOW,
-    }, sql);
-    const noPrice = await expireDueOutcomes(null, "alice", {
-      now: new Date("2026-11-21T00:00:00.000Z"),
-      finalPnlByRef: {},
-    }, sql);
+    await startOutcomeTracking(
+      null,
+      "alice",
+      {
+        recommendationRef: "bundle-1",
+        expiryDate: "2026-11-20",
+        now: NOW,
+      },
+      sql,
+    );
+    const noPrice = await expireDueOutcomes(
+      null,
+      "alice",
+      {
+        now: new Date("2026-11-21T00:00:00.000Z"),
+        finalPnlByRef: {},
+      },
+      sql,
+    );
     expect(noPrice.expired).toEqual([]);
     expect(noPrice.awaitingPrice).toEqual(["bundle-1"]);
     expect((await listOutcomeTracking(null, "alice", sql))[0].status).toBe("open");
 
-    const priced = await expireDueOutcomes(null, "alice", {
-      now: new Date("2026-11-21T00:00:00.000Z"),
-      finalPnlByRef: { "bundle-1": 42 },
-    }, sql);
+    const priced = await expireDueOutcomes(
+      null,
+      "alice",
+      {
+        now: new Date("2026-11-21T00:00:00.000Z"),
+        finalPnlByRef: { "bundle-1": 42 },
+      },
+      sql,
+    );
     expect(priced.expired).toEqual(["bundle-1"]);
     expect((await listOutcomeTracking(null, "alice", sql))[0].pnlAfterCost).toBe(42);
   });
@@ -476,12 +535,17 @@ describe("outcomes tracking — one append-only path to expiry", () => {
   it("builds the joined outcomes path: mas_outcomes + tracking + track-record ideas by screen run", async () => {
     const sql = newSql();
     await seedPaperBundle(sql);
-    await startOutcomeTracking(null, "alice", {
-      recommendationRef: "bundle-1",
-      weightsVersion: 3,
-      evalSetVersion: "v2",
-      now: NOW,
-    }, sql);
+    await startOutcomeTracking(
+      null,
+      "alice",
+      {
+        recommendationRef: "bundle-1",
+        weightsVersion: 3,
+        evalSetVersion: "v2",
+        now: NOW,
+      },
+      sql,
+    );
     const path = await buildOutcomesPath(null, "alice", trackRecordFixture(), sql);
     expect(path).toHaveLength(1);
     expect(path[0].outcome.recommendationRef).toBe("bundle-1");
@@ -613,7 +677,7 @@ describe("champion/challenger promotion gate", () => {
         evalSetVersion: "v99",
         createdBy: "research-agent",
         now: NOW,
-      })
+      }),
     ).rejects.toThrow(/Unknown/);
   });
 
@@ -633,9 +697,7 @@ describe("champion/challenger promotion gate", () => {
     const sql = newSql();
     const { evaluation } = await evaluatedWeightsChallenger(sql);
     expect(evaluation.datasetVersion).toBe("v2");
-    expect(evaluation.holdout.challengerScore).toBeGreaterThan(
-      evaluation.holdout.championScore
-    );
+    expect(evaluation.holdout.challengerScore).toBeGreaterThan(evaluation.holdout.championScore);
     expect(evaluation.holdout.evaluated).toBeGreaterThanOrEqual(1);
     expect(evaluation.selection.championScore).not.toBeNull();
     expect(evaluation.verdict).toBe("pass");
@@ -897,7 +959,7 @@ const GOOD_EVAL = evaluateResearchOutcome(
     watchlist: 0,
     rejected: 0,
   },
-  "2026-10-23T12:00:00.000Z"
+  "2026-10-23T12:00:00.000Z",
 );
 
 describe("recovery drills for autonomous runs", () => {
@@ -1035,7 +1097,7 @@ describe("recovery drills for autonomous runs", () => {
     // contains only the steps that never ran — nothing is repeated.
     const completed = journal.map((j) => j.step);
     const replan = ["screen", "discover", "optimize", "report"].filter(
-      (s) => !completed.includes(s)
+      (s) => !completed.includes(s),
     );
     expect(completed).toEqual(["screen", "discover"]);
     expect(replan).toEqual(["optimize", "report"]);

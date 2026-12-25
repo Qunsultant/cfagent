@@ -43,10 +43,7 @@ export const ASYNC_JOB_R2_DISPATCH_BLOCKER =
   "no discrete job is registered for executeAsyncJob / the sweeps, and the workflow executor cannot read the orchestrator DO async-job store; blocked on the async-job store move to D1 (#7216/#7217 family)";
 
 /** True when the job row lives on this host's store (local execution). */
-export async function isAsyncJobLocal(
-  deps: AsyncJobsDeps,
-  jobId: string,
-): Promise<boolean> {
+export async function isAsyncJobLocal(deps: AsyncJobsDeps, jobId: string): Promise<boolean> {
   return (await getAsyncJob(undefined, undefined, deps, jobId)) !== undefined;
 }
 

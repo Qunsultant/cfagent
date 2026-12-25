@@ -57,7 +57,7 @@ const GOOD_EVAL = evaluateResearchOutcome(
     watchlist: 2,
     rejected: 5,
   },
-  "2026-10-20T10:01:00.000Z"
+  "2026-10-20T10:01:00.000Z",
 );
 
 describe("ResearchTaskLedger lifecycle", () => {
@@ -81,7 +81,11 @@ describe("ResearchTaskLedger lifecycle", () => {
     // Once the task reaches a terminal state, a new create is a new task.
     await l.claim(first.task.id);
     await l.start(first.task.id);
-    await l.complete(first.task.id, { path: "executor", reportRunId: "run-1", evaluation: GOOD_EVAL });
+    await l.complete(first.task.id, {
+      path: "executor",
+      reportRunId: "run-1",
+      evaluation: GOOD_EVAL,
+    });
     const next = await l.create(INPUT);
     expect(next.created).toBe(true);
     expect(next.task.id).not.toBe(first.task.id);
@@ -126,7 +130,9 @@ describe("ResearchTaskLedger lifecycle", () => {
     const l = ledger(memStore());
     const { task } = await l.create(INPUT);
     await expect(l.start(task.id)).rejects.toThrow(/cannot move from queued to running/);
-    await expect(l.complete(task.id, { path: "executor", reportRunId: "r", evaluation: GOOD_EVAL })).rejects.toThrow();
+    await expect(
+      l.complete(task.id, { path: "executor", reportRunId: "r", evaluation: GOOD_EVAL }),
+    ).rejects.toThrow();
     expect((await l.cancel(task.id)).status).toBe("cancelled");
     await expect(l.claim(task.id)).rejects.toThrow(/cannot move from cancelled to claimed/);
     await expect(l.claim("task-999")).rejects.toThrow(/not found/);
@@ -155,7 +161,7 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
         watchlist: 0,
         rejected: 0,
       },
-      "2026-10-20T10:02:00.000Z"
+      "2026-10-20T10:02:00.000Z",
     );
     expect(ev.verdict).toBe("fail");
     expect(ev.checks.find((c) => c.name === "run_id_fresh")?.ok).toBe(false);
@@ -175,7 +181,7 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
         watchlist: 0,
         rejected: 0,
       },
-      "2026-10-20T10:03:00.000Z"
+      "2026-10-20T10:03:00.000Z",
     );
     expect(ev.verdict).toBe("fail");
     const byName = Object.fromEntries(ev.checks.map((c) => [c.name, c.ok]));
@@ -193,22 +199,27 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
 describe("slice wiring (source evidence)", () => {
   const orchestrator = fs.readFileSync(
     path.resolve(__dirname, "../src/supra/suprares/adapters/researchPublish.ts"),
-    "utf8"
+    "utf8",
   );
   const researchAgent = fs.readFileSync(
     path.resolve(__dirname, "../src/supra/suprares/core/researchExecutor.ts"),
-    "utf8"
+    "utf8",
   );
   const section = orchestrator.slice(
     orchestrator.indexOf("function runResearchAndPublish("),
-    orchestrator.indexOf("export async function sendResearchSummaryEmail")
+    orchestrator.indexOf("export async function sendResearchSummaryEmail"),
   );
 
   it("ResearchAgent delegates the ledger to D1 and defines no onStart (#7895)", async () => {
     expect(researchAgent).toContain("createResearchTaskLedgerFromD1");
     expect(researchAgent).not.toContain("research_task_store");
     expect(researchAgent).not.toContain("onStart(");
-    for (const m of ["createResearchTask", "beginResearchTask", "completeResearchTask", "failResearchTask"]) {
+    for (const m of [
+      "createResearchTask",
+      "beginResearchTask",
+      "completeResearchTask",
+      "failResearchTask",
+    ]) {
       expect(researchAgent).toContain(m);
     }
   });
@@ -243,7 +254,12 @@ describe("stale detection and sweep (#615, R4; #7895 bounded sweep)", () => {
       now: () => new Date(nowMs).toISOString(),
       newId: () => `task-${++n}`,
     });
-    return { l, advance: (ms: number) => { nowMs += ms; } };
+    return {
+      l,
+      advance: (ms: number) => {
+        nowMs += ms;
+      },
+    };
   }
 
   async function runningTask(l: ResearchTaskLedger, key: string) {
@@ -309,7 +325,11 @@ describe("stale detection and sweep (#615, R4; #7895 bounded sweep)", () => {
     expect(after?.error).toContain("interrupted");
     expect(after?.error).toContain("1800000");
     expect(after?.history.map((h) => h.status)).toEqual([
-      "queued", "claimed", "running", "failed", "escalated",
+      "queued",
+      "claimed",
+      "running",
+      "failed",
+      "escalated",
     ]);
     expect(after?.history.at(-1)?.note).toContain("interrupted run recovery");
   });
@@ -345,13 +365,13 @@ describe("stale detection and sweep (#615, R4; #7895 bounded sweep)", () => {
   it("the sweep runs as a service on the maintenance dispatch, not on the agent (source evidence)", async () => {
     const agent = fs.readFileSync(
       path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
-      "utf8"
+      "utf8",
     );
     expect(agent).not.toContain("sweepStaleResearchTasks");
     expect(agent).not.toContain("recoverInterruptedResearchTasks");
     const orchestrator = fs.readFileSync(
       path.join(process.cwd(), "src/agents/orchestrator.ts"),
-      "utf8"
+      "utf8",
     );
     expect(orchestrator).toContain("runResearchTaskRecoverySweep");
     expect(orchestrator).not.toContain("sweepStaleResearchTasks()");
@@ -369,7 +389,12 @@ describe("record retention / pruneExpired (#635)", () => {
       now: () => new Date(nowMs).toISOString(),
       newId: () => `task-${++n}`,
     });
-    return { l, advance: (ms: number) => { nowMs += ms; } };
+    return {
+      l,
+      advance: (ms: number) => {
+        nowMs += ms;
+      },
+    };
   }
 
   async function completedTask(l: ResearchTaskLedger, key: string) {
@@ -442,12 +467,12 @@ describe("record retention / pruneExpired (#635)", () => {
   it("pruning runs in the sweep service, not on ResearchAgent (source evidence)", async () => {
     const agent = fs.readFileSync(
       path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
-      "utf8"
+      "utf8",
     );
     expect(agent).not.toContain("pruneExpiredResearchTasks");
     const sweep = fs.readFileSync(
       path.join(process.cwd(), "src/services/researchTaskRecoverySweep.ts"),
-      "utf8"
+      "utf8",
     );
     expect(sweep).toContain("pruneExpired(");
   });

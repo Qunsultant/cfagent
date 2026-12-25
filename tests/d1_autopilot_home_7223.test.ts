@@ -41,22 +41,13 @@ import {
   D1PolicyVerdictAdapter,
   ensurePolicyVerdictSchema,
 } from "../src/data/d1PolicyVerdictAdapter";
-import {
-  createAutopilotPorts,
-  inMemoryModeEnabled,
-} from "../src/data/createAutopilotPorts";
+import { createAutopilotPorts, inMemoryModeEnabled } from "../src/data/createAutopilotPorts";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
 } from "../src/data/inMemoryOrchestratorTableAdapters";
-import {
-  agentAutopilotState,
-  agentPolicyVerdicts,
-} from "../src/data/drizzleSchema";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { agentAutopilotState, agentPolicyVerdicts } from "../src/data/drizzleSchema";
+import { DRIZZLE_MIGRATIONS, applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import type { PolicyVerdictInsert } from "../src/data/orchestratorTablePorts";
@@ -170,23 +161,21 @@ function schemaColumns(table: unknown): string[] {
   const rawColumns = getTableConfig(table as any).columns as any;
   return Array.isArray(rawColumns)
     ? rawColumns.map((c: any) => c.name as string)
-    : Object.keys(rawColumns).map((s) =>
-        s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-      );
+    : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
 }
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]); // journal entries through 20261224230000_preset_scope_8015 plus 20261218001338_research_tasks_7895 (#7895)
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]); // journal entries through 20261224230000_preset_scope_8015 plus 20261218001338_research_tasks_7895 (#7895)
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
     expect(applied.length).toBeGreaterThan(0);
     for (const table of ["mas_autopilot", "mas_policy_verdicts"]) {
       const found = mock.sqlite
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-        )
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?")
         .all(table);
       expect(found).toHaveLength(1);
     }
@@ -198,9 +187,7 @@ describe("autopilot D1 home (#7223)", () => {
       .map((row: any) => row.name);
     expect(indexes).toContain("idx_mas_policy_verdicts_created");
     expect(externalTableSql("mas_autopilot")).toContain("mas_autopilot");
-    expect(externalTableSql("mas_policy_verdicts")).toContain(
-      "mas_policy_verdicts",
-    );
+    expect(externalTableSql("mas_policy_verdicts")).toContain("mas_policy_verdicts");
   });
 
   it("the Drizzle schema maps the autopilot externalized DDL column for column", () => {
@@ -223,21 +210,17 @@ describe("autopilot D1 home (#7223)", () => {
       JSON.stringify({ running: true }),
       "2026-12-05T10:00:00.000Z",
     );
-    expect(await store.getValue("autopilot_state_v1")).toBe(
-      JSON.stringify({ running: true }),
-    );
+    expect(await store.getValue("autopilot_state_v1")).toBe(JSON.stringify({ running: true }));
     await store.putValue(
       "autopilot_state_v1",
       JSON.stringify({ running: false }),
       "2026-12-05T10:01:00.000Z",
     );
-    expect(await store.getValue("autopilot_state_v1")).toBe(
-      JSON.stringify({ running: false }),
-    );
+    expect(await store.getValue("autopilot_state_v1")).toBe(JSON.stringify({ running: false }));
     // One server-owned row per key: the upsert never duplicates.
-    const count = mock.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM mas_autopilot")
-      .get() as { n: number };
+    const count = mock.sqlite.prepare("SELECT COUNT(*) AS n FROM mas_autopilot").get() as {
+      n: number;
+    };
     expect(count.n).toBe(1);
   });
 
@@ -295,10 +278,7 @@ describe("autopilot D1 home (#7223)", () => {
       .map((row: any) => row.session_id);
     expect(sessions).toEqual(["sess-a", "sess-b"]);
     // The operator projection lists both (it is not tenant-scoped).
-    expect((await verdictStore.listRecent(25)).map((r) => r.id)).toEqual([
-      "v-b",
-      "v-a",
-    ]);
+    expect((await verdictStore.listRecent(25)).map((r) => r.id)).toEqual(["v-b", "v-a"]);
     // The envelope has no session column: one row per key, server-owned.
     const stateDb = createD1AutopilotStateDb(mock as any);
     const stateStore = new D1AutopilotStateAdapter(stateDb);
@@ -400,20 +380,14 @@ describe("autopilot D1 home (#7223)", () => {
     const store = new D1AutopilotStateAdapter(stateDb);
     await store.ensureSchema();
     await store.ensureSchema();
-    const markers = mock.sqlite
-      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
-      .all();
+    const markers = mock.sqlite.prepare("SELECT hash FROM __drizzle_migrations ORDER BY id").all();
     expect(markers).toHaveLength(22); // #8015 preset scope migration (20261220230000), #7894 schedule-settings and #7895 research-tasks migrations recorded too. // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {
     const mock = new MockD1Database();
-    const stateStore = new D1AutopilotStateAdapter(
-      createD1AutopilotStateDb(mock as any),
-    );
-    const verdictStore = new D1PolicyVerdictAdapter(
-      createD1PolicyVerdictDb(mock as any),
-    );
+    const stateStore = new D1AutopilotStateAdapter(createD1AutopilotStateDb(mock as any));
+    const verdictStore = new D1PolicyVerdictAdapter(createD1PolicyVerdictDb(mock as any));
     expect(await stateStore.getValue("autopilot_state_v1")).toBeNull();
     expect(await verdictStore.listRecent(25)).toEqual([]);
   });

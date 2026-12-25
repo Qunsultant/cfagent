@@ -24,13 +24,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import {
-  DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner";
-import {
-  externalTableIndexStatements,
-  externalTableSql,
-} from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { externalTableIndexStatements, externalTableSql } from "../src/data/externalDdl";
 import {
   quoteSourceSetting,
   resourceAlertState,
@@ -67,7 +62,9 @@ class SqliteD1 {
         // array-mode rows via .raw(); without it every catalogued
         // select fails with ".raw is not a function".
         raw: async () =>
-          stmt.all(...(args as never[])).map((row) => Object.values(row as Record<string, unknown>)),
+          stmt
+            .all(...(args as never[]))
+            .map((row) => Object.values(row as Record<string, unknown>)),
       }),
       run: async () => {
         stmt.run();
@@ -128,7 +125,9 @@ const REGULARIZATION_DDL = TABLES.flatMap((t) => [
 
 describe("migration 0022 registration", () => {
   it("externalizes all five regularized tables under DRIZZLE_MIGRATIONS (#7279)", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]);
     for (const table of TABLES) {
       expect(externalTableSql(table)).toContain(table);
     }
@@ -176,8 +175,12 @@ describe("pre-deploy externalized DDL is idempotent and adapters perform zero ru
 
     // Calling runtime ensures on an empty DB leaves tables uncreated (no runtime D1 DDL).
     const unmigrated = new DatabaseSync(":memory:");
-    await new D1QuoteSourceAdapter(createD1QuoteSourceDb(new SqliteD1(unmigrated) as never)).ensureSchema();
-    await new D1ResourceRollupStore(createD1ResourceDb(new SqliteD1(unmigrated) as never)).ensureSchema();
+    await new D1QuoteSourceAdapter(
+      createD1QuoteSourceDb(new SqliteD1(unmigrated) as never),
+    ).ensureSchema();
+    await new D1ResourceRollupStore(
+      createD1ResourceDb(new SqliteD1(unmigrated) as never),
+    ).ensureSchema();
     for (const table of TABLES) {
       expect(shapeOf(unmigrated, table)).toEqual({ cols: [], sql: "" });
     }
@@ -341,7 +344,9 @@ describe("family census surface (the global pin's own patterns)", () => {
   it("the layer schema modules produce the pinned indexes (module-level smoke)", () => {
     const raw = new DatabaseSync(":memory:");
     raw.exec(`CREATE TABLE mas_messages (id TEXT PRIMARY KEY, created_at TEXT NOT NULL)`);
-    raw.exec(`CREATE TABLE mas_events (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, created_at TEXT NOT NULL)`);
+    raw.exec(
+      `CREATE TABLE mas_events (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    );
     raw.exec(`CREATE TABLE cf_agents_jobs (id TEXT PRIMARY KEY NOT NULL, time INTEGER NOT NULL,
       singleflight INTEGER NOT NULL DEFAULT 0, exclusive INTEGER NOT NULL DEFAULT 0,
       running INTEGER NOT NULL DEFAULT 0, execution_started_at INTEGER,
@@ -350,7 +355,9 @@ describe("family census surface (the global pin's own patterns)", () => {
     ensureMasRetentionIndexes(sql);
     ensureFrameworkQueueIndexes(sql);
     const names = (
-      raw.prepare("SELECT name FROM sqlite_master WHERE type = 'index' ORDER BY name").all() as Array<{
+      raw
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' ORDER BY name")
+        .all() as Array<{
         name: string;
       }>
     )

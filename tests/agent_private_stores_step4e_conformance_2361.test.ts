@@ -145,7 +145,9 @@ describe("conformance 4e: ResearchStore ports", () => {
         // error (drizzle wraps it; the UNIQUE cause is in chain).
         let insertError: unknown = null;
         try {
-          await ports.evaluations.insertEvaluation(ev("e1", "r9", "2026-10-25T00:00:00.000Z", "EX"));
+          await ports.evaluations.insertEvaluation(
+            ev("e1", "r9", "2026-10-25T00:00:00.000Z", "EX"),
+          );
         } catch (err) {
           insertError = err;
         }
@@ -200,28 +202,26 @@ describe("conformance 4e: ScreenRunLockPort", () => {
           startedAt: t0,
         });
         expect(
-          await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1)
+          await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1),
         ).toEqual({ running: false, startedAt: t0 });
         // Not yet stale: a contender at exactly the boundary loses.
         expect(
-          (await lock.acquire("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS)).acquired
+          (await lock.acquire("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS)).acquired,
         ).toBe(false);
         const takeover = await lock.acquire(
           "alice",
           "nasdaq100",
-          t0 + SCREEN_RUN_LOCK_STALE_MS + 1
+          t0 + SCREEN_RUN_LOCK_STALE_MS + 1,
         );
         expect(takeover.acquired).toBe(true);
         expect(takeover.tookOverStale).toBe(true);
         await lock.release("alice", "nasdaq100", holder.token);
         expect(
-          (await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
-            ).running
+          (await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
         ).toBe(true);
         await lock.release("alice", "nasdaq100", takeover.token);
         expect(
-          (await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
-            ).running
+          (await lock.isRunning("alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
         ).toBe(false);
       });
     });
@@ -233,24 +233,18 @@ describe("conformance 4e: ScreenRunLockPort", () => {
     // does not create the table at runtime either.
     const empty = new MockD1Database({ empty: true });
     const lock = createD1ScreenRunLockPort(empty as any);
-    await expect(lock.release("alice", "nasdaq100", "tok")).rejects.toThrow(
-      /no such table/
-    );
+    await expect(lock.release("alice", "nasdaq100", "tok")).rejects.toThrow(/no such table/);
     await lock.ensureSchema();
-    await expect(lock.release("alice", "nasdaq100", "tok")).rejects.toThrow(
-      /no such table/
-    );
+    await expect(lock.release("alice", "nasdaq100", "tok")).rejects.toThrow(/no such table/);
     const names = (
-      empty.sqlite
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .all() as Array<{ name: string }>
+      empty.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{
+        name: string;
+      }>
     ).map((r) => r.name);
     expect(names).not.toContain("screen_run_locks");
     // Migrated D1 (0000 baseline): release resolves.
     const migrated = createD1ScreenRunLockPort(new MockD1Database() as any);
-    await expect(
-      migrated.release("alice", "nasdaq100", "tok")
-    ).resolves.toBeUndefined();
+    await expect(migrated.release("alice", "nasdaq100", "tok")).resolves.toBeUndefined();
   });
 });
 
@@ -274,11 +268,7 @@ describe("conformance 4e: R-7 counting pins", () => {
     expect(counting.statements).toEqual([]);
     // Nothing was created at runtime — least of all a mas_* table.
     expect(counting.tableNames()).toEqual(before);
-    for (const t of [
-      "research_evaluations",
-      "research_runs",
-      "research_settings",
-    ]) {
+    for (const t of ["research_evaluations", "research_runs", "research_settings"]) {
       expect(before).toContain(t);
     }
     expect("tasks" in ports).toBe(false);
@@ -299,8 +289,7 @@ describe("conformance 4e: R-7 counting pins", () => {
 describe("conformance 4e: source-scan pins (the census deltas, local form)", () => {
   const SURFACE_1 = /(?:\bsql|\bstorage|this\.sql|ctx\.storage(?:\.sql)?|\.sql)\s*\.\s*exec\s*\(/g;
   const SURFACE_2 = /\(\s*[\w.[\]]+\s+as\s+any\s*\)\s*\.\s*exec\s*\(/g;
-  const read = (rel: string) =>
-    readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
   it("research-agent.ts and the screener live homes hold zero surface-1 and zero surface-2 sites (#5828)", () => {
     // #5828: ScreenerAgent DO deleted (screener-agent.ts renamed
@@ -333,11 +322,9 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
     // adapter (SupraRec home), DDL ships pre-deploy in 0000 —
     // the adapter itself creates nothing.
     expect(
-      existsSync(new URL("../src/data/doSqliteScreenRunLockAdapter.ts", import.meta.url))
+      existsSync(new URL("../src/data/doSqliteScreenRunLockAdapter.ts", import.meta.url)),
     ).toBe(false);
-    const adapter = read(
-      "../src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"
-    );
+    const adapter = read("../src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts");
     for (const fragment of [
       "INSERT INTO screen_run_locks",
       "UPDATE screen_run_locks",

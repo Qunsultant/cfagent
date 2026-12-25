@@ -70,11 +70,7 @@ describe("ResearchExecutor interrupted-run recovery sweep (#2761/#7895)", () => 
     expect((b as unknown as { onStart?: unknown }).onStart).toBeUndefined();
     const after = await b.getResearchTask(task.id);
     expect(after?.status).toBe("running");
-    expect(after?.history.map((h) => h.status)).toEqual([
-      "queued",
-      "claimed",
-      "running",
-    ]);
+    expect(after?.history.map((h) => h.status)).toEqual(["queued", "claimed", "running"]);
   });
 
   it("the sweep marks a stale orphaned run failed → escalated with the interruption recorded, never reruns it", async () => {
@@ -252,7 +248,7 @@ describe("ResearchExecutor interrupted-run recovery sweep (#2761/#7895)", () => 
         trigger: "manual",
         userLogin: "alice",
         idempotencyKey: "k-unbound",
-      })
+      }),
     ).rejects.toThrow(/research_task_ledger_d1_unbound/);
   });
 
@@ -304,15 +300,12 @@ describe("ResearchTaskLedger interrupted recovery (#2761/#7895)", () => {
     for (const t of [queued.task, claimed.task, running.task]) {
       const marked = await l.markInterrupted(
         t.id,
-        "interrupted: no heartbeat for 2700000ms (threshold 1800000ms); recovery sweep"
+        "interrupted: no heartbeat for 2700000ms (threshold 1800000ms); recovery sweep",
       );
       expect(marked.status).toBe("escalated");
       expect(marked.error).toContain("interrupted: no heartbeat");
       expect(marked.error).toContain("interrupted run recovery");
-      expect(marked.history.map((h) => h.status).slice(-2)).toEqual([
-        "failed",
-        "escalated",
-      ]);
+      expect(marked.history.map((h) => h.status).slice(-2)).toEqual(["failed", "escalated"]);
     }
   });
 
@@ -321,7 +314,7 @@ describe("ResearchTaskLedger interrupted recovery (#2761/#7895)", () => {
     const { task } = await l.create(LEDGER_INPUT);
     await l.cancel(task.id);
     await expect(l.markInterrupted(task.id, "interrupted")).rejects.toThrow(
-      /cannot move from cancelled to failed/
+      /cannot move from cancelled to failed/,
     );
   });
 

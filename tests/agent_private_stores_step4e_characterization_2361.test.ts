@@ -135,7 +135,7 @@ class SqliteTestStorage {
   }
   tableNames(): string[] {
     const rows = this.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
     ) as Array<{ name: string }>;
     return rows.map((r) => r.name);
   }
@@ -176,10 +176,9 @@ function d1Run(db: MockD1Database, query: string, ...args: unknown[]): void {
   db.sqlite.prepare(query).run(...(args as any[]));
 }
 function d1TableNames(db: MockD1Database): string[] {
-  return d1Rows(
-    db,
-    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
-  ).map((r) => r.name);
+  return d1Rows(db, "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map(
+    (r) => r.name,
+  );
 }
 
 function reportFixture(over: Record<string, unknown> = {}): any {
@@ -230,11 +229,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     // Zero runtime DDL: table set unchanged, DO storage untouched.
     expect(d1TableNames(db)).toEqual(before);
     expect(sql.tableNames()).toEqual([]);
-    for (const t of [
-      "research_settings",
-      "research_runs",
-      "research_evaluations",
-    ]) {
+    for (const t of ["research_settings", "research_runs", "research_evaluations"]) {
       expect(before).toContain(t);
     }
     // #7895: the task ledger is D1 research_tasks (pre-deploy too).
@@ -247,9 +242,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const unmigrated = makeResearchExecutor(new SqliteTestStorage(), {
       AGENT_DB: new MockD1Database({ empty: true }),
     });
-    expect(
-      await (unmigrated as any).discoveryMarkerStore().get("anything")
-    ).toBeNull();
+    expect(await (unmigrated as any).discoveryMarkerStore().get("anything")).toBeNull();
     const agent = makeResearchExecutor();
     expect(await (agent as any).discoveryMarkerStore().get("anything")).toBeNull();
     expect(await agent.getResearchTask("anything")).toBeNull();
@@ -264,10 +257,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     await store.set("k1", "v1");
     await store.set("k1", "v2");
     expect(await store.get("k1")).toBe("v2");
-    const rows = d1Rows(
-      db,
-      "SELECT value, updated_at FROM research_settings WHERE key = 'k1'"
-    );
+    const rows = d1Rows(db, "SELECT value, updated_at FROM research_settings WHERE key = 'k1'");
     expect(rows).toHaveLength(1);
     expect(rows[0].value).toBe("v2");
     expect(rows[0].updated_at).toBeTruthy();
@@ -329,7 +319,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
         watchlist: 0,
         rejected: 0,
       },
-      "2026-10-20T21:06:00.000Z"
+      "2026-10-20T21:06:00.000Z",
     );
     const done = await agent.completeResearchTask(first.task.id, {
       path: "executor",
@@ -382,19 +372,11 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
     await (agent as any).ensureTables();
     await (agent as any).persistRun(reportFixture());
-    let rows = d1Rows(
-      db,
-      "SELECT status FROM research_runs WHERE run_id = 'run-1'"
-    );
+    let rows = d1Rows(db, "SELECT status FROM research_runs WHERE run_id = 'run-1'");
     expect(rows).toEqual([{ status: "published" }]);
 
-    await (agent as any).persistRun(
-      reportFixture({ summary: "revised", ideas: [] })
-    );
-    rows = d1Rows(
-      db,
-      "SELECT status FROM research_runs WHERE run_id = 'run-1'"
-    );
+    await (agent as any).persistRun(reportFixture({ summary: "revised", ideas: [] }));
+    rows = d1Rows(db, "SELECT status FROM research_runs WHERE run_id = 'run-1'");
     // Still exactly one row; the second write replaced it wholesale.
     expect(rows).toEqual([{ status: "no_qualifying" }]);
     // #8389: no DO KV history copy — history derives from the D1
@@ -409,14 +391,14 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
     await (agent as any).ensureTables();
     await (agent as any).persistRun(
-      reportFixture({ runId: "run-old", createdAt: "2026-10-19T21:05:00.000Z" })
+      reportFixture({ runId: "run-old", createdAt: "2026-10-19T21:05:00.000Z" }),
     );
     await (agent as any).persistRun(
       reportFixture({
         runId: "run-new",
         createdAt: "2026-10-21T21:05:00.000Z",
         ideas: [reportFixture().ideas[0]],
-      })
+      }),
     );
     // Two evaluations of run-old, inserted oldest-first (the agent's
     // read order); the later evaluatedAt must win.
@@ -441,7 +423,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
               notes: [],
             },
           ],
-        })
+        }),
       );
     seedEval("ev-1", "2026-10-22T21:00:00.000Z", -50);
     seedEval("ev-2", "2026-10-23T21:00:00.000Z", 75);
@@ -450,9 +432,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     expect(record.published).toBe(3);
     expect(record.evaluated).toBe(1);
     expect(record.ideas[0].runId).toBe("run-new");
-    const avgo = record.ideas.find(
-      (i) => i.runId === "run-old" && i.symbol === "AVGO"
-    );
+    const avgo = record.ideas.find((i) => i.runId === "run-old" && i.symbol === "AVGO");
     expect(avgo?.evaluation?.pnlEstimatePerUnit).toBe(75);
   });
 
@@ -471,7 +451,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
         createdAt,
         "1.0.0",
         "published",
-        JSON.stringify(report)
+        JSON.stringify(report),
       );
     // Due: 4 days old, never evaluated, report carries NO userLogin —
     // evaluateRun declines on identity before any provider is built.
@@ -493,7 +473,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
       "ev-done",
       "done-1",
       "2026-10-22T21:00:00.000Z",
-      "{}"
+      "{}",
     );
     // Not due: only one hour old.
     seedRun("young-1", "2026-10-25T11:00:00.000Z", {
@@ -510,25 +490,20 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const sql = new SqliteTestStorage();
     const agent = makeResearchExecutor(sql);
     // Fresh store, no tables yet: the marker read must not throw.
-    const weekend = await agent.runDiscoveryIfDue(
-      new Date("2026-10-31T22:00:00.000Z"),
-      { userLogin: "alice" }
-    );
+    const weekend = await agent.runDiscoveryIfDue(new Date("2026-10-31T22:00:00.000Z"), {
+      userLogin: "alice",
+    });
     expect(weekend).toEqual({ fired: false, dateKey: "2026-10-31" });
-    const tooEarly = await agent.runDiscoveryIfDue(
-      new Date("2026-11-02T10:00:00.000Z"),
-      { userLogin: "alice" }
-    );
+    const tooEarly = await agent.runDiscoveryIfDue(new Date("2026-11-02T10:00:00.000Z"), {
+      userLogin: "alice",
+    });
     expect(tooEarly).toEqual({ fired: false, dateKey: "2026-11-02" });
     // Marker already written for the day → already-fired, at fire hour.
     await (agent as any).ensureTables();
-    await (agent as any)
-      .discoveryMarkerStore()
-      .set(RESEARCH_DISCOVERY_LAST_RUN_KEY, "2026-11-02");
-    const already = await agent.runDiscoveryIfDue(
-      new Date("2026-11-02T22:30:00.000Z"),
-      { userLogin: "alice" }
-    );
+    await (agent as any).discoveryMarkerStore().set(RESEARCH_DISCOVERY_LAST_RUN_KEY, "2026-11-02");
+    const already = await agent.runDiscoveryIfDue(new Date("2026-11-02T22:30:00.000Z"), {
+      userLogin: "alice",
+    });
     expect(already).toEqual({ fired: false, dateKey: "2026-11-02" });
   });
 });
@@ -575,14 +550,14 @@ describe("characterization 4e: screen-run lock module over D1 (#7530)", () => {
       startedAt: t0,
     });
     expect(
-      await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1)
+      await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1),
     ).toEqual({ running: false, startedAt: t0 });
 
     const takeover = await acquireScreenRunLock(
       db,
       "alice",
       "nasdaq100",
-      t0 + SCREEN_RUN_LOCK_STALE_MS + 1
+      t0 + SCREEN_RUN_LOCK_STALE_MS + 1,
     );
     expect(takeover.acquired).toBe(true);
     expect(takeover.tookOverStale).toBe(true);
@@ -590,26 +565,24 @@ describe("characterization 4e: screen-run lock module over D1 (#7530)", () => {
     // The old holder's token no longer releases the lock.
     await releaseScreenRunLock(db, "alice", "nasdaq100", holder.token);
     expect(
-      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
-        ).running
+      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
     ).toBe(true);
     await releaseScreenRunLock(db, "alice", "nasdaq100", takeover.token);
     expect(
-      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
-        ).running
+      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
     ).toBe(false);
   });
 
   it("release does not ensure/create the table (rejects on unmigrated D1, #7530)", async () => {
     const empty = new MockD1Database({ empty: true });
-    await expect(
-      releaseScreenRunLock(empty as any, "alice", "nasdaq100", "tok")
-    ).rejects.toThrow(/no such table/);
+    await expect(releaseScreenRunLock(empty as any, "alice", "nasdaq100", "tok")).rejects.toThrow(
+      /no such table/,
+    );
     expect(d1TableNames(empty)).not.toContain("screen_run_locks");
     // Unbound AGENT_DB fails closed by name, never a DO fallback.
-    await expect(
-      acquireScreenRunLock(undefined, "alice", "nasdaq100", Date.now())
-    ).rejects.toThrow(/FAILURE_SETTINGS_STORE_UNAVAILABLE|settings store is unavailable/i);
+    await expect(acquireScreenRunLock(undefined, "alice", "nasdaq100", Date.now())).rejects.toThrow(
+      /FAILURE_SETTINGS_STORE_UNAVAILABLE|settings store is unavailable/i,
+    );
   });
 });
 
@@ -694,7 +667,7 @@ describe("characterization 4e: lock module public surface", () => {
   it("services/screenRunLock.ts exports the pinned API", () => {
     const text = readFileSync(
       fileURLToPath(new URL("../src/services/screenRunLock.ts", import.meta.url)),
-      "utf8"
+      "utf8",
     );
     for (const name of [
       "SCREEN_RUN_LOCK_STALE_MS",

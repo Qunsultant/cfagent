@@ -39,15 +39,18 @@ import type { Env } from "../src/types";
 import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
-import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
-import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
+import {
+  createProviderConfigAdapter,
+  ensureProviderConfigTables,
+} from "../src/data/createProviderConfigPorts";
+import {
+  createProviderCaptureAdapter,
+  ensureProviderCaptureTables,
+} from "../src/data/createProviderCapturePorts";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";
 import { createWorkflowResearchStageServices } from "../src/services/researchWorkflowStageServices";
 import { createResearchTaskLedgerFromD1 } from "../src/data/createResearchTaskLedger";
-import type {
-  ResearchDataProvider,
-  ResearchReport,
-} from "../src/services/researchPipeline";
+import type { ResearchDataProvider, ResearchReport } from "../src/services/researchPipeline";
 
 const LOGIN = "owner@example.com";
 
@@ -82,11 +85,13 @@ function stubProvider(symbols: string[] = ["AAA", "BBB"]): ResearchDataProvider 
   };
 }
 
-async function makeHarness(opts: {
-  withR2?: boolean;
-  provider?: ResearchDataProvider;
-  reportDispatchHitl?: boolean;
-} = {}) {
+async function makeHarness(
+  opts: {
+    withR2?: boolean;
+    provider?: ResearchDataProvider;
+    reportDispatchHitl?: boolean;
+  } = {},
+) {
   const fake = new FakeD1Database();
   const db = createD1ResearchStoreDb(fake as any);
   await applyMigrations(db as any);
@@ -237,13 +242,13 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
     const task = tasks[0];
     expect(task.status).toBe("running");
     expect(task.idempotencyKey).toBe(`research:manual:${LOGIN}:none`);
-    const idem = await ledger.findByIdempotencyKey(
-      `research:manual:${LOGIN}:none`,
-    );
+    const idem = await ledger.findByIdempotencyKey(`research:manual:${LOGIN}:none`);
     expect(idem?.id).toBe(task.id);
-    expect(fake.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM research_runs WHERE run_id = ?")
-      .all("run-task-1")).toBeTruthy();
+    expect(
+      fake.sqlite
+        .prepare("SELECT COUNT(*) AS n FROM research_runs WHERE run_id = ?")
+        .all("run-task-1"),
+    ).toBeTruthy();
   });
 
   it("analyze failure fails the task record and rethrows", async () => {
@@ -316,8 +321,8 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
     expect(
       bucket.puts.some(
         (p) =>
-          (p.options as { httpMetadata?: { contentType?: string } } | undefined)
-            ?.httpMetadata?.contentType === "application/pdf",
+          (p.options as { httpMetadata?: { contentType?: string } } | undefined)?.httpMetadata
+            ?.contentType === "application/pdf",
       ),
     ).toBe(true);
     const canon = fake.sqlite
@@ -356,9 +361,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
     expect(task.status).toBe("completed");
     expect(task.path).toBe("workflow");
     expect(task.reportRunId).toBe("run-full-1");
-    expect(
-      task.evaluation?.checks.find((c) => c.name === "report_present")?.ok,
-    ).toBe(true);
+    expect(task.evaluation?.checks.find((c) => c.name === "report_present")?.ok).toBe(true);
   });
 
   it("deliver with HITL off runs the legs and records named reasons", async () => {
@@ -402,9 +405,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
     expect(task.status).toBe("completed");
     expect(task.path).toBe("workflow");
     expect(task.reportRunId).toBe("run-del-1");
-    expect(
-      task.evaluation?.checks.find((c) => c.name === "report_present")?.ok,
-    ).toBe(true);
+    expect(task.evaluation?.checks.find((c) => c.name === "report_present")?.ok).toBe(true);
   });
 
   it("evaluate reads the D1 report and writes the evaluation row", async () => {
@@ -419,9 +420,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
         {
           symbol: "AAA",
           structure: "bull-call-spread",
-          legs: [
-            { optionType: "call", strike: 100, quantity: 1, bid: 2, ask: 2.2 },
-          ],
+          legs: [{ optionType: "call", strike: 100, quantity: 1, bid: 2, ask: 2.2 }],
           economics: { breakevens: [102] },
           thesis: "stub thesis",
           invalidation: "spot under 100",
@@ -432,9 +431,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
         {
           symbol: "BBB",
           structure: "bear-put-spread",
-          legs: [
-            { optionType: "put", strike: 90, quantity: 1, bid: 1.5, ask: 1.7 },
-          ],
+          legs: [{ optionType: "put", strike: 90, quantity: 1, bid: 1.5, ask: 1.7 }],
           economics: { breakevens: [88] },
           thesis: "stub thesis",
           invalidation: "spot over 95",
@@ -464,9 +461,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
       .prepare("SELECT evaluation_json FROM research_evaluations WHERE run_id = ?")
       .all("run-eval-1") as { evaluation_json: string }[];
     expect(rows).toHaveLength(1);
-    expect(
-      (JSON.parse(rows[0].evaluation_json) as { runId: string }).runId,
-    ).toBe("run-eval-1");
+    expect((JSON.parse(rows[0].evaluation_json) as { runId: string }).runId).toBe("run-eval-1");
   });
 
   it("evaluate returns null when the run has no stored report", async () => {
