@@ -76,6 +76,14 @@ consumer SupraTap (#8599/PR #8601); #8578-missing fields
 (persona/audience/tenant/HITL/audit/operationId) named as
 partials, strict fail-closed until they land.
 
+- **Manual census ratchet (#8643):** check (r) derives the manual
+  census (total + per-family) from the tree at base and head;
+  net growth and per-family growth fail named with counts, code/
+  generated PRs require a strict decrease, and each new generated
+  family pairs in the `Generation:` line with named retired
+  equivalent manual test(s) deleted/archived in the same PR.
+  Check (q) declaration is cross-checked against the delta.
+
 - **Automated live proof (#8614):** deterministic harness
   `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
   OpenAPI/Scalar, MCP listing); advertised == callable set equality,

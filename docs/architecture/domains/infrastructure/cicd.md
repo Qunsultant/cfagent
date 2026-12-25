@@ -438,4 +438,13 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+Manual census ratchet (#8643): Policy Gate check (r) derives the
+manual-test census (total + per-family) from the tree at base and
+head — net/per-family manual growth fails named with counts,
+code/generated PRs require a strict decrease, and each new
+generated family pairs in the Generation: line with named retired
+equivalent manual test(s) deleted/archived in the same PR.
+Documented and mechanically implemented in the same PR; planted
+net-growth proof fixture fails the gate. See docs/supra/supraivv.md.
+
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
