@@ -36,7 +36,7 @@
  *  - ORM-only tables (DDL stays in orm/index.ts initializeSchema, its
  *    only definition): mas_categories, mas_external_ads,
  *    webhook_replay_nonces, mas_trades, mas_options_chain_cache.
- *  - ResearchAgent (RESEARCH_AGENT binding): constructs a DatabaseORM
+ *  - ResearchExecutor (RESEARCH_AGENT binding): constructs a DatabaseORM
  *    over its own storage but its getOrm() is never invoked and it
  *    never calls initializeSchema; its tables are the research_* set
  *    from its own ensureTables. No reliance on ORM-only tables.
@@ -61,7 +61,7 @@ import {
   ormIndexSql,
   ormTableSql,
   ormTransactionTenantAlterSql,
-} from "./schemaComponent/ormCatalogue.deprecated";
+} from "./schemaComponent/ormCatalogue";
 
 /** The eight mas_* tables shared by the ORM and the orchestrator. */
 export const SHARED_MAS_TABLES = [

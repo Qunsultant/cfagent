@@ -17,15 +17,9 @@ import {
   decideChainFiring,
 } from "../../../agentic/chainFiring";
 import { markSynthesizedFired } from "../../../agentic/jobSynthesis";
-import {
-  persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
-} from "@supra/pub/research";
-import {
-  postSlackText,
-  runResourceCapAlert,
-  runResourceComparison,
-  runResourceRollup,
-} from "../../../agents/resourceGoals";
+import { persistScreenerReportCanonical as persistScreenerReportCanonicalModule } from "@supra/pub/research";
+import { runResourceCapAlert, runResourceComparison, runResourceRollup } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import {
   buildSocialEnv,
   createFetchSocialTransport,
@@ -37,7 +31,7 @@ import {
   createSocialBriefStoreFromEnv,
   createSocialPipelineStoresFromEnv,
   createSocialStoresFromEnv,
-} from "../../../data/d1SocialAdapter";
+} from "@supra/pub";
 import {
   executeSocialGoal,
   priorDates,
@@ -97,7 +91,7 @@ import {
 } from "../core/goals";
 import { createDirectTickFetch } from "../core/tick";
 import { runGoalTick } from "../core/tickEngine";
-import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation.deprecated";
+import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation";
 
 export const scheduledAgentGoalExecutionService = {
   /**
@@ -858,7 +852,7 @@ export const scheduledAgentGoalExecutionService = {
     // lifecycle digest and the outcome recorder run in-process on
     // this host; only adaptation and corpus-sync still ride the
     // deprecated orchestrator stub fetch (their stores — the
-    // ResearchAgent track record, the knowledge backfill — have
+    // ResearchExecutor track record, the knowledge backfill — have
     // no Worker door yet; open decisions, #7216/#7217 family).
     await dispatchTickRiders({
       userLogin,

@@ -25,6 +25,9 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
+      "@supra/via/doors": [
+        "./src/supra/supravia/doors/index.ts"
+      ],
       "@supra/via/door-identity": [
         "./src/supra/supravia/core/doorIdentity.ts"
       ],
@@ -68,17 +71,19 @@
         "./src/supra/supraexp/index.ts"
       ],
       "@supra/res/taxonomy": ["./src/supra/suprares/taxonomy/index.ts"],
+      "@supra/res/research-publish": ["./src/supra/suprares/adapters/researchPublish.ts"],
+      "@supra/res/research-schedule": ["./src/supra/suprares/adapters/researchScheduleRun.ts"],
       "@supra/res/doors": ["./src/supra/suprares/doors/index.ts"],
       "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
-      "@supra/pub/delivery": ["./src/supra/suprapub/delivery.ts"],
-      "@supra/pub/jobs": ["./src/supra/suprapub/jobs.ts"],
-      "@supra/pub/research": ["./src/supra/suprapub/research.ts"],
-      "@supra/pub/screen": ["./src/supra/suprapub/screen.ts"],
-      "@supra/pub/report": ["./src/supra/suprapub/report.ts"],
-      "@supra/pub/brief": ["./src/supra/suprapub/brief.ts"],
-      "@supra/pub/client": ["./src/supra/suprapub/client.ts"],
+      "@supra/pub/delivery": ["./src/supra/suprapub/doors/deliveryEntry.ts"],
+      "@supra/pub/jobs": ["./src/supra/suprapub/doors/jobsEntry.ts"],
+      "@supra/pub/research": ["./src/supra/suprapub/doors/researchEntry.ts"],
+      "@supra/pub/screen": ["./src/supra/suprapub/doors/screenEntry.ts"],
+      "@supra/pub/report": ["./src/supra/suprapub/doors/reportEntry.ts"],
+      "@supra/pub/brief": ["./src/supra/suprapub/ports/briefEntry.ts"],
+      "@supra/pub/client": ["./src/supra/suprapub/client/clientEntry.ts"],
       "@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
@@ -235,6 +240,7 @@
       "@supra/sec/adapters/d1CredentialAdapter": ["./src/supra/suprasec/adapters/d1CredentialAdapter.ts"],
       "@supra/sec/adapters/d1SlackLinkAdapter": ["./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"],
       "@supra/sec/ports/slackLinkPorts": ["./src/supra/suprasec/ports/slackLinkPorts.ts"],
+      "@supra/exp/doors": ["./src/supra/supraexp/doors/index.ts"],
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],

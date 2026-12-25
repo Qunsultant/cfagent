@@ -354,9 +354,17 @@ Hono + @hono/mcp; doors with an HTTP surface generate API+MCP
 from the same schemas in their migration slice. The catalogue
 projection (`doorOperationDeclaration`) is structural — the
 SupraReg generator (#8116/#8168) consumes the declaration without
-the doors importing the catalogue aggregator.
+the doors importing the catalogue aggregator. Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
 
 ## SupraPub one-job wiring (#7884)
 
 SupraPub registry operations in the Via door catalogue from the one registry; hand Slack commands deleted for `pub_slack_*` doors.
 DO batch extraction (#8143): search mount dispatches to the Worker AI Search runner instead of a Durable Object binding; session-login threading unchanged.
+
+Slack ingress DO-exit (#8479): `handleSlackTradingIngress`
+(src/agents/slackA2aDispatch.ts) is the one Worker ingress path for
+production Slack routes and the test simulator, delegating to
+`handleTradingIntegrationsRoutes` with D1 orm/audit and the SupraTik
+NLQ scheduling stub. Remaining OrchestratorAgent callers: #8480-#8485.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

@@ -7,7 +7,7 @@ import {
   RUNNER_BOOKKEEPING_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "./migrations/index.deprecated";
+} from "./migrations/index";
 import type {
   CatalogueEntry,
   SchemaPlane,
@@ -238,7 +238,8 @@ function getParsed(): ParsedExternalDdl {
       migration.version > 2 &&
       migration.tag !== "0006_key_atomization_6117" &&
       migration.tag !== "0011_join_tables_6118" &&
-      migration.tag !== "20261220044000_job_enriched_datasets_7838",
+      migration.tag !== "20261220044000_job_enriched_datasets_7838" &&
+      migration.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
@@ -261,18 +262,44 @@ function getParsed(): ParsedExternalDdl {
     list.push(m[1].trim());
     alterColumnsByTable.set(info.targetTable, list);
   }
+  const dropColumnsByTable = new Map<string, string[]>();
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind !== "alter_table" || !info.targetTable) continue;
+    const m = stmt.match(/DROP\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i);
+    if (!m) continue;
+    const list = dropColumnsByTable.get(info.targetTable) ?? [];
+    list.push(m[1]);
+    dropColumnsByTable.set(info.targetTable, list);
+  }
+  const rebuildFkByTable = new Map<string, string[]>();
+  for (const migration of GENERATED_SQL_MIGRATIONS) {
+    for (const stmt of splitSqlBreakpoints(migration.sql)) {
+      const m = stmt.match(/CREATE TABLE\s+["`](\w+)__s6["`][\s\S]*?(FOREIGN KEY\s*\([^)]+\)\s*REFERENCES\s*["`]?\w+["`]?\s*\([^)]+\))/i);
+      if (!m) continue;
+      const list = rebuildFkByTable.get(m[1]) ?? [];
+      if (!list.includes(m[2])) list.push(m[2]);
+      rebuildFkByTable.set(m[1], list);
+    }
+  }
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
       const added = (alterColumnsByTable.get(info.name) ?? []).filter(
         (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
       );
-      tables.set(
-        info.name,
-        added.length
-          ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
-          : stmt,
-      );
+      let shape = added.length
+        ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
+        : stmt;
+      for (const col of dropColumnsByTable.get(info.name) ?? []) {
+        shape = shape.replace(
+          new RegExp(`,\\s*[\`"]?${col}[\`"]?\\s+[^,)]+(?=,|\\s*\\))`, "i"),
+          "",
+        );
+      }
+      const fks = (rebuildFkByTable.get(info.name) ?? []).filter((fk) => !shape.includes(fk));
+      if (fks.length) shape = shape.replace(/\s*\)\s*$/, `, ${fks.join(", ")})`);
+      tables.set(info.name, shape);
     } else if (info.kind === "create_index" && info.name) {
       indexes.set(info.name, stmt);
       if (info.targetTable) {
@@ -328,7 +355,8 @@ function getParsed(): ParsedExternalDdl {
         m.version > 2 &&
         m.tag !== "0006_key_atomization_6117" &&
         m.tag !== "0011_join_tables_6118" &&
-        m.tag !== "20261220044000_job_enriched_datasets_7838",
+        m.tag !== "20261220044000_job_enriched_datasets_7838" &&
+        m.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
     ).flatMap((m) =>
       m.statements
         .filter((s) => classifyDdlStatement(s).kind === "seed" && !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, '').trim()))
@@ -491,11 +519,22 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         code: `schema.d1.${info.name}.create_table`,
         plane: "d1",
         table: info.name,
-        statement: stmt,
+        statement: parsed.tables.get(info.name) ?? stmt,
         kind: "schema",
         form: "literal",
       });
     } else if (info.kind === "alter_table" && info.targetTable) {
+      const dropCol = stmt.match(/DROP\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
+      if (dropCol) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_drop_column_${dropCol}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
       const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
       if (col) {
         entries.push({

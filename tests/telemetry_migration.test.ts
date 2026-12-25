@@ -18,7 +18,7 @@ import {
   ensureTelemetrySchema,
 } from "../src/telemetry/d1TelemetryAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
 import {
   agentCalibrationDecisions,
   agentThesisRealizations,

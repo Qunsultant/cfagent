@@ -4,7 +4,7 @@
  * (`src/services/researchWorkflowStageServices.ts`): the six stage
  * bodies (feed / enrich / analyze / generate / deliver / evaluate)
  * compute through D1 ports with every agent namespace poisoned —
- * no ResearchAgent / Orchestrator DO stub is ever reached.
+ * no ResearchExecutor / Orchestrator DO stub is ever reached.
  *
  * Pinned contracts:
  *  - The factory returns the six `ResearchStepDeps` fns with
@@ -38,7 +38,7 @@ import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import type { Env } from "../src/types";
 import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";

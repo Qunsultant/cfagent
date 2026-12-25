@@ -100,7 +100,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SlackAgent {
   [key: string]: any;
@@ -214,6 +214,9 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
       // the test tenant selects etrade explicitly — the platform default
       // is alpaca now.
       BROKER_ID: "etrade",
+      // DO-exit: Slack ingress is Worker-served over D1; the
+      // ORCHESTRATOR_AGENT stub below must never be invoked.
+      AGENT_DB: new MockD1Database(),
       ORCHESTRATOR_AGENT: {
         idFromName: (name: string) => name,
         get: (id: string) => ({
@@ -259,7 +262,7 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
     expect(forwarded).toHaveLength(0);
   });
 
-  it("commands: configured + valid signature → forwarded to the agent unchanged", async () => {
+  it("commands: configured + valid signature → processed Worker-side, no DO forward", async () => {
     const { env, forwarded } = makeServerEnv(SECRET);
     const headers = await slackSigHeaders(SECRET, commandBody);
     const res = await worker.fetch(
@@ -267,10 +270,7 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
       env
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/trading/slack/command");
-    expect(forwarded[0].id).toBe("slack_T147");
-    expect(forwarded[0].body).toBe(commandBody);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("commands: configured + invalid signature → 401, agent never invoked", async () => {
@@ -328,15 +328,12 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
     expect(forwarded).toHaveLength(0);
   });
 
-  it("events: configured + valid signature → event forwarded to the agent", async () => {
+  it("events: configured + valid signature → event processed Worker-side, no DO forward", async () => {
     const { env, forwarded } = makeServerEnv(SECRET);
     const headers = await slackSigHeaders(SECRET, eventBody);
     const res = await worker.fetch(post("/slack/events", eventBody, headers), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/trading/slack/event");
-    expect(forwarded[0].id).toBe("slack_T147");
-    expect(forwarded[0].body).toBe(eventBody);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("events: configured + invalid signature → 401, agent never invoked", async () => {
@@ -377,7 +374,7 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
     expect(forwarded).toHaveLength(0);
   });
 
-  it("interactions: configured + valid signature → forwarded to the agent", async () => {
+  it("interactions: configured + valid signature → processed Worker-side, no DO forward", async () => {
     const { env, forwarded } = makeServerEnv(SECRET);
     const headers = await slackSigHeaders(SECRET, interactionBody);
     const res = await worker.fetch(
@@ -385,10 +382,7 @@ describe("worker /slack/* routes — mandatory gate (#147)", () => {
       env
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/trading/slack/interaction");
-    expect(forwarded[0].id).toBe("slack_T147");
-    expect(JSON.parse(forwarded[0].body)).toEqual(interactionPayload);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("interactions: configured + invalid signature → 401, agent never invoked", async () => {
@@ -726,9 +720,9 @@ describe("source pins (#147)", () => {
   });
 
   it("slack Worker handler gates its ingress paths and drops the optional check (#8143)", () => {
-    const agent = src("agents/slackA2aDispatch.ts");
+    const agent = src("supra/suprapub/doors/slackA2aDispatch.ts");
     expect(agent).not.toContain("Verify Slack signature if secret is configured");
-    expect(agent).toContain("gateSlackRequest(request.clone(), env.SLACK_SIGNING_SECRET)");
+    expect(agent).toContain("gateSlackRequest(request.clone(), slackSigningSecret(env))");
   });
 
   it("the gate names the missing configuration in webhookSecurity.ts", () => {

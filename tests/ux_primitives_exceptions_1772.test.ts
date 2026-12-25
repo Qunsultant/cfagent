@@ -70,7 +70,7 @@ export function importsFluent(source: string): boolean {
 
 /** The 27 zero-primitive exceptions (doc Category 1 minus Category 3, minus the #3146 Fluent move). */
 const ZERO_PRIMITIVE_27 = [
-  "src/client/SocialPostingPanel.tsx",
+  "src/supra/suprapub/client/SocialPostingPanel.tsx",
   "src/client/ScheduledGoalsPanel.tsx",
   "src/client/chat/ToolResultView.tsx",
   "src/client/chat/tabs/ReferralsTab.tsx",

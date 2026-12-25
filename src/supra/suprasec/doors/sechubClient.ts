@@ -90,14 +90,42 @@ export interface RemoteSessionResolution {
   authenticated: boolean;
   userLogin: string | null;
   principalKind: string | null;
+  /** #8463: the cookie candidate that actually resolved (internal
+   * door only; the caller re-issues that cookie). Null when no
+   * session resolved. */
+  sessionId: string | null;
   session: {
     githubLogin: string;
     githubName: string;
     githubAvatar: string;
+    /** #8463: real SessionData fields carried verbatim so the
+     * consumer maps the verdict without inventing values. */
+    createdAt: number;
+    firstCreatedAt?: number;
     internalUserId?: string;
     providerIssuer?: string;
+    providerSubject?: string;
     authTimeMs?: number;
+    lastActivityMs?: number;
+    sessionVersion?: number;
   } | null;
+}
+
+/**
+ * Length-checked constant-time comparison for the internal
+ * token — the one implementation, shared by the SecHub entry
+ * gate and the authority-side check in doors/auth.ts (#8463).
+ */
+export function sechubInternalTokenMatches(
+  presented: string | null,
+  expected: string | undefined,
+): boolean {
+  if (!presented || !expected || presented.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= presented.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 /**

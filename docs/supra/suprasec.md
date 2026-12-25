@@ -118,8 +118,18 @@ declared. Threat detection and containment are incomplete.
   `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
   security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
+  Session resolution follows the same switch (#8463):
+  `authenticateRequest` in standalone mode resolves through the
+  existing `sessionRemoteVerdict` door (login created the session in
+  `sechubdb`, so the local store can never read it), fail-closed
+  named on transport failure, verdict mapped to `SessionData`
+  verbatim; a request already carrying the valid internal token is
+  on the authority side and resolves locally (no recursion). The
+  root `session_unreadable` redirect logs `core.session_unreadable`
+  with candidate count + reason class, and login verifies read-back
+  of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (caller resolution, execution context, MCP, PDP checks);
+  in-process (execution context, MCP, PDP checks);
   see `docs/supra/hubs/sechub.md`.
 
 **Open:**
@@ -189,3 +199,27 @@ SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../archite
 Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry doors `pub_slack_*` under registry authz (#7884). Served MCP total 170.
 
 CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+and slack_send_pre_trade_approval mcp:trade declared in
+mcpPermissionPorts for chat authorization and catalogue grouping.
+## Experience boundary — SupraExp owns sign-in experience (#8514)
+
+SupraExp owns every experience; SupraSec is server-only and has no
+client entry. Sign-in outcome and return-target vocabulary live in
+SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
+browser code and SupraSec both consume that door. Quota families
+reach the browser through the approved-free-quota API door response,
+never a SupraSec import. The client-graph gate
+(`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
+change) fails by name on any `node:` specifier or `@supra/sec*`
+import reachable from `src/client/main.tsx`. #CAIO-quns
+## IdP profile config D1 fix (#8471)
+
+`/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
+`resolveSupraSec(env)` (`readIdpProfileConfig`/`writeIdpProfileConfig`,
+same keys/validator). The prior OrchestratorAgent RPC methods did not
+exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

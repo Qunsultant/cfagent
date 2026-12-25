@@ -141,7 +141,7 @@ display synthesis or a channel log scrape.
   `slackFiles`, `slackWebhookRateLimit`) lives at
   `src/supra/suprapub/adapters/` behind the `@supra/pub` barrel
   (alias + lint boundary); the `src/services/` homes are deleted.
-  Design record: `docs/architecture/solution/suprapub-solution.md`;
+  Design record: `docs/architecture/design/suprapub-design.md`;
   SW-59 (delivery way) / SW-60 (channel way) in
   `docs/supra/supraways/suprapub-supraway.md`.
 - #7579 slice 2 — foundation + webhook: `core/` (contract, channels,
@@ -409,3 +409,52 @@ schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
 
 Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.
+
+Snap doors (#8388): Slack dispatch alone is SupraPub: the #7884 registry operation
+pub_slack_transaction_snap executes through `doors/snapDoor.ts`
+(Worker executor, no meshDoors/DO). Scope mcp:write, HITL none, sync;
+no webhookUrl and no caller-supplied humanApproved flag. The approval
+ticket is SupraExe. Correction (Mars, 2026-12-23): snap/capture/scrape
+are SupraRSI Browser Declared Doors, not SupraPub.
+
+## Conformance completion (#8446)
+
+One barrel root (`index.ts` only; entry compositions live in
+`doors/`, `core/`, `ports/`, `client/` behind the same
+`@supra/pub/*` aliases). Research orchestration
+(`researchPublish`, `researchScheduleRun`) moved to SupraRes
+(`@supra/res/research-publish`, `@supra/res/research-schedule`):
+SupraPub publishes, it never runs research or calls
+ResearchAgent/any DO — pinned by
+`tests/suprapub_independent_proof_8446.test.ts`
+(`npm run proof:suprapub`). D1 delivery/social adapters,
+schedule-webhook followup core, Slack A2A dispatch door, and
+the social posting panel/API moved into the home. Trading
+email/slack agents and native payments webhook are consumers/
+other capabilities, not delivery code — excluded with reason,
+not moved. SupraReg `operationEntries("pub")` is consumed by
+TekHub's door list (real consumer). Remaining exact: agent
+DOs still execute some pub adapters in-process (orchestrator
+host deps), Slack ingress is Worker/D1 (#8487),
+deliver-job commands via ScheduledAgent door, Pay/Sku no
+consumer, deploy-held live proof.
+
+CFO stack applied (#8523/#8524, gateway plan #8531): the one
+registry projects `SUPRAPUB_GENERATED_DEFINITIONS` (operation,
+schema, permission, service; immutable operationId, `api_pub_*`/
+`mcp_pub_*` same remainder) — the exact inputs the one SupraVia
+Hono middleware gateway consumes to generate API+MCP, with
+validation/user/tenant/broker/limits/rate/audit/error once in
+middleware (SupraSec permission verdict, SupraAud audit). No
+parallel gateway, no new hand-built doors; existing Hono OpenAPI
++ MCP generation from the same definitions serves until the
+gateway lands (CFO/CTO, SupraTik first proving slice), then
+SupraPub consumes it and doors archive on successor proof.
+Copilot reaches `pub_*` only MCP client -> MCP server over MCP
+protocol, never in-process; no NLQ/direct service calls. CI
+technologies (ts-morph/ast-grep/fast-check/Knip/
+dependency-cruiser/Stryker, #8526) are consumed from SupraOps
+when landed, not duplicated here; generated-contract proof is
+`tests/suprapub_independent_proof_8446.test.ts`.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

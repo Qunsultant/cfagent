@@ -112,7 +112,6 @@ vi.mock("agents", () => {
 });
 
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { TradingAgent } from "../src/agents/trading-agent";
 import {
   runTradeApprovalFlow,
   type TradeApprovalStep,
@@ -688,27 +687,7 @@ function makeTradingHarness() {
     AGENT_DB: new MockD1Database(),
   };
 
-  // A real TradingAgent over mock DO storage (the G4 idiom):
-  // drafts live in the agent's own store, and the flow's
-  // settle step reaches them through this binding seam.
-  const agent: unknown = Object.create(TradingAgent.prototype);
-  const a = agent as { env: unknown; name: string; ctx: unknown };
-  a.env = env as Env;
-  a.name = "trading:alice";
-  a.ctx = {
-    id: { toString: () => "trading:alice" },
-    storage: {
-      sql: new MockSqlStorage(),
-      get: async () => undefined,
-      put: async () => {},
-      delete: async () => {},
-    },
-  };
-
-  env.TRADING_AGENT = {
-    idFromName: (name: string) => name,
-    get: (_id: unknown) => agent,
-  };
+  // #8470: Worker executor — drafts/audit D1 (AGENT_DB above), no DO.
   // The instance-status surface S9 wired the chat door to:
   // the binding's own status read over the run registry.
   env.TRADE_WORKFLOW = {

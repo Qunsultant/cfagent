@@ -14,7 +14,7 @@
  *   here is static string building.
  */
 import { describe, expect, it } from "vitest";
-import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, authOutcomeNoticeHtml, parseAuthOutcome, type AuthOutcomeCode } from "@supra/sec/identity/authOutcome";
+import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, authOutcomeNoticeHtml, parseAuthOutcome, type AuthOutcomeCode } from "@supra/exp/doors";
 import { renderLoginPage } from "@supra/sec";
 import { signedInMessage, stripAuthOutcomeParam } from "../src/client/authOutcome";
 

@@ -24,7 +24,7 @@
  * in tests/masRetentionIndexes.test.ts.
  */
 import type { SqlStorage } from "../orm";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
+import { ormIndexSql } from "./schemaComponent/ormCatalogue";
 
 /** Exact retention-batch query for mas_messages (storageRetention.ts). */
 export const MAS_MESSAGES_RETENTION_SQL =

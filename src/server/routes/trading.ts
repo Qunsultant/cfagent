@@ -33,6 +33,7 @@ import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
+import { handleSlackTradingIngress } from "@supra/pub";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
@@ -235,10 +236,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
       const userLogin = session.githubLogin;
-      const targetUrl = new URL("/trading/slack/event", "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      // DO-exit: Worker-served ingress; verified session login is
+      // the principal (x-user-login) and session identity, as the
+      // per-login DO instance provided before.
+      return handleSlackTradingIngress(env, "/trading/slack/event", await request.text(), request.headers.get("Content-Type") || "application/json", userLogin, { "x-user-login": userLogin });
     }
 
     // --- Omnichannel Trading Agent: Slack Principal Link Confirm ---

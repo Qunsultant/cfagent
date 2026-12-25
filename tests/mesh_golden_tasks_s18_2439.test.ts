@@ -94,7 +94,7 @@ import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { D1MeshEvalAdapter } from "../src/data/d1MeshEvalAdapter";
 import { meshEvalStoreForEnv } from "../src/data/createMeshEvalPorts";
 import { agentMeshEvalResults } from "../src/data/drizzleSchema";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { getTableName } from "drizzle-orm";
 import {
   MESH_CAPABILITY_DOORS,
@@ -401,7 +401,8 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
@@ -1084,7 +1085,7 @@ function makeResearchDriver() {
     agentCtx: { storage: { sql } },
     ensureTables: () => sql,
     getOrm: () => ({}),
-    getResearchAgent: (_userLogin?: string) => agentFacade,
+    getResearchExecutor: (_userLogin?: string) => agentFacade,
     runAgentTool: async (cls: unknown, options: { input: { trigger: "manual" | "scheduled"; userLogin: string } }) => {
       facetCalls.push({ cls, input: options.input });
       // The child turn's own work: it persists its typed report

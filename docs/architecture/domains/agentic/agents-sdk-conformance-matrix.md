@@ -117,14 +117,14 @@ recovery column reads as it does.
 | `connections` | 2 | 9 | 0 |
 | `scheduling` | 2 | 9 | 0 |
 | `recovery` | 6 | 5 | 0 |
-| `sdk-state` | 6 | 5 | 0 |
-| `sessions` | 3 | 7 | 1 |
+| `sdk-state` | 5 | 6 | 0 |
+| `sessions` | 3 | 8 | 0 |
 | `routing` | 11 | 0 | 0 |
 | `websockets` | 1 | 10 | 0 |
 | `sdk-scheduling` | 2 | 9 | 0 |
 | `fibers` | 0 | 1 | 10 |
 | `skills` | 1 | 1 | 9 |
-| Total | 50 | 62 | 20 |
+| Total | 49 | 64 | 19 |
 
 132 cells (11 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
@@ -164,7 +164,6 @@ see §4 and the cells.
 
 | Agent | Aspect | Owning slice |
 |---|---|---|
-| TradingAgent | `sessions` | Programme backlog (re-dispositioned by #2375 — S9 landed the door caller, not a turn) |
 | All 12 PortThink agents | `fibers` | Programme backlog (no slice yet) |
 | 11 PortThink agents (all but OrchestratorAgent) | `skills` | Programme backlog (owner addition, #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced) |
 
@@ -225,8 +224,8 @@ is recorded) — dispositions in their cells.
 | `connections` | NOT-APPLICABLE | No client connects and no connection surface exists; reachable via A2A dispatch and via stub RPC — since #2349 the orchestrator's chat turn is a production stub caller through the G1 door (proposals + reads, src/agents/orchestrator/meshDoors.ts), and since #2375 also through the approval door's workflow operations (start/decide). |
 | `scheduling` | NOT-APPLICABLE | None in the agent: its durable timing lives in TradingTradeWorkflow's 24h waitForEvent, not in any schedule of its own. |
 | `recovery` | IMPLEMENTED | No onStart; the recovery story is the workflow's, and S12 (#2409) pinned it against the REAL agent (tests/mesh_g6_workflow_conformance_2409.test.ts): a proposal drafts into the agent's own storage through the door; the TradingTradeWorkflow approval wait survives instance replacement (abandoned-wait model — the incarnation is discarded parked, the decision is journaled, a fresh incarnation's wait returns it) and the resumed incarnation settles through the agent's executeApprovedOrder exactly once; a commit-window replay of the settle step (execution landed, step memo lost) is refused by the shared settle core's claim-then-execute against the already-executed draft — one execution, an honest errored terminal state read back through the status door. Residual: eviction is modeled at the flow/step seam (journaling step fake: instance restart + step-journal replay), not live workerd eviction; the settle refusal's error surface is genericized by the core's error classification. |
-| `sdk-state` | IMPLEMENTED | Deliberate divergence, classified explicitly per the reference set (#2225 comment 6491152513): durable state is held through the actor-port state facet (createCfActorState over ctx.storage, src/actors/cfAgentsAdapter.ts:29-40) and Think's own storage use; the SDK setState API is unused (fleet pin: zero this.setState in agent sources). |
-| `sessions` | GAP | The mechanism is wired: portHooks are set lazily via tradingTurnHooks(). #2375 (S9/G4) made the chat turn the first production caller of this class's door surface — proposal → approval-workflow start → decision → settle — but that path is typed RPC from the orchestrator's turn and drives no turn ON this class, so no transcript has ever accumulated and claiming IMPLEMENTED would overclaim; NOT-APPLICABLE is barred because the hooks are set (the portHooks coherence pin). Re-dispositioned by #2375: the GAP stays; conversion needs a slice that drives a real turn on this class. |
+| `sdk-state` | NOT-APPLICABLE | Deliberate divergence, classified explicitly per the reference set (#2225 comment 6491152513): durable state is held through the actor-port state facet (createCfActorState over ctx.storage, src/actors/cfAgentsAdapter.ts:29-40) and Think's own storage use; the SDK setState API is unused (fleet pin: zero this.setState in agent sources). |
+| `sessions` | NOT-APPLICABLE | The mechanism is wired: portHooks are set lazily via tradingTurnHooks(). #2375 (S9/G4) made the chat turn the first production caller of this class's door surface — proposal → approval-workflow start → decision → settle — but that path is typed RPC from the orchestrator's turn and drives no turn ON this class, so no transcript has ever accumulated and claiming IMPLEMENTED would overclaim; NOT-APPLICABLE is barred because the hooks are set (the portHooks coherence pin). Re-dispositioned by #2375: the GAP stays; conversion needs a slice that drives a real turn on this class. |
 | `routing` | IMPLEMENTED | Binding TRADING_AGENT; A2A surface trading — handleA2A at :1236 dispatching to dispatchTradingA2A, pinned by tests/trading_agent.test.ts. The orchestrator's G1 chat door (#2349, src/agents/orchestrator/meshDoors.ts) is the first production stub caller: proposals and reads, addressed per-user via tradingAgentName. Since #2375 (S9/G4) the door also carries the approval door's workflow operations — startTradeApproval starts TradingTradeWorkflow, decideTradeApproval delivers the decision with the authorizer derived server-side — while executeApprovedOrder stays workflow-called only (the settle step), never door-called. |
 | `websockets` | NOT-APPLICABLE | No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin: no agent defines onConnect; the WS loop lives once in marketStream.ts). |
 | `sdk-scheduling` | NOT-APPLICABLE | No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)). |

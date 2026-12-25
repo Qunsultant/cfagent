@@ -186,7 +186,6 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
       createdAt: record.createdAt,
       rulesVersion: record.rulesVersion,
       status: record.status,
-      ideasCount: record.ideasCount,
       reportJson: record.reportJson,
     });
   }
@@ -197,6 +196,20 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
       .select({ reportJson: researchRuns.reportJson })
       .from(researchRuns)
       .orderBy(desc(researchRuns.createdAt));
+    return rows.map((r) => r.reportJson);
+  }
+
+  async listReportJsonValuesForUser(
+    userLogin: string,
+    limit: number,
+  ): Promise<unknown[]> {
+    await this.ensure();
+    const rows = await this.db
+      .select({ reportJson: researchRuns.reportJson })
+      .from(researchRuns)
+      .where(eq(researchRuns.userLogin, userLogin))
+      .orderBy(desc(researchRuns.createdAt))
+      .limit(limit);
     return rows.map((r) => r.reportJson);
   }
 

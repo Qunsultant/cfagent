@@ -96,7 +96,7 @@ export const MODEL_PINS: readonly ModelPin[] = [
     source: "environment.config.json defaults.etapi.ai.taskModels.marketResearch",
   },
   {
-    // Issue #5109: the research agent's turn model. ResearchAgent
+    // Issue #5109: the research agent's turn model. ResearchExecutor
     // getModel() resolves resolveAiModelName(env, "researchAgent");
     // until this role existed in the config task models the resolver
     // returned the bare key "researchAgent", which the model resolver

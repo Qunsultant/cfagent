@@ -6,8 +6,8 @@
  * before applying; a DML statement refuses by name.
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { GENERATED_SQL_MIGRATIONS } from "../../../data/migrations/index.deprecated";
-import { migrateD1Database, type MigrationDb } from "../../../data/migrationRunner.deprecated";
+import { GENERATED_SQL_MIGRATIONS } from "../../../data/migrations/index";
+import { migrateD1Database, type MigrationDb } from "../../../data/migrationRunner";
 import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 
 export const MIGRATION_JOB_ID = "suprapod-migration";

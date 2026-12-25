@@ -22,7 +22,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 import { SUPRASEC_FAMILIES, suprasecFamily } from "@supra/sec";
-import { buildPostLoginRedirect, validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { buildPostLoginRedirect, validateReturnTarget } from "@supra/exp/doors";
 import { isTier, parseEmailPrincipals } from "@supra/sec/identity/emailPrincipals";
 import { requireSeedingDispatchIdentity } from "@supra/sec";
 import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
@@ -80,7 +80,7 @@ describe("SupraSec home (#7666 slice 1)", () => {
     expect(
       existsSync("src/supra/suprasec/core/identity/emailPrincipals.ts"),
     ).toBe(true);
-    expect(existsSync("src/supra/suprasec/core/identity/returnTarget.ts")).toBe(
+    expect(existsSync("src/supra/supraexp/doors/returnTarget.ts")).toBe(
       true,
     );
     expect(existsSync("src/config/sessionLimits.ts")).toBe(false);
@@ -118,8 +118,6 @@ describe("SupraSec home (#7666 slice 1)", () => {
       "suprasecFamily",
       "SESSION_LIMITS",
       "resolveIdleTimeoutMs",
-      "validateReturnTarget",
-      "buildPostLoginRedirect",
       "parseEmailPrincipals",
       "isTier",
       "requireSeedingDispatchIdentity",

@@ -23,17 +23,16 @@ const stage = (s: StageRunnerStage["stage"]): StageRunnerStage => ({
 });
 
 describe("supraflo slice7 #7948 DO census", () => {
-  it("bound DO classes are exactly the 4 remaining Think agents; deleted classes stay unbound (#8143 batch extraction 9->4)", () => {
+  it("bound DO classes are exactly the 2 remaining Think agents; deleted classes stay unbound (#8470 Trading exit 4->3, #8468 Research exit 3->2)", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)].map(
       (m) => m[2],
     );
     expect(bound.sort()).toEqual(
       [
-        "OrchestratorAgent", "ResearchAgent", "ScheduledAgent", "TradingAgent",
-      ].sort(),
+        "OrchestratorAgent", "ScheduledAgent",      ].sort(),
     );
-    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent", "BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent"]) {
+    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent", "BrowserAgent", "SlackAgent", "AiSearchAgent", "SandboxAgent", "PaymentsAgent", "TradingAgent", "ResearchAgent"]) {
       expect(bound).not.toContain(deleted);
       expect(
         wrangler.includes(`"deleted_classes": ["${deleted}"]`) ||
@@ -113,10 +112,11 @@ describe("supraflo slice7 #7948 runtime job proof", () => {
 });
 
 describe("supraflo #8143 batch DO extraction proof", () => {
-  it("bound DO count expected=actual: 4; v21 deletes exactly the 5 extracted classes", () => {
+  it("bound DO count expected=actual: 2; v21 deletes exactly the 5 extracted classes, v22 TradingAgent, v23 ResearchAgent", () => {
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     const bound = [...wrangler.matchAll(/"name": "([A-Z_]+_AGENT)", "class_name": "(\w+)"/g)];
-    expect(bound).toHaveLength(4);
+    expect(bound).toHaveLength(2);
+    expect(wrangler).toContain('{ "tag": "v22", "deleted_classes": ["TradingAgent"] }');
     const v21 = wrangler.match(/"tag": "v21", "deleted_classes": \[([^\]]+)\]/);
     expect(v21).not.toBeNull();
     const deleted = [...v21![1].matchAll(/"(\w+)"/g)].map((m) => m[1]).sort();

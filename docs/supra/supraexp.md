@@ -899,3 +899,8 @@ refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,
 `SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+
+NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP server over MCP protocol only, never in-process, through the Hono gateway.
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns

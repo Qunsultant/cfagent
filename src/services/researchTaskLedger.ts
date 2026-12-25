@@ -2,7 +2,7 @@
  * Issue #577 — durable research task ledger (transformation mandate §6;
  * design: docs/agents/agentic-architecture.md §5, §7).
  *
- * One record per delegated research run, owned by the ResearchAgent's
+ * One record per delegated research run, owned by the ResearchExecutor's
  * Durable Object store, tracking the run independently of conversation
  * history: explicit state transitions, idempotency deduplication,
  * heartbeat, the execution path actually taken (Think vs deterministic
@@ -39,7 +39,7 @@ export type ResearchTaskStatus =
  * different mechanism (an explicit, default-off incident rollback,
  * not a silent second path) and does not ride this type.
  */
-export type ResearchExecutionPath = "agent" | "workflow";
+export type ResearchExecutionPath = "executor" | "workflow";
 
 export interface ResearchTaskTransition {
   status: ResearchTaskStatus;

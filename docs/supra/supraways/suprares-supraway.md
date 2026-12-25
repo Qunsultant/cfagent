@@ -499,3 +499,11 @@ through SupraVia `registerDoors` — no hand-rolled wrapper in the
 SupraRes home, gate/HITL/execution preserved verbatim, metadata
 and catalogue view derived from the declaration. Enforcement:
 `tests/framework_door_middleware_8167.test.ts`.
+
+### Research executor way (#8468)
+
+Research runs execute deterministically in the SupraRes Worker
+executor — never in an agent/DO, never through a Think turn or
+runAgentTool. Compose via `researchExecutorForLogin`, explicit
+login or fail closed; D1 is the record, R2 the blob home, SupraFlo
+the stage engine, SupraTik the scheduler, SupraPub delivery only.

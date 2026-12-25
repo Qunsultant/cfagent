@@ -373,3 +373,38 @@ DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
 plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
 blob storage, tenant turn), TradingAgent (approval draft store in
 DO storage, saga/workflow settle door).
+Legacy batch #8142 (2026-12-23): final 20 deprecated-in-src (CSS 11 #8368, data/schema 8 #8369, SupraTik 1 #8370) batch-cut-over to canonical homes, bodies unchanged, importers rewired, deprecated copies archived path-mirrored; pin 20 -> 0.
+
+DO4 remainder (#8389, 2026-12-24): bound DO classes stay 4
+(OrchestratorAgent, ScheduledAgent, ResearchAgent, TradingAgent;
+wrangler migrations to v21, no v22) — callers are not zero and
+#7605 callback alarm plane is still open, so removal now would be
+fake equivalence. Landed in this slice: ResearchAgent latest/history
+cut from DO KV (research:latest/research:history) to the existing
+D1 research_runs store, user_login-keyed (one home, duplicate
+retired); census pin tests/research_latest_history_d1_8389.test.ts.
+Remainder per class is tracked on #8389 sub-issues; batch removal
+to zero only with live successors proven (SupraOne §10).
+
+Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
+tool set (approval ticket executes inline, never queued); dispatch
+pub_slack_transaction_snap remains synchronous.
+DO exit batch (#8470, 2026-12-24): bound DO classes 4 -> 3
+(OrchestratorAgent, ScheduledAgent, ResearchAgent; wrangler v22
+deleted_classes ["TradingAgent"] only). TradingAgent full exit:
+Worker free-function executor (env, explicit login), drafts D1
+mas_trades, audit D1 mas_events (blocking before decide/settle),
+approval start/decide via TRADE_WORKFLOW binding through
+workflowInstanceSeam, tradingDoor/saga/workflow/A2A direct calls.
+Named non-equivalence: SDK host-door origin stamp/tracking/retry
+not reproduced; in-flight approval + CAS claim window remainder
+#8472. ResearchAgent excluded: COO owns Research full exit
+(#8468 / PR #8492); no Research files in this slice.
+Orchestrator slice (binding stays, Think chat #7456): IdP config
+route regression (#8471) rewired from missing Orchestrator RPCs to
+D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
+SDK alarms are the only live clock (#7605).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

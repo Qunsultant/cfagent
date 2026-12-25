@@ -83,6 +83,8 @@ import {
   isSupraSocBizCopilotTool,
   isTradingTool,
   isSupraDocTool,
+  isSupraPubSnapTool,
+  isSupraRsiBrowserTool,
   readMCPResource,
   type MCPRequest,
   type MCPResponse,
@@ -233,7 +235,7 @@ export function createOpenaimpMcpServer(context: OpenaimpMcpHandlerContext): Ser
     let data: unknown;
     try {
       if (
-        resolvedDelivery.mode === "queued" && context.submitJob && (McpToolFactory.getTool(name) || isGeneratedScreenerTool(name) || isSupraSocBizCopilotTool(name) || isTradingTool(name) || isSupraDocTool(name)) &&
+        resolvedDelivery.mode === "queued" && context.submitJob && (McpToolFactory.getTool(name) || isGeneratedScreenerTool(name) || isSupraSocBizCopilotTool(name) || isTradingTool(name) || isSupraDocTool(name) || isSupraPubSnapTool(name) || isSupraRsiBrowserTool(name)) &&
         !isSynchronousMcpTool(name)
       ) {
         const port = context.permissionPort ?? createProductionMcpPermissionPort();

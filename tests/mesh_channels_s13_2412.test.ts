@@ -32,7 +32,7 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SlackAgent {
   [key: string]: any;
@@ -145,22 +145,23 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
     expect(slack.gate).toContain("gateSlackRequest");
   });
 
-  it("the production Slack host is unchanged: the server entry still forwards to the per-team orchestrator instance", () => {
+  it("production Slack ingress is Worker-served: no OrchestratorAgent DO forward remains", () => {
     // Slice 6 of Qunsultant/cfagent#2902 (2026-11-05): the Slack routes
     // moved from src/server.ts to src/server/routes/messaging.ts; the
     // entry surface is server.ts + routes/*.ts, so the pin reads both
     // files.
     const server = read("src/server.ts") + read("src/server/routes/messaging.ts");
-    // #1779: the per-team forward now rides the ActorGateway; the
-    // pin tracks the gateway spelling, the instance still per-team.
-    expect(server).toContain("actorGateway.dispatch(env.ORCHESTRATOR_AGENT, `slack_${teamId}`");
+    // DO-exit: ingress calls the Worker handler directly with the
+    // per-team session identity preserved.
+    expect(server).not.toContain("ORCHESTRATOR_AGENT, `slack_${teamId}`");
+    expect(server).toContain("handleSlackTradingIngress");
     expect(server).toContain('"/trading/slack/command"');
     expect(server).toContain('"/trading/slack/event"');
     expect(server).toContain('"/trading/slack/interaction"');
   });
 
   it("SlackAgent's ingress delegates to the shared handler — no parallel per-path service construction remains", () => {
-    const agent = read("src/agents/slackA2aDispatch.ts");
+    const agent = read("src/supra/suprapub/doors/slackA2aDispatch.ts");
     expect(agent).toContain("handleTradingIntegrationsRoutes");
     expect(agent).not.toContain("processSlackCommand(");
     expect(agent).not.toContain("processSlackEvent(");
@@ -328,7 +329,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
   it("session identity is the fixed slack key — no synthetic master fallback (#8143)", () => {
     const agent = new SlackAgent({ storage: { sql }, waitUntil: vi.fn() } as any, baseEnv);
     expect(agent.sessionKey()).toBe("slack");
-    expect(read("src/agents/slackA2aDispatch.ts")).not.toContain("slack_agent_master");
+    expect(read("src/supra/suprapub/doors/slackA2aDispatch.ts")).not.toContain("slack_agent_master");
   });
 
   it("recovery: a fresh incarnation over the same store honors the executed draft — a second approval cannot re-execute", async () => {

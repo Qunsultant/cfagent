@@ -282,7 +282,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   "audit-vault": "src/client/AuditVaultPage.tsx",
   workflows: "src/client/WorkflowsHub.tsx",
   payments: "src/client/PaymentsPage.tsx",
-  social: "src/client/SocialPostingPanel.tsx",
+  social: "src/supra/suprapub/client/SocialPostingPanel.tsx",
   // Issue #3121 S2: schedules renders from the shell (Chat.tsx
   // TAB_CONTENT → SchedulesHome), which carries the PageTemplate
   // (Wave 2 W2-1, #7294) — it is conforming now, not a hub-hosted
@@ -502,7 +502,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/WorkflowRunsPanel.tsx",
   "src/client/chat/tabs/ReferralsTab.tsx",
   "src/client/PaymentsPage.tsx",
-  "src/client/SocialPostingPanel.tsx",
+  "src/supra/suprapub/client/SocialPostingPanel.tsx",
   "src/client/chat/tabs/AdsTab.tsx",
   "src/client/chat/tabs/RevenueTab.tsx",
   // Issue #4825: the Audit & Vault page — 5 sections, zero bespoke,
@@ -587,7 +587,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/AuditVaultPage.tsx",
   "src/client/WorkflowsHub.tsx",
   "src/client/PaymentsPage.tsx",
-  "src/client/SocialPostingPanel.tsx",
+  "src/supra/suprapub/client/SocialPostingPanel.tsx",
   "src/client/SchedulesHome.tsx",
   // Issue #4585: the DataHub and SecurityHub homes (route files).
   "src/client/DataHubHome.tsx",

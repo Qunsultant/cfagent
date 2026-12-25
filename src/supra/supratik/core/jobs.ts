@@ -24,7 +24,7 @@
  * in the #7215 PR body — never presented as moved, never a
  * silent fallback. The same blocker holds the remote leg of
  * `sweepStaleAsyncJobs` and the whole of
- * `sweepStaleLedgerTasks`, whose sweep reads the ResearchAgent /
+ * `sweepStaleLedgerTasks`, whose sweep reads the ResearchExecutor /
  * ScreenerAgent DO task stores (`sweepStaleResearchTasks`,
  * `sweepStaleScreenerTasks`, `pruneExpired*`).
  */

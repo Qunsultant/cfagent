@@ -20,6 +20,10 @@ import type { ResourceAttribution } from "../../../telemetry/resourceUsagePorts"
 import { isWiringEnabled } from "@supra/sec/identity/providers";
 import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
 import { carriedCaller } from "./callerCarrier";
+import { sechubConfig } from "../../../config/sechubModes";
+import { sessionRemoteVerdict, sechubInternalTokenMatches } from "./sechubClient";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 
 
@@ -60,20 +64,142 @@ export async function requireAuth(request: Request, env: Env): Promise<SessionDa
 
 
 /**
+ * #8463: why a session could not be read, as a reason CLASS only —
+ * never a cookie value or session id. The root handler logs this
+ * with the candidate count on the session_unreadable redirect so
+ * an occurrence is diagnosable from docker logs.
+ */
+export type SessionUnreadableReason =
+  | "no_cookie_candidate"
+  | "session_not_found"
+  | "wired_validation_failed"
+  | "remote_unauthenticated"
+  | "remote_session_incomplete";
+
+export interface AuthenticateDiagnostic {
+  candidateCount: number;
+  /** Null when a session resolved. */
+  reason: SessionUnreadableReason | null;
+  /** How the session was resolved: local store, or the standalone
+   * SecHub remote verdict (#8463). */
+  resolution: "local" | "standalone-remote";
+}
+
+export interface AuthenticateDeps {
+  /** Test seam for the remote verdict transport; production uses
+   * the global fetch through sessionRemoteVerdict. */
+  fetchFn?: typeof fetch;
+}
+
+/**
  * Resolve the request's session across every `session_id` cookie the browser
  * sent. A stale duplicate (older Domain/Path variant) must not shadow the
  * live one: candidates are tried in header order, and the id that actually
  * produces a session is returned so the caller re-issues THAT cookie.
+ *
+ * #8463: in SECHUB_MODE=standalone the session was created by
+ * SecHub in sechubdb (login proxies there), so reading the local
+ * AGENT_DB can never find it — sign-in guaranteed
+ * session_unreadable. Standalone therefore resolves through the
+ * existing sessionRemoteVerdict door, fail-closed named
+ * (SECHUB_UNCONFIGURED / SECHUB_UNAVAILABLE) on transport failure,
+ * never unauthenticated-by-default and never a local fallback
+ * (split state). The one local case in standalone mode is the
+ * authority side itself: a request already carrying the valid
+ * internal token is inside SecHub (proxied by SupraHub, or the
+ * session-resolve door), where the local store IS sechubdb;
+ * resolving remotely there would recurse into itself. Knowing
+ * the token is the proof — a caller without it cannot select
+ * the local path.
  */
-export async function authenticateRequest(
+export async function authenticateRequestWithDiagnostic(
   request: Request,
   env: Env,
-): Promise<{ session: SessionData; sessionId: string } | null> {
+  deps: AuthenticateDeps = {},
+): Promise<{
+  auth: { session: SessionData; sessionId: string } | null;
+  diagnostic: AuthenticateDiagnostic;
+}> {
   // Issue #329: a value that isn't a UUID cannot name a session, so reject it
   // before the cache and before the session store. The candidate list is
   // deduplicated and capped, so a hostile Cookie header cannot fan out reads.
   const sessionIds = getSessionIdCandidates(request);
-  if (sessionIds.length === 0) return null;
+  const envRecord = env as unknown as Record<string, string | undefined>;
+  const cfg = sechubConfig(envRecord);
+  const authoritySide =
+    cfg.mode === "standalone" &&
+    sechubInternalTokenMatches(
+      request.headers.get("x-sechub-internal-token"),
+      cfg.internalToken,
+    );
+  if (cfg.mode === "standalone" && !authoritySide) {
+    const diagnostic: AuthenticateDiagnostic = {
+      candidateCount: sessionIds.length,
+      reason: null,
+      resolution: "standalone-remote",
+    };
+    if (sessionIds.length === 0) {
+      return { auth: null, diagnostic: { ...diagnostic, reason: "no_cookie_candidate" } };
+    }
+    let verdict;
+    try {
+      verdict = await sessionRemoteVerdict(request.headers, envRecord, deps.fetchFn);
+    } catch (err) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: unknown }).code)
+          : "SECHUB_UNAVAILABLE";
+      createStructuredLogger(createObservabilitySink(env), {
+        component: "security/auth",
+      }).warn("auth.session_remote_verdict_failed", {
+        message: `[auth] standalone session verdict failed closed (${code})`,
+        code,
+        candidateCount: sessionIds.length,
+      });
+      throw err;
+    }
+    if (!verdict.authenticated || !verdict.session) {
+      return { auth: null, diagnostic: { ...diagnostic, reason: "remote_unauthenticated" } };
+    }
+    const remote = verdict.session;
+    // Map verbatim; a verdict missing a required SessionData field
+    // (or naming a session id the browser never presented) is
+    // incomplete — fail closed unreadable, never invent values.
+    if (
+      typeof remote.githubLogin !== "string" ||
+      typeof remote.githubName !== "string" ||
+      typeof remote.githubAvatar !== "string" ||
+      typeof remote.createdAt !== "number" ||
+      !Number.isFinite(remote.createdAt) ||
+      !verdict.sessionId ||
+      !sessionIds.includes(verdict.sessionId)
+    ) {
+      return { auth: null, diagnostic: { ...diagnostic, reason: "remote_session_incomplete" } };
+    }
+    const session: SessionData = {
+      githubLogin: remote.githubLogin,
+      githubName: remote.githubName,
+      githubAvatar: remote.githubAvatar,
+      createdAt: remote.createdAt,
+      ...(remote.firstCreatedAt !== undefined ? { firstCreatedAt: remote.firstCreatedAt } : {}),
+      ...(remote.internalUserId !== undefined ? { internalUserId: remote.internalUserId } : {}),
+      ...(remote.providerIssuer !== undefined ? { providerIssuer: remote.providerIssuer } : {}),
+      ...(remote.providerSubject !== undefined ? { providerSubject: remote.providerSubject } : {}),
+      ...(remote.authTimeMs !== undefined ? { authTimeMs: remote.authTimeMs } : {}),
+      ...(remote.lastActivityMs !== undefined ? { lastActivityMs: remote.lastActivityMs } : {}),
+      ...(remote.sessionVersion !== undefined ? { sessionVersion: remote.sessionVersion } : {}),
+    };
+    return { auth: { session, sessionId: verdict.sessionId }, diagnostic };
+  }
+
+  const diagnostic: AuthenticateDiagnostic = {
+    candidateCount: sessionIds.length,
+    reason: null,
+    resolution: "local",
+  };
+  if (sessionIds.length === 0) {
+    return { auth: null, diagnostic: { ...diagnostic, reason: "no_cookie_candidate" } };
+  }
   // #1819: the auth path is the top SessionQuota source, so its backing
   // reads are attributed (caller requireAuth / validateAndTouchWiredSession,
   // trigger user) and forwarded to the resource sink when one is durably
@@ -90,6 +216,7 @@ export async function authenticateRequest(
     : undefined;
   const idleTimeoutMs = resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env));
 
+  let sawWiredFailure = false;
   for (const sessionId of sessionIds) {
     const cached = await getSessionCached(env, sessionId, authResource);
     if (!cached) continue;
@@ -131,11 +258,27 @@ export async function authenticateRequest(
         },
       );
       if (result.wired) {
-        if (!result.session) continue;
-        return { session: result.session, sessionId };
+        if (!result.session) {
+          sawWiredFailure = true;
+          continue;
+        }
+        return { auth: { session: result.session, sessionId }, diagnostic };
       }
     }
-    return { session: cached, sessionId };
+    return { auth: { session: cached, sessionId }, diagnostic };
   }
-  return null;
+  return {
+    auth: null,
+    diagnostic: {
+      ...diagnostic,
+      reason: sawWiredFailure ? "wired_validation_failed" : "session_not_found",
+    },
+  };
+}
+
+export async function authenticateRequest(
+  request: Request,
+  env: Env,
+): Promise<{ session: SessionData; sessionId: string } | null> {
+  return (await authenticateRequestWithDiagnostic(request, env)).auth;
 }

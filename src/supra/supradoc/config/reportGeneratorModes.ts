@@ -111,7 +111,7 @@
  *   unavailable to 503, webhook unconfigured to 503 vs
  *   webhook failure to 502.
  * - S1 engines hold: the market-data single-symbol service and the
- *   governed ResearchAgent pipeline, different inputs,
+ *   governed ResearchExecutor pipeline, different inputs,
  *   engines, stores, and provenance vocabularies, no shared
  *   report builder between them.
  * - R-4/R-5/R-6 hold: the ORM canonical method literally
@@ -203,7 +203,7 @@ export const REPORT_GENERATOR_1731_PINS: readonly ReportGeneratorPin[] = [
   {
     id: "S1",
     finding:
-      "Two research-report engines (engine-level, not renderer-level): the market-data single-symbol equity report (Yahoo fundamentals plus quote plus bars, DID attestation, live/cached provenance vocabulary, served by the market-data research REST route and MCP research commands) vs the ResearchAgent governed options-research OODA loop (E*TRADE research data provider, research settings/runs/evaluations tables, task ledger, schedule guard, stored PDF reports; multi-leg strategy research, gates and evaluation provenance). No shared report builder between them.",
+      "Two research-report engines (engine-level, not renderer-level): the market-data single-symbol equity report (Yahoo fundamentals plus quote plus bars, DID attestation, live/cached provenance vocabulary, served by the market-data research REST route and MCP research commands) vs the ResearchExecutor governed options-research OODA loop (E*TRADE research data provider, research settings/runs/evaluations tables, task ledger, schedule guard, stored PDF reports; multi-leg strategy research, gates and evaluation provenance). No shared report builder between them.",
     resolution: "pinned",
     reason:
       "The slice decision, recorded: these are two capabilities sharing a word, not one capability with two engines. Inputs differ (symbol vs strategy/universe), engines differ, stores differ, provenance vocabularies differ; merging them would force one provenance vocabulary and one input shape onto both, destroying the governed loop's gates or the equity report's attestation. The flip that must NOT happen: a naive engine merge, or a shared builder that pretends a symbol report and a strategy research run are the same input. The shared seam is the PDF/history surfaces (R-4/R-5/R-6), not the engines.",
@@ -253,7 +253,7 @@ export const REPORT_GENERATOR_1731_PINS: readonly ReportGeneratorPin[] = [
   {
     id: "S2",
     finding:
-      "Goal/scenario screen orchestration over the one pipeline, NOT a second engine: the goal-driven screen module is plan plus ledger orchestration only, executing through the Phase 0 screening provider registry; the scenario engine supplies the scenario/taxonomy language (goal kinds, outlooks, DTE/liquidity constraints), not a competing screener. The ResearchAgent goal-discovery tool produces PROPOSED goals/scenarios for human confirmation — a different stage (discovery of goals) from screening against them.",
+      "Goal/scenario screen orchestration over the one pipeline, NOT a second engine: the goal-driven screen module is plan plus ledger orchestration only, executing through the Phase 0 screening provider registry; the scenario engine supplies the scenario/taxonomy language (goal kinds, outlooks, DTE/liquidity constraints), not a competing screener. The ResearchExecutor goal-discovery tool produces PROPOSED goals/scenarios for human confirmation — a different stage (discovery of goals) from screening against them.",
     resolution: "identical",
     reason:
       "Orchestration over the pipeline is not a second engine, and proposing goals is not screening against them. There is nothing to switch and nothing to merge; recording this here prevents a future slice from re-reporting the goal screen as a duplicate screener.",

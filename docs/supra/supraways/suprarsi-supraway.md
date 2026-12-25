@@ -137,3 +137,9 @@ needed code out first; dead remainder archived out of src/.
 Design: `docs/architecture/solution/suprarsi-solution.md`.
 Conformance: line count + zero deterministic imports in every
 agent PR; census ratchets down.
+
+Agent-tools mapping (Mars ruling 2026-12-23, #8388): all eight
+Agentic-Tools (Workspace, Sandbox, Browser, Web fetch, Web
+search, MCP servers, AI Search, agent Payments) belong to
+SupraRSI; consume them as SupraRSI Declared Doors, never as
+agent-local commands. Browser snap/capture/scrape landed first.

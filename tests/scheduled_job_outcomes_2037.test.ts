@@ -349,7 +349,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,
-        getResearchAgent: () => null,
+        getResearchExecutor: () => null,
         runResearchAndPublish: vi.fn(async () => ({ success: true })),
         getOrm: () => ({}),
         readSettingRaw: () => null,
@@ -394,7 +394,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,
-        getResearchAgent: () => ({
+        getResearchExecutor: () => ({
           getTrackRecord: async () => ({ ideas: [] }),
           getResearchConfig: async () => null,
         }),

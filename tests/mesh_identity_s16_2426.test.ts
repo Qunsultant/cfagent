@@ -255,17 +255,15 @@ const edgePost = (path: string, token?: string) =>
   });
 
 describe("mesh credentials — the A2A edge (#2426)", () => {
-  it("dispatches with the surface's per-agent credential and passes two-part attribution to the stub", async () => {
+  it("dispatches with the surface's per-agent credential in the Worker (#8470)", async () => {
     const calls: unknown[] = [];
     const env = edgeEnv({ A2A_TOKEN_TRADING: "s16-fake-trading-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-trading-token"), env);
     expect(res.status).toBe(200);
-    expect(calls).toHaveLength(1);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:trading",
-      credential: "per-agent",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-trading-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:trading", credential: "per-agent" },
     });
   });
 
@@ -288,11 +286,10 @@ describe("mesh credentials — the A2A edge (#2426)", () => {
     const env = edgeEnv({ A2A_API_TOKEN: "s16-fake-shared-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-shared-token"), env);
     expect(res.status).toBe(200);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:shared-transitional",
-      credential: "shared-transitional",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-shared-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:shared-transitional", credential: "shared-transitional" },
     });
   });
 

@@ -5,7 +5,7 @@
  * Pins the fail-closed identity discipline on the three paths where a
  * synthetic login was silently substituted for a missing one:
  *
- * - ResearchAgent: runResearch / runDiscovery refused an absent login
+ * - ResearchExecutor: runResearch / runDiscovery refused an absent login
  *   instead of running as "default"; evaluateRun / refreshIdeaQuotes
  *   resolve identity from the caller or the run record's own owner —
  *   never the retired literal, and never a fabricated one.
@@ -77,9 +77,8 @@ vi.mock("../src/services/researchProviders", () => ({
   },
 }));
 
-import { ResearchAgent } from "../src/agents/research-agent";
-import { runResearchAndPublish } from "@supra/pub/research";
-import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
+import { ResearchExecutor } from "../src/supra/suprares/core/researchExecutor";
+import { runResearchAndPublish } from "@supra/res/research-publish";import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   triggerManualResearch,
   triggerScheduledResearch,
@@ -140,11 +139,11 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// ResearchAgent: run methods refuse an absent identity
+// ResearchExecutor: run methods refuse an absent identity
 // ---------------------------------------------------------------------------
 
-function makeResearchAgent(): ResearchAgent {
-  const agent = Object.create(ResearchAgent.prototype) as ResearchAgent;
+function makeResearchExecutor(): ResearchExecutor {
+  const agent = Object.create(ResearchExecutor.prototype) as ResearchExecutor;
   const sql = new FakeD1Database();
   (agent as any).env = { AGENT_DB: sql };
   (agent as any).ctx = {
@@ -157,9 +156,9 @@ function makeResearchAgent(): ResearchAgent {
   return agent;
 }
 
-describe("ResearchAgent identity discipline (#2327)", () => {
+describe("ResearchExecutor identity discipline (#2327)", () => {
   it("runResearch refuses a request with no userLogin — no run, no provider, nothing persisted", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const result = await agent.runResearch({ trigger: "manual" });
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/explicit userLogin/);
@@ -168,7 +167,7 @@ describe("ResearchAgent identity discipline (#2327)", () => {
   });
 
   it("runResearch refuses a blank login and the retired literal itself", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     for (const userLogin of ["", "   ", "default"]) {
       const result = await agent.runResearch({ trigger: "manual", userLogin });
       expect(result.success).toBe(false);
@@ -178,7 +177,7 @@ describe("ResearchAgent identity discipline (#2327)", () => {
   });
 
   it("runResearch with an explicit login passes the identity guard", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const result = await agent.runResearch({
       trigger: "manual",
       userLogin: "alice@example.com",
@@ -189,7 +188,7 @@ describe("ResearchAgent identity discipline (#2327)", () => {
   });
 
   it("runDiscovery refuses a request with no userLogin", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const result = await agent.runDiscovery({ trigger: "scheduled" });
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/explicit userLogin/);
@@ -197,7 +196,7 @@ describe("ResearchAgent identity discipline (#2327)", () => {
   });
 
   it("runDiscovery with an explicit login passes the identity guard", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const result = await agent.runDiscovery({
       trigger: "scheduled",
       userLogin: "svc-background",
@@ -207,7 +206,7 @@ describe("ResearchAgent identity discipline (#2327)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// ResearchAgent: evaluation / refresh resolve identity from the record
+// ResearchExecutor: evaluation / refresh resolve identity from the record
 // ---------------------------------------------------------------------------
 
 function reportFixture(userLogin?: string) {
@@ -229,10 +228,10 @@ function reportFixture(userLogin?: string) {
   } as any;
 }
 
-describe("ResearchAgent evaluation/refresh identity (#2327)", () => {
+describe("ResearchExecutor evaluation/refresh identity (#2327)", () => {
   it("refreshIdeaQuotes threads the report's recorded owner when the caller omits a login", async () => {
     mockGetQuote.mockImplementation(async () => ({ price: 300 }));
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const flags = await agent.refreshIdeaQuotes(reportFixture("owner-x"));
     expect(flags).toEqual([]);
     expect(providerLogins).toEqual(["owner-x"]);
@@ -240,14 +239,14 @@ describe("ResearchAgent evaluation/refresh identity (#2327)", () => {
 
   it("refreshIdeaQuotes runs nothing when neither caller nor record carries an identity", async () => {
     mockGetQuote.mockImplementation(async () => ({ price: 300 }));
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     const flags = await agent.refreshIdeaQuotes(reportFixture(undefined));
     expect(flags).toEqual([]);
     expect(providerLogins).toEqual([]);
     expect(mockGetQuote).not.toHaveBeenCalled();
   });
 
-  function seedRun(agent: ResearchAgent, report: any) {
+  function seedRun(agent: ResearchExecutor, report: any) {
     (agent as any).ensureTables();
     const sql = (agent as any).ctx.storage.sql;
     sql.sqlite.prepare(
@@ -267,21 +266,21 @@ describe("ResearchAgent evaluation/refresh identity (#2327)", () => {
   }
 
   it("evaluateRun threads the stored run's recorded owner when the caller omits a login", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     seedRun(agent, reportFixture("owner-x"));
     await agent.evaluateRun("run-s3");
     expect(providerLogins).toEqual(["owner-x"]);
   });
 
   it("evaluateRun prefers the caller's explicit login over the record's", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     seedRun(agent, reportFixture("owner-x"));
     await agent.evaluateRun("run-s3", "caller-y");
     expect(providerLogins).toEqual(["caller-y"]);
   });
 
   it("evaluateRun declines (null) and constructs no provider when no identity exists anywhere", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     seedRun(agent, reportFixture(undefined));
     const evaluation = await agent.evaluateRun("run-s3");
     expect(evaluation).toBeNull();
@@ -302,7 +301,7 @@ function makePublishCtx() {
     getOrm: () => {
       throw new Error("unused in this pin");
     },
-    getResearchAgent: vi.fn((_userLogin?: string) => null),
+    getResearchExecutor: vi.fn((_userLogin?: string) => null),
     runAgentTool: vi.fn(async () => ({ status: "completed" })),
     getReportDispatchHitl: () => false,
     createReportConfirmation: () => "conf",
@@ -310,12 +309,12 @@ function makePublishCtx() {
 }
 
 describe("orchestrator research publish entry (#2327)", () => {
-  it("refuses a run with no identity before any ResearchAgent stub is resolved", async () => {
+  it("refuses a run with no identity before any ResearchExecutor stub is resolved", async () => {
     const ctx = makePublishCtx();
     const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "scheduled", undefined);
     expect(out.success).toBe(false);
     expect(out.error).toMatch(/explicit userLogin/);
-    expect(ctx.getResearchAgent).not.toHaveBeenCalled();
+    expect(ctx.getResearchExecutor).not.toHaveBeenCalled();
   });
 
   it("refuses the retired literal as an identity", async () => {
@@ -323,16 +322,16 @@ describe("orchestrator research publish entry (#2327)", () => {
     const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "manual", "default");
     expect(out.success).toBe(false);
     expect(out.error).toMatch(/explicit userLogin/);
-    expect(ctx.getResearchAgent).not.toHaveBeenCalled();
+    expect(ctx.getResearchExecutor).not.toHaveBeenCalled();
   });
 
   it("an explicit login flows to the stub helper unchanged", async () => {
     const ctx = makePublishCtx();
     const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "scheduled", "svc-background");
-    expect(ctx.getResearchAgent).toHaveBeenCalledWith("svc-background");
+    expect(ctx.getResearchExecutor).toHaveBeenCalledWith("svc-background");
     // The fake resolves no agent, so the run stops at the binding
     // failure — proof the identity guard let it through.
-    expect(out.error).toMatch(/binding not configured/);
+    expect(out.error).toMatch(/research identity required/);
   });
 });
 
@@ -362,7 +361,7 @@ describe("research scheduled-tick route — retired (#6503)", () => {
         throw new Error("unused in this pin");
       },
       getScreenerExecutionContext: async () => undefined,
-      getResearchAgent: vi.fn((_userLogin?: string) => null),
+      getResearchExecutor: vi.fn((_userLogin?: string) => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true })),
       getOrm: () => orm,
       readSettingRaw: () => null,
@@ -644,13 +643,13 @@ describe("retired fallback literals — source evidence (#2327)", () => {
     fs.readFileSync(path.resolve(__dirname, rel), "utf8");
 
   it("research-agent.ts carries no \"default\" login fallback", () => {
-    const src = read("../src/agents/research-agent.ts");
+    const src = read("../src/supra/suprares/core/researchExecutor.ts");
     expect(src).not.toContain('|| "default"');
     expect(src).not.toContain('?? "default"');
   });
 
-  it("payments-agent.ts carries no attribution default", () => {
-    const src = read("../src/agents/payments-agent.ts");
+  it("payments workerExecutor.ts carries no attribution default", () => {
+    const src = read("../src/agents/payments/workerExecutor.ts");
     expect(src).not.toContain('?? "orchestrator"');
   });
 
@@ -661,14 +660,14 @@ describe("retired fallback literals — source evidence (#2327)", () => {
 
   it("the orchestrator research-stub helper resolves no default instance", () => {
     const src = read("../src/agents/orchestrator.ts");
-    const start = src.indexOf("private getResearchAgent");
+    const start = src.indexOf("private getResearchExecutor");
     expect(start).toBeGreaterThan(-1);
     const section = src.slice(start, start + 700);
     // The fallback shape is gone (an explicit rejection comparison
     // against the retired literal is the opposite of a fallback and
     // is not what this pin protects against).
     expect(section).not.toContain('|| "default"');
-    expect(section).toContain("return null");
+    expect(section).toContain("researchExecutorForLogin(this.env, userLogin)");
   });
 
   it("the scheduled-tick handler fabricates no default login", () => {
