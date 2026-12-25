@@ -26,8 +26,18 @@ import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment-verdict.mjs"
 
 const config = JSON.parse(
   readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8"),
-) as { requiredChecks?: string[] };
+) as {
+  requiredChecks?: string[];
+  enrollment?: {
+    missingRequiredCheck?: string;
+    concurrencyScope?: string;
+    watchdogGroup?: string;
+    fallbackVerdict?: { verdict: string; pending: boolean };
+  };
+};
 const REQUIRED = config.requiredChecks ?? [];
+// Expectations derive from the declaration, not hardcoded policy (#8454).
+const POLICY = config.enrollment ?? {};
 const green = (name: string) => ({ name, status: "COMPLETED", conclusion: "SUCCESS" });
 
 const workflow = readFileSync(
@@ -37,33 +47,38 @@ const workflow = readFileSync(
 
 describe("enrollment starvation (#8454)", () => {
   it("missing required check is pending, never a terminal green no-op", () => {
-    const verdict = evaluateEnrollmentVerdict(REQUIRED.slice(1).map(green), REQUIRED);
+    const verdict = evaluateEnrollmentVerdict(REQUIRED.slice(1).map(green), REQUIRED, POLICY);
     expect(verdict.verdict).toBe("MISSING");
     expect(verdict.missing).toEqual([REQUIRED[0]]);
     expect(verdict.pending).toBe(true);
   });
 
   it("no required checks reported yet (PR just opened) is pending", () => {
-    const verdict = evaluateEnrollmentVerdict([], REQUIRED);
+    const verdict = evaluateEnrollmentVerdict([], REQUIRED, POLICY);
     expect(verdict.verdict).toBe("MISSING");
     expect(verdict.pending).toBe(true);
   });
 
   it("empty requiredChecks config still fails closed, not pending", () => {
-    const verdict = evaluateEnrollmentVerdict(REQUIRED.map(green), []);
+    const verdict = evaluateEnrollmentVerdict(REQUIRED.map(green), [], POLICY);
     expect(verdict.verdict).toBe("MISSING");
     expect(verdict.pending).toBe(false);
   });
 
-  it("concurrency is per head branch, watchdog sweep in its own group", () => {
+  it("policy is declared, and the custom YAML mirrors the declaration", () => {
+    // Declaration is the source; YAML concurrency/fallback are the named
+    // custom residue (evaluated before checkout / fetch-failure path),
+    // pinned to the declaration here.
+    expect(POLICY.missingRequiredCheck).toBe("pending");
+    expect(POLICY.concurrencyScope).toBe("per-head-branch");
     expect(workflow).not.toContain("group: auto-merge-queue");
     expect(workflow).toContain("github.event.pull_request.head.ref");
     expect(workflow).toContain("github.event.workflow_run.head_branch");
-    expect(workflow).toContain("'watchdog'");
+    expect(workflow).toContain(`'${POLICY.watchdogGroup}'`);
   });
 
   it("verdict-script fetch failure falls back pending, never silent green", () => {
     expect(workflow).not.toContain('{"verdict":"MISSING","pending":false}');
-    expect(workflow).toContain('{"verdict":"MISSING","pending":true}');
+    expect(workflow).toContain(JSON.stringify(POLICY.fallbackVerdict));
   });
 });
