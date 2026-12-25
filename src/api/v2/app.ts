@@ -310,34 +310,31 @@ export async function handleV2HttpRequest(
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
   const cfg = getV2FoundationConfig();
-  // #7780: SupraSec JSON doors live under /api/v2/sec/* and are
-  // registered by the unified domain apps (doors/iaaaRoutes,
-  // doors/authPublicRoutes), not the v2 foundation app — route the
-  // sec prefix there first or it would 404 in v2App.
-  // #7838: the SupraRes screener doors are the same shape —
-  // /api/v2/screener/* is registered by the market-data domain app
-  // (registerScreenerRoutes), not v2App; without this prefix route
-  // every screener door 404s behind the /api/v2/* claim below.
-  if (
-    path === "/api/v2/sec" ||
-    path.startsWith("/api/v2/sec/") ||
-    path === "/api/v2/screener" ||
-    path.startsWith("/api/v2/screener/")
-  ) {
+  if (path === cfg.mcpPath || path.startsWith(`${cfg.mcpPath}/`)) {
+    return v2App.fetch(request, env, ctx);
+  }
+  if (path.startsWith(`${cfg.apiPrefix}/`) || path === cfg.apiPrefix) {
+    // Domain doors also live under /api/v2/* but are registered by
+    // the unified domain apps, not the v2 foundation app
+    // (/api/v2/sec/* #7780, /api/v2/screener/* #7838,
+    // /api/v2/broker/positions in tradingRoutes). One mechanism,
+    // no per-prefix carve-outs: a foundation route_not_found falls
+    // through to the domain dispatch; a domain miss returns the
+    // foundation 404 unchanged. Matched foundation routes (incl.
+    // their 400/401/404 handler answers) never fall through.
+    const domainRequest = request.clone();
+    const res = await v2App.fetch(request, env, ctx);
+    if (res.status !== 404) return res;
+    const body = (await res.clone().json().catch(() => null)) as {
+      code?: unknown;
+    } | null;
+    if (body?.code !== "route_not_found") return res;
     try {
       const { handleUnifiedDomainRoutes } = await import("./platformApp");
-      return await handleUnifiedDomainRoutes(request, env, path, ctx);
+      return (await handleUnifiedDomainRoutes(domainRequest, env, path, ctx)) ?? res;
     } catch {
-      return null;
+      return res;
     }
-  }
-  if (
-    path.startsWith(`${cfg.apiPrefix}/`) ||
-    path === cfg.apiPrefix ||
-    path === cfg.mcpPath ||
-    path.startsWith(`${cfg.mcpPath}/`)
-  ) {
-    return v2App.fetch(request, env, ctx);
   }
   try {
     const { handleUnifiedDomainRoutes } = await import("./platformApp");
