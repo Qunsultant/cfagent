@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge-queue automation tunables — the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md §11.",
+  "_comment": "Merge-queue automation tunables \u2014 the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md \u00a711.",
   "_mergeMethod_comment": "Queue merge method (SQUASH default; REBASE also allowed by ruleset for linear branches). Owner flip 2026-12-15 after PR #7752: squash avoids rebase replay failure on merge-commit/large branches; rebase remains allowed. Workflows/scripts read this + allowedMergeMethods.",
   "mergeMethod": "SQUASH",
   "_deadMethodHandling_comment": "Auto-merge request whose method is not in allowedMergeMethods can never merge. disable-and-enroll: disable dead request, enroll via merge queue.",
@@ -35,5 +35,16 @@
     "Policy Gate",
     "Gitleaks secret scan",
     "Analyze (javascript-typescript)"
-  ]
+  ],
+  "_enrollment_comment": "Enrollment policy declaration (#8454, Venus 2026-12-24: no custom solutions, generation/declaration only). The verdict mechanism and its test derive behavior from this block; changing policy is a declaration edit here, not code. Custom, named and justified: the workflow YAML concurrency expression and verdict fallback string cannot read this file (GitHub evaluates concurrency before checkout; fallback covers verdict-script fetch failure) \u2014 they mirror this declaration and the starvation test pins them to it.",
+  "enrollment": {
+    "missingRequiredCheck": "pending",
+    "emptyRequiredChecks": "fail-closed-not-pending",
+    "concurrencyScope": "per-head-branch",
+    "watchdogGroup": "watchdog",
+    "fallbackVerdict": {
+      "verdict": "MISSING",
+      "pending": true
+    }
+  }
 }
