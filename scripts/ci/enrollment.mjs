@@ -37,12 +37,12 @@ export function buildGraphqlArgs(query, vars = {}) {
 function graphql(query, vars = {}) {
   return JSON.parse(gh(buildGraphqlArgs(query, vars)));
 }
-const STATE_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest {
+export const STATE_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest {
   isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }
   commits(last: 1) { nodes { commit { statusCheckRollup {
     contexts(first: 100) { nodes { __typename
       ... on CheckRun { name status conclusion }
-      ... on StatusContext { context state } } } } } } } } }`;
+      ... on StatusContext { context state } } } } } } } } } }`;
 
 export async function enrollOne(pr, config, repo) {
   const excluded = config.excludedAuthors ?? [];

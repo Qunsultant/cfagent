@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error script module has no types
 import {
   buildGraphqlArgs,
+  STATE_QUERY,
   enrollDecision,
   isRetryableEnqueueError,
   // @ts-expect-error script module has no types
@@ -85,6 +86,20 @@ describe("enrollment automation (#8618)", () => {
     });
     expect(args).toContain("-f");
     expect(args).toContain("id=PR_kwDOexample");
+    expect(args).not.toContain("-F");
+  });
+
+  it("state query is brace-balanced and $id survives argv verbatim (#8619)", () => {
+    // Regression: STATE_QUERY was missing one closing brace, so GraphQL
+    // failed "Expected NAME, actual: (none)" at end of query. gh is invoked
+    // via execFileSync argv (no shell), so $id must reach gh unexpanded.
+    const opens = (STATE_QUERY.match(/\{/g) ?? []).length;
+    const closes = (STATE_QUERY.match(/\}/g) ?? []).length;
+    expect(closes).toBe(opens);
+    const args = buildGraphqlArgs(STATE_QUERY, { id: "PR_kwDOexample" });
+    expect(args).toContain(`query=${STATE_QUERY}`);
+    expect(args.join(" ")).toContain("query($id: ID!)");
+    expect(args.join(" ")).toContain("node(id: $id)");
     expect(args).not.toContain("-F");
   });
 });
