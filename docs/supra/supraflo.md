@@ -1,5 +1,17 @@
 # SupraFlo — the workflow execution capability
 
+Pipeline doors Worker-resident (#8484): `createPipelineDoDoors`
+(`src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts`) is a
+Facade composing the one env-only SupraPub store/deliver services
+(workflowScreenDelivery over D1/R2) and env-only report persists
+behind the `PipelineDoDoors` port. The six former Orchestrator
+stub RPCs (workflow/goal screen store + deliver, pipeline
+generate report, options serve summary) no longer read any DO
+namespace in this file; Worker, workflow, and ScheduledAgent
+hosts run the same D1/R2 path. OrchestratorAgent binding itself
+stays for Think chat (#7456) — this slice exits only the
+pipeline-door callers.
+
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
 twenty-nine capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
@@ -423,15 +435,3 @@ runInputs.params carrier through dispatch and the workflow
 payload into each step's ctx.params; the pre-clean census
 rides the step hand-off to verify. No new engine, scheduler,
 or residency: SupraTik never fires it.
-
-Pipeline doors Worker-resident (#8484): `createPipelineDoDoors`
-(`src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts`) is a
-Facade composing the one env-only SupraPub store/deliver services
-(workflowScreenDelivery over D1/R2) and env-only report persists
-behind the `PipelineDoDoors` port. The six former Orchestrator
-stub RPCs (workflow/goal screen store + deliver, pipeline
-generate report, options serve summary) no longer read any DO
-namespace in this file; Worker, workflow, and ScheduledAgent
-hosts run the same D1/R2 path. OrchestratorAgent binding itself
-stays for Think chat (#7456) — this slice exits only the
-pipeline-door callers.

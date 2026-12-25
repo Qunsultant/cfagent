@@ -1,5 +1,15 @@
 # SupraFlo design
 
+Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
+`createPipelineDoDoors` has one responsibility (composition),
+adapting existing env-only SupraPub services
+(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
+`recordPipelineGenerateReportFromEnv`,
+`persistOptionsServeReportFromEnv`,
+`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
+port. No hand-built door, no parallel gateway, no DO stub;
+behaviour stays in SupraPub, stage wiring in SupraFlo adapters.
+
 Capability: SupraFlo (`docs/supra/supraflo.md`). Ways: `docs/supra/supraways/supraflo-supraway.md`.
 
 ## DO-exit D1 adapters (#7530)
@@ -73,13 +83,3 @@ runJob -> engine runInputs.params -> ctx.params, reusing the
 #7146 merge; screen params win on overlap. The clean census
 hand-off (`cleanReseed` in step outputs) survives residency
 because it rides the persisted step artifact, not host memory.
-
-Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
-`createPipelineDoDoors` has one responsibility (composition),
-adapting existing env-only SupraPub services
-(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
-`recordPipelineGenerateReportFromEnv`,
-`persistOptionsServeReportFromEnv`,
-`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
-port. No hand-built door, no parallel gateway, no DO stub;
-behaviour stays in SupraPub, stage wiring in SupraFlo adapters.
