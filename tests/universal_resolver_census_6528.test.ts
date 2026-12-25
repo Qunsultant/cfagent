@@ -3413,8 +3413,8 @@ const QUESTION_RANGE_HIGH = 318;
 const SCRIPTS_BASELINE: Array<[string, string]> = [
   ["scripts/ci/select-affected-tests.mjs", "resolveImport"],
   ["scripts/lint-changed.mjs", "resolveBase"],
-  ["scripts/prDeliveryState.mjs", "resolveAllowedMethods"],
-  ["scripts/prDeliveryState.mjs", "resolveExpectedMethod"],
+  ["scripts/ci/prDeliveryState.mjs", "resolveAllowedMethods"],
+  ["scripts/ci/prDeliveryState.mjs", "resolveExpectedMethod"],
 ];
 
 /**

@@ -65,8 +65,8 @@ one test: `tests/migration_registry.test.ts`. Per-feature migration tests
 assert only their own registration (position-independent) and their own
 DDL/schema parity. A per-feature test that asserts `latest`, or a second
 owner of the `latest` assertion, is a violation.
-**Status.** ENFORCED — `scripts/check-migration-pins.sh`, run in
-`scripts/verify-before-merge.sh` and in the CI Fast gates step.
+**Status.** ENFORCED — `scripts/ci/check-migration-pins.sh`, run in
+`scripts/ci/verify-before-merge.sh` and in the CI Fast gates step.
 **Conformance at `9925ead8`.** Lint green at base. Note the carve-out: this
 rule qualifies pin rule 1 (`07` G2) — adding a migration updates the identity
 assertions it touches, but never another test's `latest` assertion.

@@ -1,7 +1,7 @@
 {
   "generated": "2026-12-01",
   "main": "17758ad",
-  "auditor": "scripts/token-tiers-audit.mjs",
+  "auditor": "scripts/qa/token-tiers-audit.mjs",
   "gate": "tests/token_tiers_gate_3833.test.ts",
   "auditDoc": "docs/plans/UX/baseline/token-tiers-3833-audit.md",
   "checks": [

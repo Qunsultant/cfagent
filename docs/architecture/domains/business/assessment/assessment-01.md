@@ -346,7 +346,7 @@ To ensure this assessment remains a living baseline rather than stale documentat
 
 1. **Reassessment Cadence:** Quarterly review coordinated by the RSI-CEO and CPO.
 2. **Trigger-Based Reassessment:** Any structural change to executive charters (`docs/agentic-org/`), core data schemas, or primary value streams triggers an immediate delta update.
-3. **Verification Mechanism:** Every PR touching business architecture documentation must pass `scripts/verify-before-merge.sh` and maintain zero design token drift.
+3. **Verification Mechanism:** Every PR touching business architecture documentation must pass `scripts/ci/verify-before-merge.sh` and maintain zero design token drift.
 
 ---
 *End of Business Architecture Assessment 01.*

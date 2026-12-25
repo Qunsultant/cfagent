@@ -274,7 +274,7 @@ The PR lands only when every gate passes, in this order:
    PayPerUse charges through the deterministic D1 gate.
 4. **Blast radius**: every test file importing a changed module runs
    green, not only the Tier 1 affected set. Tier 1
-   (`scripts/verify-tier1.sh`) green on the final head; Policy Gate
+   (`scripts/ci/verify-tier1.sh`) green on the final head; Policy Gate
    diff checks green; neutrality census green.
 5. **Deletion last**: only after gates 1–4, the rename to
    `screener-agent.deprecated.ts`, the deprecation-ledger entry, and

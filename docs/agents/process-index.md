@@ -10,7 +10,7 @@
 
 ## Local deployment
 
-- Pristine local reset (#8407): `scripts/reset-pristine.ps1` (Windows) / `scripts/reset-pristine.sh` — anyone deploying locally runs one command to remove containers+volumes, pull latest main, rebuild, and wait for health. Migrations are CDO Drizzle Kit only on the fresh database; no legacy adoption or convergence.
+- Pristine local reset (#8407): `scripts/docker/reset-pristine.ps1` (Windows) / `scripts/docker/reset-pristine.sh` — anyone deploying locally runs one command to remove containers+volumes, pull latest main, rebuild, and wait for health. Migrations are CDO Drizzle Kit only on the fresh database; no legacy adoption or convergence.
 
 ## GitHub delivery
 

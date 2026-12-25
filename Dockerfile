@@ -47,4 +47,4 @@ EXPOSE 8787
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
   CMD node -e "const p=process.env.PORT||8787;fetch('http://127.0.0.1:'+p+'/api/v2/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "scripts/docker-entrypoint.mjs"]
+CMD ["node", "scripts/docker/docker-entrypoint.mjs"]

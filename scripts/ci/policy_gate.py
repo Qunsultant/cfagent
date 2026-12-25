@@ -114,6 +114,13 @@ messages are not fallback context.
     subsets of base, and no new migration tag may add
     new_sqlite_classes/new_classes. Shrinking always passes; growth
     requires editing this trusted gate itself. No hand pin/list.
+(t) Root reorganization ratchet (#8667, owner direction 2026-12-25):
+    no files in root — a PR may not add or rename-to a file directly
+    under scripts/ or tests/, and modifying a root script requires
+    moving it into its category subfolder in the same PR. Existing
+    root files only shrink (scripts 34 -> 6 workflow-called named
+    blocker; flat tests retire per check (r) / #7772). Diff-derived,
+    no hand pin/list.
 """
 
 import argparse
@@ -396,6 +403,32 @@ def _manual_census(ref: str) -> Dict[str, int]:
         census[family] = census.get(family, 0) + 1
         census["total"] += 1
     return census
+def _root_ratchet_failures(merge_base: str, head: str) -> List[str]:
+    """Check (t): no new root script/test files; root scripts move on touch (#8667)."""
+    failures: List[str] = []
+    status_text = subprocess.run(
+        ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
+        capture_output=True, text=True, encoding="utf-8",
+    ).stdout
+    for line in status_text.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        status, path = parts[0], parts[-1]
+        seg = path.split("/")
+        if len(seg) != 2 or seg[0] not in ("scripts", "tests"):
+            continue
+        if status.startswith("A") or status.startswith("R"):
+            failures.append(
+                f"(t) root reorganization: new root file {path} — place it in "
+                "its category/capability subfolder, no files in root (#8667)"
+            )
+        elif status.startswith("M") and seg[0] == "scripts":
+            failures.append(
+                f"(t) root reorganization: root script {path} modified in place "
+                "— move it into its category subfolder in the same PR (#8667)"
+            )
+    return failures
 
 
 def _test_structure_failures(
@@ -1812,6 +1845,13 @@ def evaluate_policy(
             failures.extend(_do_growth_failures(merge_base, head))
         except Exception as e:
             failures.append(f"(s) DO growth ratchet verification error: {e}")
+
+    # (t) Root reorganization ratchet (#8667).
+    if not is_pure_docs:
+        try:
+            failures.extend(_root_ratchet_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(t) root reorganization verification error: {e}")
 
     return failures
 

@@ -97,7 +97,7 @@ export const selectsDocumentIndexPin = (changed) =>
   changed.some(
     (p) =>
       p.startsWith("docs/") ||
-      p === "scripts/generate-document-index.mjs" ||
+      p === "scripts/generate/generate-document-index.mjs" ||
       p === "config/document-index.json" ||
       p === DOCUMENT_INDEX_PIN,
   );
@@ -134,7 +134,7 @@ export const selectsMigrationRegistryGate = (changed) =>
     (p) =>
       p.startsWith("src/data/migrations/") ||
       p === "drizzle.config.ts" ||
-      p === "scripts/docker-entrypoint.mjs" ||
+      p === "scripts/docker/docker-entrypoint.mjs" ||
       p === MIGRATION_REGISTRY_GATE,
   );
 

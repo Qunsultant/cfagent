@@ -23,7 +23,7 @@
  *
  * This module is NOT shipped to the client: it imports the server
  * spec builder. Only its OUTPUT (src/client/restEndpointsData.ts,
- * written by scripts/generate-rest-catalog.mjs) is imported by the
+ * written by scripts/generate/generate-rest-catalog.mjs) is imported by the
  * explorer. The pin test (tests/rest_catalog_generated_7056.test.ts)
  * asserts the checked-in output equals this generator's output.
  */
@@ -118,7 +118,7 @@ const GENERATED_HEADER = `/**
  * (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen
- * (scripts/generate-rest-catalog.mjs). The pin test
+ * (scripts/generate/generate-rest-catalog.mjs). The pin test
  * tests/rest_catalog_generated_7056.test.ts fails the build if this
  * file drifts from the generator output.
  *

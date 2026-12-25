@@ -48,7 +48,7 @@ npm run build     # Runs `vite build`, writing output to ./dist/
 ```
 The root `package.json` coordinates validation and build in CI:
 ```bash
-npm run check     # node scripts/gen-design-tokens.mjs --check && npm run typecheck && npm run test:ci && npm run build
+npm run check     # node scripts/generate/gen-design-tokens.mjs --check && npm run typecheck && npm run test:ci && npm run build
 ```
 
 ### Gitignored Output

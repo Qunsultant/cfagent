@@ -72,7 +72,7 @@ export function initDensityListener(): () => void {
   return () => window.removeEventListener("storage", handler);
 }
 
-/* BEGIN GENERATED TOKENS — scripts/gen-design-tokens.mjs — do not edit by hand */
+/* BEGIN GENERATED TOKENS — scripts/generate/gen-design-tokens.mjs — do not edit by hand */
 /** Semantic --color-* values per theme, generated from tokens.css. */
 export const generatedThemeTokens: Record<"dark" | "light" | "high-contrast", Record<string, string>> = {
   "dark": {

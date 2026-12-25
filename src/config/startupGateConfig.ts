@@ -2,7 +2,7 @@
  * #7857 — startup gate configuration, resolved the one way
  * (STARTUP_GATE_* env > environment.config.json
  * `defaults.startupGate` file defaults; the same block is read by
- * scripts/docker-entrypoint.mjs). Pre-DB knob: SupraSet/D1
+ * scripts/docker/docker-entrypoint.mjs). Pre-DB knob: SupraSet/D1
  * settings cannot manage a gate that runs before seeding, so
  * config file + env is the mechanism (named loose end in #7857).
  * Lives in src/config/ per the AOP env-read rule (#2363).
