@@ -169,12 +169,14 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "ResearchAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["RESEARCH_AGENT"],
-    sourceFile: "src/agents/research-agent.ts",
+    bindings: [],
+    sourceFile: "src/supra/suprares/core/researchExecutor.ts",
     role: "Deep-research runs: discovery, source gathering, synthesis, optional publication.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on RESEARCH_AGENT and reachable through the chat door and agent-as-a-tool; no recorded degradation.",
+      "Retired in #8468 (binding removed; Wrangler migration v22 deleted_classes; no data migration — DO storage abandoned). Successor: SupraRes Worker executor (src/supra/suprares/core/researchExecutor.ts) over D1 research ports + R2 capture/artifacts, consumed by publish/routes/A2A workerHandler in the same PR.",
+    notes:
+      "No instance is resolved and no binding names this class. The research A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); deterministic stages run as SupraFlo work, never a Think turn.",
   },
   {
     className: "TradingAgent",
@@ -1078,7 +1080,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "screening-research-services",
     name: "Screening and research services",
-    source: "src/supra/suprares/ (stage services + doors; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/agents/research-agent.ts + src/trading/",
+    source: "src/supra/suprares/ (stage services + doors; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/supra/suprares/core/researchExecutor.ts + src/trading/",
     status: "live",
     commands: [],
     notes: "The deterministic screening/research engines the agents and workflows execute; not a command surface of their own.",
@@ -1170,8 +1172,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "agent-as-a-tool",
     name: "Agent-as-a-tool",
     entryPoint:
-      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/supra/suprares/adapters/researchPublish.ts)",
-    gate: "Runs inside the parent turn's identity and instance boundary.",
+      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchExecutor via src/supra/suprares/adapters/researchPublish.ts)",    gate: "Runs inside the parent turn's identity and instance boundary.",
   },
 ];
 
@@ -1461,7 +1462,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "The orchestrator turn's session identity; the publish path fails closed without an explicit login (#2327).",
     notes:
-      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish: stub reads + the facet run recorded on the agent-as-a-tool door), not through mesh-door commands.",
+      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish composing the SupraRes executor directly, #8468), not through mesh-door commands.",
   },
   {
     className: "ResearchAgent",
@@ -1469,7 +1470,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: [],
     gate: "Session-authenticated research routes.",
-    notes: "server.ts research routes and the orchestrator call the stub (RESEARCH_AGENT).",
+    notes: "Session research routes and the orchestrator compose the SupraRes Worker executor in-process (#8468); no DO stub.",
   },
   {
     className: "ResearchAgent",
@@ -1477,7 +1478,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "No MCP command addresses this class; market_data_research is a market-data service command, not a ResearchAgent invocation. Research runs start from the turn, the routes, or A2A.",
+      "No MCP command addresses this class; market_data_research is a market-data service command, not a ResearchExecutor invocation. Research runs start from the turn, the routes, or A2A.",
   },
   {
     className: "ResearchAgent",
@@ -1494,17 +1495,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution lands on research:<service-login> and fails closed with no service identity configured — runs are attributed to the service identity, never a synthetic one.",
+      "Worker dispatch (#8468): executor composed for the service identity, fails closed with none configured — runs are attributed to the service identity, never a synthetic one.",
   },
   {
     className: "ResearchAgent",
     door: "agent-as-a-tool",
-    status: "exposed",
-    operations: ["runAgentTool"],
-    gate: "Runs inside the parent turn's identity and instance boundary; the facet input carries the acting login explicitly (no ambient identity).",
-    notes:
-      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/supra/suprares/adapters/researchPublish.ts), with the direct pipeline as its recorded fallback.",
-  },
+    status: "not-exposed",
+    operations: [],
+    reason:
+      "Retired in #8468: no facet/Think turn — research executes deterministically in the SupraRes Worker executor (SupraFlo stage work).",  },
   // -- TradingAgent -------------------------------------------------------
   {
     className: "TradingAgent",

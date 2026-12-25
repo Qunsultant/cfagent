@@ -78,7 +78,7 @@
  * Research tabular renderers (OODA slice, #7152): the research
  * content renderer is wrapped here with renderTabularCsv /
  * renderTabularXlsx from the workbook seam's move off the
- * ResearchAgent DO (#2167) — see researchContentWithTabular
+ * ResearchExecutor DO (#2167) — see researchContentWithTabular
  * below. The wrapper lives here (not contentRenderers.ts) so the
  * OODA slice owns the move without touching the engine's files.
  *
@@ -194,7 +194,7 @@ function stringParams(value: unknown): string[] | undefined {
 
 /**
  * The workbook seam's move, stated once: generateAndStoreResearchArtifacts
- * (ResearchAgent, #2167) generated the run's XLSX + CSV on the agent DO
+ * (ResearchExecutor, #2167) generated the run's XLSX + CSV on the agent DO
  * and stored them under the research key family. The seam now lives in
  * the SupraDoc engine's research content renderer, on Workers: the CSV
  * renders through the ONE tabular renderer (renderTabularCsv —

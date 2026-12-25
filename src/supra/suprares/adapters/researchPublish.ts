@@ -14,9 +14,8 @@ import {
   evaluateResearchOutcome,
   type ResearchExecutionPath,
 } from "../../../services/researchTaskLedger";
-import type { ResearchAgent } from "../../../agents/research-agent";
-import { deliverResearchReport, type ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";
-export { deliverResearchReport };
+import type { ResearchExecutor } from "../core/researchExecutor";
+import { deliverResearchReport, type ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";export { deliverResearchReport };
 export type { ResearchDeliverDeps, ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";
 import type { ResearchReport } from "../../../services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
@@ -61,21 +60,7 @@ export interface ResearchPublishDeps {
   env: Env;
   readSettingRaw?: SettingsReader;
   getOrm: () => DatabaseORM;
-  getResearchAgent: (userLogin?: string) => ResearchAgent | null;
-  runAgentTool: (
-    cls: unknown,
-    options: {
-      input: {
-        trigger: "manual" | "scheduled";
-        userLogin: string;
-        /** Issue #5911 — the run id the engine minted for this run. */
-        runId?: string;
-        /** Issue #5912 — the venue/mode this run names, when it named one. */
-        brokerId?: string;
-        mode?: string;
-      };
-    }
-  ) => Promise<{ status: string; error?: string; summary?: string; output?: unknown }>;
+  getResearchExecutor: (userLogin?: string) => ResearchExecutor | null;
   getReportDispatchHitl: () => Promise<boolean>;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
@@ -83,7 +68,7 @@ export interface ResearchPublishDeps {
 /**
  * SupraDoc #7152 (named removal): generateAndStoreResearchReport was
  * removed — it generated the PDF (generateReportStage), the workbook +
- * CSV (ResearchAgent.generateAndStoreResearchArtifacts) and the
+ * CSV (ResearchExecutor.generateAndStoreResearchArtifacts) and the
  * canonical row (storeReportAtGeneration) inside the publish leg's
  * agent turn. Generation + the canonical row now belong to the
  * generate.apply stage body (src/supra/supradoc/core/generateApply.ts);
@@ -148,7 +133,7 @@ async function runSupraDocResearchGenerate(
 /**
  * Issue #319: THE single publish entry for autonomous options research.
  * The manual route and the scheduled tick are thin triggers over this
- * method (amendment 2). The ResearchAgent runs the pipeline; the
+ * method (amendment 2). The ResearchExecutor runs the pipeline; the
  * canonical copy is stored here via the #308 seam on D1
  * agent_reports (#6101 step 8) — the table the Reports tab (#318)
  * and AI Search read.
@@ -217,9 +202,9 @@ export async function runResearchAndPublish(
     };
   }
   const login = userLogin as string;
-  const agent = deps.getResearchAgent(login);
+  const agent = deps.getResearchExecutor(login);
   if (!agent) {
-    return { success: false, error: "ResearchAgent binding not configured." };
+    return { success: false, error: "research identity required." };
   }
   // Issue #6066 - the generate and deliver legs are their own stages: they take
   // the report (and the generation result) from the previous engine step and do
@@ -272,7 +257,7 @@ export async function runResearchAndPublish(
   // Research uses the same tenant broker + paper/live selection as Copilot.
   // Resolve missing fields once at the publish boundary so manual and
   // scheduled runs carry the identical selection through J-stack and the
-  // ResearchAgent; an explicit per-run value still takes precedence.
+  // ResearchExecutor; an explicit per-run value still takes precedence.
   let effectiveSelection = selection;
   if (!selection?.brokerId || !selection.mode) {
     const resolved = await resolveCopilotTradingSelection({
@@ -294,10 +279,6 @@ export async function runResearchAndPublish(
         })();
     effectiveSelection = { ...fallbackSelection, ...selection };
   }
-  // Dispatch discovery through the SDK agent-tool run. The child
-  // invokes its deterministic, read-only pipeline tool and persists the
-  // typed report before returning its summary.
-  const { ResearchAgent } = await import("../../../agents/research-agent");
   const previousRunId = (await agent.getLatest())?.runId;
   // Issue #577: durable task record for this delegated run (mandate §6;
   // design in docs/architecture/domains/agentic/agentic-architecture.md §5/§7). The ledger
@@ -335,83 +316,35 @@ export async function runResearchAndPublish(
     }, researchTaskHeartbeatMs);
   }
   try {
-    // Issue #1738: the dispatch is the SDK's runAgentTool on an
-    // Agents SDK actor — the "think" label died with the Think base
-    // class. Issue #6250: the agent turn is the ONLY dispatch path
-    // when no feed is present — the direct-pipeline fallback is
-    // removed, so a failed turn never degrades to a non-engine
-    // execution. Issue #5109 Fix 1: when the feed stage already ran
-    // on J-stack, the analyze leg executes the pipeline as engine
-    // step work on the tenant agent (the feed branch below) — the
-    // leg's primary execution, consuming the engine's persisted
-    // stage outputs, not a fallback.
-    const executionPath: ResearchExecutionPath = "agent";
-    // Issue #1387: a THROWN agent dispatch (e.g. the sub-agent bootstrap
-    // error when the root namespace is missing) converts to an
-    // error-status child — the #6250 incomplete guard below fails
-    // the run with a named error instead of degrading it to the
-    // direct pipeline, which no longer exists as a fallback after a
-    // failed turn.
-    // Issue #5109 Fix 1 — the analyze leg executes the pipeline as engine
-    // step work. When the feed stage already ran on J-stack, the leg runs
-    // on the tenant agent with the persisted feed/enrich (no second fetch,
-    // no second agent turn) and the leg's report is read directly from the
-    // run result — never re-read from getLatest(), which this branch
-    // cannot satisfy. This is the analyze leg's PRIMARY execution, not a
-    // fallback: #6250's rule stands — a failed or thrown agent turn never
-    // degrades to the direct pipeline (see the else branch below, and the
-    // #1387 / fallback-observability pins, which scope the no-direct-call
-    // rule to the dispatch section).
+    // #8468 DO exit: the analyze leg is deterministic SupraRes
+    // executor work (SupraFlo stage), feed or no feed — no Think
+    // turn, no runAgentTool, no fallback. A failed leg fails the
+    // run with a named error (guard below).
+    const executionPath: ResearchExecutionPath = "executor";
     let child: { status: string; error?: string; summary?: string; output?: unknown };
     let legReport: ResearchReport | null = null;
-    if (effectiveSelection?.feed) {
-      try {
-        const leg = await agent.runResearch({
-          trigger,
-          userLogin: login,
-          ...(effectiveSelection?.runId ? { runId: effectiveSelection.runId } : {}),
-          ...(effectiveSelection?.brokerId ? { brokerId: effectiveSelection.brokerId } : {}),
-          ...(effectiveSelection?.mode ? { mode: effectiveSelection.mode } : {}),
-          feed: effectiveSelection.feed,
-          ...(effectiveSelection.enrich ? { enrich: effectiveSelection.enrich } : {}),
-        });
-        if (leg.report) {
-          // The leg produced a report: the parent judges it exactly as it
-          // judges a completed turn's report (fresh run id, matching
-          // trigger/login — the guard below). A dataRefusal report is a
-          // report too: it flows through here exactly as it would from a
-          // completed turn, and the engine records the coded failure.
-          legReport = leg.report;
-          child = { status: "completed" };
-        } else {
-          child = { status: "error", error: leg.error ?? "research_pipeline_failed" };
-        }
-      } catch (err) {
-        child = {
-          status: "error",
-          error: err instanceof Error ? err.message : String(err),
-        };
+    try {
+      const leg = await agent.runResearch({
+        trigger,
+        userLogin: login,
+        ...(effectiveSelection?.runId ? { runId: effectiveSelection.runId } : {}),
+        ...(effectiveSelection?.brokerId ? { brokerId: effectiveSelection.brokerId } : {}),
+        ...(effectiveSelection?.mode ? { mode: effectiveSelection.mode } : {}),
+        ...(effectiveSelection?.feed ? { feed: effectiveSelection.feed } : {}),
+        ...(effectiveSelection?.enrich ? { enrich: effectiveSelection.enrich } : {}),
+      });
+      if (leg.report) {
+        legReport = leg.report;
+        child = { status: "completed" };
+      } else {
+        child = { status: "error", error: leg.error ?? "research_pipeline_failed" };
       }
-    } else {
-      try {
-        child = await deps.runAgentTool(ResearchAgent, {
-          input: {
-            trigger,
-            userLogin: login,
-            ...(effectiveSelection?.runId ? { runId: effectiveSelection.runId } : {}),
-            ...(effectiveSelection?.brokerId ? { brokerId: effectiveSelection.brokerId } : {}),
-            ...(effectiveSelection?.mode ? { mode: effectiveSelection.mode } : {}),
-          },
-        });
-      } catch (err) {
-        child = {
-          status: "error",
-          error: err instanceof Error ? err.message : String(err),
-        };
-      }
+    } catch (err) {
+      child = {
+        status: "error",
+        error: err instanceof Error ? err.message : String(err),
+      };
     }
-    // Issue #5109 Fix 1 — the leg's report wins: the feed branch reads the
-    // report the leg produced, never re-reads getLatest().
     let report = legReport ?? (await agent.getLatest());
     if (child.status !== "completed" || !report || report.runId === previousRunId || report.trigger !== trigger || report.userLogin !== login) {
       // Issue #6250 — no direct-pipeline fallback after a failed turn:
@@ -428,7 +361,7 @@ export async function runResearchAndPublish(
       // research tool at all). The turn can end "completed" without
       // ever calling the tool, and without the summary the parent
       // cannot tell that from a tool run whose report went elsewhere.
-      structuredLog.warn("researchPublish.research_agent_turn_incomplete", {
+      structuredLog.warn("researchPublish.research_executor_run_incomplete", {
         message: `[OrchestratorAgent] Agent research turn incomplete — failing the run with a named error (no direct-pipeline fallback): trigger=${trigger} userLogin=${login} childStatus=${child.status} childError=${child.error ?? "none"} childSummary=${(child.summary ?? "").slice(0, 500)} previousRunId=${previousRunId ?? "none"} latestRunId=${report?.runId ?? "none"}`,
         trigger,
         userLogin: login,
@@ -438,7 +371,7 @@ export async function runResearchAndPublish(
         previousRunId: previousRunId ?? "none",
         latestRunId: report?.runId ?? "none",
       });
-      const failure = `research_agent_turn_incomplete: ${child.error ?? `Research agent finished with status ${child.status}.`}`;
+      const failure = `research_executor_run_incomplete: ${child.error ?? `Research agent finished with status ${child.status}.`}`;
       // Issue #577: a total failure escalates the task for a human
       // instead of vanishing into this error return.
       if (taskId) {

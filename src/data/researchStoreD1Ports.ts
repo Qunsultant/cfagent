@@ -1,5 +1,5 @@
 /**
- * Issue #6892 — the async D1 twin of the ResearchAgent-private store
+ * Issue #6892 — the async D1 twin of the ResearchExecutor-private store
  * ports (`researchStorePorts.ts`): FOUR ports, one per table the
  * research stage bodies own (research_settings, research_task_store,
  * research_runs, research_evaluations). Same methods, same
@@ -84,7 +84,7 @@ export interface ResearchRunPortAsync {
   listReportJsonValues(): Promise<unknown[]>;
   /** Issue #8389: one tenant's report_json cells, newest first,
    *  capped at `limit` — the latest/history successor to the
-   *  ResearchAgent DO KV copy (research:latest/research:history).
+   *  ResearchExecutor DO KV copy (research:latest/research:history).
    *  Tenant isolation is the user_login predicate, never instance
    *  storage. */
   listReportJsonValuesForUser(
