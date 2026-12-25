@@ -933,6 +933,15 @@ Required check names and triggering conditions must be stable and intentional.
 
 ### Before opening or readying a PR
 
+One PR per issue (owner direction 2026-12-25): no
+version-after-version successor PRs. Run all gates locally
+green before opening (Policy Gate, prettier, architecture
+check, affected tests — under a minute); fixes push to the
+same branch/PR; reconform the same PR when main moves.
+Closing a PR means merging it; PR count goes to zero by
+merge, queue-only, no merge windows. Docs synced same PR
+(capability + solution + SupraWay).
+
 Open a draft PR, then run `npm run preflight` from its branch before marking it
 ready. It reads the PR metadata and runs, locally, only what CI does not
 already prove on the PR head: the GitOps Policy Gate, the fast gates
