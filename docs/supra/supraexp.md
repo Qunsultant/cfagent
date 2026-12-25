@@ -904,3 +904,5 @@ NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP serve
 
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 - #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
+
+- #8534: MCP Explorer catalogue is derived from the actual registered MCP server; every advertised tool/resource/prompt performs (`tests/mcp_explorer_perform_8534.test.ts`). Gateway definitions consumed from SupraVia (#8523), not duplicated here. #COO-spr9
