@@ -446,3 +446,5 @@ generated family pairs in the Generation: line with named retired
 equivalent manual test(s) deleted/archived in the same PR.
 Documented and mechanically implemented in the same PR; planted
 net-growth proof fixture fails the gate. See docs/supra/supraivv.md.
+
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
