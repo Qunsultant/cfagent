@@ -49,5 +49,9 @@ requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
 before its successor executes the real path.
 
-Snap doors (#8388): the SupraExe approval ticket is synchronous
-(isSynchronousMcpTool), replacing the retired pub approval name.
+## Research stage deps ledger wiring (#7895)
+
+`src/supra/supraflo/adapters/researchWorkflowStageDeps.ts` composes
+the D1 research task ledger (`createResearchTaskLedgerFromD1`)
+alongside the research store ports and fails closed when either is
+unbound; SupraFlo executes, SupraRec owns the ledger record.
