@@ -65,7 +65,8 @@ import {
   type ScheduledJobId,
   type ScheduledJobOutcomeInput,
 } from "../../../observability/scheduledJobOutcomes";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
