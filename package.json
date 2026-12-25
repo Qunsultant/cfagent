@@ -132,7 +132,7 @@
     "eslint-plugin-drizzle": "^0.2.3",
     "fast-check": "^5.0.1",
     "jsdom": "31.2.0",
-    "just-bash": "^3.6.4",
+    "just-bash": "^3.6.5",
     "knip": "^6.58.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.3",
@@ -140,5 +140,10 @@
     "typescript": "5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "fast-xml-parser": "^5.12.2",
+    "lodash": "^4.18.1",
+    "esbuild": "^0.28.2"
   }
 }
