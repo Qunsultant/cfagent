@@ -6,16 +6,16 @@
  * deletes itself as workflow GUI edits land (CTO #8516).
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const rootScripts = readdirSync("scripts", { withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => e.name)
   .sort();
 
-// Workflow-called from ci.yml/deploy.yml; connector cannot edit
-// workflow YAML (403 proven) — GUI packet owed under CTO #8516.
-const workflowBlockers = [].sort();
+// Six workflow-called root scripts moved by #8682; root scripts
+// stay empty, check (t) rejects any return.
+const workflowBlockers: string[] = [];
 
 describe("root reorganization (#8667)", () => {
   it("root scripts are only the named workflow blockers", () => {
@@ -55,5 +55,120 @@ describe("verify-tier1 full Policy Gate (#7654, retired manual equivalent)", () 
       expect(text).toContain("--diff-only");
       expect(text).toContain("#7654");
     }
+  });
+});
+
+describe("root folders/files layout (#8698)", () => {
+  const layout = JSON.parse(readFileSync("config/root-layout.json", "utf8"));
+  const entries = readdirSync(".", { withFileTypes: true }).filter(
+    (e) => e.name !== ".git" && e.name !== "node_modules",
+  );
+  const dirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+  const files = entries.filter((e) => e.isFile()).map((e) => e.name);
+  const allowedDirs = new Set([
+    ...layout.allowedRootDirs,
+    ...layout.residualRootDirs.map((r: { path: string }) => r.path),
+  ]);
+  const allowedFiles = new Set([
+    ...layout.allowedRootFiles,
+    ...layout.residualRootFiles.map((r: { path: string }) => r.path),
+  ]);
+
+  it("every root folder/file is allowlisted or a named residual", () => {
+    expect(dirs.filter((d) => !allowedDirs.has(d))).toEqual([]);
+    expect(files.filter((f) => !allowedFiles.has(f))).toEqual([]);
+    for (const residual of [...layout.residualRootDirs, ...layout.residualRootFiles]) {
+      expect(residual.home).toBeTruthy();
+      expect(residual.owner).toBeTruthy();
+      expect(residual.blocker).toBeTruthy();
+    }
+  });
+
+  it("moved folders/files live in their homes, old roots gone", () => {
+    for (const home of [
+      "config/backstage/templates/capability/template.yaml",
+      "src/generated/qa/knip-report.txt",
+      "src/data/evaluations/v1/manifest.json",
+      "tests/evaluations/injection/v1/manifest.json",
+      "src/generated/openapi/platformV2.ts",
+      "src/generated/operations/legacy-census.json",
+      "config/infra/pulumi/Pulumi.yaml",
+      "config/policy/opa/suprahub/authz.rego",
+      "config/rules/qa/no-deterministic-agent-import.yml",
+      "docs/specs/README.md",
+      "config/dependency-cruiser.cjs",
+      "config/prettierrc.json",
+      "config/catalog-info.yaml",
+      "config/knip.json",
+      "config/sgconfig.yml",
+      "config/stryker.config.json",
+      "config/jscpd.json",
+      "config/prettierignore",
+      "config/size-limit.json",
+      "config/spectral.yaml",
+      "config/syncpackrc.json",
+    ]) {
+      expect(existsSync(home), home).toBe(true);
+    }
+    for (const gone of [
+      ".backstage",
+      "artifacts",
+      "evaluations",
+      "generated",
+      "infra",
+      "policy",
+      "rules",
+      "specs",
+      ".dependency-cruiser.cjs",
+      ".prettierrc.json",
+      "catalog-info.yaml",
+      "knip.json",
+      "sgconfig.yml",
+      "stryker.config.json",
+      ".jscpd.json",
+      ".prettierignore",
+      ".size-limit.json",
+      ".spectral.yaml",
+      ".syncpackrc.json",
+    ]) {
+      expect(existsSync(gone), gone).toBe(false);
+    }
+  });
+});
+
+describe("platform tools introduction (Pulumi, Backstage, OPA)", () => {
+  const read = (path: string) => readFileSync(path, "utf8");
+  it("Pulumi TypeScript program exists, pinned, no cloud resources yet", () => {
+    expect(existsSync("config/infra/pulumi/Pulumi.yaml")).toBe(true);
+    expect(read("config/infra/pulumi/Pulumi.yaml")).toContain("runtime: nodejs");
+    const pkg = JSON.parse(read("config/infra/pulumi/package.json"));
+    expect(pkg.dependencies["@pulumi/pulumi"]).toBe("3.280.0");
+    expect(read("config/infra/pulumi/index.ts")).toContain("@pulumi/pulumi");
+  });
+
+  it("Backstage catalog describes the system and component", () => {
+    const catalog = read("config/catalog-info.yaml");
+    expect(catalog).toContain("backstage.io/v1alpha1");
+    expect(catalog).toContain("kind: System");
+    expect(catalog).toContain("kind: Component");
+    expect(existsSync("config/backstage/templates/capability/template.yaml")).toBe(true);
+  });
+
+  it("OPA policy is default-deny with tests, compose service pinned localhost-only", () => {
+    const rego = read("config/policy/opa/suprahub/authz.rego");
+    expect(rego).toContain("default allow := false");
+    expect(existsSync("config/policy/opa/suprahub/authz_test.rego")).toBe(true);
+    const compose = read("docker-compose.yml");
+    expect(compose).toContain("openpolicyagent/opa:1.23.2");
+    expect(compose).toContain("127.0.0.1:8181:8181");
+    expect(compose).toContain("./config/policy/opa:/policy:ro");
+  });
+
+  it("tech-stack records all three as Decided, OPA no longer merely Proposed", () => {
+    const stack = read("docs/architecture/foundations/technology/tech-stack.md");
+    expect(stack).toMatch(/\| Pulumi \|.*\| Decided \|/);
+    expect(stack).toMatch(/\| Backstage \|.*\| Decided \|/);
+    expect(stack).toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Decided \|/);
+    expect(stack).not.toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Proposed \|/);
   });
 });

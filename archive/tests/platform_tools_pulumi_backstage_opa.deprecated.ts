@@ -1,3 +1,8 @@
+/**
+ * Superseded-by: tests/supra/supraops/component/root-reorganization.generated.contract.small.i2.test.ts
+ * (#8698 generated mirrored contract preserves every title at the
+ * config/ homes; archived per deprecation lifecycle, zero callers.)
+ */
 import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
