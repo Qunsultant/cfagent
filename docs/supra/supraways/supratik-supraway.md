@@ -2,7 +2,7 @@
 
 Ways owned by SupraTik. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supratik-SW-<n>`) so lanes updating concurrently cannot collide.
 
-Capability: SupraTik. Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/solution/supratik-solution.md`](../../architecture/solution/supratik-solution.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
+Capability: SupraTik (TekHub-owned, [`../suprahub.md`](../suprahub.md)). Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/solution/supratik-solution.md`](../../architecture/solution/supratik-solution.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
 
 ## Governing ways
 
@@ -305,3 +305,8 @@ for the unrewired surfaces (Think turn hosting, request/NLQ
 host surfaces, test doubles constructing the class); binding
 deletion (wrangler `deleted_classes`) follows zero-caller proof
 under #8473. Deploy held, crons off — merged is not live-proven.
+
+
+## ScheduledAgent binding deletion (#8494, 2026-12-25)
+
+`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `doors/scheduledAgentDoor.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.

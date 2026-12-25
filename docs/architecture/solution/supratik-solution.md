@@ -2018,13 +2018,6 @@ DO batch extraction (#8143): budget guard allowlist now consumed from the Paymen
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
 
 Declared-task observe split (#7406): generic declared-task seeding/filtering and occurrence recording moved into `core/declaredTaskObserve.ts` behind the barrel; the strategy-scan product declaration (task, schedule, screener context gate, audit) stays in `src/agents/orchestrator/scheduledTasksObserve.ts` (180 to 131 lines), delegating to SupraTik. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines. Behaviour unchanged: observe-only, stored row is source of truth, paused/deleted tasks stay undeclared.
-
-## Schema home (#7895)
-
-SupraTik tables live in the per-capability schema file
-`src/data/schema/opshub/supratik.ts` behind the
-`src/data/drizzleSchema.ts` barrel; scheduling remains
-dispatcher-only, execution stays on SupraFlo.
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 
@@ -2049,3 +2042,7 @@ for the unrewired surfaces (Think turn hosting, request/NLQ
 host surfaces, test doubles constructing the class); binding
 deletion (wrangler `deleted_classes`) follows zero-caller proof
 under #8494. Deploy held, crons off — merged is not live-proven.
+
+## ScheduledAgent binding deletion (#8494, 2026-12-25)
+
+`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `doors/scheduledAgentDoor.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.
