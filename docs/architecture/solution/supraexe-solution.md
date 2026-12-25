@@ -16,5 +16,15 @@ Strangler plan: adapters land first (this slice), consumers async-ify onto them 
 
 Trading family moved from Orchestrator meshDoors to
 `src/supra/supraexe/doors/tradingDoor.ts` verbatim, exposed as
-eight Declared Doors (`tradingMcpTools.ts`, schemas in core).
+eight Declared Doors (`tradingMcpTools.ts`, schemas in core;
+framework imported via `@supra/via/doors`, #8421).
 Command classes deleted; catalog and /mcp/v2 dispatch direct.
+
+Approval ticket (#8388): ninth trading Declared Door, mcp:trade,
+HITL approval, sync; proposerDid derived server-side.
+## DO exit batch (#8470)
+
+SupraExe trading doors are Worker-direct over D1 drafts/audit
+(mas_trades/mas_events) with TradingTradeWorkflow approval via the
+binding seam. Bound DO census 4 -> 3; non-equivalence (SDK origin
+stamping, in-flight sendEvent, CAS window) tracked in #8472.

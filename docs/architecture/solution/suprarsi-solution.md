@@ -529,3 +529,8 @@ Related concepts, defined once here:
 - Governed RSI: improvement order prompts -> planning policy ->
   memory -> model routing -> doors/skills -> code PRs, each
   independently evaluated; never-list absolute (P9).
+
+Agent-tools mapping (Mars ruling 2026-12-23, #8388): all eight
+Agentic-Tools belong to SupraRSI. Browser snap/capture/scrape
+landed as Declared Doors in src/supra/suprarsi/doors/ with
+parity scopes/HITL/sync; dispatch SupraPub, ticket SupraExe.

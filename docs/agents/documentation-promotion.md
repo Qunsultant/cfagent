@@ -111,3 +111,5 @@ the same PR, never a later docs-only PR. Cross-capability substrate flow
 belongs in `docs/supra/suprahub.md`, referenced by the capability docs, not
 restated in each one. Read the existing capability doc before claiming a
 documentation gap or drafting a parallel document.
+
+Doc-sync (#8523): every code change updates its relevant documentation in the same PR; minimal docs, no redundancy — one owning doc per rule, capability docs only where they name the changed surface.

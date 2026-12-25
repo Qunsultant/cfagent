@@ -67,3 +67,5 @@ consumer exists.
 
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+
+No manual pins (#8523): generated QA and generated contract tests from operation definitions replace hand-maintained pins.

@@ -2087,3 +2087,4 @@ An agent whose core feature has no registered skill is not registered — SupraR
 3. **Plug-ins — first party only or open to partners?** §12 leaves open whether plug-ins may come from partners (via the SupraMkt marketplace) or only from the platform's own hubs.
 4. **Plug-in ownership.** Who owns a plug-in — the hub whose capability it extends, or its author? §12 requires every plug-in to name an owner and a support path at registration; which of the two the owner is, is open.
 
+One gateway, one scheduler, one registry: Hono middleware gateway (doors deprecated, #8523), SupraTik scheduler, SupraReg registry.

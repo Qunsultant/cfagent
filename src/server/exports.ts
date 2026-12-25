@@ -55,7 +55,7 @@ export { ScheduledAgent } from "../agents/scheduled-agent";
 
 export { ResearchAgent } from "../agents/research-agent";
 
-export { TradingAgent } from "../agents/trading-agent";
+// Issue #8470 — TradingAgent DO retired (v22); no export remains.
 
 export { TradingTradeWorkflow } from "../agents/trading-trade-workflow";
 
