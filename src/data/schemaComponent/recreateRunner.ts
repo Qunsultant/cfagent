@@ -679,10 +679,21 @@ function selectNonDrop(
     // model — a column a selected creation already provides (the
     // ORM's tenant_id, which its table creation already lists) is
     // not added again, so the step cannot fail on real SQLite.
+    const table = projected.tables[step.table];
+    const dropColumn = sql.match(/DROP\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
+    if (dropColumn !== undefined) {
+      // Column drop: runs only when the column is still present in
+      // the projected model — a creation that already carries the
+      // final shape (derived counters folded out, #6120) must not
+      // re-drop it on real SQLite.
+      return (
+        table !== undefined &&
+        table.columns.some((c) => c.name === dropColumn)
+      );
+    }
     const column =
       step.params.column ??
       sql.match(/ADD\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
-    const table = projected.tables[step.table];
     return (
       table === undefined ||
       column === undefined ||

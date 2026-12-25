@@ -29,6 +29,7 @@ import { isBrokerId, isTradingType } from "../../../trading";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
+import { createResearchTaskLedgerFromD1 } from "../../../data/createResearchTaskLedger";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
@@ -70,7 +71,6 @@ import {
   researchTickDateKey,
 } from "../../../services/researchScheduleGuard";
 import {
-  DEFAULT_STALE_AFTER_MS,
   ResearchTaskLedger,
   type ResearchTask,
   type ResearchTaskEvaluation,
@@ -330,70 +330,50 @@ export class ResearchExecutor {
   }
 
   /**
-   * Issue #577/#8468: task ledger over the D1 research_task_store
-   * port. The ledger core is synchronous; preload its keys, run the
-   * transition, flush changed/deleted keys back to D1 in the same
-   * call — no DO serialization, no sync-over-async cast (the #7530
-   * cast silently broke every task transition).
+   * Issue #7895 — the task ledger lives in D1 (`research_tasks`,
+   * SupraRec run-ledger contract). This executor delegates to the
+   * D1-backed ledger service; it owns no ledger state. AGENT_DB
+   * unbound fails closed with a named error — never a silent
+   * route back to the deprecated DO store. Interrupted-task
+   * recovery is the bounded service sweep
+   * (researchTaskRecoverySweep.ts) on the SupraTik maintenance
+   * dispatch, never wake-triggered (#8468: no onStart).
    */
-  private async withTaskLedger<T>(
-    fn: (ledger: ResearchTaskLedger) => T,
-  ): Promise<T> {
-    await this.ensureTables();
-    const port = this.researchPorts().tasks;
-    const rows = new Map<string, string>();
-    for (const prefix of ["task:", "idem:"]) {
-      for (const row of await port.list(prefix)) rows.set(row.key, row.value);
+  private taskLedger(): ResearchTaskLedger {
+    const ledger = createResearchTaskLedgerFromD1(this.env);
+    if (!ledger) {
+      throw new BusinessError("research_task_ledger_d1_unbound", {
+        operation: "taskLedger",
+        detail:
+          "the research task ledger cannot run — the D1 ledger is unbound (no AGENT_DB binding); refusing rather than falling back to the DO store superseded by src/data/d1ResearchTaskLedgerAdapter.ts (#7895)",
+      });
     }
-    const before = new Map(rows);
-    const ledger = new ResearchTaskLedger({
-      get: (key) => rows.get(key) ?? null,
-      set: (key, value) => { rows.set(key, value); },
-      list: (prefix) =>
-        [...rows.entries()]
-          .filter(([key]) => key.startsWith(prefix))
-          .map(([key, value]) => ({ key, value })),
-      delete: (key) => { rows.delete(key); },
-    });
-    const result = fn(ledger);
-    for (const [key, value] of rows) {
-      if (before.get(key) !== value) await port.set(key, value);
-    }
-    for (const key of before.keys()) {
-      if (!rows.has(key)) await port.delete(key);
-    }
-    return result;
+    return ledger;
   }
-
-  // #8468: no onStart — interrupted-task recovery is the periodic
-  // stale sweep (sweepStaleResearchTasks, orchestrator maintenance /
-  // SupraTik), never agent startup. recoverInterruptedResearchTasks
-  // remains for explicit operator/test invocation.
 
   /**
    * Issue #577 — durable task record for a delegated research run.
    * The orchestrator creates + begins a task before dispatch and
-   * completes/fails it afterwards; the record lives with the work.
+   * completes/fails it afterwards; the record lives in D1.
    */
   async createResearchTask(input: {
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
   }): Promise<{ task: ResearchTask; created: boolean }> {
-    return this.withTaskLedger((ledger) => ledger.create(input));
+    return this.taskLedger().create(input);
   }
 
   /** Claim + start a queued task (the coordinator begins the work). */
   async beginResearchTask(id: string): Promise<ResearchTask> {
-    return this.withTaskLedger((ledger) => {
-      ledger.claim(id);
-      return ledger.start(id);
-    });
+    const ledger = this.taskLedger();
+    await ledger.claim(id);
+    return ledger.start(id);
   }
 
   /** Issue #624: refresh a task's heartbeat during a long run. */
   async heartbeatResearchTask(id: string): Promise<ResearchTask> {
-    return this.withTaskLedger((ledger) => ledger.heartbeat(id));
+    return this.taskLedger().heartbeat(id);
   }
 
   async completeResearchTask(
@@ -404,7 +384,7 @@ export class ResearchExecutor {
       evaluation: ResearchTaskEvaluation;
     }
   ): Promise<ResearchTask> {
-    return this.withTaskLedger((ledger) => ledger.complete(id, outcome));
+    return this.taskLedger().complete(id, outcome);
   }
 
   /** Fail a task; escalate=true leaves it in `escalated` for a human. */
@@ -413,62 +393,17 @@ export class ResearchExecutor {
     error: string,
     escalate: boolean
   ): Promise<ResearchTask> {
-    return this.withTaskLedger((ledger) => {
-      const failed = ledger.fail(id, error);
-      return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
-    });
+    const ledger = this.taskLedger();
+    const failed = await ledger.fail(id, error);
+    return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
   }
 
   async getResearchTask(id: string): Promise<ResearchTask | null> {
-    return this.withTaskLedger((ledger) => ledger.get(id));
+    return this.taskLedger().get(id);
   }
 
   async listResearchTasks(limit = 50): Promise<ResearchTask[]> {
-    return this.withTaskLedger((ledger) => ledger.list(limit));
-  }
-
-  /** Issue #615 (R4): active research tasks whose heartbeat aged out. */
-  async findStaleResearchTasks(
-    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
-  ): Promise<ResearchTask[]> {
-    return this.withTaskLedger((ledger) => ledger.findStale(staleAfterMs));
-  }
-
-  /** Issue #615 (R4): close stale research tasks as failed → escalated. */
-  async sweepStaleResearchTasks(
-    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
-  ): Promise<ResearchTask[]> {
-    return this.withTaskLedger((ledger) => ledger.sweepStale(staleAfterMs));
-  }
-
-  /**
-   * Issue #2761 (tracker #2708 A10): close every active research
-   * task as interrupted (failed → escalated, the interruption
-   * recorded in the task's history). Invoked by onStart, where an
-   * active record is orphaned by construction (see onStart); also
-   * callable directly. Never auto-reruns a run — the run may have
-   * partially happened, and persistRun may already have published
-   * its report before the orchestrator could complete the task,
-   * so re-dispatch would publish a second, divergent report for
-   * one delegated run (#615 doctrine); retry as a NEW run belongs
-   * to the caller/workflow layer. The ledger's idempotency slot
-   * is deliberately respected in both directions: an active
-   * record still dedupes a duplicate create, and once the record
-   * is terminal a later create under the same key starts fresh —
-   * recovery itself writes only through the ledger's guarded
-   * transitions.
-   */
-  async recoverInterruptedResearchTasks(): Promise<ResearchTask[]> {
-    return this.withTaskLedger((ledger) =>
-      ledger.recoverInterrupted(
-        "interrupted: executor restarted before the run completed (recovery sweep)"
-      ),
-    );
-  }
-
-  /** Issue #635: delete terminal task records past the retention tiers. */
-  async pruneExpiredResearchTasks(): Promise<string[]> {
-    return this.withTaskLedger((ledger) => ledger.pruneExpired());
+    return this.taskLedger().list(limit);
   }
 
   /**
