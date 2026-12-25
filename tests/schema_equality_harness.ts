@@ -232,8 +232,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  238 → 241 tables, 195 → 199 indexes. Re-seeded via
  *  computeCombinedUnion. Merged sha recomputed from the merged
  *  fixture file (sha256 of the file bytes, LF-normalized). */
+/** #8572 re-conform: fixture JSON prettier-formatted (SupraOps QA); sha recomputed, model unchanged. */
 export const COMBINED_FIXTURE_SHA256 =
-  "f6bcbe97d0981cd366c6576df7487efc74a739f9dd3ac78bacf10c0a93824dd4";
+  "5ada62dcac655f82a550d4d2426869d6593a907e542327dc2f4cda79ba721c04";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
