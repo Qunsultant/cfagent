@@ -9,9 +9,9 @@
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import {
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "./scheduleMaintenance";
 import { scheduleScreenerFollowups } from "../../supraflo/index";
 import { createDirectScheduledCallbacksDeps } from "../core/callbacks";
 

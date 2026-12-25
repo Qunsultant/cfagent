@@ -144,6 +144,7 @@ freshnessDays; seeded to D1). The door is one Zod definition in
 `doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
+- #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter (alpaca, etrade, yahoo, nasdaq; ishares/wikipedia rows) seed `lifecycleState: "enabled"` + `enabled: true`, so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only public/tastytrade/ibkr stay `registered` + disabled. Existing DB rows untouched (insert-missing-only seeding).
 - #8059 seed rows predate the 2026-12-22 decision: the provider seed list
   still carries broker names and broker rows still sit in SupraExe seeds.
   Correcting the seed lists to the one-home model is code work, named here
