@@ -44,6 +44,8 @@ import {
 } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "@supra/tik";
 import { createWorkerAuditFn } from "./workerApiDispatch";
+import { createWorkerChatContext } from "./handlers/workerChatContext";
+import { handleMemoryResetRoutes } from "./handlers/memoryReset";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
@@ -496,15 +498,26 @@ export async function handleTradingApproveRoutes(request: Request, env: Env, url
     }
 
     // --- Direct Clear & Reset Session Endpoints (Always Synchronous) ---
+    // Issue #8480: memoryReset executes in the Worker over the D1
+    // transcript (sessionKey = login); no Durable Object dispatch.
     if (path === "/clear" || path === "/reset" || path === "/api/clear" || path === "/api/reset") {
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
 
       const targetUrl = new URL(`/clear${url.search}`, "https://agent.internal");
-
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", session.githubLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, session.githubLogin, forwardReq);
+      const workerChat = createWorkerChatContext(env, session.githubLogin);
+      const res = await handleMemoryResetRoutes(
+        undefined,
+        undefined,
+        workerChat.memoryResetDeps,
+        forwardReq,
+        targetUrl,
+        "/clear",
+        session.githubLogin,
+      );
+      return res ?? Response.json({ success: false, error: "Clear handler unavailable" }, { status: 500 });
     }
 
     // --- Options Flows Endpoints (Live, Historical, News, Insider, Congress, Summary, Presets) ---

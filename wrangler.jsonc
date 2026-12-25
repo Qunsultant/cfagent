@@ -154,7 +154,7 @@
   },
   "durable_objects": {
     "bindings": [
-      { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" },
+      { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" }
       // Issue #8143 — Payments/Browser/Slack/AiSearch/Sandbox DOs retired (v21 deleted_classes); Worker executors serve their doors.
       // Issue #8494 — ScheduledAgent DO retired (v24); Worker SupraTik runtime.
       // Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor.      // Issue #7385 — SessionStore deleted: sessions, identity,
