@@ -103,3 +103,8 @@ node builtins, so the build is not the gate). #CAIO-quns
 ## Screener old-naming/door removal (#7949)
 
 Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP permission ports authorize the conforming api_screener_* / mcp_screener_* door ids from the one SupraRes definition (#7949 old-naming/door removal), with persona/audience/scope enforced at the door (PDP). Auth behaviour unchanged.
+
+Platform identity resolution: callers resolve the deployment platform id
+through `resolvePlatformIdFromEnv` (config leaf, re-exported by the
+attribution envelope) rather than reading `env.PLATFORM_ID` directly
+(Policy Gate AOP m4, #7895 re-conform).
