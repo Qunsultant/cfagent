@@ -348,9 +348,7 @@ export function doorOperationDeclaration(door: AnyDoorDeclaration) {
  * the hand-built maps did); the gate scope itself lives in
  * permission.scope and is enforced by the wrapper, never metadata.
  */
-export function doorMcpToolMetadata(
-  doors: readonly AnyDoorDeclaration[],
-): {
+export function doorMcpToolMetadata(doors: readonly AnyDoorDeclaration[]): {
   name: string;
   scope: "mcp:read" | "mcp:write";
   executionMode: DoorExecution;
