@@ -134,3 +134,5 @@ primitive exists unregistered; a new surface registers in the PR
 that introduces it.
 
 - #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
+
+- #8534: Explorer surfaces render only the served catalogue derived from the registered server — advertised equals callable, proven per endpoint. #COO-spr9
