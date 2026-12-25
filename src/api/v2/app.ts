@@ -129,7 +129,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
           401,
         );
       }
-      const catalog = await buildUnifiedV2McpCatalog(c.env, c.get("caller"));
+      const catalog = await buildUnifiedV2McpCatalog(c.env, c.get("caller") ?? undefined);
       return c.json(catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>, 200);
     },
   );
