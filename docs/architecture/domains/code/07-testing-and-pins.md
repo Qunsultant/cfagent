@@ -115,7 +115,7 @@ Shrink-only = the baseline may only decrease. Absolute = fixed at zero.
 | `tests/console_migration_ratchet_3515.test.ts` | `03` C4 — no new unstructured `console.*` | Shrink-only (234 remaining at batch-3 baseline) |
 | `tests/ux_token_coverage_ratchet.test.ts` | `06` F2 — no raw color literals outside token sources | Absolute (zero) |
 | `tests/ux_density_ratchet_1580.test.ts` | `06` F4 — density literals | Shrink-only |
-| `tests/migration_registry.test.ts` + `scripts/ci/check-migration-pins.sh` | `02` B4 — migration latest owned by one test | Fixed |
+| `tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts` + `scripts/ci/check-migration-pins.sh` | `02` B4 — migration latest owned by one test | Fixed |
 | `tests/trading-boundary.test.ts` | `01` A4 — barrel-only trading imports | Fixed |
 | `tests/thin_router_inventory.test.ts` | `01` A5 — thin ordered dispatcher (24 delegations) | Fixed inventory |
 | `tests/server_route_inventory_2902.test.ts` | `01` A5 / `09` J1 — every route branch, dispatch order, auth guards | Fixed inventory |

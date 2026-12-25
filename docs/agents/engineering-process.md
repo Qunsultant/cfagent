@@ -190,7 +190,7 @@ for the target state:
   schema; one home per capability), never a new pin. Silence is not
   a waiver: a surface without invariant proof requires an explicit
   note in the PR body saying why.
-- Migration "latest" ownership (`tests/migration_registry.test.ts`,
+- Migration "latest" ownership (`tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts`,
   issue 3189) and `scripts/ci/check-migration-pins.sh` are legacy
   transition machinery of the same class: one owner, never scattered
   latest assertions, per-feature tests assert only their own

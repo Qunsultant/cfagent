@@ -1,13 +1,17 @@
+// @vitest-environment node
 /**
- * Migration registry verification: Drizzle Kit is the one migration
- * mechanism (vendor-agnostic; target is configuration in
- * drizzle.config.ts). No custom planner.
+ * Generated mirrored contract (#8691): migration registry cases
+ * generated from the journal/filesystem registry — Drizzle Kit is
+ * the one migration mechanism (vendor-agnostic; target is
+ * configuration in drizzle.config.ts). No custom planner.
+ * Retired manual test on generated equivalence, titles preserved:
+ * tests/migration_registry.test.ts
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../../../..");
 const MIGRATIONS = path.join(ROOT, "src/data/migrations");
 
 describe("drizzle-kit migration registry", () => {

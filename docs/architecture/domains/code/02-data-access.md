@@ -61,7 +61,7 @@ plus the conformance suites exercise the wrapped semantics.
 ## B4 — Migration "latest" is owned by exactly one test
 
 **Definition.** The migration registry's `latest` assertion lives in exactly
-one test: `tests/migration_registry.test.ts`. Per-feature migration tests
+one test: `tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts`. Per-feature migration tests
 assert only their own registration (position-independent) and their own
 DDL/schema parity. A per-feature test that asserts `latest`, or a second
 owner of the `latest` assertion, is a violation.
