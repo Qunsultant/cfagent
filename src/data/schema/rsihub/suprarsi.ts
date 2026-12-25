@@ -24,7 +24,7 @@ import { tenants, users } from "../sechub/suprawho";
  */
 export const agentCalibrationDecisions = sqliteTable("agent_calibration_decisions", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   actorKey: text("actor_key").notNull(),
   promptKey: text("prompt_key").notNull(),
   dimension: text("dimension").notNull(),

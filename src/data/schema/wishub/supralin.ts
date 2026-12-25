@@ -9,7 +9,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-import { users } from "../sechub/suprawho";
+import { tenants, users } from "../sechub/suprawho";
 
 /**
  * Intelligence substrate (#1976 step 0, issue #2288; ADR 0022
@@ -89,7 +89,7 @@ export const agentUsageEvents = sqliteTable("agent_usage_events", {
   category: text("category").notNull(),
   createdAt: text("created_at").notNull(),
   detailJson: text("detail_json"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   sourceInstance: text("source_instance"),
   projectedAt: text("projected_at").notNull(),
 },
@@ -167,7 +167,7 @@ export const usageEvents = sqliteTable("usage_events", {
   category: text("category").notNull(),
   createdAt: text("created_at").notNull(),
   detailJson: text("detail_json"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
 },
   (table) => [
     index("idx_usage_events_user").on(table.userLogin, desc(table.createdAt)),

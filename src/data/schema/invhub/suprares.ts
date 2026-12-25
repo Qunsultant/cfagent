@@ -840,7 +840,6 @@ export const researchRuns = sqliteTable("research_runs", {
   createdAt: text("created_at").notNull(),
   rulesVersion: text("rules_version").notNull(),
   status: text("status").notNull(),
-  ideasCount: integer("ideas_count").notNull(),
   reportJson: text("report_json").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
 },

@@ -13,7 +13,7 @@ import { tenants, users } from "./suprawho";
 /** Mirror of governance transitions (slice 0: halt rows only). */
 export const agentGovernance = sqliteTable("agent_governance", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   scope: text("scope").notNull(),
   scopeId: text("scope_id"),
   state: text("state").notNull(),
@@ -52,7 +52,7 @@ export const agentGovernance = sqliteTable("agent_governance", {
 export const iaaaSessions = sqliteTable("iaaa_sessions", {
   id: text("id").primaryKey(),
   internalUserId: text("internal_user_id"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   providerIssuer: text("provider_issuer"),
   providerSubject: text("provider_subject"),
   login: text("login"),
@@ -153,7 +153,7 @@ export const iaaaUserLoginCounts = sqliteTable("iaaa_user_login_counts", {
 export const iaaaMemberships = sqliteTable("iaaa_memberships", {
   id: text("id").primaryKey(),
   internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   role: text("role").notNull(),
   status: text("status").notNull(),
   grantedBy: text("granted_by"),
@@ -254,7 +254,7 @@ export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
 export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
   id: text("id").primaryKey(),
   tokenHash: text("token_hash").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   serviceLogin: text("service_login").notNull(),
   serviceInternalUserId: text("service_internal_user_id").notNull(),
   expiresAtMs: integer("expires_at_ms").notNull(),
@@ -294,7 +294,7 @@ export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
   id: text("id").primaryKey(),
   keyHash: text("key_hash").notNull(),
   internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   expiresAtMs: integer("expires_at_ms"),
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
@@ -392,7 +392,7 @@ export const iaaaAgentAccess = sqliteTable("iaaa_agent_access", {
  */
 export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   status: text("status").notNull(),
   granteeInternalUserId: text("grantee_internal_user_id").notNull(),
   proposerInternalUserId: text("proposer_internal_user_id").notNull(),
@@ -422,7 +422,7 @@ export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
 export const iaaaAccessRequests = sqliteTable("iaaa_access_requests", {
   id: text("id").primaryKey(),
   requesterInternalUserId: text("requester_internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),

@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { tenants } from "../sechub/suprawho";
 import { jobGeneratedDatasets, jobPipelineDefinitions } from "../tekhub/supraflo";
 import { agentDataProviders } from "../wishub/supratap";
 
@@ -18,7 +19,7 @@ import { agentDataProviders } from "../wishub/supratap";
  * secret — those stay in worker bindings.
  */
 export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   emailEnabled: integer("email_enabled").notNull().default(1),
   slackEnabled: integer("slack_enabled").notNull().default(1),
   webhookEnabled: integer("webhook_enabled").notNull().default(1),
@@ -29,7 +30,7 @@ export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
 
 export const agentNotificationPreferences = sqliteTable("agent_notification_preferences", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   digestEnabled: integer("digest_enabled").notNull(),
   welcomeEnabled: integer("welcome_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -48,7 +49,7 @@ export const agentDigestSends = sqliteTable(
 /** Issue #2659: addresses recorded from successful sends (see migration 0035). */
 export const agentDigestSubscriberEmails = sqliteTable("agent_digest_subscriber_emails", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });

@@ -8,7 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-import { agentChainIdentities } from "../sechub/suprawho";
+import { agentChainIdentities, tenants } from "../sechub/suprawho";
 
 /**
  * Issue #1688: agent_chain_audit projection table. Grain: one
@@ -75,7 +75,7 @@ export const agentAuditPolicySettings = sqliteTable("agent_audit_policy_settings
 
 export const agentAuditChain = sqliteTable("agent_audit_chain", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   sequence: integer("sequence").notNull(),
   action: text("action").notNull(),
   payloadHash: text("payload_hash").notNull(),

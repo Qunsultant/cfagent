@@ -6,10 +6,11 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { tenants } from "../sechub/suprawho";
 
 /** Per-tenant system settings (#2022): the ads flag. Absent = ads enabled. */
 export const agentTenantSettings = sqliteTable("agent_tenant_settings", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   adsEnabled: integer("ads_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   /** Issue #2481: per-tenant auto-refresh switch. Absent row = OFF. */

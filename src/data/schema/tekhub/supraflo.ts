@@ -9,7 +9,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 import { unifiedSchedules } from "../opshub/supratik";
-import { agentChainIdentities } from "../sechub/suprawho";
+import { agentChainIdentities, tenants } from "../sechub/suprawho";
 import { agentDataProviders } from "../wishub/supratap";
 
 /** Projection of a compiled chain (slice 1, issue #1651). */
@@ -354,7 +354,7 @@ export const masAsyncJobs = sqliteTable("mas_async_jobs", {
   updatedAt: text("updated_at").notNull(),
   startedAt: text("started_at"),
   completedAt: text("completed_at"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   parentJobId: text("parent_job_id"),
   jobKind: text("job_kind"),
   channel: text("channel"),

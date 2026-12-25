@@ -146,7 +146,7 @@ export const masDataCaptures = sqliteTable("mas_data_captures", {
   capability: text("capability").notNull(),
   requestParamsJson: text("request_params_json").notNull().default("{}"),
   runId: text("run_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   userLogin: text("user_login"),
   fetchedAt: text("fetched_at").notNull(),
   status: text("status").notNull(),

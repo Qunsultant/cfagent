@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { tenants } from "../sechub/suprawho";
 
 /**
  * Issue #6768 (Epic #6765, migration 0095) — Worker-hosted MCP runtime
@@ -43,7 +44,7 @@ export const agentMcpSettings = sqliteTable(
 export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
   id: text("id").primaryKey(),
   ownerLogin: text("owner_login").notNull(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   receiptHash: text("receipt_hash"),
   capability: text("capability").notNull(),
   toolName: text("tool_name").notNull(),

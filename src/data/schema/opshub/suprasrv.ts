@@ -5,6 +5,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { tenants } from "../sechub/suprawho";
 
 export const resourceSqlOps = sqliteTable("resource_sql_ops", {
   tsMs: integer("ts_ms").notNull(),
@@ -15,7 +16,7 @@ export const resourceSqlOps = sqliteTable("resource_sql_ops", {
   caller: text("caller"),
   trigger: text("trigger"),
   statement: text("statement"),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   runId: text("run_id"),
   sessionRef: text("session_ref"),
 });

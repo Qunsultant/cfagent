@@ -72,7 +72,7 @@ export const agentReportIdentities = sqliteTable(
  */
 export const agentOnboardingState = sqliteTable("agent_onboarding_state", {
   userLogin: text("user_login").primaryKey(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   currentStep: integer("current_step").notNull().default(1),
   completedAtMs: integer("completed_at_ms"),
   trialPlanId: text("trial_plan_id"),

@@ -11,7 +11,7 @@ import {
   unique,
 } from "drizzle-orm/sqlite-core";
 import { agentProducts } from "./suprasku";
-import { users } from "../sechub/suprawho";
+import { tenants, users } from "../sechub/suprawho";
 
 /**
  * Referral-credit + lifecycle tables (#2208, migration 0015).
@@ -59,7 +59,7 @@ export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_ex
   id: text("id").primaryKey(),
   referrerUserId: text("referrer_user_id").notNull(),
   referredUserId: text("referred_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   daysGranted: integer("days_granted").notNull(),
   status: text("status").notNull(),
   subscriptionId: text("subscription_id"),
@@ -85,7 +85,7 @@ export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_ex
 export const agentReferralAttributions = sqliteTable("agent_referral_attributions", {
   referredUserId: text("referred_user_id").primaryKey(),
   referrerUserId: text("referrer_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   source: text("source").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
 },

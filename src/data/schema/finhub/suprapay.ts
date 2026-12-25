@@ -12,7 +12,7 @@ import {
 import { agentReferralCodes } from "../bizhub/supramkt";
 import { agentProductBundles, agentProducts, productVersions } from "../bizhub/suprasku";
 import { agentSubscriptions } from "./suprasub";
-import { users } from "../sechub/suprawho";
+import { tenants, users } from "../sechub/suprawho";
 
 /**
  * Minimal commercial account store (#2015/#2020) on D1. One row per
@@ -23,7 +23,7 @@ import { users } from "../sechub/suprawho";
  */
 export const agentCommercialAccounts = sqliteTable("agent_commercial_accounts", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   tier: text("tier").notNull(),
   tierSource: text("tier_source"),
   creditsUSD: real("credits_usd").notNull(),
@@ -299,7 +299,7 @@ export const agentBillingPolicy = sqliteTable("agent_billing_policy", {
 export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purchases", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   family: text("family").notNull(),
   expectedPriceUSD: real("expected_price_usd").notNull(),
@@ -322,7 +322,7 @@ export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purch
 export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   email: text("email").notNull(),
   amountUSD: real("amount_usd").notNull(),
   rail: text("rail").notNull(),
@@ -348,7 +348,7 @@ export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
  */
 export const agentBillingCustomers = sqliteTable("agent_billing_customers", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),

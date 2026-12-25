@@ -9,7 +9,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { users } from "../sechub/suprawho";
+import { tenants, users } from "../sechub/suprawho";
 
 /**
  * Saved nav presets (#6151 S3, migration 0085): one row per saved
@@ -61,7 +61,7 @@ export const agentNavPresetState = sqliteTable("agent_nav_preset_state", {
  * (src/data/migrationRunner.ts).
  */
 export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances", {
-  tenantId: text("tenant_id").primaryKey(),
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
   allowedIdsJson: text("allowed_ids_json").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   updatedBy: text("updated_by").notNull(),
@@ -79,7 +79,7 @@ export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances
  */
 export const agentNavUserAllowlists = sqliteTable("agent_nav_user_allowlists", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id"),
+  tenantId: text("tenant_id").references(() => tenants.id),
   allowedIdsJson: text("allowed_ids_json").notNull(),
   savedPresetsAllowed: integer("saved_presets_allowed").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
