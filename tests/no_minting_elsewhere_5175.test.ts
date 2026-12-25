@@ -343,7 +343,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   `options:${input.trigger}:${idempotencySubject}:${timestamp}`
     // - src/services/scheduledTasks.ts:3081 — jobKey
     // Storage / export keys (5):
-    // - src/agents/orchestrator.ts:1741 — `options:scheduled:last-slot:`
+    // - src/supra/supravia/adapters/orchestratorWorkerHost.ts:1741 — `options:scheduled:last-slot:`
     // - src/agents/screener-agent.ts:3701 — `options:csv:${uuid8}`
     //   (fresh-entropy export key, not a run id)
     // - src/agents/screener-agent.ts:3763, 3781, 3807 —
@@ -410,11 +410,11 @@ describe("5175 slice 4 — no minting elsewhere", () => {
 
   it("P11 research: namespaces and keys are exactly 11", () => {
     // - src/a2a/resolution.ts:86 — `research:${login}` (DO namespace)
-    // - src/agents/orchestrator.ts:948 — `research:${login}` (DO stub)
+    // - src/supra/supravia/adapters/orchestratorWorkerHost.ts:948 — `research:${login}` (DO stub)
     // - src/server/routes/platform.ts:205 — `research:${userLogin}`
     // - src/supra/suprares/adapters/researchPublish.ts:196 — idempotency key
     // - src/services/recommendationKernel.ts:369 — baseId
-    // - src/agents/orchestrator.ts:1102 — `research:${login}` (#3185
+    // - src/supra/supravia/adapters/orchestratorWorkerHost.ts:1102 — `research:${login}` (#3185
     //   bridge: mirror provenance label for the reconcile's research
     //   leg, not a mint — the stub at :948 is the addressing site)
     // - src/supra/suprares/core/researchExecutor.ts:698,726 — `research:${userLogin}`

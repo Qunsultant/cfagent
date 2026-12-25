@@ -24,7 +24,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const orchestrator = fs.readFileSync(
-  path.join(process.cwd(), "src/agents/orchestrator.ts"),
+  path.join(process.cwd(), "src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
   "utf8"
 );
 

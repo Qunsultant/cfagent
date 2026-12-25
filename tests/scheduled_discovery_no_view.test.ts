@@ -42,7 +42,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/supra/supratik/doors/schedulesHandler";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";

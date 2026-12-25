@@ -627,7 +627,7 @@ describe("retired fallback literals — source evidence (#2327)", () => {
   });
 
   it("the orchestrator research-stub helper resolves no default instance", () => {
-    const src = read("../src/agents/orchestrator.ts");
+    const src = read("../src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     const start = src.indexOf("private getResearchExecutor");
     expect(start).toBeGreaterThan(-1);
     const section = src.slice(start, start + 700);

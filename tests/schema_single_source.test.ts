@@ -5,7 +5,7 @@
  * mas_referrals, mas_ads, mas_watchlists, mas_transactions) used to be
  * defined TWICE with byte-identical DDL: the ORM runtime initializer
  * in src/orm/index.ts and OrchestratorAgent.ensureTables() in
- * src/agents/orchestrator.ts. With CREATE TABLE IF NOT EXISTS semantics
+ * src/supra/supravia/adapters/orchestratorWorkerHost.ts. With CREATE TABLE IF NOT EXISTS semantics
  * the first definition to run wins per instance, so any future edit to
  * one copy would silently fork the schema by instance history.
  *
@@ -87,7 +87,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { ensureSharedTables } from "../src/data/ormSchema";
 import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import type { Env } from "../src/types";
 
 const SHARED_TABLES = [

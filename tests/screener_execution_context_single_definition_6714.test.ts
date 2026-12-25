@@ -42,7 +42,7 @@ const CANONICAL_FILE = "src/agents/orchestrator/scheduleMaintenance.ts";
 
 /** Every former mirror/shadow site — each must import the canonical type. */
 const FORMER_MIRROR_FILES: string[] = [
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/server/routes/handlers/screenerResearch.ts",
   "src/supra/supratik/doors/schedulesHandler.ts",
   "src/server/routes/handlers/copilotChannels.ts",

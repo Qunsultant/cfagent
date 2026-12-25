@@ -30,7 +30,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
-// src/agents/orchestrator.ts pulls in `cloudflare:`-adjacent SDK entry
+// src/supra/supravia/adapters/orchestratorWorkerHost.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/slack_signature_gate.test.ts).
 vi.mock("@cloudflare/ai-chat", () => {
@@ -83,7 +83,7 @@ import {
   type SupportedGateway,
 } from "../src/services/payments";
 import { PaymentStrategyFactory, PayPalPaymentStrategy } from "../src/patterns/paymentStrategies";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -702,7 +702,7 @@ describe("Source pins (#148)", () => {
 
   it("the webhook route guards the provider before settling", () => {
     // Slice 07 (#370): the /payments/webhook route moved from
-    // src/agents/orchestrator.ts to src/server/routes/handlers/payments.ts — the pin
+    // src/supra/supravia/adapters/orchestratorWorkerHost.ts to src/server/routes/handlers/payments.ts — the pin
     // follows the ownership. The guard-before-settle ordering is unchanged
     // (byte-identical move).
     const routes = src("server/routes/handlers/payments.ts");

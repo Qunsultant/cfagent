@@ -321,7 +321,7 @@ describe("absent status evidence (#2417)", () => {
       .map((file) => file.slice(root.length + 1).replace(/\\/g, "/"))
       .sort();
     expect(withHook).toEqual([
-      "src/agents/orchestrator.ts",
+      "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
       "src/agents/orchestrator/skillPacks.ts",
     ]);
   });

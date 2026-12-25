@@ -50,7 +50,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import {
   executeAsyncJob,
   recoverStaleRunningAsyncJobs,

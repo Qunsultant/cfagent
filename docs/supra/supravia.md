@@ -444,3 +444,17 @@ retired (DO-to-DO copy; data migration never happens, old DO rows
 abandoned) and archived. `run_research_job` gates on AGENT_DB, the
 store its D1 workflow dispatch actually reads. Binding/class deletion
 stays #8485. Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.

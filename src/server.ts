@@ -84,7 +84,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 // src/server/exports.ts (per-class justifications there); server.ts
 // re-exports them because wrangler requires every bound DO class to
 // be exported from the entrypoint (Q3, contract §8.3).
-export { OrchestratorAgent } from "./server/exports";
+// Issue #8485 — OrchestratorAgent retired (v25); no entrypoint DO export remains.
 // Issue #8143 — Ticker/Browser/Slack/AiSearch/Sandbox/Payments retired; no entrypoint exports remain.
 // Issue #8494 — ScheduledAgent retired (v24); no entrypoint export remains.
 export { TradingTradeWorkflow } from "./server/exports";

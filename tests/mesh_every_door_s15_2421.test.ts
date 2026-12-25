@@ -71,7 +71,7 @@ import {
   dispatchReportAssetA2A,
   type ReportAssetA2AExecutor,
 } from "../src/supra/supradoc/doors/a2aDispatch";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -190,7 +190,7 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   });
 
   it("the orchestrator wiring delegates to the surviving dispatch module (restoration, not a parallel implementation)", () => {
-    const src = read("src/agents/orchestrator.ts");
+    const src = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(src).toContain("dispatchOrchestratorA2A");
     expect(src).toContain("orchestratorA2AOutcome");
     expect(src).toContain("nlqExecute");

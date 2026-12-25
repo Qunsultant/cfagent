@@ -27,7 +27,7 @@ describe("POST /api/chat catalog↔route contract (#325)", () => {
   });
 
   it("sampleResponse documents exactly the response keys the route returns", () => {
-    // src/agents/orchestrator.ts returns
+    // src/supra/supravia/adapters/orchestratorWorkerHost.ts returns
     // Response.json({ reply, route: {...}, model, streaming: false }).
     expect(Object.keys(apiChat.sampleResponse || {}).sort()).toEqual([
       "model",

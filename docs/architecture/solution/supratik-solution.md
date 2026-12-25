@@ -2064,3 +2064,12 @@ options, expiry, reminder, async-job and ledger sweep run direct
 on the Worker runtime over D1; delegation adapter archived;
 trigger-retention served by the schedules handler. Binding/class
 deletion stays #8485. Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final deletion (#8485)
+
+Scheduling for the retired OrchestratorAgent is served by the
+SupraTik Worker runtime over D1 (host schedule surface delegates to
+`createWorkerScheduledRuntime`); the research door reads
+`RESEARCH_TASK_HEARTBEAT_MS` from the Worker host. Wrangler v25
+deletes the last DO class; zero DO bindings remain. Deploy held —
+merged is not live-proven.

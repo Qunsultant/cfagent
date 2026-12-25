@@ -297,7 +297,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -339,8 +339,11 @@ function makeAgent(ctx: unknown) {
     d1Mock = new MockD1Database();
     d1ByCtx.set(ctx as object, d1Mock);
   }
+  // #8485: Worker turn runner fails closed without a tenant
+  // turn-step timeout (#5423) — seed the operator value.
+  try { (d1Mock as any).sqlite.exec("INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, turn_step_timeout_ms) VALUES ('primary', 0, 0, 30000)"); } catch {}
   const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
-  const agent = new OrchestratorAgent(ctx as never, { AI: {}, AGENT_DB: d1Mock } as never) as any;
+  const agent = new OrchestratorAgent(ctx as never, { AI: {}, AGENT_DB: d1Mock } as never, { modelTurn: async () => { thinkStubControl.entered = true; if (thinkStubControl.deferred) await thinkStubControl.deferred.promise; if (thinkStubControl.failNext) { thinkStubControl.failNext = false; throw new Error("stub model failure"); } return { text: "Stub assistant reply." }; } } as never) as any;
   return { agent, d1Store, d1Mock };
 }
 

@@ -70,7 +70,7 @@ vi.mock("agents", () => ({
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
@@ -437,7 +437,7 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
   });
 
   it("source pins: the arming binding lives on ScheduledAgent; the orchestrator's is remote", () => {
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     const sched = readFileSync("src/agents/scheduled-agent.ts", "utf8");
     // The orchestrator's nlqPortsContext binds the remote stub.
     expect(orch).toContain("const schedule = this.scheduledAgentSchedule();");

@@ -29,7 +29,7 @@ describe("scheduled wrapper wiring (#1965)", () => {
     "src/agents/orchestrator/scheduledCallbacks.ts",
     "utf8",
   );
-  const orchestrator = readFileSync("src/agents/orchestrator.ts", "utf8");
+  const orchestrator = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
   // Issue #3121 (SupraTik phase 1, item 2) — the two orchestrator-side
   // wrappers that resolved the login moved to ScheduledAgent with the
   // dispatch; the delegates module still holds its four.

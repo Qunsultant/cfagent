@@ -1,6 +1,6 @@
 /**
  * Issue #992: the OrchestratorAgent class-body inventory — standing
- * gate for the #992 decomposition of src/agents/orchestrator.ts.
+ * gate for the #992 decomposition of src/supra/supravia/adapters/orchestratorWorkerHost.ts.
  *
  * #359's breakup closed at 2,802 lines; two days of feature work
  * regrew the file to 3,427 lines / 148,783 B (tip 57fedf37) because

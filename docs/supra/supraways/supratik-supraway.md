@@ -314,3 +314,12 @@ Schedule-maintenance split (#7406): the generic maintenance lifecycle — legacy
 NLQ scheduling port split (#7406 slice B): `nlqSchedulingPort` (Adapter pattern: SDK scheduler surface adapted to the NLQ executor's `NLQSchedulingPort`) and `ScheduledAgentScheduleStub` (Proxy pattern: typed remote scheduler stub) moved from `src/agents/orchestrator/nlqPorts.ts` (1228 to 1180 lines) into `src/supra/supratik/ports/nlqScheduling.ts`, exported only through the `@supra/tik` Facade barrel; external callers consume the barrel, SupraTik-internal callers the relative port. Stock-screen and social-brief product ports stay in the orchestrator. No legacy re-export shim remains. Host retired on main (#8473). Behaviour unchanged. SOLID: SRP port vs product ports, OCP new adapters, LSP stub substitutable for port, ISP narrow NLQSchedulingPort, DIP executor depends on port. GRASP: Information Expert, Controller Facade, Low Coupling/High Cohesion, Polymorphism, Indirection, Protected Variations.
 
 - #8628: dispatch/execution Worker-direct over D1; delegation archived on successor proof; named refusal over DO RPC.
+
+## OrchestratorAgent DO exit — final deletion (#8485)
+
+Scheduling for the retired OrchestratorAgent is served by the
+SupraTik Worker runtime over D1 (host schedule surface delegates to
+`createWorkerScheduledRuntime`); the research door reads
+`RESEARCH_TASK_HEARTBEAT_MS` from the Worker host. Wrangler v25
+deletes the last DO class; zero DO bindings remain. Deploy held —
+merged is not live-proven.

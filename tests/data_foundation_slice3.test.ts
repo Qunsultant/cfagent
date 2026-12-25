@@ -454,7 +454,7 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
       expect(stub, gone).not.toContain(gone);
     }
     const orchestrator = readFileSync(
-      resolve(__dirname, "../src/agents/orchestrator.ts"),
+      resolve(__dirname, "../src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
       "utf8",
     );
     expect(orchestrator).not.toContain("seedCanonicalReports");

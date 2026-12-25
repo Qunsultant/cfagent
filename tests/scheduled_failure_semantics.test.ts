@@ -132,7 +132,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../src/types";

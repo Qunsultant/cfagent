@@ -910,7 +910,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
     // alarm retry storm: failures return a failure outcome.
     expect(delegate).toContain("outcome: \"failure\"");
     // The orchestrator class method records its own per-run row.
-    expect(source("src/agents/orchestrator.ts")).toContain("runWorkflowStage");
+    expect(source("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain("runWorkflowStage");
   });
 
   it("the engine stamps the dispatching schedule id on the terminal record (joinable linkage)", () => {
