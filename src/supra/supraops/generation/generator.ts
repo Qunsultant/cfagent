@@ -9,6 +9,7 @@
  * runner or generator; enhance the registered module in place.
  */
 import {
+  GenerationError,
   generateOperationContractCases,
   generatedOperationInvariants,
   generatePermissionCases,
@@ -41,7 +42,7 @@ export class GeneratorRegistry {
 
   register(generator: Generator): this {
     if (this.#generators.has(generator.id)) {
-      throw new Error(
+      throw new GenerationError(
         `generator ${generator.id}: duplicate registration — one implementation, enhance it in place`,
       );
     }
