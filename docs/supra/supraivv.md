@@ -92,3 +92,24 @@ agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
 no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violation tuples against the base ref
 and fails only on violations the change introduces — no count baseline
 pin to go stale or flip.
+
+## Generated mirrored tests, manual retirement per PR (#8621)
+
+Owner direction 2026-12-25: with every PR the manual tests go away,
+generated tests come into play, and the test folder structure maps to
+the capability folder structure. Mechanically enforced by Policy Gate
+check (r) in the one gate (`scripts/ci/policy_gate.py`), diff-derived
+only, no hand pin/list: no new flat manual test files (added tests
+under `tests/supra/<capability>/`, generated tests classified mirrored per QA standard (#8187)
+`tests/supra/<capability>/<level>/<subject>.<type>.<size>.<integrity>.test.ts`;
+flat `tests/generated/` fails);
+touching `src/supra/<capability>/**` requires a generated mirrored
+test delta for that capability from the one CTO generation pipeline
+(#8163/#8116, generated component #8612); a capability-code PR retires
+at least one flat manual test (rename/move into the mirrored suite
+preserving titles per check (i), or delete on named
+generated-equivalence) until none remain. SupraIVV owns the
+standard/verdict, CTO owns generation, SupraOps owns CI execution;
+check (q) (#8610) carries the `Generation:` declaration, check (r)
+proves the delta. Manual tests retire only on generated equivalence —
+the IVV verdict, never the builder's assertion.
