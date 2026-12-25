@@ -439,6 +439,8 @@ const DISPOSITIONS: ReadonlySet<string> = new Set(["CANONICAL", "DUPLICATE-NAME"
 
 /** [file, name, kind, definition count, disposition] — shrink-only baseline. */
 const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
+  // #7949 +1 resolveAppBaseUrl — CANONICAL, one question (the APP_BASE_URL config read, moved into src/config/ per AOP gate #2363; replaces five direct env reads).
+  ["src/config/appBaseUrl.ts", "resolveAppBaseUrl", "standalone", 1, "CANONICAL"],
   ["src/a2a/resolution.ts", "resolveA2AAgent", "standalone", 1, "CANONICAL"],
   ["src/a2a/resolution.ts", "resolveA2AInstanceName", "standalone", 1, "CANONICAL"],
   ["src/actors/agentEmailRouting.ts", "createPortThinkEmailResolver", "standalone", 1, "CANONICAL"],
@@ -531,7 +533,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // adapter for the screener read path, not a second resolver for
   // "resolve a stored body" (that question stays with
   // resolveCanonicalReportBody in services/scheduledReports).
-  ["src/server/routes/handlers/screenerResearch.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/screenerReportDoors.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"], // #7949: moved with the report doors to the SupraRes home
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
@@ -719,7 +721,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   // #7530: D1 twin implements the same runRegistryPorts.resolveId port method as the DO/in-memory adapters; duplicate retires with the DO adapter in #7531.
   ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
-  ["src/supra/supratap/adapters/brokers/alpaca/optionsData.ts", "resolveAlpacaTradingBase", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
