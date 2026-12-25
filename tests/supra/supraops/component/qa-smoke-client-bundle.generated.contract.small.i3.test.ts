@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { checkClientBundle } from "../scripts/qa/qa-smoke.mjs";
+import { checkClientBundle } from "../../../../scripts/qa/qa-smoke.mjs";
 
 /**
  * Issue #3891 — production served a stale client bundle while the deploy
