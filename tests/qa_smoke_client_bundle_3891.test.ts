@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { checkClientBundle } from "../scripts/qa-smoke.mjs";
+import { checkClientBundle } from "../scripts/qa/qa-smoke.mjs";
 
 /**
  * Issue #3891 — production served a stale client bundle while the deploy
@@ -114,7 +114,7 @@ describe("client-bundle marker wiring (#3891)", () => {
   });
 
   it("qa-smoke reads the expected asset + commit from the deploy job and asserts the live bundle", () => {
-    const smoke = readFileSync("scripts/qa-smoke.mjs", "utf8");
+    const smoke = readFileSync("scripts/qa/qa-smoke.mjs", "utf8");
     expect(smoke).toContain("EXPECTED_CLIENT_ASSET");
     expect(smoke).toContain("EXPECTED_COMMIT");
     expect(smoke).toContain("checkClientBundle");
@@ -122,7 +122,7 @@ describe("client-bundle marker wiring (#3891)", () => {
   });
 
   it("uses the supplied URL directly until distinct version URLs are available", () => {
-    const smoke = readFileSync("scripts/qa-smoke.mjs", "utf8");
+    const smoke = readFileSync("scripts/qa/qa-smoke.mjs", "utf8");
     expect(smoke).not.toContain("Cloudflare-Workers-Version-Overrides");
     expect(smoke).not.toContain("EXPECTED_VERSION_ID");
   });

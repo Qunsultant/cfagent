@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/measure-startup.mjs — worker startup measurement harness (#6281).
+ * scripts/metrics/measure-startup.mjs — worker startup measurement harness (#6281).
  *
  * Rebuilds the #3185 diagnosis measurement as an in-repo script (the original
  * lived in /tmp and is gone; this one is committed, so it cannot be lost to a
@@ -15,7 +15,7 @@
  *     median. Node is not workerd — this is a regression signal, not a
  *     deploy prediction, and it is reported, never gated on.
  *  5. Budget check: fail when the wrangler bundle bytes exceed
- *     baselineBytes + maxGrowthPct from scripts/measure-startup.config.json
+ *     baselineBytes + maxGrowthPct from scripts/metrics/measure-startup.config.json
  *     (PROPOSED 5%, owner decision). Startup time is reported as a CI
  *     artifact, never a failing gate (CI machine timing is too noisy).
  *
@@ -23,7 +23,7 @@
  * src/server.ts, bundle, minify, format esm, target es2022, platform node
  * (the static graph imports node:* builtins, which platform browser
  * rejects), conditions [workerd, worker, browser], and `cloudflare:*`
- * aliased to the measurement stub (scripts/measure-startup.cloudflare-stub.mjs)
+ * aliased to the measurement stub (scripts/metrics/measure-startup.cloudflare-stub.mjs)
  * so the bundle imports in plain Node. Calibrated 2026-11-23 on main
  * 1841712537: esbuild 13,667,629 bytes / 4,342 modules vs wrangler dry-run
  * 14,197,253 bytes — the ~3.7% gap is wrangler's node-compat shims, which
@@ -31,10 +31,10 @@
  * enforced on the wrangler number, never the esbuild number.
  *
  * Usage:
- *   node scripts/measure-startup.mjs [--out <report.json>]
+ *   node scripts/metrics/measure-startup.mjs [--out <report.json>]
  *       [--config <config.json>] [--runs <n>] [--esbuild-only]
  * Defaults: --out startup-measurement.json, --config
- * scripts/measure-startup.config.json, --runs 5. --esbuild-only skips the
+ * scripts/metrics/measure-startup.config.json, --runs 5. --esbuild-only skips the
  * wrangler dry-run (local iteration; the budget verdict is skipped too,
  * because the esbuild bytes are not the deploy bytes). Requires dist/ for
  * the wrangler dry-run — run `npm run build` first.
@@ -61,7 +61,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
 
 export const DEFAULT_OUT = "startup-measurement.json";
-export const DEFAULT_CONFIG = "scripts/measure-startup.config.json";
+export const DEFAULT_CONFIG = "scripts/metrics/measure-startup.config.json";
 export const DEFAULT_RUNS = 5;
 export const TOP_MODULES = 10;
 
@@ -275,7 +275,7 @@ export async function measureParseMs(bundlePath, runs) {
 
 /**
  * Time importing a bundle in a fresh Node process per run (cold module cache).
- * Runs with `--import scripts/measure-startup.import-setup.mjs`, which
+ * Runs with `--import scripts/metrics/measure-startup.import-setup.mjs`, which
  * defines globalThis.require: the bundle's ESM output contains esbuild's
  * `require` shim and some bundled CJS modules call `require("process")` at
  * module scope. Workerd defines `require` (nodejs_compat); plain Node ESM
@@ -448,7 +448,7 @@ export async function main(argv = process.argv.slice(2)) {
   } catch (err) {
     console.error(`error: ${err.message}`);
     console.error(
-      "usage: node scripts/measure-startup.mjs [--out <report.json>] [--config <config.json>] [--runs <n>] [--esbuild-only]"
+      "usage: node scripts/metrics/measure-startup.mjs [--out <report.json>] [--config <config.json>] [--runs <n>] [--esbuild-only]"
     );
     process.exit(2);
   }

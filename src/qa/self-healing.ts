@@ -1,5 +1,5 @@
 /**
- * DEPRECATED — superseded by scripts/qa-smoke.mjs (issue filing,
+ * DEPRECATED — superseded by scripts/qa/qa-smoke.mjs (issue filing,
  * `fileSelfHealIssues`) and src/qa/investigate.ts (the supervised
  * diagnosis served by POST /api/qa/investigate). Disposition
  * recorded by issue #2439 (Agent Mesh S18), on this evidence:

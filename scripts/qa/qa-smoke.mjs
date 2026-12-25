@@ -1,7 +1,7 @@
 /**
  * Post-deploy QA smoke test for cfagent.
  *
- * Ported from cfpay's scripts/qa-smoke.mjs (battle-tested).
+ * Ported from cfpay's scripts/qa/qa-smoke.mjs (battle-tested).
  * Runs against the deployed Worker after a successful deploy.
  *
  * Exit code is the contract: 0 means every check that RAN passed.

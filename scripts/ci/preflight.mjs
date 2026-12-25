@@ -208,7 +208,7 @@ async function main() {
       // operation doors/client/seed/OpenAPI fail preflight by name.
       () => npm(["run", "gen:check"]),
       () => npm(["run", "typecheck"]),
-      () => nodeScript("scripts/lint-changed.mjs", ["--base", baseSha]),
+      () => nodeScript("scripts/ci/lint-changed.mjs", ["--base", baseSha]),
       () => run(
         "GitOps Policy Gate",
         process.platform === "win32" ? "python" : "python3",

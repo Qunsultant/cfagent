@@ -12,7 +12,7 @@
  * providers configured" / "Feeds list unavailable" state #7523
  * fixes, so a silent skip would re-introduce it.
  *
- * Auth follows the qa-smoke precedent (scripts/qa-smoke.mjs):
+ * Auth follows the qa-smoke precedent (scripts/qa/qa-smoke.mjs):
  * a service token in `Authorization: Bearer <token>` — the Worker
  * resolves it through `resolveApiCaller` to the token's
  * provisioned service identity, and the seed route admits only

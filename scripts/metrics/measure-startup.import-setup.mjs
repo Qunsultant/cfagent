@@ -1,5 +1,5 @@
 /**
- * scripts/measure-startup.import-setup.mjs — import-runner setup (#6281).
+ * scripts/metrics/measure-startup.import-setup.mjs — import-runner setup (#6281).
  *
  * Loaded with `node --import` before the harness imports the worker bundle.
  * The bundle's ESM output contains esbuild's `require` shim: some bundled

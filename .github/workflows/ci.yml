@@ -317,7 +317,7 @@ jobs:
         # untouched legacy file never blocks a PR, and new code must be clean.
         env:
           LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node scripts/lint-changed.mjs
+        run: node scripts/ci/lint-changed.mjs
 
       # - name: 🧷 Pin suites (accounting, censuses, router inventory, policy gate)
         # run: npm run test:pins
@@ -336,11 +336,11 @@ jobs:
 
       - name: 📏 Worker startup budget check (#6281)
         # Code-splitting program #6280, Slice 0: fail when the worker bundle
-        # exceeds baseline + 5% (config: scripts/measure-startup.config.json,
+        # exceeds baseline + 5% (config: scripts/metrics/measure-startup.config.json,
         # PROPOSED threshold, owner decision). Startup time is reported as
         # an artifact, never a failing gate. dist/ exists: the frontend
         # build step above ran first (the wrangler dry-run needs it too).
-        run: node scripts/measure-startup.mjs --out startup-measurement.json
+        run: node scripts/metrics/measure-startup.mjs --out startup-measurement.json
 
       - name: 🧪 Related tests (direct selector, single job — no PR shards)
         if: github.event_name != 'schedule' && needs.load-environment.outputs.docs_only != 'true'

@@ -8,9 +8,9 @@
  *   - touching a file adopts it into the ratchet.
  *
  * Usage:
- *   node scripts/lint-changed.mjs                    # base: origin/main, else HEAD~1
- *   node scripts/lint-changed.mjs --base <sha|ref>   # explicit base (CI passes the PR base)
- *   node scripts/lint-changed.mjs --all              # the whole tree (manual audit only)
+ *   node scripts/ci/lint-changed.mjs                    # base: origin/main, else HEAD~1
+ *   node scripts/ci/lint-changed.mjs --base <sha|ref>   # explicit base (CI passes the PR base)
+ *   node scripts/ci/lint-changed.mjs --all              # the whole tree (manual audit only)
  *
  * Exit codes: 0 = clean or nothing to lint, 1 = violations or a failed run.
  */

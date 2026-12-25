@@ -35,7 +35,7 @@
  * handleQAFailure: this suite also pins the S18 disposition —
  * deprecated in place in src/qa/self-healing.ts naming its
  * successors, with a no-production-caller pin (evidence in the
- * issue body: the live QA loop in scripts/qa-smoke.mjs +
+ * issue body: the live QA loop in scripts/qa/qa-smoke.mjs +
  * POST /api/qa/investigate replaced the design; the function's
  * supervise half calls a method that does not exist).
  */
@@ -366,7 +366,7 @@ describe("handleQAFailure disposition (#2439)", () => {
     const src = fs.readFileSync(path.join(root, "src/qa/self-healing.ts"), "utf8");
     expect(src).toContain("DEPRECATED");
     expect(src).toMatch(/superseded by/);
-    expect(src).toContain("scripts/qa-smoke.mjs");
+    expect(src).toContain("scripts/qa/qa-smoke.mjs");
     expect(src).toContain("src/qa/investigate.ts");
   });
 

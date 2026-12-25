@@ -25,7 +25,7 @@ Parent spot-verified the load-bearing claims firsthand. Headlines by goal area:
 
 **Tools (§8).** Fifteen families. Sandbox DEGRADED-honest (only construction passes `undefined` as the container; wrangler declares no containers config). **Browser is also degraded in the deployed config**: the `env.BROWSER` code path is real but wrangler declares no Browser Rendering binding, so captures fall back to the labelled placeholder — a G11 wiring item (binding + verification), not a code gap.
 
-**RSI substrate (§9).** Self-knowledge PARTIAL (catalog + cards are data; no queryable surface); traces PARTIAL (per-programme stores; no cross-agent trace record); **eval harness ABSENT**; self-healing PARTIAL — `handleQAFailure` has **no caller anywhere** (production filing is the external `scripts/qa-smoke.mjs`; the in-worker live half is `/api/qa/investigate`), and `qa.run_sweep` has no in-worker executor; **cost budgets ABSENT** (no token fields in the turn path).
+**RSI substrate (§9).** Self-knowledge PARTIAL (catalog + cards are data; no queryable surface); traces PARTIAL (per-programme stores; no cross-agent trace record); **eval harness ABSENT**; self-healing PARTIAL — `handleQAFailure` has **no caller anywhere** (production filing is the external `scripts/qa/qa-smoke.mjs`; the in-worker live half is `/api/qa/investigate`), and `qa.run_sweep` has no in-worker executor; **cost budgets ABSENT** (no token fields in the turn path).
 
 **Two items flagged for decision:**
 

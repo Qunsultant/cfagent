@@ -113,7 +113,7 @@ function operationFor(
   if (entry.method === "ANY" && isPilot) {
     // The handler does not restrict the method (catalog method: ANY).
     // GET is the documented contract: /health is fetched with GET by
-    // scripts/qa-smoke.mjs, and /api/v2/me is read with a browser GET by
+    // scripts/qa/qa-smoke.mjs, and /api/v2/me is read with a browser GET by
     // the owner (activation flow). No other method is claimed.
     base.description +=
       "\n\nNote: the handler does not restrict the method (catalog method: ANY); " +
