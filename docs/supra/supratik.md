@@ -267,3 +267,7 @@ for the unrewired surfaces (Think turn hosting, request/NLQ
 host surfaces, test doubles constructing the class); binding
 deletion (wrangler `deleted_classes`) follows zero-caller proof
 under #8494. Deploy held, crons off — merged is not live-proven.
+
+## ScheduledAgent binding deletion (#8494, 2026-12-25)
+
+`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `doors/scheduledAgentDoor.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.

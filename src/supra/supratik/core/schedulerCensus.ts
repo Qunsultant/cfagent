@@ -880,14 +880,14 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
   {
     id: "sdk-alarms",
     status: "supratik-path",
-    evidence: ["src/agents/scheduled-agent.ts", "src/supra/supratik/doors/schedulesHandler.ts"],
+    evidence: ["src/supra/supratik/adapters/workerHost.ts", "src/supra/supratik/doors/schedulesHandler.ts"],
     note: "The SupraTik path for firing: the SDK alarms are the live tick driver (the heartbeat alarm is the one recurring alarm) until the phase-2 dispatcher move retires them for Worker crons.",
   },
   {
     id: "d1-dispatcher",
     status: "supratik-path",
     evidence: [
-      "src/agents/scheduled-agent.ts",
+      "src/supra/supratik/adapters/workerHost.ts",
       "src/schedule.ts",
       "src/services/unifiedScheduleManagement.ts",
     ],
