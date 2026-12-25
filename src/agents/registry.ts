@@ -228,12 +228,12 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "ScheduledAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SCHEDULED_AGENT"],
-    sourceFile: "src/agents/scheduled-agent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/scheduled-agent.deprecated.ts",
     role: "Schedule catalogue and synthesized schedules/goals; singleton instance \"default\"; fires screens, research, and QA runs.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on SCHEDULED_AGENT until binding deletion (#8473); catalogue and triggers execute on the Worker SupraTik runtime over D1; no recorded degradation.",
+      "Retired in #8494 (binding removed; Wrangler migration v24 deleted_classes; no data migration — DO rows abandoned); catalogue and triggers execute on the Worker SupraTik runtime over D1 (#8473).",
     notes:
       "Chat reaches the goal catalogue through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
   },

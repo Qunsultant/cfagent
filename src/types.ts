@@ -164,8 +164,8 @@ export interface Env {
   // no TICKER_AGENT binding: quotes WS is a Worker accept, record is D1.
   // Issue #8143 — PaymentsAgent DO retired (v21); Worker executor
   // over the mas_transactions ledger serves payments doors.
-  // PR #4 — ScheduledAgent DO (issue #166)
-  SCHEDULED_AGENT: DurableObjectNamespace;
+  // Issue #8494 — ScheduledAgent DO retired (v24); no SCHEDULED_AGENT
+  // binding: scheduling is the Worker SupraTik runtime over D1.
   // PR #6 — Vectorize binding for VectorMemory (issue #164)
   VECTOR_MEMORY: any; // Vectorize binding (type varies by workers-types version)
   // Issue #2223 (AiSearchAgent): the ai_search_namespaces binding —

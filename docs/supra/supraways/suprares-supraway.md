@@ -507,3 +507,5 @@ executor — never in an agent/DO, never through a Think turn or
 runAgentTool. Compose via `researchExecutorForLogin`, explicit
 login or fail closed; D1 is the record, R2 the blob home, SupraFlo
 the stage engine, SupraTik the scheduler, SupraPub delivery only.
+
+Never stamp a paid screen with a fixed env tenant; derive from the account row, audit env-default fallback, and refuse with named code + detail.

@@ -43,6 +43,26 @@ describe("#8473 Worker SupraTik host", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("derived census: binding and class deleted (#8494)", () => {
+    const wrangler = readFileSync(
+      path.resolve(__dirname, "../wrangler.jsonc"),
+      "utf8",
+    );
+    expect(wrangler).not.toContain('"name": "SCHEDULED_AGENT"');
+    expect(wrangler).toContain('"tag": "v24", "deleted_classes": ["ScheduledAgent"]');
+    const types = readFileSync(path.resolve(__dirname, "../src/types.ts"), "utf8");
+    expect(types).not.toMatch(/SCHEDULED_AGENT: DurableObjectNamespace/);
+    for (const archived of [
+      "archive/src/agents/scheduled-agent.deprecated.ts",
+      "archive/src/supra/supratik/adapters/doHost.deprecated.ts",
+      "archive/src/supra/supratik/doors/scheduledAgentDoor.deprecated.ts",
+    ]) {
+      expect(readFileSync(path.resolve(__dirname, "..", archived), "utf8")).toContain(
+        "superseded-by:",
+      );
+    }
+  });
+
   it("Worker runtime exposes the one service composition", () => {
     const runtime = createWorkerScheduledRuntime({} as Env) as unknown as Record<
       string,
