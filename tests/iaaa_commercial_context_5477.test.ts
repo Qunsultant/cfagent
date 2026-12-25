@@ -10,6 +10,8 @@ import {
 import type { DatabaseORM } from "../src/orm";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
 import type { Env, TransactionRecord } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 
 /**
  * GAP-5 (#5477) — ExecutionContext staged wiring for the commercial
@@ -618,46 +620,38 @@ describe("observeLedgerWriteContext", () => {
 });
 
 describe("recordCfpayLedgerRow header carriage", () => {
-  function capturingEnv(captured: string[]) {
-    const seen = new Map<string, TransactionRecord>();
-    const stub = {
-      fetch: async (req: Request) => {
-        const header = req.headers.get(EXECUTION_CONTEXT_HEADER);
-        if (header !== null) captured.push(header);
-        const body = (await req.json().catch(() => ({}))) as Record<
-          string,
-          unknown
-        >;
-        const key = `${body["runRequestId"]}:${body["kind"]}`;
-        if (seen.has(key)) {
-          return Response.json(
-            { duplicate: true, record: seen.get(key) },
-            { status: 409 },
-          );
-        }
-        const tx = {
-          id: "tx-1",
-          sessionId: `screener-payment:${body["runRequestId"]}`,
-          action: body["kind"],
-        } as TransactionRecord;
-        seen.set(key, tx);
-        return Response.json({ duplicate: false, record: tx });
+  // #8482: the write dispatches in-process; the context header
+  // rides the internal Request to the handler, whose observe
+  // step audits the revalidation outcome to mas_events on
+  // AGENT_DB. That audit row is the carriage evidence (the
+  // approval-reference mapping itself is pinned by the
+  // resolveLedgerWriteContextHeader units above).
+  function ledgerEnv(): { env: Env; revalidations: () => Promise<Array<Record<string, unknown>>> } {
+    const db = new MockD1Database();
+    seedLedgerGateMembership(db, SERVICE_LOGIN, TENANT);
+    const env = {
+      SERVICE_USER_LOGIN: SERVICE_LOGIN,
+      AGENT_DB: db,
+    } as unknown as Env;
+    return {
+      env,
+      revalidations: async () => {
+        // Handler audit is best-effort async; flush before reading.
+        await new Promise((r) => setTimeout(r, 50));
+        const rows = db.sqlite
+          .prepare(
+            "SELECT payload FROM mas_events WHERE type = 'execution_context.revalidation' ORDER BY created_at, rowid",
+          )
+          .all() as Array<{ payload: string }>;
+        return rows.map((row) => JSON.parse(row.payload) as Record<string, unknown>);
       },
     };
-    return {
-      SERVICE_USER_LOGIN: SERVICE_LOGIN,
-      ORCHESTRATOR_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => stub,
-      },
-    } as unknown as Env;
   }
 
   it("attaches the context header when the write resolves one", async () => {
     const store = createMemoryMembershipStore();
     await seedBinding(store);
-    const captured: string[] = [];
-    const env = capturingEnv(captured);
+    const { env, revalidations } = ledgerEnv();
     const { duplicate } = await recordCfpayLedgerRow(
       env,
       "charge",
@@ -672,19 +666,18 @@ describe("recordCfpayLedgerRow header carriage", () => {
       { membershipStore: store, nowMs: NOW },
     );
     expect(duplicate).toBe(false);
-    expect(captured).toHaveLength(1);
-    const parsed = parseExecutionContext(captured[0]);
-    expect(parsed?.principalId).toBe(SERVICE_ID);
-    expect(parsed?.tenantId).toBe(TENANT);
-    expect(parsed?.taskId).toBe(RUN);
-    expect(parsed?.approvalReference).toBe("pi-1");
+    const rows = await revalidations();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["outcome"]).toBe("allowed");
+    expect(rows[0]["principalId"]).toBe(SERVICE_ID);
+    expect(rows[0]["tenantId"]).toBe(TENANT);
+    expect(rows[0]["taskId"]).toBe(RUN);
   });
 
   it("attaches a credit context referencing the failure-credit issuance", async () => {
     const store = createMemoryMembershipStore();
     await seedBinding(store);
-    const captured: string[] = [];
-    const env = capturingEnv(captured);
+    const { env, revalidations } = ledgerEnv();
     await recordCfpayLedgerRow(
       env,
       "credit",
@@ -697,10 +690,10 @@ describe("recordCfpayLedgerRow header carriage", () => {
       },
       { membershipStore: store, nowMs: NOW },
     );
-    expect(captured).toHaveLength(1);
-    expect(parseExecutionContext(captured[0])?.approvalReference).toBe(
-      "failure-credit:run-1",
-    );
+    const rows = await revalidations();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["outcome"]).toBe("allowed");
+    expect(rows[0]["taskId"]).toBe(RUN);
   });
 
   it("writes unchanged without a header when no tenant, no binding, or a store failure", async () => {
@@ -714,26 +707,26 @@ describe("recordCfpayLedgerRow header carriage", () => {
       paymentIntentId: "pi-1",
     };
 
-    const noTenant: string[] = [];
+    const noTenant = ledgerEnv();
     const noTenantResult = await recordCfpayLedgerRow(
-      capturingEnv(noTenant),
+      noTenant.env,
       "charge",
       input,
       { membershipStore: store, nowMs: NOW },
     );
     expect(noTenantResult.duplicate).toBe(false);
-    expect(noTenant).toHaveLength(0);
+    expect(await noTenant.revalidations()).toHaveLength(0);
 
-    const noBinding: string[] = [];
+    const noBinding = ledgerEnv();
     const empty = createMemoryMembershipStore();
     const noBindingResult = await recordCfpayLedgerRow(
-      capturingEnv(noBinding),
+      noBinding.env,
       "charge",
       { ...input, tenantId: TENANT },
       { membershipStore: empty, nowMs: NOW },
     );
     expect(noBindingResult.duplicate).toBe(false);
-    expect(noBinding).toHaveLength(0);
+    expect(await noBinding.revalidations()).toHaveLength(0);
 
     const throwing: MembershipStore = {
       ...store,
@@ -741,15 +734,15 @@ describe("recordCfpayLedgerRow header carriage", () => {
         throw new Error("kv down");
       },
     };
-    const failed: string[] = [];
+    const failed = ledgerEnv();
     const failedResult = await recordCfpayLedgerRow(
-      capturingEnv(failed),
+      failed.env,
       "charge",
       { ...input, tenantId: TENANT },
       { membershipStore: throwing, nowMs: NOW },
     );
     expect(failedResult.duplicate).toBe(false);
-    expect(failed).toHaveLength(0);
+    expect(await failed.revalidations()).toHaveLength(0);
   });
 });
 

@@ -12,10 +12,11 @@ import type { ThinkScheduledTasks } from "../../../actors/thinkAdapter";
 import { declareStockCopilotTasks } from "../../../agents/orchestrator/scheduledTasksCopilot";
 import { declareStrategyScanObserveTasks } from "../../../agents/orchestrator/scheduledTasksObserve";
 import {
-  ensureStrategyScanSchedule,
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "./scheduleMaintenance";
+// Product entry (#7406): broker binding stays orchestrator-owned.
+import { ensureStrategyScanSchedule } from "../../../agents/orchestrator/scheduleMaintenance";
 import { watchdogMissedSchedules } from "./scheduleWatchdog";
 import { settleOrphanedPipelineRuns } from "../../supraflo/core/scheduledTasksPipeline";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";

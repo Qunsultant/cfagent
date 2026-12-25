@@ -9,10 +9,8 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
-import {
-  nlqSchedulingPort,
-  nlqStockScreenPort,
-} from "../../../agents/orchestrator/nlqPorts";
+import { nlqStockScreenPort } from "../../../agents/orchestrator/nlqPorts";
+import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import type { AsyncJobSubmission } from "../../../types";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1SchedulingPort } from "../adapters/d1Alarms";

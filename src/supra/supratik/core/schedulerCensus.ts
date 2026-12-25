@@ -261,7 +261,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Bindings only; the routes arm through the SupraTik alarms port.",
   },
   {
-    file: "src/agents/orchestrator/scheduleMaintenance.ts",
+    file: "src/supra/supratik/core/scheduleMaintenance.ts",
     kind: "sdk-schedule",
     count: 2,
     disposition: "supratik-path",

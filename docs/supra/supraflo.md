@@ -1,5 +1,17 @@
 # SupraFlo — the workflow execution capability
 
+Pipeline doors Worker-resident (#8484): `createPipelineDoDoors`
+(`src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts`) is a
+Facade composing the one env-only SupraPub store/deliver services
+(workflowScreenDelivery over D1/R2) and env-only report persists
+behind the `PipelineDoDoors` port. The six former Orchestrator
+stub RPCs (workflow/goal screen store + deliver, pipeline
+generate report, options serve summary) no longer read any DO
+namespace in this file; Worker, workflow, and ScheduledAgent
+hosts run the same D1/R2 path. OrchestratorAgent binding itself
+stays for Think chat (#7456) — this slice exits only the
+pipeline-door callers.
+
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
 twenty-nine capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
@@ -405,6 +417,14 @@ SDK alarms are the only live clock (#7605).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Payments ledger/audit/meter/saga leg (#8482, partial): saga audit
+writes through the SupraLin audit door in-process over D1, blocking
+(awaited, throws on failure — never fire-and-forget); cfpay ledger
+and PaymentsAgent ledger clients dispatch in-process to the existing
+agentic-payments handler over D1 under the service identity (ledger
+gate unchanged); meter usage invokes the meter handler in-process.
+Zero OrchestratorAgent stub references in the touched files. Binding
+stays: privacy/queue/platform/payments.ts stub legs of #8482 remain.
 
 ## #8436 Clean+reseed chain execution (2026-12-24)
 

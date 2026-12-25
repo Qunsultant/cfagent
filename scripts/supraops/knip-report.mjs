@@ -1,0 +1,12 @@
+import { execSync } from "node:child_process";
+import { writeFileSync, mkdirSync } from "node:fs";
+mkdirSync("artifacts", { recursive: true });
+let out = "";
+try {
+  out = execSync("npx knip --reporter compact", { encoding: "utf8" });
+} catch (e) {
+  out = e.stdout || "";
+}
+writeFileSync("artifacts/knip-report.txt", out);
+console.log(out.split("\n").slice(0, 50).join("\n"));
+console.log("knip report: artifacts/knip-report.txt (review artifact)");

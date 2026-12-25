@@ -46,7 +46,7 @@ import {
 import type { BrokerAccount, Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { ScheduledCallbackBroker, ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
-import { resolveScheduledLogin } from "../../../agents/orchestrator/scheduleMaintenance";
+import { resolveScheduledLogin } from "./scheduleMaintenance";
 
 /** The host surface the guard reads: env, the ORM (trade store), and the saved screener context. */
 export interface ScheduleBindingGuardDeps {

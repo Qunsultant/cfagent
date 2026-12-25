@@ -332,14 +332,14 @@ describe("meter route (issue #2041 G-METERING)", () => {
     expect(res).not.toBeNull();
     expect(res!.status).toBe(201);
     expect(await res!.json()).toEqual({ id: "use_cs_test_1", duplicate: false });
-    expect(sql.rows.size).toBe(1);
-    // Issue #6935 (slice 6, D9): the D1 row is the record; the DO
-    // row is the cache.
+    // Issue #6935 (slice 6, D9) + #8482: the D1 row is the record;
+    // the legacy sql dep is unused, so the fake stays empty.
+    expect(sql.rows.size).toBe(0);
     const d1Rows = await world.adapter.listAll();
     expect(d1Rows).toHaveLength(1);
     expect(d1Rows[0].id).toBe("use_cs_test_1");
     expect(d1Rows[0].category).toBe("saga");
-    const row = sql.rows.get("use_cs_test_1")!;
+    const row = d1Rows[0];
     expect(row.userLogin).toBe("u1login");
     expect(row.runId).toBe("cs_test_1");
     expect(row.category).toBe("saga");
@@ -365,7 +365,6 @@ describe("meter route (issue #2041 G-METERING)", () => {
       tenantId: "t1",
     }, { world });
     expect(res!.status).toBe(201);
-    expect(sql.rows.get("use_cs_test_1")!.tenantId).toBe("t1");
     expect((await world.adapter.listAll())[0].tenantId).toBe("t1");
   });
 
@@ -385,15 +384,16 @@ describe("meter route (issue #2041 G-METERING)", () => {
 
   it("x402 happy path records protocol x402 with the proof as receipt", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const res = await postMeter(sql, {
       receiptId: "proof-abc",
       protocol: "x402",
       userLogin: "u1login",
       priceUSD: 0.1,
       category: "saga",
-    });
+    }, { world });
     expect(res!.status).toBe(201);
-    const row = sql.rows.get("use_proof-abc")!;
+    const row = (await world.adapter.listAll())[0];
     expect(JSON.parse(row.detailJson as string)).toEqual({
       receiptId: "proof-abc",
       priceUSD: 0.1,
@@ -417,7 +417,7 @@ describe("meter route (issue #2041 G-METERING)", () => {
     const second = await postMeter(sql, body, { world });
     expect(second!.status).toBe(201);
     expect(await second!.json()).toEqual({ id: "use_cs_test_1", duplicate: true });
-    expect(sql.rows.size).toBe(1);
+    expect(sql.rows.size).toBe(0);
     expect(await world.adapter.listAll()).toHaveLength(1);
   });
 
@@ -479,6 +479,7 @@ describe("meter route (issue #2041 G-METERING)", () => {
 
   it("tier resolves from the store when the resolver returns one", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const res = await postMeter(
       sql,
       {
@@ -488,10 +489,10 @@ describe("meter route (issue #2041 G-METERING)", () => {
         priceUSD: 0.1,
         category: "saga",
       },
-      { resolveTier: async () => "PayPerUse" },
+      { resolveTier: async () => "PayPerUse", world },
     );
     expect(res!.status).toBe(201);
-    const row = sql.rows.get("use_cs_test_1")!;
+    const row = (await world.adapter.listAll())[0];
     expect(JSON.parse(row.detailJson as string).tier).toBe("PayPerUse");
   });
 

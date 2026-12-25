@@ -154,7 +154,7 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
       "src/services/researchWorkflowStageServices.ts",
       "src/supra/suprapub/core/researchPublication.ts",
       "src/supra/suprapub/adapters/d1DeliveryClaimsAdapter.ts",
-      "src/data/d1UserRequestQuotaAdapter.ts",
+      "src/supra/suprasec/adapters/d1UserRequestQuotaAdapter.ts",
     ]) {
       expectNoStubWiring(rel, readSrc(rel));
     }
