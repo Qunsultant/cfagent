@@ -2,7 +2,7 @@
  * Client side of the served MCP catalogue (#6438, sub-issue of #6266).
  *
  * The Tools tab, the chat Endpoints tab, and the IAAA admin MCP tab all
- * read GET /api/v2/mcp/catalog (built server-side from the live registries
+ * read GET /api/v2/mcp/catalogs (built server-side from the live registries
  * by `buildMcpCatalog`) instead of the hand-maintained
  * `src/client/mcpEndpointsData.ts`. A newly registered tool appears in
  * every surface after deploy, with no client-file edit.
@@ -84,7 +84,7 @@ export interface ClientMcpCatalog {
 }
 
 /** The single route that serves the catalogue. */
-export const MCP_CATALOG_URL = "/api/v2/mcp/catalog";
+export const MCP_CATALOG_URL = "/api/v2/mcp/catalogs";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

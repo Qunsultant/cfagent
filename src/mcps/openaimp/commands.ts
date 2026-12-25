@@ -1557,8 +1557,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     // Doors, dispatch SupraPub, ticket SupraExe — no Batch C
     // platform commands remain.
 
-    // #7838: stock screen is mcp_screener_screen_run, generated from the
-    // SupraRes registry — no platform command for this operation.
+    // #7838/#7949: the 12 screener tools are generated from the
+    // one SupraRes registry (GENERATED_SCREENER_TOOLS in
+    // index.ts) and execute the service directly — no platform
+    // command registration for these operations.
 
     // #8127: run_options_strategy_screen + options_copilot_stage_control
     // are direct SupraRes doors (optionsCopilotMcpTools.ts) — no

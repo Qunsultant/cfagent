@@ -6,7 +6,7 @@
  * tenant's platform-genesis status, and recent tenant audit events
  * from GET /api/v2/sec/iaaa/overview. v2 adds a tabbed endpoint/event
  * explorer on top of the same gate: the API route table from
- * server.ts, the served MCP catalogue (GET /api/mcp/catalog, #6438),
+ * server.ts, the served MCP catalogue (GET /api/v2/mcp/catalogs, #6438),
  * the IAAA audit-event taxonomy, and the mapping tables between them.
  * The explorer tabs are static code knowledge (no user data) — except
  * the MCP tab, which reads the served catalogue — and render only
@@ -189,7 +189,7 @@ export function IaaaAdminPanel() {
     defaultTab: "summary",
   });
   // Served MCP catalogue (#6438): the MCP and Correlations tabs read
-  // GET /api/mcp/catalog instead of a hand-maintained client file.
+  // GET /api/v2/mcp/catalogs instead of a hand-maintained client file.
   // Fetched once the overview gate has passed, so a non-admin never
   // fires it. A failed fetch renders an error in the MCP tab, never a
   // stale list; the Correlations tab falls back to the static rows.
@@ -1037,7 +1037,7 @@ export function IaaaAdminPanel() {
       <TabPanel idBase="iaaa-admin" tabId="mcp" active={tab === "mcp"}>
         <p>
           The MCP tools, resources, and prompts from the served catalogue (GET
-          /api/mcp/catalog) — one source of truth, not a hand-maintained copy.
+          /api/v2/mcp/catalogs) — one source of truth, not a hand-maintained copy.
           Server capabilities the served catalogue lacks are listed below as gaps.
         </p>
         {catalogError && <p>{catalogError}</p>}
