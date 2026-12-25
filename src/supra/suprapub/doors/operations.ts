@@ -60,11 +60,8 @@ import {
   supraPubSocialTokenHealth,
 } from "./socialOps";
 import {
-  SupraPubSlackPrecheckApprovalInputSchema,
-  SupraPubSlackPrecheckApprovalOutputSchema,
   SupraPubSlackTransactionSnapInputSchema,
   SupraPubSlackTransactionSnapOutputSchema,
-  supraPubSlackPrecheckApproval,
   supraPubSlackTransactionSnap,
 } from "./slackOps";
 import {
@@ -274,18 +271,6 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
     outputSchema: SupraPubSocialTokenHealthOutputSchema,
     handler: (env, input, caller) =>
       supraPubSocialTokenHealth(env, input as never, caller),
-  },
-  {
-    name: "pub_slack_pre_trade_approval",
-    description:
-      "Post a precheck approval ticket (strict human-in-the-loop gate card) for an order draft to the configured Slack destination. Requests the human decision only; approves and executes nothing; accepts no webhook URL.",
-    scope: "mcp:trade",
-    method: "post",
-    path: "/api/v2/pub/slack-pre-trade-approvals",
-    inputSchema: SupraPubSlackPrecheckApprovalInputSchema,
-    outputSchema: SupraPubSlackPrecheckApprovalOutputSchema,
-    handler: (env, input, caller) =>
-      supraPubSlackPrecheckApproval(env, input as never, caller),
   },
   {
     name: "pub_slack_transaction_snap",

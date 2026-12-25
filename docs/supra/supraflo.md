@@ -386,6 +386,10 @@ retired); census pin tests/research_latest_history_d1_8389.test.ts.
 Remainder per class is tracked on #8389 sub-issues; batch removal
 to zero only with live successors proven (SupraOne §10).
 
+Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
+tool set (approval ticket executes inline, never queued); dispatch
+pub_slack_transaction_snap remains synchronous.
+
 ## #8436 Clean+reseed chain execution (2026-12-24)
 
 SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
