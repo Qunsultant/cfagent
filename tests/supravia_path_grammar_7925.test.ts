@@ -70,18 +70,14 @@ describe("resource-path grammar (#7925)", () => {
     for (const [path, methods] of Object.entries(doc.paths)) {
       if (!GRAMMAR_CENSUS_MOUNTS.some((m) => path.startsWith(m))) continue;
       for (const method of Object.keys(methods)) {
-        const declared = SCREENER_OPERATIONS.find(
-          (o) => o.method === method && o.path === path,
-        );
+        const declared = SCREENER_OPERATIONS.find((o) => o.method === method && o.path === path);
         if (checkPathGrammar(path, declared?.resource).length > 0) {
           violations.push(`${method.toUpperCase()} ${path}`);
         }
       }
     }
     // Generated count, never hand-counted; screener zero fails CI.
-    const screenerViolations = violations.filter((v) =>
-      v.includes(" /api/v2/screener/"),
-    );
+    const screenerViolations = violations.filter((v) => v.includes(" /api/v2/screener/"));
     expect(screenerViolations, "screener grammar violations").toEqual([]);
     const byMount = new Map<string, number>();
     for (const v of violations) {

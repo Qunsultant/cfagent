@@ -43,16 +43,16 @@ function blockBetween(src: string, startMarker: string, endMarker: string): stri
 
 /** Strip line + block comments so a prose mention of a pattern never counts as the pattern. */
 function stripComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|\s)\/\/.*$/gm, "$1");
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
 describe("stockscr runtime invariants (#7131)", () => {
   it("one implementation: the bespoke screener host is retired by rename, never re-added", () => {
     expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.ts"))).toBe(false);
     expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
-    expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
+    expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(
+      true,
+    );
     const stub = read("archive/src/workflows/screenerWorkflow.deprecated.ts");
     expect(stub).toContain("DEPRECATED");
     expect(stub).toContain("#7131");
@@ -62,7 +62,9 @@ describe("stockscr runtime invariants (#7131)", () => {
     const catalog = read("src/supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
-    expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain("ScreenerScreenWorkflow");
+    expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain(
+      "ScreenerScreenWorkflow",
+    );
     expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
@@ -123,11 +125,9 @@ describe("stockscr runtime invariants (#7131)", () => {
       "dispatchScreenerOperation",
     );
     const copilot = read("src/server/routes/copilotSchedulesWorkerApi.ts");
-    const reportsBranch = stripComments(blockBetween(
-      copilot,
-      'subPath === "/reports"',
-      'subPath === "/knowledge"',
-    ));
+    const reportsBranch = stripComments(
+      blockBetween(copilot, 'subPath === "/reports"', 'subPath === "/knowledge"'),
+    );
     expect(reportsBranch).not.toContain("as never");
     expect(reportsBranch).toContain("handleReportsRoutes");
     // The handlers' DO-bound deps are optional (mount-provided), so a

@@ -42,7 +42,11 @@ import {
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
 import { UserRequestQuotaExceededError } from "@supra/sec/throttle/userRequestQuota";
-import { WorkflowError, type WorkflowCollation, type WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import {
+  WorkflowError,
+  type WorkflowCollation,
+  type WorkflowJobCommand,
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 
 function cannedResult(overrides: Partial<ScreenerRunResult> = {}): ScreenerRunResult {
@@ -57,7 +61,15 @@ function cannedResult(overrides: Partial<ScreenerRunResult> = {}): ScreenerRunRe
     expectedCount: 10,
     matchedCount: 2,
     opportunities: [{ symbol: "AAPL" } as never],
-    allStocks: [{ symbol: "AAPL", companyName: "Apple", lastPrice: 100, changePercent: 1, source: "etrade" } as never],
+    allStocks: [
+      {
+        symbol: "AAPL",
+        companyName: "Apple",
+        lastPrice: 100,
+        changePercent: 1,
+        source: "etrade",
+      } as never,
+    ],
     discoveryMessage: "2 matches",
     filterSummary: "test",
     pdfKey: "pdf-1",
@@ -72,11 +84,23 @@ function collationRow(jobId: string, collation: WorkflowCollation) {
   return { jobKey: jobId, resultJson: JSON.stringify(collation) } as never;
 }
 
-function collationFor(jobId: string, shards: Array<{ shardId: string; pdfKey?: string; error?: string; status?: "completed" | "failed" | "timed_out"; totalScanned?: number; matchedCount?: number }>): WorkflowCollation {
+function collationFor(
+  jobId: string,
+  shards: Array<{
+    shardId: string;
+    pdfKey?: string;
+    error?: string;
+    status?: "completed" | "failed" | "timed_out";
+    totalScanned?: number;
+    matchedCount?: number;
+  }>,
+): WorkflowCollation {
   return {
     jobId,
     workflowId: `wf-${jobId}`,
-    lifecycle: shards.every((s) => s.status !== "failed" && s.status !== "timed_out") ? "Completed" : "Failed",
+    lifecycle: shards.every((s) => s.status !== "failed" && s.status !== "timed_out")
+      ? "Completed"
+      : "Failed",
     qualified: false,
     coverage: { evaluated: 10, considered: 10, ratio: 1 },
     shards: shards.map((s) => ({
@@ -197,7 +221,19 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
     harness.opts.rowsSequence = [[collationRow(jobId, collation)]];
     harness.history = [cannedResult()];
     const out: EngineScreenRunOutcome = await runStockScreenViaEngine(
-      seamInput(harness, { spec: { source: "etrade", trigger: "manual", deliver: true, filters: { minPrice: 10 }, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId } }),
+      seamInput(harness, {
+        spec: {
+          source: "etrade",
+          trigger: "manual",
+          deliver: true,
+          filters: { minPrice: 10 },
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
+      }),
     );
     expect(harness.startCalls).toBe(1);
     const command = harness.started[0];
@@ -220,16 +256,34 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
   it("charges quota once per shard, then starts (no in-flight probe — #7131)", async () => {
     const harness = makeHarness();
     const jobId = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
-    harness.opts.rowsSequence = [[collationRow(jobId, collationFor(jobId, [{ shardId: "TECH", pdfKey: "pdf-1" }]))]];
+    harness.opts.rowsSequence = [
+      [collationRow(jobId, collationFor(jobId, [{ shardId: "TECH", pdfKey: "pdf-1" }]))],
+    ];
     harness.history = [cannedResult()];
     const order: string[] = [];
     const input = seamInput(harness, {
-      spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+      spec: {
+        source: "etrade",
+        trigger: "manual",
+        deliver: true,
+        filters: {},
+        universe: "TECH",
+        asyncRequested: false,
+        delivery: {},
+        userLogin: "alice",
+        jobId,
+      },
     });
     const origCharge = input.chargeScreenQuota;
-    input.chargeScreenQuota = async (...a: [{ userLogin: string; runId: string }]) => { order.push("charge"); return origCharge(...a); };
+    input.chargeScreenQuota = async (...a: [{ userLogin: string; runId: string }]) => {
+      order.push("charge");
+      return origCharge(...a);
+    };
     const origStart = harness.port.start;
-    harness.port.start = async (...a: unknown[]) => { order.push("start"); return origStart(...a); };
+    harness.port.start = async (...a: unknown[]) => {
+      order.push("start");
+      return origStart(...a);
+    };
     await runStockScreenViaEngine(input);
     // Issue #7131: the in-flight probe is gone — the gates are ND
     // backstop -> quota charge -> start, nothing before the charge.
@@ -249,10 +303,22 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
       universes.map((u) => ({ shardId: u, pdfKey: `pdf-${u}` })),
     );
     harness.opts.rowsSequence = [[collationRow(jobId, collation)]];
-    harness.history = universes.map((u) => cannedResult({ universe: u as never, pdfKey: `pdf-${u}` }));
+    harness.history = universes.map((u) =>
+      cannedResult({ universe: u as never, pdfKey: `pdf-${u}` }),
+    );
     const out = await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "ALL", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+        spec: {
+          source: "etrade",
+          trigger: "manual",
+          deliver: true,
+          filters: {},
+          universe: "ALL",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
       }),
     );
     expect(harness.started[0].shards.map((s) => s.shardId)).toEqual(universes);
@@ -263,13 +329,25 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
   it("carries command overrides: symbols shard, maxItems/maxSymbols, jobId, broker/mode", async () => {
     const harness = makeHarness();
     const jobId = "screener:manual:symbols:2026-11-12T10:00:00.000Z";
-    const listings = [{ symbol: "NVDA", companyName: "NVIDIA", exchange: "nasdaq", change: 0, changePercent: 0 }];
+    const listings = [
+      { symbol: "NVDA", companyName: "NVIDIA", exchange: "nasdaq", change: 0, changePercent: 0 },
+    ];
     const collation = collationFor(jobId, [{ shardId: "symbols", pdfKey: "pdf-1" }]);
     harness.opts.rowsSequence = [[collationRow(jobId, collation)]];
     harness.history = [cannedResult({ universe: "TECH" })];
     await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "market-data", trigger: "manual", deliver: false, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", provider: "yahoo" },
+        spec: {
+          source: "market-data",
+          trigger: "manual",
+          deliver: false,
+          filters: {},
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          provider: "yahoo",
+        },
         commandOverrides: {
           jobId,
           shards: [{ shardId: "symbols", symbols: listings }],
@@ -303,14 +381,27 @@ describe("seam: failure and recovery (#4278)", () => {
       [collationRow(jobId2, collationFor(jobId2, [{ shardId: "TECH", pdfKey: "pdf-1" }]))],
     ];
     harness.history = [cannedResult()];
-    const spec = { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" };
+    const spec = {
+      source: "etrade",
+      trigger: "manual",
+      deliver: true,
+      filters: {},
+      universe: "TECH",
+      asyncRequested: false,
+      delivery: {},
+      userLogin: "alice",
+    };
     // Issue #7131: the in-flight probe is gone — the DO lock it
     // probed retired with the DO runScreen path and no D1 equivalent
     // exists. A duplicate concurrent screen is therefore no longer
     // refused pre-start: each run lands under its own job id with
     // its own quota charge.
-    const out1 = await runStockScreenViaEngine(seamInput(harness, { spec: { ...spec, jobId: jobId1 } }));
-    const out2 = await runStockScreenViaEngine(seamInput(harness, { spec: { ...spec, jobId: jobId2 } }));
+    const out1 = await runStockScreenViaEngine(
+      seamInput(harness, { spec: { ...spec, jobId: jobId1 } }),
+    );
+    const out2 = await runStockScreenViaEngine(
+      seamInput(harness, { spec: { ...spec, jobId: jobId2 } }),
+    );
     expect(harness.startCalls).toBe(2);
     expect(harness.charges).toHaveLength(2);
     expect(harness.charges.map((c) => c.runId)).toEqual([`${jobId1}:TECH`, `${jobId2}:TECH`]);
@@ -330,7 +421,16 @@ describe("seam: failure and recovery (#4278)", () => {
     await expect(
       runStockScreenViaEngine(
         seamInput(harness, {
-          spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" },
+          spec: {
+            source: "etrade",
+            trigger: "manual",
+            deliver: true,
+            filters: {},
+            universe: "TECH",
+            asyncRequested: false,
+            delivery: {},
+            userLogin: "alice",
+          },
         }),
       ),
     ).rejects.toThrow("quota exceeded");
@@ -340,7 +440,16 @@ describe("seam: failure and recovery (#4278)", () => {
   it("an unavailable workflow port is a coded failure — no direct fallback", async () => {
     const harness = makeHarness({ portNull: true });
     const input = seamInput(harness, {
-      spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" },
+      spec: {
+        source: "etrade",
+        trigger: "manual",
+        deliver: true,
+        filters: {},
+        universe: "TECH",
+        asyncRequested: false,
+        delivery: {},
+        userLogin: "alice",
+      },
     });
     await expect(runStockScreenViaEngine(input)).rejects.toBeInstanceOf(WorkflowError);
     await expect(runStockScreenViaEngine(input)).rejects.toThrow("unavailable");
@@ -352,7 +461,16 @@ describe("seam: failure and recovery (#4278)", () => {
     await expect(
       runStockScreenViaEngine(
         seamInput(harness, {
-          spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" },
+          spec: {
+            source: "etrade",
+            trigger: "manual",
+            deliver: true,
+            filters: {},
+            universe: "TECH",
+            asyncRequested: false,
+            delivery: {},
+            userLogin: "alice",
+          },
         }),
       ),
     ).rejects.toBeInstanceOf(WorkflowError);
@@ -377,7 +495,9 @@ describe("seam: failure and recovery (#4278)", () => {
       },
     });
     await expect(runStockScreenViaEngine(input)).rejects.toBeInstanceOf(WorkflowError);
-    await expect(runStockScreenViaEngine(input)).rejects.toThrow("Non-deterministic screen command refused");
+    await expect(runStockScreenViaEngine(input)).rejects.toThrow(
+      "Non-deterministic screen command refused",
+    );
     expect(harness.charges).toHaveLength(0);
     expect(harness.startCalls).toBe(0);
   });
@@ -386,12 +506,29 @@ describe("seam: failure and recovery (#4278)", () => {
     const harness = makeHarness();
     const jobId = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
     harness.opts.rowsSequence = [
-      [collationRow(jobId, collationFor(jobId, [{ shardId: "TECH", status: "failed", error: "E*TRADE unavailable" }]))],
+      [
+        collationRow(
+          jobId,
+          collationFor(jobId, [
+            { shardId: "TECH", status: "failed", error: "E*TRADE unavailable" },
+          ]),
+        ),
+      ],
     ];
     harness.history = [];
     const out = await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+        spec: {
+          source: "etrade",
+          trigger: "manual",
+          deliver: true,
+          filters: {},
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
       }),
     );
     expect(out.results).toHaveLength(1);
@@ -403,14 +540,30 @@ describe("seam: failure and recovery (#4278)", () => {
   it("a duplicate-scheduled collation synthesizes the skippedDuplicate result", async () => {
     const harness = makeHarness();
     const jobId = "screener:scheduled:TECH:2026-11-12T10:00:00.000Z";
-    const dupMessage = "Duplicate scheduled delivery suppressed for this account, environment, universe, and minute.";
+    const dupMessage =
+      "Duplicate scheduled delivery suppressed for this account, environment, universe, and minute.";
     harness.opts.rowsSequence = [
-      [collationRow(jobId, collationFor(jobId, [{ shardId: "TECH", status: "failed", error: dupMessage }]))],
+      [
+        collationRow(
+          jobId,
+          collationFor(jobId, [{ shardId: "TECH", status: "failed", error: dupMessage }]),
+        ),
+      ],
     ];
     harness.history = [];
     const out = await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "market-data", trigger: "scheduled", deliver: false, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+        spec: {
+          source: "market-data",
+          trigger: "scheduled",
+          deliver: false,
+          filters: {},
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
       }),
     );
     expect(out.results[0].skippedDuplicate).toBe(true);
@@ -419,12 +572,25 @@ describe("seam: failure and recovery (#4278)", () => {
   });
 
   it("an await deadline returns an honest still-running failure with the status URL — no second start", async () => {
-    const harness = makeHarness({ rowsSequence: [null], statusSequence: ["running", "running", "running", "running"] });
+    const harness = makeHarness({
+      rowsSequence: [null],
+      statusSequence: ["running", "running", "running", "running"],
+    });
     const jobId = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
     let now = 1_000_000;
     const out = await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+        spec: {
+          source: "etrade",
+          trigger: "manual",
+          deliver: true,
+          filters: {},
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
         nowMs: () => {
           now += 300_000;
           return now;
@@ -436,15 +602,30 @@ describe("seam: failure and recovery (#4278)", () => {
     expect(harness.startCalls).toBe(1);
     expect(out.results[0].success).toBe(false);
     expect(out.results[0].error).toContain("did not complete within the engine await window");
-    expect(out.results[0].error).toContain(`/api/jobs/history?chainId=${encodeURIComponent(jobId)}`);
+    expect(out.results[0].error).toContain(
+      `/api/jobs/history?chainId=${encodeURIComponent(jobId)}`,
+    );
   });
 
   it("a terminal workflow status without projection assembles after the grace polls", async () => {
-    const harness = makeHarness({ rowsSequence: [null], statusSequence: ["complete", "complete", "complete"] });
+    const harness = makeHarness({
+      rowsSequence: [null],
+      statusSequence: ["complete", "complete", "complete"],
+    });
     const jobId = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
     const out = await runStockScreenViaEngine(
       seamInput(harness, {
-        spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
+        spec: {
+          source: "etrade",
+          trigger: "manual",
+          deliver: true,
+          filters: {},
+          universe: "TECH",
+          asyncRequested: false,
+          delivery: {},
+          userLogin: "alice",
+          jobId,
+        },
       }),
     );
     expect(out.results[0].success).toBe(false);
@@ -455,8 +636,22 @@ describe("seam: failure and recovery (#4278)", () => {
 describe("seam: shard aggregation (#4278)", () => {
   it("aggregates per-shard results into one ALL result: counts sum, rows concat, success iff any shard succeeded", () => {
     const shards = [
-      cannedResult({ universe: "TECH", totalScanned: 10, matchedCount: 2, opportunities: [{ symbol: "AAPL" } as never], allStocks: [{ symbol: "AAPL" } as never] }),
-      cannedResult({ universe: "SP500", success: false, error: "Yahoo unavailable", totalScanned: 0, matchedCount: 0, opportunities: [], allStocks: [] }),
+      cannedResult({
+        universe: "TECH",
+        totalScanned: 10,
+        matchedCount: 2,
+        opportunities: [{ symbol: "AAPL" } as never],
+        allStocks: [{ symbol: "AAPL" } as never],
+      }),
+      cannedResult({
+        universe: "SP500",
+        success: false,
+        error: "Yahoo unavailable",
+        totalScanned: 0,
+        matchedCount: 0,
+        opportunities: [],
+        allStocks: [],
+      }),
     ];
     const agg = aggregateShardResults(shards, "ALL");
     expect(agg.universe).toBe("ALL");
@@ -469,7 +664,15 @@ describe("seam: shard aggregation (#4278)", () => {
 
   it("an all-failed aggregation is a failure naming the first error", () => {
     const shards = [
-      cannedResult({ universe: "TECH", success: false, error: "E*TRADE unavailable", totalScanned: 0, matchedCount: 0, opportunities: [], allStocks: [] }),
+      cannedResult({
+        universe: "TECH",
+        success: false,
+        error: "E*TRADE unavailable",
+        totalScanned: 0,
+        matchedCount: 0,
+        opportunities: [],
+        allStocks: [],
+      }),
     ];
     const agg = aggregateShardResults(shards, "ALL");
     expect(agg.success).toBe(false);
@@ -509,7 +712,15 @@ async function handleMarketDataCompareScreenRoutes(
       ctx.env,
     );
   }
-  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+  return handleMarketDataCompareRoutesOnly(
+    execution,
+    universal,
+    ctx,
+    request,
+    url,
+    path,
+    sessionId,
+  );
 }
 
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
@@ -566,7 +777,12 @@ describe("site: etrade broker screen (#4278)", () => {
     (seamFake as unknown as { calls: unknown[] }).calls = [];
     const result = cannedResult();
     const { persisted, bridged, audits, ctx } = etradeCtx(
-      seamFake({ results: [result], collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]), jobId: "job-1", workflowId: "wf-1" }),
+      seamFake({
+        results: [result],
+        collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]),
+        jobId: "job-1",
+        workflowId: "wf-1",
+      }),
     );
     const res = await executeEtradeScreen({
       ctx,
@@ -599,9 +815,25 @@ describe("site: etrade broker screen (#4278)", () => {
   it("sync ALL routes through the seam; only the failed shard re-persists/delivers", async () => {
     (seamFake as unknown as { calls: unknown[] }).calls = [];
     const ok = cannedResult({ universe: "TECH" });
-    const failed = cannedResult({ universe: "SP500", success: false, error: "Yahoo unavailable", totalScanned: 0, matchedCount: 0, opportunities: [], allStocks: [] });
+    const failed = cannedResult({
+      universe: "SP500",
+      success: false,
+      error: "Yahoo unavailable",
+      totalScanned: 0,
+      matchedCount: 0,
+      opportunities: [],
+      allStocks: [],
+    });
     const { persisted, bridged, ctx } = etradeCtx(
-      seamFake({ results: [ok, failed], collation: collationFor("job-1", [{ shardId: "TECH" }, { shardId: "SP500", status: "failed", error: "Yahoo unavailable" }]), jobId: "job-1", workflowId: "wf-1" }),
+      seamFake({
+        results: [ok, failed],
+        collation: collationFor("job-1", [
+          { shardId: "TECH" },
+          { shardId: "SP500", status: "failed", error: "Yahoo unavailable" },
+        ]),
+        jobId: "job-1",
+        workflowId: "wf-1",
+      }),
     );
     const res = await executeEtradeScreen({
       ctx,
@@ -615,7 +847,10 @@ describe("site: etrade broker screen (#4278)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.sharded).toBe(true);
-    expect((body.universes as Array<{ universe: string }>).map((u) => u.universe)).toEqual(["TECH", "SP500"]);
+    expect((body.universes as Array<{ universe: string }>).map((u) => u.universe)).toEqual([
+      "TECH",
+      "SP500",
+    ]);
     // Only the failed shard (never stored by the workflow) goes
     // through the route's persist-then-deliver finalizer.
     expect(persisted).toHaveLength(1);
@@ -624,9 +859,23 @@ describe("site: etrade broker screen (#4278)", () => {
   });
 
   it("a failed single result persists/delivers and answers 502", async () => {
-    const failed = cannedResult({ success: false, error: "E*TRADE unavailable", totalScanned: 0, matchedCount: 0, opportunities: [], allStocks: [] });
+    const failed = cannedResult({
+      success: false,
+      error: "E*TRADE unavailable",
+      totalScanned: 0,
+      matchedCount: 0,
+      opportunities: [],
+      allStocks: [],
+    });
     const { persisted, bridged, ctx } = etradeCtx(
-      seamFake({ results: [failed], collation: collationFor("job-1", [{ shardId: "TECH", status: "failed", error: "E*TRADE unavailable" }]), jobId: "job-1", workflowId: "wf-1" }),
+      seamFake({
+        results: [failed],
+        collation: collationFor("job-1", [
+          { shardId: "TECH", status: "failed", error: "E*TRADE unavailable" },
+        ]),
+        jobId: "job-1",
+        workflowId: "wf-1",
+      }),
     );
     const res = await executeEtradeScreen({
       ctx,
@@ -725,11 +974,24 @@ describe("site: market-data research screen (#4278)", () => {
   it("sync single routes through the seam — identical shape, no re-persist on success", async () => {
     const result = cannedResult({ provider: "yahoo" });
     const { persisted, audits, ctx } = marketCtx(
-      seamFake({ results: [result], collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]), jobId: "job-1", workflowId: "wf-1" }),
+      seamFake({
+        results: [result],
+        collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]),
+        jobId: "job-1",
+        workflowId: "wf-1",
+      }),
     );
     const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      "/api/v2/screener/screens",
+      "s1",
+    );
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     // Issue #4431 (S5/N3): the route stamps the tenant-resolved
@@ -743,22 +1005,55 @@ describe("site: market-data research screen (#4278)", () => {
   });
 
   it("a failed single result persists and answers 502", async () => {
-    const failed = cannedResult({ provider: "yahoo", success: false, error: "Yahoo Finance unavailable", totalScanned: 0, matchedCount: 0, opportunities: [], allStocks: [] });
+    const failed = cannedResult({
+      provider: "yahoo",
+      success: false,
+      error: "Yahoo Finance unavailable",
+      totalScanned: 0,
+      matchedCount: 0,
+      opportunities: [],
+      allStocks: [],
+    });
     const { persisted, ctx } = marketCtx(
-      seamFake({ results: [failed], collation: collationFor("job-1", [{ shardId: "TECH", status: "failed", error: "Yahoo Finance unavailable" }]), jobId: "job-1", workflowId: "wf-1" }),
+      seamFake({
+        results: [failed],
+        collation: collationFor("job-1", [
+          { shardId: "TECH", status: "failed", error: "Yahoo Finance unavailable" },
+        ]),
+        jobId: "job-1",
+        workflowId: "wf-1",
+      }),
     );
     const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      "/api/v2/screener/screens",
+      "s1",
+    );
     expect(res?.status).toBe(502);
     expect(persisted).toHaveLength(1);
   });
 
   it("a seam already-running refusal answers 429 with the run id", async () => {
-    const { ctx } = marketCtx(seamFake(new ScreenAlreadyRunningError("alice", "NASDAQ100", 999_000, 1_000_000)));
+    const { ctx } = marketCtx(
+      seamFake(new ScreenAlreadyRunningError("alice", "NASDAQ100", 999_000, 1_000_000)),
+    );
     const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      "/api/v2/screener/screens",
+      "s1",
+    );
     expect(res?.status).toBe(429);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.runId).toBe("screen:alice:NASDAQ100:999000");
@@ -792,7 +1087,9 @@ describe("site: NLQ stock-screen port (#4278)", () => {
 
   it("a workflow start failure refuses coded — no direct agent fallback", async () => {
     const port = nlqStockScreenPort(
-      undefined, undefined, portCtx({
+      undefined,
+      undefined,
+      portCtx({
         workflowPort: {
           start: async () => {
             throw new Error("binding create failed");
@@ -819,7 +1116,12 @@ describe("site: A2A screener.run_screen (#4278)", () => {
       getLatest: async () => null,
       getHistory: async () => [],
       listScreenerTasks: async () => [],
-      isScreenRunning: async () => ({ running: false, startedAt: null, runId: null, status: "idle" as const }),
+      isScreenRunning: async () => ({
+        running: false,
+        startedAt: null,
+        runId: null,
+        status: "idle" as const,
+      }),
       chargeScreenQuota: async () => {},
     };
   }

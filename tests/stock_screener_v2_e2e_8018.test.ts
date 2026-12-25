@@ -56,7 +56,11 @@ function dispatchService(engine: (args: any) => Promise<any>) {
     xlsxKey: "screener:xlsx:abc",
   };
   return createScreenerService(
-    { FEATURE_MONETIZATION: "off", SLACK_WEBHOOK_URL: "https://hooks.example.invalid/x", SCREENER_EMAIL_TO: "a@example.com" } as never,
+    {
+      FEATURE_MONETIZATION: "off",
+      SLACK_WEBHOOK_URL: "https://hooks.example.invalid/x",
+      SCREENER_EMAIL_TO: "a@example.com",
+    } as never,
     {
       audit: () => {},
       runStockScreenViaEngine: engine as never,
@@ -84,10 +88,17 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
         generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
       }),
     });
-    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
-      service,
-      classifyCaller: asConsumer,
-    });
+    const res = await executeScreenerOperation(
+      "api_screener_screen_run",
+      req,
+      {} as never,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: asConsumer,
+      },
+    );
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
     expect(body.totalScanned).toBe(100);
@@ -107,7 +118,10 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     const history = await executeScreenerOperation(
       "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
-      {} as never, undefined, caller, { service, classifyCaller: asConsumer },
+      {} as never,
+      undefined,
+      caller,
+      { service, classifyCaller: asConsumer },
     );
     expect(history.status).toBe(200);
     const hbody = (await history.json()) as Record<string, any>;
@@ -118,7 +132,10 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     const pdf = await executeScreenerOperation(
       "api_screener_report_pdf_download",
       new Request("https://platform.internal/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aabc"),
-      {} as never, undefined, caller, { service, classifyCaller: asConsumer },
+      {} as never,
+      undefined,
+      caller,
+      { service, classifyCaller: asConsumer },
     );
     expect(pdf.status).toBe(200);
     expect(pdf.headers.get("content-type")).toContain("application/pdf");
@@ -133,10 +150,17 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ universe: "NASDAQ100", dataMode: "yahoo-only", providerId: "yahoo" }),
     });
-    const res = await executeScreenerOperation("api_screener_screen_run", req, {} as never, undefined, caller, {
-      service,
-      classifyCaller: asConsumer,
-    });
+    const res = await executeScreenerOperation(
+      "api_screener_screen_run",
+      req,
+      {} as never,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: asConsumer,
+      },
+    );
     expect(res.status).toBe(502);
     const body = (await res.json()) as Record<string, any>;
     expect(typeof body.code).toBe("string");
@@ -148,7 +172,9 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     const res = await executeScreenerOperation(
       "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
-      {} as never, undefined, caller,
+      {} as never,
+      undefined,
+      caller,
       { service, classifyCaller: async () => null },
     );
     expect(res.status).toBe(403);
@@ -162,7 +188,10 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
     const res = await executeScreenerOperation(
       "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
-      {} as never, undefined, caller, { service, classifyCaller: asConsumer },
+      {} as never,
+      undefined,
+      caller,
+      { service, classifyCaller: asConsumer },
     );
     expect(res.status).toBe(503);
     const body = (await res.json()) as Record<string, any>;
@@ -178,10 +207,18 @@ describe("#8018 one client seam", () => {
     const fetchFn = async (u: string, init?: any) => {
       url = u;
       sent = JSON.parse(init.body);
-      return new Response(JSON.stringify({ totalScanned: 3, matchedCount: 1, stocks: [] }), { status: 200 });
+      return new Response(JSON.stringify({ totalScanned: 3, matchedCount: 1, stocks: [] }), {
+        status: 200,
+      });
     };
     const out = await runStockScreen(
-      { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true },
+      {
+        universe: "NASDAQ100",
+        providerId: "yahoo",
+        dataMode: "yahoo-only",
+        pushToSlack: true,
+        generatePdf: true,
+      },
       fetchFn as never,
     );
     expect(out.ok).toBe(true);
@@ -192,9 +229,17 @@ describe("#8018 one client seam", () => {
 
   it("coded failure surfaces the catalogued coded message", async () => {
     const fetchFn = async () =>
-      new Response(JSON.stringify({ error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" }), { status: 403 });
+      new Response(JSON.stringify({ error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" }), {
+        status: 403,
+      });
     const out = await runStockScreen(
-      { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true },
+      {
+        universe: "NASDAQ100",
+        providerId: "yahoo",
+        dataMode: "yahoo-only",
+        pushToSlack: true,
+        generatePdf: true,
+      },
       fetchFn as never,
     );
     expect(out.ok).toBe(false);
@@ -207,7 +252,9 @@ describe("#8018 one client seam", () => {
 
   it("history failure surfaces its code instead of empty runs", async () => {
     const fetchFn = async () =>
-      new Response(JSON.stringify({ error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" }), { status: 503 });
+      new Response(JSON.stringify({ error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" }), {
+        status: 503,
+      });
     const out = await listStockScreenerRuns(fetchFn as never);
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.message).toContain("SCREENER_RUN_LEDGER_NOT_CONFIGURED");

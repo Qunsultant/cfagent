@@ -120,7 +120,9 @@ describe("one spec surface (#7706)", () => {
   it("has no bridge spec generator in src/ (archived, lossless)", () => {
     expect(existsSync(path.join(ROOT, "src/security/openapiSpec.ts"))).toBe(false);
     expect(existsSync(path.join(ROOT, "src/supra/suprasec/doors/openapiSpec.ts"))).toBe(false);
-    expect(existsSync(path.join(ROOT, "archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts"))).toBe(true);
+    expect(
+      existsSync(path.join(ROOT, "archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts")),
+    ).toBe(true);
   });
 
   it("no src module imports the bridge generator", () => {
@@ -130,7 +132,11 @@ describe("one spec surface (#7706)", () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (/\.(ts|tsx)$/.test(entry.name)) {
-          if (readFileSync(full, "utf8").includes("security/openapiSpec") || readFileSync(full, "utf8").includes("doors/openapiSpec")) offenders.push(full);
+          if (
+            readFileSync(full, "utf8").includes("security/openapiSpec") ||
+            readFileSync(full, "utf8").includes("doors/openapiSpec")
+          )
+            offenders.push(full);
         }
       }
     };

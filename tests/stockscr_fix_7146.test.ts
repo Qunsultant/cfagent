@@ -17,12 +17,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const authState = { ok: true, userLogin: "alice" };
 vi.mock("../src/server/routes/workerApiDispatch", () => ({
-  authenticateWorkerApiRequest: async (
-    request: Request,
-    _env: unknown,
-    url: URL,
-    path: string,
-  ) => {
+  authenticateWorkerApiRequest: async (request: Request, _env: unknown, url: URL, path: string) => {
     if (!authState.ok) {
       return {
         ok: false,
@@ -244,9 +239,7 @@ describe("#7146 defect 1 — one SupraRes door read path, parent+child", () => {
     const latest = await service.latest({}, "alice");
     expect(latest).not.toBeNull();
     expect(latest!.timestamp).toBe("2026-12-16T00:02:00.000Z");
-    expect(latest!.opportunities.map((o: { symbol: string }) => o.symbol)).toEqual([
-      "NVDA",
-    ]);
+    expect(latest!.opportunities.map((o: { symbol: string }) => o.symbol)).toEqual(["NVDA"]);
     expect(latest!.pdfStatus).toBe("failed");
 
     const history = await service.history({}, "alice");
@@ -379,12 +372,10 @@ describe("#7146 defect 3 — startup gate entry coverage", () => {
 describe("#7146 defect 4 — generated only with a stored key", () => {
   it("the shared status resolver never answers generated without a key", () => {
     expect(resolveStockReportFormatStatus({ status: "generated" })).toBe("missing");
-    expect(
-      resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" }),
-    ).toBe("generated");
-    expect(
-      resolveStockReportFormatStatus({ status: "generated", runFailed: true }),
-    ).toBe("failed");
+    expect(resolveStockReportFormatStatus({ status: "generated", key: "screener:pdf:a" })).toBe(
+      "generated",
+    );
+    expect(resolveStockReportFormatStatus({ status: "generated", runFailed: true })).toBe("failed");
   });
 
   it("the SupraDoc writer fails a requested format by name when no artifact key was minted", async () => {

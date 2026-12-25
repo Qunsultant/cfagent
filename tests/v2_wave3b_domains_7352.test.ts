@@ -49,11 +49,17 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
   it("routes /mcp/v2, /api/v2/mcp/catalogs, and /mcp/scanner through OpenAPIHono with identical auth and CORS parity", async () => {
     const env = createTestEnv();
 
-    const catalogRes = await worker.fetch(new Request("https://example.test/api/v2/mcp/catalogs"), env);
+    const catalogRes = await worker.fetch(
+      new Request("https://example.test/api/v2/mcp/catalogs"),
+      env,
+    );
     expect(catalogRes.status).toBe(401);
 
     const mcpOpt = await worker.fetch(
-      new Request("https://example.test/mcp/v2", { method: "OPTIONS", headers: { Origin: "http://localhost:8787", "Access-Control-Request-Method": "POST" } }),
+      new Request("https://example.test/mcp/v2", {
+        method: "OPTIONS",
+        headers: { Origin: "http://localhost:8787", "Access-Control-Request-Method": "POST" },
+      }),
       env,
     );
     expect(mcpOpt.status).toBe(204);
@@ -109,7 +115,10 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
 
   it("serves full 299-path platform OpenAPI 3.1 doc on /api/v2/openapi.json, powers openapi-fetch client, and renders Table via @tanstack/react-table", async () => {
     const env = createTestEnv();
-    const specRes = await worker.fetch(new Request("https://example.test/api/v2/openapi.json"), env);
+    const specRes = await worker.fetch(
+      new Request("https://example.test/api/v2/openapi.json"),
+      env,
+    );
     expect(specRes.status).toBe(200);
     const specJson = (await specRes.json()) as { openapi: string; paths: Record<string, unknown> };
     expect(specJson.openapi).toBe("3.1.0");

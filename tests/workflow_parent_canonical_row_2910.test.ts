@@ -51,10 +51,7 @@ import { MockD1Database } from "./mock-d1";
 
 type D1Database = any;
 import { type ReportDispatchDeps, persistParentScreenReportCanonical } from "@supra/pub/research";
-import {
-  getCanonicalReport,
-  listScheduledReports,
-} from "../src/services/scheduledReports";
+import { getCanonicalReport, listScheduledReports } from "../src/services/scheduledReports";
 import {
   mergeRunSummaries,
   runSummaryFromReport,
@@ -218,9 +215,7 @@ describe("adapter: parent canonical row (#2910)", () => {
       stored: true,
       reportId: "parent-report-1",
     });
-    expect(b.parentStored[0]!.collation.childRunIds).toEqual(
-      b.parentStored[0]!.childRunIds,
-    );
+    expect(b.parentStored[0]!.collation.childRunIds).toEqual(b.parentStored[0]!.childRunIds);
     // The projected parent row carries the same collation.
     const parentRow = await latestParentRow(b.store, "job-1");
     expect(parentRow?.status).toBe("completed");
@@ -258,10 +253,7 @@ describe("adapter: parent canonical row (#2910)", () => {
       "goal-child-report-2",
     ]);
     const projected = await collationFor(b.store, "job-1");
-    expect(projected.childReportIds).toEqual([
-      "goal-child-report-1",
-      "goal-child-report-2",
-    ]);
+    expect(projected.childReportIds).toEqual(["goal-child-report-1", "goal-child-report-2"]);
     expect(asShardScreenResult(okResult({ reportId: "r-1" }))).toMatchObject({
       reportId: "r-1",
     });
@@ -471,7 +463,10 @@ describe("mergeRunSummaries parent absorption (#2910)", () => {
       lifecycle: "Completed",
       qualified: true,
       coverage: { evaluated: 10, considered: 20, ratio: 0.5 },
-      shards: [{ shardId: "TECH", status: "completed" }, { shardId: "HEALTH", status: "failed" }],
+      shards: [
+        { shardId: "TECH", status: "completed" },
+        { shardId: "HEALTH", status: "failed" },
+      ],
       childRunIds: ["screener:2026-10-26T12:00:00.000Z", "screener:2026-10-26T12:05:00.000Z"],
       childReportIds: [],
       reportKeys: ["pdf-tech"],
@@ -542,7 +537,15 @@ function testCollation(): WorkflowCollation {
     qualified: true,
     coverage: { evaluated: 10, considered: 20, ratio: 0.5 },
     shards: [
-      { shardId: "TECH", status: "completed", totalScanned: 10, expectedCount: 10, matchedCount: 2, pdfKey: "pdf-tech", stored: true },
+      {
+        shardId: "TECH",
+        status: "completed",
+        totalScanned: 10,
+        expectedCount: 10,
+        matchedCount: 2,
+        pdfKey: "pdf-tech",
+        stored: true,
+      },
       { shardId: "HEALTH", status: "failed", error: "boom" },
     ],
     lifecycleTransitions: [],
