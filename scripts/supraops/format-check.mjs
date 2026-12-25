@@ -1,10 +1,12 @@
 import { execSync } from "node:child_process";
+// Code/config only: markdown has its own doc conventions, and checking it
+// would force whole-file reformats of pre-existing docs on any touch.
 const base = process.env.BASE_REF || "origin/main";
 let files = [];
 try {
-  files = execSync(`git diff --name-only ${base}...HEAD`, { encoding: "utf8" })
+  files = execSync(`git diff --name-only --diff-filter=d ${base}...HEAD`, { encoding: "utf8" })
     .split("\n")
-    .filter((f) => /\.(ts|tsx|js|mjs|json|md)$/.test(f));
+    .filter((f) => /\.(ts|tsx|js|mjs|json)$/.test(f) && f !== "package-lock.json");
 } catch {}
 if (!files.length) {
   console.log("format: no changed files");

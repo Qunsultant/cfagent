@@ -89,5 +89,6 @@ dependency-cruiser architecture rules run mechanically via modular
 `scripts/supraops/` invoked by `.github/workflows/supraops-qa.yml`
 (existing CI untouched). Rules: client-no-server, capability barrel-only,
 agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
-no-legacy-command, no-direct-provider; gate fails on new violations
-above `scripts/supraops/architecture-baseline.json`.
+no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violation tuples against the base ref
+and fails only on violations the change introduces — no count baseline
+pin to go stale or flip.
