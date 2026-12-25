@@ -469,3 +469,5 @@ Owned by: TekHub (SupraVia); CBO builds the wrapper slice.
 Slack ingress way (#8479): signature gate (SupraSec) at the Worker
 route, then the one shared channel handler Worker-side over D1 —
 never a DO forwarder hop for deterministic ingress.
+
+**Deprecated doors (#8523):** do not build hand-built doors. Define the operation once (schema, permission, service); the Hono middleware gateway generates API+MCP and applies validation, user/tenant/broker checks, limits, rate limit, audit, and error format. Copilot uses MCP client -> MCP server over MCP protocol only, never in-process.

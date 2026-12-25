@@ -20,6 +20,15 @@ carries who the caller is; SupraFlo executes after dispatch; SupraTik decides
 scheduled firing; SupraQue carries signals after ingress; SupraExp renders the
 human surface that may call a door.
 
+**Deprecated (owner direction 2026-12-24, #8523):** hand-built doors are
+deprecated/archived. Ingress is one Hono middleware gateway built once,
+lossless/additive: generated definitions (operation, schema, permission,
+service) generate API+MCP, and middleware does validation,
+user/tenant/broker checks, limits, rate limit, audit, and error format once.
+No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
+over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
+through this gateway replaces it, no direct service calls.
+
 ## 1. Ingress contract
 
 1. **Every API call is explicit.** An API request is served only by an
