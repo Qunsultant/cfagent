@@ -72,9 +72,7 @@ function censusFiles(): SchemaFile[] {
       if (!entry.endsWith(".ts")) continue;
       const capability = entry.replace(/\.ts$/, "");
       const text = readFileSync(path.join(hubPath, entry), "utf8");
-      const tables = [...text.matchAll(/sqliteTable\(\s*"([^"]+)"/g)].map(
-        (match) => match[1]!,
-      );
+      const tables = [...text.matchAll(/sqliteTable\(\s*"([^"]+)"/g)].map((match) => match[1]!);
       files.push({
         hubDir,
         capability,
@@ -113,10 +111,7 @@ describe("schema table-ownership census (#7895 hub reallocation)", () => {
       const capability = [...allocation.keys()].find(
         (name) => name.toLowerCase() === file.capability,
       );
-      expect(
-        capability,
-        `${file.relativePath} is not a §1-allocated capability`,
-      ).toBeDefined();
+      expect(capability, `${file.relativePath} is not a §1-allocated capability`).toBeDefined();
       expect(
         file.hubDir,
         `${file.relativePath} must live under ${allocation.get(capability!)!.toLowerCase()}/ per suprahub.md §1`,
@@ -127,10 +122,7 @@ describe("schema table-ownership census (#7895 hub reallocation)", () => {
   it("every sqliteTable is declared in exactly one capability file", () => {
     const declaredIn = new Map<string, string>();
     for (const file of files) {
-      expect(
-        file.tables.length,
-        `${file.relativePath} declares no table`,
-      ).toBeGreaterThan(0);
+      expect(file.tables.length, `${file.relativePath} declares no table`).toBeGreaterThan(0);
       for (const table of file.tables) {
         expect(
           declaredIn.has(table),

@@ -16,22 +16,13 @@
 import { describe, it, expect } from "vitest";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { createTenantChannelAdapter } from "../src/data/createTenantChannelPorts";
-import {
-  DEFAULT_TENANT_CHANNELS,
-  TENANT_CHANNEL_IDS,
-} from "../src/data/tenantChannelPorts";
+import { DEFAULT_TENANT_CHANNELS, TENANT_CHANNEL_IDS } from "../src/data/tenantChannelPorts";
 import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 
 describe("tenant channel port: channel ids and defaults (#3169)", () => {
   it("names exactly the five delivery channels, in panel order", () => {
-    expect([...TENANT_CHANNEL_IDS]).toEqual([
-      "email",
-      "slack",
-      "webhook",
-      "copilot",
-      "docs",
-    ]);
+    expect([...TENANT_CHANNEL_IDS]).toEqual(["email", "slack", "webhook", "copilot", "docs"]);
   });
 
   it("defaults every channel to enabled", () => {
@@ -48,9 +39,7 @@ describe("tenant channel port: channel ids and defaults (#3169)", () => {
 describe("tenant channel port: in-memory adapter (#3169)", () => {
   it("reads defaults for a tenant with no row, without creating one", async () => {
     const store = new InMemoryTenantChannelAdapter();
-    expect(await store.getTenantChannels("tenant-a")).toEqual(
-      DEFAULT_TENANT_CHANNELS,
-    );
+    expect(await store.getTenantChannels("tenant-a")).toEqual(DEFAULT_TENANT_CHANNELS);
     // A read must not materialize a row: a later patch still
     // starts from defaults, not from a phantom stored row.
     expect(await store.setTenantChannels("tenant-a", { slack: false })).toEqual({
@@ -74,9 +63,7 @@ describe("tenant channel port: in-memory adapter (#3169)", () => {
   it("keeps tenants independent", async () => {
     const store = new InMemoryTenantChannelAdapter();
     await store.setTenantChannels("tenant-a", { slack: false });
-    expect(await store.getTenantChannels("tenant-b")).toEqual(
-      DEFAULT_TENANT_CHANNELS,
-    );
+    expect(await store.getTenantChannels("tenant-b")).toEqual(DEFAULT_TENANT_CHANNELS);
   });
 });
 
@@ -87,7 +74,9 @@ describe("tenant channel port: composition root and migration (#3169)", () => {
   });
 
   it("externalized DDL creates the channel table with one flag per channel", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]);
     const sql = externalTableSql("agent_tenant_channels");
     expect(sql).toContain("agent_tenant_channels");
     expect(sql).toContain("`tenant_id` text PRIMARY KEY NOT NULL");

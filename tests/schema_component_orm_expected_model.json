@@ -749,114 +749,72 @@
   "indexes": {
     "idx_cf_agents_jobs_time": {
       "table": "cf_agents_jobs",
-      "columns": [
-        "time"
-      ],
+      "columns": ["time"],
       "unique": false
     },
     "idx_cf_agents_jobs_exclusive_time": {
       "table": "cf_agents_jobs",
-      "columns": [
-        "exclusive",
-        "time"
-      ],
+      "columns": ["exclusive", "time"],
       "unique": false
     },
     "idx_cf_agents_jobs_singleflight_running": {
       "table": "cf_agents_jobs",
-      "columns": [
-        "singleflight",
-        "running",
-        "execution_started_at",
-        "hung_timeout_seconds"
-      ],
+      "columns": ["singleflight", "running", "execution_started_at", "hung_timeout_seconds"],
       "unique": false
     },
     "idx_mas_messages_created": {
       "table": "mas_messages",
-      "columns": [
-        "created_at",
-        "id"
-      ],
+      "columns": ["created_at", "id"],
       "unique": false
     },
     "idx_mas_events_created": {
       "table": "mas_events",
-      "columns": [
-        "created_at",
-        "id"
-      ],
+      "columns": ["created_at", "id"],
       "unique": false
     },
     "idx_mas_events_session_type": {
       "table": "mas_events",
-      "columns": [
-        "session_id",
-        "type",
-        "created_at DESC"
-      ],
+      "columns": ["session_id", "type", "created_at DESC"],
       "unique": false
     },
     "idx_mas_events_tenant_created": {
       "table": "mas_events",
-      "columns": [
-        "tenant_id",
-        "created_at DESC"
-      ],
+      "columns": ["tenant_id", "created_at DESC"],
       "unique": false
     },
     "idx_mas_events_principal_created": {
       "table": "mas_events",
-      "columns": [
-        "principal_id",
-        "created_at DESC"
-      ],
+      "columns": ["principal_id", "created_at DESC"],
       "unique": false
     },
     "idx_mas_events_type_created": {
       "table": "mas_events",
-      "columns": [
-        "type",
-        "created_at DESC"
-      ],
+      "columns": ["type", "created_at DESC"],
       "unique": false
     },
     "idx_mas_events_correlation": {
       "table": "mas_events",
-      "columns": [
-        "correlation_id"
-      ],
+      "columns": ["correlation_id"],
       "unique": false
     },
     "idx_promotions_candidate": {
       "table": "mas_promotions",
-      "columns": [
-        "candidate_id",
-        "created_at"
-      ],
+      "columns": ["candidate_id", "created_at"],
       "unique": false
     },
     "unified_schedules_created_idx": {
       "table": "unified_schedules",
-      "columns": [
-        "created_at ASC",
-        "id ASC"
-      ],
+      "columns": ["created_at ASC", "id ASC"],
       "unique": false
     },
     "job_run_records_recent_idx": {
       "table": "job_run_records",
-      "columns": [
-        "started DESC",
-        "id DESC"
-      ],
+      "columns": ["started DESC", "id DESC"],
       "unique": false
     },
     "idx_mas_transactions_tenant_id": {
       "table": "mas_transactions",
-      "columns": [
-        "tenant_id"
-      ],
+      "columns": ["tenant_id"],
       "unique": false
     }
   }

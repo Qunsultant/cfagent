@@ -13,16 +13,10 @@ import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import {
-  createD1TelemetryDb,
-  ensureTelemetrySchema,
-} from "../src/telemetry/d1TelemetryAdapter";
+import { createD1TelemetryDb, ensureTelemetrySchema } from "../src/telemetry/d1TelemetryAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations } from "../src/data/migrationRunner";
-import {
-  agentCalibrationDecisions,
-  agentThesisRealizations,
-} from "../src/data/drizzleSchema";
+import { agentCalibrationDecisions, agentThesisRealizations } from "../src/data/drizzleSchema";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3/#1740). */
 class MockD1Database {
@@ -110,9 +104,7 @@ describe("migration 0006 (#1742)", () => {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const ddlColumns = [...sqlText.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
       expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }

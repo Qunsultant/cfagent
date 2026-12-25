@@ -77,117 +77,224 @@ import { listAppliedDoSchemaMigrations } from "../src/data/doSchemaMigrations";
 
 /** sha256 of each catalogue entry's statement, measured from the base helpers. */
 const DO_STATEMENT_SHA256: Record<string, string> = {
-  "schema.do.iaaa_audit_events.create_table": "5e4ecaebabb81b993c7e53531bcbd9f8c944c1399a41ad7ce6a59f4400f1c027",
-  "schema.do.job_analyzed_datasets.create_table": "27e6d73511b1f28cde32f099b94ce509fbbd86bce368bfcb3eb68d19211e9c15",
-  "schema.do.job_delivery_datasets.create_table": "9b2956cad80923dda2660f45541488b0da2d26ef5f2b18c18638afafef2d9054",
-  "schema.do.job_enriched_datasets.create_table": "d86886dbf7ed0391ad5d3d4454fe8f89d3530fcc22afad37e4e8a17322e0d969",
-  "schema.do.job_generated_datasets.create_table": "ff6c2c27c5d78fa8f43e69823ab661957db54e23f1184a3e84468fc8fc04ca84",
-  "schema.do.job_pipeline_artifacts.create_table": "7b6f844398cf553abd6377e3f5a0e6d024945cc5a7a1995ff2cfa562479c715a",
-  "schema.do.job_pipeline_definitions.create_table": "63e75c48b6a9568f8b746518374b1ea721667aa8c19f6911589ace3db38d59c6",
+  "schema.do.iaaa_audit_events.create_table":
+    "5e4ecaebabb81b993c7e53531bcbd9f8c944c1399a41ad7ce6a59f4400f1c027",
+  "schema.do.job_analyzed_datasets.create_table":
+    "27e6d73511b1f28cde32f099b94ce509fbbd86bce368bfcb3eb68d19211e9c15",
+  "schema.do.job_delivery_datasets.create_table":
+    "9b2956cad80923dda2660f45541488b0da2d26ef5f2b18c18638afafef2d9054",
+  "schema.do.job_enriched_datasets.create_table":
+    "d86886dbf7ed0391ad5d3d4454fe8f89d3530fcc22afad37e4e8a17322e0d969",
+  "schema.do.job_generated_datasets.create_table":
+    "ff6c2c27c5d78fa8f43e69823ab661957db54e23f1184a3e84468fc8fc04ca84",
+  "schema.do.job_pipeline_artifacts.create_table":
+    "7b6f844398cf553abd6377e3f5a0e6d024945cc5a7a1995ff2cfa562479c715a",
+  "schema.do.job_pipeline_definitions.create_table":
+    "63e75c48b6a9568f8b746518374b1ea721667aa8c19f6911589ace3db38d59c6",
   "schema.do.job_pipeline_definition_versions.create_table":
     "e3f5565bed6c75f3abce7cac93815261d1c529eb8c9fd0b59192bba31c882ba9",
-  "schema.do.job_pipeline_instances.create_table": "0f25e6a8c9861f24a934cd21c82e8974d6f7e6756fcc94973fad6ebec9c1b11a",
-  "schema.do.job_run_records.create_table": "18d2fec2838c265edccd711110058f9de9592d096036c574de4e99303100d493",
-  "schema.do.job_stage_events.create_table": "bede64a4f719bd03a32490d7ac5119ea07fe4cd4a5d18268b3eb69ed25f18a5a",
-  "schema.do.kv_store.create_table": "516aa66d405986dc7230f7154a6b0365cb02a91f2ddd1972033286553634e661",
-  "schema.do.mas_adaptation_audit.create_table": "de2de2116954a30edbdbb3a2da6500146c6303485e577368ebd0abff5d6eb7b8",
-  "schema.do.mas_agent_workspace_files.create_table": "84a9b347798fbeab8d30c2be4e390ade91cb6dc59663250f2dd42ec23fc79d97",
-  "schema.do.mas_async_jobs.create_table": "71d2b0f25c35f372c1f56fcc5fb8a2578991ab284510a06fd8ecbbce0109d053",
-  "schema.do.mas_autopilot.create_table": "a9c7d32ded16e9094588aef398ad7856ba973ea0246d27daea2e957c03e8805c",
-  "schema.do.mas_challenger_approvals.create_table": "c24e017890ce9d00adcb13740b09b19c30ec5f1c3966527f4799361fda56797b",
-  "schema.do.mas_challenger_promotions.create_table": "f740a2f0f155a052979499970900d94f6c21266ddb12b780a6dc7d255c09ce34",
-  "schema.do.mas_challengers.create_table": "1ea2f19c19f6da65b5764cf9d570135645d4dab608819480190a212e8f1b0b4f",
-  "schema.do.mas_comparison_arm_outcomes.create_table": "c44c5df6aea1aa7db50125671014c083f93371a5105106d568d10efd9af2dc2f",
-  "schema.do.mas_data_captures.create_table": "3642beccf3b977c4a53a9579a6054475f9dbc5025b6a717a499e9f2221c3c301",
-  "schema.do.mas_data_provider_routes.create_table": "a7114a94f1b309c12efe8251836181e034abebadec540e4426c419b8d3c04e56",
-  "schema.do.mas_data_providers.create_table": "c02d147910fc5297d4c0d40ccd0a0dfc242c3d6c44a1ed183ed47f6157aa3e9a",
-  "schema.do.mas_discovery_alerts.create_table": "100c8c0540577981346d0f9f4863b6246e331da43f86d9b61e30a2afc734758b",
-  "schema.do.mas_discovery_runs.create_table": "4fa9e32fdcc2ec421ea21f62c033a7bbca88d91a4c398dfd3ef716c3ec1b47cf",
-  "schema.do.mas_discovery_setup_runs.create_table": "8f11ea1dedd2ba58559c568ee1de762a544e2854df04c857168f5e2760af0853",
-  "schema.do.mas_do_schema_marker.create_table": "ba9411f24a11c84a97c8373d5eef6f647dfb0efdf50f2d49141efe76b105b9e6",
-  "schema.do.mas_enrichment_runs.create_table": "7e2c9491097bd5b2ad11929acdc6f89170ecff89600c5701c5399b49dd7bac7c",
-  "schema.do.mas_feed_snapshots.create_table": "be59373f1b7545b55b3ac92e699476cb34c1b67d57b2f4c7e774b92cc32237cd",
-  "schema.do.mas_goals.create_table": "adf0ef40acf4a06c146cb0997677bc441aefaf128984435f8520324911078160",
-  "schema.do.mas_index_lists.create_table": "9279f97695765e5013be8cea4116546ffe4cf360c41de1e2964edbe0f2f94579",
-  "schema.do.mas_iv_history.create_table": "c112a3afedf16bbfbbaebb6932f0bbe3fc21e3c27581e09e40d10ad169d829b0",
-  "schema.do.mas_job_outcomes.create_table": "7fcd1b9a603d3882ed26aab26009d4bd8c380b205630396e0b34da906fea4e83",
-  "schema.do.mas_job_outcomes_meta.create_table": "5665b8d99a650d75bf97236e459b068bc79889ef83aea044f4566b166b1f956b",
-  "schema.do.mas_opportunity_scans.create_table": "e7738286ef07beb2670f3c1ace7e4d0168b7344414e6397089db2b42ca78f011",
-  "schema.do.mas_outcome_tracking.create_table": "42f1d3ef5d275c57082d64bb80a98e6863cb12146e73cddd86f5f02d1ea2a530",
-  "schema.do.mas_outcomes.create_table": "bb6f6cc6480f3ec9d50fa1e5933661c072caa38cca0402dac464bf0d437aed87",
-  "schema.do.mas_policy_verdicts.create_table": "3ed1fe58c03e91b0b7e64b9b605a5a02101bae5d9cfd7cbba4e667123db95ccc",
-  "schema.do.mas_report_confirmations.create_table": "9089cbc440a8c6f0bbd0859903e3ecb04b41bc15795fafc6fdbe3b225c2f5fa9",
-  "schema.do.mas_reports.create_table": "6497bc8d4ea00782bdff77ed66ee52748cb14391f1b84e1fc18ca7970337ac6d",
-  "schema.do.mas_run_aliases.create_table": "d1613552463eac88e41d94194cfabfaca9aebcd5fc71d878c03b3df07d647fe6",
-  "schema.do.mas_runs.create_table": "bcf6c71ac4a370aaf0ba3b93f7a16517a9a6acc04b677b7631e4d9f1e3d770b7",
-  "schema.do.mas_scenarios.create_table": "77a1cd6199041e19eb5c2a4e9f2c31a245c8e35c482fac2d421338cd1ff7c3f7",
-  "schema.do.mas_schema_migrations.create_table": "2b72c0f1dad94ceab100307f43a9cb4ad09433b7769cf156d852c6f7b3f606b9",
-  "schema.do.mas_screener_presets.create_table": "308aa3f367dba54e4e334e3d6a21794cdfd499f5c97ba12df1780e7721a9e536",
-  "schema.do.mas_screening_activity.create_table": "941c0d9d996174a57d5f4ec625bdf9902df5f566ddae71a316a392d65d709d92",
-  "schema.do.mas_settings.create_table": "2bafeee3d1cdf46c8bdfaf3257a917e3635e291545e0a77fc3a173f197692d6a",
-  "schema.do.mas_strategy_bank_active.create_table": "775a06ec9ed1320f850c7d8d7f462138655dc93c2366235c35a2620c51e810d2",
-  "schema.do.mas_strategy_bank_proposals.create_table": "ce543e9b6a34481ef185b49676c874384532d724aee802ff91023ad453e48a10",
-  "schema.do.mas_strategy_gates.create_table": "27c908be0302783c8f610bda35f96e9efdb8ba5bcca90a63370292d461f2636a",
-  "schema.do.mas_strategy_profiles.create_table": "8af63bf6566411f0be54f994aab4d8b0ece10af40bc0180a6e0f380f55d45f0d",
-  "schema.do.mas_strategy_reviews.create_table": "3f284b067b23f1c1814f144cdb4c9cbf918a714d249f16e38aacba6964a9a160",
-  "schema.do.mas_strategy_weight_caps.create_table": "85a93a3251ca4e78aef4fb81487b9849dfa0ab4bdf99820244e7d7874992ed89",
-  "schema.do.mas_strategy_weight_versions.create_table": "ab3be8b16deda44af426c9cfe7ff95b36800b883cd227ae047da501d7e78771d",
-  "schema.do.mas_strategy_weights_v2.create_table": "160e7684757d833ffde85f0f3eb0cd371096987730307fb5922e95c45365e399",
-  "schema.do.paused_schedules.create_table": "9ecf887c37c7bd63e915b27a57624026fb1b0771079d3daeb6e55b578c6f76da",
-  "schema.do.pending_schedule_approvals.create_table": "b81dd5b87b77cea20b9eda34a70258d768d0f7fe8ad93dfa2ffd22db027ad687",
-  "schema.do.research_evaluations.create_table": "fe1a7d70bf58b0f4982f6673e037fce98250fed49981fb858ce06273422aee81",
-  "schema.do.research_runs.create_table": "28733d511d8b6ddbe686da1eee09c93a74da0dcccac1d707aabdce0e9c03b461",
-  "schema.do.research_settings.create_table": "a5b4bddb3d6595027e6eb31a5b654c116b1c372aec8973ce031dcd98bbbc2ef7",
-  "schema.do.research_task_store.create_table": "5a469f9e633cbcdfb3f01fd7388fade217a1a0509002eef551e4549ccd6f94df",
-  "schema.do.screen_run_locks.create_table": "5c13dc3d8dcf0f7166a50e78049b3354c5592e2de60e8522c6dbf56f2fbe699d",
-  "schema.do.stock_copilot_activity.create_table": "4201a06ef780ff4cdde0cc2bb772b9b863f06e329405f987f637cb04608d8e00",
-  "schema.do.stock_copilot_control.create_table": "14a66be1a55e1b570348f993afac1ce061a73dca0c90340fa54fc689f589f4f8",
-  "schema.do.stock_copilot_learnings.create_table": "9f5f6ab3cb8ebadc7f8ad38f686f0c3c9f7b51b2c1ca2e1552ce76bfb47aaf5d",
-  "schema.do.stock_copilot_positions.create_table": "b8a30f4e31a09c2a6761984d8075c5a2d22bf8038f1cfb0a560c2cf7e79a876e",
-  "schema.do.unified_schedules.create_table": "a380b367f6f2c907456a3e689ceaeae0b239b927fa81c504d1c54ac0e4fab14c",
-  "schema.do.usage_events.create_table": "3e1d0e5f1e3fbd975b5e7d72632330975c46db94bbc33811a178947d1358bed1",
-  "schema.do.user_request_quota_charges.create_table": "5ad5ffeac557a26afc06def41a1d3de3d818cdbefb66e561bc39d05e55032499",
-  "schema.do.user_request_quota_overrides.create_table": "cd0d6cfa079309a60b904c95caa9cf34301d53a369eb0139085e3e421ea17380",
-  "schema.index.job_analyzed_datasets.create_index_idx_job_analyzed_datasets_job": "c167804c3c6bbec4bc4ceff29ae60f6fb389004027a666667f4679c1370e735d",
-  "schema.index.job_delivery_datasets.create_index_idx_job_delivery_datasets_job": "c8770b9eb47a6a0824de0e0a4bb8547f10ab347773d1db935101bf9f5c38773f",
-  "schema.index.job_enriched_datasets.create_index_idx_job_enriched_datasets_job": "bc0ea9f7304d15727441c7b1327d32b5d80d676f6e72fd307aa12ab243c91d1f",
-  "schema.index.job_generated_datasets.create_index_idx_job_generated_datasets_job": "45532de396aa9134aa2a70fd69e9a02973c307ef1f6e3a3d1b24a3efc465ca34",
+  "schema.do.job_pipeline_instances.create_table":
+    "0f25e6a8c9861f24a934cd21c82e8974d6f7e6756fcc94973fad6ebec9c1b11a",
+  "schema.do.job_run_records.create_table":
+    "18d2fec2838c265edccd711110058f9de9592d096036c574de4e99303100d493",
+  "schema.do.job_stage_events.create_table":
+    "bede64a4f719bd03a32490d7ac5119ea07fe4cd4a5d18268b3eb69ed25f18a5a",
+  "schema.do.kv_store.create_table":
+    "516aa66d405986dc7230f7154a6b0365cb02a91f2ddd1972033286553634e661",
+  "schema.do.mas_adaptation_audit.create_table":
+    "de2de2116954a30edbdbb3a2da6500146c6303485e577368ebd0abff5d6eb7b8",
+  "schema.do.mas_agent_workspace_files.create_table":
+    "84a9b347798fbeab8d30c2be4e390ade91cb6dc59663250f2dd42ec23fc79d97",
+  "schema.do.mas_async_jobs.create_table":
+    "71d2b0f25c35f372c1f56fcc5fb8a2578991ab284510a06fd8ecbbce0109d053",
+  "schema.do.mas_autopilot.create_table":
+    "a9c7d32ded16e9094588aef398ad7856ba973ea0246d27daea2e957c03e8805c",
+  "schema.do.mas_challenger_approvals.create_table":
+    "c24e017890ce9d00adcb13740b09b19c30ec5f1c3966527f4799361fda56797b",
+  "schema.do.mas_challenger_promotions.create_table":
+    "f740a2f0f155a052979499970900d94f6c21266ddb12b780a6dc7d255c09ce34",
+  "schema.do.mas_challengers.create_table":
+    "1ea2f19c19f6da65b5764cf9d570135645d4dab608819480190a212e8f1b0b4f",
+  "schema.do.mas_comparison_arm_outcomes.create_table":
+    "c44c5df6aea1aa7db50125671014c083f93371a5105106d568d10efd9af2dc2f",
+  "schema.do.mas_data_captures.create_table":
+    "3642beccf3b977c4a53a9579a6054475f9dbc5025b6a717a499e9f2221c3c301",
+  "schema.do.mas_data_provider_routes.create_table":
+    "a7114a94f1b309c12efe8251836181e034abebadec540e4426c419b8d3c04e56",
+  "schema.do.mas_data_providers.create_table":
+    "c02d147910fc5297d4c0d40ccd0a0dfc242c3d6c44a1ed183ed47f6157aa3e9a",
+  "schema.do.mas_discovery_alerts.create_table":
+    "100c8c0540577981346d0f9f4863b6246e331da43f86d9b61e30a2afc734758b",
+  "schema.do.mas_discovery_runs.create_table":
+    "4fa9e32fdcc2ec421ea21f62c033a7bbca88d91a4c398dfd3ef716c3ec1b47cf",
+  "schema.do.mas_discovery_setup_runs.create_table":
+    "8f11ea1dedd2ba58559c568ee1de762a544e2854df04c857168f5e2760af0853",
+  "schema.do.mas_do_schema_marker.create_table":
+    "ba9411f24a11c84a97c8373d5eef6f647dfb0efdf50f2d49141efe76b105b9e6",
+  "schema.do.mas_enrichment_runs.create_table":
+    "7e2c9491097bd5b2ad11929acdc6f89170ecff89600c5701c5399b49dd7bac7c",
+  "schema.do.mas_feed_snapshots.create_table":
+    "be59373f1b7545b55b3ac92e699476cb34c1b67d57b2f4c7e774b92cc32237cd",
+  "schema.do.mas_goals.create_table":
+    "adf0ef40acf4a06c146cb0997677bc441aefaf128984435f8520324911078160",
+  "schema.do.mas_index_lists.create_table":
+    "9279f97695765e5013be8cea4116546ffe4cf360c41de1e2964edbe0f2f94579",
+  "schema.do.mas_iv_history.create_table":
+    "c112a3afedf16bbfbbaebb6932f0bbe3fc21e3c27581e09e40d10ad169d829b0",
+  "schema.do.mas_job_outcomes.create_table":
+    "7fcd1b9a603d3882ed26aab26009d4bd8c380b205630396e0b34da906fea4e83",
+  "schema.do.mas_job_outcomes_meta.create_table":
+    "5665b8d99a650d75bf97236e459b068bc79889ef83aea044f4566b166b1f956b",
+  "schema.do.mas_opportunity_scans.create_table":
+    "e7738286ef07beb2670f3c1ace7e4d0168b7344414e6397089db2b42ca78f011",
+  "schema.do.mas_outcome_tracking.create_table":
+    "42f1d3ef5d275c57082d64bb80a98e6863cb12146e73cddd86f5f02d1ea2a530",
+  "schema.do.mas_outcomes.create_table":
+    "bb6f6cc6480f3ec9d50fa1e5933661c072caa38cca0402dac464bf0d437aed87",
+  "schema.do.mas_policy_verdicts.create_table":
+    "3ed1fe58c03e91b0b7e64b9b605a5a02101bae5d9cfd7cbba4e667123db95ccc",
+  "schema.do.mas_report_confirmations.create_table":
+    "9089cbc440a8c6f0bbd0859903e3ecb04b41bc15795fafc6fdbe3b225c2f5fa9",
+  "schema.do.mas_reports.create_table":
+    "6497bc8d4ea00782bdff77ed66ee52748cb14391f1b84e1fc18ca7970337ac6d",
+  "schema.do.mas_run_aliases.create_table":
+    "d1613552463eac88e41d94194cfabfaca9aebcd5fc71d878c03b3df07d647fe6",
+  "schema.do.mas_runs.create_table":
+    "bcf6c71ac4a370aaf0ba3b93f7a16517a9a6acc04b677b7631e4d9f1e3d770b7",
+  "schema.do.mas_scenarios.create_table":
+    "77a1cd6199041e19eb5c2a4e9f2c31a245c8e35c482fac2d421338cd1ff7c3f7",
+  "schema.do.mas_schema_migrations.create_table":
+    "2b72c0f1dad94ceab100307f43a9cb4ad09433b7769cf156d852c6f7b3f606b9",
+  "schema.do.mas_screener_presets.create_table":
+    "308aa3f367dba54e4e334e3d6a21794cdfd499f5c97ba12df1780e7721a9e536",
+  "schema.do.mas_screening_activity.create_table":
+    "941c0d9d996174a57d5f4ec625bdf9902df5f566ddae71a316a392d65d709d92",
+  "schema.do.mas_settings.create_table":
+    "2bafeee3d1cdf46c8bdfaf3257a917e3635e291545e0a77fc3a173f197692d6a",
+  "schema.do.mas_strategy_bank_active.create_table":
+    "775a06ec9ed1320f850c7d8d7f462138655dc93c2366235c35a2620c51e810d2",
+  "schema.do.mas_strategy_bank_proposals.create_table":
+    "ce543e9b6a34481ef185b49676c874384532d724aee802ff91023ad453e48a10",
+  "schema.do.mas_strategy_gates.create_table":
+    "27c908be0302783c8f610bda35f96e9efdb8ba5bcca90a63370292d461f2636a",
+  "schema.do.mas_strategy_profiles.create_table":
+    "8af63bf6566411f0be54f994aab4d8b0ece10af40bc0180a6e0f380f55d45f0d",
+  "schema.do.mas_strategy_reviews.create_table":
+    "3f284b067b23f1c1814f144cdb4c9cbf918a714d249f16e38aacba6964a9a160",
+  "schema.do.mas_strategy_weight_caps.create_table":
+    "85a93a3251ca4e78aef4fb81487b9849dfa0ab4bdf99820244e7d7874992ed89",
+  "schema.do.mas_strategy_weight_versions.create_table":
+    "ab3be8b16deda44af426c9cfe7ff95b36800b883cd227ae047da501d7e78771d",
+  "schema.do.mas_strategy_weights_v2.create_table":
+    "160e7684757d833ffde85f0f3eb0cd371096987730307fb5922e95c45365e399",
+  "schema.do.paused_schedules.create_table":
+    "9ecf887c37c7bd63e915b27a57624026fb1b0771079d3daeb6e55b578c6f76da",
+  "schema.do.pending_schedule_approvals.create_table":
+    "b81dd5b87b77cea20b9eda34a70258d768d0f7fe8ad93dfa2ffd22db027ad687",
+  "schema.do.research_evaluations.create_table":
+    "fe1a7d70bf58b0f4982f6673e037fce98250fed49981fb858ce06273422aee81",
+  "schema.do.research_runs.create_table":
+    "28733d511d8b6ddbe686da1eee09c93a74da0dcccac1d707aabdce0e9c03b461",
+  "schema.do.research_settings.create_table":
+    "a5b4bddb3d6595027e6eb31a5b654c116b1c372aec8973ce031dcd98bbbc2ef7",
+  "schema.do.research_task_store.create_table":
+    "5a469f9e633cbcdfb3f01fd7388fade217a1a0509002eef551e4549ccd6f94df",
+  "schema.do.screen_run_locks.create_table":
+    "5c13dc3d8dcf0f7166a50e78049b3354c5592e2de60e8522c6dbf56f2fbe699d",
+  "schema.do.stock_copilot_activity.create_table":
+    "4201a06ef780ff4cdde0cc2bb772b9b863f06e329405f987f637cb04608d8e00",
+  "schema.do.stock_copilot_control.create_table":
+    "14a66be1a55e1b570348f993afac1ce061a73dca0c90340fa54fc689f589f4f8",
+  "schema.do.stock_copilot_learnings.create_table":
+    "9f5f6ab3cb8ebadc7f8ad38f686f0c3c9f7b51b2c1ca2e1552ce76bfb47aaf5d",
+  "schema.do.stock_copilot_positions.create_table":
+    "b8a30f4e31a09c2a6761984d8075c5a2d22bf8038f1cfb0a560c2cf7e79a876e",
+  "schema.do.unified_schedules.create_table":
+    "a380b367f6f2c907456a3e689ceaeae0b239b927fa81c504d1c54ac0e4fab14c",
+  "schema.do.usage_events.create_table":
+    "3e1d0e5f1e3fbd975b5e7d72632330975c46db94bbc33811a178947d1358bed1",
+  "schema.do.user_request_quota_charges.create_table":
+    "5ad5ffeac557a26afc06def41a1d3de3d818cdbefb66e561bc39d05e55032499",
+  "schema.do.user_request_quota_overrides.create_table":
+    "cd0d6cfa079309a60b904c95caa9cf34301d53a369eb0139085e3e421ea17380",
+  "schema.index.job_analyzed_datasets.create_index_idx_job_analyzed_datasets_job":
+    "c167804c3c6bbec4bc4ceff29ae60f6fb389004027a666667f4679c1370e735d",
+  "schema.index.job_delivery_datasets.create_index_idx_job_delivery_datasets_job":
+    "c8770b9eb47a6a0824de0e0a4bb8547f10ab347773d1db935101bf9f5c38773f",
+  "schema.index.job_enriched_datasets.create_index_idx_job_enriched_datasets_job":
+    "bc0ea9f7304d15727441c7b1327d32b5d80d676f6e72fd307aa12ab243c91d1f",
+  "schema.index.job_generated_datasets.create_index_idx_job_generated_datasets_job":
+    "45532de396aa9134aa2a70fd69e9a02973c307ef1f6e3a3d1b24a3efc465ca34",
   // #6117 (S3 key atomization) — the idx_job_pipeline_artifacts_run
   // entry is gone: the composite PK (run_id, artifact_key) subsumes it.
-  "schema.index.job_run_records.create_index_job_run_records_job_idx": "15e1b0c2660b27c6ec80676c369b4c9e53f76ee33d98342d6921118e74b5af47",
-  "schema.index.job_stage_events.create_index_idx_job_stage_events_run": "4cc73fb84a740562077dec630b5614619ae0826f55a8790b6efbf94343fc7a13",
-  "schema.index.mas_adaptation_audit.create_index_idx_adaptation_audit_subject": "64f90b29c7fa125891a0a9f5e07b1f49f988739c987dbd69666bcc63502603df",
-  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_chain": "dac23ae92ced221f0cb95e9e736f7b233379b36c27d55d01ab1cd8d14ac02f6d",
-  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_parent": "69808db381d3f03afcde826676d44ec3159be17436bf063fdd79b88e151d7fb1",
-  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_session_created": "2a3eb01a0566a74766b96a819042bf477a0bfd99a55d32adee4b625de7266536",
-  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_status_created": "10714e710c8d794c8af66d8251a884c79ca63f1efbab694a6b6c6dee46e2f34e",
-  "schema.index.mas_data_captures.create_index_idx_mas_data_captures_provider": "b0b18872e4f735169d97f33c0c83c3a361fa1129c2236edd19d579b2bc2de414",
-  "schema.index.mas_data_captures.create_index_idx_mas_data_captures_run": "564884a0070d83c206f0a4c4cc97cc309592c5535ca88d557c5534a0dfd0f753",
-  "schema.index.mas_data_providers.create_index_idx_mas_data_providers_precedence": "1e86bd9877db7fceef3c39a30d2f8e763dfbfea30d5147edc7defe3b632f28fd",
-  "schema.index.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at": "1f3a93cd56e72efd3809f96fafb088fa5a07f15df78493f7c840462034e24222",
-  "schema.index.mas_discovery_setup_runs.create_index_idx_mas_discovery_setup_runs_created_at": "34b8fe41811f5f1081517df59cbad61a177937360105af60e5ce343ab3b9c5fd",
-  "schema.index.mas_enrichment_runs.create_index_idx_mas_enrichment_runs_job": "568e02fad51170eb889ea7187c27ab2ad77c53fe24492c67add782f4c38b4280",
-  "schema.index.mas_feed_snapshots.create_index_idx_mas_feed_snapshots_lookup": "b8edf91d082cca815acdb9a4bd670ae8503f3f68055af0be41051735cdaaac1c",
-  "schema.index.mas_goals.create_index_idx_mas_goals_user_status": "08af24a63424204e010200a7b5974949af5d00b63ebb2381fc95d2ea474cb6d8",
-  "schema.index.mas_index_lists.create_index_idx_mas_index_lists_lookup": "a0ee1a43093d88bfec6301bbcc5cd75164fcb1e22c486a7c4e9164b4910c9776",
-  "schema.index.mas_iv_history.create_index_idx_mas_iv_history_symbol_date": "40a6f90477ca8a693ece00a7f0d817f69cb7903872877dea77ba13610f54c61d",
-  "schema.index.mas_job_outcomes.create_index_idx_mas_job_outcomes_created": "c6e8f53f1283a691671a5f630a15d4c6d712f0a2bb3ecd48483908a9eea6449b",
-  "schema.index.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at": "0aefb25fbaab5e4d0498d6a1b30d4ec672421c6bb57b0e8526fb53a0c125f7e2",
-  "schema.index.mas_outcomes.create_index_idx_mas_outcomes_user_scenario": "00ab2b9b5298627188f91bfd5425a9c3d4e658ccfe12e894dd8c341327488bc4",
-  "schema.index.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created": "9053c5868ad18dd4a1d389c2a90701e32c076b82d6be450afb4a4f7ccd302210",
-  "schema.index.mas_reports.create_index_idx_mas_reports_created": "57edb073991c2d894e22df47d762b1984114e0210a3fed590e28c8a27d570ac9",
-  "schema.index.mas_reports.create_index_idx_mas_reports_user": "aea8f447c088a1973df99347a25c0de542704c03c8cf1a433a5da896f4e44989",
-  "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation": "67d1f62e148eb78e60c90f7bd9f7cea398187c9203eb36e9f2043f78874935f2",
-  "schema.index.mas_run_aliases.create_index_idx_mas_run_aliases_run_id": "0f232c999e68f6815447adefe872ee0ad862757f190a501ee7b6b3f88d29aae6",
-  "schema.index.mas_scenarios.create_index_idx_mas_scenarios_user_goal": "99a7456ee829ea93b326e0cca7ac86a99f29362dffc01895a31892e169cd371c",
-  "schema.index.mas_screening_activity.create_index_idx_screening_activity_user": "373d64333717cfefad92b52e7be1ee2db1820e72e3de8f76523733944a9c8216",
-  "schema.index.mas_strategy_profiles.create_index_idx_mas_strategy_profiles_user_name": "77233cfae0409fab0b6e0fcb262ef2c9b78c89c86428d298b110e75d55a55220",
-  "schema.index.mas_strategy_reviews.create_index_idx_strategy_reviews_decision": "22b7df08edd42b1cdc86610ed1ef7658356b8f0036e04e1047c9c47202679318",
-  "schema.index.mas_strategy_reviews.create_index_idx_strategy_reviews_symbol": "dcbb594b17fac29932d8ba65b48db34d0532860b3fc410bfbe904fff752396a6",
-  "schema.index.unified_schedules.create_index_unified_schedules_kind_idx": "777e049a05fde276b484bb3a7b2c90d65f89d4e0ea9aa8a2a428e9ef03dbf1de",
-  "schema.index.unified_schedules.create_index_unified_schedules_state_idx": "f0a8ccc3aca646a2effb847bdd363174ea01896f1486a62c28020e7a50454f70",
-  "schema.index.usage_events.create_index_idx_usage_events_user": "a51856829519f0695692fb0c51bae86da2432e538055442f127d8ae3525626f4",
-  "schema.index.usage_events.create_index_idx_usage_events_tenant": "4605d0c5ea4b62b54fdba1395880fca14120d37c0a555c7f99c93638694268aa",
+  "schema.index.job_run_records.create_index_job_run_records_job_idx":
+    "15e1b0c2660b27c6ec80676c369b4c9e53f76ee33d98342d6921118e74b5af47",
+  "schema.index.job_stage_events.create_index_idx_job_stage_events_run":
+    "4cc73fb84a740562077dec630b5614619ae0826f55a8790b6efbf94343fc7a13",
+  "schema.index.mas_adaptation_audit.create_index_idx_adaptation_audit_subject":
+    "64f90b29c7fa125891a0a9f5e07b1f49f988739c987dbd69666bcc63502603df",
+  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_chain":
+    "dac23ae92ced221f0cb95e9e736f7b233379b36c27d55d01ab1cd8d14ac02f6d",
+  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_parent":
+    "69808db381d3f03afcde826676d44ec3159be17436bf063fdd79b88e151d7fb1",
+  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_session_created":
+    "2a3eb01a0566a74766b96a819042bf477a0bfd99a55d32adee4b625de7266536",
+  "schema.index.mas_async_jobs.create_index_idx_mas_async_jobs_status_created":
+    "10714e710c8d794c8af66d8251a884c79ca63f1efbab694a6b6c6dee46e2f34e",
+  "schema.index.mas_data_captures.create_index_idx_mas_data_captures_provider":
+    "b0b18872e4f735169d97f33c0c83c3a361fa1129c2236edd19d579b2bc2de414",
+  "schema.index.mas_data_captures.create_index_idx_mas_data_captures_run":
+    "564884a0070d83c206f0a4c4cc97cc309592c5535ca88d557c5534a0dfd0f753",
+  "schema.index.mas_data_providers.create_index_idx_mas_data_providers_precedence":
+    "1e86bd9877db7fceef3c39a30d2f8e763dfbfea30d5147edc7defe3b632f28fd",
+  "schema.index.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at":
+    "1f3a93cd56e72efd3809f96fafb088fa5a07f15df78493f7c840462034e24222",
+  "schema.index.mas_discovery_setup_runs.create_index_idx_mas_discovery_setup_runs_created_at":
+    "34b8fe41811f5f1081517df59cbad61a177937360105af60e5ce343ab3b9c5fd",
+  "schema.index.mas_enrichment_runs.create_index_idx_mas_enrichment_runs_job":
+    "568e02fad51170eb889ea7187c27ab2ad77c53fe24492c67add782f4c38b4280",
+  "schema.index.mas_feed_snapshots.create_index_idx_mas_feed_snapshots_lookup":
+    "b8edf91d082cca815acdb9a4bd670ae8503f3f68055af0be41051735cdaaac1c",
+  "schema.index.mas_goals.create_index_idx_mas_goals_user_status":
+    "08af24a63424204e010200a7b5974949af5d00b63ebb2381fc95d2ea474cb6d8",
+  "schema.index.mas_index_lists.create_index_idx_mas_index_lists_lookup":
+    "a0ee1a43093d88bfec6301bbcc5cd75164fcb1e22c486a7c4e9164b4910c9776",
+  "schema.index.mas_iv_history.create_index_idx_mas_iv_history_symbol_date":
+    "40a6f90477ca8a693ece00a7f0d817f69cb7903872877dea77ba13610f54c61d",
+  "schema.index.mas_job_outcomes.create_index_idx_mas_job_outcomes_created":
+    "c6e8f53f1283a691671a5f630a15d4c6d712f0a2bb3ecd48483908a9eea6449b",
+  "schema.index.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at":
+    "0aefb25fbaab5e4d0498d6a1b30d4ec672421c6bb57b0e8526fb53a0c125f7e2",
+  "schema.index.mas_outcomes.create_index_idx_mas_outcomes_user_scenario":
+    "00ab2b9b5298627188f91bfd5425a9c3d4e658ccfe12e894dd8c341327488bc4",
+  "schema.index.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created":
+    "9053c5868ad18dd4a1d389c2a90701e32c076b82d6be450afb4a4f7ccd302210",
+  "schema.index.mas_reports.create_index_idx_mas_reports_created":
+    "57edb073991c2d894e22df47d762b1984114e0210a3fed590e28c8a27d570ac9",
+  "schema.index.mas_reports.create_index_idx_mas_reports_user":
+    "aea8f447c088a1973df99347a25c0de542704c03c8cf1a433a5da896f4e44989",
+  "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation":
+    "67d1f62e148eb78e60c90f7bd9f7cea398187c9203eb36e9f2043f78874935f2",
+  "schema.index.mas_run_aliases.create_index_idx_mas_run_aliases_run_id":
+    "0f232c999e68f6815447adefe872ee0ad862757f190a501ee7b6b3f88d29aae6",
+  "schema.index.mas_scenarios.create_index_idx_mas_scenarios_user_goal":
+    "99a7456ee829ea93b326e0cca7ac86a99f29362dffc01895a31892e169cd371c",
+  "schema.index.mas_screening_activity.create_index_idx_screening_activity_user":
+    "373d64333717cfefad92b52e7be1ee2db1820e72e3de8f76523733944a9c8216",
+  "schema.index.mas_strategy_profiles.create_index_idx_mas_strategy_profiles_user_name":
+    "77233cfae0409fab0b6e0fcb262ef2c9b78c89c86428d298b110e75d55a55220",
+  "schema.index.mas_strategy_reviews.create_index_idx_strategy_reviews_decision":
+    "22b7df08edd42b1cdc86610ed1ef7658356b8f0036e04e1047c9c47202679318",
+  "schema.index.mas_strategy_reviews.create_index_idx_strategy_reviews_symbol":
+    "dcbb594b17fac29932d8ba65b48db34d0532860b3fc410bfbe904fff752396a6",
+  "schema.index.unified_schedules.create_index_unified_schedules_kind_idx":
+    "777e049a05fde276b484bb3a7b2c90d65f89d4e0ea9aa8a2a428e9ef03dbf1de",
+  "schema.index.unified_schedules.create_index_unified_schedules_state_idx":
+    "f0a8ccc3aca646a2effb847bdd363174ea01896f1486a62c28020e7a50454f70",
+  "schema.index.usage_events.create_index_idx_usage_events_user":
+    "a51856829519f0695692fb0c51bae86da2432e538055442f127d8ae3525626f4",
+  "schema.index.usage_events.create_index_idx_usage_events_tenant":
+    "4605d0c5ea4b62b54fdba1395880fca14120d37c0a555c7f99c93638694268aa",
 };
 
 /** sha256 of the two frozen JobPipeline v1 migration copies (history — never the live consts). */
@@ -217,9 +324,11 @@ interface BaseCapture {
 }
 
 function baseCaptures(): BaseCapture[] {
-  return (JSON.parse(readFileSync(BASE_SQL_PATH, "utf8")) as {
-    captures: BaseCapture[];
-  }).captures;
+  return (
+    JSON.parse(readFileSync(BASE_SQL_PATH, "utf8")) as {
+      captures: BaseCapture[];
+    }
+  ).captures;
 }
 
 /** MockSqlStorage that records every statement it is asked to execute. */
@@ -321,15 +430,26 @@ async function driveAll(): Promise<BaseCapture[]> {
     captures.push({ adapter, file, trigger, queries: rec.queries });
   };
   cap("SqlJobRunRecordStore", "doSqliteJobRunRecordAdapter.ts", "listRecent(10)", (rec) =>
-    replayJobRunRecordList(rec));
-  cap("DoSqliteResearchTaskStore", "doSqliteResearchTaskStore.deprecated.ts", "ensureSchema()", (rec) =>
-    new DoSqliteResearchTaskStore(rec as never).ensureSchema());
+    replayJobRunRecordList(rec),
+  );
+  cap(
+    "DoSqliteResearchTaskStore",
+    "doSqliteResearchTaskStore.deprecated.ts",
+    "ensureSchema()",
+    (rec) => new DoSqliteResearchTaskStore(rec as never).ensureSchema(),
+  );
   cap("readDoSchemaVersion", "doSchemaMarker.ts", "readDoSchemaVersion(sql)", (rec) =>
-    readDoSchemaVersion(rec as never));
-  cap("listAppliedDoSchemaMigrations", "doSchemaMigrations.ts", "listAppliedDoSchemaMigrations(sql, probe)", (rec) =>
-    listAppliedDoSchemaMigrations(rec as never, "probe-store"));
+    readDoSchemaVersion(rec as never),
+  );
+  cap(
+    "listAppliedDoSchemaMigrations",
+    "doSchemaMigrations.ts",
+    "listAppliedDoSchemaMigrations(sql, probe)",
+    (rec) => listAppliedDoSchemaMigrations(rec as never, "probe-store"),
+  );
   cap("JobStageEventStore", "doSqliteJobStageEventAdapter.ts", "listByRun()", (rec) =>
-    replayJobStageEventList(rec));
+    replayJobStageEventList(rec),
+  );
   return captures;
 }
 
@@ -427,9 +547,7 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     const expected = expectedDoModel();
     const instance = new InMemorySchemaInstance();
     const indexEntries = DO_CATALOGUE_ENTRIES.filter(
-      (e) =>
-        e.plane === "index" &&
-        e.statement.trim().toUpperCase().startsWith("CREATE "),
+      (e) => e.plane === "index" && e.statement.trim().toUpperCase().startsWith("CREATE "),
     );
     for (const entry of indexEntries) {
       instance.exec(resolveStatementText(entry, { TABLE: entry.table }));
@@ -443,9 +561,7 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     }
 
     for (const table of Object.keys(expected.tables)) {
-      expect(
-        doStatementSql(`schema.do.${table}.create_table`, { TABLE: table }),
-      ).toContain(table);
+      expect(doStatementSql(`schema.do.${table}.create_table`, { TABLE: table })).toContain(table);
     }
   });
 
@@ -484,14 +600,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     }
     // The deleted delegated adapter files stay deleted; only the
     // two schema-marker modules survive.
-    const srcRoot = path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "src",
-    );
+    const srcRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
     for (const file of DO_DELEGATED_FILES) {
-      const survives =
-        file === "data/doSchemaMarker.ts" || file === "data/doSchemaMigrations.ts";
+      const survives = file === "data/doSchemaMarker.ts" || file === "data/doSchemaMigrations.ts";
       expect(existsSync(path.join(srcRoot, file)), file).toBe(survives);
     }
   });
@@ -531,13 +642,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
         .update(remainderFrozenTableSql("job_pipeline_instances"), "utf8")
         .digest("hex"),
     ).toBe(FROZEN_JOB_PIPELINE_INSTANCES_SHA256);
-    const canonicalBase = baseCaptures().find(
-      (c) => c.adapter === "DoSqliteCanonicalReportStore",
-    );
+    const canonicalBase = baseCaptures().find((c) => c.adapter === "DoSqliteCanonicalReportStore");
     expect(canonicalBase).toBeDefined();
-    const baseTableSql = canonicalBase!.queries.find((q) =>
-      q.trim().startsWith("CREATE TABLE"),
-    );
+    const baseTableSql = canonicalBase!.queries.find((q) => q.trim().startsWith("CREATE TABLE"));
     expect(baseTableSql).toBeDefined();
     expect(
       doStatementSql("schema.do.mas_reports.create_table", {
@@ -547,21 +654,14 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
   });
 
   it("no inline DDL remains in the delegated files (P3 emptied the pinned set)", () => {
-    const srcRoot = path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "src",
-    );
+    const srcRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
     const inline: string[] = [];
     // Stronger than the ORM suite's pattern: any DDL verb, so a
     // template-assembled statement cannot hide behind ${TABLE}.
-    const ddlPattern =
-      /\bCREATE TABLE\b|\bCREATE (?:UNIQUE )?INDEX\b|\bALTER TABLE\b/;
+    const ddlPattern = /\bCREATE TABLE\b|\bCREATE (?:UNIQUE )?INDEX\b|\bALTER TABLE\b/;
     // #7530: deleted delegated files are pinned absent above; scan
     // the survivors (the two schema-marker modules).
-    for (const file of DO_DELEGATED_FILES.filter((f) =>
-      existsSync(path.join(srcRoot, f)),
-    )) {
+    for (const file of DO_DELEGATED_FILES.filter((f) => existsSync(path.join(srcRoot, f)))) {
       const lines = readFileSync(path.join(srcRoot, file), "utf8").split("\n");
       for (const line of lines) {
         const trimmed = line.trim();

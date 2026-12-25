@@ -51,10 +51,7 @@ import {
   resolveStatementText,
   type SqlExecutor,
 } from "../src/data/schemaComponent/executor";
-import {
-  createSchemaError,
-  SchemaErrorCode,
-} from "../src/data/schemaComponent/schemaErrors";
+import { createSchemaError, SchemaErrorCode } from "../src/data/schemaComponent/schemaErrors";
 import {
   diffSchema,
   InMemorySchemaInstance,
@@ -255,10 +252,7 @@ export function buildCombinedCatalogue(): SchemaCatalogue {
 
 export function combinedExpectedModel(): SchemaModel {
   return JSON.parse(
-    readFileSync(
-      path.join(HERE, "schema_component_combined_expected_model.json"),
-      "utf8",
-    ),
+    readFileSync(path.join(HERE, "schema_component_combined_expected_model.json"), "utf8"),
   ) as SchemaModel;
 }
 
@@ -266,10 +260,7 @@ export type PlaneName = "d1" | "do" | "orm" | "remainder";
 
 export function perPlaneExpectedModel(plane: PlaneName): SchemaModel {
   return JSON.parse(
-    readFileSync(
-      path.join(HERE, `schema_component_${plane}_expected_model.json`),
-      "utf8",
-    ),
+    readFileSync(path.join(HERE, `schema_component_${plane}_expected_model.json`), "utf8"),
   ) as SchemaModel;
 }
 
@@ -280,12 +271,9 @@ interface BaseCapture {
 
 function baseCaptures(): BaseCapture[] {
   return (
-    JSON.parse(
-      readFileSync(
-        path.join(HERE, "schema_component_p3_base_sql.json"),
-        "utf8",
-      ),
-    ) as { captures: BaseCapture[] }
+    JSON.parse(readFileSync(path.join(HERE, "schema_component_p3_base_sql.json"), "utf8")) as {
+      captures: BaseCapture[];
+    }
   ).captures;
 }
 
@@ -346,9 +334,7 @@ export function resolveCombinedSteps(): ResolvedStep[] {
       // representative call-site values the P3 suite pins
       // (routes/orchestratorMigration assembles table/cols/placeholders
       // per migration payload); the values cannot change the model.
-      return [
-        { table: "mas_reports", cols: "id, title", placeholders: "?, ?" },
-      ];
+      return [{ table: "mas_reports", cols: "id, title", placeholders: "?, ?" }];
     }
     if (entry.code === "schema.do.mas_report_confirmations.alter_table_add_column") {
       return confirmPairs.map(([column, type]) => ({ column, type }));
@@ -360,10 +346,7 @@ export function resolveCombinedSteps(): ResolvedStep[] {
         type,
       }));
     }
-    if (
-      entry.parameters?.length === 1 &&
-      entry.parameters[0] === "TABLE"
-    ) {
+    if (entry.parameters?.length === 1 && entry.parameters[0] === "TABLE") {
       return [{ TABLE: entry.table }];
     }
     throw new Error(
@@ -410,9 +393,7 @@ export function resolveCombinedSteps(): ResolvedStep[] {
     }
     return { entry, phase: effective };
   });
-  const phased = withPhase
-    .sort((a, b) => a.phase - b.phase)
-    .map((x) => x.entry);
+  const phased = withPhase.sort((a, b) => a.phase - b.phase).map((x) => x.entry);
   const steps: ResolvedStep[] = [];
   for (const entry of phased) {
     for (const params of paramSets(entry)) {
@@ -470,9 +451,7 @@ export async function executeCombinedInPlanOrder(
       });
       continue;
     }
-    if (
-      entry.code === "schema.do.mas_report_confirmations.alter_table_add_column"
-    ) {
+    if (entry.code === "schema.do.mas_report_confirmations.alter_table_add_column") {
       for (const [column, type] of confirmPairs) execOne(entry, { column, type });
       continue;
     }
@@ -574,8 +553,7 @@ export const UNCREATABLE_LAYERS: UncreatableLayer[] = [
     layer: "r2:screener:knowledge/",
     reason:
       "The corpus lives in R2 as seed documents, not in SQL; the recreate cannot re-upload them.",
-    remedy:
-      "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
+    remedy: "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
   },
 ];
 
@@ -600,11 +578,7 @@ export class TenantExecutor implements SqlExecutor {
   readonly instance: InMemorySchemaInstance;
   private readonly failOn?: (sql: string) => boolean;
 
-  constructor(
-    tenant: string,
-    instance: InMemorySchemaInstance,
-    failOn?: (sql: string) => boolean,
-  ) {
+  constructor(tenant: string, instance: InMemorySchemaInstance, failOn?: (sql: string) => boolean) {
     this.tenant = tenant;
     this.instance = instance;
     this.failOn = failOn;
@@ -612,9 +586,7 @@ export class TenantExecutor implements SqlExecutor {
 
   exec(sql: string): void {
     if (this.failOn?.(sql)) {
-      throw new Error(
-        `simulated executor failure for tenant ${this.tenant}: ${sql.slice(0, 100)}`,
-      );
+      throw new Error(`simulated executor failure for tenant ${this.tenant}: ${sql.slice(0, 100)}`);
     }
     this.instance.exec(sql);
   }

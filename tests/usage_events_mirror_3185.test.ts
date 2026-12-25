@@ -44,10 +44,7 @@ import {
 import { createUsageEventProjector } from "../src/data/usageEventProjection";
 import { postUsageEventBestEffort } from "../src/services/usageEventProjectionPosting";
 import { projectUsageEventBestEffort } from "../src/services/usageEventProjectionHooks";
-import {
-  reconcileUsageEventsProjection,
-  resolveBackfillTenant,
-} from "@supra/lin";
+import { reconcileUsageEventsProjection, resolveBackfillTenant } from "@supra/lin";
 import { D1UsageEventStore } from "../src/supra/supralin/adapters/d1UsageEventAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { InMemoryUsageEventStore } from "@supra/doc/storage";
@@ -61,7 +58,11 @@ import { computeRevenueSummaryFromRows } from "../src/data/marketplacePorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import type { UsageEventDetailRow } from "@supra/doc/storage";
-import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import {
+  createD1CommercialDb,
+  D1CommercialAdapter,
+  ensureCommercialSchema,
+} from "../src/data/d1CommercialAdapter";
 import { parseArgs, summarizeInstance } from "../scripts/backfill-usage-events-mirror.mjs";
 
 function meterRow(overrides: Partial<UsageEventDetailRow> = {}): UsageEventDetailRow {
@@ -79,9 +80,7 @@ function meterRow(overrides: Partial<UsageEventDetailRow> = {}): UsageEventDetai
 
 async function mirrorAdapter() {
   const mock = new MockD1Database();
-  const adapter = new D1UsageEventMirrorAdapter(
-    createD1UsageEventMirrorDb(mock as never),
-  );
+  const adapter = new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mock as never));
   await ensureUsageEventMirrorSchema(adapter.db);
   return { mock, adapter };
 }
@@ -140,7 +139,9 @@ describe("3185-B01 migration creates the mirror", () => {
 
   it("registers Drizzle schema + seed migrations in ascending order", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     const tags = DRIZZLE_MIGRATIONS.map((m) => m.tag);
     expect(new Set(tags).size).toBe(tags.length);
@@ -175,17 +176,30 @@ describe("3185-B02 the mirror adapter", () => {
 
   it("lists by tenant, newest first, and excludes NULL tenants", async () => {
     const { adapter } = await mirrorAdapter();
-    await adapter.recordUsageEvent(meterRow({ id: "use_1", createdAt: "2026-11-20T00:00:00.000Z" }), { nowMs: 1 });
+    await adapter.recordUsageEvent(
+      meterRow({ id: "use_1", createdAt: "2026-11-20T00:00:00.000Z" }),
+      { nowMs: 1 },
+    );
     await adapter.recordUsageEvent(
       meterRow({ id: "use_2", createdAt: "2026-11-21T00:00:00.000Z" }),
       { nowMs: 2 },
     );
     await adapter.recordUsageEvent(
-      meterRow({ id: "use_3", userLogin: "bob", tenantId: "tenant-b", createdAt: "2026-11-22T00:00:00.000Z" }),
+      meterRow({
+        id: "use_3",
+        userLogin: "bob",
+        tenantId: "tenant-b",
+        createdAt: "2026-11-22T00:00:00.000Z",
+      }),
       { nowMs: 3 },
     );
     await adapter.recordUsageEvent(
-      meterRow({ id: "use_4", userLogin: "carol", tenantId: null, createdAt: "2026-11-23T00:00:00.000Z" }),
+      meterRow({
+        id: "use_4",
+        userLogin: "carol",
+        tenantId: null,
+        createdAt: "2026-11-23T00:00:00.000Z",
+      }),
       { nowMs: 4 },
     );
     expect((await adapter.listByTenant("tenant-a", 10)).map((r) => r.id)).toEqual([
@@ -222,9 +236,10 @@ describe("3185-B02 the mirror adapter", () => {
 describe("3185-B03 the projector", () => {
   it("an unbound store is a named skip, never a throw", async () => {
     const projector = createUsageEventProjector({ mirror: null });
-    await expect(
-      projector.projectUsageEvent(meterRow(), Date.now()),
-    ).resolves.toEqual({ projected: false, skipped: "unbound" });
+    await expect(projector.projectUsageEvent(meterRow(), Date.now())).resolves.toEqual({
+      projected: false,
+      skipped: "unbound",
+    });
     expect(await projector.stampTenantIfUnattributed("use_r1", "tenant-a")).toBe(false);
   });
 
@@ -247,14 +262,18 @@ describe("3185-B03 the projector", () => {
 
 describe("3185-B04 the live hook never throws", () => {
   it("unbound env posts nothing and resolves posted:false", async () => {
-    await expect(
-      postUsageEventBestEffort({}, meterRow(), 1000),
-    ).resolves.toEqual({ posted: false, projected: false, skipped: "unbound" });
-    await expect(projectUsageEventBestEffort({ env: undefined, row: meterRow() })).resolves.toEqual({
+    await expect(postUsageEventBestEffort({}, meterRow(), 1000)).resolves.toEqual({
       posted: false,
       projected: false,
       skipped: "unbound",
     });
+    await expect(projectUsageEventBestEffort({ env: undefined, row: meterRow() })).resolves.toEqual(
+      {
+        posted: false,
+        projected: false,
+        skipped: "unbound",
+      },
+    );
     await expect(projectUsageEventBestEffort({ env: {}, row: meterRow() })).resolves.toEqual({
       posted: false,
       projected: false,
@@ -342,7 +361,13 @@ describe("3185-B05 the backfill tenant ladder", () => {
     const noAccount = await resolveBackfillTenant({
       env,
       transactionTenantForReceipt: txLookupFrom(sql),
-      row: meterRow({ id: "use_n", userLogin: "nobody", runId: "rn", tenantId: null, detailJson: null }),
+      row: meterRow({
+        id: "use_n",
+        userLogin: "nobody",
+        runId: "rn",
+        tenantId: null,
+        detailJson: null,
+      }),
     });
     expect(noAccount).toEqual({ tenantId: null, tier: "unattributed" });
   });
@@ -501,7 +526,12 @@ describe("3185-B07 the tenant readers", () => {
       runId: "r1",
       category: "research_run",
       createdAt: "2026-11-20T00:00:00.000Z",
-      detailJson: JSON.stringify({ receiptId: "r1", priceUSD: 0.1, tier: "Free", protocol: "x402" }),
+      detailJson: JSON.stringify({
+        receiptId: "r1",
+        priceUSD: 0.1,
+        tier: "Free",
+        protocol: "x402",
+      }),
       tenantId: "tenant-a",
     });
     await store.insertEvent({
@@ -510,7 +540,12 @@ describe("3185-B07 the tenant readers", () => {
       runId: "r2",
       category: "research_run",
       createdAt: "2026-11-21T00:00:00.000Z",
-      detailJson: JSON.stringify({ receiptId: "r2", priceUSD: 0.2, tier: "Free", protocol: "x402" }),
+      detailJson: JSON.stringify({
+        receiptId: "r2",
+        priceUSD: 0.2,
+        tier: "Free",
+        protocol: "x402",
+      }),
       tenantId: "tenant-b",
     });
     await store.insertEvent({
@@ -583,8 +618,16 @@ describe("3185-B07 the tenant readers", () => {
   it("the MCP merge dedups DO + mirror rows by id, DO row wins", () => {
     const doRows = [meterRow({ id: "use_1", tenantId: "tenant-a" })];
     const mirrorRows = [
-      { ...meterRow({ id: "use_1", tenantId: "tenant-b" }), sourceInstance: "research:alice", projectedAt: "2026-11-20T00:00:00.000Z" },
-      { ...meterRow({ id: "use_2", userLogin: "bob" }), sourceInstance: "shared_orchestrator", projectedAt: "2026-11-20T00:00:00.000Z" },
+      {
+        ...meterRow({ id: "use_1", tenantId: "tenant-b" }),
+        sourceInstance: "research:alice",
+        projectedAt: "2026-11-20T00:00:00.000Z",
+      },
+      {
+        ...meterRow({ id: "use_2", userLogin: "bob" }),
+        sourceInstance: "shared_orchestrator",
+        projectedAt: "2026-11-20T00:00:00.000Z",
+      },
     ];
     const merged = mergeMeterRows(doRows, mirrorRows);
     expect(merged.map((r) => r.id)).toEqual(["use_1", "use_2"]);

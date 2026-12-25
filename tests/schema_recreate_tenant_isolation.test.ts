@@ -56,8 +56,7 @@ import {
 } from "../src/data/schemaComponent/equalityHarness";
 import { SchemaComponentError } from "../src/data/schemaComponent/schemaErrors";
 
-const UNIQUE_INDEX_CODE =
-  "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
+const UNIQUE_INDEX_CODE = "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
 
 describe("recreate + tenant isolation (#4282 P4)", () => {
   it("recreate twice: the second run is a provable no-op report", async () => {
@@ -71,50 +70,50 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       uncreatable: UNCREATABLE_LAYERS,
     });
     // Issue #4623 adds one probed DO statement (mas_async_jobs.tenant_id): 416 → 417.
-  // Issue #4654 adds the mas_trades stop_price reconciliation: 417 → 418.
-  // Issue #3261 adds the agent_user_profiles email column (migration 0068): 419 → 420.
-  // Issue #5229 adds the agent_referral_rules expiry_period_ms column (migration 0069): 420 → 421.
-  // Issue #5175 slice 2 adds mas_runs + mas_run_aliases + its index: 422 → 425.
-  // Issue #5086 adds migration 0070 (otel_config_overrides table): 425 → 426.
-  // Issue #4767 adds migrations 0071/0072 (4 D1 + 4 remainder ALTERs): 426 → 434.
-  // Issue #4204 adds migration 0073 (D1 job_run_records recent-read index): 434 → 435.
-  // Issue #5865 adds migration 0074 (definition history table in both
-  // residencies + the D1 backfill seed): 435 → 438.
-  // Issue #3185 adds the usage_events tenant stamp (DO index +
-  // remainder ALTER): 442 → 444.
-  // Issue #3185 bridge adds migration 0077 (agent_usage_events
-  // mirror table + 2 indexes): 444 → 447.
-  // Issue #5423 adds migration 0078 (agent_tenant_settings
-  // turn_step_timeout_ms column): 447 → 448.
-  // Issue #5425 adds migration 0079 (agent_tenant_settings
-  // SLO threshold columns): 448 → 450.
-  // Issue #6072 adds migration 0080 (agent_screener_task_entries
-  // table) and #6099 adds migration 0081 (job_run_records
-  // tenant_id + projected_at_ms + unique identity index): 450 → 454.
-  // Issue #6141 adds migration 0082 (6 agent_referral_rules ALTERs +
-  // agent_referral_trial_extensions table + 2 indexes): 454 → 463.
-  // Issue #6167 adds the host_version remainder ALTER on
-  // mas_async_jobs (1 step): 463 → 464. Issue #5100 (F3 of #5094)
-  // adds 13 literal ALTERs (4 job_run_records + 4 mas_trades + 5
-  // mas_policy_verdicts): 464 → 477.
-  // Issue #5102 (F5 of #5094) adds migration 0084 (job_run_records
-  // binding columns: 4 ALTERs + 1 index): 486 → 491.
-  // #6151 S3 adds migration 0085 (saved nav presets: 2 tables + 2 indexes): 491 → 495.
-  // Issue #6100 adds 5 mas_events envelope ALTERs + 4 indexes:
-  // 495 → 504. Issue #6006 adds 9 ALTERs (migration 0086): 504 → 513.
-  // #6151 S4 adds migration 0087 (nav admin config: 3 tables + 1 index): 513 → 517.
-  // #5160 adds migration 0088 (IDP attributes profile: rebuild + index table): 513 → 519.
-  // #6102 adds migration 0089 (mas_events D1 table + 6 indexes): 523 → 530.
-  // Issue #6557 adds 6 provenance steps: 530 → 536.
-  // #6503 adds migration 0092 (D1 unified_schedules table + 3
-  // indexes + 6 seed entries: 5 system schedules + the 9 built-in
-  // goals): 536 → 546. Union: 546.
-  // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
-  // the carriers DROP): 546 → 552; the #6101 fix round removes the
-  // dead carriers CREATE leg (the DROP is unselected on a fresh world):
-  // 552 → 551.
-  // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
-  // 3 indexes): 551 → 557. Union: 557.
+    // Issue #4654 adds the mas_trades stop_price reconciliation: 417 → 418.
+    // Issue #3261 adds the agent_user_profiles email column (migration 0068): 419 → 420.
+    // Issue #5229 adds the agent_referral_rules expiry_period_ms column (migration 0069): 420 → 421.
+    // Issue #5175 slice 2 adds mas_runs + mas_run_aliases + its index: 422 → 425.
+    // Issue #5086 adds migration 0070 (otel_config_overrides table): 425 → 426.
+    // Issue #4767 adds migrations 0071/0072 (4 D1 + 4 remainder ALTERs): 426 → 434.
+    // Issue #4204 adds migration 0073 (D1 job_run_records recent-read index): 434 → 435.
+    // Issue #5865 adds migration 0074 (definition history table in both
+    // residencies + the D1 backfill seed): 435 → 438.
+    // Issue #3185 adds the usage_events tenant stamp (DO index +
+    // remainder ALTER): 442 → 444.
+    // Issue #3185 bridge adds migration 0077 (agent_usage_events
+    // mirror table + 2 indexes): 444 → 447.
+    // Issue #5423 adds migration 0078 (agent_tenant_settings
+    // turn_step_timeout_ms column): 447 → 448.
+    // Issue #5425 adds migration 0079 (agent_tenant_settings
+    // SLO threshold columns): 448 → 450.
+    // Issue #6072 adds migration 0080 (agent_screener_task_entries
+    // table) and #6099 adds migration 0081 (job_run_records
+    // tenant_id + projected_at_ms + unique identity index): 450 → 454.
+    // Issue #6141 adds migration 0082 (6 agent_referral_rules ALTERs +
+    // agent_referral_trial_extensions table + 2 indexes): 454 → 463.
+    // Issue #6167 adds the host_version remainder ALTER on
+    // mas_async_jobs (1 step): 463 → 464. Issue #5100 (F3 of #5094)
+    // adds 13 literal ALTERs (4 job_run_records + 4 mas_trades + 5
+    // mas_policy_verdicts): 464 → 477.
+    // Issue #5102 (F5 of #5094) adds migration 0084 (job_run_records
+    // binding columns: 4 ALTERs + 1 index): 486 → 491.
+    // #6151 S3 adds migration 0085 (saved nav presets: 2 tables + 2 indexes): 491 → 495.
+    // Issue #6100 adds 5 mas_events envelope ALTERs + 4 indexes:
+    // 495 → 504. Issue #6006 adds 9 ALTERs (migration 0086): 504 → 513.
+    // #6151 S4 adds migration 0087 (nav admin config: 3 tables + 1 index): 513 → 517.
+    // #5160 adds migration 0088 (IDP attributes profile: rebuild + index table): 513 → 519.
+    // #6102 adds migration 0089 (mas_events D1 table + 6 indexes): 523 → 530.
+    // Issue #6557 adds 6 provenance steps: 530 → 536.
+    // #6503 adds migration 0092 (D1 unified_schedules table + 3
+    // indexes + 6 seed entries: 5 system schedules + the 9 built-in
+    // goals): 536 → 546. Union: 546.
+    // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
+    // the carriers DROP): 546 → 552; the #6101 fix round removes the
+    // dead carriers CREATE leg (the DROP is unselected on a fresh world):
+    // 552 → 551.
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes): 551 → 557. Union: 557.
     // #6768 adds migration 0095 (4 D1 schema steps): 557 → 561.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes):
     // 561 → 568.
@@ -283,10 +282,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       // The real duplicate-values failure, simulated at the executor:
       // the unique-index CREATE throws exactly as SQLite would when
       // legacy duplicate (user_login, generation_id) pairs exist.
-      return (
-        sql.includes("idx_mas_reports_generation") &&
-        sql.includes("CREATE UNIQUE INDEX")
-      );
+      return sql.includes("idx_mas_reports_generation") && sql.includes("CREATE UNIQUE INDEX");
     });
     const partial = await runTenantRecreate({
       catalogue: buildCombinedCatalogue(),
@@ -332,11 +328,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes): 807 → 813.
 
-    expect(
-      partial.summary.executed +
-        partial.summary.failed +
-        partial.summary.skipped,
-    ).toBe(659);
+    expect(partial.summary.executed + partial.summary.failed + partial.summary.skipped).toBe(659);
     expect(partial.summary.totalSteps).toBe(659);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
@@ -358,10 +350,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     const executedIndexes = new Set<string>();
     for (const code of partial.executed) {
       const entry = catalogue.get(code);
-      if (
-        entry.index &&
-        /^CREATE (UNIQUE )?INDEX/i.test(entry.statement.trim())
-      ) {
+      if (entry.index && /^CREATE (UNIQUE )?INDEX/i.test(entry.statement.trim())) {
         executedIndexes.add(entry.index);
       }
     }
@@ -369,11 +358,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     const expectedIndexSet = new Set(Object.keys(expectedModel.indexes));
     for (const code of [partial.failed[0].code, ...partial.skipped]) {
       const entry = catalogue.get(code);
-      if (
-        entry.index &&
-        !executedIndexes.has(entry.index) &&
-        expectedIndexSet.has(entry.index)
-      ) {
+      if (entry.index && !executedIndexes.has(entry.index) && expectedIndexSet.has(entry.index)) {
         expectedMissing.add(entry.index);
       }
     }

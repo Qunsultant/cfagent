@@ -35,10 +35,7 @@ import {
   doSqlTransactionBackend,
   type TransactionOutcome,
 } from "../src/aspects/transactionAspect";
-import {
-  DataFoundationCode,
-  DataFoundationError,
-} from "../src/aspects/errorCodes";
+import { DataFoundationCode, DataFoundationError } from "../src/aspects/errorCodes";
 import {
   buildCombinedCatalogue,
   chunkD1LegSteps,
@@ -177,9 +174,7 @@ function freshD1Steps(): RecreateStep[] {
   const plan = resolveRecreatePlan();
   const legPlan = planForLeg(plan, "d1");
   const selected = selectSteps(legPlan, emptySchemaModel(), []);
-  return [...selected.schema, ...selected.seeds].sort(
-    (a, b) => a.order - b.order,
-  );
+  return [...selected.schema, ...selected.seeds].sort((a, b) => a.order - b.order);
 }
 
 /** The framework-owned tables the D1 leg's indexes attach to. */
@@ -192,9 +187,7 @@ function createFrameworkStubs(d1: MockD1Database): void {
 function tableExists(d1: MockD1Database, table: string): boolean {
   return (
     d1.sqlite
-      .prepare(
-        `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`,
-      )
+      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`)
       .get(table) !== undefined
   );
 }
@@ -390,11 +383,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     const plan = resolveRecreatePlan();
     const steps = freshD1Steps();
     const chunks = chunkD1LegSteps(steps);
-    const failed = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      steps,
-    );
+    const failed = await executeD1Leg(d1 as any, buildCombinedCatalogue(), steps);
     expect(failed.outcome).toBe("failed");
     expect(failed.executed).toHaveLength(chunks[0].length);
     expect(d1.batchCalls).toBe(2);
@@ -404,36 +393,26 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     const actual = await introspectSchema(d1SchemaProbe(d1 as any));
     const legPlan = planForLeg(plan, "d1");
     const reselected = selectSteps(legPlan, actual, []);
-    const ordered = [...reselected.schema, ...reselected.seeds].sort(
-      (a, b) => a.order - b.order,
-    );
+    const ordered = [...reselected.schema, ...reselected.seeds].sort((a, b) => a.order - b.order);
     const chunk1Codes = new Set(chunks[0].map((s) => s.code));
     expect(ordered.some((s) => chunk1Codes.has(s.code))).toBe(false);
     // Chunk 2 was rolled back whole, so every one of its steps is
     // back in the selection.
     const chunk2Codes = new Set(chunks[1].map((s) => s.code));
-    expect(ordered.filter((s) => chunk2Codes.has(s.code))).toHaveLength(
-      chunks[1].length,
-    );
+    expect(ordered.filter((s) => chunk2Codes.has(s.code))).toHaveLength(chunks[1].length);
     // The selection is strictly smaller than the fresh leg: the
     // applied creations are gone, and so are the column-adds their
     // creations already provide.
     expect(ordered.length).toBeLessThan(steps.length);
     // The re-run (healthy batches now) succeeds and completes the leg.
     d1.failBatchCall = 0;
-    const retried = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      ordered,
-    );
+    const retried = await executeD1Leg(d1 as any, buildCombinedCatalogue(), ordered);
     expect(retried.outcome).toBe("succeeded");
     expect(retried.executed).toHaveLength(ordered.length);
     expect(tableExists(d1, "agent_price_catalogue")).toBe(true);
     // The leg is now complete: a fresh verification passes.
     const after = await introspectSchema(d1SchemaProbe(d1 as any));
-    expect(verifyRecreate(expectedModelForLeg(plan, "d1"), after).ok).toBe(
-      true,
-    );
+    expect(verifyRecreate(expectedModelForLeg(plan, "d1"), after).ok).toBe(true);
   });
 
   it("a mid-DDL throw discards the whole batch: the batch runs and fails whole, nothing lands, TX_ROLLED_BACK", async () => {
@@ -443,18 +422,12 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // idx_mas_reports_generation fails in SQLite at batch time.
     d1.sqlite.exec(`CREATE TABLE mas_reports (id TEXT PRIMARY KEY)`);
     const plan = resolveRecreatePlan();
-    const first = stepByCode(
-      plan,
-      "schema.d1.agent_referral_rules.create_table",
-    );
+    const first = stepByCode(plan, "schema.d1.agent_referral_rules.create_table");
     const failing = stepByCode(plan, GENERATION_INDEX_CODE);
     const rec = outcomeRecorder();
-    const report = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      [first, failing],
-      { emit: rec.emit },
-    );
+    const report = await executeD1Leg(d1 as any, buildCombinedCatalogue(), [first, failing], {
+      emit: rec.emit,
+    });
     expect(report.outcome).toBe("failed");
     expect(report.executed).toEqual([]);
     expect(report.failed).toHaveLength(1);
@@ -463,9 +436,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.rolledBack).toEqual([first.code, failing.code]);
     expect(report.skipped).toEqual([]);
     expect(d1.batchCalls).toBe(1);
-    expect(rec.outcomes.map((o) => o.code)).toEqual([
-      DataFoundationCode.TX_ROLLED_BACK,
-    ]);
+    expect(rec.outcomes.map((o) => o.code)).toEqual([DataFoundationCode.TX_ROLLED_BACK]);
     // The buffered creation never landed — the batch failed whole,
     // not partially.
     expect(tableExists(d1, "agent_referral_rules")).toBe(false);
@@ -478,10 +449,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // does not — so the backfill seed fails at its SELECT, after the DDL step
     // was buffered.
     const plan = resolveRecreatePlan();
-    const ddl = stepByCode(
-      plan,
-      "schema.d1.agent_referral_rules.create_table",
-    );
+    const ddl = stepByCode(plan, "schema.d1.agent_referral_rules.create_table");
     const seed = stepByCode(plan, LEGACY_SEED_CODE);
     const rec = outcomeRecorder();
     const report = await executeD1Leg(d1 as any, buildCombinedCatalogue(), [ddl, seed], {
@@ -495,9 +463,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.rolledBack).toEqual([ddl.code, seed.code]);
     expect(report.skipped).toEqual([]);
     expect(d1.batchCalls).toBe(1);
-    expect(rec.outcomes.map((o) => o.code)).toEqual([
-      DataFoundationCode.TX_ROLLED_BACK,
-    ]);
+    expect(rec.outcomes.map((o) => o.code)).toEqual([DataFoundationCode.TX_ROLLED_BACK]);
     expect(tableExists(d1, "agent_referral_rules")).toBe(false);
   });
 
@@ -505,34 +471,23 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     const d1 = new MockD1Database();
     createFrameworkStubs(d1);
     const plan = resolveRecreatePlan();
-    const ddl = stepByCode(
-      plan,
-      "schema.d1.agent_referral_rules.create_table",
-    );
+    const ddl = stepByCode(plan, "schema.d1.agent_referral_rules.create_table");
     const seed = stepByCode(plan, LEGACY_SEED_CODE);
-    const failed = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      [ddl, seed],
-    );
+    const failed = await executeD1Leg(d1 as any, buildCombinedCatalogue(), [ddl, seed]);
     expect(failed.outcome).toBe("failed");
     expect(d1.batchCalls).toBe(1); // the failed batch ran once
     // Repair: the source table now exists with a row to backfill, and
     // the target table exists — so the seed can run.
     d1.sqlite.exec(`CREATE TABLE strategies (id TEXT PRIMARY KEY, kind TEXT NOT NULL)`);
     d1.sqlite.exec(`INSERT INTO strategies VALUES ('s1', 'stock')`);
-    const retried = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      [ddl, seed],
-    );
+    const retried = await executeD1Leg(d1 as any, buildCombinedCatalogue(), [ddl, seed]);
     expect(retried.outcome).toBe("succeeded");
     expect(d1.batchCalls).toBe(2); // one failed batch, one successful
     expect(tableExists(d1, "agent_referral_rules")).toBe(true);
     expect(
-      d1.sqlite
-        .prepare(`SELECT COUNT(*) AS n FROM strategies WHERE kind = 'equity'`)
-        .get() as { n: number },
+      d1.sqlite.prepare(`SELECT COUNT(*) AS n FROM strategies WHERE kind = 'equity'`).get() as {
+        n: number;
+      },
     ).toMatchObject({ n: 1 });
   });
 });
@@ -549,22 +504,16 @@ describe("#4383 proof — DO leg refuses the aspect and reports partial honestly
     // the DO backend refuses it — this is the documented limit,
     // not a defect: the DO leg never claims atomicity.
     await expect(
-      withTransaction(
-        backend,
-        { operationName: "schema.recreate.do" },
-        async (unit) => {
-          unit.exec("CREATE TABLE proof_items (id TEXT PRIMARY KEY)");
-          await Promise.resolve();
-        },
-      ),
+      withTransaction(backend, { operationName: "schema.recreate.do" }, async (unit) => {
+        unit.exec("CREATE TABLE proof_items (id TEXT PRIMARY KEY)");
+        await Promise.resolve();
+      }),
     ).rejects.toMatchObject({
       code: DataFoundationCode.TX_CANNOT_HONOUR,
     });
     expect(
       storage.sqlite
-        .prepare(
-          `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'proof_items'`,
-        )
+        .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'proof_items'`)
         .get(),
     ).toBeUndefined();
   });
@@ -581,15 +530,9 @@ describe("#4383 proof — DO leg refuses the aspect and reports partial honestly
     // was never created — a genuine DO failure mode.
     // #7298 moved mas_data_captures + generation index to D1; exercise
     // executeDoLeg directly with those two steps to pin its non-TX partial report.
-    const create = stepByCode(
-      plan,
-      "schema.d1.mas_data_captures.create_table",
-    );
+    const create = stepByCode(plan, "schema.d1.mas_data_captures.create_table");
     const failingIndex = stepByCode(plan, GENERATION_INDEX_CODE);
-    const report = await executeDoLeg(executor, buildCombinedCatalogue(), [
-      create,
-      failingIndex,
-    ]);
+    const report = await executeDoLeg(executor, buildCombinedCatalogue(), [create, failingIndex]);
     expect(report.outcome).toBe("failed");
     expect(report.executed).toEqual([create.code]);
     expect(report.failed).toHaveLength(1);
@@ -601,9 +544,7 @@ describe("#4383 proof — DO leg refuses the aspect and reports partial honestly
     // selection is diff-based (the creation is no longer selected).
     expect(
       sqlite
-        .prepare(
-          `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mas_data_captures'`,
-        )
+        .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mas_data_captures'`)
         .get(),
     ).toBeDefined();
   });
@@ -619,16 +560,9 @@ describe("#4383 proof — control: the D1 rollback pins go red against a lying b
     createFrameworkStubs(d1);
     d1.sqlite.exec(`CREATE TABLE mas_reports (id TEXT PRIMARY KEY)`);
     const plan = resolveRecreatePlan();
-    const first = stepByCode(
-      plan,
-      "schema.d1.agent_referral_rules.create_table",
-    );
+    const first = stepByCode(plan, "schema.d1.agent_referral_rules.create_table");
     const failing = stepByCode(plan, GENERATION_INDEX_CODE);
-    const report = await executeD1Leg(
-      d1 as any,
-      buildCombinedCatalogue(),
-      [first, failing],
-    );
+    const report = await executeD1Leg(d1 as any, buildCombinedCatalogue(), [first, failing]);
     expect(report.outcome).toBe("failed");
     // Against the honest batch this table does not exist (the pin
     // above). Against the lying one the buffered creation survives

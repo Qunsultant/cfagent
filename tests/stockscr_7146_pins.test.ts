@@ -58,9 +58,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g,
 
 /** Strip line + block comments so a prose mention of a pattern never counts as the pattern. */
 function stripComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|\s)\/\/.*$/gm, "$1");
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
 /** The source block between a start marker and the next marker. */
@@ -258,9 +256,9 @@ describe("stockscr #7146 pins", () => {
     // #5828: screener-agent.ts deleted with the DO; the doors
     // live home carries no literal config either.
     expect(existsSync(join(ROOT, "src/agents/screener-agent.ts"))).toBe(false);
-    expect(
-      stripComments(read("src/supra/suprares/doors/screenerDoors.ts")),
-    ).not.toContain("DEFAULT_SCREENER_CONFIG");
+    expect(stripComments(read("src/supra/suprares/doors/screenerDoors.ts"))).not.toContain(
+      "DEFAULT_SCREENER_CONFIG",
+    );
   });
 
   it("Gap 5 — the scheduled leg runs on the one engine seam with a coverage-only gate", () => {
@@ -275,9 +273,7 @@ describe("stockscr #7146 pins", () => {
   });
 
   it("one fix — migration 0004 seeds the spine parents the ledger attribution stamps", () => {
-    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(
-      true,
-    );
+    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(true);
     const migration = read("src/data/migrations/0004_spine_default_parents.sql");
     expect(migration).not.toContain("INSERT INTO"); // #7654 DDL-only
     const seedRows = read("src/supra/suprareg/core/seedRows.ts");
@@ -306,11 +302,7 @@ describe("stockscr #7146 pins", () => {
     expect(terminalBlock).toContain("try {");
     expect(terminalBlock).toContain("await this.deps.runRecorder.recordRun(record);");
     expect(terminalBlock).toContain("jobPipeline.run_record_write_failed");
-    const asyncBlock = blockBetween(
-      engine,
-      "async runAsyncUnit(",
-      "async replayRun(",
-    );
+    const asyncBlock = blockBetween(engine, "async runAsyncUnit(", "async replayRun(");
     expect(asyncBlock).toContain("try {");
     expect(asyncBlock).toContain("await this.deps.runRecorder.recordRun(record);");
     expect(asyncBlock).toContain("jobPipeline.run_record_write_failed");
@@ -326,11 +318,7 @@ describe("stockscr #7146 pins", () => {
     // The users row precedes the identity + report rows in the
     // batch that carries it (the FK parent lands before the child):
     // the users-first branch lists them in that order.
-    const reportBlock = blockBetween(
-      adapter,
-      "async recordReport(",
-      "async latestReport(",
-    );
+    const reportBlock = blockBetween(adapter, "async recordReport(", "async latestReport(");
     const usersBranch = blockBetween(
       reportBlock,
       "if (row.userLogin && row.ownerInternalUserId)",
