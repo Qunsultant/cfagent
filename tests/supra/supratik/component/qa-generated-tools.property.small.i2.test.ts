@@ -47,4 +47,16 @@ describe("#8526 codemod/AST check (ts-morph)", () => {
     expect(imports.filter((i) => i.includes("agents/"))).toEqual([]);
     expect(source.getFunction("isChainOperationAllowed")).toBeDefined();
   });
+
+  it("tick modules import no agent code (#8559 DO exit)", () => {
+    const project = new Project({ useInMemoryFileSystem: false });
+    for (const path of [
+      "src/supra/supratik/core/tick.ts",
+      "src/supra/supratik/core/workerTick.ts",
+    ]) {
+      const source = project.addSourceFileAtPath(path);
+      const imports = source.getImportDeclarations().map((d) => d.getModuleSpecifierValue());
+      expect(imports.filter((i) => i.includes("agents/"))).toEqual([]);
+    }
+  });
 });

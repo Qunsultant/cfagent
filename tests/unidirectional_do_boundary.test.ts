@@ -75,33 +75,9 @@ interface AllowEntry {
  * in one of these files is the documented exception, not a violation.
  */
 const ALLOWED_CALLS: Record<string, AllowEntry> = {
-  "src/server/routes/platform.ts:actorGateway": {
-    reason: "Enrichment-status read + telemetry track-record read: data lives only in DO tables (mas_enrichment_runs, ResearchExecutor ideas); no D1 home.",
-    owner: "#6928 follow-up (enrichment pipeline / research pipeline)",
-  },
   "src/server/routes/trading.ts:actorGateway": {
     reason: "Goal trigger + approvals + ticks (firing/state, redesign pending) + Slack forwards (conversational entrypoint exception) + /clear forward (named exception, #6935 slice 4: /clear clears the actor transcript in the Orchestrator DO storage + message rows in the DO SQLite, which have no D1 home; the D1 session delete would log the user out, so the forward stays until Mars rules on the D1 homes). Slice 5 (#6935) moved goal list/add/remove/enable + the builtin-goals read to the D1 goal service, so the CRUD stub is gone from this entry.",
     owner: "scheduling redesign / conversational",
-  },
-  "src/server/routes/privacy.ts:actorGateway": {
-    reason: "D8/D9 reconcile stubs (shard-job + usage-events projections) + D6 usage_events erasure: the DO fan-out deletes from three legs and throws if any fails; D1-mirror-only delete would leave DO copies (DSAR violation). D7 (chains/reconcile) moved to the D1-backed privacy reconcile service in #6935 slice 6.",
-    owner: "#1765 / #3185",
-  },
-  "src/server/routes/queue.ts:actorGateway": {
-    reason: "Worker cron -> agent dispatch IS the firing substrate (DQ3); D1 has no timers.",
-    owner: "scheduling redesign DQ3",
-  },
-  "src/server/routes/brokerOrdersWorkerApi.ts:actorGateway": {
-    reason: "Worker API forwards the normalized request to the DO handler behind it.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/enrichmentWorkerApi.ts:actorGateway": {
-    reason: "Worker API forwards the normalized request to the DO handler behind it.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/handlers/payments.ts:actorGateway": {
-    reason: "Per-instance webhook settlement routing (money path); settlement store is per-instance DO.",
-    owner: "payments",
   },
   "src/server/routes/messaging.ts:actorGateway": {
     reason: "Slack forwards — conversational entrypoint exception.",
@@ -111,27 +87,14 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "POST /api/chat — the live conversational turn, explicitly routed; conversational entrypoint exception.",
     owner: "conversational",
   },
-  "src/services/cfpayLedger.ts:idFromName": {
-    reason: "mas_transactions ledger owner is the OrchestratorAgent DO; the D1 journal is a projection, DO authoritative.",
-    owner: "#6928 follow-up (ledger)",
-  },
-  "src/supra/supraflo/adapters/sagaWorkflow.ts:idFromName": {
-    reason: "Saga audit forward (hash-chained mas_events needs serialized appends, #5868) + TradingAgent trade proposals (agent capability).",
-    owner: "#5868 / trading",
-  },
-  "src/server/routes/handlers/adminTenantQueues.ts:idFromName": {
-    reason: "Raw-namespace DO stub for admin tenant queues; no D1 replacement in this slice.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/handlers/dataLifecycle.ts:idFromName": {
-    reason: "Raw-namespace DO stub in the Data Lifecycle panel; no D1 replacement in this slice.",
-    owner: "#6928 follow-up",
-  },
   "src/server/routes/handlers/orchestratorMigration.ts:idFromName": {
     reason: "Raw-namespace DO stub for the orchestrator migration RPC; no D1 replacement in this slice.",
     owner: "#6928 follow-up",
   },
   // #8143: searchHub AiSearchAgent stub removed (Worker runner); entry deleted.
+  // #8559: platform/privacy/queue/brokerOrders/enrichment/payments/
+  // adminTenantQueues/dataLifecycle stub callers rewired to Worker/D1;
+  // their allowlist entries deleted (stale entries fail this gate).
 };
 
 /**
@@ -139,33 +102,9 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
  * module in one of these files is the documented exception.
  */
 const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
-  "src/server/routes/platform.ts:cloudflareActorGateway": {
-    reason: "Same DO reads as the call entry above.",
-    owner: "#6928 follow-up",
-  },
   "src/server/routes/trading.ts:cloudflareActorGateway": {
     reason: "Same goal trigger + approvals + ticks + Slack forwards as the call entry above.",
     owner: "scheduling redesign / conversational",
-  },
-  "src/server/routes/privacy.ts:cloudflareActorGateway": {
-    reason: "Same D8/D9 reconcile stubs + erasure fan-out as the call entry above.",
-    owner: "#1765 / #3185",
-  },
-  "src/server/routes/queue.ts:cloudflareActorGateway": {
-    reason: "Same cron -> agent dispatch as the call entry above.",
-    owner: "scheduling redesign DQ3",
-  },
-  "src/server/routes/brokerOrdersWorkerApi.ts:cloudflareActorGateway": {
-    reason: "Same Worker API forward as the call entry above.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/enrichmentWorkerApi.ts:cloudflareActorGateway": {
-    reason: "Same Worker API forward as the call entry above.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/handlers/payments.ts:cloudflareActorGateway": {
-    reason: "Same settlement routing as the call entry above.",
-    owner: "payments",
   },
   "src/server/routes/messaging.ts:cloudflareActorGateway": {
     reason: "Same Slack forwards as the call entry above.",
@@ -205,14 +144,6 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "conversational",
   },
-  "src/server/routes/enrichmentWorkerApi.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/handlers/payments.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "payments",
-  },
   "src/server/routes/workerSchedulesContext.ts": {
     reason: "#7838 D1-backed schedules context: reaches the gateway only through dispatchScheduleCallbackFromWorker (executeScheduleCallback on the shared orchestrator) — the dispatch leg, no ScheduledAgent reach.",
     owner: "#7838",
@@ -221,17 +152,41 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "conversational",
   },
-  "src/server/routes/platform.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/privacy.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "#1765 / #3185",
-  },
   "src/server/routes/queue.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "scheduling redesign DQ3",
+  },
+  // #8559: workerInstanceDispatch fans out in-Worker; it reaches the
+  // gateway only through workerSchedulesContext's schedule-callback
+  // dispatch leg (same documented exception as queue.ts above), and
+  // its importers reach it only through that dispatch file.
+  "src/server/routes/handlers/workerInstanceDispatch.ts": {
+    reason: "Reaches the gateway only through workerSchedulesContext dispatchScheduleCallbackFromWorker — the schedule dispatch leg, no stub fetch (#8559).",
+    owner: "#8559",
+  },
+  "src/server/routes/handlers/adminTenantQueues.ts": {
+    reason: "Reaches the gateway only through workerInstanceDispatch -> workerSchedulesContext dispatch leg (#8559).",
+    owner: "#8559",
+  },
+  "src/server/routes/handlers/dataLifecycle.ts": {
+    reason: "Reaches the gateway only through workerInstanceDispatch -> workerSchedulesContext dispatch leg (#8559).",
+    owner: "#8559",
+  },
+  "src/server/routes/platformAdminApi.ts": {
+    reason: "Reaches the gateway only through adminTenantQueues/dataLifecycle -> workerInstanceDispatch dispatch leg (#8559).",
+    owner: "#8559",
+  },
+  "src/supra/suprasec/doors/authPublicRoutes.ts": {
+    reason: "Reaches the gateway only through platformAdminApi -> workerInstanceDispatch dispatch leg (#8559).",
+    owner: "#8559",
+  },
+  "src/supra/suprasec/doors/iaaaRoutes.ts": {
+    reason: "Reaches the gateway only through platformAdminApi -> workerInstanceDispatch dispatch leg (#8559).",
+    owner: "#8559",
+  },
+  "src/supra/suprasec/doors/operationHandlers.ts": {
+    reason: "Reaches the gateway only through platformAdminApi -> workerInstanceDispatch dispatch leg (#8559).",
+    owner: "#8559",
   },
   "src/server/routes/trading.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
@@ -240,10 +195,6 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
   "src/supra/suprasec/doors/commercialRoutes.ts": {
     reason: "Reaches the gateway only through the allowlisted platform/payments handlers (direct exceptions); pre-existing reacher exposed when #8143 removed the stale schedulesHandler entries that masked it on main.",
     owner: "#6928 follow-up",
-  },
-  "src/server/routes/paymentsWorkerApi.ts": {
-    reason: "Reaches the gateway only through the allowlisted payments handler (direct exception).",
-    owner: "payments",
   },
 };
 

@@ -27,7 +27,10 @@ vi.mock("../src/server/routes/workerApiDispatch", () => ({
       return { ok: false, response: Response.json({ error: "Unauthorized" }, { status: 401 }) };
     }
     const subPath = path.replace(/^\/api/, "") || "/";
-    const normalizedRequest = new Request(new URL(subPath + url.search, "https://worker.internal"), request);
+    const normalizedRequest = new Request(
+      new URL(subPath + url.search, "https://worker.internal"),
+      request,
+    );
     normalizedRequest.headers.set("x-user-login", authState.userLogin);
     return {
       ok: true,
@@ -40,18 +43,26 @@ vi.mock("../src/server/routes/workerApiDispatch", () => ({
   createWorkerAuditFn: () => () => {},
 }));
 
-vi.mock("../src/services/cloudflareActorGateway", () => ({
-  actorGateway: {
-    dispatch: async (_ns: unknown, name: string, req: Request) => {
+// #8559: the Worker runs the D1 handler in process; mock the
+// handler to prove routing + session identity reach it.
+vi.mock("../src/server/routes/handlers/enrichment", () => ({
+  handleEnrichmentRoutes: async (
+    _a: unknown,
+    _b: unknown,
+    deps: { userLogin: string },
+    req: Request,
+    _url: URL,
+    path: string,
+    sessionId: string,
+  ) => {
       dispatched.push({
-        name,
-        path: new URL(req.url).pathname,
+      name: sessionId,
+      path,
         method: req.method,
-        login: req.headers.get("x-user-login"),
+      login: deps.userLogin,
       });
       return Response.json({ ok: true, via: "enrichment-handler" });
     },
-  },
 }));
 
 import {
@@ -60,7 +71,7 @@ import {
 } from "../src/server/routes/enrichmentWorkerApi";
 import type { Env } from "../src/types";
 
-const env = { ORCHESTRATOR_AGENT: {} } as unknown as Env;
+const env = {} as unknown as Env;
 
 const call = (path: string, method = "GET", body?: unknown) => {
   const req = new Request(`https://example.com${path}`, {
