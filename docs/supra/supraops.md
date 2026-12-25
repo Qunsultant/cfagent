@@ -60,3 +60,11 @@ Both Docker images (`Dockerfile`, `Dockerfile.hub`) install with
 dependency is a build failure, never an owner runtime crash-loop.
 CISO #8548 Docker-build CI gate proves the image build in CI when
 its workflow install lands.
+
+## Capability-definition gate (#8695)
+
+SupraOps CI enforces the capability-definition standard
+(`docs/architecture/standards/capability-definition-standard.md`)
+through Policy Gate check (u): added manual catalogue/registry/door
+files fail named. Generation/drift remain the one CTO pipeline
+(#8116/#8163/#8646); SupraIVV verifies generated output.

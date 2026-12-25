@@ -1936,3 +1936,15 @@ contract `tests/supra/supraops/component/do-exit-derived.generated.contract.smal
 derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
+
+## Capability-definition manual-surface gate (#8695)
+
+Policy Gate check (u) rejects a PR that adds a hand-maintained
+catalogue/registry/door file under `src/` outside generated
+(`.generated.`/`generated/`) or definition paths. Author the surface
+once in the capability definition
+(`docs/architecture/standards/capability-definition-standard.md`)
+and generate it through the one CTO pipeline (#8116); drift proof is
+#8646. Existing manual surfaces retire only by deprecation proof
+(successor consumed, zero callers both ways, archive), never by
+gate deletion.

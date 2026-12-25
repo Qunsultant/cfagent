@@ -400,3 +400,12 @@ Definitions seed area is 53 (51 catalogue + seeding +
 clean-reseed; migration job removed #8439). `postdeploy-seed.mjs` stays until
 smart-seeding equivalence (#7827). Merged is not delivered:
 owner Docker delete-and-rerun proof is owed after merge.
+
+## Capability definition (#8695)
+
+SupraReg is the generated catalogue surface, not a hand-maintained
+one. Capabilities author one definition in their home
+(`docs/architecture/standards/capability-definition-standard.md`);
+the one CTO pipeline (#8116) generates the catalogue entry.
+Policy Gate check (u) rejects new manual catalogue/registry/door
+files outside generated/definition paths.
