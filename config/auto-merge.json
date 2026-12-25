@@ -45,6 +45,14 @@
     "fallbackVerdict": {
       "verdict": "MISSING",
       "pending": true
+    },
+    "watchdogGraceSeconds": 0,
+    "checkRunScope": "single-pr",
+    "timeoutMinutes": 15,
+    "settleSeconds": 8,
+    "enqueueRetry": {
+      "attempts": 12,
+      "backoffSeconds": 15
     }
   }
 }
