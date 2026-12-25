@@ -1,4 +1,15 @@
 /**
+ * superseded-by: src/supra/supratik/adapters/workerHost.ts + serviceRuntime.ts
+ *
+ * DEPRECATED — ScheduledAgent DO retired under #8494 (2026-12-25, #COO-spr9).
+ * Successor is the Worker SupraTik runtime over D1/D1 alarms (#8473,
+ * PR #8566); zero binding reads in src. Wrangler binding removed;
+ * migration v24 deleted_classes. No data migration — DO rows abandoned.
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by the Worker successor named above.
+ */
+/**
  * SupraTik adapters — the ScheduledAgent DO host adapter (#7606).
  *
  * The one place that wires the extracted SupraTik services to the
@@ -17,66 +28,27 @@
  * an instance override (tests stub scheduler/audit methods this
  * way) is honoured exactly as class dispatch honoured it.
  *
- * Residency, stated plainly: until the firer cutover (#7604),
- * the alarm plane (#7605), and host retirement (#7607) — all
- * owner-gated — alarm/RPC-invoked service code still executes
- * in the DO isolate, and DO storage/SQL/settings/ORM surfaces
- * still arrive through this adapter. The extraction makes
- * those swaps wiring changes, not rewrites.
+ * Residency, stated plainly: goal trigger and firer goal dispatch now execute on the
+ * Worker host (./workerHost.ts, #8473) over the same service
+ * composition (./serviceRuntime.ts); this adapter remains only
+ * for the surfaces not yet rewired (Orchestrator forwarding
+ * shims, A2A scheduled, Think turn legs — exact remaining
+ * residency filed under #8473).
  */
-import { scheduledAgentStoresService } from "../core/stores";
-import { scheduledAgentWatchdogService } from "../core/watchdog";
-import { scheduledAgentPipelineService } from "../doors/pipeline";
-import { scheduledAgentServiceTriggerService } from "../core/serviceTriggers";
-import { scheduledAgentRequestService } from "../doors/request";
-import { scheduledAgentContextsService } from "../core/contexts";
-import { scheduledAgentAsyncJobsService } from "../core/asyncJobsHost";
-import { scheduledAgentSettingsService } from "../core/settings";
-import { scheduledAgentBudgetService } from "./budget";
-import { scheduledAgentCallbackDepsService } from "../core/callbackDeps";
-import { scheduledAgentResearchService } from "../doors/research";
-import { scheduledAgentCallbackExecutionService } from "../core/callbackExecution";
-import { scheduledAgentAgenticLoopService } from "../core/agenticLoop";
-import { scheduledAgentGoalExecutionService } from "../core/goalExecution";
-import { scheduledAgentA2aService } from "../doors/a2a";
-import { scheduledAgentSynthesizedService } from "../core/synthesized";
-import { scheduledAgentNlqService } from "../doors/nlq";
-import { scheduledAgentScreenerService } from "../doors/screener";
-import { scheduledAgentApprovalsService } from "../core/approvals";
-import { scheduledAgentDeprecatedDelegationService } from "./orchestratorDelegation";
+import {
+  createScheduledServiceRuntime,
+  scheduledAgentService,
+} from "./serviceRuntime";
 import {
   createScheduledAgentHostState,
   type ScheduledAgentHostPort,
   type ScheduledAgentRuntime,
 } from "../ports/host";
 
-/** Every extracted service method, composed once. */
-export const scheduledAgentService = {
-  ...scheduledAgentStoresService,
-  ...scheduledAgentWatchdogService,
-  ...scheduledAgentPipelineService,
-  ...scheduledAgentServiceTriggerService,
-  ...scheduledAgentRequestService,
-  ...scheduledAgentContextsService,
-  ...scheduledAgentAsyncJobsService,
-  ...scheduledAgentSettingsService,
-  ...scheduledAgentBudgetService,
-  ...scheduledAgentCallbackDepsService,
-  ...scheduledAgentResearchService,
-  ...scheduledAgentCallbackExecutionService,
-  ...scheduledAgentAgenticLoopService,
-  ...scheduledAgentGoalExecutionService,
-  ...scheduledAgentA2aService,
-  ...scheduledAgentSynthesizedService,
-  ...scheduledAgentNlqService,
-  ...scheduledAgentScreenerService,
-  ...scheduledAgentApprovalsService,
-  ...scheduledAgentDeprecatedDelegationService,
-};
-
-export const SCHEDULED_AGENT_SERVICE_METHODS = Object.keys(
+export {
   scheduledAgentService,
-) as readonly string[];
+  SCHEDULED_AGENT_SERVICE_METHODS,
+} from "./serviceRuntime";
 
 type AgentLike = Record<string, any>;
 
@@ -203,80 +175,7 @@ export function scheduledAgentRuntime(
       },
     });
   }
-  const service = scheduledAgentService as Record<string, any>;
-  const schedulerDelegates: Record<string, (...args: any[]) => any> = {
-    schedule: (...args) => (host.schedule as any)(...args),
-    scheduleEvery: (...args) => (host.scheduleEvery as any)(...args),
-    listSchedules: (...args) => (host.listSchedules as any)(...args),
-    getScheduleById: (...args) => (host.getScheduleById as any)(...args),
-    cancelSchedule: (...args) => (host.cancelSchedule as any)(...args),
-  };
-  const runtime: ScheduledAgentRuntime = new Proxy(
-    { host, state } as Record<string, any>,
-    {
-      get(_target, prop) {
-        if (prop === "host") return host;
-        if (prop === "state") return state;
-        const agentRecord = agent as AgentLike;
-        // Instance overrides win over the service surface.
-        if (
-          typeof prop === "string" &&
-          Object.prototype.hasOwnProperty.call(agentRecord, prop)
-        ) {
-          const own = agentRecord[prop];
-          return typeof own === "function" ? own.bind(agentRecord) : own;
-        }
-        if (typeof prop === "string" && prop in service) {
-          return service[prop].bind(runtime);
-        }
-        if (typeof prop === "string" && prop in schedulerDelegates) {
-          return schedulerDelegates[prop];
-        }
-        // Base-class surface (broadcast, keepAliveWhile, env, ctx…).
-        const value = agentRecord[prop as string];
-        return typeof value === "function"
-          ? value.bind(agentRecord)
-          : value;
-      },
-      has(_target, prop) {
-        return (
-          prop === "host" ||
-          prop === "state" ||
-          (typeof prop === "string" &&
-            (prop in service ||
-              prop in schedulerDelegates ||
-              prop in (agent as AgentLike)))
-        );
-      },
-      ownKeys() {
-        return [
-          ...new Set([
-            "host",
-            "state",
-            ...Object.keys(service),
-            ...Reflect.ownKeys(agent as object).map(String),
-          ]),
-        ];
-      },
-      getOwnPropertyDescriptor(_target, prop) {
-        if (prop === "host" || prop === "state") {
-          return {
-            configurable: true,
-            enumerable: true,
-            value: prop === "host" ? host : state,
-          };
-        }
-        if (typeof prop === "string" && prop in service) {
-          return {
-            configurable: true,
-            enumerable: true,
-            value: service[prop].bind(runtime),
-          };
-        }
-        return Reflect.getOwnPropertyDescriptor(agent as object, prop);
-      },
-    },
-  ) as ScheduledAgentRuntime;
+  const runtime = createScheduledServiceRuntime(host, state, agentRecord);
   runtimes.set(agent, runtime);
   return runtime;
 }

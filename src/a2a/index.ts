@@ -19,6 +19,7 @@ import { handleSandboxA2A } from "../agents/sandboxA2aDispatch";
 import { handleAiSearchA2A } from "../agents/aiSearchDispatch";
 import { handlePaymentsA2A } from "../agents/payments/workerExecutor";
 import { handleTradingA2A } from "../agents/trading-agent";
+import { createWorkerScheduledRuntime } from "../supra/supratik/adapters/workerHost";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
@@ -201,7 +202,14 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       const executor = researchExecutorForLogin(env, getServiceUserLogin(env) ?? undefined);
       outcome = executor
         ? await executor.handleA2A(body, url.origin)
-        : { text: "Agent is not configured: research" };    } else if (resolution.workerHandler === "payments") {
+        : { text: "Agent is not configured: research" };
+    } else if (resolution.workerHandler === "scheduled") {
+      outcome = await createWorkerScheduledRuntime(env).handleA2A(
+        body,
+        url.origin,
+        auth.attribution,
+      );
+    } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {
       const dispatch = await dispatchReportAssetA2A(

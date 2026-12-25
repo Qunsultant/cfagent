@@ -1591,7 +1591,11 @@ export async function handleScreenerResearchRoutes(
               family: "goal",
               trigger: "manual",
               userId: userLogin,
-              tenant: { kind: "fixed", tenantId: workflowTenantId(deps.env) },
+              tenant: {
+                kind: "account",
+                env: deps.env,
+                onEnvDefaultFallback: () => {},
+              },
               pricing: { kind: "none" },
               budgetCheck: { kind: "none" },
               emailPolicy: {

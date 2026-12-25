@@ -512,11 +512,9 @@ export interface SubmitPaidScreenInput<T = never> {
   family: ScreenerFamily;
   trigger: JobRunTrigger;
   userId: string;
-  /** Fixed tenant, or the schedule-owner tick tenant (#3179). */
-  tenant:
-    | { kind: "fixed"; tenantId: string }
-    | {
-        kind: "tick";
+  /** Account-derived tenant (#3179): stored account row wins; env default only when no row exists, audited via onEnvDefaultFallback. Manual and scheduled callers alike — never a fixed env tenant, which mismatches login-derived personal tenants (login:<login>) on a pristine DB. */
+  tenant: {
+        kind: "account";
         env: Partial<Env> | null | undefined;
         onEnvDefaultFallback: (tenantId: string) => void;
       };
@@ -674,19 +672,14 @@ export async function submitPaidScreen<T = never>(
     if (refusal) return { kind: "refused", ...refusal };
   }
 
-  // 7. Tenant: fixed, or the schedule owner's stored tenant (#3179)
-  // with the audited env-default fallback.
-  let tenantId: string;
-  if (input.tenant.kind === "fixed") {
-    tenantId = input.tenant.tenantId;
-  } else {
-    const tickTenant = await resolveTickTenant(stores?.commercial ?? null, {
-      userId: input.userId,
-      env: input.tenant.env,
-    });
-    tenantId = tickTenant.tenantId;
-    if (tickTenant.usedEnvDefaultFallback) input.tenant.onEnvDefaultFallback(tenantId);
-  }
+  // 7. Tenant: the account's stored tenant (#3179) with the
+  // audited env-default fallback when no account row exists.
+  const accountTenant = await resolveTickTenant(stores?.commercial ?? null, {
+    userId: input.userId,
+    env: input.tenant.env,
+  });
+  const tenantId = accountTenant.tenantId;
+  if (accountTenant.usedEnvDefaultFallback) input.tenant.onEnvDefaultFallback(tenantId);
 
   // 8. Fail-closed account resolution (tenant-checked stores).
   const { account } = await resolvePaidScreenAccount(

@@ -61,3 +61,15 @@ TradingAgent only; Scheduled stays bound (#7605 alarm plane).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+
+## #8436 Clean+reseed chain (2026-12-24)
+
+`clean.run`/`verify.run` register in `registerSeedingStep`
+beside `seed.run` (`migrate.run` removed #8439/#8440); `ensureCleanReseedJobDefinition`
+runs at both ensure sites (host + workflow file-first).
+`runParams` (door-stamped, string map) threads
+runPipelineJob -> dispatch options -> workflow payload / host
+runJob -> engine runInputs.params -> ctx.params, reusing the
+#7146 merge; screen params win on overlap. The clean census
+hand-off (`cleanReseed` in step outputs) survives residency
+because it rides the persisted step artifact, not host memory.
