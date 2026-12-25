@@ -489,7 +489,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Regex branch; 401 unauthenticated (#1156); any signed-in user may enable/trigger goals. Enable rides the Worker-side goal service over D1 (issue #7320 slice 2); trigger still fires on the SCHEDULED_AGENT DO (the alarm entrypoint).",
+    authNote: "Regex branch; 401 unauthenticated (#1156); any signed-in user may enable/trigger goals. Enable rides the Worker-side goal service over D1 (issue #7320 slice 2); trigger fires on the Worker SupraTik runtime over D1 (#8473).",
     source: "src/server.ts branch: goalMatch regex",
     pattern: "/^\\/api\\/schedule\\/goals\\/([^/]+)\\/(enabled|trigger)$/",
   },

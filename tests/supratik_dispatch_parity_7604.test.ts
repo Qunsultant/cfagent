@@ -1,8 +1,10 @@
 /**
  * #7604/#7605 dispatch parity — behaviour proof (SupraIVV QA):
  * the firer never claims a due record Worker dispatch cannot
- * execute (goal operations, retention, watchdog, pipeline), and
- * executable callbacks still fire exactly once.
+ * execute (retention, watchdog, pipeline), and executable
+ * callbacks still fire exactly once. Goal records execute on
+ * the Worker SupraTik runtime since #8473, so a due goal with
+ * an id + operation is dispatchable and fires.
  */
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
@@ -29,11 +31,12 @@ function due(partial: Partial<UnifiedScheduleRecord>): UnifiedScheduleRecord {
 }
 
 describe("#7604 dispatch parity guard", () => {
-  it("predicate: executable callbacks yes; retention/watchdog/pipeline/goal-operations no", () => {
+  it("predicate: executable callbacks and goals yes; retention/watchdog/pipeline no", () => {
     expect(canDispatchScheduleCallbackFromWorker("autonomousMarketScreen", {})).toBe(true);
     expect(canDispatchScheduleCallbackFromWorker("sweepStaleAsyncJobs", {})).toBe(true);
     for (const cb of ["retention", "watchdogMissedSchedules", "runPipelineJobSchedule"])
       expect(canDispatchScheduleCallbackFromWorker(cb, {})).toBe(false);
+    expect(canDispatchScheduleCallbackFromWorker("__goal", { operation: "social.publish", scheduleId: "goal" })).toBe(true);
     expect(canDispatchScheduleCallbackFromWorker("__goal", { operation: "social.publish" })).toBe(false);
     expect(canDispatchScheduleCallbackFromWorker("__goal", {})).toBe(false);
   });
@@ -49,11 +52,11 @@ describe("#7604 dispatch parity guard", () => {
     const dispatch = vi.fn(async () => undefined);
     const result = await fireDueUnifiedSchedules(
       { store, dispatch, canDispatch: canDispatchScheduleCallbackFromWorker }, NOW);
-    expect(result.fired).toBe(1);
-    expect(result.unhandled).toBe(2);
-    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(result.fired).toBe(2);
+    expect(result.unhandled).toBe(1);
+    expect(dispatch).toHaveBeenCalledTimes(2);
     // unclaimed: updatedAt/lastFiredAt untouched, still due next tick
-    for (const id of ["ret", "goal"]) {
+    for (const id of ["ret"]) {
       const stored = await store.get(id);
       expect(stored?.updatedAt).toBe("2026-12-22T10:00:00.000Z");
       expect(stored?.definition.lastFiredAt).toBeUndefined();

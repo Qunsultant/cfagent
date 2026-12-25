@@ -83,9 +83,17 @@ export {
 export {
   installScheduledAgentDelegates,
   scheduledAgentRuntime,
+} from "./adapters/doHost";
+export {
+  createScheduledServiceRuntime,
   scheduledAgentService,
   SCHEDULED_AGENT_SERVICE_METHODS,
-} from "./adapters/doHost";
+} from "./adapters/serviceRuntime";
+export {
+  createWorkerScheduledRuntime,
+  createWorkerScheduledHostPort,
+  WORKER_SCHEDULED_HOST_SESSION_ID,
+} from "./adapters/workerHost";
 export { scheduledAgentBudgetService } from "./adapters/budget";
 export {
   scheduledAgentDeprecatedDelegationService,
