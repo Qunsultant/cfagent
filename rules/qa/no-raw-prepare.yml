@@ -1,0 +1,11 @@
+id: no-raw-prepare
+language: TypeScript
+severity: warning
+message: Raw .prepare() SQL outside driver seam — use Drizzle query builder (data layer, #8163)
+files:
+  - src/**/*.ts
+ignores:
+  - src/data/**
+  - src/supra/supratap/**
+rule:
+  pattern: $OBJ.prepare($$$)
