@@ -320,3 +320,27 @@ through the SupraTik stub). No OrchestratorAgent DO dispatch on
 Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Gateway proving slice (#8575, under #7677): the first generated
+family registers through the one Hono gateway registrar.
+`registerGatewayOperations`
+(`src/supra/supravia/doors/gatewayRegistrar.ts`, exported via the
+narrow `@supra/via/doors` entrypoint beside `defineDoor` /
+`registerDoors` — evolution of Declared Doors, not a parallel
+mechanism) consumes a capability's generated operations registry
+(method/path/description/inputSchema/outputSchema/handler) and
+owns once: OpenAPI route construction on the existing
+`OpenAPIHono` app, caller-presence authentication refusal (401
+`unauthenticated`), door-input reading through an injected
+transport port, `invalid_json` 400 shaping, zod input parsing,
+handler dispatch, and zod output parsing. Duplicate method+path
+declarations refuse at registration. SupraTik is the first
+consumer: `registerV2SupraTikRoutes` is one registrar call over
+`SUPRATIK_DOOR_OPERATIONS`; its hand-repeated auth/parse/error
+block is deleted, behavior unchanged (same operations, paths,
+methods, OpenAPI shapes, error bodies, parsed handler
+input/output). Remaining families migrate onto the same registrar
+in follow-up slices sequenced with their owning lanes; no new
+hand-built doors, and archive only after zero callers are proven
+both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
+CISO #8116 generation seam preserved (no hand catalogue added);
+CFO #8529 plan slice 1.

@@ -29,6 +29,12 @@ export {
   type DoorMethod,
 } from "./doors/defineDoor";
 export {
+  registerGatewayOperations,
+  type GatewayInputResult,
+  type GatewayOperation,
+  type GatewayRegistrarDeps,
+} from "./doors/gatewayRegistrar";
+export {
   registerDoors,
   type DoorAuditEvent,
   type DoorCaller,
