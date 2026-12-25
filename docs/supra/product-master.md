@@ -27,7 +27,7 @@ Verified against `origin/main` `9b3ee8530` (2026-12-01 census).
 | PRD-TRADE | Broker Trading | doors `broker_order_*`; Orders/Positions panels | preview/execute/cancel/replace orders | SupraExe, SupraPre, SupraWho | live |
 | PRD-PAY | Payments / Premium | `paymentsWorkerApi`; payment doors | budgets, drafts, premium screens, receipts | SupraPay | live |
 | PRD-KNO | Knowledge / AI Search | doors `knowledge_search`, `query_platform_knowledge` | report/knowledge search | SupraKno | live |
-| PRD-NLQ | NLQ | door `execute_nlq` | natural-language queries | SupraKno, SupraExp | live |
+| PRD-NLQ | NLQ (deprecated/archived, #8523) | — | replaced by Copilot+MCP through Hono gateway | SupraRSI, SupraExp | deprecated |
 | PRD-SCHED | Schedules & Workflow Catalog | schedules tab; job-definitions API | define/schedule/run control | SupraTik, SupraReg, SupraFlo | live |
 | PRD-SANDBOX | Sandbox | sandbox tab; door `run_sandbox_command` | research sandbox commands | SupraBox | live |
 | PRD-PROP | Proposals (governance) | BootstrapProposalsPanel, PolicyProposalsPanel | bootstrap/policy proposals | SupraSec, SupraExp | live |

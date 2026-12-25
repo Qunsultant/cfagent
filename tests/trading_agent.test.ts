@@ -296,7 +296,7 @@ describe("TradingAgent A2A outcome + instance unification (#291 A1/A2)", () => {
   });
 
   it("one instance name per user across every door", async () => {
-    const { tradingAgentName } = await import("../src/agents/trading-agent");
+    const { tradingAgentName } = await import("../archive/src/agents/tradingAgentName.deprecated");
     // The A2A dispatcher resolves idFromName("trading") from the URL —
     // the SERVICE identity's instance must be exactly that name (issue
     // #1185: the bare name keys off the configured service login, and
@@ -306,35 +306,20 @@ describe("TradingAgent A2A outcome + instance unification (#291 A1/A2)", () => {
     expect(tradingAgentName("svc-trader")).toBe("trading:svc-trader");
   });
 
-  it("the edge dispatcher parses the body, calls handleA2A(body, origin), and shapes text+data parts", async () => {    const { handleA2A } = await import("../src/a2a/index");
-    const seen: unknown[] = [];
+  it("the edge dispatcher parses the body, Worker-dispatches trading, and shapes text+data parts (#8470)", async () => {
+    const { handleA2A } = await import("../src/a2a/index");
     const fakeEnv = {
-      A2A_API_TOKEN: "test-token",
-      TRADING_AGENT: {
-        idFromName: (name: string) => ({ name }),
-        get: (id: { name: string }) => ({
-          handleA2A: async (body: unknown, origin: string) => {
-            seen.push([id.name, body, origin]);
-            return {
-              text: "trading.screen_stocks completed (stock_screening).",
-              data: { ok: true, operation: "trading.screen_stocks", result: { matchedCount: 1 } },
-            };
-          },
-        }),
-      },
+      A2A_API_TOKEN: "test-token-291",
+      SERVICE_USER_LOGIN: "svc-trader",
+      TRADING_AGENT_PROVIDERS: "fake291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "fake291",
     };
     const request = new Request("https://agent.example/a2a/trading", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer test-token" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer test-token-291" },
       body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: "req-1",
-        method: "message/send",
-        params: {
-          message: {
-            parts: [{ kind: "data", data: { operation: "trading.screen_stocks" } }],
-          },
-        },
+        jsonrpc: "2.0", id: "req-1", method: "message/send",
+        params: { message: { parts: [{ kind: "data", data: { operation: "trading.screen_stocks" } }] } },
       }),
     });
     const response = await handleA2A(request, fakeEnv);
@@ -342,16 +327,9 @@ describe("TradingAgent A2A outcome + instance unification (#291 A1/A2)", () => {
     const wire: any = await response.json();
     expect(wire.id).toBe("req-1");
     const parts = wire.result.artifacts[0].parts;
-    expect(parts[0]).toEqual({
-      kind: "text",
-      text: "trading.screen_stocks completed (stock_screening).",
-    });
+    expect(parts[0].kind).toBe("text");
     expect(parts[1].kind).toBe("data");
     expect(parts[1].data.ok).toBe(true);
-    // The stub received the parsed body + origin, not the raw Request.
-    expect(seen[0][0]).toBe("trading");
-    expect((seen[0][1] as any).method).toBe("message/send");
-    expect(seen[0][2]).toBe("https://agent.example");
   });
 });
 
@@ -622,21 +600,9 @@ describe("TradingAgent stock trading + approval door (#291 T3)", () => {
   });
 
   it("the approval door executes with an explicit authorizer, and refuses without one", async () => {
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const agent: any = Object.create(TradingAgent.prototype);
-    // #6102: the door's blocking audits resolve from env.AGENT_DB —
-    // a fresh mock per test (the port is memoized per env object).
-    agent.env = { ...env, AGENT_DB: new MockD1Database() } as Env;
-    agent.config = () => tradeConfig;
-    // Issue #2178 (Q7 S2): the door audits through the agent ORM —
-    // main's #2375 ctx below supplies the real one (MockSqlStorage).
-    // #2375: the door settle threads the instance ORM (the draft
-    // store), so the prototype agent needs a ctx like a real
-    // instance's. The fake platform ignores the ORM it is handed.
-    agent.ctx = {
-      id: { toString: () => "trading:test" },
-      storage: { sql: new MockSqlStorage() },
-    };
+    const { executeApprovedOrder } = await import("../src/agents/trading-agent");
+    const agentEnv = { ...env, AGENT_DB: new MockD1Database(), TRADING_AGENT_PROVIDERS: "faketrade291", TRADING_AGENT_DEFAULT_PROVIDER: "faketrade291" } as Env;
+    const agent = { executeApprovedOrder: (input: any) => executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }) };
     orderCalls.executions.length = 0;
 
     const placed: any = await agent.executeApprovedOrder({
@@ -736,17 +702,9 @@ describe("TradingAgent options trading service (#291 T4)", () => {
   });
 
   it("the shared approval door places the options draft by id", async () => {
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const agent: any = Object.create(TradingAgent.prototype);
-    // #6102: see the stock approval-door test — fresh AGENT_DB per test.
-    agent.env = { ...env, AGENT_DB: new MockD1Database() } as Env;
-    agent.config = () => optConfig;
-    // #2375: see the stock approval-door test — the settle threads
-    // the instance ORM now.
-    agent.ctx = {
-      id: { toString: () => "trading:test" },
-      storage: { sql: new MockSqlStorage() },
-    };
+    const { executeApprovedOrder } = await import("../src/agents/trading-agent");
+    const agentEnv = { ...env, AGENT_DB: new MockD1Database(), TRADING_AGENT_PROVIDERS: "fakeopt291", TRADING_AGENT_DEFAULT_PROVIDER: "fakeopt291" } as Env;
+    const agent = { executeApprovedOrder: (input: any) => executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }) };
     const placed: any = await agent.executeApprovedOrder({
       provider: "fakeopt291",
       orderId: "opt-draft-291",
@@ -787,12 +745,18 @@ describe("TradingAgent read surface (#291 T5a)", () => {
   };
 
   async function agentNamed(name: string): Promise<any> {
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const agent: any = Object.create(TradingAgent.prototype);
-    agent.env = env;
-    agent.name = name;
-    agent.config = () => readConfig;
-    return agent;
+    const m = await import("../src/agents/trading-agent");
+    const login = name.startsWith("trading:") ? name.slice(8) : "svc-trader";
+    const readEnv = { ...env, TRADING_AGENT_PROVIDERS: "fakeread291", TRADING_AGENT_DEFAULT_PROVIDER: "fakeread291" } as Env;
+    return {
+      getStatus: () => m.getTradingStatus(readEnv, login),
+      getQuote: (sym: string) => m.getTradingQuote(readEnv, login, sym),
+      getAccounts: () => m.getTradingAccounts(readEnv, login),
+      getPositions: (k?: string) => m.getTradingPositions(readEnv, login, k),
+      getOptionChains: (params: any) => m.getTradingOptionChains(readEnv, login, params),
+      getOptionExpireDates: (sym: string) => m.getTradingOptionExpireDates(readEnv, login, sym),
+      getQuoteDetailed: (sym: string) => m.getTradingQuoteDetailed(readEnv, login, sym),
+    };
   }
 
   it("serves the four platform reads through the registry", async () => {
@@ -817,7 +781,7 @@ describe("TradingAgent read surface (#291 T5a)", () => {
   });
 
   it("tradingAgentUserLogin inverts tradingAgentName", async () => {
-    const { tradingAgentUserLogin, tradingAgentName } = await import("../src/agents/trading-agent");
+    const { tradingAgentUserLogin, tradingAgentName } = await import("../archive/src/agents/tradingAgentName.deprecated");
     expect(tradingAgentUserLogin(tradingAgentName("svc-trader", "svc-trader"), "svc-trader")).toBe("svc-trader");
     expect(tradingAgentUserLogin(tradingAgentName("bob", "svc-trader"), "svc-trader")).toBe("bob");
     expect(tradingAgentUserLogin("trading", "svc-trader")).toBe("svc-trader");
@@ -836,12 +800,9 @@ describe("TradingAgent read surface (#291 T5a)", () => {
       { year: 2027, month: 1, day: 15, symbol: "AAPL" },
     ]);
     // fake291 (the screening fake) has no options data plane.
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const plain: any = Object.create(TradingAgent.prototype);
-    plain.env = env;
-    plain.name = "trading";
-    plain.config = () => fakeConfig;
-    const err: any = await plain.getOptionChains({ symbol: "AAPL" }).catch((e: any) => e);
+    const { getTradingOptionChains } = await import("../src/agents/trading-agent");
+    const plainEnv = { ...env, TRADING_AGENT_PROVIDERS: "fake291", TRADING_AGENT_DEFAULT_PROVIDER: "fake291" } as Env;
+    const err: any = await getTradingOptionChains(plainEnv, "svc-trader", { symbol: "AAPL" }).catch((e: any) => e);
     expect(err.code).toBe("provider_unsupported");
   });
 
@@ -851,114 +812,19 @@ describe("TradingAgent read surface (#291 T5a)", () => {
       quote: { symbol: "AAPL", lastPrice: 150 },
       error: null,
     });
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const plain: any = Object.create(TradingAgent.prototype);
-    plain.env = env;
-    plain.name = "trading";
-    plain.config = () => fakeConfig;
-    const err: any = await plain.getQuoteDetailed("AAPL").catch((e: any) => e);
+    const { getTradingQuoteDetailed } = await import("../src/agents/trading-agent");
+    const plainEnv = { ...env, TRADING_AGENT_PROVIDERS: "fake291", TRADING_AGENT_DEFAULT_PROVIDER: "fake291" } as Env;
+    const err: any = await getTradingQuoteDetailed(plainEnv, "svc-trader", "AAPL").catch((e: any) => e);
     expect(err.code).toBe("provider_unsupported");
   });
 });
 
-describe("TradingAgent Think turn path (#1954)", () => {
-  // Object.create instances: no constructor runs, so no Think
-  // lifecycle exists here. What IS under test: the class's own
-  // port hooks and its turn delegation seam. The real Think turn
-  // (lifecycle boot, one-shot override, hook order, model call)
-  // cannot run under node vitest (tracker #1951 spike verdict) and
-  // is foundation-owned — covered by the workerd proof and the
-  // think-port-mapping tests, not re-proven here.
-  async function hookAgent(): Promise<any> {
-    const { TradingAgent } = await import("../src/agents/trading-agent");
-    const agent: any = Object.create(TradingAgent.prototype);
-    agent.env = env;
-    agent.config = () => ({ enabledProviders: [], defaultProvider: "none", enabledServices: [] });
-    agent.getModel = () => "mock-model";
-    agent.getSystemPrompt = () => "mock system prompt";
-    agent.getTools = () => ({ mock_tool: { description: "mock" } });
-    return agent;
-  }
-
-  // No prototype-base test here: the real base is pinned by source
-  // in tests/agent-conformance.test.ts (PortThink #1954).
-
-  it("beforeTurn supplies the class's own system prompt, tools, and model", async () => {
-    const agent = await hookAgent();
-    // Hooks live in the portHooks object, never as class methods
-    // (PortThink owns those names with Think's signatures — #1954).
-    const hooks = agent.tradingTurnHooks();
-    const config: any = await hooks.beforeTurn({
-      system: "",
-      messages: [],
-      tools: {},
-      model: null,
-      continuation: false,
-    });
-    expect(config.instructions).toBe("mock system prompt");
-    expect(config.model).toBe("mock-model");
-    expect(config.tools).toEqual({ mock_tool: { description: "mock" } });
-  });
-
-  it("onChatResponse resolves with no side effect, and onChatError is a synchronous string", async () => {
-    const agent = await hookAgent();
-    const hooks = agent.tradingTurnHooks();
-    await expect(hooks.onChatResponse({ status: "completed", requestId: "r1" })).resolves.toBeUndefined();
-    const fromError = hooks.onChatError(new Error("boom"));
-    expect(typeof fromError).toBe("string");
-    expect(fromError).toBe("boom");
-    expect(fromError instanceof Promise).toBe(false);
-    expect(hooks.onChatError("raw failure")).toBe("raw failure");
-  });
-
-  it("getThinkActorPort wires portHooks and memoizes the port", async () => {
-    const agent = await hookAgent();
-    agent.ctx = {
-      storage: {
-        get: async () => undefined,
-        put: async () => {},
-        delete: async () => {},
-        sql: { exec: () => [] },
-      },
-    };
-    expect(agent.portHooks).toBeUndefined();
-    const first = agent.getThinkActorPort();
-    expect(agent.portHooks).toBeDefined();
-    expect(agent.getThinkActorPort()).toBe(first);
-    // The wired hooks delegate to the class's own methods.
-    const config: any = await agent.portHooks.beforeTurn({
-      system: "",
-      messages: [],
-      tools: {},
-      model: null,
-      continuation: false,
-    });
-    expect(config.instructions).toBe("mock system prompt");
-    expect(typeof agent.portHooks.onChatError(new Error("x"))).toBe("string");
-    await expect(agent.portHooks.onChatResponse({ status: "completed" })).resolves.toBeUndefined();
-  });
-
-  it("runThinkTurn delegates the input unchanged to the port turn and returns its result", async () => {
-    const agent = await hookAgent();
-    agent.ctx = {
-      storage: {
-        get: async () => undefined,
-        put: async () => {},
-        delete: async () => {},
-        sql: { exec: () => [] },
-      },
-    };
-    const port: any = agent.getThinkActorPort();
-    const runTurn = vi.spyOn(port.turn, "runTurn").mockResolvedValue({ status: "completed", requestId: "r1" });
-    const stringResult: any = await agent.runThinkTurn("hello");
-    expect(runTurn).toHaveBeenCalledTimes(1);
-    expect(runTurn).toHaveBeenCalledWith("hello");
-    expect(stringResult.status).toBe("completed");
-    // A configOverride input passes through untouched: the class
-    // never reshapes turns — the adapter owns the skipped path.
-    runTurn.mockClear();
-    const overrideResult: any = await agent.runThinkTurn({ configOverride: { instructions: "x" } });
-    expect(runTurn).toHaveBeenCalledWith({ configOverride: { instructions: "x" } });
-    expect(overrideResult.status).toBe("completed");
+describe("Trading Worker executor surface (#8470 DO exit)", () => {
+  it("system prompt + tools are free functions over env/login, no DO class", async () => {
+    const m = await import("../src/agents/trading-agent");
+    expect((m as any).TradingAgent).toBeUndefined();
+    expect(m.tradingSystemPrompt(env)).toContain("provider-neutral trading competency");
+    expect(Object.keys(m.buildTradingToolsForUser(env, "alice")).length).toBeGreaterThan(0);
+    await expect(m.executeTradingServiceForUser(env, "", { serviceId: "stock_screening" })).rejects.toMatchObject({ code: "invalid_input" });
   });
 });

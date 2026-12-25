@@ -74,7 +74,7 @@ vi.mock("agents", () => {
   };
 });
 
-import { TradingAgent } from "../src/agents/trading-agent";
+import { executeApprovedOrder } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
@@ -208,69 +208,35 @@ function makeChatHarness() {
     AGENT_DB: new MockD1Database(),
   };
 
-  const agent: any = Object.create(TradingAgent.prototype);
-  agent.env = env as Env;
-  agent.name = "trading:alice";
-  agent.ctx = {
-    id: { toString: () => "trading:alice" },
-    storage: {
-      sql,
-      get: async () => undefined,
-      put: async () => {},
-      delete: async () => {},
-    },
-  };
-
   const runWorkflowCalls: Array<{ binding: string; params: unknown }> = [];
   const sendWorkflowEventCalls: Array<{ binding: string; workflowId: string; event: any }> = [];
-
-  agent.runWorkflow = async (binding: string, params: RuntimeRun["params"]) => {
-    runWorkflowCalls.push({ binding, params });
-    const workflowId = `wf-g4-${++wfSeq}`;
-    let deliver: (payload: unknown) => void = () => {};
-    const eventPromise = new Promise<unknown>((resolve) => {
-      deliver = resolve;
-    });
-    const step = {
-      waitForEvent: async () => ({ payload: await eventPromise }),
-      do: async (_name: string, fn: () => Promise<unknown>) => fn(),
-    };
-    const run: RuntimeRun = {
-      params,
-      state: "awaiting",
-      done: Promise.resolve(),
-    };
-    run.done = runTradeApprovalFlow(env as Env, params, step as any).then(
-      (outcome) => {
-        run.state = "complete";
-        run.output = outcome;
-        return outcome;
-      },
-      (err) => {
-        run.state = "errored";
-        run.error = err instanceof Error ? err.message : String(err);
-        throw err;
-      },
-    );
-    run.done.catch(() => {});
-    (run as any).deliver = deliver;
-    runs.set(workflowId, run);
-    return workflowId;
-  };
-
-  agent.sendWorkflowEvent = async (binding: string, workflowId: string, event: any) => {
-    sendWorkflowEventCalls.push({ binding, workflowId, event });
-    const run = runs.get(workflowId) as any;
-    if (!run) throw new Error(`workflow ${workflowId} not found`);
-    run.deliver(event.payload);
-  };
-
-  env.TRADING_AGENT = {
-    idFromName: (name: string) => name,
-    get: (_id: unknown) => agent,
-  };
   env.TRADE_WORKFLOW = {
+    create: async ({ id, params }: any) => {
+      runWorkflowCalls.push({ binding: "TRADE_WORKFLOW", params });
+      const workflowId = id ?? `wf-g4-${++wfSeq}`;
+      let deliver: (payload: unknown) => void = () => {};
+      const eventPromise = new Promise<unknown>((resolve) => { deliver = resolve; });
+      const step = {
+        waitForEvent: async () => ({ payload: await eventPromise }),
+        do: async (_name: string, fn: () => Promise<unknown>) => fn(),
+      };
+      const run: RuntimeRun = { params, state: "awaiting", done: Promise.resolve() };
+      run.done = runTradeApprovalFlow(env as Env, params, step as any).then(
+        (outcome) => { run.state = "complete"; run.output = outcome; return outcome; },
+        (err) => { run.state = "errored"; run.error = err instanceof Error ? err.message : String(err); throw err; },
+      );
+      run.done.catch(() => {});
+      (run as any).deliver = deliver;
+      runs.set(workflowId, run);
+      return { id: workflowId };
+    },
     get: (id: string) => ({
+      sendEvent: async (event: any) => {
+        sendWorkflowEventCalls.push({ binding: "TRADE_WORKFLOW", workflowId: id, event });
+        const run = runs.get(id) as any;
+        if (!run) throw new Error(`workflow ${id} not found`);
+        run.deliver(event.payload);
+      },
       status: async () => {
         const run = runs.get(id);
         if (!run) throw new Error(`workflow instance ${id} not found`);
@@ -280,7 +246,7 @@ function makeChatHarness() {
       },
     }),
   };
-
+  const agent: any = {};
   return { env: env as Env, agent, runs, runWorkflowCalls, sendWorkflowEventCalls };
 }
 
@@ -516,25 +482,14 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
       updatedAt: new Date().toISOString(),
     });
 
-    const agent: any = Object.create(TradingAgent.prototype);
-    agent.env = {
+    const result: any = await executeApprovedOrder({
       SERVICE_USER_LOGIN: "svc-background",
       ETRADE_ENVIRONMENT: "sandbox",
-      // Issue #3812: this test settles through the real E*TRADE platform;
-      // the platform default is Alpaca, so the provider is explicit.
       TRADING_AGENT_PROVIDERS: "etrade",
       TRADING_AGENT_DEFAULT_PROVIDER: "etrade",
-      // #6102: executeApprovedOrder's blocking audits resolve from
-      // env.AGENT_DB — a fresh mock for this test.
-      AGENT_DB: new MockD1Database(),
-    } as Env;
-    agent.name = "trading:alice";
-    agent.ctx = {
-      id: { toString: () => "trading:alice" },
-      storage: { sql },
-    };
-
-    const result: any = await agent.executeApprovedOrder({
+      AGENT_DB: sql,
+    } as unknown as Env, {
+      userLogin: "alice",
       orderId: "ord-real-1",
       authorizerDid: "did:user:github:alice",
       decision: "approved",

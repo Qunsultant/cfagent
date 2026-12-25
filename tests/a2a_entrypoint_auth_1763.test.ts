@@ -92,7 +92,8 @@ describe("A2A invocation auth from the worker entrypoint (#1763, F-25)", () => {
     const { env, calls } = makeEnv({ A2A_API_TOKEN: "s3cret" });
     const res = await worker.fetch(post("/a2a/trading", "s3cret"), env);
     expect(res.status).toBe(200);
-    expect(calls).toHaveLength(1);
+    // #8470: trading dispatches in the Worker; no DO stub exists.
+    expect(calls).toHaveLength(0);
     const cardRes = await worker.fetch(
       new Request("https://agent.test/a2a/trading/agent-card.json"),
       makeEnv({}).env,

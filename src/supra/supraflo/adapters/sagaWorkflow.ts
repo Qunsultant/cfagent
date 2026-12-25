@@ -93,7 +93,7 @@ import {
   type JourneyPromptReceipts,
 } from "../../../workflows/sagaJourneyGate";
 import { postSlackSagaOutcome, type SagaOutcomeNotice } from "@supra/pub/delivery";
-import { tradingAgentName } from "../../../agents/tradingAgentName";
+import { executeTradingServiceForUser } from "../../../agents/trading-agent";
 import type { SagaTradeIntent } from "../../../workflows/sagaTradeLeg";
 import {
   runSagaWorkflowFlow,
@@ -355,23 +355,6 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
       // trade_options return {status: "pending_approval",
       // proposal: draft} and NEVER place an order.
       proposeTrade: async (intent: SagaTradeIntent) => {
-        const ns = (this.env as Env).TRADING_AGENT;
-        if (!ns) {
-          throw new Error(
-            "Saga trade proposal unavailable: TRADING_AGENT binding is not bound.",
-          );
-        }
-        const stub = ns.get(
-          ns.idFromName(
-            tradingAgentName(params.userLogin, getServiceUserLogin(this.env as Env)),
-          ),
-        ) as unknown as {
-          executeService: (call: {
-            serviceId: string;
-            userLogin: string;
-            input: Record<string, unknown>;
-          }) => Promise<unknown>;
-        };
         const orderTypeMap: Record<string, string> = {
           market: "MARKET",
           limit: "LIMIT",
@@ -379,7 +362,7 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
           stop_limit: "STOP_LIMIT",
         };
         try {
-          const result = (await stub.executeService({
+          const result = (await executeTradingServiceForUser(this.env as Env, params.userLogin, {
             serviceId:
               intent.kind === "options" ? "options_trading" : "stock_trading",
             userLogin: params.userLogin,
