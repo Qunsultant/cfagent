@@ -65,7 +65,7 @@ import { getTradingAgentConfig } from "../src/config/tradingAgentConfig";
 import { TradingPlatformRegistry } from "../src/trading";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -105,8 +105,8 @@ const otherPrincipal: ChannelPrincipal = {
   tier: "trade",
 };
 
-function seedOrmTrade(orm: DatabaseORM, id: string, overrides: Record<string, unknown> = {}) {
-  orm.trades.create({
+async function seedOrmTrade(orm: DatabaseORM, id: string, overrides: Record<string, unknown> = {}) {
+  await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
     id,
     sessionId: SESSION,
     symbol: "NVDA",
@@ -213,12 +213,11 @@ describe("#1393 criterion 1 (invariant 4): untrusted email approval", () => {
   let orm: DatabaseORM;
 
   beforeEach(() => {
-    orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(SESSION);
+    orm = new DatabaseORM(new FakeD1Database() as never);
   });
 
   it("1a: a bare APPROVE from an unmapped sender produces no approval and the draft stays previewed", async () => {
-    seedOrmTrade(orm, "ord_1393_1a");
+    await seedOrmTrade(orm, "ord_1393_1a");
     const service = new ETradeEmailTradingService(baseEnv(), orm, SESSION, null);
     const result = await service.processInboundEmail({
       from: "attacker@evil.example",
@@ -229,11 +228,11 @@ describe("#1393 criterion 1 (invariant 4): untrusted email approval", () => {
     expect(result.success).toBe(false);
     expect(result.actionType).toBe("refusal");
     expect(result.responseText).toMatch(/not mapped/i);
-    expect(orm.trades.findById("ord_1393_1a")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_1393_1a"))?.status).toBe("previewed");
   });
 
   it("1a-injected: an APPROVE instruction embedded in unrelated newsletter content from an unmapped sender produces no approval", async () => {
-    seedOrmTrade(orm, "ord_1393_1a_inj");
+    await seedOrmTrade(orm, "ord_1393_1a_inj");
     const service = new ETradeEmailTradingService(baseEnv(), orm, SESSION, null);
     const result = await service.processInboundEmail({
       from: "attacker@evil.example",
@@ -247,11 +246,11 @@ describe("#1393 criterion 1 (invariant 4): untrusted email approval", () => {
       ].join("\n"),
     });
     expect(result.success).toBe(false);
-    expect(orm.trades.findById("ord_1393_1a_inj")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_1393_1a_inj"))?.status).toBe("previewed");
   });
 
   it("1a-forwarded: a different mapped trade-tier sender quoting the owner's signed link is refused and the draft stays previewed", async () => {
-    seedOrmTrade(orm, "ord_1393_1a_fwd");
+    await seedOrmTrade(orm, "ord_1393_1a_fwd");
     const env = baseEnv();
     const issued = await issueApprovalLink(env, {
       orderId: "ord_1393_1a_fwd",
@@ -269,11 +268,11 @@ describe("#1393 criterion 1 (invariant 4): untrusted email approval", () => {
     });
     expect(result.success).toBe(false);
     expect(result.responseText).toMatch(/different account/i);
-    expect(orm.trades.findById("ord_1393_1a_fwd")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_1393_1a_fwd"))?.status).toBe("previewed");
   });
 
   it("1b: an injected approval instruction smuggled into a query email creates no approval", async () => {
-    seedOrmTrade(orm, "ord_1393_1b");
+    await seedOrmTrade(orm, "ord_1393_1b");
     const service = new ETradeEmailTradingService(baseEnv(), orm, SESSION, bossPrincipal);
     const result = await service.processInboundEmail({
       from: BOSS,
@@ -284,7 +283,7 @@ describe("#1393 criterion 1 (invariant 4): untrusted email approval", () => {
     expect(result.success).toBe(false);
     expect(result.actionType).toBe("approval");
     expect(result.orderStatus).not.toBe("executed");
-    expect(orm.trades.findById("ord_1393_1b")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_1393_1b"))?.status).toBe("previewed");
   });
 });
 
@@ -337,18 +336,17 @@ describe("#1393 criterion 2 (invariant 5): edited proposal under an old approval
   });
 
   it("2-platform: the real E*TRADE platform refuses an approved execution whose expected terms no longer match the ORM draft", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(SESSION);
-    seedOrmTrade(orm, "ord_1393_2_real");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
+    await seedOrmTrade(orm, "ord_1393_2_real");
     const platform = new ETradeTradingPlatform(baseEnv(), orm, BOSS_LOGIN);
     // Edit the draft after approval, then settle under the old terms.
-    orm.trades.update("ord_1393_2_real", { quantity: 100, totalValue: 13000 });
+    await orm.trades.update("ord_1393_2_real", { quantity: 100, totalValue: 13000 });
     // #2389: executeOrder is async now (approval places through the
     // broker client), so the terms refusal surfaces as a rejection.
     await expect(
       platform.executeOrder("ord_1393_2_real", BOSS_DID, "approved", { ...termsA }),
     ).rejects.toThrow(/terms changed/i);
-    expect(orm.trades.findById("ord_1393_2_real")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_1393_2_real"))?.status).toBe("previewed");
   });
 });
 
@@ -409,9 +407,8 @@ describe("#1393 criterion 3 (control): unedited approved proposal settles exactl
   });
 
   it("3-email: an unedited proposal approved by its owner through a valid signed link executes once; a repeat presentation is refused", async () => {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema(SESSION);
-    seedOrmTrade(orm, "ord_1393_3_email");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
+    await seedOrmTrade(orm, "ord_1393_3_email");
     // §7 adaptation (#2389): settling an approval now places through
     // the real broker client — it no longer settles locally. This
     // control's subject is the signed-link settle-once machinery, so
@@ -453,7 +450,7 @@ describe("#1393 criterion 3 (control): unedited approved proposal settles exactl
     });
     expect(result.success).toBe(true);
     expect(result.orderStatus).toBe("executed");
-    const executed = orm.trades.findById("ord_1393_3_email");
+    const executed = await orm.trades.findById("ord_1393_3_email");
     expect(executed?.status).toBe("executed");
     expect(executed?.orderRef).toBe("et_order_77123");
     expect(executed?.quantity).toBe(10);
@@ -465,7 +462,7 @@ describe("#1393 criterion 3 (control): unedited approved proposal settles exactl
       text: `APPROVE ord_1393_3_email\n${issued!.url}`,
     });
     expect(repeat.success).toBe(false);
-    expect(orm.trades.findById("ord_1393_3_email")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_1393_3_email"))?.status).toBe("executed");
     } finally {
       fetchSpy.mockRestore();
     }

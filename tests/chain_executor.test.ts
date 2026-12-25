@@ -27,7 +27,7 @@ import {
   type ChainExecutionContext,
   type ChainRuntime,
 } from "../src/agentic/chainExecutor";
-import { chainRowsFromSql } from "../src/services/shardJobs";
+import { chainRowsFromSql } from "../src/supra/supraflo/core/shardJobs";
 import { MockD1Database } from "./mock-sql";
 
 const CHAIN_ID = "chain-exec-test";

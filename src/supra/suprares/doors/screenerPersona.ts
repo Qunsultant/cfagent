@@ -24,12 +24,12 @@
  */
 import type { Env, SessionData } from "../../../types";
 import { classifyNavPersona } from "@supra/sec/identity";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
-import type { NavPersona } from "../../../client/navConfig";
+import { PERSONA_COMPOSITIONS, type NavPersona } from "../../../client/navConfig";
 import { navConfigData } from "@supra/exp";
 import {
   PERSONA_IDS,
@@ -58,7 +58,7 @@ export function personaForNavPersona(navPersona: NavPersona): PersonaId {
 
 /**
  * The minimum persona for one nav surface, derived from the ONE
- * composition registry (nav-config.json personaCompositions):
+ * audience-rule composition derivation (navConfig.ts):
  * the lowest persona (consumer < tenant < platform < admin)
  * whose composition contains the surface id. Consumer surfaces
  * are research/execution only; schedules/jobs surfaces first
@@ -68,7 +68,7 @@ export function personaForNavPersona(navPersona: NavPersona): PersonaId {
  * surface yields null and every caller is refused (fail closed).
  */
 export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
-  const compositions = navConfigData.personaCompositions as unknown as Record<
+  const compositions = PERSONA_COMPOSITIONS as Record<
     string,
     readonly string[]
   >;

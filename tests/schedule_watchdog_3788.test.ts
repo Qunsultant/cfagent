@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { resolveMissedScheduleGraceMs } from "../src/config/missedScheduleAlert";
+import { resolveMissedScheduleGraceMs } from "@supra/tik/config";
 import { isValidCron, previousCronTickMs } from "../src/schedule";
 import {
   classifyCopilotNonDeclaration,

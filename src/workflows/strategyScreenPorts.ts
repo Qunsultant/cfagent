@@ -48,10 +48,10 @@ import {
   type PipelineResult,
   type StrategyRequest,
 } from "../trading";
-import type { OptionsPipelineStage } from "./stageRuntimeIds";
+import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { OptionsStagePort } from "./optionsScreenWorkflow";
 import { optionsArtifactKey, type OptionsStageStorage } from "./optionsScreenPorts";
-import type { PlannerInput } from "./blocks/plannerPort";
+import type { PlannerInput } from "../supra/supraflo/ports/plannerPort";
 
 /**
  * The retired direct panel's mapping, as a shared function: a panel result
@@ -376,7 +376,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/strategyScreenPorts",
 });
-
 
 /** The scanner leg's run request: an opportunity scan over a batch. */
 export interface ScannerPipelineRequest extends PlannerInput {

@@ -25,7 +25,7 @@
  */
 import type { JobOutcomeRow } from "../data/jobOutcomePorts";
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
-import type { RunLedgerKind } from "../config/runLedgerModes";
+import type { RunLedgerKind } from "@supra/tik/config";
 
 /** The system stamp for rows adapted from the Autopilot outcome read. */
 export const AUTOPILOT_JOBS_LEDGER_SYSTEM = "autopilot-jobs";

@@ -40,3 +40,33 @@ inferred. **Dispatch:** doors only. **Residency:** owning hub's database.
 registry + census pin (every table once, one write owner, no
 projection/read-model tables); Policy Gate failure on cross-boundary
 direct table access.
+
+### The one session-resolution door way (suprasec-SW-4)
+
+Session resolution has one door (`authenticateRequest`) for both
+consumption modes (#8463). In-process reads the local store;
+standalone consumes the existing `sessionRemoteVerdict` door —
+never a local fallback, which would split session state across
+`agentdb`/`sechubdb` and guarantee `session_unreadable` after a
+proxied login. Transport failure fails closed named
+(`SECHUB_UNCONFIGURED`/`SECHUB_UNAVAILABLE`), never
+unauthenticated-by-default. The authority side (valid internal
+token presented) resolves locally, so SecHub never recurses into
+itself. An unreadable session names its reason class and candidate
+count in the log, never a cookie value; login proves read-back of
+the created session before redirecting `signed_in`.
+
+**Intent:** sign-in completes in both modes through one mechanism.
+**Determinism:** deterministic. **Dispatch:** doors only.
+**Residency:** owning hub's D1. **Exec mode:** n/a.
+**Attendance:** n/a. **Evidence:**
+`tests/signin_session_unreadable_8463.test.ts` (standalone verdict
+mapping, fail-closed codes, authority-side local resolution,
+reason classes, read-back failure).
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+**Client boundary way:** a capability consumed by the browser
+exposes a `/client` entry carrying pure vocabulary only; the server
+barrel is never client-imported. Evidence:
+`tests/client_graph_no_node_8328.test.ts` selected on every `src/`
+change. #CAIO-quns

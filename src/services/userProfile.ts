@@ -41,7 +41,7 @@
  *   separately (Idempotent Receiver, standards §7.2): a profile
  *   save without one is refused, and a replayed one is a 409.
  */
-import type { UserProfile } from "../data/profilePorts";
+import type { UserProfile } from "@supra/sec";
 import { PROFILE_LIMITS } from "../config/profileLimits";
 import { profileInputSchema, validateRequestShape } from "../api/requestValidation";
 import { effectiveProfileValue, idpFieldValue, type FieldProvenance, type ProfileFieldName } from "@supra/sec/identity/idpAttributes";

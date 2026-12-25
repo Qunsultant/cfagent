@@ -49,7 +49,7 @@ import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { createCommercialAdapter, ensureCommercialSchema } from "../src/data/createCommercialPorts";
 import { createSubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/createSubscriptionPorts";
@@ -197,8 +197,8 @@ interface Harness {
   ctx: PremiumRouteDeps;
   runStockScreenViaEngine: ReturnType<typeof vi.fn>;
   persist: ReturnType<typeof vi.fn>;
-  meterSql: MockSqlStorage;
-  meterRows: (userLogin: string) => Array<{ id: string; userLogin: string; runId: string; category: string; createdAt: string }>;
+  meterSql: MockD1Database;
+  meterRows: (userLogin: string) => Promise<Array<{ id: string; userLogin: string; runId: string; category: string; createdAt: string }>>;
 }
 
 async function createPaymentD1(): Promise<MockD1Database> {
@@ -212,10 +212,9 @@ async function createPaymentD1(): Promise<MockD1Database> {
 }
 
 async function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = {}): Promise<Harness> {
-  const meterSql = new MockSqlStorage();
-  const ormSql = new MockSqlStorage();
-  const orm = new DatabaseORM(ormSql);
-  orm.initializeSchema("trader_session_1");
+  const meterSql = await createPaymentD1();
+  const ormSql = new FakeD1Database();
+  const orm = new DatabaseORM(ormSql as never);
   // Issue #4278: the sync branch runs through the one engine seam — the
   // fake returns the engine run's outcome (the canned result as its one shard).
   const runStockScreenViaEngine = vi.fn().mockResolvedValue({
@@ -226,7 +225,7 @@ async function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: strin
   });
   const persist = vi.fn().mockResolvedValue(undefined);
   const env = {
-    AGENT_DB: await createPaymentD1(),
+    AGENT_DB: meterSql,
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: RECIPIENT,
     X402_FACILITATOR_URL: "https://x402.org/facilitator",
@@ -340,7 +339,7 @@ describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
     expect(premiumSrc).toContain("TRADING_PAID_SERVICES.MARKET_RESEARCH");
   });
 
-  it("the only route entry is the orchestrator delegation; the worker forwards /api/premium/* with session identity stripped for anonymous traffic", () => {
+  it("the only route entry is the orchestrator delegation; the worker forwards /api/premium/* with session identity stripped for anonymous traffic", async () => {
     // #2942: the delegation moved with routeRequest into supra/supravia/routeDispatch.ts.
     const orchSrc = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     expect(orchSrc.match(/handlePremiumRoutes\(execution, universal, /g)).toHaveLength(1);
@@ -423,7 +422,7 @@ for (const flagOn of [true, false]) {
       // Issue #4278: the SUCCESS sync result is stored by the
       // workflow's own store step — the route persists nothing.
       expect(h.persist).toHaveBeenCalledTimes(0);
-      const rows = h.meterRows("owner-login");
+      const rows = await h.meterRows("owner-login");
       expect(rows).toHaveLength(1);
       expect(rows[0].category).toBe("stock_signals");
     });
@@ -445,7 +444,7 @@ for (const flagOn of [true, false]) {
       expect(body.workflowId).toBe("wf_test");
       expect(body.statusUrl).toBe("/api/jobs/job_symbols_test");
       expect(h.runStockScreenViaEngine).not.toHaveBeenCalled();
-      expect(h.meterRows("owner-login")).toHaveLength(1);
+      expect(await h.meterRows("owner-login")).toHaveLength(1);
     });
 
     it("verified x402 anonymous traffic (no login), sync branch -> served via the payer scope, not the gateway identity", async () => {
@@ -460,10 +459,10 @@ for (const flagOn of [true, false]) {
       expect(res!.status).toBe(200);
       const body = (await res!.json()) as any;
       expect(body.success).toBe(true);
-      const rows = h.meterRows(payerScopeId(PAYER));
+      const rows = await h.meterRows(payerScopeId(PAYER));
       expect(rows).toHaveLength(1);
       expect(rows[0].category).toBe("stock_signals");
-      expect(h.meterRows("premium-gateway")).toHaveLength(0);
+      expect(await h.meterRows("premium-gateway")).toHaveLength(0);
     });
 
     it("verified x402 anonymous traffic (no login), async branch -> workflow handle served via the payer scope", async () => {
@@ -480,7 +479,7 @@ for (const flagOn of [true, false]) {
       const body = (await res!.json()) as any;
       expect(body.async).toBe(true);
       expect(body.jobId).toBe("job_symbols_test");
-      expect(h.meterRows(payerScopeId(PAYER))).toHaveLength(1);
+      expect(await h.meterRows(payerScopeId(PAYER))).toHaveLength(1);
     });
 
     it("verified MPP anonymous traffic (no login), sync branch -> served via the verified MPP payer scope", async () => {
@@ -496,7 +495,7 @@ for (const flagOn of [true, false]) {
       expect(res!.status).toBe(200);
       const body = (await res!.json()) as any;
       expect(body.success).toBe(true);
-      expect(h.meterRows(payerScopeId(MPP_PAYER))).toHaveLength(1);
+      expect(await h.meterRows(payerScopeId(MPP_PAYER))).toHaveLength(1);
     });
   });
 }
@@ -506,8 +505,7 @@ for (const flagOn of [true, false]) {
 // ---------------------------------------------------------------------------
 describe("stock-signals gate: tier never waives payment (#2373 Slice B)", () => {
   function gateService(flagOn: boolean) {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("trader_session_1");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const env = {
       AGENT_DB: new MockD1Database(),
       X402_NETWORK: "base-sepolia",

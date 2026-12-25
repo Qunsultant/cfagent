@@ -15,22 +15,22 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { agentFreeAccessGrants } from "../src/data/drizzleSchema";
 import {
   createD1FreeAccessGrantDb,
   D1FreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../src/data/d1FreeAccessGrantAdapter";
-import { InMemoryFreeAccessGrantAdapter } from "../src/data/inMemoryFreeAccessGrantAdapter";
+} from "@supra/sec";
+import { InMemoryFreeAccessGrantAdapter } from "@supra/sec";
 import {
   assertFreeAccessGrantInput,
   assertFreeAccessGrantKind,
   isFreeAccessGrantActive,
   type FreeAccessGrantPort,
   type FreeAccessGrantRecord,
-} from "../src/data/freeAccessGrantPorts";
+} from "@supra/sec";
 
 const NOW = Date.UTC(2026, 10, 13, 12, 0, 0);
 const LATER = NOW + 86_400_000;

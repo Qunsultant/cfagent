@@ -2,7 +2,7 @@
 /**
  * WCAG 2.2 AA static audit for the client tree (#3830, S7 of #3695).
  *
- * Measures the app against docs/architecture/UX/consistent-ux-standards-and-patterns.md
+ * Measures the app against docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md
  * §2.1 (target size, focus appearance, live regions, accessible naming,
  * reduced motion) plus the token-contrast dimension, which is OWNED by
  * scripts/token-contrast.mjs + tests/ux_token_contrast_drift.test.ts and is
@@ -641,7 +641,7 @@ if (process.argv.includes("--json")) {
 } else {
   const c = report.counts;
   console.log(`WCAG 2.2 AA static audit — ${report.inventory.routes} routes (${Object.entries(report.inventory).filter(([k]) => k !== "routes").map(([k, v]) => `${k} ${v}`).join(", ")})`);
-  console.log(`focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.deprecated.css, not gated)`);
+  console.log(`focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.css, not gated)`);
   console.log(`positive tabindex: ${c.positiveTabindex}; tabIndex={-1} files: ${c.tabindexMinusOneFiles.join(", ")}`);
   console.log(`keyboard-inoperable clickables: ${c.keyboardInoperableClickables}`);
   console.log(`unnamed: buttons ${c.unnamedButtons}/${c.buttons}, inputs ${c.unnamedInputs}/${c.inputs}, selects ${c.unnamedSelects}/${c.selects}, textareas ${c.unnamedTextareas}/${c.textareas}`);

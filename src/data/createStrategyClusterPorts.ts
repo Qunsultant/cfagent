@@ -1,100 +1,82 @@
 /**
- * Issue #2357 (#1976 step 4b) — composition root for the
- * strategy-state cluster. This is the ONLY module that maps
- * a host's storage handle to the family's production
- * implementations: domain code imports this helper and the
- * port types, never a store client.
+ * #7530 DO-exit — composition root for the strategy-state cluster,
+ * D1 only. One AGENT_DB handle serves every family: challenger,
+ * weights, policy, reselection (SupraRes adapters barrel), the
+ * adaptation audit (SupraLin barrel), the challenger promotion
+ * unit (one guarded D1 batch per
+ * transition), and the async settings port (mas_settings: budget
+ * overrides + kill switch). Schema is pre-deploy in D1; there is
+ * no DO leg, no sequential fallback, and no in-memory twin —
+ * an unbound AGENT_DB fails closed.
  *
- * The family's hosts hold one handle: the DO sql executor
- * (ctx.storage.sql-shaped). Every adapter executes through
- * it — including inside the champion/challenger promotion
- * unit, whose transaction wrap (#2346, re-pointed onto these
- * ports by this slice) opens over the same host storage.
- *
- * settingsRead is the step-3a read-only settings port
- * (settingsReadPorts.ts, gate G-7): the cluster's settings
- * READS (adaptation budget overrides, the kill switch)
- * compose here. Since step 4g (#2390) executed the G-7
- * ruling, the root also exposes the dedicated settings port:
- * the cluster's weights store no longer ensures mas_settings
- * (that DDL duplicate retired), so the settings port's
- * ensureSchema is the family's ensure path for the table.
- *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapters); client-reachable modules must import the port
- * TYPES from the individual *Ports.ts files (type-only,
- * erased at compile time), never this root.
+ * This module is SERVER-ONLY in effect (it wires the D1 stores);
+ * client-reachable modules must import port TYPES only.
  */
-import { DoSqliteAdaptationAuditStore } from "./doSqliteAdaptationAuditAdapter";
-import { DoSqliteChallengerStore } from "./doSqliteChallengerAdapter";
-import { DoSqliteReselectionStore } from "./doSqliteReselectionAdapter";
 import {
-  DoSqliteSettingsAdapter,
-  DoSqliteSettingsReadAdapter,
-} from "./doSqliteOrmAdapters";
-import { DoSqliteStrategyPolicyStore } from "./doSqliteStrategyPolicyAdapter";
-import { DoSqliteStrategyWeightsStore } from "./doSqliteStrategyWeightsAdapter";
-import { InMemoryAdaptationAuditStore } from "./inMemoryAdaptationAuditAdapter";
-import { InMemoryChallengerStore } from "./inMemoryChallengerAdapter";
-import {
-  InMemorySettingsAdapter,
-  InMemorySettingsReadAdapter,
-} from "./inMemoryOrmAdapters";
-import { InMemoryReselectionStore } from "./inMemoryReselectionAdapter";
-import { InMemoryStrategyPolicyStore } from "./inMemoryStrategyPolicyAdapter";
-import { InMemoryStrategyWeightsStore } from "./inMemoryStrategyWeightsAdapter";
-import type { AdaptationAuditStore } from "./adaptationAuditPorts";
+  D1ChallengerStore,
+  D1ReselectionStore,
+  D1StrategyPolicyStore,
+  D1StrategyWeightsStore,
+} from "../supra/suprares/adapters";
+import { D1ChallengerPromotion } from "../supra/suprares/core/challengerPromotionD1";
+// Direct file, not the core barrel: the barrel also re-exports the
+// screener service/doors, whose import graph cycles back here
+// (verified: optionsProviderContext undefined at load).
 import { D1AdaptationAuditStore } from "@supra/lin";
-import type { ChallengerSqlExecutor, ChallengerStore } from "./challengerPorts";
-import type { ReselectionStore } from "./reselectionPorts";
-import type {
-  SettingsPort,
-  SettingsReadPort,
-} from "./settingsReadPorts";
-import type { StrategyPolicyStore } from "./strategyPolicyPorts";
-import type { StrategyWeightsStore } from "./strategyWeightsPorts";
+import { BusinessError } from "../outcomes/outcomeAspects";
+import {
+  createSettingsD1,
+  createSettingsD1Db,
+  type AsyncSettingsPort,
+} from "./d1RetentionAdapters";
 
-export interface StrategyClusterPorts {
-  challengers: ChallengerStore;
-  weights: StrategyWeightsStore;
-  policy: StrategyPolicyStore;
-  reselection: ReselectionStore;
-  adaptationAudit: AdaptationAuditStore;
-  settingsRead: SettingsReadPort;
-  settings: SettingsPort;
+/** Host env carrying the D1 binding for the whole cluster. */
+export interface StrategyClusterEnv {
+  AGENT_DB?: D1Database;
 }
 
-/** Compose the family's ports over a host's DO storage. */
-export function createStrategyClusterPorts(
-  sql: ChallengerSqlExecutor,
-): StrategyClusterPorts {
+/** The bound AGENT_DB, or a fail-closed throw — never a DO fallback. */
+export function requireAgentDb(
+  env: StrategyClusterEnv | null | undefined,
+  capability: string,
+): D1Database {
+  if (!env?.AGENT_DB) {
+    throw new BusinessError("FAILURE_COMMERCIAL_STORE_UNAVAILABLE", {
+      binding: "AGENT_DB",
+      capability,
+      issue: 7530,
+    });
+  }
+  return env.AGENT_DB;
+}
+
+export interface D1StrategyClusterPorts {
+  challengers: D1ChallengerStore;
+  weights: D1StrategyWeightsStore;
+  policy: D1StrategyPolicyStore;
+  reselection: D1ReselectionStore;
+  adaptationAudit: D1AdaptationAuditStore;
+  promotion: D1ChallengerPromotion;
+  settings: AsyncSettingsPort;
+}
+
+/** Compose the family's D1 ports; unbound AGENT_DB fails closed. */
+export function createD1StrategyClusterPorts(
+  env: StrategyClusterEnv | null | undefined,
+): D1StrategyClusterPorts {
+  const db = requireAgentDb(env, "strategy-cluster");
   return {
-    challengers: new DoSqliteChallengerStore(sql),
-    weights: new DoSqliteStrategyWeightsStore(sql as never),
-    policy: new DoSqliteStrategyPolicyStore(sql as never),
-    reselection: new DoSqliteReselectionStore(sql as never),
-    adaptationAudit: new DoSqliteAdaptationAuditStore(sql as never),
-    settingsRead: new DoSqliteSettingsReadAdapter(sql as never),
-    settings: new DoSqliteSettingsAdapter(sql as never),
+    challengers: new D1ChallengerStore(db),
+    weights: new D1StrategyWeightsStore(db),
+    policy: new D1StrategyPolicyStore(db),
+    reselection: new D1ReselectionStore(db),
+    adaptationAudit: new D1AdaptationAuditStore(db),
+    promotion: new D1ChallengerPromotion(db),
+    settings: createSettingsD1(createSettingsD1Db(db)),
   };
 }
 
-/** Compose the family's ports over in-memory adapters (tests). */
-export function createInMemoryStrategyClusterPorts(): StrategyClusterPorts {
-  return {
-    challengers: new InMemoryChallengerStore(),
-    weights: new InMemoryStrategyWeightsStore(),
-    policy: new InMemoryStrategyPolicyStore(),
-    reselection: new InMemoryReselectionStore(),
-    adaptationAudit: new InMemoryAdaptationAuditStore(),
-    settingsRead: new InMemorySettingsReadAdapter(),
-    settings: new InMemorySettingsAdapter(),
-  };
-}
-
-/** #7530 DO-exit: async D1 adaptation-audit root (AGENT_DB). The
- *  sync cluster root remains for the transactional promotion unit
- *  until it moves; async consumers compose here. */
+/** #7530 DO-exit: async D1 adaptation-audit root (AGENT_DB). */
 export function createD1AdaptationAuditPort(db: D1Database): D1AdaptationAuditStore {
   return new D1AdaptationAuditStore(db);
 }

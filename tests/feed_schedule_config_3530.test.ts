@@ -27,7 +27,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobScheduleHost,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,
@@ -38,7 +38,7 @@ import {
   ENRICH_PIPELINE_CATALOG,
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import {
   configureFeedJobScheduleViaDoor,

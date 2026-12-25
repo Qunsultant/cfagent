@@ -21,7 +21,7 @@
  */
 import { BusinessError, codedMessage } from "../../../outcomes/outcomeAspects";
 import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
-import type { UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
 // Issue #3121 S3 — the tick evaluates through the S1 shared
 // primitives: `isDue` is the S1 module's verbatim re-export of
 // src/schedule.ts (one implementation, never reimplemented), and

@@ -9,7 +9,7 @@
   it from a seen design. One owner per table, doors only, no
   projections.
 - Documentation: fleet process in `docs/agents/document-index.md` and
-  `docs/documentation/`; SecHub plans/architecture/design are the
+  `docs/documentation/`; SecHub plans/architecture/solution are the
   first instance (#8003).
 - Standing flags: exact auth/permission shape per operation before
   enrollment; credentials as SupraSec references only; human approval

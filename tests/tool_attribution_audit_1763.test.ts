@@ -1,6 +1,6 @@
 /**
  * Issue #1763 — tool-attribution audit pin. The audit doc
- * (docs/architecture/security/todo/records/tool-attribution-audit-1763.md) must
+ * (docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md) must
  * name every factory tool (from #1843's MCP_TOOL_SCOPES, pinned
  * against the live registry) and every scanner tool, so a future
  * tool added without an audit row fails loudly instead of silently
@@ -15,6 +15,8 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
 import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
+import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -34,6 +36,11 @@ describe("Tool-attribution audit coverage (#1763)", () => {
       ...SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name),
       // #8127: Options Copilot tools are SupraRes direct doors.
       ...OPTIONS_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8129: Stock Copilot tools are SupraRes direct doors
+      // (pre-existing omission on main, fixed in this slice).
+      ...STOCK_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8340: trading tools are SupraExe Declared Doors.
+      ...TRADING_MCP_TOOL_METADATA.map((t) => t.name),
     ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
@@ -41,7 +48,7 @@ describe("Tool-attribution audit coverage (#1763)", () => {
 
   it("audit doc names every factory tool and the 4 scanner tools", () => {
     const doc = readFileSync(
-      join(__dirname, "../docs/architecture/security/todo/records/tool-attribution-audit-1763.md"),
+      join(__dirname, "../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md"),
       "utf8",
     );
     const tools = Object.keys(MCP_TOOL_SCOPES);

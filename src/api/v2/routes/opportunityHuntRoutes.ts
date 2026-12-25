@@ -20,7 +20,7 @@ import { huntPlatformContextFor } from "@supra/res/doors";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
+import { getReportPdf } from "@supra/doc/storage";
 import { runReportPipeline } from "@supra/doc";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";
 import {
@@ -314,11 +314,7 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
       const userLogin = caller.userLogin;
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(
-        c.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
-        null as unknown as {
-          put: (key: string, value: unknown) => Promise<void>;
-          get: (key: string) => Promise<unknown>;
-        },
+        c.env as { REPORTS_BUCKET?: unknown },
         {
           type: "opportunity-hunt",
           trigger: "manual",
@@ -387,7 +383,6 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
     try {
       const pdf = await getReportPdf(
         c.env as { REPORTS_BUCKET?: R2Bucket },
-        r2OnlyBlobMetaStorage as never,
         key,
       );
       if (!pdf) {

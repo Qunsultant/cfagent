@@ -197,14 +197,14 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`run:\$\{/g),
       "run: templates: a new one is a new run-id mint outside the leaf",
-    ).toBe(3);
+    ).toBe(2); // #7530 DO-exit: one run: reassembly template retired with its DO adapter
   });
 
   it("P02 job: goal-run descriptors + stage addresses only (10)", () => {
     // - src/agents/scheduled-agent.ts:2527, 2561, 3617 — descriptors
     //   `job:${job.jobId}` (the async job's own id, not a mint).
-    // - src/workflows/stageRunnerPorts.ts:137 — the JobStageId type.
-    // - src/workflows/stageRunnerPorts.ts:141 — the node address
+    // - src/supra/supraflo/ports/stageRunnerPorts.ts:137 — the JobStageId type.
+    // - src/supra/supraflo/ports/stageRunnerPorts.ts:141 — the node address
     //   `job:${nodePath}` (root is the plain string "job:root").
     // - src/services/unifiedScheduleManagement.ts:186, 194 — the
     //   #5890 list-collapse key `job:${catalogueId}` (a grouping key
@@ -248,7 +248,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 25", () => {
+  it("P05 screener: family is exactly 24", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
@@ -257,10 +257,10 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/agents/screener-agent.ts:4003
     // - src/services/runSummaries.ts:519
     // - src/services/scheduledTasks.ts:2020, 2135
-    // - src/workflows/stageQueueTransport.ts:119, 343
-    // - src/workflows/stageReportProduction.ts:221
+    // - src/supra/supraflo/adapters/stageQueueTransport.ts:119, 343
+    // - src/supra/supraflo/adapters/stageReportProduction.ts:221
     // - src/workflows/screenerCollation.ts:1047
-    // - src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
+    // - archive/src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
     // Literal-segment run ids, same deferred family (3) — derived from
     // universe / sector / timestamp, no randomUUID:
     // - src/workflows/screenerWorkflowRoutes.ts:57 —
@@ -296,7 +296,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(25); // #7838: mesh-door mint retired with the door; #8007: doors' two `screener:${timestamp}` generation-id templates + pdf key consolidate into core/screenerArtifactPlan.ts (2 templates), 26 -> 25
+    ).toBe(24); // #7838: mesh-door mint retired with the door; #8007: doors' two `screener:${timestamp}` generation-id templates + pdf key consolidate into core/screenerArtifactPlan.ts (2 templates), 26 -> 25; #7948 slice 7 archived screenerWorkflowFlow.deprecated.ts out of src (-1), 25 -> 24
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
@@ -331,15 +331,15 @@ describe("5175 slice 4 — no minting elsewhere", () => {
   it("P07 options: family is exactly 15", () => {
     // Deferred re-serve rows, slice 3 (7) — `options:${chainId}` /
     // `options:${timestamp}` run / generation ids:
-    // - src/services/optionsChainPipelineJobs.ts:582, 679, 680
+    // - src/supra/supraflo/adapters/optionsChainPipelineJobs.ts:582, 679, 680
     // - src/services/optionsServeRecord.ts:702, 703, 857, 858
     // Excluded delivery-id fallback (1) — a replay-convergence key, not
     // a run id (slice 3):
     // - src/services/optionsServeRecord.ts:775
     // Artifact / planner keys (4) — derived from a run id or a trigger:
     // - src/workflows/optionsScreenPorts.ts:67 — `options:${runId}:${stageId}`
-    // - src/workflows/optionsStageSeam.ts:69 — `options:screen:${runId}`
-    // - src/workflows/blocks/plannerPort.ts:198 —
+    // - src/supra/supraflo/adapters/optionsStageSeam.ts:69 — `options:screen:${runId}`
+    // - src/supra/supraflo/ports/plannerPort.ts:198 —
     //   `options:${input.trigger}:${idempotencySubject}:${timestamp}`
     // - src/services/scheduledTasks.ts:3081 — jobKey
     // Storage / export keys (5):
@@ -397,7 +397,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/services/screenInFlight.ts:57 — `screen:${userLogin}:${universe}:${startedAtMs}`
     // - src/agents/screener-agent.ts:3131, 3254 —
     //   `goalScreen:${req.idempotencyKey}`
-    // - src/services/screenerPipelineJobs.ts:638 (#6072, the goal
+    // - src/supra/supraflo/adapters/screenerPipelineJobs.ts:638 (#6072, the goal
     //   composition's quota step) — `goalScreen:${ctx.runId}`: the
     //   composition is the goal run's new quota-charge site (it
     //   replaces runGoalScreenOnEngine as the entry, which keeps its
@@ -459,7 +459,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(16);
+    ).toBe(15); // #7530 DO-exit: one research: template retired with its DO adapter
   });
 
   it("P12 saga- family is exactly 7", () => {
@@ -573,7 +573,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
     // - src/supra/supraflo/core/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
-    // - src/server/routes/handlers/schedules.ts:2334 (`chainId`)
+    // - src/supra/supratik/doors/schedulesHandler.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)
     // - src/supra/suprapub/adapters/workflowScreenDelivery.ts:291 (`chainId` fallback,
     //   #6699 — the workflow-resident mirror of the asyncJobs fallback)

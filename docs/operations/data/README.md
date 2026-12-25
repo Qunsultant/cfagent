@@ -7,7 +7,7 @@ platform's broker/provider neutrality is enforced. These docs describe
 what runs and how an operator verifies it. Architecture decisions live
 in ADRs (linked, never restated here); the consolidated data
 architecture assessment is
-[assessment-01](../../architecture/data/assessment/assessment-01.md).
+[assessment-01](../../architecture/domains/data/assessment/assessment-01.md).
 
 The data platform is the platform's data-and-knowledge layer
 (DAMA-DMBOK framing): one plugin DataProvider contract with

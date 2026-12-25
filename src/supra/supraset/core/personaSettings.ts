@@ -3,15 +3,11 @@
  * (issue #7838, owner SupraExp; family contract:
  * core/settingsContract.ts, docs/supra/supraset.md).
  *
- * Each persona's composition is the ordered list of availability
- * ids (surface ids, `surface:view` for sub-surfaces) that persona
- * may see. The recorded defaults live in ONE home —
- * `personaCompositions` in SupraExp's navigation registry
- * (src/supra/supraexp/config/nav-config.json), read here through
- * the @supra/exp barrel. This module derives the stored-setting
- * defaults from that registry; it never carries a second literal
- * copy of a composition, so a registry edit moves the defaults
- * with no edit here.
+ * Each persona profile's composition is DERIVED by rule from the
+ * registry audience declarations (navConfig.ts
+ * PERSONA_COMPOSITIONS, suprahub-SW-23): a profile sees every
+ * surface whose minimum audience rank is at or below it. No hand
+ * composition lists anywhere; this module carries no copy.
  *
  * Scope note: compositions are platform-global configuration.
  * Stored values currently scope per-caller via the existing
@@ -21,7 +17,7 @@
  * govern platform-wide is Slice 3 enforcement; until then the
  * recorded defaults govern.
  */
-import { navConfigData } from "@supra/exp";
+import { PERSONA_COMPOSITIONS } from "../../../client/navConfig";
 
 /** Issue #7838 — the four personas, in composition order. */
 export const PERSONA_IDS = ["consumer", "tenant", "platform", "admin"] as const;
@@ -38,8 +34,8 @@ export const PERSONA_SETTING_KEYS: ReadonlyArray<string> = PERSONA_IDS.map(
 );
 
 /**
- * Issue #7838 — the recorded default compositions, derived from
- * the navigation registry's `personaCompositions` (the one home).
+ * Issue #7838 — the default compositions, derived by audience
+ * rule in navConfig.ts (the one derivation).
  * Copies, so a caller mutating a returned list cannot rewrite the
  * registry's arrays.
  */
@@ -47,7 +43,7 @@ export const DEFAULT_PERSONA_COMPOSITIONS: Record<PersonaId, string[]> =
   Object.fromEntries(
     PERSONA_IDS.map((persona) => [
       persona,
-      [...navConfigData.personaCompositions[persona]],
+      [...PERSONA_COMPOSITIONS[persona]],
     ]),
   ) as Record<PersonaId, string[]>;
 

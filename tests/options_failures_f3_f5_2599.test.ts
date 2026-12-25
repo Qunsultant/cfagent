@@ -13,7 +13,7 @@
  *
  * Harness mirrors tests/options_broadcast_coverage_floor.test.ts
  * (real UnifiedOptionsService + chain stubs at the ETradeRestClient
- * prototype, MockSqlStorage).
+ * prototype, FakeD1Database).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // Issue #3460 slice 3: the unified service reads the broker through the
@@ -32,7 +32,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { deliverGatedSlack } from "@supra/pub";
@@ -122,10 +122,9 @@ class MockKVNamespace {
   }
 }
 
-function makeEnv(sessionId: string): { sql: MockSqlStorage; orm: DatabaseORM; env: Env } {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema(sessionId);
+function makeEnv(sessionId: string): { sql: FakeD1Database; orm: DatabaseORM; env: Env } {
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const mockKv = new MockKVNamespace();
   const env = {
     APP_ENV: "TEST",

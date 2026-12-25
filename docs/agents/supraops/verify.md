@@ -65,7 +65,7 @@ implement.
      be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/transition/deprecations.md` (file,
+     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original
@@ -121,7 +121,7 @@ implement.
   This document is the one place for all rules unless another place is
   justified. Issue bodies record proposals and point here; they are not
   parallel rule homes. Code standards are that justified other place
-  (owner direction 2026-11-08): `docs/architecture/code/` is the
+  (owner direction 2026-11-08): `docs/architecture/domains/code/` is the
   operational home for the standards code must follow. The set states
   each code standard operationally and points to its canonical source;
   it does not copy rule text wholesale, and delivery and process rules

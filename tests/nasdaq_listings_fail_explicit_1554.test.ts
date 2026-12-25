@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAllUsStockListings, __resetLastGoodListings } from "../src/services/nasdaqListings";
+import { fetchAllUsStockListings, __resetLastGoodListings } from "@supra/tap";
 import { __resetQuoteCache } from "../src/services/quoteCache";
 import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
 import { getCuratedStockListings } from "../src/config/curatedStockUniverse";

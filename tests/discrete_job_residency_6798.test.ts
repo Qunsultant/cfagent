@@ -19,13 +19,13 @@ import {
   DISCRETE_JOB_EXECUTORS,
   DISCRETE_JOB_IDS,
   runDiscreteJobExecutor,
-} from "../src/services/discreteJobExecutors";
+} from "../src/supra/supraflo/core/discreteJobExecutors";
 import {
   DISCRETE_JOB_RESIDENCY_ENV,
   resolveDiscreteJobResidency,
   type DiscreteJobResidency,
-} from "../src/services/discreteJobResidency";
-import { resolvePipelineJobResidency } from "../src/services/pipelineJobResidency";
+} from "../src/supra/supraflo/core/discreteJobResidency";
+import { resolvePipelineJobResidency } from "../src/supra/supraflo/core/pipelineJobResidency";
 import { resolveFeedJobResidency } from "@supra/tap";
 
 describe("discrete-job residency selector (#6798)", () => {

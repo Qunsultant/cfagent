@@ -13,8 +13,8 @@ import type {
   StrategyLeg,
   StrategyRecommendationResult,
   StrategyEvaluation,
-} from "../../trading";
-import { contractKey, reviseCandidate, toLeg } from "../../trading";
+} from "../../trading/client";
+import { contractKey, reviseCandidate, toLeg } from "../../trading/client";
 import { useStrategyCatalog } from "@supra/reg/client";
 import type { ScreenedOptionContractItem } from "../../types";
 import { ResearchReportActions } from "../ResearchReportActions";
@@ -37,8 +37,8 @@ import {
 import { TabHoverItem } from "../TabHoverItem";
 import { CapabilityNavBar, CopilotTriggerButton, type CapabilityTabItem } from "../components/CapabilityNavBar";
 import { OptionsDataDownloadDropdown } from "./OptionsDataDownloadDropdown";
-import "./strategyDiscovery.deprecated.css";
-import "./optionsResearch.deprecated.css";
+import "./strategyDiscovery.css";
+import "./optionsResearch.css";
 import { optionScreenEndpoint } from "../brokerEndpoints";
 
 interface OptionsResearchPanelProps {

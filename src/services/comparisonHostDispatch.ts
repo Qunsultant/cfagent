@@ -31,9 +31,8 @@
  */
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
-import type { SqlStorage } from "../orm";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { mintComparisonRunId } from "./recommendationKernel";
 import {
@@ -55,7 +54,7 @@ import {
   startComparisonWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 import type { RiskProfile, StrategyRequest, StrategyScreenFilter } from "../trading";
 
 /** The comparison legs' dispatch decision: the host, or the unchanged sync dispatch. */
@@ -242,7 +241,6 @@ export async function runPanelComparison(args: {
   riskProfile: RiskProfile;
   strategyFilter?: StrategyScreenFilter;
   coreArgs: ProductionComparisonDeps;
-  storageSql?: SqlStorage;
   hostSeams?: ComparisonHostSeams;
 }): Promise<ProductionComparisonResult> {
   const { decision, broker } = resolveComparisonHostDispatch(
@@ -268,8 +266,7 @@ export async function runPanelComparison(args: {
   // ratchet (#359): the engine dispatch when the host's SQL
   // handle is available, the direct core call otherwise (the
   // #4069 accepted-absent discipline).
-  const storageSql = args.storageSql;
-  if (typeof storageSql?.exec === "function") {
+  if ((args.env as { AGENT_DB?: unknown }).AGENT_DB) {
     const runId = mintComparisonRunId();
     return runComparisonViaEngine(
       {

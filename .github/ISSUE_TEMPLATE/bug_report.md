@@ -169,7 +169,7 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/tech-standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/compliance/anti-drift.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/architecture/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/domains/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
 
 ## Agentic design (docs/agents)
 Allocation (agent judgment vs deterministic code, or none — a bug fix is usually deterministic code):

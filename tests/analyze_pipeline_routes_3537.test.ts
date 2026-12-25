@@ -18,8 +18,8 @@
  * in-memory adapters. No live network.
  */
 import { describe, it, expect } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
+import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -29,7 +29,7 @@ import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -47,14 +47,14 @@ import {
   buildEnrichJobSurfaceView,
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   ANALYZE_PIPELINE_CATALOG,
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
   type AnalyzeJobSurfaceView,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
@@ -223,12 +223,14 @@ async function makeHarness() {
 
 async function makeCtx(overrides?: Partial<DataProviderRoutesDeps>) {
   const { door } = await makeHarness();
-  const sql = new MockSqlStorage();
-  seedProviderConfigs(sql);
+  const configPort = new InMemoryProviderConfigAdapter();
+  await configPort.seedProviderConfigs();
+  await configPort.seedCapabilityRoutes();
   const auditRows: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
-    sql,
+    configPort,
+    capturePort: new InMemoryProviderCaptureAdapter(),
     userLogin: ACTOR,
     recordAudit: (type, _agent, payload) => {
       auditRows.push({ type, payload });

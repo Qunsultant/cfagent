@@ -121,7 +121,7 @@ describe("#5516 run-level defaults are externalized", () => {
       "src/supra/suprapub/adapters/reportDispatch.ts",
       "src/supra/suprares/doors/screenerA2aDoors.ts",
       "src/server/routes/handlers/brokerScreen.ts",
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/agents/nlqOptionsStrategy.ts",
       "src/services/scheduledTasks.ts",
       "src/services/optionsServeRecord.ts",
@@ -167,7 +167,7 @@ describe("#5516 run-level defaults are externalized", () => {
     // unreadable tenant store still checks the E*TRADE token (pre-#3655),
     // because that check names the broker it checks.
     const schedulesRoute = fs.readFileSync(
-      path.resolve(__dirname, "../src/server/routes/handlers/schedules.ts"),
+      path.resolve(__dirname, "../src/supra/supratik/doors/schedulesHandler.ts"),
       "utf8",
     );
     expect(schedulesRoute).toContain('const LEGACY_UNREADABLE_BROKER = "etrade";');

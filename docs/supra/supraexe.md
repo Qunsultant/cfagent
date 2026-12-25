@@ -21,7 +21,7 @@ SupraPre sets the limits that gate execution.
 |---|---|
 | Order placement, order lifecycle, fills, asset-type execution rules | Broker/provider adapters (consumes SupraTap real-time), sizing, risk limits |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Execution contract
 
@@ -93,7 +93,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-**DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supraexe/adapters/d1LadderStateAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 - #8059 broker seed rows still sit in `src/supra/supraexe/seeds/brokers.ts`,
   predating the 2026-12-22 decision; broker definitions belong with the
   SupraTap broker adapters and SupraReg catalogue metadata. Correcting the
@@ -105,3 +105,24 @@ SupraExe holds no broker or provider adapters. Brokers live only in
 `supratap/adapters/providers/`. SupraExe consumes SupraTap real-time data
 and places orders only after SupraCap sizing, SupraPre risk clearance, and
 human approval.
+
+## Trading doors (Orchestrator extraction)
+
+The eight trading tools (`propose_stock_trade`,
+`propose_options_trade`, `get_trading_accounts`,
+`get_trading_positions`, `get_trading_quote`,
+`start_trade_approval`, `decide_trade_approval`,
+`get_trade_approval_status`) are Declared Doors in
+`src/supra/supraexe/doors/tradingMcpTools.ts` (framework via
+`@supra/via/doors`, #8421) over
+`tradingDoor.ts`, schemas in `core/tradingDoorSchemas.ts`.
+Scopes mcp:trade / mcp:read and approval HITL on
+start/decide are preserved; proposals remain preview-only and
+settlement stays behind the approval workflow.
+
+Approval ticket (#8388): slack_send_pre_trade_approval moved from
+Orchestrator meshDoors to a SupraExe Declared Door
+(`doors/approvalTicketDoor.ts`, declared in `tradingMcpTools.ts`).
+Scope mcp:trade, HITL approval, sync; posts the ticket only.
+proposerDid is derived server-side from the acting login, never
+caller-supplied.

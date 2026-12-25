@@ -72,8 +72,8 @@ vi.mock("../src/orchestrate", async (importOriginal) => {
 import { compileGoal } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { D1AuditEventStore, createD1AuditEventDb } from "@supra/aud";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import {
@@ -325,7 +325,7 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
     // Issue #6935 slice 5 — cron validation moved with the lifecycle
     // into the Worker-side goal service: the agent no longer imports
     // isValidCron; the service validates through the same re-export.
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     const serviceConsolidatedImports = [
       ...service.matchAll(
         /import \{([^}]*)\} from "\.\/consolidatedScheduling"/gs,
@@ -797,7 +797,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
     for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     for (const event of [
       "schedule.goal.added",
       "schedule.goal.enabled",
@@ -835,7 +835,7 @@ describe("S3-P06 the goals view reads the one consolidated ledger (#3121)", () =
 
 describe("S3-P08 the coverage map is seeded and its homeless rows are filed (#3121)", () => {
   it("§9 maps every B-T3 capability to a home; #3393 and #3394 landed", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("## 9. Capability-coverage map");
     expect(doc).toContain("LOSSLESS AND ADDITIVE");
     const map = doc.slice(doc.indexOf("## 9. Capability-coverage map"));
@@ -889,7 +889,7 @@ describe("S3-P07 one of everything — no second audit system, no second read pa
 
 describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run joins its schedule (#3121)", () => {
   it("the S0 map carries the #3310 rows as landed (surfaces, firing, ledger)", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("#3310 amendment");
     expect(doc).toContain("Stage-schedules listed on the Schedules home");
     expect(doc).toContain("Per-stage workflow firing: SDK alarm → `runWorkflowStage`");
@@ -900,7 +900,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
   });
 
   it("the firing callback is internal-only, recorded, and dispatches the scoped run through the door", () => {
-    const callbacks = source("src/agents/orchestrator/scheduleCallbacks.ts");
+    const callbacks = source("src/supra/supratik/core/scheduleCallbacks.ts");
     expect(callbacks).toContain("\"runWorkflowStage\"");
     expect(callbacks).toContain("INTERNAL_RECORDED_SCHEDULE_CALLBACKS");
     const delegate = source("src/agents/orchestrator/scheduledCallbacks.ts");
@@ -914,7 +914,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
   });
 
   it("the engine stamps the dispatching schedule id on the terminal record (joinable linkage)", () => {
-    const engine = source("src/services/jobPipelineEngine.ts");
+    const engine = source("src/supra/supraflo/core/jobPipelineEngine.ts");
     expect(engine).toContain("runScheduleId");
     expect(engine).toContain("scheduleId: instance.runScheduleId ?? null");
     expect(engine).toContain("workflowId: instance.currentRunId");

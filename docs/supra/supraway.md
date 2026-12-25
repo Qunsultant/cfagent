@@ -86,7 +86,7 @@ approved; every name is final; every entry states pattern and enforcement.
 
 A way file holds binding rules only: pattern + enforcement, one
 paragraph per way, stable `<capability>-SW-<n>` citation. Design
-substance lives in `docs/architecture/design/<capability>-design.md`,
+substance lives in `docs/architecture/solution/<capability>-design.md`,
 sequence and status in `docs/plans/<capability>-platform-plan.md`,
 what the capability is in `docs/supra/<capability>.md` (header links
 plan, design, ways). This index holds the catalogue table, the
@@ -95,44 +95,49 @@ restates a capability's ways; §3 rows are one-line pointers to the
 way file, and the catalogue count must match the file. A slice PR
 that changes a way, design, or plan updates that document in the
 same PR. Reference example: `supraways/supraexp-supraway.md` with
-`docs/architecture/design/supraexp-design.md` and
-`docs/plans/supraexp-platform-plan.md`.
+`docs/architecture/solution/supraexp-solution.md` and
+`docs/plans/supraexp-plan.md`.
 
 ### Per-capability way files
 
-| Capability | Way file | Ways owned |
-|---|---|---|
-| suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) | 0 |
-| supracap | [supracap-supraway.md](supraways/supracap-supraway.md) | 0 |
-| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 5 |
-| supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) | 0 |
-| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 5 |
-| supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) | 7 |
-| suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) | 0 |
-| supralin | [supralin-supraway.md](supraways/supralin-supraway.md) | 0 |
-| supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) | 0 |
-| suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) | 2 |
-| suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) | 0 |
-| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 4 |
-| supraque | [supraque-supraway.md](supraways/supraque-supraway.md) | 0 |
-| suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) | 3 |
-| suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) | 0 |
-| suprares | [suprares-supraway.md](supraways/suprares-supraway.md) | 21 |
-| suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) | 0 |
-| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) | 3 |
-| suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) | 1 |
-| supraset | [supraset-supraway.md](supraways/supraset-supraway.md) | 1 |
-| suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
-| suprasku | [suprasku-supraway.md](supraways/suprasku-supraway.md) | 0 |
-| suprasoc | [suprasoc-supraway.md](supraways/suprasoc-supraway.md) | 0 |
-| suprasrv | [suprasrv-supraway.md](supraways/suprasrv-supraway.md) | 2 |
-| suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) | 0 |
-| suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) | 2 |
-| supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
-| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
-| supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) | 1 |
-| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 8 |
-| suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
+Way counts are not hand-kept here — the count column was removed
+2026-12-23 (#8316) after it drifted from the way files (supravia
+read 8 against SW-1…SW-10 with duplicates). Counts derive from
+the way files themselves by generated census, never by hand.
+
+| Capability | Way file |
+|---|---|
+| suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) |
+| supracap | [supracap-supraway.md](supraways/supracap-supraway.md) |
+| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) |
+| supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) |
+| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) |
+| supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) |
+| suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) |
+| supralin | [supralin-supraway.md](supraways/supralin-supraway.md) |
+| supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) |
+| suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) |
+| suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) |
+| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) |
+| supraque | [supraque-supraway.md](supraways/supraque-supraway.md) |
+| suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) |
+| suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) |
+| suprares | [suprares-supraway.md](supraways/suprares-supraway.md) |
+| suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) |
+| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) |
+| suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) |
+| supraset | [supraset-supraway.md](supraways/supraset-supraway.md) |
+| suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) |
+| suprasku | [suprasku-supraway.md](supraways/suprasku-supraway.md) |
+| suprasoc | [suprasoc-supraway.md](supraways/suprasoc-supraway.md) |
+| suprasrv | [suprasrv-supraway.md](supraways/suprasrv-supraway.md) |
+| suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) |
+| suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) |
+| supratap | [supratap-supraway.md](supraways/supratap-supraway.md) |
+| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) |
+| supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) |
+| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) |
+| suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) |
 
 ### Cross-cutting ways (index series)
 
@@ -212,7 +217,7 @@ A slice that touches a file moves it into its proper SupraHub home (`src/supra/<
 ### The capability-maintenance way (suprahub-SW-9)
 
 
-Every change that touches a capability maintains that capability's record in the same change: its design doc (`docs/architecture/design/`), its SupraWay entries in this catalogue, and its capability doc (`docs/supra/<capability>.md`) are updated to the landed state — pattern, enforcement, implementation fact lines. A lane learns the other capabilities from `docs/supra/` before building, and optimizes the capabilities its work touches (reuse, enhance, consolidate) rather than building beside them. Documentation rides the code PR; it never trails as a separate cleanup.
+Every change that touches a capability maintains that capability's record in the same change: its design doc (`docs/architecture/solution/`), its SupraWay entries in this catalogue, and its capability doc (`docs/supra/<capability>.md`) are updated to the landed state — pattern, enforcement, implementation fact lines. A lane learns the other capabilities from `docs/supra/` before building, and optimizes the capabilities its work touches (reuse, enhance, consolidate) rather than building beside them. Documentation rides the code PR; it never trails as a separate cleanup.
 
 **Intent:** the catalogue and capability docs always state the landed truth, so the next agent follows them without interpretation. **Determinism:** deterministic — the doc state matches main after every merge. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** capability doc, design doc, and way entries updated in the same PR as the code. **Enforcement (defined):** the Policy Gate process-documentation check requires the PR body to name the capability docs updated or state why none apply; a census pin fails on a capability directory without its `docs/supra/<capability>.md` home. Build rides the next code PR under epic #7048.
 
@@ -507,7 +512,7 @@ deployed, and cron trigger state is declared configuration.
 (12) §15 close-out as in Evidence above. First application:
 `tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
 (owner direction, #7838).
-Composition design: [`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+Composition design: [`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 
 
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |
@@ -811,21 +816,21 @@ those standards where necessary").
 
 - Plans: `docs/plans/` — executive-ready roadmap grouping improvements
   into short-, medium-, and long-term initiatives.
-- Design: `docs/architecture/design` — multi-agent, everything
+- Design: `docs/architecture/solution` — multi-agent, everything
   externalized, configurable, manageable through UX/Chat with full
   lifecycle.
 - Architecture change: `docs/architecture/adr/`.
 - Surveys/research: `docs/architecture/survey`.
 - Code: per `gitops.md`, `standards.md` (GoF, SOLID, GRASP, 15-factor,
   AOP, OTEL), full stack (UX, Chat, Service layer, API layer, MCP layer,
-  Data layer), `docs/architecture/code`.
+  Data layer), `docs/architecture/domains/code`.
 - SupraStack updates: `docs/supra/`.
 
 (All paths verified to exist 2026-12-01. The investment platform already
 lives in `docs/supra/hubs/README.md` — CIO, Investment and portfolio
 platform; CFO row covers FinOps and investment appraisal. The
 platform-plan already lives in
-`docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
+`docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
 — 2,129 lines, the target architecture.)
 
 ### 7.6 Plan contents
@@ -839,7 +844,7 @@ per enhancement.
 
 - Industry standards, best practices, approaches: design by contract,
   design thinking, systems thinking, etc.
-- Tech stack: libraries first before custom code (`docs/technology`).
+- Tech stack: libraries first before custom code (`docs/architecture/foundations/technology`).
 - Architectural layers: platform-first, agentic first, workflow first, UX
   first, ADD.md, multi-tenant, etc.
 - Design: components, services, API, MCP, UX, chat/agents, webhooks.
@@ -883,7 +888,7 @@ people remember:
   verification** — every surface a person sees renders conforming, and
   the checklist is what proves it. The way is catalogued in
   [`suprahub.md`](suprahub.md) §11 (supraexp-SW-1); the checklist lives at §8 of
-  `docs/architecture/UX/consistent-ux-standards-and-patterns.md`.
+  `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md`.
   Change pack:
   `~/workspace/docs/cfagent-supraway-numbering-and-conforming-surface.md`
   (issue #7266, PR #7269).
@@ -1080,7 +1085,7 @@ positives 0 · F3 gate rejections for a missing register entry → 0.
 
 Register design (Ceos's directives): ONE JSON
 (`tests/one_way_register.json`) as source of truth — layer/capability are
-fields, not files; prose doc `docs/architecture/one-way-register.md`
+fields, not files; prose doc `docs/architecture/enterprise/one-way-register.md`
 beside ADD.md; test asserts doc table matches JSON. Platform-wide AND
 aligned with `docs/supra/`: every entry tagged by capability (one of the
 fifteen, or `platform`); `docs/supra/` remains the single authority for
@@ -1184,13 +1189,13 @@ not resolve.
   SupraTik.
 - Architecture: `docs/architecture/enterprise/ADD.md` (15-factor, AOP,
   OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
-  §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
+  §22. Standards: `docs/architecture/domains/code/` + `standards.md` (GoF,
   SOLID, GRASP, 15-factor, AOP, OTEL).
 - Platforms and gaps: `docs/supra/hubs/README.md` (investment
   platform: CIO row). Target architecture:
-  `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
+  `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
 - Governance gaps: `archive/docs/agents/governance-checklist.md` (frameworks invoked ad
-  hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
+  hoc; G3/G5/G6 open). Tech stack: `docs/architecture/foundations/technology/` (libraries first).
 - Framework survey: page "Framework Process Taxonomy — Findings"
   (artifact `framework-process-taxonomy-findings`, kept under the One-Way
   program goal); full report at
@@ -1229,7 +1234,7 @@ governing document named. Approved status applies to every row.
 | Data layer Drizzle, schema single source of truth | Data-layer way (suprarec-SW-3): drizzle-kit generate only, never hand-written migrations, no row copies | Drizzle schema + externalized DDL/DML; migration reconciler; data-layer pins |
 | Get off DO; no deterministic code in agents/DOs | Reside (supraflo-SW-6), deterministic (supraflo-SW-7), agentic (suprasyn-SW-2) | DO boundary gate tests; run-record residency field |
 | Full-stack, platform-wide, permanent only | Singular responsibility and implementation (suprahub-SW-1); §7.2 no one-off changes | Governance gate singularity question; §15 report naming the one home and every surface touched |
-| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
+| Deprecation in place, rename `.deprecated.ts`, never delete | gitops §22 (governing document); deprecation ledger `docs/architecture/planning/transition/deprecations.md` | Policy Gate no-deletion check (i) and deprecation completeness check (j) |
 | One responsibility per class/file; line budget | Singular responsibility (suprahub-SW-1); split-on-touch (suprahub-SW-7) | File-size census pin (defined, suprahub-SW-7) |
 | Split-on-touch | suprahub-SW-7 | File-size census pin + Policy Gate diff check (defined) |
 | Move-on-touch | suprahub-SW-8 | Layout census pin (defined) |
@@ -1241,7 +1246,7 @@ governing document named. Approved status applies to every row.
 | RSI governed loop; independent evaluation; verified net benefit | RSI governed loop way (suprahub-SW-19) | Policy Gate promotion fields + criteria-change census pin (defined; build under #7048) |
 | One capability, one owning lane; no duplication | Fleet coordination way (suprahub-SW-20); singular responsibility (suprahub-SW-1); one-way building (suprahub-SW-5) | Register census + registry owning-lane census pin (defined; build under #7048); lane labels and Policy Gate checks on main |
 | ADD.md compliance (AOP, OTEL); no hardcoded values; externalized/configurable | AOP-by-default (suprahub-SW-6); resolution way (supraset-SW-1); ADD.md + `docs/architecture/standards/` (OTEL) | Policy Gate check (k) (defined); one config path through SupraSet; named refusal on missing config |
-| Capability maintenance duties | Capability-maintenance way (suprahub-SW-9); current homes `docs/supra/<capability>.md`, `docs/architecture/design/`, this catalogue | Policy Gate process-documentation check; capability-home census pin (defined) |
+| Capability maintenance duties | Capability-maintenance way (suprahub-SW-9); current homes `docs/supra/<capability>.md`, `docs/architecture/solution/`, this catalogue | Policy Gate process-documentation check; capability-home census pin (defined) |
 
 ## Platform qualities, products, and features
 

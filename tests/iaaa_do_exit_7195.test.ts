@@ -64,13 +64,13 @@ import {
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import {
   iaaaClaims,
   iaaaIdentityAliases,
   iaaaUserEmailDestinations,
 } from "../src/data/drizzleSchema";
-import { createD1SessionDb, createD1SessionFamilyPorts } from "../src/data/d1SessionAdapter";
+import { createD1SessionDb, createD1SessionFamilyPorts } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import {

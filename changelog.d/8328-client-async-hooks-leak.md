@@ -1,0 +1,3 @@
+### Fixed
+
+- **Signed-in blank page (`AsyncLocalStorage is not a constructor`, #8328):** client code value-imported server barrels (trading, SupraSec, SupraPub, SupraSet), dragging `node:async_hooks` into the browser bundle where vite externalized it to an empty stub and React never rendered. Each capability now has a browser-safe client entry (`src/trading/client.ts`, `@supra/sec/client`, `@supra/pub/client`, `@supra/set/client`) exporting only vocabulary/presentation/contract modules; client and client-reachable imports repointed to them; pure descriptor/config/display tables split into leaf modules. A regression invariant test walks the client value-import graph and fails on any `node:` specifier. No auth, permission, or behavior change.

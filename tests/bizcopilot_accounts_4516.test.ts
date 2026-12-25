@@ -39,7 +39,7 @@ import {
   createD1FreeAccessGrantDb,
   D1FreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../src/data/d1FreeAccessGrantAdapter";
+} from "@supra/sec";
 import type { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 

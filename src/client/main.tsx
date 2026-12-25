@@ -13,7 +13,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { applyThemeToDocument, getStoredTheme, initThemeListener } from "./theme";
 import { applyTypographyToDocument, getStoredFontScale, getStoredFontStyle, initTypographyListener } from "./typography";
 import { applyDensityToDocument, getStoredDensity, initDensityListener } from "./designTokens";
-import "./styles.deprecated.css";
+import "./styles.css";
 import "./tokens.css";
 import "./components/ui/primitives.css";
 

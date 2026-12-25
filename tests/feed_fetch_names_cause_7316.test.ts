@@ -28,7 +28,7 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import {
   ALPACA_QUOTES_JOB_ID,

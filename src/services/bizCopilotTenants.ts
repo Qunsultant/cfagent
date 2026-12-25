@@ -54,7 +54,7 @@ import { handlePlatformTenantRoutes } from "../server/routes/handlers/platformTe
 import { platformPath, platformPathParams } from "../data/platformUrlCatalog";
 import type { CommercialStore } from "../data/commercialPorts";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 
 /** The Tenants page every BizCopilot tenant result links, so the user can open and verify what was done. */
 export const BIZCOPILOT_TENANTS_PAGE_URL =

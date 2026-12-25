@@ -1,0 +1,45 @@
+# SupraIVV design — independent verification & validation
+
+Status: design record, 2026-12-15. Capability: [`docs/supra/supraivv.md`](../../supra/supraivv.md).
+Program #7770 (SecHub/CISO-bhdm) under #7665; SupraPod #7697 base;
+mechanism #7748/PR #7761; governing way suprahub-SW-21.
+
+## Problem
+Quality was a way (SW-21) plus scripts, owned by no capability:
+`tests/supra/` absent, suites flat, selective routing untracked, and
+cross-cutting PRs (e.g. tsconfig aliases, #7769) run full suite by design
+while summaries implied affected-only.
+
+## Design (existing mechanism, one home)
+- **Core (deterministic):** classification/selection logic, pin registry
+  reading, verdict computation. Existing surfaces classified as IVV core:
+  `scripts/ci/select-affected-tests.mjs`, `scripts/ci/preflight.mjs`,
+  `config/pin-registry.json`, `config/quality-gates.json`, CI classify/
+  shard wiring in `.github/workflows/ci.yml`. Home move (#7771) renames
+  into `src/supra/supraivv/{core,ports,adapters,doors,config}` behind one
+  barrel/`@supra/ivv` alias, behavior unchanged, census-pinned.
+- **Ports:** SupraRec (verdict records), SupraAud (audit evidence),
+  SupraReg (capability/suite registry), SupraSet (thresholds/config),
+  SupraLin (trace). No reach-ins; no second registry/ledger.
+- **Capability suites (#7772):** `tests/supra/<capability>/` mirrors
+  `src/supra/<capability>/`, migrate on touch per capability slice
+  (pilot SupraFlo + SupraSec), census pin enforces mirror; selector adds
+  capability routing so capability-only diff = that suite + named
+  consumers/pins. Redundant tests archived via deprecation lifecycle,
+  never plain-deleted.
+- **Selective hardening (#7773):** narrow full triggers only with proof
+  (alias-only tsconfig), fail-closed default full, nightly full retained,
+  first-attempt rate reported to daily duty.
+- **Doors (#7774):** API/MCP only when a real consumer exists, one
+  field-level zod schema; until then CI/preflight are the doors. No
+  fabricated surface.
+- **Issue types:** native GitHub types — Epic (program parent, when org
+  enables it; verified absent 2026-12-15), Feature (capability programs),
+  Task (slices), Bug (defects). Mechanism: gitops.md §5.
+
+## ADD.md conformance
+Deterministic core over ports, config-externalized thresholds, fail-closed
+full fallback, no DO/agent code, one mechanism consumed uniformly by CI,
+preflight, and daily duty.
+
+- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/auto-merge.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment-verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).

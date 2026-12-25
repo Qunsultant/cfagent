@@ -14,7 +14,7 @@ Sub-issue tracking under #2764
   - In `src/trading/alpaca/platform.ts`, order preview metadata explicitly stamps `broker: "alpaca"` and threads bracket legs (`orderClass: "bracket"`, `takeProfit`, `stopLoss`).
   - In `src/client/chat/ToolResultView.tsx`, dynamically formats broker labels (`Alpaca Trade Intent`, `Alpaca Order ID`, `Alpaca Execution`, `Alpaca Quote`) using `brokerPresentation(brokerId).label`.
   - In `src/agents/chatPrompt.ts`, updated Rule 6 and command tool descriptions to steer LLM to broker-neutral `tool_openaimp_propose_stock_trade`.
-- **Completion Report**: Lands `docs/plans/completion_report_3658.md` permanently on `main`.
+- **Completion Report**: Lands `archive/docs/plans/completion_report_3658.md` permanently on `main`.
 
 ## Testing
 

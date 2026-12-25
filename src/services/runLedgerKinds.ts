@@ -5,7 +5,7 @@
  * no clock — the same shape as `consolidatedScheduling.ts`, so the client,
  * the tests and any future server read all classify identically.
  *
- * The rule table and the filter vocabulary live in `src/config/runLedgerModes.ts`
+ * The rule table and the filter vocabulary live in `src/supra/supratik/config/runLedgerModes.ts`
  * (configuration); this module only applies them.
  */
 import {
@@ -14,7 +14,7 @@ import {
   type RunLedgerFilter,
   type RunLedgerKind,
   type RunLedgerKindRule,
-} from "../config/runLedgerModes";
+} from "@supra/tik/config";
 
 /** The fields classification reads — never the whole record. */
 export interface RunKindCandidate {

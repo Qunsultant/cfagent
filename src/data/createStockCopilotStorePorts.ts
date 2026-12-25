@@ -1,22 +1,24 @@
 /**
- * Issue #3391 (parent #3380) — composition root for the Stock
- * Copilot store family (positions; #3422 adds activity + control).
- * This is the ONLY module that
- * maps a host's storage handle to the family's production
- * implementation: domain code imports this helper and the port
- * type, never a store client.
+ * Issue #7530 DO-exit — composition root for the Stock
+ * Copilot store family (positions, activity, control,
+ * learning memory) over D1 (AGENT_DB). A missing binding
+ * fails closed; there is no Durable Object fallback. The
+ * stores are async; construction executes nothing and D1
+ * DDL runs pre-deploy.
  *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapter); client-reachable modules must import the port
- * TYPES from stockCopilotStorePorts.ts (type-only, erased at
- * compile time), never this root.
+ * This module is SERVER-ONLY in effect; client-reachable
+ * modules must import the port TYPES from
+ * stockCopilotStorePorts.ts (type-only), never this root.
+ *
+ * #CDO-mha7
  */
-import { DoSqliteStockCopilotPositionStore } from "./doSqliteStockCopilotStoreAdapter";
+import { BusinessError } from "../outcomes/outcomeAspects";
+import { D1StockCopilotPositionStore } from "@supra/kno";
 import {
-  DoSqliteStockCopilotActivityStore,
-  DoSqliteStockCopilotControlStore,
-  DoSqliteStockCopilotMemoryStore,
-} from "./doSqliteStockCopilotSurfaceAdapter";
+  D1StockCopilotActivityStore,
+  D1StockCopilotControlStore,
+  D1StockCopilotMemoryStore,
+} from "@supra/kno";
 import { InMemoryStockCopilotPositionStore } from "./inMemoryStockCopilotStoreAdapter";
 import {
   InMemoryStockCopilotActivityStore,
@@ -28,14 +30,26 @@ import type {
   StockCopilotControlPort,
   StockCopilotMemoryPort,
   StockCopilotPositionPort,
-  StockCopilotStoreSqlExecutor,
 } from "./stockCopilotStorePorts";
 
-/** Compose the family's port over a host's DO storage. */
+function requireDb(
+  d1: D1Database | undefined | null,
+  family: string,
+): D1Database {
+  if (!d1) {
+    throw new BusinessError(
+      `Stock Copilot ${family} storage requires the D1 AGENT_DB binding ` +
+        "(fail closed, no DO fallback, #7530)",
+    );
+  }
+  return d1;
+}
+
+/** Compose the position store over the bound AGENT_DB. */
 export function createStockCopilotPositionPort(
-  sql: StockCopilotStoreSqlExecutor
-): StockCopilotPositionPort {
-  return new DoSqliteStockCopilotPositionStore(sql);
+  d1: D1Database | undefined | null,
+): D1StockCopilotPositionStore {
+  return new D1StockCopilotPositionStore(requireDb(d1, "position"));
 }
 
 /** Compose the family's port over the in-memory adapter (tests). */
@@ -43,38 +57,38 @@ export function createInMemoryStockCopilotPositionPort(): StockCopilotPositionPo
   return new InMemoryStockCopilotPositionStore();
 }
 
-/** #3422: compose the cycle-activity port over a host's DO storage. */
+/** Compose the cycle-activity store over the bound AGENT_DB. */
 export function createStockCopilotActivityPort(
-  sql: StockCopilotStoreSqlExecutor
-): StockCopilotActivityPort {
-  return new DoSqliteStockCopilotActivityStore(sql);
+  d1: D1Database | undefined | null,
+): D1StockCopilotActivityStore {
+  return new D1StockCopilotActivityStore(requireDb(d1, "activity"));
 }
 
-/** #3422: compose the activity port over the in-memory adapter (tests). */
+/** Compose the activity port over the in-memory adapter (tests). */
 export function createInMemoryStockCopilotActivityPort(): StockCopilotActivityPort {
   return new InMemoryStockCopilotActivityStore();
 }
 
-/** #3422: compose the pause-control port over a host's DO storage. */
+/** Compose the pause-control store over the bound AGENT_DB. */
 export function createStockCopilotControlPort(
-  sql: StockCopilotStoreSqlExecutor
-): StockCopilotControlPort {
-  return new DoSqliteStockCopilotControlStore(sql);
+  d1: D1Database | undefined | null,
+): D1StockCopilotControlStore {
+  return new D1StockCopilotControlStore(requireDb(d1, "control"));
 }
 
-/** #3422: compose the control port over the in-memory adapter (tests). */
+/** Compose the control port over the in-memory adapter (tests). */
 export function createInMemoryStockCopilotControlPort(): StockCopilotControlPort {
   return new InMemoryStockCopilotControlStore();
 }
 
-/** #3519: compose the learning-memory port over a host's DO storage. */
+/** Compose the learning-memory store over the bound AGENT_DB. */
 export function createStockCopilotMemoryPort(
-  sql: StockCopilotStoreSqlExecutor,
-): StockCopilotMemoryPort {
-  return new DoSqliteStockCopilotMemoryStore(sql);
+  d1: D1Database | undefined | null,
+): D1StockCopilotMemoryStore {
+  return new D1StockCopilotMemoryStore(requireDb(d1, "memory"));
 }
 
-/** #3519: compose the learning-memory port over the in-memory adapter (tests). */
+/** Compose the learning-memory port over the in-memory adapter (tests). */
 export function createInMemoryStockCopilotMemoryPort(): StockCopilotMemoryPort {
   return new InMemoryStockCopilotMemoryStore();
 }

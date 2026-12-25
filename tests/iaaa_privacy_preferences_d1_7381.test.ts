@@ -38,7 +38,7 @@ import {
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { iaaaPrivacyPreferences } from "../src/data/drizzleSchema";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { handlePrivacyRoutes } from "../src/server/routes/privacy";

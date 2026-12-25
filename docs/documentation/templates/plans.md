@@ -8,7 +8,7 @@ standards: [TOGAF-10]
 links:
   master-entry: ../../index.md
   architecture: ../../architecture/<domain>/<hub>-architecture.md
-  design: ../../architecture/design/<hub>-design.md
+  design: ../../architecture/solution/<hub>-design.md
 issue: "#<tracking issue>"
 ---
 
@@ -37,7 +37,7 @@ Update status as each lands; link each when created.
 |---|---|---|---|
 | `<hub>-plans.md` (this file) | `docs/plans/` | active | # |
 | `<hub>-architecture.md` | `docs/architecture/<domain>/` | planned | # |
-| `<hub>-design.md` | `docs/architecture/design/` | planned | # |
+| `<hub>-design.md` | `docs/architecture/solution/` | planned | # |
 | Capability chapters (one per capability) | Inside architecture + design | planned | # |
 | ADRs to extract | `docs/architecture/adr/<domain>/` | planned | # |
 

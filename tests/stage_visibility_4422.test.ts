@@ -27,7 +27,7 @@ import {
   runFromJobs,
   shardSymbolEvidence,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
 const CHAIN_ID = "chain-4422";

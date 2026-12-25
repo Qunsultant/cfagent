@@ -8,7 +8,7 @@
  * One definition, consumed everywhere:
  *   src/supra/supraexp/config/nav-config.json (the one nav registry:
  *     routes, syntheticNavItems, subMenus, deepLinkSurfaces,
- *     personaCompositions)
+ *     audience declarations)
  *     -> src/supra/suprareg/catalogue/navSurfaces.generated.ts
  *        (every surface registered in SupraReg, kind "navSurface")
  *     -> src/client/ctrlKIndex.generated.ts
@@ -19,7 +19,7 @@
  * deepLinkSurfaces value. Entries are deduped by canonical address
  * (tab + view + params); the richest label wins (sub-menu label over
  * deep-link value). Each entry carries its personas, derived from
- * personaCompositions (availability id) or its audience rank —
+ * its registry audience rank —
  * never hand-carried.
  *
  * CI/CD generation: package.json `prebuild`/`pretest` run this
@@ -44,10 +44,7 @@ const check = process.argv.includes("--check");
 export const PERSONA_ORDER = ["consumer", "tenant", "platform", "admin"];
 
 function personasFor(navConfig, availabilityId, audience) {
-  const compositions = navConfig?.personaCompositions ?? {};
-  const exact = PERSONA_ORDER.filter((p) =>
-    Array.isArray(compositions[p]) && compositions[p].includes(availabilityId));
-  if (exact.length > 0) return exact;
+  // Derived by audience rule only (SW-23): no composition hand lists.
   const rank = PERSONA_ORDER.indexOf(audience);
   if (rank >= 0) return PERSONA_ORDER.slice(rank);
   // Unknown surface: admin only, fail closed.

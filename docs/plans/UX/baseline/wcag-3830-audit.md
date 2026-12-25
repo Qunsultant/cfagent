@@ -1,8 +1,8 @@
 # WCAG 2.2 AA audit — baseline (#3830, S7 of #3695)
 
 **Date:** 2026-12-01 · **Main audited:** `39faa3d` · **Auditor:** `node scripts/wcag-audit.mjs`
-**Standard:** `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §2.1,
-enforced by the definition of done (`docs/architecture/UX/ux-architecture.md` §20:
+**Standard:** `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §2.1,
+enforced by the definition of done (`docs/architecture/domains/UX/ux-architecture.md` §20:
 "Keyboard and relevant assistive-technology flows are tested").
 
 ## Method

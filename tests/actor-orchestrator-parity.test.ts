@@ -29,9 +29,10 @@ vi.mock("agents", () => ({
 import { ActorOrchestratorHarness, resolveMasMaxSteps, stubMcpContext } from "./actor-orchestrator-harness";
 import { legacyRowToSessionMessage } from "../src/actors/actorPorts";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
-import { chatNlqTurnGate } from "../src/agents/orchestrator/meshMcpClient";
-import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
-import { MockSqlStorage } from "./mock-sql";
+import {
+  chatNlqTurnGate,
+  createPlatformCatalogTurnTools,
+} from "../src/services/platformTurnTools";
 import { createMAS } from "../src/agents/mas";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { getWorkersAIModel, resolveAiModelName } from "../src/agents/model";
@@ -84,17 +85,19 @@ describe("#658 R2 — tool surface parity (native set + runtime discovery)", () 
   it("every canonical McpToolFactory command is present by name", async () => {
     const canonical = McpToolFactory.getAllTools().map((c) => c.name);
     expect(canonical.length).toBeGreaterThan(0);
-    // #2496: catalog commands reach the turn by runtime DISCOVERY
-    // from the openaimp server, under tool_openaimp_<name> keys;
-    // the native set (liveNames) adapts none of them.
-    const discovered = makeDiscoveredPlatformTools({
-      dispatch: handlerDispatch(),
-      resolveActingLogin: () => "parity",
-      sql: new MockSqlStorage(),
-    });
-    const ensured = await discovered.ensure();
-    expect(ensured.ready).toBe(true);
-    const discoveredNames = Object.keys(discovered.aiTools());
+    // #6771/#8128: catalog commands reach the turn in-process via
+    // createPlatformCatalogTurnTools, under tool_openaimp_<name>
+    // keys; the native set (liveNames) adapts none of them. The
+    // retired mesh MCP client discovery leg is archived (6c-0).
+    const discoveredNames = Object.keys(
+      createPlatformCatalogTurnTools({
+        env: {} as never,
+        orm: undefined,
+        sessionId: "parity",
+        actingLogin: () => "parity",
+        audit: () => {},
+      }),
+    );
     for (const name of canonical) {
       expect(discoveredNames).toContain(`tool_openaimp_${name}`);
       expect(liveNames).not.toContain(name);

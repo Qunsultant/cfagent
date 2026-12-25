@@ -14,7 +14,7 @@ import {
   nlqStockScreenPort,
 } from "../../../agents/orchestrator/nlqPorts";
 import type { AsyncJobSubmission } from "../../../types";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   ensureAsyncJobTables,

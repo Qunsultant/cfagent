@@ -2,7 +2,7 @@
  * Issue #5056 (AG-2) — the single statement of what the Stock Copilot's
  * Recursive Self-Improvement machinery can actually do.
  *
- * `docs/architecture/agentic/stockcopilot-RSI.md` §7 specifies a Self-RSI
+ * `docs/architecture/domains/agentic/stockcopilot-RSI.md` §7 specifies a Self-RSI
  * pipeline: BrowserAgent research → SandboxAgent code synthesis →
  * ThinkWorkflow backtest → StrategyCard → 1-click activation. None of it
  * exists in code: there is no `synthesizeStrategy`, no `StrategyCard`, no
@@ -49,7 +49,7 @@ export const STOCK_COPILOT_RSI_CAPABILITIES: Readonly<
   [SELF_RSI_PIPELINE_CAPABILITY]: {
     id: SELF_RSI_PIPELINE_CAPABILITY,
     status: "specified_only",
-    evidence: "docs/architecture/agentic/stockcopilot-RSI.md §7",
+    evidence: "docs/architecture/domains/agentic/stockcopilot-RSI.md §7",
     missing: [
       "synthesizeStrategy (no symbol in src/)",
       "StrategyCard (no symbol in src/)",
@@ -86,7 +86,7 @@ export function selfRsiModeNotice(): string {
     ? ` Missing: ${capability.missing.join("; ")}.`
     : "";
   return (
-    "Self-RSI mode is specified but not implemented (docs/architecture/agentic/stockcopilot-RSI.md §7); " +
+    "Self-RSI mode is specified but not implemented (docs/architecture/domains/agentic/stockcopilot-RSI.md §7); " +
     "governed mode is in effect, and proposals are filed as governed GitHub issues." +
     missing
   );

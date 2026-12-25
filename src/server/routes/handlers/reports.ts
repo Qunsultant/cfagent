@@ -21,11 +21,10 @@ import {
 } from "../../../data/createCommercialPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { SqlStorage } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../../services/runSummaries";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
@@ -52,7 +51,7 @@ import {
   type ScheduledJobOutcomeInput,
 } from "../../../observability/scheduledJobOutcomes";
 import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 
@@ -60,7 +59,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/reports",
 });
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { Env } from "../../../types";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
@@ -74,10 +73,10 @@ import {
 } from "../../../pollingConfig";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
 export interface ReportsRouteDeps {
-  ensureTables?: () => SqlStorage;
   /** Worker bindings for the semantic-search handler (#2120 slice 0):
    *  AI + Vectorize arrive via the orchestrator mount deps. Optional so
    *  older callers without bindings keep working; the handler falls
@@ -142,12 +141,6 @@ export interface ReportsRouteDeps {
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   getReportDispatchHitl?(): Promise<boolean>;
   setReportDispatchHitl?(enabled: boolean): Promise<void>;
-  getReportConfirmation?(id: string): Promise<any | null>;
-  decideReportConfirmation?(
-    id: string,
-    status: "approved" | "rejected" | "expired",
-    decidedBy: string | null
-  ): Promise<void>;
   createReportConfirmation?(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
@@ -422,9 +415,9 @@ function runConfirmationToItem(row: {
           pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
         });
       }
-      // #7893: D1 only — unbound store fails closed, no DO list.
+      // #7884/#7893: D1 is the only store; unbound fails closed named.
       return Response.json(
-        { error: "Held items unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { error: "Held items unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
         { status: 503 },
       );
     } catch (err) {
@@ -471,9 +464,9 @@ function runConfirmationToItem(row: {
           confirmations: rows.map((row) => runConfirmationToItem(row)),
         });
       }
-      // #7893: D1 only.
+      // #7884/#7893: D1 only; unbound fails closed named.
       return Response.json(
-        { error: "Confirmations unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." },
+        { error: "Confirmations unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
         { status: 503 },
       );
     } catch (err) {
@@ -1052,9 +1045,9 @@ function runConfirmationToItem(row: {
       // runCanonicalIndexBackfillPage (reportSemanticIndex.ts),
       // shared with the sweep below — this handler only parses
       // limit/offset and returns the page result as-is.
-      // Issue #7131 — the backfill reads the DO report store; without
-      // ensureTables it answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
+      // #7530: the backfill reads the D1 report store; without
+      // AGENT_DB it answers 503 instead of a TypeError.
+      if (!resolveAgentDbBinding(deps.env)) {
         return Response.json(
           { error: "Index backfill unavailable: the report store is not reachable from this path." },
           { status: 503 },
@@ -1062,7 +1055,6 @@ function runConfirmationToItem(row: {
       }
       const page = await runCanonicalIndexBackfillPage(
         deps.env,
-        (deps.ensureTables?.() as any),
         { limit, offset }
       );
       return Response.json(page);
@@ -1100,7 +1092,7 @@ function runConfirmationToItem(row: {
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     const { latestSuccessfulBackfillRunAt } = await import(
-      "../../../services/discreteJobExecutors"
+      "../../../supra/supraflo/core/discreteJobExecutors"
     );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
@@ -1136,7 +1128,7 @@ function runConfirmationToItem(row: {
           ? "scheduled"
           : "manual";
       const { startDiscreteJob } = await import(
-        "../../../services/discreteJobDispatch"
+        "../../../supra/supraflo/core/discreteJobDispatch"
       );
       const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,
@@ -1240,7 +1232,7 @@ function runConfirmationToItem(row: {
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
+        const { listD1JobRunRecords } = await import("../../../supra/supraflo/core/jobRunRecordReads");
         const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
         const records = deps.jobRunRecordReader
           ? await deps.jobRunRecordReader(100)
@@ -1325,9 +1317,9 @@ function runConfirmationToItem(row: {
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
       }
-      // Issue #7131 — the replay reads the DO report store; without
-      // ensureTables it answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
+      // #7530: the replay reads the D1 report store; without
+      // AGENT_DB it answers 503 instead of a TypeError.
+      if (!resolveAgentDbBinding(deps.env)) {
         return Response.json(
           { error: "Report replay unavailable: the report store is not reachable from this path." },
           { status: 503 },
@@ -1338,7 +1330,6 @@ function runConfirmationToItem(row: {
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
-          sql: deps.ensureTables(),
           orm: (deps.getOrm?.() ?? null) as any,
           env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {

@@ -30,7 +30,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { IndexMember } from "../src/trading";
 import type { Env } from "../src/types";
 

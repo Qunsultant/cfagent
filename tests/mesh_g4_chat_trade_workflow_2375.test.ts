@@ -78,21 +78,21 @@ import { TradingAgent } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid } from "../src/agents/did";
 import {
-  MeshDoorError,
   startTradeApprovalViaDoor,
   decideTradeApprovalViaDoor,
   getTradeApprovalStatusViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
-import {
-  ProposeStockTradeCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-  GetTradeApprovalStatusCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+} from "../src/supra/supraexe/doors/tradingDoor";
+import { MeshDoorError } from "@supra/via/door-identity";
+import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
+const tradingOp = (name: string) => TRADING_OPERATIONS.find((o) => o.name === name)!;
+const ProposeStockTradeCommand = class { name = tradingOp("propose_stock_trade").name; execute = (i: any, c: any) => tradingOp("propose_stock_trade").execute(i, c); };
+const StartTradeApprovalCommand = class { name = tradingOp("start_trade_approval").name; zodSchema = tradingOp("start_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("start_trade_approval").execute(i, c); };
+const DecideTradeApprovalCommand = class { name = tradingOp("decide_trade_approval").name; zodSchema = tradingOp("decide_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("decide_trade_approval").execute(i, c); };
+const GetTradeApprovalStatusCommand = class { name = tradingOp("get_trade_approval_status").name; execute = (i: any, c: any) => tradingOp("get_trade_approval_status").execute(i, c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -194,7 +194,7 @@ function makeChatHarness() {
   factoryOrms.length = 0;
   draftSeq = 0;
 
-  const sql = new MockSqlStorage();
+  const sql = new FakeD1Database();
   const runs = new Map<string, RuntimeRun>();
   let wfSeq = 0;
 
@@ -442,9 +442,9 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
   });
 
   it("the three commands are registered in the factory, each declaring exactly one scope (#1744)", () => {
-    expect(McpToolFactory.getTool("start_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("decide_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeDefined();
+    expect(McpToolFactory.getTool("start_trade_approval")).toBeUndefined(); expect(tradingOp("start_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("decide_trade_approval")).toBeUndefined(); expect(tradingOp("decide_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeUndefined(); expect(tradingOp("get_trade_approval_status")).toBeDefined();
     expect(MCP_TOOL_SCOPES["start_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["decide_trade_approval"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["get_trade_approval_status"]).toBe("mcp:read");
@@ -500,10 +500,9 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
       timestamp: new Date().toISOString(),
     }) as any);
     try {
-    const sql = new MockSqlStorage();
-    const seedOrm = new DatabaseORM(sql);
-    seedOrm.initializeSchema("trading:alice");
-    seedOrm.trades.create({
+    const sql = new FakeD1Database();
+    const seedOrm = new DatabaseORM(sql as never);
+    await seedOrm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
       id: "ord-real-1",
       sessionId: "seed-session",
       symbol: "NVDA",
@@ -541,8 +540,8 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
       decision: "approved",
     });
     expect(result.status).toBe("executed");
-    expect(seedOrm.trades.findById("ord-real-1")?.status).toBe("executed");
-    expect(seedOrm.trades.findById("ord-real-1")?.authorizerDid).toBe("did:user:github:alice");
+    expect((await seedOrm.trades.findById("ord-real-1"))?.status).toBe("executed");
+    expect((await seedOrm.trades.findById("ord-real-1"))?.authorizerDid).toBe("did:user:github:alice");
     } finally {
       placeSpy.mockRestore();
     }

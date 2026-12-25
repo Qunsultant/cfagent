@@ -1,6 +1,6 @@
 /**
  * Issue #3652 — the seeded `opportunity-hunt` goal (daily 07:00,
- * enabled, `config/builtin-scheduled-goals.json`) failed every firing:
+ * enabled, `src/supra/supratik/config/builtin-scheduled-goals.json`) failed every firing:
  * `search.opportunity_hunt` was absent from `OPERATION_CATALOG`, so
  * `createJob` threw `Unknown operation: search.opportunity_hunt` and the
  * tick's catch recorded a failure run.

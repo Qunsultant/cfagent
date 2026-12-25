@@ -88,7 +88,7 @@ function parseOwnershipTable(): Map<string, string[]> {
   );
   const owners = new Map<string, string[]>();
   for (const cells of tableRows(text)) {
-    const hub = cells[0];
+    const hub = cells[0].replace(/^\[([^\]]+)\]\([^)]*\)$/, "$1");
     const ownsCell = cells[3];
     expect(HUBS, `unknown hub in §1: ${hub}`).toContain(hub);
     const owned = (ownsCell.match(/Supra(?:[A-Z][a-z]+|RSI|IVV)/g) ?? []).filter(

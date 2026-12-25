@@ -22,7 +22,7 @@ import { describe, it, expect } from "vitest";
 import { getBrandManifest } from "../src/config/brand";
 import { resolveEnvironmentConfig } from "../src/config/environment";
 import { renderLandingPage } from "../src/landing";
-import { renderLoginPage } from "../src/oauth";
+import { renderLoginPage } from "@supra/sec";
 import type { Env } from "../src/types";
 
 describe("server app name reads the BrandPort (issue #6709)", () => {

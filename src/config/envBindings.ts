@@ -28,6 +28,11 @@ export function agentDbBinding(env: unknown): D1Database | undefined {
   return binding(env, "AGENT_DB") as D1Database | undefined;
 }
 
+/** Scheduled agent binding (SupraTik scheduler host) for schedule arming. */
+export function scheduledAgentBinding<T>(env: unknown): T {
+  return binding(env, "SCHEDULED_AGENT") as T;
+}
+
 /** Orchestrator agent binding for schedule callback dispatch. */
 export function orchestratorAgentBinding<T>(env: unknown): T {
   return binding(env, "ORCHESTRATOR_AGENT") as T;
@@ -44,5 +49,17 @@ export function appBaseUrl(env: unknown): string {
 /** Raw configured app base URL (undefined when unset). */
 export function configuredAppBaseUrl(env: unknown): string | undefined {
   const value = binding(env, "APP_BASE_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack webhook URL for snap dispatch (undefined when unset). */
+export function slackWebhookUrl(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_WEBHOOK_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack signing secret for ingress verification (undefined when unset). */
+export function slackSigningSecret(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_SIGNING_SECRET");
   return typeof value === "string" && value ? value : undefined;
 }

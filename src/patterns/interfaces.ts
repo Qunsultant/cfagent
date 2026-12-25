@@ -112,18 +112,18 @@ export interface McpToolContext {
    * switch (run comes from the per-request `x-delivery-mode` header
    * on the /mcp POST, global env from `env`). Populated by the
    * execution-context owner; unset carriers fall through to env.
-   * See src/config/asyncJobModes.ts. Governs tools/call wrapping
+   * See src/supra/supraflo/core/asyncJobModes.ts. Governs tools/call wrapping
    * only — get_async_job / list_async_jobs are never wrapped.
    */
-  scopedHttpDeliveryModes?: import("../config/asyncJobModes").HttpDeliveryScopedModes;
+  scopedHttpDeliveryModes?: import("../supra/supraflo/core/asyncJobModes").HttpDeliveryScopedModes;
   /**
    * #1724: optional session/user carriers for the JOB_LIST_ENVELOPE
    * switch (run comes from the per-call `envelope` input, global env
    * from `env`). Populated by the execution-context owner; unset
    * carriers fall through to env. Covers the list envelope only —
-   * never the single-job full record. See src/config/asyncJobModes.ts.
+   * never the single-job full record. See src/supra/supraflo/core/asyncJobModes.ts.
    */
-  scopedJobListModes?: import("../config/asyncJobModes").JobListScopedModes;
+  scopedJobListModes?: import("../supra/supraflo/core/asyncJobModes").JobListScopedModes;
   /**
    * #1726: optional session/user carriers for the E*TRADE switches
    * (run comes from the per-call `mode` input, global env from

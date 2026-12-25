@@ -40,7 +40,7 @@ import {
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentShardJobs } from "../src/data/drizzleSchema";
 import type {

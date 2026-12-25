@@ -17,7 +17,7 @@ import {
   type NLQPlan,
 } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 function tableDataPlan(targetTable: string, terms?: string): NLQPlan {
   return {
@@ -30,25 +30,16 @@ function tableDataPlan(targetTable: string, terms?: string): NLQPlan {
 }
 
 describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
-  beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+  beforeEach(async () => {
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     const now = new Date().toISOString();
-    orm.categories.create({
-      id: "cat_obrien_0001",
-      name: "O'Brien's Picks",
-      slug: "obriens-picks",
-      description: "Referral categories taxonomy",
-      icon: "🏷️",
-      isActive: true,
-      sortOrder: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
+    sql.sqlite
+      .prepare("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("obrien-picks", "O'Brien's Picks", now);
   });
 
   describe("table allowlist", () => {
@@ -126,10 +117,10 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
     });
 
     it("allowlisted tables still execute normally", async () => {
-      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_memory"));
       expect(result.status).not.toBe("error");
       expect(result.rows.length).toBeGreaterThan(0);
-      expect(result.targetTable).toBe("mas_categories");
+      expect(result.targetTable).toBe("mas_memory");
     });
   });
 
@@ -139,11 +130,17 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
     // args, never interpolated into SQL.
     function spyOnSql() {
       const seen: Array<{ q: string; args: unknown[] }> = [];
-      const origExec = sql.exec.bind(sql);
-      sql.exec = ((q: string, ...args: unknown[]) => {
-        seen.push({ q, args });
-        return origExec(q, ...args);
-      }) as typeof sql.exec;
+      const origPrepare = sql.prepare.bind(sql);
+      sql.prepare = ((q: string) => {
+        const stmt = origPrepare(q) as any;
+        const origBind = stmt.bind.bind(stmt);
+        stmt.bind = (...args: unknown[]) => {
+          seen.push({ q, args });
+          return origBind(...args);
+        };
+        seen.push({ q, args: [] });
+        return stmt;
+      }) as typeof sql.prepare;
       return seen;
     }
 
@@ -162,7 +159,7 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
     it("OR 1=1 payload is bound as a literal, not executed", async () => {
       const payload = "' OR '1'='1";
       const seen = spyOnSql();
-      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_memory", payload));
       expect(result.status).not.toBe("error");
       // No row contains that literal text: the payload matched nothing
       // instead of dumping the table.
@@ -171,21 +168,21 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
     });
 
     it("stacked-statement payload does not drop the table", async () => {
-      const payload = "'; DROP TABLE mas_categories; --";
+      const payload = "'; DROP TABLE mas_memory; --";
       const seen = spyOnSql();
-      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_memory", payload));
       expect(result.status).not.toBe("error");
       expect(result.rows).toEqual([]);
       assertPayloadBoundNotInterpolated(seen, payload);
       // The table is intact: a plain list still returns the seeded row.
-      const after = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
+      const after = await executeNLQQuery(orm, "s1", tableDataPlan("mas_memory"));
       expect(after.rows.length).toBeGreaterThan(0);
     });
 
     it("values containing quotes are bound, never interpolated into SQL", async () => {
       const payload = "O'Brien";
       const seen = spyOnSql();
-      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_memory", payload));
       expect(result.status).not.toBe("error");
       assertPayloadBoundNotInterpolated(seen, payload);
     });

@@ -10,10 +10,7 @@ import {
   type Permission,
   type Role,
 } from "../authz/authorization";
-import {
-  createD1CredentialDb,
-  createD1ServiceTokenKv,
-} from "../../../../data/d1CredentialAdapter";
+import { createD1CredentialDb, createD1ServiceTokenKv } from "../../adapters/d1CredentialAdapter";
 import { type KvLike } from "../../ports/kvResilience";
 
 /**

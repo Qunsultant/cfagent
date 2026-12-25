@@ -7,7 +7,7 @@
  * per-login instance is the scope, exactly as today. This
  * module carries the record type and the port interface
  * ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteStrategyReviewAdapter.ts (production),
+ * src/supra/suprares/adapters/d1StrategyReviewAdapter.ts (production),
  * inMemoryStrategyReviewAdapter.ts (test double). Types
  * moved here from src/services/strategyReviews.ts, now a
  * re-export shim; src/services/reflection.ts consumes the

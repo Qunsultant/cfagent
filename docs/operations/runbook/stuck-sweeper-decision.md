@@ -5,7 +5,7 @@
 > `running` for ~53 min with no alert and no reap. The scheduled
 > sweep is now built (`sweepStaleAsyncJobs`,
 > `src/agents/orchestrator/asyncJobs.ts`, 15-min tick; see
-> `docs/architecture/security/todo/other-lane/async-job-staleness-sweep-3784.md`).
+> `docs/architecture/domains/security/todo/other-lane/async-job-staleness-sweep-3784.md`).
 > The read-path alert + reap described below stay as-is; the "NO
 > background sweeper" decision no longer holds. The rest of this
 > document is retained as the record of the decision it replaced.

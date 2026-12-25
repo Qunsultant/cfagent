@@ -53,7 +53,7 @@ import {
 import {
   buildScreenerJobDefinition,
   overlayEngineDelivery,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { shardCommandFor } from "../src/workflows/screenerCollation";
 import { planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
@@ -65,8 +65,8 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
 
@@ -852,7 +852,7 @@ describe("no live chain calls (#4280)", () => {
       const text = readFileSync(path, "utf8");
       if (!text.includes("startScheduledShardedChain")) continue;
       const rel = path.split(/[\\/]/).join("/");
-      if (rel === "src/workflows/startScheduledShardedChain.deprecated.ts") continue;
+      if (rel === "archive/src/workflows/startScheduledShardedChain.deprecated.ts") continue;
       offenders.push(rel);
     }
     expect(offenders).toEqual([]);
@@ -874,8 +874,9 @@ describe("no live chain calls (#4280)", () => {
       if (!/planFeedStart\s*\(/.test(text) && !/\{\s*planFeedStart\s*\}/.test(text)) continue;
       const rel = path.split(/[\\/]/).join("/");
       if (
-        rel === "src/services/shardJobs.ts" ||
-        rel === "src/workflows/startScheduledShardedChain.deprecated.ts"
+        rel === "src/supra/supraflo/core/shardJobs.ts" ||
+        rel === "src/workflows/startScheduledShardedChain.deprecated.ts" ||
+        rel === "archive/src/workflows/startScheduledShardedChain.deprecated.ts"
       ) {
         continue;
       }

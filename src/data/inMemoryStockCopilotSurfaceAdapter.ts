@@ -27,9 +27,9 @@ export class InMemoryStockCopilotActivityStore
   private readonly rows: StoredActivity[] = [];
   private seq = 0;
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  appendActivity(record: CopilotCycleActivityRecord): void {
+  async appendActivity(record: CopilotCycleActivityRecord): Promise<void> {
     this.rows.push({
       record: {
         ...record,
@@ -58,10 +58,10 @@ export class InMemoryStockCopilotActivityStore
     }
   }
 
-  listActivity(
+  async listActivity(
     userLogin: string,
     limit: number,
-  ): CopilotCycleActivityRecord[] {
+  ): Promise<CopilotCycleActivityRecord[]> {
     return this.rows
       .filter((s) => s.record.userLogin === userLogin)
       .sort((a, b) =>
@@ -85,14 +85,14 @@ export class InMemoryStockCopilotControlStore
 {
   private readonly rows = new Map<string, CopilotControlRecord>();
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  getControl(userLogin: string): CopilotControlRecord | null {
+  async getControl(userLogin: string): Promise<CopilotControlRecord | null> {
     const record = this.rows.get(userLogin);
     return record ? { ...record } : null;
   }
 
-  setControl(record: CopilotControlRecord): void {
+  async setControl(record: CopilotControlRecord): Promise<void> {
     this.rows.set(record.userLogin, { ...record });
   }
 }
@@ -104,19 +104,19 @@ export class InMemoryStockCopilotControlStore
 export class InMemoryStockCopilotMemoryStore implements StockCopilotMemoryPort {
   private readonly rows: CopilotLearningRecord[] = [];
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  recordLearning(learning: CopilotLearningRecord): void {
+  async recordLearning(learning: CopilotLearningRecord): Promise<void> {
     this.rows.unshift({ ...learning });
     if (this.rows.length > COPILOT_LEARNINGS_RETENTION * 2) {
       this.rows.splice(COPILOT_LEARNINGS_RETENTION * 2);
     }
   }
 
-  listLearnings(
+  async listLearnings(
     userLogin: string,
     limit = COPILOT_LEARNINGS_RETENTION,
-  ): CopilotLearningRecord[] {
+  ): Promise<CopilotLearningRecord[]> {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(0, Math.max(0, limit))

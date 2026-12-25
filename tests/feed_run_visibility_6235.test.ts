@@ -28,7 +28,7 @@ import {
   createScheduledAgentPipelineControl,
   ensureScheduledAgentPipelineJobs,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -39,7 +39,7 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {
   FEED_PIPELINE_CATALOG,

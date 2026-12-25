@@ -40,6 +40,7 @@ export {
   createLazySupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
+export { createD1DeliverySuppressor } from "./core/suppressor";
 export {
   readWebhookEndpoints,
   resolveWebhookEndpoint,
@@ -104,18 +105,10 @@ export {
   type WebhookDispatchRequest,
 } from "./adapters/webhookTransport";
 export {
-  SETTINGS_WEBHOOK_SOURCE,
-  SETTINGS_WEBHOOK_TIMEOUT_ENV_VAR,
-  createSettingsChangeNotifier,
-  deliverSettingsChangeWebhook,
-  resolveSettingsWebhookTimeoutMs,
   type SettingsChange,
   type SettingsChangeKind,
   type SettingsChangeNotifier,
-  type SettingsWebhookDelivery,
-  type SettingsWebhookInstanceStub,
-  type SettingsWebhookNamespace,
-} from "./adapters/settingsWebhookNotify";
+} from "./core/settingsChange";
 export {
   WEBHOOK_RECEIVED_EVENT_TYPE,
   WebhookNoHandlerError,
@@ -198,6 +191,9 @@ export {
 export {
   SUPRAPUB_DOOR_OPERATIONS,
   SUPRAPUB_MCP_TOOL_METADATA,
+  SUPRAPUB_OPERATION_REGISTRATIONS,
+  SUPRAPUB_GENERATED_SURFACE,
+  SupraPubCatalogueOperationSchema,
   SupraPubDoorCatalogueSchema,
   SupraPubEmailChannelSchema,
   SupraPubEmptyInputSchema,
@@ -207,8 +203,10 @@ export {
   SupraPubSendOutputSchema,
   registerSupraPubMcpTools,
   supraPubDoorCatalogue,
+  supraPubOperationInputJsonSchema,
   supraPubEmailChannel,
   supraPubSend,
+  type SupraPubCatalogueOperation,
   type SupraPubDoorCaller,
   type SupraPubDoorCatalogue,
   type SupraPubDoorOperation,

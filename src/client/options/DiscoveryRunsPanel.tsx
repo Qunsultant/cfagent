@@ -44,14 +44,14 @@ import {
   type StoredDiscoveryRun,
 } from "../discoveryApi";
 import { discoveryTriggerLabel, downloadDiscoveryExport } from "@supra/doc/client";
-import { brokerSupports, isBrokerId } from "../../trading";
+import { brokerSupports, isBrokerId } from "../../trading/client";
 import { readTenantProvidersState } from "../tenantProviders";
 import { ConfidenceMethodBreakdown } from "./ConfidenceMethodBreakdown";
 import {
   NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT,
   type DiscoveryInputModel,
   type DiscoveryRunStatus,
-} from "../../trading";
+} from "../../trading/client";
 
 /**
  * Issue #3374: discovery runs are produced by an engine wired to one broker's

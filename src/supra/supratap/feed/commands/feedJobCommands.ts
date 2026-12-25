@@ -23,12 +23,12 @@ import {
   getFeedJobStatusViaDoor,
   listFeedJobsViaDoor,
   manageFeedJobViaDoor,
-  requireActingLogin,
   runFeedJobViaDoor,
   type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
 } from "../../../../agents/orchestrator/meshDoors";
-import { createRunBridgePorts } from "../../../../agents/orchestrator/runBridge";
+import { requireActingLogin } from "@supra/via/door-identity";
+import { createRunBridgePorts } from "../../../supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",

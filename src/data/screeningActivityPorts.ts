@@ -6,7 +6,7 @@
  * §3): tenant-scoped by user_login like every mas_* store,
  * read by the same instance's UI feed. This module carries
  * the record types and the port interface ONLY (ADR 0002
- * R1/R2). Adapters: doSqliteScreeningActivityAdapter.ts
+ * R1/R2). Adapters: src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts
  * (production), inMemoryScreeningActivityAdapter.ts (test
  * double). Types moved here from src/services/
  * screeningActivity.ts, now a re-export shim.

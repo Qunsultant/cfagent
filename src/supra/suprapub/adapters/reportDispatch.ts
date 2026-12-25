@@ -7,17 +7,21 @@
  * ReportDispatchContext.
  */
 
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { appBaseUrl } from "../../../config/envBindings";
 import { createReportConfirmationInD1 } from "../../../data/createReportConfirmationPorts";
-import { createSettingsPort } from "../../../data/createSettingsPorts";
-import type { SettingsPort } from "../../../data/settingsReadPorts";
+import {
+  createSettingsPort,
+  type AsyncSettingsFamilyPort,
+} from "../../../data/createSettingsPorts";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../../trading";
 import { ETradeWebhookService } from "./tradingWebhooks";
-import type { ParentScreenReportInput } from "../../../workflows/workflowPorts";
+
 import { resolveStockReportFormatStatus } from "@supra/doc/storage";
+import type { ParentScreenReportInput } from "../../supraflo/ports/workflowPorts";
+
 import {
   getCanonicalReport,
   isCanonicalReportOwnedBy,
@@ -33,6 +37,7 @@ import {
   type ScheduledReportInput,
 } from "../../../services/scheduledReports";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { recordOptionsServeReport } from "../../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "@supra/doc/storage";
@@ -63,18 +68,11 @@ export const REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
  */
 export interface ReportDispatchDeps {
   env: Env;
-  ensureTables: () => SqlStorage;
   getOrm: () => DatabaseORM;
-  storage?: { sql: SqlStorage };
   /**
-   * Issue #7146 (Gap 4b) — the D1 report-confirmation store
-   * (migration 0110). When composed, createReportConfirmation
-   * writes the hold here (new holds land in D1 from cutover
-   * forward); when absent, the DO port is the fallback (old
-   * callers/tests that compose no D1 store). The DO table is
-   * frozen and unread — the fallback is a composition seam, not
-   * a runtime DO dependency in production, where the context
-   * always composes the D1 store.
+   * #7884 one job — the D1 report-confirmation store is the
+   * ONLY store. The DO fallback is deleted: an uncomposed
+   * store fails closed by name, never a DO write/read.
    */
   reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
   /**
@@ -104,39 +102,39 @@ function settingsPort(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
-): SettingsPort {
+): AsyncSettingsFamilyPort {
   void execution;
   void universal;
-  return createSettingsPort(deps.ensureTables() as never);
+  return createSettingsPort(resolveAgentDbBinding(deps.env));
 }
 
-export function readSettingRaw(
+export async function readSettingRaw(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
-): string | null {
+): Promise<string | null> {
   void execution;
   void universal;
   try {
-    return settingsPort(execution, universal, deps).get(key);
+    return await settingsPort(execution, universal, deps).get(key);
   } catch {
     return null;
   }
 }
 
-export function writeSetting(
+export async function writeSetting(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
   value: string,
-): void {
+): Promise<void> {
   void execution;
   void universal;
-  settingsPort(execution, universal, deps).set(key, value);
+  await settingsPort(execution, universal, deps).set(key, value);
 }
 
 /**
@@ -159,23 +157,19 @@ export async function createReportConfirmation(
 ): Promise<string> {
   void execution;
   void universal;
-  // Issue #7146 (Gap 4b) — D1-first: a composed D1 store takes
-  // the hold (same sweep + insert as the DO path below). The DO
-  // fallback runs only for callers that compose no D1 store.
-  if (deps.reportConfirmationStore) {
-    return createReportConfirmationInD1(
-      deps.reportConfirmationStore,
-      reportConfirmationTtlMs,
-      kind,
-      payloadJson,
-      reportId,
-      createdBy,
-    );
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: hold refused (fail-closed, no DO fallback)",
+    });
   }
-  // #7893 D1 only: no DO fallback.
-  throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
-    reason: "report confirmations D1 AGENT_DB unbound, no DO fallback (#7893)",
-  });
+  return createReportConfirmationInD1(
+    deps.reportConfirmationStore,
+    reportConfirmationTtlMs,
+    kind,
+    payloadJson,
+    reportId,
+    createdBy,
+  );
 }
 
 export async function getReportConfirmation(
@@ -206,24 +200,26 @@ export async function decideReportConfirmation(
 ): Promise<void> {
   void execution;
   void universal;
+  // #7884/#7893: D1 only — unbound store refuses by name
+  // (fail-closed, no DO fallback, no silent drop).
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: decision refused (fail-closed, no DO fallback)",
+    });
+  }
   try {
-    if (!deps.reportConfirmationStore) {
-      structuredLog.warn("reportDispatch.report_confirmation_decide_unbound", {
-        message: "[OrchestratorAgent] Report confirmation decide refused: D1 AGENT_DB unbound, no DO fallback (#7893).",
-      });
-      return;
-    }
     await deps.reportConfirmationStore.decide(
       id,
       status,
       new Date().toISOString(),
-      decidedBy
+      decidedBy,
     );
   } catch (err) {
     structuredLog.warn("reportDispatch.report_confirmation_decide_failed", {
       message: "[OrchestratorAgent] Failed to decide report confirmation:",
       error: err instanceof Error ? err.message : String(err),
     });
+    throw err;
   }
 }
 
@@ -597,7 +593,7 @@ export async function persistScreenerReportCanonical(
       result.allStocks.length > 0 &&
       result.userLogin
     ) {
-      const { publishAnalysisDone } = await import("../../../workflows/stageQueueTransport");
+      const { publishAnalysisDone } = await import("../../supraflo/adapters/stageQueueTransport");
       await publishAnalysisDone({
         queue: deps.env.SCREENER_EVENTS as never,
         timestamp: result.timestamp,
@@ -643,8 +639,9 @@ export async function persistPipelineGenerateReportCanonical(
 
 /**
  * Issue #5170 — door for the engine options chain's serve step to write the
- * `recordOptionsServeReport` summary row through this DO's `DatabaseORM`
- * and `storage`. Never throws (`recordOptionsServeReport` warns and continues).
+ * `recordOptionsServeReport` summary row through this host's `DatabaseORM`.
+ * The DO history leg records nothing (storage undefined, #7530).
+ * Never throws (`recordOptionsServeReport` warns and continues).
  */
 export async function persistOptionsServeReport(
   // #6983: the composed pair leads every handler signature (see settingsPort).
@@ -662,7 +659,7 @@ export async function persistOptionsServeReport(
     return false;
   }
   return recordOptionsServeReport(
-    { orm: deps.getOrm() as never, storage: deps.storage, env: deps.env },
+    { orm: deps.getOrm() as never, storage: undefined, env: deps.env },
     outcome,
   );
 }
@@ -682,9 +679,7 @@ export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
   };
   return {
     env,
-    ensureTables: refuse,
     getOrm: refuse,
-    storage: undefined,
     sendReportEmail: refuse,
     sendReportWebhook: refuse,
   };

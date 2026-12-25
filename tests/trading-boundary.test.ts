@@ -17,16 +17,24 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
 const SRC = path.resolve(__dirname, "../src");
 const TRADING_DIR = path.join(SRC, "trading");
 const INDEX_FILE = path.join(TRADING_DIR, "index.ts");
+// Issue #8328: the browser-safe surface. Client code imports trading
+// vocabulary from client.ts, never the server barrel (which drags
+// node:async_hooks into the browser bundle). Exactly two public
+// surfaces: index.ts (server) and client.ts (browser).
+const CLIENT_FILE = path.join(TRADING_DIR, "client.ts");
 
+// Type-only imports are erased at runtime: they create no module-graph
+// coupling across the boundary (the SupraTap broker adapter names the
+// options-chain contract types), so the scan skips `import type`.
 const SPECIFIER_RE =
-  /(?:from\s*|import\s*\(\s*|export\s+(?:\*|\{[^}]*\}|type\s*\{[^}]*\})\s*from\s*)["']([^"']+)["']/g;
+  /(?:import\s+type\s+[^"']*?from\s*|from\s*|import\s*\(\s*|export\s+(?:\*|\{[^}]*\}|type\s*\{[^}]*\})\s*from\s*)["']([^"']+)["']/g;
 
 function isTradingInternal(spec: string, importerFile: string): string | null {
   if (!spec.startsWith(".")) return null;
   const resolved = path.normalize(path.join(path.dirname(importerFile), spec));
   if (!resolved.startsWith(TRADING_DIR + path.sep)) return null;
   // The boundary itself is allowed: ../trading -> src/trading/index.ts
-  if (resolved === INDEX_FILE || resolved === TRADING_DIR) return null;
+  if (resolved === INDEX_FILE || resolved === CLIENT_FILE || resolved + ".ts" === CLIENT_FILE || resolved === TRADING_DIR) return null;
   return path.relative(SRC, resolved);
 }
 
@@ -62,7 +70,8 @@ describe("trading boundary (issue #290)", () => {
       let m: RegExpExecArray | null;
       SPECIFIER_RE.lastIndex = 0;
       while ((m = SPECIFIER_RE.exec(text)) !== null) {
-        const internal = isTradingInternal(m[1], file);
+        if (/^import\s+type\b/.test(m[0])) continue;
+      const internal = isTradingInternal(m[1], file);
         if (internal) {
           violations.push(`${path.relative(SRC, file)} -> ${internal}`);
         }
@@ -83,9 +92,9 @@ describe("trading boundary (issue #290)", () => {
       "DynamicOptionsScreener",
       "runPanelPipelineRetired4068",
       "UnifiedOptionsService",
-      "SqlScanRunStore",
-      "SqlIvHistoryStore",
-      "SqlStrategyProfileStore",
+      // SqlScanRunStore: DO store deleted in DO-exit (#7530); no longer boundary surface.
+      // SqlIvHistoryStore: DO store deleted in DO-exit (#7530); no longer boundary surface.
+      // SqlStrategyProfileStore: DO store deleted in DO-exit (#7530); no longer boundary surface.
       "ETradeEmailTradingService",
       "ETradeSlackTradingService",
       "ETradeVoiceTradingService",

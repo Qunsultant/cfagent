@@ -40,13 +40,10 @@ docs/
     process.md                      Lifecycle and definition of done
     standards.md                    Documentation standards (extends architecture standards)
     impact-and-synchronization.md   Documentation impact, synchronization, completion
-    templates/                      architecture / design / capability / hub / supraway / plans
-  collaboration/
-    index.md                        Collaboration home
-    operating-model.md              Identity, handoffs, event routes, canonical state, autonomy
-  communication/
-    index.md                        Communication home
-    operating-cadence.md            Channels, continuous monitoring, daily rhythm
+    index.md                        Generated per-folder index (do not hand-edit between markers)
+    templates/                      architecture / design / capability / hub / supraway / plans / test-plan
+  operations/
+    supraone.md (docs/supra/)       SupraOne — the operating model (single document)
   plans/
     <hub>-plans.md                  One per hub — created first
   architecture/
@@ -79,10 +76,10 @@ realized — components, interfaces, data, flows, and decisions in detail.
 Neither is a section of the other. By type: architecture is structure
 (components, planes, relationships, flow — overall
 `docs/architecture/enterprise/ADD.md` §16, agentic
-`docs/architecture/agentic/agentic-architecture.md` §11); a standard is
+`docs/architecture/domains/agentic/agentic-architecture.md` §11); a standard is
 enforceable rules (one per aspect,
 `docs/architecture/standards/standards.md`); design documents live in
-`docs/architecture/design/` (agentic product design, UX design), never
+`docs/architecture/solution/` (agentic product design, UX design), never
 inside an architecture document; agentic sections belong in the agentic
 architecture, not the agentic standard.
 
@@ -94,8 +91,8 @@ Every hub has exactly three hub-level documents, named and homed as follows
 | Document | Name | Home | SecHub instance |
 |---|---|---|---|
 | Plans | `<hub>-plans.md` | `docs/plans/` | `docs/plans/sechub-plans.md` |
-| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/security/sechub-architecture.md` |
-| Design | `<hub>-design.md` | `docs/architecture/design/` | `docs/architecture/design/sechub-design.md` |
+| Architecture | `<hub>-architecture.md` | `docs/architecture/<domain>/` | `docs/architecture/domains/security/sechub-architecture.md` |
+| Design | `<hub>-design.md` | `docs/architecture/solution/` | `docs/architecture/solution/sechub-solution.md` |
 
 Rules:
 
@@ -128,7 +125,7 @@ frameworks, patterns, approaches, principles, technical) carries a
 once, in [../index.md](../index.md), the one listing place. Other
 documents link to the master index instead of duplicating listings.
 The capability-residency guideline
-([../architecture/guidelines/capability-residency.md](../architecture/guidelines/capability-residency.md))
+([../architecture/guidelines/capability-residency.md](../architecture/foundations/guidelines/capability-residency.md))
 applies to everyone: code created or modified moves into its Supra
 capability folder in the same PR, consumers through doors, old path
 archived with proof; Policy Gate enforcement is filed as #8117.
@@ -168,6 +165,10 @@ failure until it has.
 
 ## Non-consolidated remainder: `todo/`
 
+No document sits loose at the `docs/` root (only `docs/index.md`) or at
+the `docs/architecture/` root; each document is placed in its home
+folder, combined into its home document, or archived path-mirrored.
+
 Documents that cannot yet be consolidated do not sit loose in the tree.
 They move under the owning domain's `todo/` folder, categorized:
 
@@ -178,7 +179,7 @@ docs/architecture/<domain>/todo/
   other-lane/     Documents owned by another lane, held here pending handoff
 ```
 
-Example: `docs/architecture/security/todo/{records,measurements,other-lane}/`.
+Example: `docs/architecture/domains/security/todo/{records,measurements,other-lane}/`.
 
 Every `todo/` document names its owner, its intended successor document,
 and the issue tracking its consolidation. `todo/` is a queue, not a home:
@@ -189,7 +190,7 @@ an item leaves `todo/` only by consolidation + archive + sweep.
 - **Root-cause analyses (RCA):** on the **issue/PR** that tracks the
   failure — linked from the relevant document, not filed as a loose
   document. If an RCA must persist as a document, it is consolidated into
-  the owning architecture/design document and the issue link retained.
+  the owning architecture/solution document and the issue link retained.
 - **Verification evidence:** on the **issue** (commands, outputs, live
   checks). Documents state the claim and link the issue carrying the
   evidence; evidence dumps do not live in `docs/`.
@@ -213,6 +214,38 @@ Every new document starts from a template in
 | [plans.md](../documentation/templates/plans.md) | `<hub>-plans.md` |
 | [test-plan.md](../documentation/templates/test-plan.md) | Classified test plan per capability/operation (quality assurance standard) |
 
+## Generated index and reachability pin
+
+Reachability is generated and pinned, not hand-maintained — and
+generation is not one-time. `scripts/generate-document-index.mjs`
+(config: `config/document-index.json`) scans the `docs/` folder tree
+and each document's frontmatter (title, type, owner, status) and
+emits a generated section in **every folder's** `index.md` (creating
+the index where none exists, preserving hand-written content outside
+the markers), plus a generated folder-tree section in the master
+entry [../index.md](../index.md) linking every folder index, so every
+document is listed exactly once in its folder index and reachable
+from the master entry. Whenever documents are added, moved, renamed,
+or removed, regenerate in the same PR — source-folder,
+destination-folder, and master indexes all update:
+
+```text
+npm run docs:index
+```
+
+`tests/document_index_pin_8051.test.ts` enforces this in existing CI
+(selected by the affected-test mechanism for any `docs/` change,
+registered in `config/pin-registry.json`, and in `test:pins`): it
+fails **by name** (`DOCUMENT_INDEX_STALE`, naming the stale index
+files and the regenerate command) on any index not regenerated after
+a document move, a document missing from its folder index or listed
+twice, a loose document at the
+`docs/` root (only `index.md` belongs there) or the
+`docs/architecture/` root (documents live in their domain folder), a
+template missing from either templates table, or the master entry no
+longer linking every folder index. No new workflow carries this; the
+existing affected/pin mechanism does.
+
 ## PR update matrix — which documents change with each PR
 
 **Every PR** either updates the documents its change touches, **in the same
@@ -222,7 +255,7 @@ the repository the same day, riding the code PR as a committed file.
 
 | Change type | Document(s) updated in the same PR — or explicit no-change |
 |---|---|
-| New hub | `<hub>-plans.md` (first), hubs table in [../index.md](../index.md); architecture/design as listed in plans |
+| New hub | `<hub>-plans.md` (first), hubs table in [../index.md](../index.md); architecture/solution as listed in plans |
 | New capability | Capability document, chapter in hub architecture + design, capabilities list in [../index.md](../index.md), SupraWay/catalogue |
 | Capability behavior / boundary change | Capability document, hub architecture chapter, hub design chapter |
 | API / MCP operation added, renamed, removed | Design document (interfaces), capability document, catalogue; old → new listing |
@@ -233,9 +266,9 @@ the repository the same day, riding the code PR as a committed file.
 | Process / governance change | This file and/or [../documentation/process.md](../documentation/process.md), [../index.md](../index.md) if the tree changes |
 | Standards change | Aspect normative document + catalogue row in `docs/architecture/standards/standards.md`, master index listing, fleet announcement with owner acknowledgement |
 | Test / QA change | Quality assurance standard conformance, capability QA section, classified test catalogue — or explicit no-change |
-| Document consolidation | Successor plans/architecture/design, sources archived path-mirrored, reference sweep proof, [../index.md](../index.md) |
+| Document consolidation | Successor plans/architecture/solution, sources archived path-mirrored, reference sweep proof, [../index.md](../index.md) |
 | Document move / rename | Every referencing document (sweep), [../index.md](../index.md), zero-stale-pointer proof |
-| Bug fix with RCA | RCA on the issue/PR; architecture/design only if behavior or boundary changed — otherwise no-change stated |
+| Bug fix with RCA | RCA on the issue/PR; architecture/solution only if behavior or boundary changed — otherwise no-change stated |
 | Refactor, no behavior change | Explicit no-change statement for capability, architecture, design, catalogue |
 | Changelog-worthy change | `CHANGELOG.md` `[Unreleased]` entry in the same PR |
 
@@ -267,7 +300,7 @@ issue: "#<tracking issue>"
 - `standards` names the standards from
   [../documentation/standards.md](../documentation/standards.md) the
   document conforms to.
-- `links` are relative links to the sibling plans/architecture/design
+- `links` are relative links to the sibling plans/architecture/solution
   documents (and capability/ADR links where relevant).
 - Bump `version` when the document's substance changes; `status:
   superseded` names its successor in the body before archiving.

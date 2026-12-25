@@ -85,7 +85,7 @@ Screener execution runs on SupraFlo and nowhere else: pipeline jobs,
 sharding, run dispatch, and queue consumption move out of
 ScreenerAgent into `src/supra/supraflo/` in the #5828 deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 The stage services SupraRes provides execute as SupraFlo stages; no
 stage runs inside a Durable Object, and no second executor appears for
 screens. **Intent:** one engine executes every screen.
@@ -118,7 +118,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs execution in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraFlo.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated
@@ -179,3 +179,31 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 SupraFlo persistence adapters live in `src/supra/supraflo/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts`.
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+### Remaining MOVE + seeds/config shape (#7948/#8208)
+
+SupraFlo mechanism lives only under {core,ports,adapters,doors,seeds};
+seed definitions live in `seeds/` with a registered `SEED_SET` consumed by
+the generated SupraReg index; no `config/` parallel home. Enforcement:
+`tests/supraflo_home_rest_7948.test.ts` + seed-index pin.
+
+SupraWay (#8143): extract deterministic ownership to D1/services first,
+cut every caller over, prove zero callers both ways, then remove
+binding/Env/exports/registry and append `deleted_classes`; archive the
+class path-mirrored with the structured SupraOne evidence record.
+
+Legacy remainder way (#8371): tests-as-live legacy archives only after coverage migrates to the named successor; zero callers both ways, superseded-by marker, §10 record, pin ratchet down in the same PR.
+
+SupraWay (#8143 batch): batch stateless-shell extractions in one PR
+when every caller cuts over to the existing service in the same
+change; classes with DO-resident state, alarm planes or chat hosts
+stay bound with named blockers — never fake removal, never claim
+zero while a remainder stands.
+Legacy batch way (#8142): batch cutover of live-but-deprecated-named files to canonical homes in one PR on owner direction; zero refs to deprecated paths, archive copies as record, pin to zero.
+
+SupraWay (#8389 DO4): a duplicate DO KV copy of a D1 record is
+retired by cutting reads to the D1 store with the tenant predicate
+in the query, never by keeping both homes; bound-class census is
+pinned exactly (4, v21) until every class has a live successor —
+the pin ratchets to 0 only in the batch that proves zero callers
+both ways and appends v22 deleted_classes.

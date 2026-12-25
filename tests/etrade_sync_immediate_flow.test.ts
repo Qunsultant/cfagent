@@ -27,8 +27,8 @@ import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createCommercialAdapter, ensureCommercialSchema } from "../src/data/createCommercialPorts";
-import { createProfileAdapter } from "../src/data/createProfilePorts";
-import { ensureUserProfileSchema } from "../src/data/d1ProfileAdapter";
+import { createProfileAdapter } from "@supra/sec";
+import { ensureUserProfileSchema } from "@supra/sec";
 
 /**
  * Issue #1149: RCA and fix "Connect E*Trade" and "Test & Sync API" flows.

@@ -38,8 +38,8 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
@@ -57,11 +57,11 @@ import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   ensureAnalyzePipelineJobs,
   type AnalyzeStepDeps,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   GENERATE_APPLY_STEP,
   GENERATE_PIPELINE_CATALOG,
@@ -70,7 +70,7 @@ import {
   ensureGeneratePipelineJobs,
   resolveGenerateJob,
   type GenerateStepDeps,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import type {
   DataProvider,
   DataResult,

@@ -43,7 +43,9 @@ export function buildRegisteredDataProviderPorts(env: {
   AGENT_DB?: unknown;
 }): Promise<DataProviderPorts> {
   if (!registeredBuilder) {
-    return Promise.resolve({ config: null, captures: null });
+    return Promise.reject(
+      new Error("PROVIDER_PORTS_D1_UNBOUND: no data-provider ports builder registered (fail closed, #7530)"),
+    );
   }
   return registeredBuilder(env);
 }

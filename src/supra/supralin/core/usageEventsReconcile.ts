@@ -77,10 +77,8 @@ import {
   ensureUsageEventMirrorTables,
 } from "../../../data/createUsageEventMirrorPorts";
 import { createUsageEventProjector } from "../../../data/usageEventProjection";
-import { DoSqliteTransactionLedgerAdapter } from "../../../data/doSqliteOrmAdapters";
-import { DoSqliteUsageEventStore, USAGE_EVENTS_RETENTION_MAX_AGE_DAYS } from "../../../data/doSqliteUsageEventAdapter";
+import { USAGE_EVENTS_RETENTION_MAX_AGE_DAYS } from "../adapters/d1UsageEventAdapter";
 import type { UsageEventDetailRow } from "@supra/doc/storage";
-import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -131,26 +129,6 @@ function receiptIdOf(row: UsageEventDetailRow): string | null {
   }
 }
 
-/**
- * The paid transaction's tenant for one receipt, or null when the
- * transaction row is missing or its tenant is NULL (#3182 stamps
- * NULL for x402 wallet receipts and legacy rows — never invented).
- * Reads through the transaction ledger's own port (the DO
- * Repository's findById), not raw SQL — the sweep runs inside
- * the instance that holds both tables, and the census pins
- * storage-exec sites to the data layer.
- */
-export function transactionTenantForReceipt(
-  sql: SqlStorage,
-  receiptId: string,
-): { tenantId: string | null; customer: string | null } {
-  const tx = new DoSqliteTransactionLedgerAdapter(sql).findById(`tx_${receiptId}`);
-  if (!tx) return { tenantId: null, customer: null };
-  return {
-    tenantId: typeof tx.tenantId === "string" && tx.tenantId.length > 0 ? tx.tenantId : null,
-    customer: typeof tx.customer === "string" && tx.customer.length > 0 ? tx.customer : null,
-  };
-}
 
 /**
  * Issue #6935 (slice 6, D9) — the sweep's source of record: the
@@ -170,19 +148,6 @@ export interface UsageEventsTransactionTenant {
   customer: string | null;
 }
 
-/**
- * The DO-SQLite source: this instance's usage_events rows. Used
- * by the agent legs (and their tests) — the manual backfill path.
- */
-export function createDoUsageEventsSource(
-  sql: SqlStorage,
-): UsageEventsReconcileSource {
-  const store = new DoSqliteUsageEventStore(sql);
-  return {
-    listAllWithDetail: async () => store.listAllWithDetail(),
-    pruneBefore: async (cutoffIso: string) => store.pruneBefore(cutoffIso),
-  };
-}
 
 /**
  * Resolve one legacy row's tenant by the ladder above. Returns
@@ -192,12 +157,7 @@ export function createDoUsageEventsSource(
 export async function resolveBackfillTenant(args: {
   env: Partial<Env>;
   /**
-   * DO-SQLite shorthand: builds the transaction lookup from the
-   * instance's ledger. Wins nothing over an explicit lookup.
-   */
-  sql?: SqlStorage;
-  /**
-   * Receipt → transaction tenant. Absent — and no `sql` — the
+   * Receipt → transaction tenant. Absent, the
    * deterministic leg is skipped: the Worker-side sweep has no D1
    * transaction record to consult, so the row falls through to the
    * account ladder on its own login.
@@ -211,11 +171,7 @@ export async function resolveBackfillTenant(args: {
 }): Promise<{ tenantId: string | null; tier: BackfillTenantTier }> {
   const receiptId = receiptIdOf(args.row);
   if (receiptId) {
-    const lookup =
-      args.transactionTenantForReceipt ??
-      (args.sql
-        ? (id: string) => transactionTenantForReceipt(args.sql as SqlStorage, id)
-        : undefined);
+    const lookup = args.transactionTenantForReceipt;
     let tx: UsageEventsTransactionTenant = { tenantId: null, customer: null };
     if (lookup) {
       try {
@@ -243,22 +199,13 @@ export async function resolveBackfillTenant(args: {
 export async function reconcileUsageEventsProjection(args: {
   env: Partial<Env>;
   /**
-   * DO-SQLite shorthand: builds the DO source (this instance's
-   * usage_events rows) + the DO-ledger transaction lookup. The
-   * agent legs — and their tests — pass this, unchanged.
-   */
-  sql?: SqlStorage;
-  /**
-   * D1 reader over the primary store. Wins over `sql` when both
-   * are given. The Worker-side route passes this; a Worker has
-   * no DO sql to supply.
+   * D1 reader over the primary store. Absent, the D1 mirror
+   * adapter itself is the source (#7530: no DO source exists).
    */
   source?: UsageEventsReconcileSource;
   /**
-   * Receipt → transaction tenant. Wins over the `sql`-built
-   * lookup when both are given. Absent — and no `sql` — the
-   * deterministic leg is skipped (the Worker leg has no D1
-   * transaction record to consult).
+   * Receipt → transaction tenant. Absent, the deterministic leg
+   * is skipped (no D1 transaction record to consult).
    */
   transactionTenantForReceipt?: (
     receiptId: string,
@@ -299,33 +246,29 @@ export async function reconcileUsageEventsProjection(args: {
 
   const adapter = createUsageEventMirrorAdapter(env);
   if (!adapter || !(env as { AGENT_DB?: unknown }).AGENT_DB) {
-    result.refused = "AGENT_DB unbound: no mirror to project into; DO rows untouched.";
+    result.refused = "AGENT_DB unbound: no D1 usage-events store to reconcile; D1 rows untouched.";
     structuredLog.error("usageEvent.reconcile_refused", {
       message: "[usage-event] reconcile refused (AGENT_DB unbound).",
     });
     return result;
   }
 
-  // Issue #6935 (slice 6, D9) — the source of record. A D1 reader
-  // wins when supplied; the DO-SQLite shorthand keeps the agent
-  // legs on today's behavior. Neither is a named refusal, never a
-  // silent zero-row pass.
-  const source: UsageEventsReconcileSource | null =
-    args.source ?? (args.sql ? createDoUsageEventsSource(args.sql) : null);
-  if (!source) {
-    result.refused =
-      "No usage-events source: neither a D1 source nor DO sql was supplied; nothing reconciled.";
-    structuredLog.error("usageEvent.reconcile_refused", {
-      message: "[usage-event] reconcile refused (no source).",
-    });
-    return result;
-  }
-  const txLookup =
-    args.transactionTenantForReceipt ??
-    (args.sql
-      ? (receiptId: string) =>
-          transactionTenantForReceipt(args.sql as SqlStorage, receiptId)
-      : undefined);
+  // #7530 DO-exit: the D1 store is the only source. An injected
+  // D1 reader wins; otherwise the mirror adapter reads itself.
+  const source: UsageEventsReconcileSource = args.source ?? {
+    listAllWithDetail: async () =>
+      (await adapter.listAllOldestFirst()).map((r) => ({
+        id: r.id,
+        userLogin: r.userLogin,
+        runId: r.runId,
+        category: r.category,
+        createdAt: r.createdAt,
+        detailJson: r.detailJson,
+        tenantId: r.tenantId,
+      })),
+    pruneBefore: async (cutoffIso: string) => adapter.pruneBefore(cutoffIso),
+  };
+  const txLookup = args.transactionTenantForReceipt;
 
   // Prune first (source + mirror, same 365d window): rows past the
   // window are never projected.

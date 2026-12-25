@@ -50,7 +50,7 @@ import { sha256Hex } from "../src/services/knowledgeCorpus";
 import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import { MockD1Database } from "./mock-d1";
-import { foldReportsBackfillRunOutcome } from "../src/services/discreteJobExecutors";
+import { foldReportsBackfillRunOutcome } from "../src/supra/supraflo/core/discreteJobExecutors";
 import {
   createD1JobRunRecordDb,
   ensureJobRunRecordsSchema,

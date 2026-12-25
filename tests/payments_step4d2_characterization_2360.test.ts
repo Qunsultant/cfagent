@@ -54,7 +54,7 @@ import { SETTLEMENT_OWNER_HEADER } from "../src/payments/draftOwners";
 import { PaymentGatewayService } from "../src/services/payments";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { SHARED_TABLE_DDL } from "../src/data/ormSchema";
-import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
+import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import { MockD1Database } from "./mock-d1";
 
 const SESSION = "user-session-2360";

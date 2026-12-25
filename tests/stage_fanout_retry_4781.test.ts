@@ -42,19 +42,19 @@ import {
   stageRetryBucket,
   type StageRunnerPlan,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
-import { fanoutCapExceeded, planRun, planStageFanout } from "../src/workflows/stageRunnerPlan";
-import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
+import { fanoutCapExceeded, planRun, planStageFanout } from "../src/supra/supraflo/core/stageRunnerPlan";
+import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
   RETRY_BUCKET_NAMES,
   isRetryBucketName,
 } from "@supra/set";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import type { JobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import type { JobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -63,8 +63,8 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
 

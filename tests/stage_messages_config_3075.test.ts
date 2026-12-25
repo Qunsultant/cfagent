@@ -39,7 +39,7 @@ describe("coded stage messages (#3075 R7)", () => {
   });
 
   it("every dead-letter path in the consumer emits a catalogued code", () => {
-    const source = readFileSync("src/workflows/stageReportConsumer.ts", "utf8");
+    const source = readFileSync("src/supra/supraflo/adapters/stageReportConsumer.ts", "utf8");
     const emitted = [...source.matchAll(/formatStageMessage\(\s*"([A-Z_]+)"/g)].map((m) => m[1]!);
     expect(emitted.length).toBeGreaterThanOrEqual(3);
     for (const code of emitted) expect(STAGE_MESSAGE_CODES).toContain(code);

@@ -27,7 +27,7 @@ import {
   executeReportsIndexBackfillJob,
   foldReportsBackfillRunOutcome,
   latestSuccessfulBackfillRunAt,
-} from "../src/services/discreteJobExecutors";
+} from "../src/supra/supraflo/core/discreteJobExecutors";
 import {
   createD1LifecycleDb,
   D1LifecycleAdapter,

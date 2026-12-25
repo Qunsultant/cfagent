@@ -386,7 +386,7 @@ describe("panel wiring pins (#2545)", () => {
   });
 
   it("the Schedules Trigger path is untouched: trigger routes still build via buildSchedulePayload", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     expect(routes).toContain('buildSchedulePayload("autonomousMarketScreen"');
     expect(routes).toContain('buildSchedulePayload("autonomousOptionsAnalysis"');
   });

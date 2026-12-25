@@ -72,14 +72,14 @@ import {
   externalIndexSql,
   externalTableSql,
 } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
-import { D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue";
 import {
   agentNavPresets,
   agentNavPresetState,
 } from "../src/data/drizzleSchema";
 import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore, createSession } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, createSession } from "@supra/sec";
 import type { Env } from "../src/types";
 
 function makeMemoryDoNamespace() {

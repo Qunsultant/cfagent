@@ -37,7 +37,7 @@ export interface ScheduledScreeningStepsDeps {
   orm: DatabaseORM;
   readSetting: ScreeningSettingRead;
   writeSetting: (key: string, value: string) => void;
-  env: Record<string, string | undefined>;
+  env: Record<string, string | undefined> & { AGENT_DB?: D1Database };
   /** Clock for the fire decisions; defaults to now. */
   now?: Date;
 }
@@ -97,13 +97,13 @@ export async function runScheduledScreeningSteps(
     const { recordScreeningActivity } = await import("./screeningActivity");
     if (screeningPaused) {
       out.screeningPaused = true;
-      recordScreeningActivity(orm as never, {
+      await recordScreeningActivity(orm as never, {
         userLogin,
         kind: "schedule_control",
         summary:
           "Scheduled screening steps skipped — screening is paused (screening.scheduledPaused=on). Discovery, re-selection, weights-v2, and tick delivery did not run.",
         actor: "scheduled-tick",
-      });
+      }, env);
     } else {
       const steps: Record<string, unknown> = {};
       const track = agent ? await agent.getTrackRecord().catch(() => null) : null;
@@ -136,12 +136,12 @@ export async function runScheduledScreeningSteps(
             for (const regime of regimes) {
               const proposal = reselectStrategyBank({
                 evidence,
-                weights: getStrategyWeightsV2ForRegime(orm, regime),
+                weights: await getStrategyWeightsV2ForRegime(env, regime),
                 regime,
                 overallWinRate: track.winRate,
                 now,
               });
-              await recordReselectionProposal(orm, userLogin, proposal, env as { AGENT_DB?: D1Database });
+              await recordReselectionProposal(env, userLogin, proposal);
               proposals++;
             }
             if (proposals > 0) {
@@ -183,14 +183,14 @@ export async function runScheduledScreeningSteps(
             })),
             costs,
           );
-          const wres = runWeightsV2Adjustment(orm, slices, { now });
+          const wres = await runWeightsV2Adjustment(env, slices, { now });
           steps.weightsV2 = {
             considered: wres.considered,
             adjusted: wres.adjusted.length,
             blocked: wres.blocked.length,
             halted: wres.halted ?? false,
           };
-          recordScreeningActivity(orm as never, {
+          await recordScreeningActivity(orm as never, {
             userLogin,
             kind: "weights_adjustment",
             summary:
@@ -199,19 +199,19 @@ export async function runScheduledScreeningSteps(
               `${wres.halted ? " — halted by the adaptation kill switch" : ""}.`,
             detail: steps.weightsV2,
             actor: "scheduled-tick",
-          });
+          }, env);
         } catch (err) {
           steps.weightsV2 = {
             error: err instanceof Error ? err.message : String(err),
           };
         }
         if (out.discoveryFired) {
-          recordScreeningActivity(orm as never, {
+          await recordScreeningActivity(orm as never, {
             userLogin,
             kind: "discovery_run",
             summary: `Scheduled discovery run: ${out.discoveryPersisted ?? 0} proposed goal(s) persisted (proposed-only; nothing activates without confirmation).`,
             actor: "scheduled-tick",
-          });
+          }, env);
           if (await isScreeningChannelsEnabled(readSetting)) {
             try {
               const { deliverScreeningContent, createScreeningDeliverySenders } =
@@ -237,7 +237,7 @@ export async function runScheduledScreeningSteps(
                 data: { persisted: out.discoveryPersisted ?? 0, dateKey },
                 emailTo,
                 senders: createScreeningDeliverySenders(env, orm, userLogin),
-                sql: orm as never,
+                env,
                 userLogin,
                 actor: "scheduled-tick",
                 ...(channelGate ? { channelGate } : {}),

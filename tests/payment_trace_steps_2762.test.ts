@@ -35,7 +35,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import { paymentTraceHop } from "../src/workflows/paymentWorkflow";
+import { paymentTraceHop } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { buildPaymentWorkflowParams } from "../src/services/paymentWorkflowSubmission";
 import { buildPaidScreenSubmission } from "../src/services/paidScreenSubmission";
 import {
@@ -45,7 +45,7 @@ import {
 import { deterministicSpanId } from "../src/observability/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type { Env } from "../src/types";
 
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";

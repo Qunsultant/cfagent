@@ -349,27 +349,27 @@
     },
     "brandUsesOutsidePrimitives": [
       {
-        "file": "src/client/styles.deprecated.css",
+        "file": "src/client/styles.css",
         "line": 2385,
         "token": "--brand-google-yellow"
       },
       {
-        "file": "src/client/styles.deprecated.css",
+        "file": "src/client/styles.css",
         "line": 2386,
         "token": "--brand-google-text"
       },
       {
-        "file": "src/client/styles.deprecated.css",
+        "file": "src/client/styles.css",
         "line": 2474,
         "token": "--brand-google-gradient"
       },
       {
-        "file": "src/client/styles.deprecated.css",
+        "file": "src/client/styles.css",
         "line": 2488,
         "token": "--brand-google-gradient-hover"
       },
       {
-        "file": "src/client/styles.deprecated.css",
+        "file": "src/client/styles.css",
         "line": 12581,
         "token": "--brand-slack-gradient"
       }

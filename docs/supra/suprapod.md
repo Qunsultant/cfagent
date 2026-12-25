@@ -6,7 +6,9 @@ definition: not a new hub, and not a capability. Naming: capabilities
 start with Supra, platforms end with Hub; SupraPod is the named base
 platform product, ruled as the exception that names the base itself.
 Catalogue: [`suprahub.md`](suprahub.md). Ways:
-[`supraway.md`](supraway.md).
+[`supraway.md`](supraway.md). Operating model: [`supraone.md`](supraone.md)
+— one implementation; tracked under the SupraPod programme #7697 as
+programme #8287, effective 2026-12-23.
 
 ## 1. What SupraPod is — base membership
 
@@ -249,3 +251,5 @@ composition list, same generator, same validation.
 first cut of the registry and `src/platforms/tekhub/worker.ts` imports
 doors by hand. The manifest + generator step replaces both; until it
 lands, add/remove = registry entry + worker import + OpenAPI regen.
+
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).

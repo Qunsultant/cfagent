@@ -6,14 +6,13 @@
  * them, so one SupraRec ledger row per run carries what the run
  * wrote.
  */
-import type { JobStepRegistry } from "../../../../services/jobPipelineSteps";
+import type { JobStepRegistry } from "../jobPipelineSteps";
 import {
   SEED_RUN_STEP,
   runSeedingJob,
   type SeedingStepDeps,
 } from "./seedingJob";
 
-import { MIGRATE_RUN_STEP, runMigrationJob } from "@supra/pod";
 
 export { SEED_RUN_STEP };
 export type { SeedingStepDeps };
@@ -23,13 +22,6 @@ export function registerSeedingStep(
   registry: JobStepRegistry,
   deps: SeedingStepDeps,
 ): void {
-  registry.register(MIGRATE_RUN_STEP, async () => {
-    const result = await runMigrationJob({ AGENT_DB: deps.agentDb });
-    return {
-      output: { ...result },
-      descriptor: `migration DDL-only: ${result.migrations} migrations, ${result.statements} statements, applied ${result.applied.length}`,
-    };
-  });
   registry.register(SEED_RUN_STEP, async () => {
     const counts = await runSeedingJob(deps);
     return {

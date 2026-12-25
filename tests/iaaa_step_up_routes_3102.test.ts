@@ -43,7 +43,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { createKvBootstrapProposalStore } from "@supra/sec/membership/bootstrapProposals";
 import { createBootstrapProposal } from "@supra/sec/membership/bootstrapProposals";
 import {

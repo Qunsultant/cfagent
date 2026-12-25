@@ -129,7 +129,7 @@ vi.mock("../src/supra/suprasec/core/authz/serviceDispatch", () => ({
 // The binding guard is mocked (see the item-1 file): the dispatch
 // tests pin the record + RPC, not the broker validation.
 const mockEnforceScheduleBinding = vi.hoisted(() => vi.fn());
-vi.mock("../src/agents/orchestrator/scheduleBindingGuard", () => ({
+vi.mock("../src/supra/supratik/core/scheduleBindingGuard", () => ({
   enforceScheduleBinding: mockEnforceScheduleBinding,
   outcomeWithBinding: (outcome: any, binding: any) => ({
     ...outcome,

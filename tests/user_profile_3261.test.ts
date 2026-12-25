@@ -34,22 +34,22 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { agentProfileIdempotencyKeys, agentUserProfiles } from "../src/data/drizzleSchema";
 import {
   createD1ProfileDb,
   D1ProfileAdapter,
   ensureUserProfileSchema,
-} from "../src/data/d1ProfileAdapter";
-import { InMemoryProfileAdapter } from "../src/data/inMemoryProfileAdapter";
-import type { UserProfileStore } from "../src/data/profilePorts";
+} from "@supra/sec";
+import { InMemoryProfileAdapter } from "@supra/sec";
+import type { UserProfileStore } from "@supra/sec";
 import { PROFILE_LIMITS } from "../src/config/profileLimits";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
 import { MockD1Database } from "./mock-d1";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import type { PlatformAccountPorts } from "../src/server/routes/handlers/platformAccounts";

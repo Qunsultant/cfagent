@@ -44,7 +44,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   resolveFeedExecutionDeadlineMs,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildFeedJobRegistry } from "@supra/tap";
@@ -52,7 +52,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type {
   DataProvider,

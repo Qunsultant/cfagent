@@ -203,20 +203,6 @@ export async function generateReportStage(
   // caller has one (settings beat env in the resolver). Absent
   // → env-only, as before.
   settings?: Record<string, string | undefined>,
-  // Issue #6699 — workflow residency: when the caller supplies
-  // its residency blob storage, the PDF is generated and stored
-  // in-process through the same ONE generator dispatch and the
-  // same putReportPdf key scheme the ReportAssetAgent used,
-  // instead of delegating to the DO. Absent → the R2-only meta
-  // shim. Issue #7152: the DO delegation branch is gone — it
-  // was already removed by #6935 S1 (the body below has been
-  // in-process since then); this slice removes the stale
-  // REPORT_ASSET_AGENT env field the signature still carried
-  // and the stale docstring that described the delegation.
-  residencyStorage?: {
-    put: (key: string, value: unknown) => Promise<void>;
-    get: (key: string) => Promise<unknown>;
-  }
 ): Promise<UnifiedReportOutput> {
   const generationId = `${input.type}:${input.trigger}:${input.timestamp}`;
   const { codedMessage, hasOutcomeCodePrefix } = await import("../../../outcomes/outcomeAspects");
@@ -241,15 +227,14 @@ export async function generateReportStage(
     // (retry.report — PIPELINE_REPORT_RETRY_* / pipeline.retry.report).
     const { resolvePipelinePolicy } = await import("@supra/set");
     const { withRetry } = await import("../../../services/resilience");
-    const { putReportPdf, r2OnlyBlobMetaStorage } = await import("../adapters/reportBlobStore");
-    const storage = residencyStorage ?? r2OnlyBlobMetaStorage;
+    const { putReportPdf } = await import("../adapters/reportBlobStore");
     const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);
     const asset = await withRetry(
       async () => {
         const bytes = await generateReportPdf(input.type, input.result, input.pdfOptions);
         const fileName = await getReportFileName(input.type, input.result);
         const key = `report:pdf:${input.type}:${crypto.randomUUID().slice(0, 8)}`;
-        await putReportPdf(env as never, storage as never, key, fileName, bytes);
+        await putReportPdf(env as never, key, fileName, bytes);
         return { key, fileName };
       },
       policy.retry.report,
@@ -299,29 +284,14 @@ export async function generateReportStage(
  * storeReportStage below.
  *
  * @param env Worker env (for the R2 bucket binding)
- * @param storage Blob storage (retained for signature compatibility —
- *   blob bytes live in R2; the meta store is the caller's residency
- *   storage when supplied, else the R2-only shim)
  * @param input Report details
  */
 export async function runReportPipeline(
   env: { REPORTS_BUCKET?: unknown },
-  storage: {
-    put: (key: string, value: unknown) => Promise<void>;
-    get: (key: string) => Promise<unknown>;
-  },
   input: UnifiedReportInput,
-  // Issue #4782 S3 — as generateReportStage above.
   settings?: Record<string, string | undefined>,
-  // Issue #6699 — as generateReportStage above: residency
-  // storage generates + stores in-process.
-  residencyStorage?: {
-    put: (key: string, value: unknown) => Promise<void>;
-    get: (key: string) => Promise<unknown>;
-  }
 ): Promise<UnifiedReportOutput> {
-  void storage;
-  return generateReportStage(env, input, settings, residencyStorage);
+  return generateReportStage(env, input, settings);
 }
 
 /** One canonical-report row, as the ORM's storeCanonicalReport takes it. */

@@ -31,7 +31,7 @@ lifecycle below, it carries a named governance failure:
 "unconsolidated documents."
 
 Capability documents are the one exclusion: they are **not absorbed** into
-hub documents. They keep their homes and owners; hub architecture/design
+hub documents. They keep their homes and owners; hub architecture/solution
 documents carry a chapter per capability that summarizes and links.
 
 ## Lifecycle
@@ -63,7 +63,7 @@ documents carry a chapter per capability that summarizes and links.
 
 - Write `<hub>-architecture.md` (in `docs/architecture/<domain>/`, from
   [templates/architecture.md](templates/architecture.md)) and
-  `<hub>-design.md` (in `docs/architecture/design/`, from
+  `<hub>-design.md` (in `docs/architecture/solution/`, from
   [templates/design.md](templates/design.md)) — architecture and design as
   **separate documents**.
 - Fold each classified source into its successor; preserve decisions as

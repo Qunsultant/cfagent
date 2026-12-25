@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../../supra/supratik/core/scheduleCallbacks";
 /**
  * Assessment P0 (#143): explicit allowlist of tables the NLQ engine is
  * permitted to read through the `table_data` domain. Derived from the

@@ -6,8 +6,8 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
-**Plan:** [`../plans/supraexp-platform-plan.md`](../plans/supraexp-platform-plan.md) — living plan, status table updated every slice PR.
-**Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
+**Plan:** [`../plans/supraexp-plan.md`](../plans/supraexp-plan.md) — living plan, status table updated every slice PR.
+**Design:** [`../architecture/solution/supraexp-solution.md`](../architecture/solution/supraexp-solution.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
 
@@ -525,28 +525,36 @@ one composition per persona, one seam, one list; duplicates touched are
 consolidated onto the one place or deprecated shrink-only with pins and
 archived per process, no parallel mechanisms left standing.
 
-### Persona composition — audience classification (#7838)
+### Persona — role-driven profile, derived composition (#7838)
 
-Every surface in the registry carries an `audience` classification —
-`consumer` (research + execution + own-account only), `tenant`, `platform`,
-or `admin` — on routes (48: consumer 29 / tenant 7 / platform 6 / admin 6),
-sub-menus (107: 43 / 14 / 14 / 36), deep-link surfaces (31 surfaces, 158
-values), and the 8 synthetic nav items, which live in the registry
-(`syntheticNavItems`), not in shell code. Persona compositions are
-configuration over that one registry (`personaCompositions` in
-`nav-config.json`, mirrored as the SupraSet `persona` settings family):
-consumer 47, tenant 68, platform 88, admin 127 availability ids, nested
-(re-derived on fresh main 2026-12-17 with the Fluent screener surface
-classified consumer and SupraPub Delivery admin).
-Adding or removing a surface for a persona is a configuration change — no
-page code. Persona defaults: platform-admin → admin, tenant-admin → tenant,
-paid/non-paid → consumer, so an ordinary signed-in user sees research and
-execution only — no schedules, workflows, jobs, or worker runs. Shell
-navigation renders from the signed-in persona's composition; server-side
-door enforcement of the same classification is Slice 3 of 3 (#7838).
+Persona is a profile driven by roles (owner, discussed at length;
+corrected 2026-12-23) — not a setting, toggle, or stored choice.
+Each role maps to one profile; the profile determines visible
+menus/tabs/sub-menus/Ctrl+K entries:
+
+| Role | Profile | Sees |
+|---|---|---|
+| consumer (paid / non-paid) | consumer | research and trading only |
+| tenant-admin | tenant | everything except platform-specific surfaces |
+| platform-admin (admin) | admin | everything |
+
+Role profile resolves server-side (`GET /api/platform/nav-availability`:
+platform-admin / tenant-admin / paid / non-paid, `platformContextStore`);
+`src/client/persona.ts` maps it to the profile ceiling. Header selector
+previews narrower at/below the ceiling only, session-only, nothing stored.
+
+Every surface declares its minimum `audience` once in the registry
+(`nav-config.json`: routes, sub-menus, synthetic items, deep-link
+surfaces). Composition is DERIVED by rule (suprahub-SW-23): a profile
+sees every surface whose audience rank is at or below it
+(consumer < tenant < platform < admin). No hand-maintained
+composition lists, no manual pin management, no surface-enumerating
+pin tests; tests assert the derived invariant. Shell navigation
+renders from the signed-in role profile's derived composition; doors
+enforce the same audience minimum server-side.
 Canonical option lists (universes, indexes, brokers, defaults) come from
 the SupraReg catalogue pickers everywhere; no hardcoded option lists in
-experience code. Plan: `docs/plans/exphub-composed-experience-7838.md`
+experience code. Plan: `docs/plans/supraexp-plan.md`
 (3 coarse slices: foundation, Stock Screener first consumer page,
 enforcement + conversion).
 
@@ -661,7 +669,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Practice | Requires | Enforcement |
 |---|---|---|
-| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
+| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/planning/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
 | Primitives-only components | Build only from `src/client/components/ui/` | `ux-architecture.md` §6/§20; `tests/ux_primitives_exceptions_1772.test.ts` |
 | Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
 | Button variants primary/secondary/danger only | Exactly three variants | `src/client/components/ui/Button.tsx` |
@@ -847,7 +855,7 @@ later slices, files move into the structure on touch.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -862,11 +870,11 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 ## One-Way Register conformance (#7610)
 
 SupraExp is registered in the whole-platform One-Way Register
-(`tests/one_way_register.json`; doc `docs/architecture/one-way-register.md`):
+(`tests/one_way_register.json`; doc `docs/architecture/enterprise/one-way-register.md`):
 routes and primitives derive from their registries by construction,
 canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
-Design record: `docs/architecture/design/supraexp-design.md`;
+Design record: `docs/architecture/solution/supraexp-solution.md`;
 way: supraexp-SW-5.
 
 ## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
@@ -881,13 +889,12 @@ every deep-link surface value, deduped by canonical address
 `package.json` `prebuild`/`pretest` run the generator before every
 build/test, so no manual regeneration step exists; the drift suite
 `tests/ctrlk_generated_7947.test.ts` fails if committed output is
-stale. Each entry carries derived `personas` (from
-`personaCompositions`, else audience rank).
+stale. Each entry carries derived `personas` from its registry
+audience rank (profile at/above the surface minimum).
 
-The header persona selector (consumer / tenant / platform / admin,
-persisted, default consumer; `src/client/persona.ts`,
-`PersonaSelector`) filters left/top nav, sub-menus and Ctrl+K to
-the selected composition. A direct URL outside the composition is
+Left/top nav, sub-menus and Ctrl+K filter to the signed-in role
+profile's derived composition (see Persona section above). A direct
+URL outside the composition is
 refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,

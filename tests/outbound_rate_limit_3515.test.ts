@@ -8,7 +8,7 @@ import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import {
   fetchAlpacaOptionContracts,
   type AlpacaOptionsConfig,
-} from "@supra/tap/providers/alpaca";
+} from "@supra/tap/brokers/alpaca";
 import { createOutboundRateLimiter, getSharedOutboundLimiter, resetSharedOutboundLimiters, resolveOutboundRateLimitConfig, OutboundRateLimitError } from "@supra/sec/throttle/outboundRateLimiter";
 
 /**

@@ -36,7 +36,7 @@ import {
   type McpPrincipal,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const SESSION: McpPrincipal = { kind: "session", login: "alice" };
@@ -65,9 +65,8 @@ describe("MCP server protocol acceptance (#2494)", () => {
   const auditMock = vi.fn();
 
   beforeEach(() => {
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     auditMock.mockClear();
   });
 
@@ -152,7 +151,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
     expect(resp.result.isError).toBe(false);
     expect(resp.result.content[0].type).toBe("text");
     const parsed = JSON.parse(resp.result.content[0].text);
-    expect(parsed.tables.some((t: any) => t.name === "mas_categories")).toBe(true);
+    expect(parsed.tables.some((t: any) => t.name === "agent_categories")).toBe(true);
   });
 
   it("tools/call queues a durable mcp.tool job when a submitter is present (execution carriage)", async () => {

@@ -41,7 +41,7 @@ import { BusinessError } from "../src/outcomes/outcomeAspects";
 import {
   runFromJobs,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten
  *  surfaced like the DO cursor — same shim as #2358/#2567). */

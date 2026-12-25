@@ -13,7 +13,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { getSession, MAX_SESSION_COOKIE_CANDIDATES } from "@supra/sec/sessions/session";
+import { getSession, MAX_SESSION_COOKIE_CANDIDATES } from "@supra/sec";
 
 vi.mock("@cloudflare/ai-chat", () => ({
   AIChatAgent: class MockAIChatAgent {

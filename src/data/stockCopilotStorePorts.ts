@@ -20,8 +20,8 @@
  * measurement is MVP2 (issue #3397).
  *
  * This module carries types + the interfaces ONLY. Adapters:
- * doSqliteStockCopilotStoreAdapter.ts +
- * doSqliteStockCopilotSurfaceAdapter.ts (production),
+ * src/supra/suprakno/adapters/d1StockCopilotStoreAdapter.ts +
+ * src/supra/suprakno/adapters/d1StockCopilotSurfaceAdapter.ts (production),
  * inMemoryStockCopilotStoreAdapter.ts +
  * inMemoryStockCopilotSurfaceAdapter.ts (test doubles).
  * Composition root: createStockCopilotStorePorts.ts.
@@ -73,19 +73,19 @@ export interface StockCopilotPositionPort {
   /** The table's DDL. Idempotent; called before every operation
    *  by the service facade, exactly as the legacy store ensured
    *  it inline. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** Insert one opened position (insert-or-throw on the id
    *  primary key). The exit plan columns are NOT NULL in the
    *  DDL — an entry without a paired exit plan is a defect
    *  (#3391 acceptance), and the row lands in the same step as
    *  the entry decision, immediately after the order is
    *  accepted. */
-  insertPosition(record: CopilotPositionRecord): void;
+  insertPosition(record: CopilotPositionRecord): Promise<void>;
   /** One login's open positions, oldest first. */
-  listOpenPositions(userLogin: string): CopilotPositionRecord[];
+  listOpenPositions(userLogin: string): Promise<CopilotPositionRecord[]>;
   /** Close one position: status + exit order ref + exit
    *  decision price + exit reason + close timestamp. */
-  closePosition(id: string, patch: CloseCopilotPositionPatch): void;
+  closePosition(id: string, patch: CloseCopilotPositionPatch): Promise<void>;
   /** #3422: one login's recently closed positions, newest close
    *  first, bounded by limit — the chat-tab surface's history
    *  read. Rows already persist via close-as-update; this is
@@ -93,7 +93,7 @@ export interface StockCopilotPositionPort {
   listClosedPositions(
     userLogin: string,
     limit: number
-  ): CopilotPositionRecord[];
+  ): Promise<CopilotPositionRecord[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,15 +174,15 @@ export interface CopilotCycleActivityRecord {
 
 export interface StockCopilotActivityPort {
   /** The table's DDL. Idempotent; consumers call it before use. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** Append one cycle record and prune the login's log to the
    *  newest COPILOT_ACTIVITY_RETENTION records. */
-  appendActivity(record: CopilotCycleActivityRecord): void;
+  appendActivity(record: CopilotCycleActivityRecord): Promise<void>;
   /** One login's recent cycle records, newest first. */
   listActivity(
     userLogin: string,
     limit: number
-  ): CopilotCycleActivityRecord[];
+  ): Promise<CopilotCycleActivityRecord[]>;
 }
 
 /** The per-instance pause control: one row per login. */
@@ -197,12 +197,12 @@ export interface CopilotControlRecord {
 
 export interface StockCopilotControlPort {
   /** The table's DDL. Idempotent; consumers call it before use. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** The login's control record, or null when never set (the
    *  default state: not paused). */
-  getControl(userLogin: string): CopilotControlRecord | null;
+  getControl(userLogin: string): Promise<CopilotControlRecord | null>;
   /** Upsert the login's control record. */
-  setControl(record: CopilotControlRecord): void;
+  setControl(record: CopilotControlRecord): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -224,7 +224,7 @@ export interface CopilotLearningRecord {
 }
 
 export interface StockCopilotMemoryPort {
-  ensureSchema(): void;
-  recordLearning(learning: CopilotLearningRecord): void;
-  listLearnings(userLogin: string, limit?: number): CopilotLearningRecord[];
+  ensureSchema(): Promise<void>;
+  recordLearning(learning: CopilotLearningRecord): Promise<void>;
+  listLearnings(userLogin: string, limit?: number): Promise<CopilotLearningRecord[]>;
 }

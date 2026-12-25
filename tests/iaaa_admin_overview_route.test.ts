@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "../src/data/d1MembershipAdapter";
+import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "@supra/sec";
 
 // Same worker-fetch harness pattern as tests/iaaa_login_routes.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
@@ -28,7 +28,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 
 /**
  * #945 IAAA-UI v1 (read-only) — GET /api/v2/sec/iaaa/overview route gating.

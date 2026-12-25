@@ -16,7 +16,6 @@ import {
   CHAIN_EXECUTE_OPERATION,
   decideChainFiring,
 } from "../../../agentic/chainFiring";
-import { isGovernedHalted } from "../../../agentic/chainGovernance";
 import { markSynthesizedFired } from "../../../agentic/jobSynthesis";
 import {
   persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
@@ -47,7 +46,7 @@ import {
   runSocialDailyPipeline,
   SOCIAL_DAILY_PIPELINE_ID,
 } from "@supra/pub/delivery";
-import { HEARTBEAT_ALARM_CALLBACK } from "../../../config/heartbeatWatchdog";
+import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -60,8 +59,8 @@ import type {
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import type { AgentScheduleLoopSettingsResolution } from "../../../services/agentScheduleLoopSettings";
+import { wiredMembershipStore } from "@supra/sec";
+import type { AgentScheduleLoopSettingsResolution } from "../config/agentScheduleLoopSettings";
 import {
   buildGoalScheduleAuditEvent,
   HEARTBEAT_ALARM_ORIGIN,
@@ -98,7 +97,7 @@ import {
 } from "../core/goals";
 import { createDirectTickFetch } from "../core/tick";
 import { runGoalTick } from "../core/tickEngine";
-import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation.deprecated";
+import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation";
 
 export const scheduledAgentGoalExecutionService = {
   /**
@@ -123,7 +122,7 @@ export const scheduledAgentGoalExecutionService = {
     if (envOrOpts) {
       if (
         typeof envOrOpts === "object" &&
-        ("PAYMENTS_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
+        ("ORCHESTRATOR_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
       ) {
         env = envOrOpts as Env;
       } else if (!opts) {
@@ -223,9 +222,7 @@ export const scheduledAgentGoalExecutionService = {
           }
           const governedHalted =
             opts?.halted ??
-            (opts?.sql
-              ? isGovernedHalted(opts.sql)
-              : opts?.haltReader
+            (opts?.haltReader
                 ? await resolveReaderHalt(opts.haltReader, tickTenantId)
                 : this.host.bindings.agentDb
                   ? await readAgentDbHalt(this.host.workerEnv(), tickTenantId)
@@ -695,9 +692,9 @@ export const scheduledAgentGoalExecutionService = {
               tick.errors.push(
                 `${goal.id}: chain firing blocked (${decision.reason})`,
               );
-              if (opts?.sql) {
+              {
                 try {
-                  auditBlockedChainFiring(opts.sql, record, decision.reason, now);
+                  await auditBlockedChainFiring(this.host.workerEnv(), record, decision.reason, now);
                 } catch (err) {
                   tick.errors.push(
                     `${goal.id}: blocked-firing audit failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -758,12 +755,12 @@ export const scheduledAgentGoalExecutionService = {
             // submitted to the rails: a run with unimplemented legs
             // (e.g. deliver awaiting the serve hook) has no complete
             // outcome to attest yet, so no row is written for it.
-            if (runResult && opts?.sql && runResult.legs.every(
+            if (runResult && runResult.legs.every(
               (l) => l.status === "completed" || l.status === "submitted",
             )) {
               try {
-                auditSuccessfulChainFiring(
-                  opts.sql,
+                await auditSuccessfulChainFiring(
+                  this.host.workerEnv(),
                   record,
                   shardProvenanceOf(runResult),
                   now,
@@ -788,7 +785,7 @@ export const scheduledAgentGoalExecutionService = {
             // dispatch is awaited, so a dispatch failure is a tick
             // error and the goal stays due (the feed job's rule).
             const { dispatchDiscreteJob } = await import(
-              "../../../services/discreteJobDispatch",
+              "../../supraflo/core/discreteJobDispatch",
             );
             const result = await dispatchDiscreteJob(env, "opportunity-hunt", {
               scheduleId: goal.id,
@@ -1142,7 +1139,7 @@ export const scheduledAgentGoalExecutionService = {
     }
     const origLastRun = goal.lastRun;
     const targetEnv =
-      env && typeof env === "object" && ("PAYMENTS_AGENT" in env || "AGENT_DB" in env)
+      env && typeof env === "object" && ("ORCHESTRATOR_AGENT" in env || "AGENT_DB" in env)
         ? env
         : this.host.workerEnv();
 

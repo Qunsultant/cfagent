@@ -121,7 +121,7 @@ import type {
   JourneyWithdrawResult,
 } from "./sagaJourneyGate";
 import { runJourneyGateCapability } from "./journeyGateCapability";
-import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
+import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
 import { createSagaFinisher } from "./sagaTerminal";
 import type { SagaLeg, SagaLegInstanceStatus, SagaLegPort } from "./sagaLegPort";
 import type { SagaRiskAssessment } from "./sagaRiskStage";
@@ -130,7 +130,7 @@ import {
   sagaCompensationDisclosure,
   type SagaCompensationDeps,
 } from "./sagaCompensation";
-import type { WorkflowJobCommand } from "./workflowPorts";
+import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
 import {
   runTradeLeg,
   type ProposeTradeResult,
@@ -437,9 +437,9 @@ export type LegTerminal =
  * and the catalog read one declaration; tests/payment_saga_stage_ids_3191.test.ts
  * scans this file and fails if the two drift.
  */
-export { SAGA_STEP_IDS } from "./stageRuntimeIds";
-export type { SagaStepId } from "./stageRuntimeIds";
-import type { SagaStepId as SagaStepIdValue } from "./stageRuntimeIds";
+export { SAGA_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { SagaStepId } from "../supra/supraflo/core/stageRuntimeIds";
+import type { SagaStepId as SagaStepIdValue } from "../supra/supraflo/core/stageRuntimeIds";
 type SagaStepId = SagaStepIdValue;
 
 export async function pollLegToTerminal(
@@ -591,7 +591,6 @@ export async function runSagaWorkflowFlow(
     baseAudit,
   );
   const endSaga = finisher.endSaga;
-
 
   try {
     // Leg 0 — start the payment child, poll it to terminal.

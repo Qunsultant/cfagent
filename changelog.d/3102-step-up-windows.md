@@ -8,5 +8,5 @@
   role-grants/grant, membership/grant, bootstrap-proposals/approve,
   privacy/export, and api-keys mint (retimed from the default).
   Legacy sessions (no `authTimeMs`) are stale for every step-up
-  action. Durable answer: `docs/architecture/security/step-up-windows-3102.md`.
+  action. Durable answer: `docs/architecture/domains/security/step-up-windows-3102.md`.
   #CISO-bhdm

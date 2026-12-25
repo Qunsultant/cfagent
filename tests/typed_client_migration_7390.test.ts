@@ -41,7 +41,7 @@
  * (`ProviderConnectivityDashboard` `/api/v2/sec/etrade/oauth/status` — it
  * imports `apiFetch as fetch`, so the census counts it as aliased).
  * The direct/aliased split corrects the Dec 8 hand-count: the two
- * `ScheduleRunLedgerPanel` runs sites import `apiFetch` directly,
+ * the retired Schedules ledger runs sites import `apiFetch` directly,
  * so they are direct, not aliased.
  * Ceilings after slice 2: 129 / 91 / 21 / 241.
  *
@@ -178,7 +178,7 @@
  * otel config DELETE (paths not declared).
  *
  * Slice 6 (schedules + runs) removes 25 census sites (2 direct +
- * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
+ * 4 aliased + 19 wrapper): the direct retired-ledger
  * `/api/workflow-runs?limit=100` and `adminQueueApi`
  * `/api/schedules` list; the aliased `jobsApi` `listSchedules` +
  * `getSchedule`, `EquityHub` `/api/schedules/create`, and
@@ -252,7 +252,7 @@
  * and their callers (`MarketDataResearchHub`, `StrategyDiscoveryPanel`,
  * `TradeHub`, `EquityHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
  * URL comes from `connectStatusEndpoint`, dynamic, not a literal
- * spec path); `ScheduleRunLedgerPanel` `/api/workflow-runs`,
+ * spec path); the retired ledger `/api/workflow-runs`,
  * `/api/options/latest`, `/api/autopilot/jobs` (other areas' routes).
  *
  * The saga 202 question was checked, not assumed: POST
@@ -318,10 +318,10 @@ const clientDir = join(repoRoot, "src", "client");
  * slice 7's removals (24 direct) = 73 / 61 / 1 / 135. To be verified by
  * census on the rebased head. */
 // #7558 catalogApi typed-client migration removes 8 direct sites, 73 to 65 and 135 to 127. #7523 already in 97/159 base.
-const CEILING_DIRECT = 65; // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
+const CEILING_DIRECT = 63; // #8371: retired ledger archived, its 2 direct apiFetch sites leave src/client (65 -> 63). // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 127; // #7543: see CEILING_DIRECT note.
+const CEILING_TOTAL = 125; // #8371: see CEILING_DIRECT (127 -> 125). // #7543: see CEILING_DIRECT note.
 /** #7523 ceilings as landed (97 / 159 on its base); slice 7  + #7558 supersede
  * them (65 / 127). Restored 2026-12-12 alongside the slice-5 pin block
  * the #7523 landing had dropped. */
@@ -552,8 +552,8 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
     expect(src).toContain("platformApiClient");
   });
 
-  it("slice 2: ScheduleRunLedgerPanel runs calls go through the typed client", () => {
-    const src = read("ScheduleRunLedgerPanel.deprecated.tsx");
+  it("slice 2: WorkflowRunsPanel runs calls go through the typed client (#8371 successor)", () => {
+    const src = read("WorkflowRunsPanel.tsx");
     expect(src).not.toContain('apiFetch("/api/runs?kind=all&limit=100")');
     expect(src).not.toContain("apiFetch(`/api/runs/details?");
     expect(src).toContain("platformApiClient");
@@ -918,8 +918,8 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
   });
 
-  it("slice 6: ScheduleRunLedgerPanel + adminQueueApi list calls go through the typed client", () => {
-    const ledger = read("ScheduleRunLedgerPanel.deprecated.tsx");
+  it("slice 6: WorkflowRunsPanel + adminQueueApi list calls go through the typed client (#8371 successor)", () => {
+    const ledger = read("WorkflowRunsPanel.tsx");
     expect(ledger).not.toContain('apiFetch("/api/workflow-runs?limit=100")');
     expect(ledger).toContain("platformApiClient");
     const queue = read("adminQueueApi.ts");

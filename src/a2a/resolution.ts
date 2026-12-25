@@ -39,8 +39,8 @@
  *   travels in the request, not the instance name (SURVEY §1.6).
  * - browser is stateless and slack's helpers are env-driven: both
  *   keep URL-name parity, like payments.
- * - sandbox (#2421, the #2253 follow-up) is stateless/env-driven
- *   too: URL-name parity, binding SANDBOX_AGENT.
+ * - sandbox/browser/slack/payments/aisearch: Worker handlers
+ *   (#8143), URL-name parity, no DO binding.
  *
  * OPERATION_CATALOG is deliberately NOT touched: adding entries
  * there changes planner behavior (SURVEY §2). This map is A2A's
@@ -62,7 +62,7 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener" | "report-asset";
+  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -80,9 +80,9 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   tasks: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   memory: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
   nlq: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
-  payments: { binding: "PAYMENTS_AGENT" },
+  payments: { workerHandler: "payments" }, // #8143 Worker dispatch, no DO
   scheduled: { binding: "SCHEDULED_AGENT", instanceName: "default" },
-  aisearch: { binding: "AI_SEARCH_AGENT" },
+  aisearch: { workerHandler: "aisearch" }, // #8143 Worker dispatch, no DO
   // #5828 thin shell: no binding, no instance — Worker dispatch to
   // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
   screener: { workerHandler: "screener" },
@@ -99,9 +99,9 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   // SupraDoc A2A surface exists, never in this slice.
   // superseded by src/supra/supradoc/core/engine.ts (generate) + src/supra/supradoc/adapters/fetch.ts (reads).
   "report-asset": { workerHandler: "report-asset" }, // #7153 in-process SupraDoc dispatch, no DO
-  browser: { binding: "BROWSER_AGENT" },
-  slack: { binding: "SLACK_AGENT" },
-  sandbox: { binding: "SANDBOX_AGENT" },
+  browser: { workerHandler: "browser" }, // #8143 Worker dispatch, no DO
+  slack: { workerHandler: "slack" }, // #8143 Worker dispatch, no DO
+  sandbox: { workerHandler: "sandbox" }, // #8143 Worker dispatch, no DO
 };
 
 /** Resolve an A2A agent name, or undefined when A2A does not serve it. */

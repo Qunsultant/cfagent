@@ -3,7 +3,7 @@ import {
   fetchAllUsStockListings,
   listingProvenanceLabel,
   __resetLastGoodListings,
-} from "../src/services/nasdaqListings";
+} from "@supra/tap";
 import { __resetQuoteCache } from "../src/services/quoteCache";
 import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
 import { resolveUniverseSymbols } from "../src/trading/stockQuoteSource";

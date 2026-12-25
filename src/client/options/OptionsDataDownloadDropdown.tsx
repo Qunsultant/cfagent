@@ -17,7 +17,7 @@ import {
   downloadNormalizedOptionsData,
   downloadBothOptionsData,
 } from "@supra/doc/client";
-import "./strategyDiscovery.deprecated.css";
+import "./strategyDiscovery.css";
 
 export interface OptionsDataDownloadDropdownProps {
   symbol: string;

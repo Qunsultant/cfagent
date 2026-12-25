@@ -17,14 +17,14 @@ import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/ser
 import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeRunCounterAdapter } from "../src/data/inMemoryFreeRunCounterAdapter";
-import { InMemoryApprovedFreeQuotaAdapter } from "../src/data/inMemoryApprovedFreeQuotaAdapter";
+import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
 import type { PriceFamily } from "../src/data/priceCataloguePorts";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import type {
   ApprovedFreeQuota,
   ApprovedFreeQuotaAtLimitAction,
   ApprovedFreeQuotaWindowKind,
-} from "../src/data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 
 const NOV = Date.UTC(2026, 10, 15, 12, 0, 0);
 const NOV_16 = Date.UTC(2026, 10, 16, 0, 0, 0);

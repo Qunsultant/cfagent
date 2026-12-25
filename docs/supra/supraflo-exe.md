@@ -1,9 +1,9 @@
 # SupraFlo execution model: one tree, one id convention
 
-**Location:** `docs/supra/supraflo-exe.md` (renamed from `docs/architecture/application/execution-model.md`, #6963)
+**Location:** `docs/supra/supraflo-exe.md` (renamed from `docs/architecture/domains/application/execution-model.md`, #6963)
 **Capability:** SupraFlo — this document covers the execution-tree and id-convention slice only; the full capability account is [`supraflo.md`](supraflo.md).
 **Status:** PROPOSED — the terminology collapse (§1) remains proposed; the uniform id convention (§5) was ADOPTED 2026-11-17. Verified facts (code on main, ruled short ids) are marked as such; everything else is proposed.
-**Related:** #5175 (standardize run/transaction ids — the design record), #4774 (chain short ids; PR #5173 implements the pre-uniform shapes), #5109 (research onto the engine), #4808 (per-node execution tree), `docs/architecture/data/data-model.md` (the data model), `docs/architecture/application/screener.md` (the screener capability), `docs/architecture/application/api-mcp.md` (the API/MCP surface).
+**Related:** #5175 (standardize run/transaction ids — the design record), #4774 (chain short ids; PR #5173 implements the pre-uniform shapes), #5109 (research onto the engine), #4808 (per-node execution tree), `docs/architecture/domains/data/data-model.md` (the data model), `docs/architecture/domains/application/screener.md` (the screener capability), `docs/architecture/domains/application/api-mcp.md` (the API/MCP surface).
 
 ---
 

@@ -81,7 +81,7 @@ is zero; counting exists only to detect. No monthly rollup.
 
 ## 5. Enforcement
 
-- **Daily governance:** the day's lead/co-lead chain under #7665 names
+- **Daily governance (sole duty: prove SupraOne today, `docs/supra/supraone.md` §5):** the day's lead/co-lead chain under #7665 names
   unpromoted documents as a failure class alongside capability, collision,
   and merge failures; each lane's daily products include promoting what it
   created that day.
@@ -99,7 +99,7 @@ the same PR**:
 
 1. **Capability doc** `docs/supra/<capability>.md` — what the capability is,
    its contract, boundaries, and landed-versus-open state.
-2. **Design doc** `docs/architecture/design/<capability>-design.md` — how the
+2. **Design doc** `docs/architecture/solution/<capability>-design.md` — how the
    slice implements it: flows, file homes, migration/strangler plan,
    decisions and alternatives. No slice, no design doc.
 3. **SupraWays** `docs/supra/supraways/<capability>-supraway.md` — the

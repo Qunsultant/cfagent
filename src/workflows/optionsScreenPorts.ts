@@ -56,12 +56,12 @@ import {
   optionsPlanBlock,
   type PlannerInput,
   type PlannerPort,
-} from "./blocks/plannerPort";
+} from "../supra/supraflo/ports/plannerPort";
 import type {
   OptionsStageInput,
   OptionsStagePort,
 } from "./optionsScreenWorkflow";
-import type { OptionsPipelineStage } from "./stageRuntimeIds";
+import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 
 export function optionsArtifactKey(runId: string, stageId: string): string {
   return `options:${runId}:${stageId}`;

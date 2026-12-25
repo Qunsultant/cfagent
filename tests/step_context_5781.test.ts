@@ -9,7 +9,7 @@
  *   read on attempt >= 2, never on attempt 1).
  */
 import { describe, expect, it } from "vitest";
-import { resolveStepExecutionConfig } from "../src/supra/supraflo/config/stepExecutionPolicy";
+import { resolveStepExecutionConfig } from "../src/supra/supraflo/core/stepExecutionPolicy";
 import {
   runPaymentWorkflowFlow,
   type PaymentGate,

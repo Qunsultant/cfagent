@@ -14,7 +14,7 @@ import { executeShardJob, type ShardExecutorDeps } from "../src/services/shardEx
 import { DatabaseORM } from "../src/orm";
 import { UnifiedOptionsService } from "../src/trading";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
-import type { ShardPayload } from "../src/services/shardJobs";
+import type { ShardPayload } from "../src/supra/supraflo/core/shardJobs";
 
 const CHAIN_TIMESTAMP = "2026-11-05T12:00:00.000Z";
 const TARGET_DATE = new Date(Date.now() + 30 * 86_400_000).toISOString().split("T")[0];

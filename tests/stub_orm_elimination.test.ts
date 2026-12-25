@@ -42,7 +42,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
@@ -68,8 +68,7 @@ const voiceEnv = {
 } as Env;
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(SESSION);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -182,7 +181,9 @@ describe("issue #781: stub-ORM elimination", () => {
 
   it("slack: with a real ORM wired, a cancel event reads and writes the actual trade ledger", async () => {
     const orm = makeOrm();
-    orm.trades.create({
+    await orm.trades.create({
+      proposerDid: "did:agent:openaimp:trading",
+      proofSignature: "test-proof",
       id: "ord_pin_cancel_1",
       sessionId: SESSION,
       symbol: "AAPL",
@@ -208,7 +209,7 @@ describe("issue #781: stub-ORM elimination", () => {
     });
     expect(result.handled).toBe(true);
     expect(result.actionType).toBe("rejection");
-    expect(orm.trades.findById("ord_pin_cancel_1")?.status).toBe("rejected");
+    expect((await orm.trades.findById("ord_pin_cancel_1"))?.status).toBe("rejected");
   });
 
   it("email: processInboundEmail without an ORM throws MissingOrmError instead of fabricating answers from an empty ledger", async () => {

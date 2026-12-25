@@ -20,8 +20,8 @@ import {
   isBulkScheduleScope,
   type BulkScheduleRow,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const NOW = "2026-11-21T10:00:00.000Z";
 const EARLIER = "2026-11-21T08:00:00.000Z";

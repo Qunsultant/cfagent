@@ -67,7 +67,7 @@ import {
 import { executeShardJob } from "../src/services/shardExecutors";
 import { resolveUniverse } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { Env } from "../src/types";
 
 const RUN = { runId: "run-nasdaq-1368", tenantId: "test-tenant", userLogin: "tester" };

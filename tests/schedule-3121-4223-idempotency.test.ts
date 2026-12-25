@@ -24,7 +24,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS, WEBHOOK_REPLAY_TTL_MS, deriveScheduleWebhookIdempotencyKey, resolveScheduleWebhookIdempotencyTtlMs, OrmReplayStore, MemoryReplayStore } from "@supra/sec/throttle/webhookReplay";
 import {
   scheduleWebhookFollowupBodySchema,
@@ -56,8 +56,7 @@ function validBody(overrides: Partial<ScheduleWebhookFollowupBody> = {}): Record
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("sess_4223_idempotency");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -163,7 +162,7 @@ describe("OrmReplayStore durable schedule-webhook claim (#4223)", () => {
     const restartedStore = new OrmReplayStore(orm);
     expect(await restartedStore.claim(key, "schedule-webhook", SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS)).toBe(true);
     // The key is a durable row, not isolate memory.
-    const row = orm.webhookReplay.findOne({ nonce: key });
+    const row = await orm.webhookReplay.findOne({ nonce: key });
     expect(row).toBeTruthy();
     expect(row!.source).toBe("schedule-webhook");
     expect(Date.parse(row!.expiresAt) - Date.parse(row!.createdAt)).toBe(SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS);
@@ -188,9 +187,9 @@ describe("ReplayStore.pruneExpired (#4223)", () => {
     await store.claim("idem-stale-a", "schedule-webhook", 0);
     await store.claim("idem-stale-b", "trading", 0);
     expect(await store.pruneExpired()).toBe(2);
-    expect(orm.webhookReplay.findOne({ nonce: "idem-live" })).toBeTruthy();
-    expect(orm.webhookReplay.findOne({ nonce: "idem-stale-a" })).toBeFalsy();
-    expect(orm.webhookReplay.findOne({ nonce: "idem-stale-b" })).toBeFalsy();
+    expect(await orm.webhookReplay.findOne({ nonce: "idem-live" })).toBeTruthy();
+    expect(await orm.webhookReplay.findOne({ nonce: "idem-stale-a" })).toBeFalsy();
+    expect(await orm.webhookReplay.findOne({ nonce: "idem-stale-b" })).toBeFalsy();
     expect(await store.pruneExpired()).toBe(0);
   });
 

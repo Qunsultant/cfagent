@@ -1,29 +1,19 @@
 /**
- * Issue #2359 (#1976 step 4d) — composition root for the
- * canonical-report store family (mas_reports + usage_events).
- * This is the ONLY module that maps a host's storage handle
- * to the family's production implementations: domain code
- * imports this helper and the port types, never a store
- * client.
- *
- * Write and read are roles over one table in one instance,
- * so the root hands the same store out under each role; the
- * usage port is its own store over the same handle.
- *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapters); client-reachable modules must import the port
- * TYPES from canonicalReportStorePorts.ts (type-only, erased
- * at compile time), never this root.
+ * Composition root for the canonical-report store family
+ * (mas_reports + usage_events), #7530 DO-exit form: D1 only
+ * (AGENT_DB), fail-closed when unbound — no DO-SQLite adapter.
+ * Write/read are roles over one D1 table (SupraKno home adapter);
+ * usage is the SupraLin D1 usage-event store over the same binding.
  */
-import { DoSqliteCanonicalReportStore } from "./doSqliteCanonicalReportStoreAdapter";
-import { DoSqliteUsageEventStore } from "../../../data/doSqliteUsageEventAdapter";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { D1CanonicalReportStore } from "@supra/kno";
+import { D1UsageEventStore } from "@supra/lin";
 import {
   InMemoryCanonicalReportStore,
   InMemoryUsageEventStore,
 } from "./inMemoryCanonicalReportStoreAdapters";
 import type {
   CanonicalReportReadPort,
-  CanonicalReportStoreSqlExecutor,
   CanonicalReportWritePort,
   UsageEventPort,
 } from "../ports/canonicalReportStorePorts";
@@ -34,12 +24,17 @@ export interface CanonicalReportStorePorts {
   usage: UsageEventPort;
 }
 
-/** Compose the family's ports over a host's DO storage. */
+/** Compose the family's ports over D1. Throws without AGENT_DB. */
 export function createCanonicalReportStorePorts(
-  sql: CanonicalReportStoreSqlExecutor
+  db: D1Database | undefined,
 ): CanonicalReportStorePorts {
-  const store = new DoSqliteCanonicalReportStore(sql);
-  return { write: store, read: store, usage: new DoSqliteUsageEventStore(sql) };
+  if (!db) {
+    throw new BusinessError(
+      "Canonical report store unavailable: AGENT_DB is not bound (#7530)",
+    );
+  }
+  const store = new D1CanonicalReportStore(db);
+  return { write: store, read: store, usage: new D1UsageEventStore(db) };
 }
 
 /** Compose the family's ports over the in-memory adapters (tests). */

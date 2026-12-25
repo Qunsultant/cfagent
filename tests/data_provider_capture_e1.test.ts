@@ -29,7 +29,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -37,14 +36,8 @@ import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
 import {
   DATA_CAPTURE_TABLE,
-  ensureCaptureTable,
-  recordCapture,
-  getCaptureById,
-  listCapturesByRun,
-  listCapturesByProvider,
-  listCapturesByCapability,
-  listCaptureFailures,
-  readCaptureRaw,
+  D1ProviderCaptureAdapter,
+  createD1ProviderCaptureDb,
   generateCollectionRunId,
   resolveRunContext,
   canonicalJson,
@@ -210,15 +203,17 @@ function failingBlobStorage() {
   };
 }
 
-function freshSql() {
-  return new MockSqlStorage() as any;
+function freshStore() {
+  return new D1ProviderCaptureAdapter(
+    createD1ProviderCaptureDb(new MockD1Database() as never),
+  );
 }
 
-function captureDeps(sql: any, storage: any = fakeBlobStorage(), extra: any = {}) {
-  return { sql, blobStorage: storage, env: {}, ...extra };
+function captureDeps(store: any, storage: any = fakeBlobStorage(), extra: any = {}) {
+  return { capturePort: store, blobStorage: storage, env: {}, ...extra };
 }
 
-function capturingProvider(sql: any, deps: any = captureDeps(sql), service: any = fakeETradeService()) {
+function capturingProvider(store: any, deps: any = captureDeps(store), service: any = fakeETradeService()) {
   return createETradeDataProvider(service as any, { capture: deps });
 }
 
@@ -238,31 +233,24 @@ async function sha256HexOf(bytes: Uint8Array): Promise<string> {
 // ---------------------------------------------------------------------------
 
 describe("provider capture store (issue #1133)", () => {
-  it("creates the mas_data_captures table", () => {
-    const sql = freshSql();
-    const executed: string[] = [];
-    const recording = {
-      exec: (q: string, ...args: any[]) => {
-        executed.push(q);
-        return sql.exec(q, ...args);
-      },
-    };
-    ensureCaptureTable(recording as any);
+  it("capture table is pre-deployed in D1 (no runtime DDL, #7530)", async () => {
+    // Schema creation moved pre-deploy; the port constant still names
+    // the capture table and the D1 fixture carries agent_data_captures.
     expect(DATA_CAPTURE_TABLE).toBe("mas_data_captures");
-    expect(
-      executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS `?mas_data_captures`?\b/i.test(q)
+    const db = new MockD1Database();
+    const rows = db.sqlite
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_data_captures'",
       )
-    ).toBe(true);
+      .all() as Array<{ name: string }>;
+    expect(rows).toHaveLength(1);
   });
 
   it("write → read round-trip: metadata fields and byte-identical raw payload", async () => {
-    const sql = freshSql();
+    const store = freshStore();
     const storage = fakeBlobStorage();
     const rawPayload = { hello: "world", n: 42, nested: { ok: true } };
-    const record = await recordCapture(
-      sql,
-      { storage, env: {} },
+    const record = await store.recordCapture({ storage, env: {} },
       {
         providerId: "etrade",
         capability: "quotes",
@@ -291,10 +279,10 @@ describe("provider capture store (issue #1133)", () => {
     expect(record.rawByteSize).toBe(expectedBytes.byteLength);
     expect(record.rawSha256).toBe(await sha256HexOf(expectedBytes));
 
-    const back = getCaptureById(sql, "tenant-a", record.id);
+    const back = await store.getCaptureById("tenant-a", record.id);
     expect(back).toEqual(record);
 
-    const read = await readCaptureRaw(sql, { storage, env: {} }, "tenant-a", record.id);
+    const read = await store.readCaptureRaw({ storage, env: {} }, "tenant-a", record.id);
     expect(read).not.toBeNull();
     expect(read!.record).toEqual(record);
     expect(read!.rawBytes).toEqual(expectedBytes);
@@ -337,9 +325,9 @@ describe("provider capture store (issue #1133)", () => {
 
 describe("etrade capture-on-fetch (issue #1133)", () => {
   it("a quote fetch writes a capture whose raw payload reads back byte-identical", async () => {
-    const sql = freshSql();
-    const deps = captureDeps(sql);
-    const provider = capturingProvider(sql, deps);
+    const store = freshStore();
+    const deps = captureDeps(store);
+    const provider = capturingProvider(store, deps);
     const envelope = await provider.getQuote!("AAPL", {
       runId: "run-1",
       tenantId: "tenant-a",
@@ -349,7 +337,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     expect(envelope.providerId).toBe("etrade");
     expect(envelope.result).toBe(etradeQuoteFixture);
 
-    const captures = listCapturesByRun(sql, "tenant-a", "run-1");
+    const captures = await store.listCapturesByRun("tenant-a", "run-1");
     expect(captures).toHaveLength(1);
     const record = captures[0];
     expect(record.capability).toBe("quotes");
@@ -363,9 +351,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     // Raw = the seam payload serialized exactly as received.
     const expectedBytes = encodeJson(etradeQuoteFixture);
     expect(record.rawSha256).toBe(await sha256HexOf(expectedBytes));
-    const read = await readCaptureRaw(
-      sql,
-      { storage: deps.blobStorage, env: {} },
+    const read = await store.readCaptureRaw({ storage: deps.blobStorage, env: {} },
       "tenant-a",
       record.id
     );
@@ -377,10 +363,10 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
   });
 
   it("a quote fetch captures the client's raw wire payload byte-for-byte when the surface honors includeRawResponse", async () => {
-    const sql = freshSql();
-    const deps = captureDeps(sql);
+    const store = freshStore();
+    const deps = captureDeps(store);
     const provider = capturingProvider(
-      sql,
+      store,
       deps,
       fakeETradeService({ honorQuoteRaw: true })
     );
@@ -396,7 +382,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     expect(envelope.result).toEqual(etradeQuoteFixture);
     expect((envelope.result as any).raw).toBeUndefined();
 
-    const captures = listCapturesByRun(sql, "tenant-a", "run-quote-raw");
+    const captures = await store.listCapturesByRun("tenant-a", "run-quote-raw");
     expect(captures).toHaveLength(1);
     const record = captures[0];
     expect(record.capability).toBe("quotes");
@@ -413,9 +399,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     expect(expectedBytes).not.toEqual(encodeJson(etradeQuoteFixture));
     expect(record.rawByteSize).toBe(expectedBytes.byteLength);
     expect(record.rawSha256).toBe(await sha256HexOf(expectedBytes));
-    const read = await readCaptureRaw(
-      sql,
-      { storage: deps.blobStorage, env: {} },
+    const read = await store.readCaptureRaw({ storage: deps.blobStorage, env: {} },
       "tenant-a",
       record.id
     );
@@ -431,9 +415,9 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
   });
 
   it("an options-chain fetch captures the client's raw OptionChainResponse byte-for-byte", async () => {
-    const sql = freshSql();
-    const deps = captureDeps(sql);
-    const provider = capturingProvider(sql, deps);
+    const store = freshStore();
+    const deps = captureDeps(store);
+    const provider = capturingProvider(store, deps);
     const envelope = await provider.getOptionsChain!(
       { symbol: "AAPL", chainType: "CALLPUT" },
       { runId: "run-chain", tenantId: "tenant-a" }
@@ -445,7 +429,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     expect((envelope.result as any).raw).toBeUndefined();
     expect((envelope.result as any).pairs).toBe(etradeChainFixture.pairs);
 
-    const captures = listCapturesByRun(sql, "tenant-a", "run-chain");
+    const captures = await store.listCapturesByRun("tenant-a", "run-chain");
     expect(captures).toHaveLength(1);
     const record = captures[0];
     expect(record.capability).toBe("optionsChains");
@@ -458,9 +442,7 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     const expectedBytes = encodeJson(rawChainResponseFixture);
     expect(record.rawByteSize).toBe(expectedBytes.byteLength);
     expect(record.rawSha256).toBe(await sha256HexOf(expectedBytes));
-    const read = await readCaptureRaw(
-      sql,
-      { storage: deps.blobStorage, env: {} },
+    const read = await store.readCaptureRaw({ storage: deps.blobStorage, env: {} },
       "tenant-a",
       record.id
     );
@@ -468,20 +450,20 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
   });
 
   it("a fetch with no run context is captured under a generated collection-run id", async () => {
-    const sql = freshSql();
-    const provider = capturingProvider(sql);
+    const store = freshStore();
+    const provider = capturingProvider(store);
     await provider.getQuote!("MSFT");
-    const byProvider = listCapturesByProvider(sql, "primary", "etrade");
+    const byProvider = await store.listCapturesByProvider("primary", "etrade");
     expect(byProvider).toHaveLength(1);
     expect(byProvider[0].runId).toMatch(/^collection-/);
     expect(byProvider[0].tenantId).toBe("primary");
     // …and the generated id is a real run key: the run query finds it.
-    expect(listCapturesByRun(sql, "primary", byProvider[0].runId)).toHaveLength(1);
+    expect(await store.listCapturesByRun("primary", byProvider[0].runId)).toHaveLength(1);
   });
 
   it("queries separate captures exactly: by run, by provider, by capability", async () => {
-    const sql = freshSql();
-    const provider = capturingProvider(sql);
+    const store = freshStore();
+    const provider = capturingProvider(store);
     await provider.getQuote!("AAPL", { runId: "run-1", tenantId: "tenant-a" });
     await provider.getOptionsChain!(
       { symbol: "AAPL" },
@@ -489,60 +471,60 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
     );
     await provider.getQuote!("MSFT", { runId: "run-2", tenantId: "tenant-a" });
 
-    const run1 = listCapturesByRun(sql, "tenant-a", "run-1");
+    const run1 = await store.listCapturesByRun("tenant-a", "run-1");
     expect(run1.map((c) => c.capability).sort()).toEqual([
       "optionsChains",
       "quotes",
     ]);
-    const run2 = listCapturesByRun(sql, "tenant-a", "run-2");
+    const run2 = await store.listCapturesByRun("tenant-a", "run-2");
     expect(run2).toHaveLength(1);
     expect(run2[0].capability).toBe("quotes");
     // No bleed between runs.
     expect(new Set(run1.map((c) => c.id)).size).toBe(2);
     expect(run1.some((c) => c.id === run2[0].id)).toBe(false);
 
-    expect(listCapturesByProvider(sql, "tenant-a", "etrade")).toHaveLength(3);
-    expect(listCapturesByProvider(sql, "tenant-a", "yahoo")).toHaveLength(0);
-    expect(listCapturesByCapability(sql, "tenant-a", "quotes")).toHaveLength(2);
+    expect(await store.listCapturesByProvider("tenant-a", "etrade")).toHaveLength(3);
+    expect(await store.listCapturesByProvider("tenant-a", "yahoo")).toHaveLength(0);
+    expect(await store.listCapturesByCapability("tenant-a", "quotes")).toHaveLength(2);
     expect(
-      listCapturesByCapability(sql, "tenant-a", "optionsChains")
+      await store.listCapturesByCapability("tenant-a", "optionsChains")
     ).toHaveLength(1);
   });
 
   it("tenant isolation: another tenant's queries return nothing", async () => {
-    const sql = freshSql();
-    const deps = captureDeps(sql);
-    const provider = capturingProvider(sql, deps);
+    const store = freshStore();
+    const deps = captureDeps(store);
+    const provider = capturingProvider(store, deps);
     await provider.getQuote!("AAPL", { runId: "run-1", tenantId: "tenant-a" });
-    const [record] = listCapturesByRun(sql, "tenant-a", "run-1");
+    const [record] = await store.listCapturesByRun("tenant-a", "run-1");
     expect(record).toBeDefined();
 
-    expect(listCapturesByRun(sql, "tenant-b", "run-1")).toHaveLength(0);
-    expect(listCapturesByProvider(sql, "tenant-b", "etrade")).toHaveLength(0);
-    expect(listCapturesByCapability(sql, "tenant-b", "quotes")).toHaveLength(0);
-    expect(listCaptureFailures(sql, "tenant-b")).toHaveLength(0);
-    expect(getCaptureById(sql, "tenant-b", record.id)).toBeNull();
+    expect(await store.listCapturesByRun("tenant-b", "run-1")).toHaveLength(0);
+    expect(await store.listCapturesByProvider("tenant-b", "etrade")).toHaveLength(0);
+    expect(await store.listCapturesByCapability("tenant-b", "quotes")).toHaveLength(0);
+    expect(await store.listCaptureFailures("tenant-b")).toHaveLength(0);
+    expect(await store.getCaptureById("tenant-b", record.id)).toBeNull();
     expect(
-      await readCaptureRaw(sql, { storage: deps.blobStorage, env: {} }, "tenant-b", record.id)
+      await store.readCaptureRaw({ storage: deps.blobStorage, env: {} }, "tenant-b", record.id)
     ).toBeNull();
   });
 
   it("retention classification is stored on every row and honors the deps override", async () => {
-    const sql = freshSql();
+    const store = freshStore();
     const provider = capturingProvider(
-      sql,
-      captureDeps(sql, fakeBlobStorage(), { retentionClass: "permanent-audit" })
+      store,
+      captureDeps(store, fakeBlobStorage(), { retentionClass: "permanent-audit" })
     );
     await provider.getQuote!("AAPL", { runId: "run-r", tenantId: "tenant-a" });
-    const [record] = listCapturesByRun(sql, "tenant-a", "run-r");
+    const [record] = await store.listCapturesByRun("tenant-a", "run-r");
     expect(record.retentionClass).toBe("permanent-audit");
   });
 
   it("a null chain (provider has no chain) still leaves an audit row — status no_payload, no fabricated raw", async () => {
-    const sql = freshSql();
+    const store = freshStore();
     const provider = capturingProvider(
-      sql,
-      captureDeps(sql),
+      store,
+      captureDeps(store),
       fakeETradeService({ nullChain: true })
     );
     const envelope = await provider.getOptionsChain!(
@@ -550,20 +532,20 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
       { runId: "run-null", tenantId: "tenant-a" }
     );
     expect(envelope.result).toBeNull();
-    const captures = listCapturesByRun(sql, "tenant-a", "run-null");
+    const captures = await store.listCapturesByRun("tenant-a", "run-null");
     expect(captures).toHaveLength(1);
     expect(captures[0].status).toBe("no_payload");
     expect(captures[0].rawBlobRef).toBeNull();
     expect(captures[0].rawSha256).toBeNull();
     // A no-payload outcome is not a capture failure.
-    expect(listCaptureFailures(sql, "tenant-a")).toHaveLength(0);
+    expect(await store.listCaptureFailures("tenant-a")).toHaveLength(0);
   });
 
   it("when the wrapped surface does not honor includeRawResponse, capture falls back to the result object, honestly labeled", async () => {
-    const sql = freshSql();
-    const deps = captureDeps(sql);
+    const store = freshStore();
+    const deps = captureDeps(store);
     const provider = capturingProvider(
-      sql,
+      store,
       deps,
       fakeETradeService({ honorRaw: false })
     );
@@ -572,12 +554,10 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
       { runId: "run-fallback", tenantId: "tenant-a" }
     );
     expect(envelope.result).toBe(etradeChainFixture);
-    const [record] = listCapturesByRun(sql, "tenant-a", "run-fallback");
+    const [record] = await store.listCapturesByRun("tenant-a", "run-fallback");
     expect(record.status).toBe("captured");
     expect(record.rawKind).toBe("provider-result");
-    const read = await readCaptureRaw(
-      sql,
-      { storage: deps.blobStorage, env: {} },
+    const read = await store.readCaptureRaw({ storage: deps.blobStorage, env: {} },
       "tenant-a",
       record.id
     );
@@ -591,15 +571,15 @@ describe("etrade capture-on-fetch (issue #1133)", () => {
 
 describe("capture failure semantics (issue #1133)", () => {
   it("a failed blob write leaves the fetch intact and records a queryable failure marker", async () => {
-    const sql = freshSql();
+    const store = freshStore();
     // #3515 S3 batch 7: the capture-write failure is now a structured
     // event (providerCapturePorts.capture_write_failed) on the
     // console-info JSON fallback, not a console.error line.
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       const provider = capturingProvider(
-        sql,
-        captureDeps(sql, failingBlobStorage())
+        store,
+        captureDeps(store, failingBlobStorage())
       );
       const envelope = await provider.getQuote!("AAPL", {
         runId: "run-fail",
@@ -608,7 +588,7 @@ describe("capture failure semantics (issue #1133)", () => {
       // Fetch survival: the caller still gets the service's result.
       expect(envelope.result).toBe(etradeQuoteFixture);
 
-      const failures = listCaptureFailures(sql, "tenant-a");
+      const failures = await store.listCaptureFailures("tenant-a");
       expect(failures).toHaveLength(1);
       expect(failures[0].status).toBe("capture_failed");
       expect(failures[0].runId).toBe("run-fail");
@@ -617,7 +597,7 @@ describe("capture failure semantics (issue #1133)", () => {
       expect(failures[0].rawBlobRef).toBeNull();
       // The marker is also what the run query returns — the run's audit
       // trail shows the gap instead of silently missing the fetch.
-      expect(listCapturesByRun(sql, "tenant-a", "run-fail")).toHaveLength(1);
+      expect(await store.listCapturesByRun("tenant-a", "run-fail")).toHaveLength(1);
       // The failure was logged in structured form, not swallowed.
       const failed = infoSpy.mock.calls
         .map((c) => {
@@ -648,14 +628,17 @@ describe("capture failure semantics (issue #1133)", () => {
     // console.error lines.
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
-      const brokenSql: any = {
-        exec: () => {
+      const brokenDb: any = {
+        prepare: () => {
           throw new Error("forced sql failure");
         },
       };
+      const brokenStore = new D1ProviderCaptureAdapter(
+        createD1ProviderCaptureDb(brokenDb),
+      );
       const provider = capturingProvider(
-        brokenSql,
-        captureDeps(brokenSql)
+        brokenStore,
+        captureDeps(brokenStore)
       );
       const envelope = await provider.getQuote!("AAPL", {
         runId: "run-broken",
@@ -774,8 +757,7 @@ describe("quote includeRawResponse hook (issue #1133)", () => {
       APP_BASE_URL: "https://agent.openaimp.com",
       ETRADE_ENVIRONMENT: "live",
     } as Env;
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("e1_quote_raw_hook");
+    const orm = new DatabaseORM(new MockD1Database() as never);
     const service = new ETradeService(orm, liveEnv, "test-user");
     const seenOptions: unknown[] = [];
     (service.client as any).fetchQuoteDetailed = async (

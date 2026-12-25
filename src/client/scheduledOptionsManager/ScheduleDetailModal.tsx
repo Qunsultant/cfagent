@@ -1,6 +1,6 @@
 import React from "react";
 import { Badge, Button, CardHeader, Modal, Notice, Spinner } from "../components/ui";
-import type { StrategyProfile } from "../../trading";
+import type { StrategyProfile } from "../../trading/client";
 import type { ScheduledTaskItem } from "./types";
 import { buildScheduleDetail, type PresetRef } from "./scheduleDetail";
 

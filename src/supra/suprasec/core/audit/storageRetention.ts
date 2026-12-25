@@ -419,44 +419,11 @@ export function resolveRetentionDays(
 }
 
 /**
- * Delete rows older than the cutoff, oldest first, in bounded batches,
- * with a per-run cap — the one pruning loop every table in the pass
- * shares. `selectAgedIds` must return up to `limit` row ids with
- * timestamp < cutoffIso, oldest first; `deleteById` removes one row.
+ * Delete rows older than the cutoff, oldest first, in bounded
+ * batches, with a per-run cap — the one pruning loop every table
+ * in the pass shares (D1 async ports, #7530).
  */
-function pruneAgedRows(
-  selectAgedIds: (cutoffIso: string, limit: number) => string[],
-  deleteById: (id: string) => void,
-  cutoffIso: string,
-  batchSize: number,
-  maxPerRun: number
-): { pruned: number; capped: boolean } {
-  let pruned = 0;
-  let capped = false;
-  for (;;) {
-    const remaining = maxPerRun - pruned;
-    if (remaining <= 0) {
-      capped = true;
-      break;
-    }
-    const limit = Math.min(batchSize, remaining);
-    const ids = selectAgedIds(cutoffIso, limit);
-    if (ids.length === 0) break;
-    for (const id of ids) {
-      deleteById(id);
-    }
-    pruned += ids.length;
-    if (ids.length < limit) break;
-  }
-  return { pruned, capped };
-}
-
-/**
- * Async twin of pruneAgedRows for ports whose reads/deletes return
- * promises (the D1 audit-events port, #6102). Same loop, same
- * oldest-first/batched/capped contract.
- */
-async function pruneAgedRowsAsync(
+async function pruneAgedRows(
   selectAgedIds: (cutoffIso: string, limit: number) => Promise<string[]>,
   deleteById: (id: string) => Promise<void>,
   cutoffIso: string,
@@ -550,12 +517,12 @@ export async function runStorageRetention(
   );
   const cutoffIso = new Date(nowMs - windowDays * 86_400_000).toISOString();
 
-  const { pruned, capped } = pruneAgedRows(
+  const { pruned, capped } = await pruneAgedRows(
     // #2345: the retention selectors are port range reads now
     // (MessagePort.idsCreatedBefore) — execQuery has no
     // 13-table callers left.
     (cutoff, limit) => orm.messages.idsCreatedBefore(cutoff, limit),
-    (id) => orm.messages.delete(id),
+    async (id) => { await orm.messages.delete(id); },
     cutoffIso,
     batchSize,
     maxPerRun
@@ -570,7 +537,7 @@ export async function runStorageRetention(
   let d1MessagesPruned = 0;
   let d1MessagesSkipped = false;
   if (options.messagesD1) {
-    const d1 = await pruneAgedRowsAsync(
+    const d1 = await pruneAgedRows(
       (cutoff, limit) => options.messagesD1!.idsCreatedBefore(cutoff, limit),
       (id) => options.messagesD1!.delete(id).then(() => undefined),
       cutoffIso,
@@ -599,17 +566,10 @@ export async function runStorageRetention(
   let d1EventsSkipped = false;
   if (eventsWindowDays > 0) {
     eventsCutoffIso = new Date(nowMs - eventsWindowDays * 86_400_000).toISOString();
-    const r = pruneAgedRows(
-      (cutoff, limit) => orm.events.idsCreatedBefore(cutoff, limit),
-      (id) => orm.events.delete(id),
-      eventsCutoffIso,
-      batchSize,
-      maxPerRun
-    );
-    eventsPruned = r.pruned;
-    eventsCapped = r.capped;
+    // orm.events is read-only (#7530): events prune runs only
+    // through the injected D1 auditEvents port below.
     if (options.auditEvents) {
-      const d1 = await pruneAgedRowsAsync(
+      const d1 = await pruneAgedRows(
         (cutoff, limit) => options.auditEvents!.idsCreatedBefore(cutoff, limit),
         (id) => options.auditEvents!.delete(id).then(() => undefined),
         eventsCutoffIso,
@@ -636,9 +596,9 @@ export async function runStorageRetention(
   let d1MemorySkipped = false;
   if (memoryWindowDays > 0) {
     memoryCutoffIso = new Date(nowMs - memoryWindowDays * 86_400_000).toISOString();
-    const r = pruneAgedRows(
+    const r = await pruneAgedRows(
       (cutoff, limit) => orm.memory.keysUpdatedBefore(cutoff, limit),
-      (key) => orm.memory.delete(key),
+      async (key) => { await orm.memory.delete(key); },
       memoryCutoffIso,
       batchSize,
       maxPerRun
@@ -646,7 +606,7 @@ export async function runStorageRetention(
     memoryPruned = r.pruned;
     memoryCapped = r.capped;
     if (options.memoryD1) {
-      const d1 = await pruneAgedRowsAsync(
+      const d1 = await pruneAgedRows(
         (cutoff, limit) => options.memoryD1!.keysUpdatedBefore(cutoff, limit),
         (key) => options.memoryD1!.delete(key).then(() => undefined),
         memoryCutoffIso,

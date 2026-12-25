@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Issue #7925 — resource-path grammar census pin (SupraVia).
- * Grammar: docs/architecture/design/supravia-design.md
+ * Grammar: docs/architecture/solution/supravia-solution.md
  * "Resource-path grammar"; rule: supravia-SW-10.
  * Existing violations are grandfathered by name (ratchet: the
  * set may only shrink); the screener reference family must be

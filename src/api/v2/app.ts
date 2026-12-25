@@ -17,7 +17,7 @@ import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2Config";
-import { COOKIE_NAME } from "@supra/sec/sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
@@ -169,7 +169,7 @@ const v2App = createV2App();
  * Issue #7387 — the ONE CSRF mechanism, applied once at the Worker
  * ingress (the front door). Hono's built-in `csrf` middleware is the
  * only gate: the retired custom #3113 double-submit gate
- * (`src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
+ * (`archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
  * no second copy of this middleware.
  *
  * Application scope mirrors the retired gate's contract, so no surface

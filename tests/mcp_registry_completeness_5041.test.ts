@@ -7,7 +7,7 @@
  *  - H-15 / H-9: query_table_data allowlist gating (ALLOWED_QUERY_TABLES)
  */
 import { describe, expect, it, vi } from "vitest";
-import { isSynchronousMcpTool, SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool, SYNCHRONOUS_MCP_TOOLS } from "../src/supra/supraflo/core/asyncJobModes";
 import {
   ALLOWED_QUERY_TABLES,
   McpToolFactory,

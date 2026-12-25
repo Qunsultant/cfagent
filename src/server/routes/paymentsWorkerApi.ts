@@ -11,7 +11,7 @@ import type { Env } from "../../types";
 import { handlePaymentsRoutes } from "./handlers/payments";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
 import { handlePremiumRoutes } from "./handlers/premium";
-import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 
 const PAYMENTS_WORKER_PREFIXES = [

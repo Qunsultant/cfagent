@@ -2,14 +2,12 @@
  * Issue #1098 (Phase 0 of epic #1096): durable store for the epic's core
  * model — goals, scenarios, and recommendation outcomes.
  *
- * @deprecated Superseded by src/data/goalScenarioPorts.ts (port),
- * src/data/doSqliteGoalScenarioAdapter.ts (production adapter) and
- * src/data/createEvidenceSatellitePorts.ts (composition root) —
- * #1976 step 4c (#2356, ADR 0022 D-I step 4). This module is a
- * re-export shim: every function delegates to the DO adapter over
- * the caller's sql handle, statement-for-statement identical to
- * the pre-port implementation. New code should compose the port
- * through createEvidenceSatellitePorts.
+ * DO-exit (#7530): every function is async over the D1 adapter
+ * (@supra/res D1GoalScenarioStore) resolved from the AGENT_DB binding via
+ * resolveAgentDbBinding; without the binding it fails closed with
+ * the catalogued BusinessError — no DO fallback. The leading sql
+ * parameter is retained positionally for callers not yet migrated
+ * and is ignored.
  *
  * Tenant scoping follows the #584 (EP-003) precedent in
  * scheduledReports.ts: every row carries `user_login` (default "default")
@@ -20,11 +18,12 @@
  * writing an orphan (or cross-tenant) row.
  */
 
-import { DoSqliteGoalScenarioStore } from "../data/doSqliteGoalScenarioAdapter";
+import { D1GoalScenarioStore } from "@supra/res";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   CreateGoalInput,
   CreateScenarioInput,
-  GoalScenarioSqlExecutor,
   RecordOutcomeInput,
 } from "../data/goalScenarioPorts";
 import type {
@@ -48,59 +47,67 @@ export {
   type ScenarioRecord,
 } from "../data/goalScenarioPorts";
 
-function store(sql: GoalScenarioSqlExecutor): DoSqliteGoalScenarioStore {
-  return new DoSqliteGoalScenarioStore(sql);
+export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
+
+function store(env?: AgentDbEnv): D1GoalScenarioStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "goals/scenarios/outcomes require the D1 AGENT_DB binding (#7530)" });
+  return new D1GoalScenarioStore(db);
 }
 
-export function ensureGoalScenarioTables(sql: any): void {
-  store(sql).ensureTables();
+export async function ensureGoalScenarioTables(_sql: any, env?: AgentDbEnv): Promise<void> {
+  await store(env).ensureSchema();
 }
 
-export function createGoal(
-  sql: any,
+export async function createGoal(
+  _sql: any,
   input: CreateGoalInput,
-): GoalRecord {
-  return store(sql).createGoal(input);
+  env?: AgentDbEnv,
+): Promise<GoalRecord> {
+  return store(env).createGoal(input);
 }
 
-export function getGoal(sql: any, userLogin: string, id: string): GoalRecord | null {
-  return store(sql).getGoal(userLogin, id);
+export async function getGoal(_sql: any, userLogin: string, id: string, env?: AgentDbEnv): Promise<GoalRecord | null> {
+  return store(env).getGoal(userLogin, id);
 }
 
-export function listGoals(sql: any, userLogin: string, status?: GoalStatus): GoalRecord[] {
-  return store(sql).listGoals(userLogin, status);
+export async function listGoals(_sql: any, userLogin: string, status?: GoalStatus, env?: AgentDbEnv): Promise<GoalRecord[]> {
+  return store(env).listGoals(userLogin, status);
 }
 
-export function updateGoalStatus(sql: any, userLogin: string, id: string, status: GoalStatus): boolean {
-  return store(sql).updateGoalStatus(userLogin, id, status);
+export async function updateGoalStatus(_sql: any, userLogin: string, id: string, status: GoalStatus, env?: AgentDbEnv): Promise<boolean> {
+  return store(env).updateGoalStatus(userLogin, id, status);
 }
 
-export function createScenario(
-  sql: any,
+export async function createScenario(
+  _sql: any,
   input: CreateScenarioInput,
-): ScenarioRecord | null {
-  return store(sql).createScenario(input);
+  env?: AgentDbEnv,
+): Promise<ScenarioRecord | null> {
+  return store(env).createScenario(input);
 }
 
-export function getScenario(sql: any, userLogin: string, id: string): ScenarioRecord | null {
-  return store(sql).getScenario(userLogin, id);
+export async function getScenario(_sql: any, userLogin: string, id: string, env?: AgentDbEnv): Promise<ScenarioRecord | null> {
+  return store(env).getScenario(userLogin, id);
 }
 
-export function listScenarios(sql: any, userLogin: string, goalId: string): ScenarioRecord[] {
-  return store(sql).listScenarios(userLogin, goalId);
+export async function listScenarios(_sql: any, userLogin: string, goalId: string, env?: AgentDbEnv): Promise<ScenarioRecord[]> {
+  return store(env).listScenarios(userLogin, goalId);
 }
 
-export function recordOutcome(
-  sql: any,
+export async function recordOutcome(
+  _sql: any,
   input: RecordOutcomeInput,
-): OutcomeRecord | null {
-  return store(sql).recordOutcome(input);
+  env?: AgentDbEnv,
+): Promise<OutcomeRecord | null> {
+  return store(env).recordOutcome(input);
 }
 
-export function listOutcomes(
-  sql: any,
+export async function listOutcomes(
+  _sql: any,
   userLogin: string,
   filter?: { scenarioId?: string; goalId?: string },
-): OutcomeRecord[] {
-  return store(sql).listOutcomes(userLogin, filter);
+  env?: AgentDbEnv,
+): Promise<OutcomeRecord[]> {
+  return store(env).listOutcomes(userLogin, filter);
 }

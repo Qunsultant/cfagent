@@ -27,14 +27,14 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { MockD1Database } from "./mock-d1";
-import { d1TableSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { d1TableSql } from "../src/data/schemaComponent/d1Catalogue";
 import {
   DISCRETE_JOB_IDS,
   executeResourceCapAlertJob,
   executeResourceComparisonJob,
   executeResourceRollupJob,
   runDiscreteJobExecutor,
-} from "../src/services/discreteJobExecutors";
+} from "../src/supra/supraflo/core/discreteJobExecutors";
 import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/data/d1ResourceUsageAdapter";
 import {
   ensureResourceRollupTables,

@@ -1,40 +1,28 @@
 /**
- * Issue #5175 slice 2 — composition root for the run registry
- * family. This is the ONLY module that maps a host's storage
- * handle to the family's production implementations: domain code
- * imports this helper and the port types, never a store client.
+ * Issue #7530 DO-exit — composition root for the run registry
+ * family over D1 (AGENT_DB). A missing binding fails closed;
+ * there is no Durable Object fallback. Both roles (record /
+ * resolve) are served by the one D1 store — they are roles
+ * over two tables, so the root hands the same store out twice.
  *
- * The family's hosts hold one handle: the DO sql executor
- * (ctx.storage.sql-shaped). Both roles (record / resolve) are
- * served by the one DO adapter over that handle — they are roles
- * over two tables in a single instance, so the root hands the
- * same store out twice.
+ * This module is SERVER-ONLY in effect; client-reachable
+ * modules must import the port TYPES from runRegistryPorts.ts
+ * (type-only), never this root.
  *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapters); client-reachable modules must import the port
- * TYPES from runRegistryPorts.ts (type-only, erased at compile
- * time), never this root.
+ * #CDO-mha7
  */
-import { DoSqliteRunRegistryStore } from "./doSqliteRunRegistryAdapter";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { D1RunRegistryStore } from "@supra/rec";
 import { InMemoryRunRegistryStore } from "./inMemoryRunRegistryAdapter";
 import type {
   RunRegistryRecordPort,
   RunRegistryResolvePort,
-  RunRegistrySqlExecutor,
 } from "./runRegistryPorts";
 
+/** The in-memory test-double shape (sync port contract). */
 export interface RunRegistryPorts {
   record: RunRegistryRecordPort;
   resolve: RunRegistryResolvePort;
-}
-
-/** Compose the family's ports over a host's DO storage. */
-export function createRunRegistryPorts(
-  sql: RunRegistrySqlExecutor,
-): RunRegistryPorts {
-  const store = new DoSqliteRunRegistryStore(sql);
-  return { record: store, resolve: store };
 }
 
 /** Compose the family's ports over the in-memory adapter (tests). */
@@ -43,11 +31,21 @@ export function createInMemoryRunRegistryPorts(): RunRegistryPorts {
   return { record: store, resolve: store };
 }
 
-/** #7530 DO-exit: async D1 composition root (AGENT_DB). Consumers
- *  that can await compose here; the sync DO root above remains only
- *  for sync hosts until they move. */
-export interface D1RunRegistryPorts { record: D1RunRegistryStore; resolve: D1RunRegistryStore; }
-export function createD1RunRegistryPorts(db: D1Database): D1RunRegistryPorts {
+/** #7530 DO-exit: async D1 composition root (AGENT_DB). */
+export interface D1RunRegistryPorts {
+  record: D1RunRegistryStore;
+  resolve: D1RunRegistryStore;
+}
+
+export function createD1RunRegistryPorts(
+  db: D1Database | undefined | null,
+): D1RunRegistryPorts {
+  if (!db) {
+    throw new BusinessError(
+      "Run registry storage requires the D1 AGENT_DB binding " +
+        "(fail closed, no DO fallback, #7530)",
+    );
+  }
   const store = new D1RunRegistryStore(db);
   return { record: store, resolve: store };
 }

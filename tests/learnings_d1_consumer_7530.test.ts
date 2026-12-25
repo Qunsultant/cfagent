@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActiveLearningsD1, recordLearningD1 } from "../src/services/learningsD1";
+import { getActiveLearnings, recordLearning } from "../src/services/learnings";
 
 function fakeDb() {
   const rows: any[] = [];
@@ -23,13 +23,13 @@ function fakeDb() {
 describe("learnings D1 consumer (#7530)", () => {
   it("records and reads back through D1, no DO adapter", async () => {
     const db = fakeDb();
-    const id = await recordLearningD1(db, { domain: "screener", observation: "obs", source: "human" });
+    const id = await recordLearning(db, { domain: "screener", observation: "obs", source: "human" });
     expect(id).toMatch(/^learn_/);
-    const active = await getActiveLearningsD1(db, "screener");
+    const active = await getActiveLearnings(db, "screener");
     expect(active).toHaveLength(1);
     expect(active[0].observation).toBe("obs");
   });
   it("fails closed without AGENT_DB", async () => {
-    await expect(getActiveLearningsD1(undefined)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE" });
+    await expect(getActiveLearnings(undefined)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE" });
   });
 });

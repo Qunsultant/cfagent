@@ -26,7 +26,7 @@ before capital is risked; SupraAud judges live performance.
 |---|---|
 | Screens, strategies, opportunities, collation, latest/history | Provider/broker adapters (consumes SupraTap), order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Screening contract
 
@@ -173,7 +173,7 @@ landed-vs-open evidence in this document.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -227,13 +227,15 @@ page calls through one client seam
 spec, coded legs). Live localhost proof owed (deploys paused);
 paid-mode UX on the v2 page remains the commercial boundary — with
 monetization on, a sync run refuses coded 402 by name.
-**DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 **Run-form delivery fields (#8103):** the Stock Screener v2 generated run form presents the delivery selection (pushToSlack, generatePdf) picked from the operation schema alongside universe/providerId/dataMode; generated section views project caller formData to the form schema's declared properties, so an undeclared key can never block submit as an additional property. Page form data and wire body come from the one typed builder (buildStockScreenRunPayload), pinned against the strict door schema, parser, AJV form validation, and dispatch-recorded run in tests/stock_screener_v2_run_form_8103.test.ts. Live page proof owed (deploys paused).
 
 **Options Copilot doors home (#8127, 6b of #7466):** the options strategy screen door and options stage-control door live in `src/supra/suprares/doors/optionsStrategyDoor.ts` and `src/supra/suprares/doors/optionsStageControlDoor.ts` — moved verbatim out of the Orchestrator folder (thin-wrapper rule: the agent owns no copilot doors). The existing MCP tools (`run_options_strategy_screen`, `options_copilot_stage_control`) consume them unchanged: same names, schemas, acting-identity gate, HITL and audit. Server-only doors, direct import (screenerDoors precedent), not barrel-exported. Originals archived path-mirrored under `archive/src/agents/orchestrator/*.deprecated.ts`; zero old-path consumers pinned by `tests/options_doors_home_8127.test.ts`.
 
-Both tools are direct MCP doors (`optionsCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg (#8127 fix round, Mars 2026-12-21).
+Both tools are direct MCP doors (`optionsCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg (#8127 fix round, Mars 2026-12-21). Queued execution submits through the SupraFlo submit door in its capability home (`src/supra/supraflo/doors/supraFloJobs.ts`, #7948 slice 6); SupraRes owns the tools, SupraFlo owns execution.
+**Stock Copilot door home (#8129, 6d-1 of #7466):** the Stock Copilot door lives in `src/supra/suprares/doors/stockCopilotDoor.ts` — moved verbatim out of the Orchestrator folder (thin-wrapper rule: the agent owns no copilot doors), field-level zod schemas in `src/supra/suprares/core/stockCopilotSchemas.ts` (one schema generating MCP now, API next slice). The five MCP tools (`stock_copilot_status`, `stock_copilot_control`, `stock_copilot_learnings`, `stock_copilot_evaluate`, `stock_copilot_introspect`) are direct MCP doors (`stockCopilotMcpTools.ts`, server.registerTool on the one MCP server, catalogue + chat turn tools derived from the SupraRes operations registry) — no platform command, no registry besides SupraReg. Same names, schemas, scopes (mcp:read status/introspect/learnings/evaluate; mcp:write control), acting-identity gate (`@supra/via/door-identity`), HITL proposal-filing gate, synchronous execution and audit; the door places no orders (execution stays behind the SupraExe boundary). Server-only doors, direct import, not barrel-exported. Original archived path-mirrored under `archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts` (identical apart from header); zero old-path consumers pinned by `tests/stock_copilot_doors_home_8129.test.ts`. `stock_copilot_remediate_gaps` is platform remediation, not Stock — filed as Qunsultant/cfagent#8300 under SupraVia, not moved here. Remaining Stock legs: cycle core (6d-2), turn binding/stage-job doors/API generation (6d-3).
+
 ## Providers vs brokers (owner decision 2026-12-22, supersedes #8055)
 
 SupraRes carries neither folder. Providers live only in
@@ -243,6 +245,28 @@ batch, micro-batch, and real-time modes, mostly batch. The
 `adapters/providers/` and `adapters/brokers/` folders created under
 SupraRes by #8191 predate this correction; removing them is code work
 outside the document change that recorded the decision.
+
+Preset singularity completed (#8015 PR 2): run-time preset
+resolution reads the same D1 ledger CRUD writes
+(`resolvePresetFilter`, D1-only since #7893); the DO-SQLite and in-memory preset
+adapters are retired (DO adapter archived path-mirrored, zero
+callers both ways). An unbound AGENT_DB fails a preset-carrying
+scheduled run loudly, never unfiltered.
+
+### Default presets (#8015)
+
+The default preset set is declared once in the SupraReg catalogue
+(`src/supra/suprareg/catalogue/screenerPresets.ts`, 3 stock + 3
+options) and seeded into the one D1 ledger `mas_screener_presets`
+as `scope='system'` rows (idempotent upsert by stable
+`system:<slug>` id on list). Users run defaults as-is, or customize
+and save their own version: a `scope='user'` row with
+`cloned_from` naming the source preset. System rows are visible to
+every user, resolvable for scheduled runs, and not deletable by
+users. Criteria use the same filter definition (strict parsers) as
+user presets. Presets carry criteria only — no broker, provider
+credential, or execution fields (broker selection/execution is
+SupraExe; providers are read-only data via SupraTap).
 
 ## Filter/preset parity (#8015, 2026-12-20)
 
@@ -278,3 +302,28 @@ Standard structure complete for SupraRes/SupraSet/SupraReg
 `tests/suprares_structure_7743.test.ts`); non-standard folders
 dispositioned there, remainder move-in filed under #7743.
 Census: context types 96 → 95 (`HuntAppContext` retired).
+
+## #8128 6c-1 identity gate home (2026-12-23)
+
+Options strategy/stage-control doors import the mesh door identity
+gate (`requireActingLogin`/`MeshDoorError`) from its SupraVia core
+home (`@supra/via/door-identity`) instead of the Orchestrator folder.
+Import repoint only: no tool, schema, auth, or behaviour change.
+
+SupraFlo slice 5 (#7948): screener port imports of the pipeline modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`). Import path only — SupraRes semantics unchanged.
+
+## Options Copilot doors on the framework wrapper (#8167, 2026-12-23)
+
+`run_options_strategy_screen` and `options_copilot_stage_control`
+are declared once with `defineDoor` in
+`src/supra/suprares/doors/optionsCopilotMcpTools.ts` and register
+through the SupraVia framework wrapper (`registerDoors`,
+imported via `@supra/via/doors`, #8421): same
+tool names, mcp:write gate, HITL none, queued SupraFlo execution,
+identity, mesh trace hop, and audit payloads as before — only the
+hand-rolled registration wrapper is deleted. Metadata and the
+catalogue/chat compatibility view derive from the declarations.
+No HTTP route is mounted by this slice; the recorded catalogue
+path is grandfathered as-is.
+
+SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.

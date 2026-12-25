@@ -5,7 +5,7 @@
  * and purge-run audit events.
  *
  * Pure module: no Cloudflare imports, no I/O, no network. The
- * nightly trigger-retention route (src/server/routes/handlers/schedules.ts)
+ * nightly trigger-retention route (src/supra/supratik/doors/schedulesHandler.ts)
  * and the AgentDB purge route wiring (src/server.ts) consume
  * these; this module decides nothing about live bindings.
  *
@@ -29,7 +29,7 @@
  *   PITR — it is per-table, capped, truncated-flagged, and
  *   survives beyond the 30-day PITR window as a nightly
  *   chain — it does not replace PITR, and the recovery
- *   procedure in docs/architecture/retention/retention-1766.md
+ *   procedure in docs/architecture/domains/data/retention.md
  *   says which to reach for first.
  * - The snapshot and sweep ride the existing nightly
  *   0 4 * * * retention pass (same precedent as the #2294

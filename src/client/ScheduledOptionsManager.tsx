@@ -14,7 +14,7 @@ import {
 } from "./jobsApi";
 import { listProfiles } from "./scannerApi";
 import { listPresets, type ScreenerPreset } from "./ScreenerPresetManager";
-import type { StrategyProfile } from "../trading";
+import type { StrategyProfile } from "../trading/client";
 import { etToUtcCron } from "./options/cronTime";
 import "./scheduledOptions.css";
 import type {

@@ -30,7 +30,7 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {

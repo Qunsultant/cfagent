@@ -17,7 +17,7 @@ import {
   optionsPlanBlock,
   stockPlanBlock,
   type PlannerInput,
-} from "../src/workflows/blocks/plannerPort";
+} from "../src/supra/supraflo/ports/plannerPort";
 import { goalStockSpecFromPlan } from "../src/workflows/goalStockScreenSpec";
 import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 

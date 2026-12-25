@@ -11,8 +11,8 @@
  * longer exist.
  */
 import { describe, expect, it, vi } from "vitest";
-import * as seam from "../src/workflows/workflowInstanceSeam";
-import { startManagedWorkflowInstance } from "../src/workflows/workflowInstanceSeam";
+import * as seam from "../src/supra/supraflo/adapters/workflowInstanceSeam";
+import { startManagedWorkflowInstance } from "../src/supra/supraflo/adapters/workflowInstanceSeam";
 
 describe("agent workflow context stamp deleted (SupraFlo decoupling)", () => {
   it("exports no stamp helper or defaults", () => {

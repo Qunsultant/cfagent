@@ -20,7 +20,7 @@ import {
   createScheduledAgentPipelineControl,
   settleOrphanedPipelineRuns,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import type { Env } from "../src/types";
 

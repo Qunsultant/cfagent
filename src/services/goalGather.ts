@@ -32,14 +32,9 @@
  */
 
 import type { ETradeQuote } from "../types";
-import type { SqlStorage } from "../orm";
 import {
   canonicalJson,
   fetchPlatformTechnicalsBatch,
-  listCapabilityRoutes,
-  listCapturesByRun,
-  readCaptureRaw,
-  recordCapture,
   sha256Hex,
   type CapabilityRouteRecord,
   type CaptureBlobDeps,
@@ -56,6 +51,7 @@ import { timestampIsoFor } from "../observability/observabilityPorts";
 import { gatherMissText } from "../observability/alertingList";
 import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const GATHER_REQUEST_MARKER = "goal-gather-1998";
 
@@ -74,7 +70,6 @@ function pick<T>(...values: (T | null | undefined)[]): T | undefined {
 }
 
 export interface GoalGatherInput {
-  sql: SqlStorage;
   blobStorage: CaptureBlobStorage;
   blobEnv: { REPORTS_BUCKET?: R2Bucket };
   tenantId: string;
@@ -115,8 +110,8 @@ export interface GoalGatherInput {
    * unchanged. Consistency rule: a gather must read back from
    * the same store its adapters wrote to.
    */
-  capturePort?: ProviderCaptureStore | null;
-  configPort?: ProviderConfigStore | null;
+  capturePort: ProviderCaptureStore;
+  configPort: ProviderConfigStore;
 }
 
 function routeSnapshotHash(routes: CapabilityRouteRecord[]): Promise<string> {
@@ -171,10 +166,11 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
   // #2303: the gather's capture writes run through the capture
   // port when the host wired one — the same store the gather's
   // adapters wrote to (see the input's consistency rule).
+  if (!input.capturePort || !input.configPort) {
+    throw new BusinessError("goalGather requires the D1 capture and config ports (fail closed, #7530)");
+  }
   const recordGatherCapture = (recInput: RecordCaptureInput) =>
-    input.capturePort
-      ? input.capturePort.recordCapture(blobDeps, recInput)
-      : recordCapture(input.sql, blobDeps, recInput);
+    input.capturePort.recordCapture(blobDeps, recInput);
   return {
     async enrich(quotes: ETradeQuote[]): Promise<ScreenLiveEnrichmentResult> {
       const listingsBySymbol = new Map<string, ETradeQuote>();
@@ -210,10 +206,7 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
       // to attribute, so kept symbols go missing instead of riding
       // an invented provider.
       const routes =
-        input.routes ??
-        (input.configPort
-          ? await input.configPort.listCapabilityRoutes()
-          : listCapabilityRoutes(input.sql));
+        input.routes ?? (await input.configPort.listCapabilityRoutes());
       const routeVersionHash = await routeSnapshotHash(routes);
       const quotesRoute = routes.find((r) => r.capability === "quotes");
       const providerId: DataProviderId | null =
@@ -293,9 +286,7 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
       // Duplicate rows for a symbol (retries) dedup to the latest
       // write; a corrupt latest row fails closed to missing, never
       // silently back to a stale row.
-      const rows = (input.capturePort
-        ? await input.capturePort.listCapturesByRun(input.tenantId, input.runId)
-        : listCapturesByRun(input.sql, input.tenantId, input.runId))
+      const rows = (await input.capturePort.listCapturesByRun(input.tenantId, input.runId))
         .filter(
           (r) =>
             r.capability === "quotes" &&
@@ -314,9 +305,7 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
         if (!symbol || seen.has(symbol)) continue;
         seen.add(symbol);
         try {
-          const read = input.capturePort
-            ? await input.capturePort.readCaptureRaw(blobDeps, input.tenantId, row.id)
-            : await readCaptureRaw(input.sql, blobDeps, input.tenantId, row.id);
+          const read = await input.capturePort.readCaptureRaw(blobDeps, input.tenantId, row.id);
           if (!read || !read.rawBytes) continue;
           const parsed = JSON.parse(new TextDecoder().decode(read.rawBytes)) as ETradeQuote;
           if (row.normalizedDigest) {

@@ -8,7 +8,7 @@
  * human, not a log line.
  */
 import { describe, it, expect } from "vitest";
-import { DatabaseSync } from "node:sqlite";
+import { MockD1Database } from "./mock-d1";
 import {
   JUDGE_SCORE_DOMAIN,
   JUDGE_SCORE_FEEDBACK_DEFAULTS,
@@ -19,20 +19,6 @@ import {
   summarizeJudgeScoreLearnings,
 } from "../src/services/judgeScoreFeedback";
 import { runReflection } from "../src/services/reflection";
-
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]) {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    const info = stmt.run(...(params as never[]));
-    const out = [] as unknown[] & { rowsWritten?: number };
-    out.rowsWritten = Number(info.changes);
-    return out;
-  }
-}
 
 const policy = { ...JUDGE_SCORE_FEEDBACK_DEFAULTS };
 
@@ -90,48 +76,50 @@ describe("Issue #5058 — judge score feedback", () => {
       ).toBeNull();
     });
 
-    it("writes one row per request, never a duplicate", () => {
-      const sql = new SqliteTestStorage();
-      const first = recordJudgeScoreLearning(sql, score(), policy);
-      const second = recordJudgeScoreLearning(sql, score(), policy);
+    it("writes one row per request, never a duplicate", async () => {
+      const db = new MockD1Database() as never;
+      const first = await recordJudgeScoreLearning(db, score(), policy);
+      const second = await recordJudgeScoreLearning(db, score(), policy);
       expect(first).toBeTruthy();
       expect(second).toBeNull();
-      expect(summarizeJudgeScoreLearnings(sql, { windowDays: 7 }).count).toBe(1);
+      expect((await summarizeJudgeScoreLearnings(db, { windowDays: 7 })).count).toBe(1);
     });
 
-    it("never throws on a broken store", () => {
+    it("never throws on a broken store", async () => {
       const broken = {
-        exec() {
+        prepare() {
           throw new Error("storage unavailable");
         },
       };
-      expect(recordJudgeScoreLearning(broken, score(), policy)).toBeNull();
+      expect(await recordJudgeScoreLearning(broken as never, score(), policy)).toBeNull();
+      // Absent AGENT_DB also fails closed to null, never throws (#7530).
+      expect(await recordJudgeScoreLearning(undefined, score(), policy)).toBeNull();
     });
   });
 
   describe("3. The aggregate the reflection job reads", () => {
-    it("counts the window, the agents, and the mean score", () => {
-      const sql = new SqliteTestStorage();
-      recordJudgeScoreLearning(sql, score({ requestId: "a", score: 40 }), policy);
-      recordJudgeScoreLearning(
-        sql,
+    it("counts the window, the agents, and the mean score", async () => {
+      const db = new MockD1Database() as never;
+      await recordJudgeScoreLearning(db, score({ requestId: "a", score: 40 }), policy);
+      await recordJudgeScoreLearning(
+        db,
         score({ requestId: "b", score: 50, agent: "trading" }),
         policy,
       );
-      recordJudgeScoreLearning(sql, score({ requestId: "c", score: 30 }), policy);
+      await recordJudgeScoreLearning(db, score({ requestId: "c", score: 30 }), policy);
 
-      const summary = summarizeJudgeScoreLearnings(sql, { windowDays: 7 });
+      const summary = await summarizeJudgeScoreLearnings(db, { windowDays: 7 });
       expect(summary.count).toBe(3);
       expect(summary.agents).toEqual(["search", "trading"]);
       expect(summary.meanScore).toBe(40);
     });
 
-    it("does not turn a single bad turn into a finding", () => {
+    it("does not turn a single bad turn into a finding", async () => {
       const summary = { count: 1, agents: ["search"], meanScore: 40 };
       expect(buildJudgeScoreFinding(summary, policy)).toBeNull();
     });
 
-    it("turns a repeat pattern into a finding with the agents named", () => {
+    it("turns a repeat pattern into a finding with the agents named", async () => {
       const finding = buildJudgeScoreFinding(
         { count: 3, agents: ["search", "trading"], meanScore: 40 },
         policy,
@@ -145,17 +133,17 @@ describe("Issue #5058 — judge score feedback", () => {
   });
 
   describe("4. The reflection job consumes it", () => {
-    it("emits the judge finding on the weekly run", () => {
-      const sql = new SqliteTestStorage();
+    it("emits the judge finding on the weekly run", async () => {
+      const db = new MockD1Database() as never;
       for (const [id, agent] of [
         ["a", "search"],
         ["b", "trading"],
         ["c", "search"],
       ] as const) {
-        recordJudgeScoreLearning(sql, score({ requestId: id, agent }), policy);
+        await recordJudgeScoreLearning(db, score({ requestId: id, agent }), policy);
       }
 
-      const result = runReflection(sql, new Date("2026-11-15T12:00:00Z"));
+      const result = await runReflection(db, new Date("2026-11-15T12:00:00Z"), { AGENT_DB: db } as never);
 
       expect(result.skipped).toBeUndefined();
       const judgeFindings = result.findings.filter(

@@ -120,7 +120,7 @@ import {
 import {
   getTradeApprovalStatusViaDoor,
   proposeStockTradeViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraexe/doors/tradingDoor";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
@@ -129,12 +129,12 @@ import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
 } from "../src/workflows/screenerCollation";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   workflowIdForJob,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   runPaymentWorkflowFlow,
   type PaymentGate,
@@ -153,7 +153,7 @@ import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
 } from "../src/services/paymentWorkflowSubmission";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import {
   recoverQueuedAsyncJobs,
@@ -1069,7 +1069,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
         return { workflowId: `wf-screener-${p.runRequestId}` };
       },
       // The production adapter's recordEvent composition for a
-      // confirmed payment (src/workflows/paymentWorkflow.ts):
+      // confirmed payment (src/supra/supraflo/adapters/paymentWorkflow.ts):
       // refuse a non-positive price, then the real ledger
       // client write, failing loud. (The adapter's best-effort
       // D1 journal projection + read-back reconciliation are

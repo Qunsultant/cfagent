@@ -1,0 +1,69 @@
+# SupraSec design
+
+Capability: SupraSec (`docs/supra/suprasec.md`). Ways:
+`docs/supra/supraways/suprasec-supraway.md`. Hub design:
+`docs/architecture/solution/sechub-solution.md` (SecHub composition;
+this document is the capability slice design the doc-sync map names).
+
+## Sign-in session resolution (#8463)
+
+Problem: in `SECHUB_MODE=standalone`, `/login` and `/auth/` proxy to
+SecHub (session created in `sechubdb`) while the root handler read
+only the local `AGENT_DB`, so a just-created session was guaranteed
+unreadable (`signed_in` → `session_unreadable`). The redirect also
+logged nothing, and login never verified the created session could
+be read back.
+
+Design (reuse only, one mechanism):
+
+- `authenticateRequestWithDiagnostic` (`doors/auth.ts`) is the one
+  session-resolution door. In-process: local store, unchanged.
+  Standalone consumer: the existing `sessionRemoteVerdict`
+  (`doors/sechubClient.ts`) against SecHub's internal
+  session-resolve door; transport failure throws the coded
+  `SECHUB_UNCONFIGURED`/`SECHUB_UNAVAILABLE` (root answers 503 with
+  that code), never a local fallback or unauthenticated default.
+  A request carrying the valid internal token is already on the
+  authority side (proxied, or the resolve door itself) and resolves
+  locally — SecHub never recurses into itself; a caller without the
+  token cannot select the local path.
+- The verdict carries the real `SessionData` fields (`createdAt`
+  and optionals) plus the resolved session id, so the consumer maps
+  verbatim and invents nothing; an incomplete verdict (missing
+  required field, or an id the browser never presented) is
+  `remote_session_incomplete`, fail-closed unreadable.
+- Unreadable diagnostics are reason classes only
+  (`no_cookie_candidate`, `session_not_found`,
+  `wired_validation_failed`, `remote_unauthenticated`,
+  `remote_session_incomplete`) with the candidate count. The root
+  redirect logs `core.session_unreadable` with those two facts; no
+  cookie value or session id reaches log or user.
+- `completeWiredLogin` reads the created session back fresh
+  (`getSession`) and verifies identity before counts, post-login
+  work, audit, cookie, or the `signed_in` redirect.
+  Created-but-unreadable deletes the orphan best-effort, logs
+  `iaaaLogin.session_read_back_failed` with the reason class, and
+  redirects `session_unreadable` with no cookie.
+- Sliding renewal at the root is skipped for standalone-remote
+  sessions: SecHub owns the row and touches it on verdict
+  resolution; renewing locally would split state.
+
+Evidence: `tests/signin_session_unreadable_8463.test.ts` (10 tests:
+verdict mapping, fail-closed codes, authority-side local, reason
+classes, root log event, read-back failure). Delivery proof is the
+owner Docker retest; merged is not delivered.
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+Snap doors (#8388): chat scope declarations for the SupraPub dispatch
+and SupraExe approval-ticket doors live in the one MCP_TOOL_SCOPES map.
+## Client bundle boundary (@supra/sec/client)
+
+SupraSec exposes two entries: the server barrel `@supra/sec` and the
+browser-safe `@supra/sec/client` (pure vocabulary only, no doors /
+adapters / MCP). Client importers (ApprovedFreeQuotaSection,
+authOutcome, landing) use /client exclusively; alias registered in
+tsconfig paths and both vite alias blocks. The client-graph gate
+test fails CI if any `node:` specifier becomes reachable from
+`src/client/main.tsx`, and affected-test selection always selects
+it on `src/` changes (vite build alone only warns when externalizing
+node builtins, so the build is not the gate). #CAIO-quns

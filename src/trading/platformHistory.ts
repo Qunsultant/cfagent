@@ -26,7 +26,6 @@
  *     shard's route resolution is a follow-up, as for nasdaq.
  */
 
-import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import { YahooFinanceProvider } from "../services/marketDataResearch";
 import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "@supra/set";
@@ -34,18 +33,12 @@ import { withRetry } from "../services/resilience";
 import { createYahooDataProvider, verifyYahooDataProvider } from "./dataProviders/adapters";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { CaptureBlobStorage } from "./dataProviders/captureStore";
-import { createCaptureFetchOutcomeRecorder } from "./dataProviders/captureStore";
 import type { DataProvider, DataRunContext } from "./dataProviders/contract";
-import { bootstrapDataProviders } from "./dataProviders/providerConfigStore";
 import type {
   CapabilityRouteRecord,
   ProviderConfigRecord,
 } from "./dataProviders/providerConfigStore";
-import { getProviderConfig, listCapabilityRoutes, listProviderConfigs } from "./dataProviders/providerConfigStore";
-import {
-  transitionProvider,
-  transitionProviderViaPort,
-} from "./dataProviders/lifecycle";
+import { transitionProviderViaPort } from "./dataProviders/lifecycle";
 import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
 import { DataProviderRegistry } from "./dataProviders/registry";
@@ -122,85 +115,41 @@ export function yahooBarsProviderFromRoute(
  * rows need the handle — callers without one disclose that gap).
  */
 export async function resolveYahooHistoryProvider(args: {
-  /**
-   * Issue #6892 — sql is optional when both D1 ports are present:
-   * workflow residency has no DO storage, so the config/capture
-   * ports are its only row paths (the #3941 capture precedent).
-   * The legacy agent path keeps passing sql unchanged.
-   */
-  sql?: SqlStorage;
   env: Env;
   userLogin: string;
   blobStorage?: CaptureBlobStorage;
-  /**
-   * #2303 (#1976 step 1): the data-layer ports. When supplied,
-   * bootstrap/transitions/route reads run on D1 through the
-   * config port and captures/outcomes land through the capture
-   * port; otherwise the sql path runs unchanged.
-   */
-  configPort?: ProviderConfigStore | null;
-  capturePort?: ProviderCaptureStore | null;
+  /** #7530 DO-exit: D1 ports are the only config/capture paths (fail closed). */
+  configPort: ProviderConfigStore;
+  capturePort: ProviderCaptureStore;
 }): Promise<DataProvider> {
-  const configPort = args.configPort ?? null;
-  const capturePort = args.capturePort ?? null;
-  // #4473 (route-bundle precedent): sql is optional only when
-  // both D1 ports are present — config reads and capture/outcome
-  // writes each need a store.
-  if (!configPort && !args.sql) {
+  const configPort = args.configPort;
+  const capturePort = args.capturePort;
+  if (!configPort || !capturePort) {
     throw new Error(
-      "resolveYahooHistoryProvider requires a sql handle or a config port — config reads need one of them (the legacy DO-sql path, or the D1 config port, #2303)",
+      "resolveYahooHistoryProvider requires the D1 config and capture ports (fail closed, #7530)",
     );
   }
-  if (!capturePort && !args.sql) {
-    throw new Error(
-      "resolveYahooHistoryProvider requires a sql handle or a capture port — capture/outcome writes need one of them (the legacy DO-sql path, or the D1 capture port, #2303)",
-    );
-  }
-  // The guards establish the invariant the legacy branches rest
-  // on: wherever a port is absent, sql is defined. The branches
-  // read it through this handle instead of asserting it at every
-  // use site, so the invariant is enforced at one point if the
-  // guards ever change.
-  const sqlHandle = (): SqlStorage => {
-    if (!args.sql) {
-      throw new Error(
-        "resolveYahooHistoryProvider: a legacy-path branch ran without a sql handle — the guards above reject every such configuration",
-      );
-    }
-    return args.sql;
-  };
-  if (configPort) await configPort.bootstrapDataProviders();
-  else bootstrapDataProviders(sqlHandle());
-  const config = configPort
-    ? await configPort.getProviderConfig("yahoo")
-    : getProviderConfig(sqlHandle(), "yahoo");
+  await configPort.bootstrapDataProviders();
+  const config = await configPort.getProviderConfig("yahoo");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     const verifyDeps = {
       verifier: async () => verifyYahooDataProvider(args.env),
     };
-    if (configPort) {
-      await transitionProviderViaPort(configPort, "yahoo", "verify", args.userLogin, verifyDeps);
-      await transitionProviderViaPort(configPort, "yahoo", "enable", args.userLogin, {});
-    } else {
-      await transitionProvider(sqlHandle(), "yahoo", "verify", args.userLogin, verifyDeps);
-      await transitionProvider(sqlHandle(), "yahoo", "enable", args.userLogin, {});
-    }
+    await transitionProviderViaPort(configPort, "yahoo", "verify", args.userLogin, verifyDeps);
+    await transitionProviderViaPort(configPort, "yahoo", "enable", args.userLogin, {});
   }
   const registry = new DataProviderRegistry();
   const adapter = createYahooDataProvider(new YahooFinanceProvider(args.env), args.env, {
     ...(args.blobStorage
       ? {
           capture: {
-            sql: args.sql,
             blobStorage: args.blobStorage,
             env: args.env,
-            ...(args.capturePort ? { capturePort: args.capturePort } : {}),
+            capturePort,
           },
         }
       : {
-          outcomeRecorder: args.capturePort
-            ? args.capturePort.createFetchOutcomeRecorder()
-            : createCaptureFetchOutcomeRecorder(sqlHandle()),
+          outcomeRecorder: capturePort.createFetchOutcomeRecorder(),
         }),
     // Issue #1745: platform Yahoo history runs behind the yahoo breaker.
     breaker: defaultBreakerRegistry().breakerFor("yahoo"),
@@ -208,12 +157,8 @@ export async function resolveYahooHistoryProvider(args: {
   registry.register(adapter);
   return yahooBarsProviderFromRoute(
     registry,
-    configPort
-      ? await configPort.listProviderConfigs()
-      : listProviderConfigs(sqlHandle()),
-    configPort
-      ? await configPort.listCapabilityRoutes()
-      : listCapabilityRoutes(sqlHandle())
+    await configPort.listProviderConfigs(),
+    await configPort.listCapabilityRoutes()
   );
 }
 
@@ -321,15 +266,13 @@ export function bindYahooHistoryDeps(
  * null technicals (the screener's coverage counters show it).
  */
 export async function resolveYahooHistoryDeps(args: {
-  /** Issue #6892 — sql is optional when both D1 ports are present (see resolveYahooHistoryProvider). */
-  sql?: SqlStorage;
   env: Env;
   userLogin: string;
   blobStorage?: CaptureBlobStorage;
   runId: string;
-  /** #2303: threaded to resolveYahooHistoryProvider. */
-  configPort?: ProviderConfigStore | null;
-  capturePort?: ProviderCaptureStore | null;
+  /** #7530: D1 ports required (fail closed via resolveYahooHistoryProvider). */
+  configPort: ProviderConfigStore;
+  capturePort: ProviderCaptureStore;
 }): Promise<YahooHistoryDeps | undefined> {
   try {
     const provider = await resolveYahooHistoryProvider(args);

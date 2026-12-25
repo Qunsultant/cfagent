@@ -12,10 +12,11 @@ const SUPRAFLO_CONFIG_FILES = [
   "screenerExecutionMode.ts",
 ];
 
-describe("SupraFlo config directory singularity (#6899)", () => {
-  it("capability config files live only in src/supra/supraflo/config", () => {
+describe("SupraFlo config directory singularity (#6899, evacuated #8208)", () => {
+  it("capability config files live only in src/supra/supraflo/core; config/ gone (#8208)", () => {
+    expect(existsSync("src/supra/supraflo/config")).toBe(false);
     for (const file of SUPRAFLO_CONFIG_FILES) {
-      expect(existsSync(join("src/supra/supraflo/config", file)), file).toBe(true);
+      expect(existsSync(join("src/supra/supraflo/core", file)), file).toBe(true);
       expect(existsSync(join("src/services", file)), file).toBe(false);
       expect(existsSync(join("src/config", file)), file).toBe(false);
       expect(existsSync(join("src/config/supraflo", file)), file).toBe(false);
@@ -31,6 +32,10 @@ describe("SupraFlo config directory singularity (#6899)", () => {
       "../config/screenerExecutionMode\"",
       "../../config/screenerExecutionMode\"",
       "config/supraflo/",
+      "supraflo/config/jobPipeline",
+      "supraflo/config/screenerExecutionMode",
+      "supraflo/config/stepExecutionPolicy",
+      "supraflo/config/paymentStepPolicy",
       "src/supraflo/config/",
     ];
     const scan = (dir: string): string[] =>
@@ -39,6 +44,7 @@ describe("SupraFlo config directory singularity (#6899)", () => {
       );
     for (const file of [...scan("src"), ...scan("tests")]) {
       if (file.endsWith("supraflo_config_directory_6899.test.ts")) continue;
+      if (file.endsWith("supraflo_home_rest_7948.test.ts")) continue; // census names old paths to assert absence
       const text = readFileSync(file, "utf8");
       for (const needle of retired) expect(text.includes(needle), `${file}: ${needle}`).toBe(false);
     }

@@ -11,6 +11,7 @@
  * - GRASP Low Coupling & High Cohesion: Commands interact through McpToolContext / McpSystemFacade.
  */
 
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
@@ -28,7 +29,7 @@ import {
   executeQueryTableData,
 } from "../../services/platformDomainCommands";
 import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
   BrokerOrderCancelAllCommand,
@@ -45,12 +46,10 @@ import {
 } from "./jobStageControlCommands";
 import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { registerSupraDocMcpTools } from "@supra/doc";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
-import { createD1RunRegistryPorts, createRunRegistryPorts } from "../../data/createRunRegistryPorts";
-import type { RunRegistrySqlExecutor } from "../../data/runRegistryPorts";
+import { createD1RunRegistryPorts } from "../../data/createRunRegistryPorts";
 import { toIdResolution } from "../../services/idResolution";
 import {
   createProductionMcpPermissionPort,
@@ -161,24 +160,6 @@ import {
   CheckPaymentBudgetCommand,
   GetPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
-  ProposeStockTradeCommand,
-  ProposeOptionsTradeCommand,
-  GetTradingAccountsCommand,
-  GetTradingPositionsCommand,
-  GetTradingQuoteCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-  GetTradeApprovalStatusCommand,
-  BrowserSnapTransactionCommand,
-  BrowserCapturePageCommand,
-  BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
-  StockCopilotStatusCommand,
-  StockCopilotControlCommand,
-  StockCopilotIntrospectCommand,
-  StockCopilotLearningsCommand,
-  StockCopilotEvaluateCommand,
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
@@ -257,7 +238,7 @@ import {
   levelsForJobListEnvelope,
   resolveJobListEnvelope,
   type JobListEnvelope,
-} from "../../config/asyncJobModes";
+} from "../../supra/supraflo/core/asyncJobModes";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -837,16 +818,11 @@ export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   });
 
   async execute(input: { id: string }, context: McpToolContext) {
-    // #7530 DO-exit: D1 (AGENT_DB) first when bound.
+    // #7530 DO-exit: run registry D1 only, fail-closed unbound.
     const db = resolveAgentDbBinding(context.env as { AGENT_DB?: unknown } | undefined);
-    if (db) {
-      const resolve = createD1RunRegistryPorts(db).resolve;
-      return toIdResolution(input.id, await resolve.resolveId(input.id));
-    }
-    const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
-    if (!sql) throw new Error("Run registry is unavailable in this MCP context.");
-    const resolve = createRunRegistryPorts(sql as RunRegistrySqlExecutor).resolve;
-    return toIdResolution(input.id, resolve.resolveId(input.id));
+    if (!db) throw new BusinessError("Run registry is unavailable in this MCP context (AGENT_DB unbound, #7530).");
+    const resolve = createD1RunRegistryPorts(db).resolve;
+    return toIdResolution(input.id, await resolve.resolveId(input.id));
   }
 }
 
@@ -1564,12 +1540,8 @@ export const McpToolFactory = PlatformCommandRegistry;
     // (list/get) through the same typed doors. Same identity
     // discipline as batch A; no command reaches TradingAgent's
     // approval door — execution stays behind it until S9/G4.
-    self.registerTool(new ProposeStockTradeCommand());
-    self.registerTool(new ProposeOptionsTradeCommand());
-    self.registerTool(new GetTradingAccountsCommand());
-    self.registerTool(new GetTradingPositionsCommand());
-    self.registerTool(new GetTradingQuoteCommand());
-    registerSupraDocMcpTools((t) => self.registerTool(t)); // #7800 direct registration, no commands
+    // #8358: report tools are SupraDoc Declared Doors — native on
+    // /mcp/v2, direct dispatch in chat; no factory registration.
 
     // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
     // TradingAgent approval-door boundary — through the door, not
@@ -1580,20 +1552,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     // server-side, never an argument), and the run's status reads
     // from the workflow binding (get_trade_approval_status). The
     // synchronous settle still has no command.
-    self.registerTool(new StartTradeApprovalCommand());
-    self.registerTool(new DecideTradeApprovalCommand());
-    self.registerTool(new GetTradeApprovalStatusCommand());
 
-    // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
-    // BrowserAgent (snap/capture/scrape) and SlackAgent (approval
-    // ticket + transaction snap) through the same typed doors. Same
-    // identity discipline as batches A/B; no command accepts a
-    // webhookUrl — delivery targets are env configuration only.
-    self.registerTool(new BrowserSnapTransactionCommand());
-    self.registerTool(new BrowserCapturePageCommand());
-    self.registerTool(new BrowserScrapeTablesCommand());
-    self.registerTool(new SlackSendPreTradeApprovalCommand());
-    self.registerTool(new SlackDispatchTransactionSnapCommand());
+    // #8388 Mars ruling: Browser tools are SupraRSI Declared
+    // Doors, dispatch SupraPub, ticket SupraExe — no Batch C
+    // platform commands remain.
 
     // #7838: stock screen is mcp_screener_screen_run, generated from the
     // SupraRes registry — no platform command for this operation.
@@ -1604,11 +1566,9 @@ export const McpToolFactory = PlatformCommandRegistry;
 
     // Issue #3513: Stock Copilot chat doors — inspect loop status,
     // open positions with exit plans, cycle activity, and execution controls.
-    self.registerTool(new StockCopilotStatusCommand());
-    self.registerTool(new StockCopilotControlCommand());
-    self.registerTool(new StockCopilotIntrospectCommand());
-    self.registerTool(new StockCopilotLearningsCommand());
-    self.registerTool(new StockCopilotEvaluateCommand());
+    // #8129 (6d-1): stock_copilot_status/control/learnings/evaluate/
+    // introspect are direct SupraRes doors (stockCopilotMcpTools.ts),
+    // never platform commands. remediate_gaps stays until #8300.
     self.registerTool(new StockCopilotRemediateGapsCommand());
 
     // Tracker #2708 A3 (#2760): the standalone web fetch — the

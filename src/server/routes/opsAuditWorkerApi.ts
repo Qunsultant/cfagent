@@ -11,7 +11,7 @@ import { handleIdResolveRoutes } from "./handlers/idResolve";
 import { handleWorkflowRunsRoutes } from "./handlers/workflowRuns";
 import { handleMemoryResetRoutes } from "./handlers/memoryReset";
 import { handleSchemaRoutes } from "./handlers/schema";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 
 function isOpsAuditWorkerPath(path: string): boolean {

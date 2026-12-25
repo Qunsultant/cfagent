@@ -1,38 +1,56 @@
 /**
- * Issue #2390 (#1976 step 4g, gate G-7) — composition root for
- * the settings family: the dedicated port that owns
- * mas_settings. This is the ONLY module that maps a host's
- * storage handle to the family's production implementation:
- * consumers import this helper and the port type, never a
- * store client.
+ * Issue #7530 DO-exit — composition root for the settings
+ * family (mas_settings) over D1 (AGENT_DB). A missing binding
+ * fails closed; there is no Durable Object fallback. The
+ * port is async (AsyncSettingsPort) plus the family's
+ * ensureSchema, which is a no-op over D1 (DDL runs
+ * pre-deploy). Construction executes nothing.
  *
- * The table lives in the owning host instance's own storage —
- * ScheduledAgent's since SupraTik phase 1 item 1 moved the schedule
- * controls (and the kill-switch / firing reads) there; construction
- * executes NOTHING — the table's DDL runs only through the port's
- * ensureSchema (called by ScheduledAgent's ensureScheduleTables in
- * onStart and per request, by the orchestrator's ensureTables
- * composition for its remaining readers, and by delegates whose
- * legacy shape ensured on every call). The ORM composition root
- * (createOrmPorts) and the strategy-cluster root
- * (createStrategyClusterPorts) also expose this port over the
- * same adapters for their families' consumers.
+ * Note: the D1 settings adapter stamps updated_at itself;
+ * an explicit updatedAt argument is accepted for signature
+ * compatibility with the former sync port and is not stored
+ * verbatim (no reader reads it through this port).
  *
- * This module is SERVER-ONLY in effect (it wires the DO
- * adapter); client-reachable modules must import the port
- * TYPES from settingsReadPorts.ts (type-only, erased at
- * compile time), never this root.
+ * This module is SERVER-ONLY in effect; client-reachable
+ * modules must import the port TYPES only, never this root.
+ *
+ * #CDO-mha7
  */
-import { DoSqliteSettingsAdapter } from "./doSqliteOrmAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
+import {
+  createSettingsD1,
+  createSettingsD1Db,
+  type AsyncSettingsPort,
+} from "./d1RetentionAdapters";
 import { InMemorySettingsAdapter } from "./inMemoryOrmAdapters";
-import type {
-  SettingsPort,
-  SettingsSqlExecutor,
-} from "./settingsReadPorts";
+import type { SettingsPort } from "./settingsReadPorts";
 
-/** Compose the settings port over a host's DO storage. */
-export function createSettingsPort(sql: SettingsSqlExecutor): SettingsPort {
-  return new DoSqliteSettingsAdapter(sql as never);
+/** The async settings port: AsyncSettingsPort + ensureSchema. */
+export interface AsyncSettingsFamilyPort extends AsyncSettingsPort {
+  set(key: string, value: string, updatedAt?: string): Promise<void>;
+  ensureSchema(): Promise<void>;
+}
+
+/** Compose the settings port over the bound AGENT_DB. */
+export function createSettingsPort(
+  d1: D1Database | undefined | null,
+): AsyncSettingsFamilyPort {
+  if (!d1) {
+    throw new BusinessError(
+      "Settings storage requires the D1 AGENT_DB binding " +
+        "(fail closed, no DO fallback, #7530)",
+    );
+  }
+  const port = createSettingsD1(createSettingsD1Db(d1));
+  return {
+    get: (key) => port.get(key),
+    has: (key) => port.has(key),
+    set: (key, value) => port.set(key, value),
+    delete: (key) => port.delete(key),
+    async ensureSchema(): Promise<void> {
+      /* D1 DDL runs pre-deploy (#7530) */
+    },
+  };
 }
 
 /** Compose the in-memory settings port (test doubles). */

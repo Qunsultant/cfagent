@@ -11,6 +11,7 @@
  * - Webhooks & MCP (Standardized JSON schemas)
  */
 
+import { createETradeDataProvider, type ETradeCaptureDeps } from "@supra/tap";
 import type {
   Env,
   OptionScreenerFilter,
@@ -19,7 +20,7 @@ import type {
   ETradeOptionChain,
 } from "../../types";
 import type { TradingMode } from "../../config/modeSwitch";
-import { DatabaseORM, type SqlStorage } from "../../orm";
+import type { DatabaseORM } from "../../orm";
 import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { TradingPlatformRegistry } from "../registry";
@@ -35,13 +36,8 @@ import { ETradeService } from "../../services/etrade";
 import type { ETradeRestClient } from "../etrade/client";
 import {
   DataProviderRegistry,
-  bootstrapDataProviders,
-  createETradeDataProvider,
-  listCapabilityRoutes,
-  listProviderConfigs,
   type DataProvider,
   type DataRunContext,
-  type ETradeCaptureDeps,
   type OptionsChainRequest,
   type Tier,
 } from "../dataProviders";
@@ -82,6 +78,7 @@ import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "./strategies";
 import { deriveFetchBands, filterDefinitionsByMode, resolveStrategyMode } from "./strategyChoice";
 import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
 import { SERVER_PALETTE } from "../../theme/serverPalette";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 
 export type UnifiedOptionsAction =
   | "screen"
@@ -434,7 +431,6 @@ export class UnifiedOptionsService {
    *  supplied, the action runs the Phase 1 discovery pipeline and
    *  persists its runs; when absent, the action fails with an
    *  availability error (same discipline as the profile store). */
-  private discoverySql?: { exec(query: string, ...params: unknown[]): Iterable<unknown> };
   /** Issue #1157 (E2): optional data-provider platform deps. When
    *  supplied, execute() bootstraps the platform in this storage,
    *  resolves the optionsChains route, and runs the engines through
@@ -461,7 +457,12 @@ export class UnifiedOptionsService {
   private injectedDataProviderPorts?: DataProviderPorts | null;
 
   private async dataProviderPorts(): Promise<DataProviderPorts> {
-    return this.injectedDataProviderPorts ?? { config: null, captures: null };
+    if (!this.injectedDataProviderPorts) {
+      throw new BusinessError(
+        "PROVIDER_PORTS_D1_UNBOUND: UnifiedOptionsService has no injected D1 provider ports (fail closed, #7530)",
+      );
+    }
+    return this.injectedDataProviderPorts;
   }
 
   /** The entitlement tier this service instance presents to route
@@ -479,7 +480,6 @@ export class UnifiedOptionsService {
     orm?: DatabaseORM,
     scanRunStore?: ScanRunStore,
     profileStore?: StrategyProfileStore,
-    discoverySql?: { exec(query: string, ...params: unknown[]): Iterable<unknown> },
     platformDeps?: ETradeCaptureDeps,
     callerTier: Tier = "freemium",
     dataProviderPorts?: DataProviderPorts | null
@@ -493,7 +493,6 @@ export class UnifiedOptionsService {
     this.orm = orm;
     this.scanRunStore = scanRunStore;
     this.profileStore = profileStore;
-    this.discoverySql = discoverySql;
     this.platformDeps = platformDeps;
     this.callerTier = callerTier;
     this.injectedDataProviderPorts = dataProviderPorts;
@@ -517,7 +516,7 @@ export class UnifiedOptionsService {
    * which runs the same screen through the one engine-routed workflow.
    * This static is frozen: no production caller remains; tests that pin the
    * screen decomposition keep calling it. Recorded in
-   * docs/architecture/transition/deprecations.md.
+   * docs/architecture/planning/transition/deprecations.md.
    */
   static async screenContractsRetired4068(
     client: OptionChainSource | undefined,
@@ -550,7 +549,7 @@ export class UnifiedOptionsService {
    * the scanRunStore, and shapeReport returns the result + save receipt).
    * This static is frozen: no production caller remains; tests that pin the
    * scan decomposition keep calling it. Recorded in
-   * docs/architecture/transition/deprecations.md.
+   * docs/architecture/planning/transition/deprecations.md.
    */
   static async scanOpportunitiesRetired4068(
     source: OptionChainSource | undefined,
@@ -644,7 +643,7 @@ export class UnifiedOptionsService {
     // an unwired instance must never serve a wired instance's run.
     const discoverySegment =
       req.action === "discovery"
-        ? `${[...(req.symbols ?? (req.symbol ? [req.symbol] : []))].map((s) => s.toUpperCase().trim()).sort().join("+")}:${this.discoverySql ? "disc-wired" : "disc-unwired"}`
+        ? `${[...(req.symbols ?? (req.symbol ? [req.symbol] : []))].map((s) => s.toUpperCase().trim()).sort().join("+")}:${this.injectedDataProviderPorts ? "disc-wired" : "disc-unwired"}`
         : "";
     return `${req.action}:${sym}:${req.thesis || ""}:${req.riskProfile || ""}:${req.targetPrice || ""}:${req.mode || ""}:${perSymbol}:${profileSegment}:${req.limit ?? ""}:${statedTargetSegment}:${req.minDte ?? ""}:${req.maxDte ?? ""}:${req.offset ?? ""}:${this.userLogin}:${envSegment}:${filterSegment}:${req.maxSymbols ?? ""}:${effectiveTargetDate}:${req.expectedIvDirection || ""}:${allowedSegment}:${req.maxPlannedLoss ?? ""}:${req.minRewardRisk ?? ""}:${req.optimizationBias ?? ""}:${calendarSegment}:${req.question ?? ""}:${this.scanRunStore ? "store" : "nostore"}:${discoverySegment}:${req.evaluateAllStrategies === true ? "allstrat" : ""}:${req.strategyMode ?? ""}:${req.farDated === true ? "fardated" : req.farDated === false ? "neardated" : ""}:${req.candidateLimit ?? ""}`;
   }
@@ -743,26 +742,11 @@ export class UnifiedOptionsService {
       const platformDeps = this.platformDeps;
       const ports = await this.dataProviderPorts();
       const configPort = ports.config;
-      // #3941: this service's legacy config path reads provider
-      // config/routes from the DO sql handle; the D1 port path
-      // does not need it. When neither is present the platform
-      // path cannot resolve routes — refuse by name, never
-      // silently fall back to the direct client.
-      const legacySql = (): SqlStorage => {
-        if (!platformDeps.sql) {
-          throw new Error(
-            "FEED_CAPTURE_UNWIRED: options platform config needs the D1 config port or the DO sql handle",
-          );
-        }
-        return platformDeps.sql;
-      };
-      if (configPort) await configPort.bootstrapDataProviders();
-      else bootstrapDataProviders(legacySql());
+      await configPort.bootstrapDataProviders();
       platformRunId = crypto.randomUUID();
-      const captureDeps: ETradeCaptureDeps =
-        ports.captures && !platformDeps.capturePort
-          ? { ...platformDeps, capturePort: ports.captures }
-          : platformDeps;
+      const captureDeps: ETradeCaptureDeps = platformDeps.capturePort
+        ? platformDeps
+        : { ...platformDeps, capturePort: ports.captures };
       const provider = createETradeDataProvider(etrade, {
         capture: captureDeps,
       });
@@ -774,12 +758,8 @@ export class UnifiedOptionsService {
       const namedProvider = registry.resolveNamedProvider(
         "optionsChains",
         provider.id,
-        configPort
-          ? await configPort.listProviderConfigs()
-          : listProviderConfigs(legacySql()),
-        configPort
-          ? await configPort.listCapabilityRoutes()
-          : listCapabilityRoutes(legacySql()),
+        await configPort.listProviderConfigs(),
+        await configPort.listCapabilityRoutes(),
         this.callerTier
       );
       engineClient = createPlatformOptionsClient(etrade.client, namedProvider, {
@@ -877,9 +857,9 @@ export class UnifiedOptionsService {
           // RecommendationService.discoverPanel. What stays outside
           // the kernel is only the universe-scan / inference / run
           // persistence pre-stage, which no kernel stage owns.
-          if (!this.discoverySql) {
-            executionData = { error: "Discovery isn't wired in this context." };
-            summary = "Discovery isn't wired in this context.";
+          if (!this.injectedDataProviderPorts) {
+            executionData = { error: "Discovery isn't wired in this context (no D1 provider ports)." };
+            summary = "Discovery isn't wired in this context (no D1 provider ports).";
             break;
           }
           const discoverySymbols = [
@@ -902,9 +882,7 @@ export class UnifiedOptionsService {
           const { createDiscoveryService, formatDiscoveryRunSummary } = await import(
             "../../services/discoveryService"
           );
-          const discoveryPorts = this.platformDeps
-            ? await this.dataProviderPorts()
-            : null;
+          const discoveryPorts = await this.dataProviderPorts();
           const discoveryService = createDiscoveryService({
             env: this.env,
             userLogin: this.userLogin,
@@ -918,7 +896,6 @@ export class UnifiedOptionsService {
             ),
             overrideEnv: this.overrideEnv,
             orm: this.orm,
-            sql: this.discoverySql,
             // Issue #1661: full history capture when the service
             // carries platformDeps; absent → today's outcome-only.
             ...(this.platformDeps?.blobStorage
@@ -926,12 +903,8 @@ export class UnifiedOptionsService {
               : {}),
             // #2303: the platform ports thread into the history
             // resolution when bound (see discoveryService).
-            ...(discoveryPorts?.config
-              ? { configPort: discoveryPorts.config }
-              : {}),
-            ...(discoveryPorts?.captures
-              ? { capturePort: discoveryPorts.captures }
-              : {}),
+            configPort: discoveryPorts.config,
+            capturePort: discoveryPorts.captures,
           });
           const outcome = await discoveryService.run({
             symbols: discoverySymbols,

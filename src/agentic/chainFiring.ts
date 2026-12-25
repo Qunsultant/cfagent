@@ -149,12 +149,12 @@ export function decideChainFiring(
  * descriptor-only firing). Returns the audit row id. Throws if
  * the chain cannot be versioned.
  */
-export function auditSuccessfulChainFiring(
-  sql: any,
+export async function auditSuccessfulChainFiring(
+  env: { AGENT_DB?: D1Database },
   record: SynthesizedSchedule,
   shardProvenance: string[],
   now: Date = new Date(),
-): string {
+): Promise<string> {
   const chain: CompiledChain = {
     goal: record.goal,
     steps: record.steps,
@@ -172,7 +172,7 @@ export function auditSuccessfulChainFiring(
     outcome: "completed",
     runAt: now.toISOString(),
   });
-  return recordChainRunAudit(sql, attribution, now);
+  return recordChainRunAudit(env, attribution, now);
 }
 
 /**
@@ -183,12 +183,12 @@ export function auditSuccessfulChainFiring(
  * guarantees shipped/in_flight steps, so this is a bug signal, not
  * a refusal to block: the caller still must not fire).
  */
-export function auditBlockedChainFiring(
-  sql: any,
+export async function auditBlockedChainFiring(
+  env: { AGENT_DB?: D1Database },
   record: SynthesizedSchedule,
   reason: string,
   now: Date = new Date(),
-): string {
+): Promise<string> {
   const chain: CompiledChain = {
     goal: record.goal,
     steps: record.steps,
@@ -207,7 +207,7 @@ export function auditBlockedChainFiring(
     runAt: now.toISOString(),
   });
   return recordBlockedAdaptation(
-    sql,
+    env,
     chainRunAuditRecord(attribution),
     reason,
     now,

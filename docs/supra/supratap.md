@@ -22,7 +22,7 @@ research, and evaluation consume.
 |---|---|
 | Provider adapters, broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data doors | Research, sizing, risk refusal, order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Ingestion contract
 
@@ -122,12 +122,12 @@ consumers, deleting the `createOrmPorts(sql)`/`getOrm()` DO
 compositions, archiving DO adapters after zero consumers) sequences
 after PR 7904/7978 and PR 7839 merge, because partial per-path wiring
 would create dual DO+D1 residency. Design:
-`docs/architecture/design/supratap-design.md`. Conformance:
+`docs/architecture/solution/supratap-solution.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
 
 - #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
-**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 ## Index-list refresh job (#8045)
 
@@ -158,12 +158,51 @@ adapters in SupraRes or SupraExe. SupraRes consumes SupraTap batch,
 micro-batch, and real-time; SupraExe consumes SupraTap real-time.
 Credentials are SupraSec references only; identity and selected account
 are SupraWho; catalogue metadata is SupraReg. Homes and modes are defined
-in `docs/architecture/design/supratap-design.md`.
+in `docs/architecture/solution/supratap-solution.md`.
 ## Alpaca adapter home (issue 8043, corrected 2026-12-22)
 
 Alpaca is a broker. Its data reads (options contracts/snapshots/chains,
-OCC symbol codec) belong in `src/supra/supratap/adapters/brokers/alpaca/`.
-They currently sit under `adapters/providers/alpaca/` from #8196, which
-predates this correction; moving them is code work outside the document
-change that recorded the decision. Orders, lifecycle, and fills are
-SupraExe; credentials stay SupraSec references.
+OCC symbol codec) live in
+`src/supra/supratap/adapters/brokers/alpaca/`, moved as-is from
+`src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
+server-only `@supra/tap/brokers/alpaca` alias, registered against seed
+adapterKind `alpaca-market-data` precedence 1. Orders, lifecycle, and
+fills are SupraExe; credential references stay SupraSec. The Alpaca class
+inside `src/services/marketDataResearch.ts` remains a named #7553 remainder.
+Adapter homes (#8046, #7553): Nasdaq listings and Yahoo data-mode live
+in `adapters/providers/{nasdaq,yahoo}/`; Public is a broker, so its data
+reads live in `adapters/brokers/public/` (one home per source, brokers
+never under providers),
+moved as-is from services/config; `providerStrategies.ts` resolves the
+seed adapterKind (public precedence 3, yahoo-finance 4,
+nasdaq-listings 5) to its strategy home. Consumers import via
+`@supra/tap` only. Remainder named: Yahoo fetch halves in
+marketDataResearch/dataProviders adapters and Public trading
+(`publicTrading.ts`, trading boundary) stay #7553 slices.
+
+## #8128 6c-1 identity gate home (2026-12-23)
+
+Feed job commands import the mesh door identity gate
+(`requireActingLogin`/`MeshDoorError`) from its SupraVia core home
+(`@supra/via/door-identity`) instead of the Orchestrator folder.
+Import repoint only: no provider, tool, schema, auth, or behaviour
+change; SupraTap remains the one data door.
+
+SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.
+
+SupraFlo slice 8 (#7948): feed pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTap semantics unchanged.
+
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+
+## E*TRADE broker data home (issue 8044)
+
+The E*TRADE data strategy — quotes, batch quotes, option chains, expiry
+dates, verify — lives in `src/supra/supratap/adapters/brokers/etrade/`
+(`etradeDataProvider.ts`, `quoteConfig.ts`, `quoteTrace.ts`, `types.ts`),
+consumed barrel-only via `@supra/tap`. E*TRADE is a broker source, never a
+provider: `adapters/providers/` holds only Yahoo/Nasdaq/iShares/Wikipedia.
+Seed identity unchanged: adapterKind `etrade-service`, precedence 2.
+Data reads only; broker/orders remainder (`src/services/etrade.ts`,
+`etradeBroker*.ts`) is SupraExe-bound, OAuth/session/credentials are
+SupraSec/SupraWho-bound — references, never values. Deterministic only;
+nothing for agents or Durable Objects.

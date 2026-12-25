@@ -3,7 +3,7 @@
 Scope: the NEW stock-programme code (#2764 slices, gaps G1–G7, G8
 wiring, audit follow-ups). Not the pre-existing screener capability —
 for that, see the qualified table in
-`docs/architecture/application/screener.md` §9 (which this re-audit
+`docs/architecture/domains/application/screener.md` §9 (which this re-audit
 does not replace and does not cite as evidence).
 
 Method: code evidence on main after the G-series and audit follow-ups landed. The hardcoded-COMPLIANT test (`tests/fifteen_factor_and_usability.test.ts`, which asserts its own conclusion) is NOT evidence for any verdict below and must not be cited as such.

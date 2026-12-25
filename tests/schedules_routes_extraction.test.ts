@@ -2,7 +2,7 @@
  * Issue #359-16: characterization for the schedules route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/server/routes/handlers/schedules.ts - the matching order in routeRequest
+ * in src/supra/supratik/doors/schedulesHandler.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in
  * the same sequence as the original inline block; (b) the single
  * delegation call site in orchestrator.ts, at the exact original position
@@ -48,7 +48,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
@@ -74,13 +74,13 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { runStorageRetention } from "../src/supra/suprasec/core/audit/storageRetention";
 import { getStoredTokens } from "../src/supra/suprasec/core/identity/etradeOAuth";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -285,7 +285,7 @@ beforeEach(() => {
 
 describe("schedules route inventory (extraction #379)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("supra/supratik/doors/schedulesHandler.ts");
     const markers = [
       'path.endsWith("/schedules")',
       'path.endsWith("/api/schedules")',
@@ -335,10 +335,10 @@ describe("schedules route inventory (extraction #379)", () => {
     expect(orchSrc).not.toContain("runStorageRetention");
     expect(orchSrc).not.toContain("UNIVERSES");
     // The #111 allow-list constants moved with the dispatcher by #2942:
-    // their definition lives in src/agents/orchestrator/scheduleCallbacks.ts
+    // their definition lives in src/supra/supratik/core/scheduleCallbacks.ts
     // (CREATABLE_SCHEDULE_CALLBACKS stays a public export of orchestrator.ts
     // via re-export) and they are wired into the delegation context.
-    expect(src("agents/orchestrator/scheduleCallbacks.ts")).toContain("export const CREATABLE_SCHEDULE_CALLBACKS");
+    expect(src("supra/supratik/core/scheduleCallbacks.ts")).toContain("export const CREATABLE_SCHEDULE_CALLBACKS");
     expect(orchSrc).toContain("export { CREATABLE_SCHEDULE_CALLBACKS");
     expect(dispatchSrc).toContain("creatableScheduleCallbacks: CREATABLE_SCHEDULE_CALLBACKS");
     expect(dispatchSrc).toContain("accountScopedScheduleCallbacks: ACCOUNT_SCOPED_SCHEDULE_CALLBACKS");
@@ -360,7 +360,7 @@ describe("schedules route inventory (extraction #379)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("supra/supratik/doors/schedulesHandler.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });

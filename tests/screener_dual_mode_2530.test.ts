@@ -43,7 +43,7 @@ import {
   type ScreenInterpretationAuditRecord,
 } from "../src/workflows/screenCriteriaArtifact";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenRequest,
@@ -54,7 +54,7 @@ import {
   WorkflowError,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Factories                                                           */

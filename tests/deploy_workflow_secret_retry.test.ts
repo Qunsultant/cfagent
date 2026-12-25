@@ -232,7 +232,7 @@ describe("deploy.yml — Slack credentials (#3952)", () => {
     // list deliberately; the doc records that they configure nothing until
     // a reader lands, so the deployment never claims a channel it lacks.
     const doc = readFileSync(
-      new URL("../docs/architecture/security/sechub-architecture.md", import.meta.url),
+      new URL("../docs/architecture/domains/security/sechub-architecture.md", import.meta.url),
       "utf-8",
     );
     expect(doc).toContain("Staged: deployed, no reader yet");

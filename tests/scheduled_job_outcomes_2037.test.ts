@@ -23,7 +23,7 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
 } from "../src/observability/scheduledJobOutcomes";
-import { resolveScheduledJobAlertThreshold } from "../src/config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
@@ -32,7 +32,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 // #6102: static import, not a dynamic import inside the tests —
 // the screenerResearch graph takes 15–22s to load the first time
 // (measured 2026-11-25), which exceeds the 25s per-test timeout

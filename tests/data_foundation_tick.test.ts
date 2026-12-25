@@ -24,7 +24,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { compileGoal } from "../src/orchestrate";
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 
 function makeCtx() {
   const store = new Map<string, unknown>();

@@ -19,7 +19,7 @@ safety invariants; trading judgment belongs elsewhere.
 |---|---|
 | Pre-execution risk limits, circuit breakers, kill switches, refusal by name | Sizing, data adapters, order placement |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Guard contract
 

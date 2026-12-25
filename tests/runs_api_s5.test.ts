@@ -50,8 +50,8 @@ import { DatabaseSync } from "node:sqlite";
 
 import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import { MockSqlStorage } from "./mock-sql";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

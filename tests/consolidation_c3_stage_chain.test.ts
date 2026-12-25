@@ -50,7 +50,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { buildStageChainView } from "../src/services/stageChain";
+import { buildStageChainView } from "../src/supra/supraflo/core/stageChain";
 import { listScreeningActivity } from "../src/services/screeningActivity";
 import { MockD1Database } from "./mock-d1";
 

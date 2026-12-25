@@ -51,14 +51,15 @@ function stripComments(src: string): string {
 describe("stockscr runtime invariants (#7131)", () => {
   it("one implementation: the bespoke screener host is retired by rename, never re-added", () => {
     expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.ts"))).toBe(false);
-    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
-    const stub = read("src/workflows/screenerWorkflow.deprecated.ts");
+    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
+    const stub = read("archive/src/workflows/screenerWorkflow.deprecated.ts");
     expect(stub).toContain("DEPRECATED");
     expect(stub).toContain("#7131");
     // The binding stays retired (#6836): no SCREENER_WORKFLOW binding.
     expect(read("wrangler.jsonc")).not.toContain("SCREENER_WORKFLOW");
     // Exactly one job:screener definition in the catalogue.
-    const catalog = read("src/config/jobDefinitionCatalog.ts");
+    const catalog = read("src/supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
     expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain("ScreenerScreenWorkflow");

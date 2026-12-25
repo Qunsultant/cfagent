@@ -119,3 +119,5 @@ are SupraSoc capability-service doors
 (`src/supra/suprasoc/doors/bizCopilotMcpTools.ts`, direct
 `server.registerTool` on /mcp/v2, catalog/chat discovery from the one
 operations registry) — not platform commands (issue 7793 shrink-only).
+
+Commercial doors (Phase B batch 1, #7388): 24 referral/lifecycle operations live in `src/supra/suprasoc/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSoc in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md). Distinct from the CLO #8008 biz/tenant direct doors (no operation-id overlap).

@@ -39,8 +39,6 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: async () => false,
     setReportDispatchHitl: vi.fn(),
-    getReportConfirmation: vi.fn(() => null),
-    decideReportConfirmation: vi.fn(),
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
@@ -63,10 +61,9 @@ const call = (ctx: ReportsRouteDeps, path: string, query = "") =>
 
 describe("Issue #1326 — GET /trading/reports/confirmations", () => {
   it("returns the run's confirmations joined via its canonical row", async () => {
-    // #6101: the canonical half reads D1 now (getScheduledReportByRunId);
-    // seed the canonical row there. The confirmations half stays DO.
-    // The D1 reportId is a random UUID — the join still works because
-    // the fake matches rows by table name, ignoring the report_id param.
+    // #6101/#7884: both halves read D1 now (getScheduledReportByRunId
+    // + the D1 confirmation store's listByReportId); seed the
+    // canonical row and the confirmations in the same D1.
     const d1 = new MockD1Database();
     await storeReportAtGeneration(
       {
@@ -80,31 +77,35 @@ describe("Issue #1326 — GET /trading/reports/confirmations", () => {
       } as never,
       { AGENT_DB: d1 },
     );
+    const { createReportConfirmationAdapter } = await import(
+      "../src/data/createReportConfirmationPorts"
+    );
+    const store = createReportConfirmationAdapter({ AGENT_DB: d1 })!;
+    // reportId is the canonical row id; listByReportId joins on it.
+    const { getScheduledReportByRunId } = await import(
+      "../src/services/scheduledReports"
+    );
+    const canonical = await getScheduledReportByRunId(
+      { AGENT_DB: d1 },
+      "screener:2026-10-25T10:00:00.000Z",
+    );
+    await store.insertConfirmation({
+      id: "conf-1", kind: "screener", status: "pending",
+      createdAt: "2026-10-25T10:00:00.000Z", reportId: canonical!.id,
+      createdBy: null,
+      payloadJson: JSON.stringify({ title: "Screener follow-up" }),
+    });
+    await store.insertConfirmation({
+      id: "conf-2", kind: "email", status: "approved",
+      createdAt: "2026-10-25T09:00:00.000Z", reportId: canonical!.id,
+      createdBy: null,
+      payloadJson: JSON.stringify({ recipient: "dhmprstw@gmail.com", fileName: "report.pdf" }),
+    });
+    await store.decide("conf-2", "approved", "2026-10-25T09:30:00.000Z", "ceos");
     const ctx = baseCtx({
       env: { AGENT_DB: d1 },
-      reportConfirmationStore: {
-        listByReportId: async () => [
-            {
-              id: "conf-1",
-              kind: "screener",
-              status: "pending",
-              created_at: "2026-10-25T10:00:00.000Z",
-              decided_at: null,
-              decided_by: null,
-              payload_json: JSON.stringify({ title: "Screener follow-up" }),
-            },
-            {
-              id: "conf-2",
-              kind: "email",
-              status: "approved",
-              created_at: "2026-10-25T09:00:00.000Z",
-              decided_at: "2026-10-25T09:30:00.000Z",
-              decided_by: "ceos",
-              payload_json: JSON.stringify({ recipient: "dhmprstw@gmail.com", fileName: "report.pdf" }),
-            },
-          ],
-      } as never,
-    });
+      reportConfirmationStore: store,
+    } as never);
     const res = await call(ctx, "/trading/reports/confirmations", "?runId=screener%3A2026-10-25T10%3A00%3A00.000Z");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);

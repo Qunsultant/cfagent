@@ -40,7 +40,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
 import type { Env } from "../src/types";
 
 const PLATFORM_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000f1";

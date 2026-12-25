@@ -130,11 +130,10 @@ export interface OrchestratorA2ADataResult {
 
 export type OrchestratorMasFactory = (
   env: Env,
-  ctx: { sessionId: string; sql: MASOptions["sql"]; audit: MASOptions["audit"] },
+  ctx: { sessionId: string; audit: MASOptions["audit"] },
 ) => ReturnType<typeof createMAS>;
 
 export interface OrchestratorA2ADeps {
-  sql: MASOptions["sql"];
   audit: MASOptions["audit"];
   sessionId: string;
   /** Defaults to the real createMAS construction (searchHub.ts precedent). */
@@ -178,7 +177,6 @@ const defaultMasFactory: OrchestratorMasFactory = (env, ctx) =>
     env,
     sessionId: ctx.sessionId,
     requestId: crypto.randomUUID(),
-    sql: ctx.sql,
     audit: ctx.audit,
   });
 
@@ -486,7 +484,6 @@ async function executeOperation(
 
   const mas = (deps.masFactory ?? defaultMasFactory)(env, {
     sessionId: deps.sessionId,
-    sql: deps.sql,
     audit: deps.audit,
   });
 

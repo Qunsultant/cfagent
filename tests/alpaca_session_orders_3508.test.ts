@@ -341,7 +341,7 @@ describe("Issue #3508 — Alpaca supportsSessionOrders & wire terms", () => {
       const orderCalls = calls.filter((c) => c.url.includes("/v2/orders"));
       expect(orderCalls).toHaveLength(1);
 
-      const storedPositions = positions.listOpenPositions("trader");
+      const storedPositions = await positions.listOpenPositions("trader");
       expect(storedPositions).toHaveLength(1);
       expect(storedPositions[0]).toMatchObject({
         symbol: "TEST",

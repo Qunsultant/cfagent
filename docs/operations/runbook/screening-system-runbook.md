@@ -124,7 +124,7 @@ Fastest first:
   machinery (Slack screener delivery, the email trading service's
   recipient validation, the HMAC-signed webhook service, which refuses
   unsigned dispatch when no secret is configured), and is recorded in
-  the activity log. `docs/COMPLIANCE.md` governs: no auto-trading, no
+  the activity log. `docs/compliance/compliance.md` governs: no auto-trading, no
   auto-sent trade instructions.
 
 ## 6. Rollout stages

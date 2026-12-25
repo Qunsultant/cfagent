@@ -52,17 +52,14 @@
  * totalCaptures by construction: every row in the log evidences
  * exactly one fetch attempt.
  *
- * TENANCY: aggregation is tenant-scoped through the store's own
- * read API (listCapturesByProvider), exactly like every other
- * capture read — a cross-tenant aggregation sees nothing.
+ * TENANCY: aggregation is tenant-scoped through the capture
+ * port's own read API (listCapturesByProvider), exactly like
+ * every other capture read — a cross-tenant aggregation sees
+ * nothing.
  */
 
-import type { SqlStorage } from "../../orm";
 import type { DataProviderCapability, DataProviderId } from "./contract";
-import {
-  listCapturesByProvider,
-  type DataCaptureRecord,
-} from "./captureStore";
+import type { DataCaptureRecord } from "./captureStore";
 import type { ProviderCaptureStore } from "../../data/providerCapturePorts";
 import type { FetchFailureKind } from "./fetchOutcome";
 
@@ -273,23 +270,6 @@ export function aggregateProviderHealthFromRecords(
     );
   }
   return { ...aggregates, status: deriveProviderHealth(aggregates), byCapability };
-}
-
-/**
- * Aggregate one provider's captures (tenant-scoped, through the
- * store's own read API) into its health block. `now` is injectable
- * for tests; production callers take the current time.
- */
-export function aggregateProviderHealth(
-  sql: SqlStorage,
-  tenantId: string,
-  providerId: DataProviderId,
-  now: number = Date.now()
-): ProviderHealth {
-  return aggregateProviderHealthFromRecords(
-    listCapturesByProvider(sql, tenantId, providerId),
-    now
-  );
 }
 
 /**

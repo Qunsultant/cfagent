@@ -62,7 +62,7 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useCallback, useEffect, useState } from "react";
 import { platformApiClient } from "./v2/apiClient";
-import "./scannerPanel.deprecated.css";
+import "./scannerPanel.css";
 import { Badge, Button, Card, CardHeader, Checkbox, FieldShell, Flex, Grid, Notice, PageSection, PillGroup, Select, Stack, Table, TextInput, type BadgeTone } from "./components/ui";
 import { StrategyLibraryModal } from "./options/StrategyLibraryModal";
 import { resolveCatalogStrategyLabels } from "@supra/reg/client";
@@ -92,7 +92,7 @@ import type {
   ScanMatrixRow,
   ScanTargetSource,
   ScanTypeRollup,
-} from "../trading";
+} from "../trading/client";
 import {
   downloadScanExport,
   scanExportRunFromResult,
@@ -102,8 +102,8 @@ import {
   candidateToTradeContext,
   type TradeOrderContext,
 } from "./trading/tradeOrderContext";
-import type { ExpectedIvDirection, OptionThesis } from "../trading";
-import type { UnifiedOptionsRequest } from "../trading";
+import type { ExpectedIvDirection, OptionThesis } from "../trading/client";
+import type { UnifiedOptionsRequest } from "../trading/client";
 
 // Mode switch (surface 1) -----------------------------------------------
 

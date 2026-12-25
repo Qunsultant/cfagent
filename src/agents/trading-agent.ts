@@ -30,6 +30,7 @@
  * orchestrator; services receive any such state as call parameters.
  */
 
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { PortThink, createThinkActorPort } from "../actors/thinkAdapter";
 import { tradingAgentName, tradingAgentUserLogin } from "./tradingAgentName";
 import type {
@@ -48,7 +49,7 @@ import type {
   ApprovalWorkflowHost,
 } from "../services/approvalWorkflowPorts";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { z } from "zod";
 import { resolveAiModelName } from "./model";
 import type { Env } from "../types";
@@ -1047,9 +1048,7 @@ export class TradingAgent extends PortThink {
    * missing-seam error result; with this + storage they fetch + capture.
    */
   private getOrm(): DatabaseORM {
-    const orm = new DatabaseORM(this.ctx.storage.sql);
-    orm.initializeSchema(this.ctx.id.toString());
-    return orm;
+    return new DatabaseORM(resolveAgentDbBinding(this.env));
   }
 
   /** Door 3: typed RPC for in-process callers. */

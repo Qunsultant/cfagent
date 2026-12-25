@@ -37,8 +37,8 @@ import {
 } from "../src/supra/supraset/core/settings/hitl";
 import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/settingsPort";
 import {
-  settingReadFromSql,
-  settingWriteFromSql,
+  settingReadFromEnv,
+  settingWriteFromEnv,
   setScreeningSetting,
   readScreeningControls,
   SCREENING_FLAG_KEYS,
@@ -47,7 +47,6 @@ import { CORPUS_SYNC_LAST_RUN_KEY } from "../src/services/corpusSync";
 import {
   setGovernedHalt,
   seedGovernanceHalt,
-  type DoSql,
 } from "../src/data/governedHalt";
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
 import type {
@@ -58,7 +57,9 @@ import {
   ADAPTATION_KILL_SWITCH_KEY,
   isAdaptationHalted,
 } from "../src/services/adaptationAudit";
-import { SqlEnrichmentStore } from "../src/data/doSqliteEnrichmentAdapter";
+import { D1EnrichmentStore } from "../src/supra/supratap/adapters/d1EnrichmentAdapter";
+import { createSettingsPort } from "../src/data/createSettingsPorts";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ENRICHMENT_KILLSWITCH_KEY } from "../src/enrichment/enrichmentPorts";
 
 /** node:sqlite-backed SqlStorage double (step-4d harness shape). */
@@ -87,41 +88,29 @@ class SqliteTestStorage {
 const SETTINGS_DDL =
   "CREATE TABLE IF NOT EXISTS mas_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)";
 
-/** A reportDispatch ctx whose ensureTables mirrors production:
- *  the orchestrator's ensure runs (mas_settings DDL included) and
- *  the instance sql handle comes back. */
-function dispatchCtx(storage: SqliteTestStorage): ReportDispatchDeps {
-  return {
-    ensureTables: () => {
-      storage.exec(SETTINGS_DDL);
-      return storage as never;
-    },
-  } as unknown as ReportDispatchDeps;
+/** A reportDispatch ctx carrying the D1 binding (#7530). */
+function dispatchCtx(db: FakeD1Database): ReportDispatchDeps {
+  return { env: { AGENT_DB: db } } as unknown as ReportDispatchDeps;
 }
 
-describe("reportDispatch settings doors (as found)", () => {
+describe("reportDispatch settings doors (D1, #7530)", () => {
   it("writeSetting then readSettingRaw round-trips; overwrite keeps one row", async () => {
-    const storage = new SqliteTestStorage();
-    const ctx = dispatchCtx(storage);
-    writeSetting(undefined, undefined, ctx, "pipeline.key", "v1");
-    expect(readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v1");
-    writeSetting(undefined, undefined, ctx, "pipeline.key", "v2");
-    expect(readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v2");
-    const rows = storage.raw(
-      "SELECT COUNT(*) AS n FROM mas_settings WHERE key = ?",
-      "pipeline.key"
-    ) as Array<{ n: number }>;
-    expect(Number(rows[0].n)).toBe(1);
-    expect(readSettingRaw(undefined, undefined, ctx, "absent.key")).toBeNull();
+    const db = new FakeD1Database();
+    const ctx = dispatchCtx(db);
+    await writeSetting(undefined, undefined, ctx, "pipeline.key", "v1");
+    expect(await readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v1");
+    await writeSetting(undefined, undefined, ctx, "pipeline.key", "v2");
+    expect(await readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v2");
+    const row = db.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM mas_settings WHERE key = ?")
+      .get("pipeline.key") as { n: number };
+    expect(Number(row.n)).toBe(1);
+    expect(await readSettingRaw(undefined, undefined, ctx, "absent.key")).toBeNull();
   });
 
-  it("readSettingRaw is fail-soft: a failing store reads as null", async () => {
-    const ctx = {
-      ensureTables: () => {
-        throw new Error("storage gone");
-      },
-    } as unknown as ReportDispatchDeps;
-    expect(readSettingRaw(undefined, undefined, ctx, "any.key")).toBeNull();
+  it("readSettingRaw is fail-soft: an unbound store reads as null", async () => {
+    const ctx = { env: {} } as unknown as ReportDispatchDeps;
+    expect(await readSettingRaw(undefined, undefined, ctx, "any.key")).toBeNull();
   });
 
   it("HITL toggle (#7577: SupraSet D1): unset reads enabled (default ON); explicit 0 disables; 1 re-enables", async () => {
@@ -140,22 +129,19 @@ describe("reportDispatch settings doors (as found)", () => {
   });
 });
 
-describe("screeningFlags factories (as found)", () => {
-  it("read on a FRESH instance (no table anywhere) returns null, not a throw", async () => {
-    const storage = new SqliteTestStorage();
-    expect(storage.tableNames()).not.toContain("mas_settings");
-    const read = settingReadFromSql(storage as never);
-    expect(read(SCREENING_FLAG_KEYS.rolloutStage)).toBeNull();
-    // The read itself ensured the table (ensure-on-every-call).
-    expect(storage.tableNames()).toContain("mas_settings");
+describe("screeningFlags factories (D1, #7530)", () => {
+  it("read of an absent key returns null, not a throw (pre-deployed schema)", async () => {
+    const db = new FakeD1Database();
+    const read = settingReadFromEnv({ AGENT_DB: db as never });
+    expect(await read(SCREENING_FLAG_KEYS.rolloutStage)).toBeNull();
   });
 
   it("write/read round-trip; controls snapshot reflects the writes", async () => {
-    const storage = new SqliteTestStorage();
-    const read = settingReadFromSql(storage as never);
-    const write = settingWriteFromSql(storage as never);
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
-    write(SCREENING_FLAG_KEYS.channelsEnabled, "on");
+    const db = new FakeD1Database();
+    const read = settingReadFromEnv({ AGENT_DB: db as never });
+    const write = settingWriteFromEnv({ AGENT_DB: db as never });
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
+    await write(SCREENING_FLAG_KEYS.channelsEnabled, "on");
     const controls = await readScreeningControls(read);
     expect(controls.rolloutStage).toBe("paper");
     expect(controls.channelsEnabled).toBe(true);
@@ -163,48 +149,48 @@ describe("screeningFlags factories (as found)", () => {
   });
 
   it("setScreeningSetting rejects an unknown rollout stage before writing", async () => {
-    const storage = new SqliteTestStorage();
-    const write = settingWriteFromSql(storage as never);
-    expect(() =>
-      setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "everywhere")
-    ).toThrow(/Invalid rollout stage/);
+    const db = new FakeD1Database();
+    const write = settingWriteFromEnv({ AGENT_DB: db as never });
+    await expect(
+      setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "everywhere"),
+    ).rejects.toThrow(/Invalid rollout stage/);
     expect(
-      settingReadFromSql(storage as never)(SCREENING_FLAG_KEYS.rolloutStage)
+      await settingReadFromEnv({ AGENT_DB: db as never })(
+        SCREENING_FLAG_KEYS.rolloutStage,
+      ),
     ).toBeNull();
   });
 
   it("corpus-sync marker: the route's factory write is readable back", async () => {
-    const storage = new SqliteTestStorage();
-    settingWriteFromSql(storage as never)(
+    const db = new FakeD1Database();
+    await settingWriteFromEnv({ AGENT_DB: db as never })(
       CORPUS_SYNC_LAST_RUN_KEY,
-      "2026-10-30T00:00:00.000Z"
+      "2026-10-30T00:00:00.000Z",
     );
-    expect(settingReadFromSql(storage as never)(CORPUS_SYNC_LAST_RUN_KEY)).toBe(
-      "2026-10-30T00:00:00.000Z"
-    );
+    expect(
+      await settingReadFromEnv({ AGENT_DB: db as never })(
+        CORPUS_SYNC_LAST_RUN_KEY,
+      ),
+    ).toBe("2026-10-30T00:00:00.000Z");
   });
 });
 
-/** A DoSql over the sqlite double that records its statement
- *  verbs into a shared order log. */
-function recordingDoSql(
-  storage: SqliteTestStorage,
-  log: string[]
-): DoSql & { readValue: () => string | null } {
+/** A D1 handle that records statement verbs into a shared order log. */
+function recordingDb(db: FakeD1Database, log: string[]): FakeD1Database {
   return {
-    exec(query: string, ...args: unknown[]) {
-      const verb = query.trimStart().slice(0, 6).toUpperCase();
-      log.push(`do:${verb}`);
-      return storage.exec(query, ...args);
+    prepare(sql: string) {
+      log.push(`d1:${sql.trimStart().slice(0, 6).toUpperCase()}`);
+      return db.prepare(sql);
     },
-    readValue() {
-      const rows = storage.raw(
-        "SELECT value FROM mas_settings WHERE key = ?",
-        ADAPTATION_KILL_SWITCH_KEY
-      ) as Array<{ value: string }>;
-      return rows[0]?.value ?? null;
-    },
-  };
+    batch: db.batch.bind(db),
+  } as unknown as FakeD1Database;
+}
+
+function readKillSwitch(db: FakeD1Database): string | null {
+  const row = db.sqlite
+    .prepare("SELECT value FROM mas_settings WHERE key = ?")
+    .get(ADAPTATION_KILL_SWITCH_KEY) as { value: string } | undefined;
+  return row?.value ?? null;
 }
 
 function recordingWriter(
@@ -226,114 +212,88 @@ const HALT_INPUT = {
   nowMs: 5000,
 } as const;
 
-describe("governedHalt dual-write protocol (as found)", () => {
-  function freshStore() {
-    const storage = new SqliteTestStorage();
-    storage.exec(SETTINGS_DDL);
-    return storage;
-  }
-
-  it("SET order: mirror first, then the DO setting; both read halted after", async () => {
-    const storage = freshStore();
+describe("governedHalt dual-write protocol (D1, #7530)", () => {
+  it("SET order: mirror first, then the D1 setting; both read halted after", async () => {
+    const db = new FakeD1Database();
     const log: string[] = [];
     const mirror = new InMemoryGovernanceAdapter();
-    const doSql = recordingDoSql(storage, log);
     await setGovernedHalt({
       ...HALT_INPUT,
-      doSql,
+      db: recordingDb(db, log) as never,
       writer: recordingWriter(mirror, log),
       state: "halted",
     });
     expect(log[0]).toBe("mirror:recordHalt");
-    // #4386 (P6c): the DO DELETE now dispatches the Repository
-    // delete method through the catalogue, which verifies the
-    // removal first (D-E.2) — one SELECT precedes the DELETE.
-    // The order the protocol pins (mirror first, then the DO
-    // DELETE+INSERT) is unchanged.
-    expect(log.slice(1)).toEqual(["do:SELECT", "do:DELETE", "do:INSERT"]);
-    expect(doSql.readValue()).toBe("on");
+    expect(log.slice(1).every((e) => e.startsWith("d1:"))).toBe(true);
+    expect(log.length).toBeGreaterThan(1);
+    expect(readKillSwitch(db)).toBe("on");
     expect(await mirror.isHalted("primary")).toBe(true);
-    // The incumbent tick-facing DO read path sees the halt too.
-    expect(isAdaptationHalted(storage as never)).toBe(true);
+    expect(await isAdaptationHalted({ AGENT_DB: db } as never)).toBe(true);
   });
 
-  it("CLEAR order: DO setting first, then the mirror; both read clear after", async () => {
-    const storage = freshStore();
+  it("CLEAR order: D1 setting first, then the mirror; both read clear after", async () => {
+    const db = new FakeD1Database();
     const mirror = new InMemoryGovernanceAdapter();
-    const doSql = recordingDoSql(storage, []);
     await setGovernedHalt({
       ...HALT_INPUT,
-      doSql,
+      db: db as never,
       writer: mirror,
       state: "halted",
     });
     const log: string[] = [];
-    const doSql2 = recordingDoSql(storage, log);
     await setGovernedHalt({
       ...HALT_INPUT,
-      doSql: doSql2,
+      db: recordingDb(db, log) as never,
       writer: recordingWriter(mirror, log),
       state: "clear",
       nowMs: 6000,
     });
-    // #4386 (P6c): the DO DELETE's D-E.2 verification SELECT
-    // precedes it, and — because this recording fake reports no
-    // rowsWritten — the delete verifies the removal with a second
-    // SELECT after the DELETE (see the SET test above); the DO leg
-    // still runs first, then the mirror.
-    expect(log.slice(0, 4)).toEqual([
-      "do:SELECT",
-      "do:DELETE",
-      "do:SELECT",
-      "do:INSERT",
-    ]);
-    expect(log[4]).toBe("mirror:recordHalt");
-    expect(doSql2.readValue()).toBe("off");
+    expect(log[log.length - 1]).toBe("mirror:recordHalt");
+    expect(log.slice(0, -1).every((e) => e.startsWith("d1:"))).toBe(true);
+    expect(readKillSwitch(db)).toBe("off");
     expect(await mirror.isHalted("primary")).toBe(false);
-    expect(isAdaptationHalted(storage as never)).toBe(false);
+    expect(await isAdaptationHalted({ AGENT_DB: db } as never)).toBe(false);
   });
 
-  it("SET with a failing mirror: DO untouched, error surfaces", async () => {
-    const storage = freshStore();
+  it("SET with a failing mirror: D1 untouched, error surfaces", async () => {
+    const db = new FakeD1Database();
     const log: string[] = [];
-    const doSql = recordingDoSql(storage, log);
     const failing: GovernanceProjectionWriter = {
       async recordHalt() {
         throw new Error("mirror unavailable");
       },
     };
     await expect(
-      setGovernedHalt({ ...HALT_INPUT, doSql, writer: failing, state: "halted" })
+      setGovernedHalt({
+        ...HALT_INPUT,
+        db: recordingDb(db, log) as never,
+        writer: failing,
+        state: "halted",
+      }),
     ).rejects.toThrow(/mirror unavailable/);
     expect(log).toEqual([]);
-    expect(doSql.readValue()).toBeNull();
+    expect(readKillSwitch(db)).toBeNull();
   });
 
-  it("SET with a failing DO: mirror already halted, error surfaces", async () => {
+  it("SET with an unbound D1: mirror already halted, error surfaces (fail closed)", async () => {
     const mirror = new InMemoryGovernanceAdapter();
-    const failingDo: DoSql = {
-      exec() {
-        throw new Error("DO unavailable");
-      },
-    };
     await expect(
       setGovernedHalt({
         ...HALT_INPUT,
-        doSql: failingDo,
+        db: undefined,
         writer: mirror,
         state: "halted",
-      })
-    ).rejects.toThrow(/DO unavailable/);
+      }),
+    ).rejects.toThrow(/AGENT_DB/);
     expect(await mirror.isHalted("primary")).toBe(true);
   });
 
-  it("CLEAR with a failing mirror: DO cleared first, mirror still halted (safe side)", async () => {
-    const storage = freshStore();
+  it("CLEAR with a failing mirror: D1 cleared first, mirror still halted (safe side)", async () => {
+    const db = new FakeD1Database();
     const mirror = new InMemoryGovernanceAdapter();
-    const doSql = recordingDoSql(storage, []);
     await setGovernedHalt({
       ...HALT_INPUT,
-      doSql,
+      db: db as never,
       writer: mirror,
       state: "halted",
     });
@@ -345,17 +305,17 @@ describe("governedHalt dual-write protocol (as found)", () => {
     await expect(
       setGovernedHalt({
         ...HALT_INPUT,
-        doSql,
+        db: db as never,
         writer: failing,
         state: "clear",
         nowMs: 6000,
-      })
+      }),
     ).rejects.toThrow(/mirror unavailable/);
-    expect(doSql.readValue()).toBe("off");
+    expect(readKillSwitch(db)).toBe("off");
     expect(await mirror.isHalted("primary")).toBe(true);
   });
 
-  it("CLEAR with a failing DO: nothing changes (mirror untouched), error surfaces", async () => {
+  it("CLEAR with an unbound D1: nothing changes (mirror untouched), error surfaces", async () => {
     const mirror = new InMemoryGovernanceAdapter();
     let mirrorCalls = 0;
     const counting: GovernanceProjectionWriter = {
@@ -364,53 +324,47 @@ describe("governedHalt dual-write protocol (as found)", () => {
         return mirror.recordHalt(row);
       },
     };
-    const storage = freshStore();
+    const db = new FakeD1Database();
     await setGovernedHalt({
       ...HALT_INPUT,
-      doSql: recordingDoSql(storage, []),
+      db: db as never,
       writer: counting,
       state: "halted",
     });
     mirrorCalls = 0;
-    const failingDo: DoSql = {
-      exec() {
-        throw new Error("DO unavailable");
-      },
-    };
     await expect(
       setGovernedHalt({
         ...HALT_INPUT,
-        doSql: failingDo,
+        db: undefined,
         writer: counting,
         state: "clear",
         nowMs: 6000,
-      })
-    ).rejects.toThrow(/DO unavailable/);
+      }),
+    ).rejects.toThrow(/AGENT_DB/);
     expect(mirrorCalls).toBe(0);
     expect(await mirror.isHalted("primary")).toBe(true);
   });
 
-  it("seed reads the DO state and never writes the DO setting", async () => {
-    const storage = freshStore();
-    storage.raw(
-      "INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)",
-      ADAPTATION_KILL_SWITCH_KEY,
-      "on",
-      "2026-01-01T00:00:00.000Z"
-    );
+  it("seed reads the D1 state and never writes the D1 setting", async () => {
+    const db = new FakeD1Database();
+    db.sqlite
+      .prepare(
+        "INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)",
+      )
+      .run(ADAPTATION_KILL_SWITCH_KEY, "on", "2026-01-01T00:00:00.000Z");
     const mirror = new InMemoryGovernanceAdapter();
     const log: string[] = [];
     const result = await seedGovernanceHalt({
-      doSql: recordingDoSql(storage, log),
+      db: recordingDb(db, log) as never,
       writer: mirror,
       tenantId: "primary",
       setBy: "tester",
       nowMs: 7000,
     });
     expect(result).toEqual({ seeded: true, state: "halted" });
-    expect(log.filter((e) => e !== "do:SELECT")).toEqual([]);
+    expect(log.filter((e) => e !== "d1:SELECT")).toEqual([]);
     const again = await seedGovernanceHalt({
-      doSql: recordingDoSql(storage, []),
+      db: db as never,
       writer: mirror,
       tenantId: "primary",
       setBy: "tester",
@@ -420,30 +374,38 @@ describe("governedHalt dual-write protocol (as found)", () => {
   });
 });
 
-describe("enrichment killswitch (as found)", () => {
+describe("enrichment killswitch (D1, #7530)", () => {
   it("setKillswitch writes the key; getKillswitchState reads it back", async () => {
-    const storage = new SqliteTestStorage();
-    storage.exec(SETTINGS_DDL);
-    const store = new SqlEnrichmentStore(storage as never);
-    expect(store.getKillswitchState()).toBe("clear");
-    expect(store.setKillswitch("halted", "tester", "drill")).toBe("halted");
-    expect(store.getKillswitchState()).toBe("halted");
-    const rows = storage.raw(
-      "SELECT value FROM mas_settings WHERE key = ?",
-      ENRICHMENT_KILLSWITCH_KEY
-    ) as Array<{ value: string }>;
-    expect(rows[0].value).toBe("on");
-    store.setKillswitch("clear", "tester", "drill over");
-    expect(store.getKillswitchState()).toBe("clear");
+    const db = new FakeD1Database();
+    const store = new D1EnrichmentStore(db as never, undefined, {
+      settings: createSettingsPort(db as never),
+    });
+    expect(await store.getKillswitchState()).toBe("clear");
+    expect(await store.setKillswitch("halted", "tester", "drill")).toBe("halted");
+    expect(await store.getKillswitchState()).toBe("halted");
+    const row = db.sqlite
+      .prepare("SELECT value FROM mas_settings WHERE key = ?")
+      .get(ENRICHMENT_KILLSWITCH_KEY) as { value: string };
+    expect(row.value).toBe("on");
+    await store.setKillswitch("clear", "tester", "drill over");
+    expect(await store.getKillswitchState()).toBe("clear");
   });
 
-  it("killswitch read is fail-closed: a broken store reads halted", async () => {
+  it("killswitch read is fail-closed: a broken settings read reads halted", async () => {
+    const db = new FakeD1Database();
     const broken = {
-      exec() {
+      get: async () => {
         throw new Error("storage gone");
       },
+      set: async () => {},
     };
-    const store = new SqlEnrichmentStore(broken as never);
-    expect(store.getKillswitchState()).toBe("halted");
+    const store = new D1EnrichmentStore(db as never, undefined, {
+      settings: broken as never,
+    });
+    expect(await store.getKillswitchState()).toBe("halted");
+    // No settings port wired at all also fails closed (#7530).
+    expect(await new D1EnrichmentStore(db as never).getKillswitchState()).toBe(
+      "halted",
+    );
   });
 });

@@ -39,7 +39,7 @@ import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../../supraflo/config/jobPipelineConfig";
+} from "../../supraflo/core/jobPipelineConfig";
 import { ScreenerServiceError } from "./screenerServiceError";
 import type { ScreenerPresetService } from "./screenerPresetService";
 

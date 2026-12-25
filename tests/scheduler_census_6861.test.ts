@@ -1,7 +1,7 @@
 /**
  * Issue #6861 slice 1 — the scheduler-census gate.
  *
- * The register (`src/agents/orchestrator/schedulerCensus.ts`) is the
+ * The register (`src/supra/supratik/core/schedulerCensus.ts`) is the
  * one enforced list of scheduler/trigger/alarm sites and the seven
  * trigger types. This test re-measures the tree on every run and
  * holds it against that baseline: a new site outside SupraTik fails
@@ -30,10 +30,10 @@ import {
   type SchedulerCensusEntry,
   type SchedulerSiteKind,
   type TriggerTypeEntry,
-} from "../src/agents/orchestrator/schedulerCensus";
+} from "../src/supra/supratik/core/schedulerCensus";
 
 /** The register itself: data plus assertions, schedules nothing. */
-const CENSUS_MODULE = "src/agents/orchestrator/schedulerCensus.ts";
+const CENSUS_MODULE = "src/supra/supratik/core/schedulerCensus.ts";
 
 /** Timer and manual-trigger scans cover server-side src only: client timers are UI refresh/debounce/polling and client trigger calls are thin wrappers over the censused server routes. */
 const CLIENT_DIR = "src/client";

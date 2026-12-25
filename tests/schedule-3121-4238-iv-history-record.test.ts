@@ -49,11 +49,11 @@ vi.mock("agents", () => {
 });
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { UNIFIED_SCHEDULE_KINDS } from "../src/data/unifiedSchedulePorts";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { UNIFIED_SCHEDULE_KINDS } from "../src/supra/supratik/ports/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   IV_HISTORY_COLLECTION_ORIGIN,
   ivHistoryCollectionToRecord,

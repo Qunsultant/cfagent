@@ -48,11 +48,7 @@ import {
   resolvePlatformIdentity,
   toPlatformIdentityView,
 } from "./platformIdentity";
-import {
-  readReceipts,
-  type ReceiptSqlExecutor,
-  type ReceiptOrm,
-} from "./receiptSurface";
+import { readReceipts, type ReceiptOrm } from "./receiptSurface";
 
 export type {
   UsageBillingProvenance,
@@ -63,7 +59,7 @@ export type {
 } from "../data/usageBilling";
 
 export interface UsageBillingDeps {
-  sql: ReceiptSqlExecutor;
+  db: D1Database | undefined | null;
   orm: ReceiptOrm;
   store: CommercialStore;
   subs: SubscriptionStore;
@@ -218,7 +214,7 @@ export async function readUsageBilling(
       { userId: userLogin, nowMs },
     ),
   );
-  const receipts = readReceipts({ sql: deps.sql, orm: deps.orm }, userLogin, {
+  const receipts = await readReceipts({ db: deps.db, orm: deps.orm }, userLogin, {
     limit,
     kind: "all",
   });

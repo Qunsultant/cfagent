@@ -7,12 +7,12 @@
  * of this page declared six invented topic names and nothing noticed.
  */
 import { describe, expect, it } from "vitest";
-import { STOCK_STAGE_IDS } from "../src/workflows/stageMessage";
+import { STOCK_STAGE_IDS } from "../src/supra/supraflo/core/stageMessage";
 import {
   WORKFLOW_CATALOG,
   assertWorkflowCatalog,
   workflowById,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/core/workflowCatalog";
 
 const stock = () => workflowById("chain:stockscr")!;
 

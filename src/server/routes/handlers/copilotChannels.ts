@@ -108,7 +108,7 @@ import {
   writeAgentConfigValueAsync,
   type AgentConfigIdentity,
 } from "../../../services/agentConfigRegistry";
-import "../../../services/agentScheduleLoopSettings";
+import "@supra/tik";
 import { SCREENER_ND_AGENT_CLASS } from "../../../config/screenerModes";
 import {
   isVoiceSurfaceId,

@@ -96,7 +96,7 @@ vi.mock("../src/agents/nlq", () => ({
 }));
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   resolvePrincipal,
   parseEmailPrincipals,
@@ -398,16 +398,16 @@ describe("pins: synthetic channel identity fallbacks are gone from src/", () => 
 });
 
 // ===========================================================================
-// Service-level enforcement (stubbed ledger via MockSqlStorage ORM)
+// Service-level enforcement (stubbed ledger via FakeD1Database ORM)
 // ===========================================================================
 
 describe("channel service enforcement (#1262 Phase 1)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "channel_intake_test_session";
 
-  const seedPreviewedTrade = (id: string) => {
-    orm.trades.create({
+  const seedPreviewedTrade = async (id: string) => {
+    await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
       id,
       sessionId,
       symbol: "AAPL",
@@ -423,9 +423,8 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
   };
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     mockNlq.executeCalls.length = 0;
     mockNlq.planCalls.length = 0;
     mockNlq.plan = { domain: "trading", operation: "read", tradingData: { action: "quote" }, terms: "", role: "any", since: null, limit: 25 };
@@ -454,7 +453,7 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
   });
 
   it("email: approval refuses below the trade tier and the draft stays previewed", async () => {
-    seedPreviewedTrade("ord_read_tier_approve");
+    await seedPreviewedTrade("ord_read_tier_approve");
     const principal: ChannelPrincipal = {
       userLogin: "reader-login",
       authorizerDid: "did:user:email:reader@example.com",
@@ -470,12 +469,12 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     expect(result.success).toBe(false);
     expect(result.actionType).toBe("approval");
     expect(result.responseText).toMatch(/trade/i);
-    expect(orm.trades.findById("ord_read_tier_approve")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_read_tier_approve"))?.status).toBe("previewed");
   });
 
   it("email: a trade-tier principal approves via a signed link; a bare APPROVE is refused (Phase 5)", async () => {
     stubBrokerPlacement();
-    seedPreviewedTrade("ord_trade_tier_approve");
+    await seedPreviewedTrade("ord_trade_tier_approve");
     const principal: ChannelPrincipal = {
       userLogin: "boss-login",
       authorizerDid: "did:user:email:boss@example.com",
@@ -493,7 +492,7 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     expect(refused.success).toBe(false);
     expect(refused.actionType).toBe("approval");
     expect(refused.responseText).toMatch(/signed link/i);
-    expect(orm.trades.findById("ord_trade_tier_approve")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_trade_tier_approve"))?.status).toBe("previewed");
     // The same approval with a valid signed link executes.
     const issued = await issueApprovalLink(env, {
       orderId: "ord_trade_tier_approve",
@@ -510,7 +509,7 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     });
     expect(result.success).toBe(true);
     expect(result.actionType).toBe("approval");
-    expect(orm.trades.findById("ord_trade_tier_approve")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_trade_tier_approve"))?.status).toBe("executed");
   });
 
   it("email: NLQ dispatch passes the resolved principal login + DID, never the sessionId", async () => {
@@ -593,7 +592,7 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
   });
 
   it("slack: text approval refuses below the trade tier and the draft stays previewed", async () => {
-    seedPreviewedTrade("ord_slack_preview_tier");
+    await seedPreviewedTrade("ord_slack_preview_tier");
     const principal: ChannelPrincipal = {
       userLogin: "analyst-login",
       authorizerDid: "did:user:slack:U222",
@@ -607,11 +606,11 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     });
     expect(result.handled).toBe(true);
     expect(result.actionType).toBe("refusal");
-    expect(orm.trades.findById("ord_slack_preview_tier")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_slack_preview_tier"))?.status).toBe("previewed");
   });
 
   it("slack: button approval (interaction) refuses below the trade tier", async () => {
-    seedPreviewedTrade("ord_slack_button_tier");
+    await seedPreviewedTrade("ord_slack_button_tier");
     const principal: ChannelPrincipal = {
       userLogin: "reader-login",
       authorizerDid: "did:user:slack:U333",
@@ -627,11 +626,11 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.message).toMatch(/trade/i);
-    expect(orm.trades.findById("ord_slack_button_tier")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_slack_button_tier"))?.status).toBe("previewed");
   });
 
   it("slack: an unlinked user's button approval is refused outright", async () => {
-    seedPreviewedTrade("ord_slack_button_unlinked");
+    await seedPreviewedTrade("ord_slack_button_unlinked");
     const service = new ETradeSlackTradingService(baseEnv(), orm, sessionId, null);
     const result = await service.processSlackInteraction({
       type: "block_actions",
@@ -642,7 +641,7 @@ describe("channel service enforcement (#1262 Phase 1)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.message).toMatch(/link/i);
-    expect(orm.trades.findById("ord_slack_button_unlinked")?.status).toBe("previewed");
+    expect((await orm.trades.findById("ord_slack_button_unlinked"))?.status).toBe("previewed");
   });
 
   it("slack: NLQ dispatch passes the resolved principal login + DID, never the sessionId", async () => {

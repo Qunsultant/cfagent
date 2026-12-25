@@ -336,3 +336,16 @@ audit-report family (`agent_chain_audit` + `agent_reports` projection
 in `src/data/auditReport*`) and the scheduled-report fanout seam
 (`src/services/scheduledReports.ts`) are not storage modules and remain
 named follow-on extractions, not silently claimed here.
+
+## Workflow-class consumer path (#7948 slice 4)
+
+The `generateJobs`/`canonicalReportLeg` live-consumer notes name
+`src/supra/supraflo/adapters/jobPipelineWorkflow.ts` (SupraFlo
+capability home; formerly `src/workflows/`). Comment path only —
+SupraDoc semantics unchanged.
+SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.
+SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraDoc semantics unchanged.
+
+## Reports Declared Doors (#8358)
+
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11; framework via `@supra/via/doors`, #8421): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.

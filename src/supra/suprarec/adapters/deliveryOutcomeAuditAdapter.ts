@@ -14,7 +14,7 @@
  * an absent recorder never masks a delivered-but-unrecorded
  * send in production wiring.
  */
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import {
   isDeliveryOutcomeRecord,
   type DeliveryOutcomeReader,

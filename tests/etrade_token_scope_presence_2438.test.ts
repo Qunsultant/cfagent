@@ -28,12 +28,12 @@ import {
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../src/data/d1CredentialAdapter";
+} from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   createD1SessionDb,
   D1LoginAliasStore,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 

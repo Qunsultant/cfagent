@@ -443,14 +443,6 @@
       ]
     },
     {
-      "adapter": "DoSqliteScreenerPresetStore",
-      "file": "doSqliteScreenerPresetAdapter.ts",
-      "trigger": "ensureSchema()",
-      "queries": [
-        "\n      CREATE TABLE IF NOT EXISTS mas_screener_presets (\n        id TEXT PRIMARY KEY,\n        user_login TEXT NOT NULL,\n        name TEXT NOT NULL,\n        asset_class TEXT NOT NULL,\n        criteria_json TEXT NOT NULL,\n        created_at TEXT NOT NULL,\n        updated_at TEXT NOT NULL\n      )\n    "
-      ]
-    },
-    {
       "adapter": "DoSqliteScreeningActivityStore",
       "file": "doSqliteScreeningActivityAdapter.ts",
       "trigger": "ensureTable()",

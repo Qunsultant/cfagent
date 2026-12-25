@@ -7,7 +7,7 @@
  * (the ScreenerAgent typed stub, the ResearchAgent runAgentTool
  * dispatch): typed methods, explicit acting identity, honest typed
  * errors. A door resolves identity first, checks gates second,
- * dispatches third (docs/architecture/agentic/doors-and-layers.md
+ * dispatches third (docs/architecture/domains/agentic/doors-and-layers.md
  * §11.1): a call whose acting identity is missing, blank, or the
  * retired synthetic literal "default" (retired by #2327 / mesh S3)
  * is refused BEFORE any stub is resolved — never defaulted, never
@@ -40,12 +40,10 @@
  * PaymentsAgent (budget guard, facilitator verification,
  * idempotency) is touched.
  *
- * Batch B (#2349, G1) adds the TradingAgent and ReportAssetAgent
- * doors below, under the same discipline. Addressing is per-user:
- * each door resolves the ACTING user's own instance through the
- * fleet's one instance-name scheme per agent (tradingAgentName /
- * reportAssetAgentName — the bare "trading" / "default" instances
- * belong to the configured service identity alone, #1185).
+ * Batch B (#2349, G1) added the TradingAgent and ReportAssetAgent
+ * doors; both families have since moved home (TradingAgent to
+ * SupraExe Declared Doors; report assets to SupraDoc Declared
+ * Doors, #8358 — no report code remains in this module).
  *
  * Batch B deliberately did NOT expose the TradingAgent approval
  * door: executeApprovedOrder, startTradeApproval, and
@@ -69,66 +67,31 @@
  * it is called only by the workflow's settle step, inside the
  * agent that holds the draft store.
  *
- * Batch C (#2351, G1) adds the BrowserAgent and SlackAgent doors
- * below, under the same discipline. Addressing follows the A2A
- * resolution precedent (#2223, src/a2a/resolution.ts): both
- * classes are stateless/env-driven, so each door resolves the
- * fixed instance its A2A surface name denotes ("browser" /
- * "slack"). The SlackAgent door exposes only the class's two
- * outbound domain helpers; Slack ingress (the server forwarders
- * and the class's own gated onRequest) is S13/G10 and is not
- * touched, and the approval-ticket operation only POSTS the HITL
- * ticket — it approves and executes nothing.
- *
- * The webhookUrl policy (survey §2.8's open call, decided here):
- * a chat-turn caller may NOT supply a delivery webhook URL
- * through these doors. The stub option types carry no webhookUrl
- * field and the door operations build options field-by-field, so
- * no caller-supplied URL can reach the services; delivery goes
- * only where env configuration sends it (the services fall back
- * to env SLACK_WEBHOOK_URL, and with nothing configured they
- * return an honest not-delivered result, which the door
- * propagates verbatim). This is the same delivery-target
- * discipline the #2223 A2A doors already hold for these agents —
- * an arbitrary caller-chosen webhook would be an SSRF-shaped
- * surface, and no new allowlist is invented here.
+ * Batch C (#2351) homes (#8388, Mars ruling 2026-12-23: agent
+ * tools belong to SupraRSI, all eight): snap/capture/scrape are
+ * SupraRSI Declared Doors, Slack dispatch SupraPub, approval
+ * ticket SupraExe — no Batch C code remains in this module.
  */
 
-import type {
-  Env,
-  ETradeOrderDraft,
-  TransactionSnapData,
-  PreTradeApprovalDraft,
-  BrowserAgentSnapResult,
-  BrowserInspectResult,
-} from "../../types";
+import type { Env } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { createGoalScheduleService } from "../../services/goalScheduleService";
+import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
 } from "../../payments/ledger";
 import type { JobStatusRouteDeps } from "../../server/routes/handlers/jobStatus";
-import { tradingAgentName } from "../trading-agent";
-import { getUserDid } from "../did";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import {
-  getSupraDocReportAsset,
-  listSupraDocReportAssets, generateSupraDocReportAsset,
-  SupraDocReportAssetUnavailableError,
-  type ReportAssetMeta,
-} from "@supra/doc";
 import type {
   JobDefinition,
   JobInstanceRecord,
   JobScheduleConfig,
 } from "../../data/jobPipelinePorts";
-import type { JobStagesRead, JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStagesRead, JobStatusView } from "../../supra/supraflo/core/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
-import { JobPipelineError } from "../../supra/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../../supra/supraflo/core/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
   resolveFeedJobWithUniverse,
@@ -137,25 +100,25 @@ import {
 import {
   resolveEnrichJob,
   type EnrichJobSurfaceView,
-} from "../../services/enrichPipelineJobs";
+} from "../../supra/supraflo/adapters/enrichPipelineJobs";
 import {
   resolveAnalyzeJob,
   type AnalyzeJobSurfaceView,
-} from "../../services/analyzePipelineJobs";
+} from "../../supra/supraflo/adapters/analyzePipelineJobs";
 import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
-} from "../../services/generatePipelineJobs";
-import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
+} from "../../supra/supraflo/adapters/generatePipelineJobs";
+import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,
-} from "../../services/chainPipelineJobs";
+} from "../../supra/supraflo/adapters/chainPipelineJobs";
 import {
   bridgeRunComplete,
   bridgeRunFail,
   bridgeRunStart,
-} from "./runBridge";
+} from "../../supra/supraflo/adapters/runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import {
   isFeedDispatchShape,
@@ -163,97 +126,9 @@ import {
   resolveFeedDispatchJobId,
 } from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
-
-// ---------------------------------------------------------------------------
-// Errors — honest, typed, coded (doors-and-layers §11.1)
-// ---------------------------------------------------------------------------
-
-export type MeshDoorErrorCode =
-  | "identity_required"
-  | "door_unavailable"
-  // Issue #5057: the governed proposal filing leg's refusals — no
-  // explicit human approval, no matching proposal, or no GitHub token.
-  | "proposal_approval_required"
-  | "proposal_not_found"
-  | "proposal_filer_unavailable"
-  | "goal_not_found"
-  | "asset_not_found"
-  // Issue #3535: the feed-job door's unknown/ambiguous job name.
-  | "feed_job_not_found"
-  // Issue #3536: the enrich-job door's unknown/ambiguous job name.
-  | "enrich_job_not_found"
-  // Issue #3537: the analyze-job door's unknown/ambiguous job name.
-  | "analyze_job_not_found"
-  // Issue #3538: the generate-job door's unknown/ambiguous job name.
-  | "generate_job_not_found"
-  // Issue #3539: the deliver-job door's unknown/ambiguous job name.
-  | "deliver_job_not_found"
-  // Issue #3540: the feedsrc-chain door's unknown/ambiguous
-  // chain name, and a stage action that names no stage.
-  // (Issue #4774 renamed the door's chain "pipeline chain" to
-  // "feedsrc chain"; the refusal CODES are unchanged — a code is
-  // an identifier clients may match, not a label.)
-  | "pipeline_chain_not_found"
-  | "pipeline_chain_stage_required"
-  // Issue #2488: the generated screener door's (#7838; ex-mesh-screen-door)
-  // fail-closed refusal codes — budget_denied (the S5 budget
-  // door refused the paid path), price_unavailable (no stored
-  // catalogue price), checkout_email_required (no receipt
-  // email supplied for the chat turn — ask the user for it;
-  // issue #4435).
-  | "budget_denied"
-  | "price_unavailable"
-  | "checkout_email_required"
-  // Issue #7146 (Gap 3): the approved-free quota cap refusal —
-  // the gate's probe says the run is refused at the approved-free
-  // quota cap (no checkout minted, no email may be demanded).
-  | "approved_free_quota_exhausted"
-  // Issue #2530: the screen door's dual-mode refusal codes —
-  // nd_mode_unavailable (a non-deterministic run was requested
-  // while SCREENER_ND_MODE is off; never a silent downgrade to
-  // a deterministic screen), screen_intent_required (ND mode
-  // without its intent, or an intent supplied without ND mode).
-  | "nd_mode_unavailable"
-  | "screen_intent_required"
-  // Issue #2581: the options-strategy door's catalog refusal —
-  // invalid_strategy_type (the requested strategy type does not
-  // resolve against the engine's strategy catalog; refused
-  // before any engine call).
-  | "invalid_strategy_type"
-  // Issue #4434 (S6/N5): the screen door's preset refusal —
-  // preset_not_found (the requested presetId has no row for
-  // the acting login — missing and foreign read identically,
-  // no existence oracle; refused before any workflow start,
-  // never a silent unfiltered run).
-  | "preset_not_found";
-
-export class MeshDoorError extends Error {
-  readonly code: MeshDoorErrorCode;
-  constructor(code: MeshDoorErrorCode, message: string) {
-    super(message);
-    this.name = "MeshDoorError";
-    this.code = code;
-  }
-}
-
-/**
- * The door's identity gate. Returns the trimmed acting login, or
- * throws identity_required — before the caller resolves any stub.
- */
-export function requireActingLogin(
-  actingLogin: string | undefined | null,
-): string {
-  const login = typeof actingLogin === "string" ? actingLogin.trim() : "";
-  if (!login || login === "default") {
-    throw new MeshDoorError(
-      "identity_required",
-      "This door requires the chat turn's acting identity (the signed-in user's login); " +
-        "no identity was supplied, or the retired synthetic identity was presented. " +
-        "Refusing before dispatch — identities are never defaulted.",
-    );
-  }
-  return login;
-}
+import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
+// #8143: Worker executors are lazy-loaded in the door getters below;
+// static imports close an import cycle through the pipeline catalogs.
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
@@ -436,7 +311,6 @@ export interface PaymentsAgentDoorStub {
 }
 
 const SCHEDULED_AGENT_INSTANCE = "default";
-const PAYMENTS_AGENT_INSTANCE = "default";
 
 function resolveStub<T>(
   namespace: DurableObjectNamespace | undefined,
@@ -481,83 +355,20 @@ export function getScheduledAgentDoor(env: Env): ScheduledAgentDoorStub {
 }
 
 export function getPaymentsAgentDoor(env: Env): PaymentsAgentDoorStub {
-  return resolveStub<PaymentsAgentDoorStub>(
-    env.PAYMENTS_AGENT,
-    PAYMENTS_AGENT_INSTANCE,
-    "PaymentsAgent door",
-  );
+  // #8143: Worker executor — no DO stub, no binding (lazy import).
+  const load = async () =>
+    (await import("../payments/workerExecutor")).createPaymentsWorkerExecutor(env);
+  return {
+    budgetCheck: async (req) => (await load()).budgetCheck(req),
+    todaySpent: async () => (await load()).todaySpent(),
+    listPayments: async (limit) => (await load()).listPayments(limit),
+    processPaidRequest: async (req) => (await load()).processPaidRequest(req),
+  };
 }
 
-// ---------------------------------------------------------------------------
-// ScheduledAgent door — list/inspect the goal catalogue, trigger one
-// ---------------------------------------------------------------------------
-
-export interface ScheduledGoalsDoorResult {
-  goals: ScheduledGoal[];
-}
-
-/**
- * List the scheduled-goal catalogue, or inspect one goal when
- * goalId is given. The catalogue is the shared operator catalogue
- * the session-gated /api/schedule/* routes already expose to any
- * signed-in user (ScheduledGoal carries no owner field); the door
- * mirrors that authority for an identified chat user. An unknown
- * goalId is an honest goal_not_found error, never an empty success.
- */
-export async function listScheduledGoalsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  goalId?: string,
-): Promise<ScheduledGoalsDoorResult> {
-  requireActingLogin(actingLogin);
-  // Issue #6935 slice 5 — the catalogue is read from D1 through the
-  // Worker-side goal service, not the ScheduledAgent door: the
-  // catalogue already lives in `unified_schedules` (`kind='goal'`
-  // rows). A missing AGENT_DB binding fails honestly
-  // (door_unavailable), never a fabricated result.
-  if (!env.AGENT_DB) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      "Scheduled-goal list is unavailable: AGENT_DB is not bound on this deployment.",
-    );
-  }
-  const goals = await createGoalScheduleService({ env }).listGoals();
-  if (goalId === undefined) return { goals };
-  const goal = goals.find((g) => g.id === goalId);
-  if (!goal) {
-    throw new MeshDoorError(
-      "goal_not_found",
-      `No scheduled goal with id "${goalId}" exists in the catalogue.`,
-    );
-  }
-  return { goals: [goal] };
-}
-
-export interface ScheduledGoalTriggerDoorResult {
-  goalId: string;
-  tick: ScheduleTick;
-}
-
-/**
- * Trigger one goal now. The returned tick is ScheduledAgent's own
- * outcome, verbatim: a budget-denied or skipped firing surfaces in
- * tick.errors / jobsSkipped — the door never converts it into a
- * success shape.
- */
-export async function triggerScheduledGoalViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  goalId: string,
-): Promise<ScheduledGoalTriggerDoorResult> {
-  requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  // Issue #3121 S3 (#3312) — the mesh door is a third entry path
-  // into the DO mutation methods, so it threads the identified chat
-  // user as the lifecycle-audit actor (the DO funnel emits
-  // `schedule.goal.triggered` with it when the goal fires).
-  const tick = await door.triggerGoal(goalId, undefined, actingLogin);
-  return { goalId, tick };
-}
+// Scheduled-goal door section moved to SupraTik (#8306 slice D):
+// src/supra/supratik/doors/scheduledGoalsDoor.ts behind @supra/tik.
+// Non-SupraTik meshDoors families stay here for CBO #8193 6c-1+.
 
 // ---------------------------------------------------------------------------
 // Worker-side pipeline dispatcher — the job pipeline's feed jobs (#3535)
@@ -1243,7 +1054,9 @@ export async function manageGenerateJobViaDoor(
  * catalog entry. An ambiguous or unknown name is an honest
  * deliver_job_not_found error — the door never guesses a job.
  */
-function resolveDeliverJobOrThrow(source: string) {
+async function resolveDeliverJobOrThrow(source: string) {
+  // Lazy: static import closes a catalog cycle (#8143).
+  const { resolveDeliverJob } = await import("@supra/pub/jobs");
   const entry = resolveDeliverJob(source);
   if (!entry) {
     throw new MeshDoorError(
@@ -1275,7 +1088,7 @@ export async function runDeliverJobViaDoor(
   source: string,
 ): Promise<DeliverJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
   const status = await dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
@@ -1296,7 +1109,7 @@ export async function getDeliverJobStatusViaDoor(
   source: string,
 ): Promise<DeliverJobSurfaceView> {
   requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   return dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
 }
@@ -1334,7 +1147,7 @@ export async function manageDeliverJobViaDoor(
   action: DeliverJobManagementAction,
 ): Promise<DeliverJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveDeliverJobOrThrow(source);
+  const entry = await resolveDeliverJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
@@ -1639,7 +1452,7 @@ export async function definePipelineJobFromSpecViaDoor(
     /** Issue #4781 S2 — per-stage fan-out cap. */
     stageMaxParallel?: Record<string, number>;
     /** Issue #4781 S2 — per-stage retry bucket. */
-    stageRetryBuckets?: Record<string, import("../../workflows/stageRunnerPorts").StageRetryBucket>;
+    stageRetryBuckets?: Record<string, import("../../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket>;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
   } = {},
@@ -1829,705 +1642,4 @@ export async function getPaymentsOverviewViaDoor(
   const todaySpentCents = await door.todaySpent();
   const recentPayments = await door.listPayments(limit);
   return { todaySpentCents, recentPayments };
-}
-
-// ---------------------------------------------------------------------------
-// TradingAgent door (#2349) — proposals + reads, per-user instance.
-// The approval door is NOT part of this stub (see the header): the
-// stub types only the proposal-side executeService and the typed
-// read surface, so no door operation can reach trade execution.
-// ---------------------------------------------------------------------------
-
-/** The door-local shape of a TradingServiceCall: the fields the
- *  door supplies. The agent fills ORM/storage from its own
- *  instance handles (the executeService contract). */
-export interface TradingServiceDoorCall {
-  serviceId: string;
-  input?: Record<string, unknown>;
-  /** The acting identity, threaded at the call level — the agent
-   *  executes under it. Never read from the service input. */
-  userLogin: string;
-}
-
-/** The approval door's start result (TradingAgent.startTradeApproval). */
-export interface TradeApprovalStartDoorResult {
-  workflowId: string;
-  orderId: string;
-  status: "awaiting_approval";
-}
-
-/** The approval door's decision result (TradingAgent.decideTradeApproval). */
-export interface TradeApprovalDecisionDoorResult {
-  workflowId: string;
-  delivered: true;
-}
-
-export interface TradingAgentDoorStub {
-  executeService(call: TradingServiceDoorCall): Promise<unknown>;
-  getAccounts(provider?: string): Promise<unknown>;
-  getPositions(accountKey?: string, provider?: string): Promise<unknown>;
-  getQuote(symbol: string, provider?: string): Promise<unknown>;
-  /** #2375 (batch D): the approval door's workflow operations —
-   *  start a TradingTradeWorkflow run for a previewed order, and
-   *  deliver a decision to it. The synchronous settle
-   *  (executeApprovedOrder) is deliberately NOT typed here: it is
-   *  reached only by the workflow's own settle step. */
-  startTradeApproval(input: {
-    orderId: string;
-    provider?: string;
-    userLogin: string;
-    /** Issue #2730: the door call's W3C traceparent (server-side carrier only), carried into the run's params. */
-    traceparent?: string;
-  }): Promise<TradeApprovalStartDoorResult>;
-  decideTradeApproval(input: {
-    workflowId: string;
-    authorizerDid: string;
-    decision: "approved" | "rejected";
-    reason?: string;
-  }): Promise<TradeApprovalDecisionDoorResult>;
-}
-
-export function getTradingAgentDoor(env: Env, actingLogin: string): TradingAgentDoorStub {
-  return resolveStub<TradingAgentDoorStub>(
-    env.TRADING_AGENT,
-    tradingAgentName(actingLogin, getServiceUserLogin(env)),
-    "TradingAgent door",
-  );
-}
-
-export type TradeAction = "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
-export type TradeOrderType = "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
-
-export interface StockTradeProposalInput {
-  symbol: string;
-  action: TradeAction;
-  quantity: number;
-  orderType?: TradeOrderType;
-  limitPrice?: number;
-  stopPrice?: number;
-  provider?: string;
-}
-
-export interface OptionsTradeLegInput {
-  underlyingSymbol: string;
-  securityType: "OPTN";
-  side: "BUY" | "SELL";
-  quantity: number;
-  optionType?: "CALL" | "PUT";
-  strike?: number;
-  expirationDate?: string;
-}
-
-export interface OptionsTradeProposalInput extends StockTradeProposalInput {
-  optionLegs: OptionsTradeLegInput[];
-  strategyNetDebit?: number;
-}
-
-/**
- * The trade services' result envelope: a broker preview held as a
- * pending-approval proposal. `status` is the service's own value
- * ("pending_approval" for both trade services); the door returns
- * the envelope verbatim — it never converts a preview into
- * anything resembling an execution result.
- */
-export interface TradeProposalDoorResult {
-  status: string;
-  proposal: ETradeOrderDraft;
-  note?: string;
-}
-
-/**
- * Create a stock trade proposal through TradingAgent's
- * stock_trading service. Preview only: the service validates the
- * intent against the provider and returns the pending-approval
- * proposal; no order is placed (placement lives behind the
- * agent's approval door, which this door does not expose). The
- * acting identity is threaded as the call's userLogin; the
- * service input is built field-by-field and carries no identity
- * field of its own, so a caller can never smuggle a different
- * identity through the arguments. TradingServiceError tokens from
- * the agent propagate unchanged.
- */
-export async function proposeStockTradeViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: StockTradeProposalInput,
-): Promise<TradeProposalDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  const serviceInput: Record<string, unknown> = {
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-  };
-  if (input.orderType !== undefined) serviceInput.orderType = input.orderType;
-  if (input.limitPrice !== undefined) serviceInput.limitPrice = input.limitPrice;
-  if (input.stopPrice !== undefined) serviceInput.stopPrice = input.stopPrice;
-  if (input.provider !== undefined) serviceInput.provider = input.provider;
-  const result = await door.executeService({
-    serviceId: "stock_trading",
-    input: serviceInput,
-    userLogin: login,
-  });
-  return result as TradeProposalDoorResult;
-}
-
-/**
- * Create an options trade proposal through TradingAgent's
- * options_trading service (single-leg or multi-leg via
- * optionLegs). Same discipline as the stock door: preview only,
- * call-level identity, field-by-field input.
- */
-export async function proposeOptionsTradeViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: OptionsTradeProposalInput,
-): Promise<TradeProposalDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  const serviceInput: Record<string, unknown> = {
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-    optionLegs: input.optionLegs,
-  };
-  if (input.orderType !== undefined) serviceInput.orderType = input.orderType;
-  if (input.limitPrice !== undefined) serviceInput.limitPrice = input.limitPrice;
-  if (input.stopPrice !== undefined) serviceInput.stopPrice = input.stopPrice;
-  if (input.strategyNetDebit !== undefined) serviceInput.strategyNetDebit = input.strategyNetDebit;
-  if (input.provider !== undefined) serviceInput.provider = input.provider;
-  const result = await door.executeService({
-    serviceId: "options_trading",
-    input: serviceInput,
-    userLogin: login,
-  });
-  return result as TradeProposalDoorResult;
-}
-
-/** The acting user's broker accounts, read through their own
- *  TradingAgent instance (the platform resolves for the instance's
- *  user). The agent's result propagates verbatim. */
-export async function getTradingAccountsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  provider?: string,
-): Promise<unknown> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  return door.getAccounts(provider);
-}
-
-/** The acting user's broker positions (optionally for one
- *  account), read through their own TradingAgent instance. */
-export async function getTradingPositionsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { accountKey?: string; provider?: string },
-): Promise<unknown> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  return door.getPositions(input.accountKey, input.provider);
-}
-
-/** A quote for one symbol, read through the acting user's own
- *  TradingAgent instance. */
-export async function getTradingQuoteViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { symbol: string; provider?: string },
-): Promise<unknown> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  return door.getQuote(input.symbol, input.provider);
-}
-
-// ---------------------------------------------------------------------------
-// TradingAgent approval door (#2375, batch D — S9/G4). A proposal
-// created through the batch-B door is submitted to the agent's
-// approval door, which starts the durable TradingTradeWorkflow run;
-// the human's decision is delivered back through the same door; the
-// run's status reads from the workflow binding's own surface.
-// ---------------------------------------------------------------------------
-
-/**
- * Submit an existing proposal (an orderId from propose_stock_trade /
- * propose_options_trade) to TradingAgent's approval door: the agent
- * starts a TradingTradeWorkflow run that waits for the decision
- * (up to the workflow's 24h timeout) and settles through the
- * agent's own draft store on an approved decision. The acting
- * identity is threaded as the run's userLogin — the run's owner is
- * the acting user, never the service identity. Places nothing:
- * starting the run only opens the approval wait.
- */
-export async function startTradeApprovalViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { orderId: string; provider?: string },
-  traceparent?: string,
-): Promise<TradeApprovalStartDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  return door.startTradeApproval({
-    orderId: input.orderId,
-    ...(input.provider !== undefined ? { provider: input.provider } : {}),
-    userLogin: login,
-    // Issue #2730: the turn's traceparent rides into the run's
-    // params under the S5 carrier discipline — resolved by the
-    // door command from its server-side resolver, never a tool
-    // argument. Absent → the run's steps record no hops.
-    ...(traceparent ? { traceparent } : {}),
-  });
-}
-
-/**
- * Deliver the human's decision to a running trade approval
- * workflow through TradingAgent's approval door. The authorizer DID
- * is derived here from the acting login (getUserDid — the same
- * derivation the platform stamps on the draft at preview); it is
- * never accepted from the caller, so a decision can only ever be
- * attributed to the signed-in user delivering it. An approved
- * decision makes the workflow settle the draft exactly once; a
- * rejected decision settles it as rejected and places nothing.
- */
-export async function decideTradeApprovalViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { workflowId: string; decision: "approved" | "rejected"; reason?: string },
-): Promise<TradeApprovalDecisionDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  const door = getTradingAgentDoor(env, login);
-  return door.decideTradeApproval({
-    workflowId: input.workflowId,
-    authorizerDid: getUserDid(login),
-    decision: input.decision,
-    ...(input.reason !== undefined ? { reason: input.reason } : {}),
-  });
-}
-
-/** The status read for one trade approval run: the workflow
- *  binding's own instance status, shaped without inventing a
- *  vocabulary — `status` is the binding's value verbatim, `output`
- *  carries the run's outcome once complete, `error` its message
- *  once errored. */
-export interface TradeApprovalStatusDoorResult {
-  workflowId: string;
-  status: string;
-  output?: unknown;
-  error?: string;
-}
-
-/**
- * Read one trade approval run's status from the TRADE_WORKFLOW
- * binding. Trading writes no D1 projection (survey §3.1), so the
- * workflow's own status IS the status surface — no second tracker.
- * Identity gates first, as at every door; a missing binding is an
- * honest door_unavailable.
- */
-export async function getTradeApprovalStatusViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { workflowId: string },
-): Promise<TradeApprovalStatusDoorResult> {
-  requireActingLogin(actingLogin);
-  const binding = env.TRADE_WORKFLOW as unknown as
-    | {
-        get(id: string): {
-          status(): Promise<{
-            status: string;
-            output?: unknown;
-            error?: { name?: string; message?: string } | string;
-          }>;
-        };
-      }
-    | undefined;
-  if (!binding) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      "Trade approval status is unavailable: the TRADE_WORKFLOW binding is not configured on this deployment.",
-    );
-  }
-  const s = await binding.get(input.workflowId).status();
-  return {
-    workflowId: input.workflowId,
-    status: s.status,
-    ...(s.output !== undefined ? { output: s.output } : {}),
-    ...(s.error !== undefined && s.error !== null
-      ? {
-          error:
-            typeof s.error === "string"
-              ? s.error
-              : (s.error.message ?? s.error.name ?? "workflow error"),
-        }
-      : {}),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Report-asset door (#2349) — list + get, owner-scoped, via the
-// SupraDoc seam (#7214). The deprecated ReportAssetAgent no longer
-// serves any door: list reads the D1 read projection
-// (agentdb.reports.list, filtered by the acting login) and get
-// reads the one SupraDoc fetch behind a D1-row owner check. No
-// REPORT_ASSET_AGENT instance is resolved here — the door never
-// touches the Durable Object.
-// ---------------------------------------------------------------------------
-
-export interface ReportAssetsDoorResult {
-  assets: ReportAssetMeta[];
-}
-
-/**
- * List the acting user's report assets (metadata only, newest
- * first) from the D1 read projection — the assets the SupraDoc
- * writer generated for them. Owner-scoped: the D1 adapter filters
- * by the acting login, so a caller only ever sees their own rows.
- * Assets generated under the service identity (e.g. via the A2A
- * door) are listed only for a turn acting as that identity.
- *
- * An unbound AGENT_DB fails honestly as door_unavailable.
- */
-export async function listReportAssetsViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  limit = 20,
-): Promise<ReportAssetsDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  try {
-    const assets = await listSupraDocReportAssets(env, login, limit);
-    return { assets };
-  } catch (err) {
-    if (err instanceof SupraDocReportAssetUnavailableError) {
-      throw new MeshDoorError(
-        "door_unavailable",
-        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
-      );
-    }
-    throw err;
-  }
-}
-
-export interface ReportAssetDoorResult {
-  key: string;
-  fileName: string;
-  byteLength: number;
-  bytesBase64: string;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-/**
- * Fetch one of the acting user's report assets by key, shaped
- * exactly as the report-asset A2A door shapes it (reportAsset
- * A2A dispatch: key, fileName, byteLength, bytesBase64).
- *
- * Owner-scoped: the seam finds the canonical row for the key's
- * generation id and requires row.userLogin === actingLogin. A
- * missing row, an ownerless row, and a row owned by someone else
- * all read the same way — an honest typed asset_not_found error,
- * never an empty success and never another user's bytes.
- * Legacy blobs with no canonical row stay unservable through the
- * door (fail closed).
- *
- * An unbound AGENT_DB fails honestly as door_unavailable.
- */
-export async function getReportAssetViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  key: string,
-): Promise<ReportAssetDoorResult> {
-  const login = requireActingLogin(actingLogin);
-  let stored: { bytes: Uint8Array; fileName: string } | null;
-  try {
-    stored = await getSupraDocReportAsset(env, login, key);
-  } catch (err) {
-    if (err instanceof SupraDocReportAssetUnavailableError) {
-      throw new MeshDoorError(
-        "door_unavailable",
-        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
-      );
-    }
-    throw err;
-  }
-  if (!stored) {
-    throw new MeshDoorError(
-      "asset_not_found",
-      `No report asset stored under key "${key}" for this user (or the asset store could not be read).`,
-    );
-  }
-  return {
-    key,
-    fileName: stored.fileName,
-    byteLength: stored.bytes.length,
-    bytesBase64: bytesToBase64(stored.bytes),
-  };
-}
-
-export async function generateReportAssetViaDoor(env: Env, actingLogin: string | undefined | null, input: Record<string, unknown>) {
-  const login = requireActingLogin(actingLogin);
-  const { supraDocMcpDoor } = await import("@supra/doc");
-  return supraDocMcpDoor.dispatch(env, login, "generate_report_asset", input);
-}
-
-// ---------------------------------------------------------------------------
-// BrowserAgent door (#2351) — transaction snap, page capture, table
-// scrape. Fixed instance "browser" (A2A parity: the class is
-// stateless, every method delegates to a service built from env,
-// so any instance name behaves identically). Delivery options are
-// typed WITHOUT a webhookUrl field — see the header's policy.
-// ---------------------------------------------------------------------------
-
-export interface BrowserAgentDoorStub {
-  sendTransactionSnapToSlack(
-    tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  capturePageSnapshot(
-    url: string,
-    options: { caption?: string; channel?: string },
-  ): Promise<BrowserAgentSnapResult>;
-  scrapeTables(url: string): Promise<BrowserInspectResult>;
-}
-
-const BROWSER_AGENT_INSTANCE = "browser";
-
-export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
-  return resolveStub<BrowserAgentDoorStub>(
-    env.BROWSER_AGENT,
-    BROWSER_AGENT_INSTANCE,
-    "BrowserAgent door",
-  );
-}
-
-/**
- * The door-local transaction shape: the TransactionSnapData
- * fields a chat caller may supply. The door builds the
- * TransactionSnapData field-by-field from it, so nothing else a
- * caller attaches (an identity field, a delivery URL) can travel
- * into the agent call.
- */
-export interface TransactionSnapDoorInput {
-  transactionId: string;
-  symbol: string;
-  action: string;
-  quantity: number;
-  status: string;
-  price?: number;
-  orderType?: string;
-  totalValue?: number;
-  environment?: string;
-  accountKey?: string;
-  commission?: number;
-  timestamp?: string;
-  humanApproved?: boolean;
-  notes?: string;
-  legs?: Array<{
-    action: string;
-    symbol: string;
-    strike?: number;
-    expiry?: string;
-    type?: string;
-  }>;
-}
-
-function buildTransactionSnap(input: TransactionSnapDoorInput): TransactionSnapData {
-  const tx: TransactionSnapData = {
-    transactionId: input.transactionId,
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-    status: input.status,
-  };
-  if (input.price !== undefined) tx.price = input.price;
-  if (input.orderType !== undefined) tx.orderType = input.orderType;
-  if (input.totalValue !== undefined) tx.totalValue = input.totalValue;
-  if (input.environment !== undefined) tx.environment = input.environment;
-  if (input.accountKey !== undefined) tx.accountKey = input.accountKey;
-  if (input.commission !== undefined) tx.commission = input.commission;
-  if (input.timestamp !== undefined) tx.timestamp = input.timestamp;
-  if (input.humanApproved !== undefined) tx.humanApproved = input.humanApproved;
-  if (input.notes !== undefined) tx.notes = input.notes;
-  if (input.legs !== undefined) tx.legs = input.legs;
-  return tx;
-}
-
-/**
- * Generate a transaction snap receipt and deliver it to the
- * configured Slack destination through BrowserAgent. The
- * agent's result propagates verbatim: a not-delivered outcome
- * (success: false with its reason) is the honest result, never
- * converted into a success shape.
- */
-export async function sendTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
-}
-
-/**
- * Capture a rendered page snapshot through BrowserAgent and
- * deliver it to the configured Slack destination. Same
- * verbatim-result discipline as the transaction snap.
- */
-export async function capturePageSnapshotViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { url: string; caption?: string; channel?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  const options: { caption?: string; channel?: string } = {};
-  if (input.caption !== undefined) options.caption = input.caption;
-  if (input.channel !== undefined) options.channel = input.channel;
-  return door.capturePageSnapshot(input.url, options);
-}
-
-/**
- * Scrape structured DOM tables from a rendered page through
- * BrowserAgent. The inspect result propagates verbatim —
- * including its provenance labelling: when no real Browser
- * Rendering capture was available, the service marks the
- * screenshot "placeholder" (#120), and the door returns that
- * label untouched rather than presenting the image as a capture
- * of the page.
- */
-export async function scrapePageTablesViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  url: string,
-): Promise<BrowserInspectResult> {
-  requireActingLogin(actingLogin);
-  const door = getBrowserAgentDoor(env);
-  return door.scrapeTables(url);
-}
-
-// ---------------------------------------------------------------------------
-// SlackAgent door (#2351) — the class's two outbound domain
-// helpers. Fixed instance "slack" (A2A parity). Slack ingress is
-// NOT part of this door (S13/G10): nothing here parses Slack
-// payloads, and the class's sessionKey fallback is untouched.
-// ---------------------------------------------------------------------------
-
-export interface SlackAgentDoorStub {
-  sendPreTradeApprovalTicket(
-    draft: PreTradeApprovalDraft,
-    options: { channel?: string; threadTs?: string },
-  ): Promise<{ success: boolean; payload: unknown; orderId: string }>;
-  dispatchTransactionSnap(
-    tx: TransactionSnapData,
-    options: { channel?: string; caption?: string },
-  ): Promise<BrowserAgentSnapResult>;
-}
-
-const SLACK_AGENT_INSTANCE = "slack";
-
-export function getSlackAgentDoor(env: Env): SlackAgentDoorStub {
-  return resolveStub<SlackAgentDoorStub>(
-    env.SLACK_AGENT,
-    SLACK_AGENT_INSTANCE,
-    "SlackAgent door",
-  );
-}
-
-/**
- * The door-local approval-draft shape: the PreTradeApprovalDraft
- * fields a chat caller may supply (its channel field is
- * deliberately not one of them — the delivery channel is a door
- * option, as on the A2A door). The door builds the draft
- * field-by-field, so no extra caller field travels.
- */
-export interface PreTradeApprovalDraftDoorInput {
-  orderId: string;
-  symbol: string;
-  action: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
-  quantity: number;
-  orderType?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
-  limitPrice?: number;
-  estimatedPrice?: number | string;
-  estimatedTotal?: number | string;
-  commission?: number | string;
-  proposerDid?: string;
-  expiresAt?: string;
-  notes?: string;
-}
-
-function buildPreTradeApprovalDraft(
-  input: PreTradeApprovalDraftDoorInput,
-): PreTradeApprovalDraft {
-  const draft: PreTradeApprovalDraft = {
-    orderId: input.orderId,
-    symbol: input.symbol,
-    action: input.action,
-    quantity: input.quantity,
-  };
-  if (input.orderType !== undefined) draft.orderType = input.orderType;
-  if (input.limitPrice !== undefined) draft.limitPrice = input.limitPrice;
-  if (input.estimatedPrice !== undefined) draft.estimatedPrice = input.estimatedPrice;
-  if (input.estimatedTotal !== undefined) draft.estimatedTotal = input.estimatedTotal;
-  if (input.commission !== undefined) draft.commission = input.commission;
-  if (input.proposerDid !== undefined) draft.proposerDid = input.proposerDid;
-  if (input.expiresAt !== undefined) draft.expiresAt = input.expiresAt;
-  if (input.notes !== undefined) draft.notes = input.notes;
-  return draft;
-}
-
-/** The approval-ticket service result, as SlackAgent returns it. */
-export interface PreTradeApprovalTicketDoorResult {
-  success: boolean;
-  payload: unknown;
-  orderId: string;
-}
-
-/**
- * Post a pre-trade approval ticket (the strict HITL gate card)
- * to the configured Slack destination through SlackAgent. This
- * door only REQUESTS the human decision: it approves nothing
- * and executes nothing — the trade stays blocked until a human
- * authorizes it through the ticket's own flow. The service
- * result propagates verbatim.
- */
-export async function sendPreTradeApprovalTicketViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { draft: PreTradeApprovalDraftDoorInput; channel?: string; threadTs?: string },
-): Promise<PreTradeApprovalTicketDoorResult> {
-  requireActingLogin(actingLogin);
-  const door = getSlackAgentDoor(env);
-  const options: { channel?: string; threadTs?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.threadTs !== undefined) options.threadTs = input.threadTs;
-  return door.sendPreTradeApprovalTicket(buildPreTradeApprovalDraft(input.draft), options);
-}
-
-/**
- * Dispatch a transaction snap to the configured Slack
- * destination through SlackAgent (which coordinates BrowserAgent
- * for the receipt image; its delivery target likewise falls back
- * to env configuration inside the class). The agent's result
- * propagates verbatim.
- */
-export async function dispatchTransactionSnapViaDoor(
-  env: Env,
-  actingLogin: string | undefined | null,
-  input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
-): Promise<BrowserAgentSnapResult> {
-  requireActingLogin(actingLogin);
-  const door = getSlackAgentDoor(env);
-  const options: { channel?: string; caption?: string } = {};
-  if (input.channel !== undefined) options.channel = input.channel;
-  if (input.caption !== undefined) options.caption = input.caption;
-  return door.dispatchTransactionSnap(buildTransactionSnap(input.transaction), options);
 }

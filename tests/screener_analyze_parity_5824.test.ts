@@ -35,8 +35,8 @@ import {
   ANALYZE_SCREENER_STEP,
   registerAnalyzeStep,
   registerScreenerAnalyzeStep,
-} from "../src/services/analyzePipelineJobs";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import type { EnrichedDatasetArtifact } from "../src/data/enrichedDatasetPorts";
 import { DynamicMarketScreener } from "../src/trading/screener";

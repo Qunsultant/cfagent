@@ -23,7 +23,7 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
+} from "../src/supra/supraflo/core/optionsStageControl";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";

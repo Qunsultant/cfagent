@@ -16,7 +16,7 @@ reachable from production composition (#7174).
 [`supraflo-exe.md`](supraflo-exe.md) (one execution tree per run, the id convention).
 **Program tracking:** [`supraflo-r2-parity.md`](supraflo-r2-parity.md) (#6783).
 **Engine account (linked neighbour):**
-[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 
 This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
@@ -29,7 +29,7 @@ landed is marked with its issue.
 |---|---|
 | Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
 
-Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/design/supratap-design.md`](../architecture/design/supratap-design.md).
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. What SupraFlo is
 
@@ -39,8 +39,8 @@ pause/resume/cancel/retry/replay with one ledger (`supralab.md` §2; the ledger
 contract is SupraRec's, [`suprarec.md`](suprarec.md)).
 
 - **j-stack** names only the core inside SupraFlo: the `JobPipelineControl`
-  engine (`src/services/jobPipelineEngine.ts`), the stage runner
-  (`src/workflows/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`), journal
+  engine (`src/supra/supraflo/core/jobPipelineEngine.ts`, slice 8 #7948), the stage runner
+  (`src/supra/supraflo/core/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`, slice 2 #7948), journal
   ports, and aspects (retry, observability hooks). The whole capability is never
   called j-stack.
 - SupraFlo is the **only executor**. SupraVia admits work through explicit
@@ -123,7 +123,7 @@ sequenceDiagram
 ## 3. Definitions, stages, records
 
 - **One definition path.** Job specs live in
-  `src/config/jobDefinitionCatalog.ts` (validated on load, addressable by id +
+  `src/supra/supraflo/core/jobDefinitionCatalog.ts` (validated on load, addressable by id +
   version) and are defined/stored through the job-definition API into D1.
   Registered identities, catalogues, vocabulary/pickers, and step registration
   are SupraReg's contract ([`suprareg.md`](suprareg.md)). Catalogue→D1 seeding
@@ -212,8 +212,8 @@ one-ledger contract.
 
 ## 7. Standalone boundary
 
-SupraFlo code is currently scattered (`src/services/jobPipeline*.ts`,
-`src/workflows/`, `src/config/`, `src/data/`) and deploys only inside the
+SupraFlo code is converging into the home (slices 1-4, 6-8 #7948;
+remainder itemized in `docs/plans/supraflo-migration-7948-census.md`) and deploys only inside the
 single Worker. One codebase boundary with SupraHub-common dependencies only,
 proven by a standalone Worker deployment of the stock screener, is #6900
 (open; blocked on #6899 and #5828).
@@ -271,7 +271,7 @@ src/supra/supraflo/
   index.ts     The capability surface other capabilities import.
 ```
 
-Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` to `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`; `doors/` to the chat/MCP/API dispatch surfaces. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineDispatcher/pipelineTick/scheduledTasksPipelineDoors to `doors/`, and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), slice 8 archives the zero-prod-importer deprecated set (remainder filed #8142). since #7948 slice 8, `engine/` is `core/jobPipelineEngine.ts` + `jobPipelineControlFactory.ts` and `stages/` is `core/jobPipelineSteps.ts` + analyze/chain/generate/options `*PipelineJobs` in `adapters/` (enrich/research/screener/optionsChain families remain, filed #8140); `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) under SupraReg discipline.
 
 ## Startup gate liveness/readiness (#7654/#7857/#7882)
 
@@ -328,4 +328,61 @@ seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
-**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+## Login OOM bounding, minimal (#7916)
+
+Startup gate switch reads one setting key (`getSetting`), never load-all; seeding definitions count is COUNT(*) via `countDefinitions`.
+
+## Remaining MOVE census + seeds/config shape (#7948/#8208, 2026-12-23)
+
+Census A MOVE list (60): union of #8271 + #8151-successor moved 38; the
+remaining 22 (config catalogue/definition/mode modules, enrich/research/
+screener/options-chain pipeline jobs, job-definition binders/spec builder,
+job outcomes/run records/run-ledger/workflow runs, options/research
+workflow hosts/seams/stage control) move into
+`src/supra/supraflo/{core,adapters}/`, importers rewired, old paths absent.
+`config/` (5) evacuates into `core/`; `seeds/` is created carrying
+`catalogueDefinitions.ts` with `SEED_SET` supraflo-seeds registered in the
+generated SupraReg seed index (6 sets). Directed shape is now exactly
+{core,ports,adapters,doors,seeds}. Import path only — no behaviour,
+schema, schedule, or DO change. Pin + runtime proof:
+`tests/supraflo_home_rest_7948.test.ts`.
+
+Folder-move slice A (SupraTik config/catalogue): SupraFlo consumers (`core/asyncJobs.ts` stale-reap policy, `core/catalogueDefinitions.ts` built-in goals) repoint to `@supra/tik/config`; SupraFlo semantics, values, and doors unchanged.
+
+DO extraction (#8143): TickerAgent retired — bound DO classes 10 → 9.
+Ticker-push record control is D1-direct (shared helpers in
+`src/services/unifiedScheduleManagement.ts` via the SupraTik schedules
+handler); wrangler v20 `deleted_classes: ["TickerAgent"]`; class archived
+path-mirrored with SupraOne evidence in the PR.
+
+Legacy remainder #8371 (2026-12-23): ScheduleRunLedgerPanel archived to `archive/src/client/` after test migration to WorkflowRunsPanel (one ledger); deprecated-in-src pin 21 -> 20, remainder tracked #8142.
+
+DO batch extraction (#8143, 2026-12-23): BrowserAgent, SlackAgent,
+AiSearchAgent, SandboxAgent and PaymentsAgent retired — bound DO
+classes 9 → 4. Each was a stateless/env-driven shell over existing
+Worker services; doors execute in the Worker (A2A workerHandler
+surfaces, mesh doors, HTTP intercepts, MCP/search routes), wrangler
+v21 `deleted_classes` names all five, classes archived path-mirrored.
+Remainder with named blockers: OrchestratorAgent (chat host, mas_*
+DO stores, ledger owner, alarm callbacks), ScheduledAgent (alarm
+plane, COO #7604/#7605/#7607), ResearchAgent (DO latest/history +
+blob storage, tenant turn), TradingAgent (approval draft store in
+DO storage, saga/workflow settle door).
+Legacy batch #8142 (2026-12-23): final 20 deprecated-in-src (CSS 11 #8368, data/schema 8 #8369, SupraTik 1 #8370) batch-cut-over to canonical homes, bodies unchanged, importers rewired, deprecated copies archived path-mirrored; pin 20 -> 0.
+
+DO4 remainder (#8389, 2026-12-24): bound DO classes stay 4
+(OrchestratorAgent, ScheduledAgent, ResearchAgent, TradingAgent;
+wrangler migrations to v21, no v22) — callers are not zero and
+#7605 callback alarm plane is still open, so removal now would be
+fake equivalence. Landed in this slice: ResearchAgent latest/history
+cut from DO KV (research:latest/research:history) to the existing
+D1 research_runs store, user_login-keyed (one home, duplicate
+retired); census pin tests/research_latest_history_d1_8389.test.ts.
+Remainder per class is tracked on #8389 sub-issues; batch removal
+to zero only with live successors proven (SupraOne §10).
+
+Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
+tool set (approval ticket executes inline, never queued); dispatch
+pub_slack_transaction_snap remains synchronous.

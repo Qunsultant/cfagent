@@ -12,14 +12,14 @@
  * Returns null when no caller resolves (the caller answers 401).
  */
 import type { Env, SessionData } from "../../../types";
-import { requireAuth } from "./auth";
+import { authenticateRequest } from "./auth";
 import { carriedCaller } from "./callerCarrier";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "../core/sessions/session";
 import { bearerTokenFromRequest, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
 
 export interface ApiCaller {
@@ -34,6 +34,10 @@ export interface ApiCaller {
    * touch).
    */
   session: SessionData | null;
+  /** #8463: the cookie candidate that resolved the session (the
+   * SecHub session-resolve door returns it so SupraHub re-issues
+   * that cookie). Null for service-token / carried callers. */
+  sessionId?: string | null;
 }
 
 export async function resolveApiCaller(
@@ -58,6 +62,7 @@ export async function resolveApiCaller(
       userLogin: carried.userLogin,
       principalKind: carried.principalKind,
       session: carried.session,
+      sessionId: carried.sessionId ?? null,
     };
   }
   // Issue #2681: session first, then a tenant-bound service token.
@@ -68,7 +73,11 @@ export async function resolveApiCaller(
   // usable only when the server-resolved tenant equals the
   // token's tenant (verifyServiceToken enforces that; the tenant
   // never comes from a request header).
-  const session = await requireAuth(request, env);
+  // #8463: authenticateRequest directly (the carried case is
+  // handled above) so the resolved session id is available;
+  // in standalone mode this is the remote SecHub verdict.
+  const auth = await authenticateRequest(request, env);
+  const session = auth?.session ?? null;
   let userLogin = session?.githubLogin ?? null;
   let principalKind: "session" | "service-token" = "session";
   if (!userLogin) {
@@ -123,5 +132,5 @@ export async function resolveApiCaller(
     }
   }
   if (!userLogin) return null;
-  return { userLogin, principalKind, session: session ?? null };
+  return { userLogin, principalKind, session: session ?? null, sessionId: auth?.sessionId ?? null };
 }

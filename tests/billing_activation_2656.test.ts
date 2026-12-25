@@ -14,6 +14,7 @@
 import { createHmac } from "node:crypto";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -765,9 +766,8 @@ describe("billing-purchase route", () => {
     const s = await setup({ monetization: true, stripe: true });
     stubBillingStripe();
     await seedPlanAndPrice(s);
-    const storage = new SqliteTestStorage();
-    const orm = new DatabaseORM(storage);
-    orm.initializeSchema("sess-5235");
+    const storage = new FakeD1Database();
+    const orm = new DatabaseORM(storage as never);
     (s.ctx as unknown as { getOrm: () => DatabaseORM }).getOrm = () => orm;
     const ok = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/billing-purchase", "u1", {
       planId: "plan-pro",
@@ -776,7 +776,7 @@ describe("billing-purchase route", () => {
       checkoutSessionId: "cs_test_bill_1",
     });
     expect(ok?.status).toBe(200);
-    const rows = orm.transactions.findMany({ where: { id: "tx_bill-1" } });
+    const rows = await orm.transactions.findMany({ where: { id: "tx_bill-1" } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       action: "agentic_payment",
@@ -785,7 +785,7 @@ describe("billing-purchase route", () => {
       status: "completed",
     });
     expect(rows[0].note).toMatch(/^Subscription purchase plan plan-pro/);
-    const summary = orm.getRevenueSummary();
+    const summary = await orm.getRevenueSummary();
     expect(summary.subscriptionRevenue).toBeCloseTo(20);
     expect(summary.subscriptionCount).toBe(1);
   });

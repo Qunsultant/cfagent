@@ -34,8 +34,8 @@ import {
 } from "../src/data/createSynthesizedSourcePorts";
 import { agentSynthesizedSource } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import type { SynthesizedSchedule } from "../src/agentic/jobSynthesis";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */

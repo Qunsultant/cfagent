@@ -15,12 +15,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import type { PlatformAccountPorts } from "../src/server/routes/handlers/platformAccounts";
 import {

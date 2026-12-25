@@ -18,7 +18,7 @@ import {
   huntCountsExplanation,
   huntSummary,
   type OpportunityHuntResult,
-} from "../services/opportunityHunt";
+} from "../services/opportunityHuntSummary";
 import { OPPORTUNITY_HUNT_PATTERN_CHART_TOP_N } from "../config/opportunityHuntLevels";
 import { formatReportTimestamp } from "@supra/doc/client";
 import {

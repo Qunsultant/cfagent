@@ -14,14 +14,14 @@
  * provider/broker the user did not select.
  */
 import { useEffect, useState } from "react";
-import { isBrokerId, type BrokerId } from "../trading";
+import { isBrokerId, type BrokerId } from "../trading/client";
 import { vocabularyDefaults } from "../config/vocabulary";
 import { brokerOptions } from "./brokerOptions";
 import {
   DATA_PROVIDER_IDS,
   DATA_PROVIDER_KINDS,
   type DataProviderKind,
-} from "../trading";
+} from "../trading/client";
 
 export { isBrokerId, type BrokerId };
 

@@ -160,10 +160,10 @@ export interface Env {
   // by constructor.name, not through env; the stale optional
   // declaration for the never-rebound v9 root namespace is removed.
   ORCHESTRATOR_AGENT: DurableObjectNamespace;
-  // Issue #2230 — TickerAgent DO (market quotes WebSocket, PortThink)
-  TICKER_AGENT: DurableObjectNamespace;
-  // PR #3 — x402 PaymentsAgent DO (issue #161)
-  PAYMENTS_AGENT: DurableObjectNamespace;
+  // Issue #8143 — TickerAgent DO retired (wrangler v20 deleted_classes);
+  // no TICKER_AGENT binding: quotes WS is a Worker accept, record is D1.
+  // Issue #8143 — PaymentsAgent DO retired (v21); Worker executor
+  // over the mas_transactions ledger serves payments doors.
   // PR #4 — ScheduledAgent DO (issue #166)
   SCHEDULED_AGENT: DurableObjectNamespace;
   // PR #6 — Vectorize binding for VectorMemory (issue #164)
@@ -667,7 +667,7 @@ export interface Env {
   // Any other value FAILS CLOSED to the surface legacy and is logged
   // + audited as jobs.config_error. Resolution order (run > session
   // > user > global env > built-in) lives in
-  // src/config/asyncJobModes.ts.
+  // src/supra/supraflo/core/asyncJobModes.ts.
   // #6720 unread (kept for reference): HTTP_DELIVERY_MODE?: string;
   // #4171/#6715 — feed-job residency selection (non-secret,
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
@@ -681,7 +681,7 @@ export interface Env {
   // owner-set). PIPELINE_JOB_RESIDENCY: "workflow" (R2, the
   // default) | "host" (R1) | "in-memory" (R3), case-insensitive
   // with padded values accepted. Resolution lives in
-  // src/services/pipelineJobResidency.ts; an undeclared value
+  // src/supra/supraflo/core/pipelineJobResidency.ts; an undeclared value
   // refuses by name. Feed jobs never read this var (#4171/#6715
   // resolver reads FEED_ only). No production value is set here:
   // unset resolves to workflow.
@@ -1073,11 +1073,7 @@ export interface Env {
   // #6720 unread (kept for reference): VECTORIZE?: any;
   // Optional / backward-compatible bindings
   // #6720 unread (kept for reference): KV?: KVNamespace;
-  BROWSER_AGENT?: DurableObjectNamespace;
-  SLACK_AGENT?: DurableObjectNamespace;
-  // Issue #2253 — SandboxAgent DO (fleet registration; no production
-  // caller yet — bindings first, the #2215 posture).
-  SANDBOX_AGENT?: DurableObjectNamespace;
+  // Issue #8143 — Browser/Slack/Sandbox DO bindings retired (v21).
   // #6720 unread (kept for reference): TASKS_AGENT?: DurableObjectNamespace;
   // #6720 unread (kept for reference): MEMORY_AGENT?: DurableObjectNamespace;
   RESEARCH_AGENT?: DurableObjectNamespace;

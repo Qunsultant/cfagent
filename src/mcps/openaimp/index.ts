@@ -28,7 +28,7 @@ import {
   getMarketplacePortsForMcp,
   listD1CatalogueTableMetadata,
 } from "../../services/workerMcpResources";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
 import {
@@ -55,6 +55,27 @@ import {
   executeOptionsCopilotTool,
   isOptionsCopilotTool,
 } from "../../supra/suprares/doors/optionsCopilotMcpTools";
+import {
+  STOCK_COPILOT_OPERATIONS,
+  executeStockCopilotTool,
+  isStockCopilotTool,
+} from "../../supra/suprares/doors/stockCopilotMcpTools";
+import {
+  TRADING_OPERATIONS,
+  executeTradingTool,
+  isTradingTool,
+} from "@supra/exe";
+import {
+  SUPRADOC_MCP_OPERATIONS,
+  executeSupraDocTool,
+  isSupraDocTool,
+} from "@supra/doc";
+import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import {
+  SUPRARSI_BROWSER_OPERATIONS,
+  executeSupraRsiBrowserTool,
+  isSupraRsiBrowserTool,
+} from "../../supra/suprarsi/doors/browserToolMcpTools";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -202,11 +223,95 @@ export const GENERATED_OPTIONS_COPILOT_TOOLS: MCPToolDefinition[] =
     ) as MCPToolDefinition["inputSchema"],
   }));
 
+/**
+ * #8129 (6d-1): the Stock Copilot tools join the openaimp catalog
+ * from the one SupraRes operations registry — chat discovery
+ * exactly like every catalog tool, but NOT platform commands: no
+ * command-registry registration (#7793 shrink-only), and
+ * executeMCPTool dispatches them directly to the SupraRes door.
+ * Scopes stay the static SupraSec declarations (mcp:read for
+ * status/introspect/learnings/evaluate, mcp:write for control);
+ * synchronous execution (#3624) is preserved.
+ */
+export { isStockCopilotTool };
+export const GENERATED_STOCK_COPILOT_TOOLS: MCPToolDefinition[] =
+  STOCK_COPILOT_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
+/**
+ * Trading tools join the catalog from SupraExe Declared Doors —
+ * NOT platform commands; executeMCPTool dispatches directly.
+ * Scopes stay static SupraSec mcp:trade / mcp:read.
+ */
+export { isTradingTool };
+export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] =
+  TRADING_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
+/**
+ * Report tools join the catalog from SupraDoc Declared Doors —
+ * NOT platform commands; executeMCPTool dispatches directly.
+ * Scopes stay static SupraSec mcp:read / mcp:write.
+ */
+export { isSupraDocTool };
+export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] =
+  SUPRADOC_MCP_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
+/**
+ * Browser snap/capture/scrape join the catalog from SupraRSI
+ * Declared Doors and Slack dispatch from the SupraPub registry
+ * operation pub_slack_transaction_snap (#8388 corrected homes,
+ * #7884 survivor) — NOT platform commands; executeMCPTool
+ * dispatches directly. The approval ticket rides the SupraExe
+ * trading doors above.
+ */
+export { isSupraRsiBrowserTool };
+export function isSupraPubSnapTool(name: string): boolean {
+  return name === "pub_slack_transaction_snap";
+}
+export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
+  SUPRARSI_BROWSER_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] =
+  SUPRAPUB_DOOR_OPERATIONS.filter((op) => op.name === "pub_slack_transaction_snap").map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
+  ...GENERATED_STOCK_COPILOT_TOOLS,
+  ...GENERATED_TRADING_TOOLS,
+  ...GENERATED_SUPRADOC_TOOLS,
+  ...GENERATED_SUPRAPUB_SNAP_TOOLS,
+  ...GENERATED_SUPRARSI_BROWSER_TOOLS,
 ];
 
 /**
@@ -368,7 +473,7 @@ export async function executeMCPTool(
     scopedKnowledgeModes?: import("../../config/knowledgeMemoryModes").KnowledgeScopedModes;
     scopedMemoryModes?: import("../../config/knowledgeMemoryModes").MemoryScopedModes;
     /** #1724: JOB_LIST_ENVELOPE carrier, spread through to the tool context. */
-    scopedJobListModes?: import("../../config/asyncJobModes").JobListScopedModes;
+    scopedJobListModes?: import("../../supra/supraflo/core/asyncJobModes").JobListScopedModes;
     /** #1728: agentic-payments / premium-gating carriers, spread likewise. */
     scopedPaymentsModes?: import("../../config/agenticPaymentsModes").PaymentsScopedModes;
     /** #1729: GOAL_COMPILE_MODE carrier, spread likewise. */
@@ -478,6 +583,82 @@ export async function executeMCPTool(
       audit: context.audit,
     } as never);
   }
+  if (isStockCopilotTool(toolName)) {
+    // Direct consumption (#8129 6d-1): caller -> SupraRes door ->
+    // executor, under the same SupraSec scope gate as catalog tools.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeStockCopilotTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isTradingTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeTradingTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isSupraDocTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraDocTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
+  if (isSupraPubSnapTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === toolName)!;
+    const actingLogin = context.actingLogin?.();
+    const input = op.inputSchema.parse(args ?? {});
+    const output = op.outputSchema.parse(
+      await op.handler(context.env, input, actingLogin ? { userLogin: actingLogin, principalKind: principal.kind } : null),
+    );
+    context.audit?.(toolName, "mcp", { actingLogin: actingLogin ?? null });
+    return output;
+  }
+  if (isSupraRsiBrowserTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraRsiBrowserTool(toolName, args ?? {}, {
+      ...context,
+      audit: context.audit,
+    } as never);
+  }
   return executePlatformCommand(toolName, args, context);
 }
 
@@ -505,10 +686,10 @@ export async function readMCPResource(
   switch (dispatchUri) {
     case "sqlite://schema/tables": {
       const tables = orm
-        ? orm.listTables()
+        ? await orm.listTables()
         : context.env?.AGENT_DB
           ? listD1CatalogueTableMetadata()
-          : requireOrm(orm, uri).listTables();
+          : await requireOrm(orm, uri).listTables();
       return {
         uri,
         mimeType: "application/json",
@@ -521,7 +702,7 @@ export async function readMCPResource(
       // #6769: Worker-hosted MCP runs over D1 (`AGENT_DB`) when `orm`
       // is omitted, using the D1 usage-event mirror and marketplace ports.
       const mp = await getMarketplacePortsForMcp(context.env, orm);
-      let meterRows = orm ? [...orm.usageEvents.listAllWithDetail()] : [];
+      let meterRows = orm ? [...(await orm.usageEvents.listAllWithDetail())] : [];
       const mirror = createUsageEventMirrorAdapter(context.env ?? {});
       if (mirror) {
         try {
@@ -585,7 +766,7 @@ export async function readMCPResource(
         });
       }
       const memories = applyMemoryReadCap(
-        resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
+        await resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
         resolved.mode
       );
       return {
@@ -611,7 +792,7 @@ export async function readMCPResource(
     }
     case "sqlite://trading/orders": {
       const resolvedOrm = requireOrm(orm, uri);
-      const orders = resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
+      const orders = await resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       return {
         uri,
         mimeType: "application/json",

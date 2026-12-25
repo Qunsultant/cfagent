@@ -26,7 +26,7 @@ const { capturedDeps } = vi.hoisted(() => ({
   capturedDeps: [] as Array<Record<string, unknown>>,
 }));
 
-vi.mock("../src/services/jobPipelineControlFactory", async (importOriginal) => {
+vi.mock("../src/supra/supraflo/core/jobPipelineControlFactory", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
@@ -49,7 +49,7 @@ vi.mock("../src/services/jobPipelineControlFactory", async (importOriginal) => {
 
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { dispatchResearchEngineRun } from "../src/workflows/researchScreenEngine";
 
 const USER = "alice@example.com";

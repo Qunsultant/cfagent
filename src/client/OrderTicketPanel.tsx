@@ -33,7 +33,7 @@ import { PageChromeContext } from "./components/ui/PageShell";
 import { TradingApprovalsQueue } from "./TradingApprovalsQueue";
 import { useStrategyCatalog } from "@supra/reg/client";
 import { buildTradeLegs, describeTradeLeg } from "./trading/strategyAutobuild";
-import { brokerModeBadge, brokerPresentation } from "../trading";
+import { brokerModeBadge, brokerPresentation } from "../trading/client";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { safeNumberFormat, safePriceFormat } from "./formatters";

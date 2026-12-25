@@ -9,7 +9,7 @@ links:
   master-entry: ../../index.md
   plans: ../../plans/<hub>-plans.md
   architecture: ../../architecture/<domain>/<hub>-architecture.md
-  design: ../../architecture/design/<hub>-design.md
+  design: ../../architecture/solution/<hub>-design.md
   supraway: <relative link to governing SupraWay>
 issue: "#<tracking issue>"
 ---
@@ -20,7 +20,7 @@ issue: "#<tracking issue>"
 Template: docs/documentation/templates/capability.md
 Home: the capability's own home under docs/supra/ (capability catalogue).
 Capability documents are NOT absorbed into hub documents: the hub
-architecture/design documents carry a chapter that summarizes and links
+architecture/solution documents carry a chapter that summarizes and links
 here. Rules: ../../agents/document-index.md
 Standards: ../../documentation/standards.md
 Replace every <placeholder>. "Not applicable" is stated with a reason.

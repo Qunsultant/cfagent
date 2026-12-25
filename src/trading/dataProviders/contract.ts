@@ -70,11 +70,12 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
 } from "../../types";
-import type { NasdaqStockListing } from "../../services/nasdaqListings";
 import { BROKERS } from "../../supra/suprareg/catalogue/brokers";
 import { DATASETS, type DatasetId } from "../../supra/suprareg/catalogue/capabilities";
 import { PROVIDERS } from "../../supra/suprareg/catalogue/providers";
 import { PROVIDER_DATASETS } from "../../supra/suprareg/catalogue/vocabulary";
+import type { NasdaqStockListing } from "@supra/tap";
+
 
 /**
  * Issue #8016 — provider identity is defined once in the SupraReg

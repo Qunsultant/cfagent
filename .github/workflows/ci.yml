@@ -77,6 +77,10 @@ jobs:
       ci_checkout_fetch_depth: ${{ steps.read-ci.outputs.ci_checkout_fetch_depth }}
       ci_artifact_retention_days: ${{ steps.read-ci.outputs.ci_artifact_retention_days }}
       playwright_needed: ${{ steps.read-ci.outputs.playwright_needed }}
+      playwright_routes: ${{ steps.read-ci.outputs.playwright_routes }}
+      playwright_shards: ${{ steps.read-ci.outputs.playwright_shards }}
+      playwright_shard_count: ${{ steps.read-ci.outputs.playwright_shard_count }}
+      playwright_matrix_fail_fast: ${{ steps.read-ci.outputs.playwright_matrix_fail_fast }}
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -85,6 +89,9 @@ jobs:
           sparse-checkout: |
             src/config/environment.config.json
             scripts/ci/select-affected-tests.mjs
+            scripts/ci/select-playwright-routes.mjs
+            scripts/ci/playwright-route-universe.mjs
+            src/supra/supraexp/config/nav-config.json
             config/quality-gates.json
 
       - name: 🌐 Read Active Environment from Config
@@ -116,16 +123,24 @@ jobs:
             echo "ci_checkout_fetch_depth=$(jq -r '.ci.checkoutFetchDepth' $CFG)"
             echo "ci_artifact_retention_days=$(jq -r '.ci.artifactRetentionDays' $CFG)"
           } >> "$GITHUB_OUTPUT"
-          NEEDED=false
-          if [ "$EVENT_NAME" = "schedule" ]; then NEEDED=true;
-          elif [ -n "$BASE_SHA" ]; then
+          # Playwright selection (#8168): route universe generated from
+          # the one catalogue; nightly/dispatch all configured routes,
+          # PR/merge-group related routes only + critical smoke.
+          # Params/shards/duration budget: config ci.playwright only.
+          CHANGED=""
+          if [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' $CFG) origin "$BASE_SHA" 2>/dev/null || true
             CHANGED=$(git diff --name-only "$BASE_SHA"...HEAD 2>/dev/null || true)
-            for pat in $(jq -r '.ci.playwrightPathPatterns[]' $CFG); do
-              if printf '%s\n' "$CHANGED" | grep -qE "$pat"; then NEEDED=true; fi
-            done
           fi
-          echo "playwright_needed=$NEEDED" >> "$GITHUB_OUTPUT"
+          SEL=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-playwright-routes.mjs --event "$EVENT_NAME")
+          echo "Playwright selection: $SEL"
+          {
+            echo "playwright_needed=$(printf '%s' "$SEL" | jq -r '.needed')"
+            echo "playwright_routes=$(printf '%s' "$SEL" | jq -r '.routes | join(\",\")')"
+            echo "playwright_shards=$(printf '%s' "$SEL" | jq -c '.shardList')"
+            echo "playwright_shard_count=$(printf '%s' "$SEL" | jq -r '.shards')"
+            echo "playwright_matrix_fail_fast=$(jq -r '.ci.playwright.matrixFailFast' $CFG)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: ⚡ Check Docs-Only Fast Path & Non-Transitive 24h Tree Dedup (#2497, #2499)
         id: dedup
@@ -184,7 +199,7 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
-              ([.jobs[] | select(.name == "Playwright rendered-page tracking" and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
+              ([.jobs[] | select((.name | startswith("Playwright rendered-page tracking")) and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
 
@@ -451,13 +466,21 @@ jobs:
 
 
 
-  # ── Job: Playwright rendered-page tracking (#3837) ──
-  # Advisory only (Ceos, 2026-12-11): geometry and screenshots are
-  # recorded every PR and diffed against the previous view; the result
-  # is NOT a pass criterion for the required check (see test-and-verify)
-  # and never blocks a PR. Same advisory pattern as coverage-gate (#7096).
+  # ── Job: Playwright rendered-page tracking (#3837, #8168) ──
+  # Advisory only: geometry and screenshots are recorded and diffed;
+  # the result is NOT a pass criterion for the required check (see
+  # test-and-verify) and never blocks a PR, separate from the blocking
+  # screener tests in Fast gates. Same advisory pattern as coverage.
+  # Route universe generated from the one catalogue: nightly all
+  # configured routes, PR related routes only + critical smoke;
+  # sharded per config duration budget so no shard approaches the
+  # job timeout.
   playwright-gate:
-    name: Playwright rendered-page tracking
+    name: Playwright rendered-page tracking (shard ${{ matrix.shard }})
+    strategy:
+      fail-fast: ${{ fromJSON(needs.load-environment.outputs.playwright_matrix_fail_fast) }}
+      matrix:
+        shard: ${{ fromJSON(needs.load-environment.outputs.playwright_shards) }}
     runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_playwright_timeout) }}
     # #3837: rendered-page conformance — runs after the cheap gates, like
@@ -469,6 +492,9 @@ jobs:
       contents: read
     env:
       APP_ENV: ${{ needs.load-environment.outputs.target_env }}
+      PLAYWRIGHT_ROUTE_IDS: ${{ needs.load-environment.outputs.playwright_routes }}
+      PLAYWRIGHT_SHARD_INDEX: ${{ matrix.shard }}
+      PLAYWRIGHT_SHARD_COUNT: ${{ needs.load-environment.outputs.playwright_shard_count }}
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -510,7 +536,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -642,10 +668,11 @@ jobs:
             echo "::error::Nightly full-suite shards did not pass: ${{ needs.test-shard.result }}."
             exit 1
           fi
-          if [ "${{ needs.playwright-gate.result }}" = "failure" ] || [ "${{ needs.playwright-gate.result }}" = "cancelled" ]; then
-            echo "::error::Playwright journey did not pass: ${{ needs.playwright-gate.result }}."
-            exit 1
-          fi
+          # Playwright is advisory (#3837, #8168): the playwright-gate
+          # result is not a pass criterion for the required check. A
+          # Playwright failure or cancellation (e.g. job timeout) must
+          # not block a PR whose fast gates pass, same as coverage and
+          # separate from the blocking screener tests in Fast gates.
           if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ needs.test-shard.result }}" != "success" ]; then
             echo "::error::Nightly release requires green full-suite shards: ${{ needs.test-shard.result }}."
             exit 1

@@ -22,7 +22,7 @@
  */
 import { Badge, Button, Flex } from "./components/ui";
 import { maskAccountId } from "../config/accountBindings";
-import type { AccountType } from "../trading";
+import type { AccountType } from "../trading/client";
 import { useActiveAccountBinding, type AccountBindingScope, type TradingType } from "./accountBindingStore";
 
 export interface ActiveBindingBadgeProps {

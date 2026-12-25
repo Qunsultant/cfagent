@@ -30,8 +30,7 @@
  * (#3548 pattern, per the J4 build contract): the table is
  * declared in src/data/drizzleSchema.ts with DDL authority
  * migration 0052 (src/data/migrationRunner.ts); adapters are
- * doSqliteAnalyzedDatasetAdapter.ts (DO SQLite, Repository
- * core), d1AnalyzedDatasetAdapter.ts (D1, drizzle — the
+ * d1AnalyzedDatasetAdapter.ts (D1, drizzle — the
  * production residency, since the generate stage's readers
  * run in other instances than the writer), and
  * inMemoryAnalyzedDatasetAdapter.ts (test double). This module

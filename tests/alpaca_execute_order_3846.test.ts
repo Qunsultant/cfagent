@@ -16,7 +16,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
@@ -26,8 +26,7 @@ const PAPER_ENV = {
 } as unknown as Env;
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("trader_3846");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -90,7 +89,7 @@ describe("alpaca_execute_order (#3846)", () => {
       ctx(orm),
     );
     expect(preview.status).toBe("previewed");
-    const stored = orm.trades.findById(preview.orderId);
+    const stored = await orm.trades.findById(preview.orderId);
     expect(stored?.status).toBe("previewed");
     expect(stored?.previewNotes).toContain("bracket");
 
@@ -100,7 +99,7 @@ describe("alpaca_execute_order (#3846)", () => {
     );
     expect(executed.success).toBe(true);
     expect(executed.brokerOrderRef).toBe("alpaca-order-3846");
-    expect(orm.trades.findById(preview.orderId)?.status).toBe("submitted");
+    expect((await orm.trades.findById(preview.orderId))?.status).toBe("submitted");
 
     const post = calls.find((c) => String(c.url).includes("/orders") && c.init?.method === "POST");
     expect(post).toBeTruthy();
@@ -123,7 +122,7 @@ describe("alpaca_execute_order (#3846)", () => {
       ctx(orm),
     );
     expect(executed.success).toBe(true);
-    expect(orm.trades.findById(preview.orderId)?.status).toBe("submitted");
+    expect((await orm.trades.findById(preview.orderId))?.status).toBe("submitted");
   });
 
   it("refuses an unknown draft and a non-previewed draft", async () => {
@@ -135,7 +134,7 @@ describe("alpaca_execute_order (#3846)", () => {
     expect(missing.success).toBe(false);
     expect(missing.message).toContain("not found");
 
-    orm.trades.create({
+    await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
       id: "alp_ord_done",
       sessionId: "trader_3846",
       symbol: "AAPL",

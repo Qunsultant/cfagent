@@ -1,7 +1,7 @@
 import React from "react";
 import { Badge, Button, type TableColumn } from "../components/ui";
-import type { StrategyProfile } from "../../trading";
-import { brokerPresentation } from "../../trading";
+import type { StrategyProfile } from "../../trading/client";
+import { brokerPresentation } from "../../trading/client";
 import type { ScheduledTaskItem } from "./types";
 import { cadenceText, formatNextRun, payloadOf } from "./format";
 import { buildScheduleDetail, scheduleKind, type PresetRef } from "./scheduleDetail";

@@ -21,13 +21,13 @@ import {
   scheduleProvenanceForJobs,
   type ScheduleRecord,
   type WorkflowLifecycleState,
-} from "../src/services/workflowLifecycle";
+} from "../src/supra/supraflo/core/workflowLifecycle";
 import {
   filterWorkflowRuns,
   runFromJobs,
   type WorkflowRun,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 function job(overrides: Partial<WorkflowRunJobRow> = {}): WorkflowRunJobRow {
   return {

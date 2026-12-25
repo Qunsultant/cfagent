@@ -23,8 +23,8 @@ import {
   type JobPipelineControl,
   type JobPipelineDeps,
   type JobScheduleHost,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { resolvePipelinePolicy } from "@supra/set";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
@@ -33,8 +33,8 @@ import {
   jobStageId,
   jobStageNodePath,
   type StageRunnerPlan,
-} from "../src/workflows/stageRunnerPorts";
-import { planNext, planRun, resumeUnits } from "../src/workflows/stageRunnerPlan";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
+import { planNext, planRun, resumeUnits } from "../src/supra/supraflo/core/stageRunnerPlan";
 
 describe("job stages on the stage-runner contract", () => {
   const jobPlan = (): StageRunnerPlan =>

@@ -44,7 +44,7 @@ vi.mock("agents", () => {
 });
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/supra/supratik/doors/schedulesHandler";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -63,7 +63,7 @@ import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { Env, ETradeOptionChain } from "../src/types";
 

@@ -170,7 +170,7 @@ const PINNED_STAR_REEXPORTS = [
 
 /** Pinned named re-exports (the #290 MAX_SCAN_SYMBOLS disambiguation; #4270 adds toLeg — a star export of legs would make contractKey ambiguous). */
 const PINNED_NAMED_REEXPORTS = [
-  "formatOccSymbol, parseOccSymbol, type OccContract from @supra/tap/providers/alpaca", // #8043
+  "formatOccSymbol, parseOccSymbol, type OccContract from @supra/tap/brokers/alpaca", // #8043
   "MAX_SCAN_SYMBOLS from ./options/opportunityScanner",
   "toLeg from ./options/strategies/legs",
 ];

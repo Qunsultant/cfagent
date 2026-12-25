@@ -90,7 +90,7 @@ Mechanism: manual screens dispatch through `src/workflows/screenDispatch.ts`
 and `CfWorkflowAdapter.start` (`src/workflows/cfWorkflowAdapter.ts`) into
 `JobPipelineWorkflow`; scheduled screens fire from SupraTik into the same
 host and the same registered definition (`screener` in
-`src/config/jobDefinitionCatalog.ts`). Landed for the screener by #6836
+`src/supra/supraflo/core/jobDefinitionCatalog.ts`). Landed for the screener by #6836
 (manual) and #7131 (scheduled joins the same job).
 
 
@@ -123,7 +123,7 @@ Evidence: the run record carries the agent turn's provenance and the
 delegated run's checkpoints. Mechanism: the orchestrator pattern
 ([`suprahub.md`](suprahub.md) §5.3) and the j-stack account
 ("Agents call doors and hosts; they are not the engine",
-`docs/architecture/agentic/j-stack-workflow-engine.md`); enforced by the
+`docs/architecture/domains/agentic/j-stack-workflow-engine.md`); enforced by the
 #6699 guard — a workflow step must not call an agent unless the stage itself
 is agent-backed (`tests/workflow_residency_no_agent_calls_6699.test.ts`).
 Landed.
@@ -233,7 +233,7 @@ A job is a registered definition in SupraReg; the engine executes it; the
 pipeline is config, not code. Intent: the definition is the job. Determinism:
 as the definition's. Dispatch: any. Residency: R2. Evidence: the definition
 id + version pinned on the run record. Mechanism:
-`src/config/jobDefinitionCatalog.ts` — job specs validated on load,
+`src/supra/supraflo/core/jobDefinitionCatalog.ts` — job specs validated on load,
 addressable by id + version (`screener` is the ten-node stock screen:
 feed→store→enrich→store→analyze→store→generate→store→deliver→store);
 definitions are defined/stored through the job-definition API into D1
@@ -350,7 +350,7 @@ The agent is deprecated completely in one PR (#5828): screen logic,
 stage services, definitions, and goal legs live in
 `src/supra/suprares/` behind ports; every other concern moves to its
 owning capability (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 No code lives where it lives today, and no DO dependency remains in
 logic, schema, configuration, or usage. Coordination is by port: each
 lane's program provides its piece, consumed, never duplicated;
@@ -389,7 +389,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs screen definitions and stage services in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraRes.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated
@@ -446,6 +446,10 @@ Options Copilot doors live in the SupraRes doors home, never in an agent folder:
 **Enforcement:** `tests/options_doors_home_8127.test.ts` (new homes exist, old homes absent + archived, zero old-path imports in src/tests).
 
 Options Copilot tools register directly from the capability home (server.registerTool, one operations registry); a platform command class for a capability tool is legacy to remove in the same PR that touches it.
+
+Stock Copilot door and tools follow the same way (#8129, 6d-1): door in `src/supra/suprares/doors/stockCopilotDoor.ts`, schemas in the capability core, five direct doors from one operations registry (catalogue, /mcp/v2, chat turn tools and SupraReg derived), scopes/HITL/synchronous execution preserved, original archived identical apart from header with a SupraOne evidence record. A tool that is not the capability's behaviour (platform remediation under a Stock name) is identify-and-filed under its owning capability program, never moved into the wrong home.
+
+**Enforcement:** `tests/stock_copilot_doors_home_8129.test.ts`, `tests/stock_copilot_mcp_client_activation_3721.test.ts`.
 ## Way: providers read, brokers execute (#8055)
 Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
@@ -487,3 +491,11 @@ nothing for agents/Durable Objects. Enforcement:
 `tests/research_platform_context_7743.test.ts`,
 `tests/suprares_structure_7743.test.ts`, census ratchet
 `tests/platform_context_catalogue_census_7758.test.ts`.
+
+### The framework door way (supravia-SW-11, #8167)
+
+Options Copilot doors declare with `defineDoor` and register
+through SupraVia `registerDoors` — no hand-rolled wrapper in the
+SupraRes home, gate/HITL/execution preserved verbatim, metadata
+and catalogue view derived from the declaration. Enforcement:
+`tests/framework_door_middleware_8167.test.ts`.

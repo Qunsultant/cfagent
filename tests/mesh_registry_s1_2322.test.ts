@@ -157,12 +157,13 @@ describe("registry vs wrangler.jsonc DO bindings (#2322)", () => {
     }
   });
 
-  it("AiSearchAgent is registered as it exists on main (#2223): AI_SEARCH_AGENT binding, PortThink class in src/agents/aiSearchAgent.ts", () => {
-    const agent = getAgentByBinding("AI_SEARCH_AGENT");
+  it("AiSearchAgent is retired (#8143): no AI_SEARCH_AGENT binding, class archived, Worker runner serves search", () => {
+    expect(getAgentByBinding("AI_SEARCH_AGENT")).toBeUndefined();
+    const agent = MESH_AGENTS.find((a) => a.className === "AiSearchAgent");
     expect(agent).toBeDefined();
-    expect(agent!.className).toBe("AiSearchAgent");
-    expect(agent!.sourceFile).toBe("src/agents/aiSearchAgent.ts");
-    expect(agent!.kind).toBe("agent");
+    expect(agent!.status).toBe("retired");
+    expect(agent!.bindings).toEqual([]);
+    expect(agent!.sourceFile).toBe("archive/src/agents/aiSearchAgent.deprecated.ts");
   });
 });
 
@@ -190,7 +191,11 @@ describe("registry vs class declarations in source (#2322)", () => {
       }
     }
     // OptionsScannerMCP was retired in v16 and deprecated in place (#6932, no longer extends McpAgent).
-    const activeMeshAgents = MESH_AGENTS.filter((a) => a.className !== "OptionsScannerMCP");
+    // #8143: retired classes archived out of src/ are not declared;
+    // ScreenerAgent remains declared as the thin Worker shell.
+    const activeMeshAgents = MESH_AGENTS.filter(
+      (a) => a.status !== "retired" || a.className === "ScreenerAgent",
+    );
     expect([...declared.keys()].sort()).toEqual(
       activeMeshAgents.map((a) => a.className).sort(),
     );
@@ -266,12 +271,12 @@ describe("registry vs A2A cards and resolutions (#2322)", () => {
     }
   });
 
-  it("agents with no A2A surface record none (TickerAgent, SessionQuota, OptionsScannerMCP)", () => {
+  it("agents with no A2A surface record none (SessionQuota, OptionsScannerMCP; TickerAgent retired #8143)", () => {
     // SandboxAgent left this set in S15 (#2421): its A2A surface is
     // the #2253 recorded follow-up, landed with card + resolution +
     // dispatch — the census pins it in
     // tests/mesh_every_door_s15_2421.test.ts.
-    for (const className of ["TickerAgent", "SessionQuota", "OptionsScannerMCP"]) {
+    for (const className of ["SessionQuota", "OptionsScannerMCP"]) {
       expect(surfacesForClass(className), className).toEqual([]);
     }
   });

@@ -24,7 +24,7 @@ import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { ScheduledCallbackOutcome } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import {
   recordCopilotCycleFiringAttempt,
   runStockCopilotCycleCore,

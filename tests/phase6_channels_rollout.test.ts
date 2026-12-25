@@ -58,7 +58,6 @@ import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import {
   SCREENING_FLAG_KEYS,
-  settingReadFromSql,
   getScreeningRolloutStage,
   isScreeningChannelsEnabled,
   isNlqFitDiscoveryEnabled,
@@ -104,6 +103,8 @@ import type {
 import type { ResearchDataProvider, ChainSnapshot } from "../src/services/researchPipeline";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
+import { MockD1Database } from "./mock-d1";
+
 const NOW = Date.parse("2026-10-23T12:00:00Z");
 
 function makeSql(): MockSqlStorage {
@@ -114,7 +115,17 @@ function makeSql(): MockSqlStorage {
   return sql;
 }
 
+// #7530 DO-exit deleted settingReadFromSql; prod flag reads go through
+// settingReadFromEnv (D1 mas_settings port). These flag pins exercise the
+// pure flag logic over an in-memory mas_settings table.
+const settingsBySql = new WeakMap<MockSqlStorage, Map<string, string>>();
+function settingReadFromSql(sql: MockSqlStorage) {
+  return (key: string): string | null => settingsBySql.get(sql)?.get(key) ?? null;
+}
+
 function setSetting(sql: MockSqlStorage, key: string, value: string) {
+  if (!settingsBySql.has(sql)) settingsBySql.set(sql, new Map());
+  settingsBySql.get(sql)!.set(key, value);
   sql.exec(`DELETE FROM mas_settings WHERE key = ?`, key);
   sql.exec(
     `INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)`,
@@ -156,12 +167,12 @@ describe("screening flags (Phase 6)", () => {
 
   it("round-trips explicit values; an unknown stage value reads as internal", async () => {
     const sql = makeSql();
-    const write = (k: string, v: string) => setSetting(sql, k, v);
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.channelsEnabled, "on");
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.weightsV2Ranking, "on");
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.scheduledPaused, "on");
-    setScreeningSetting(write, SCREENING_FLAG_KEYS.nlqFitDiscovery, "off");
+    const write = async (k: string, v: string) => setSetting(sql, k, v);
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.channelsEnabled, "on");
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.weightsV2Ranking, "on");
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.scheduledPaused, "on");
+    await setScreeningSetting(write, SCREENING_FLAG_KEYS.nlqFitDiscovery, "off");
     const read = settingReadFromSql(sql);
     expect(await getScreeningRolloutStage(read)).toBe("paper");
     expect(await isScreeningChannelsEnabled(read)).toBe(true);
@@ -173,7 +184,7 @@ describe("screening flags (Phase 6)", () => {
     setSetting(sql, SCREENING_FLAG_KEYS.rolloutStage, "everywhere");
     expect(await getScreeningRolloutStage(read)).toBe("internal");
     // And the validated writer refuses it outright.
-    expect(() => setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "everywhere")).toThrow(/Invalid rollout stage/);
+    await expect(setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "everywhere")).rejects.toThrow(/Invalid rollout stage/);
   });
 
   it("fail-safe reads: a broken settings store turns enables OFF and pause ON", async () => {
@@ -389,6 +400,7 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
       email: async () => ({ ok: false, error: "SMTP rejected" }),
       webhook: async () => ({ ok: true }),
     };
+    const d1 = new MockD1Database();
     const results = await deliverScreeningContent({
       channels: ["slack", "email", "webhook"],
       subject: "s",
@@ -396,16 +408,18 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
       event: "screening.test",
       emailTo: "owner@example.com",
       senders,
-      sql,
+      env: { AGENT_DB: d1 },
       userLogin: "alice",
-    });
+    } as never);
     expect(results).toEqual([
       { channel: "slack", ok: true },
       { channel: "email", ok: false, error: "SMTP rejected" },
       { channel: "webhook", ok: true },
     ]);
-    const activity = listScreeningActivity(sql, "alice");
-    expect(activity.some((a) => a.kind === "delivery")).toBe(true);
+    const rows = d1.sqlite
+      .prepare("SELECT kind FROM mas_screening_activity WHERE user_login = ?")
+      .all("alice") as Array<{ kind: string }>;
+    expect(rows.some((a) => a.kind === "delivery")).toBe(true);
   });
 
   it("voice is honestly not a push channel, and an unconfigured channel fails explicitly", async () => {
@@ -442,21 +456,21 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
 describe("screening activity log (Phase 6)", () => {
   it("records and lists per tenant; tenants never see each other's rows", async () => {
     const sql = makeSql();
-    ensureScreeningActivityTable(sql);
-    recordScreeningActivity(sql, { userLogin: "alice", kind: "discovery_run", summary: "Discovery proposed 2 goals.", actor: "scheduled-tick" });
-    recordScreeningActivity(sql, { userLogin: "bob", kind: "delivery", summary: "Delivered bundle to slack.", actor: "bundle-route" });
-    const alice = listScreeningActivity(sql, "alice");
+    const env = { AGENT_DB: new MockD1Database() };
+    await ensureScreeningActivityTable(sql as never, env);
+    await recordScreeningActivity(sql as never, { userLogin: "alice", kind: "discovery_run", summary: "Discovery proposed 2 goals.", actor: "scheduled-tick" }, env);
+    await recordScreeningActivity(sql as never, { userLogin: "bob", kind: "delivery", summary: "Delivered bundle to slack.", actor: "bundle-route" }, env);
+    const alice = await listScreeningActivity(sql as never, "alice", 100, env);
     expect(alice).toHaveLength(1);
     expect(alice[0].kind).toBe("discovery_run");
-    expect(listScreeningActivity(sql, "bob")).toHaveLength(1);
-    expect(listScreeningActivity(sql, "carol")).toHaveLength(0);
+    expect(await listScreeningActivity(sql as never, "bob", 100, env)).toHaveLength(1);
+    expect(await listScreeningActivity(sql as never, "carol", 100, env)).toHaveLength(0);
   });
 
   it("the unified feed merges activity, re-selection proposals, and promotions, newest first", async () => {
     const sql = makeSql();
-    ensureScreeningActivityTable(sql);
-    ensureWeightsV2Tables(sql);
-    ensureChallengerTables(sql);
+    const env = { AGENT_DB: new MockD1Database() };
+    await ensureScreeningActivityTable(sql as never, env);
     const proposal = reselectStrategyBank({
       evidence: [],
       weights: {},
@@ -464,20 +478,19 @@ describe("screening activity log (Phase 6)", () => {
       overallWinRate: 0.5,
       now: new Date(NOW),
     });
-    await recordReselectionProposal(sql, "alice", proposal);
-    sql.exec(
-      `INSERT INTO mas_challenger_promotions (id, challenger_id, user_login, action, prior_json, applied_json, weights_version, actor, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      "promo-1", "chal-1", "alice", "promote", "{}", "{}", 3, "owner", "approved", new Date(NOW + 60_000).toISOString()
-    );
-    recordScreeningActivity(sql, { userLogin: "alice", kind: "delivery", summary: "Delivered.", createdAt: new Date(NOW + 120_000).toISOString() });
-    const feed = await buildScreeningActivityFeed(sql, "alice");
+    await recordReselectionProposal(env, "alice", proposal);
+    env.AGENT_DB.sqlite.prepare(
+      `INSERT INTO mas_challenger_promotions (id, challenger_id, user_login, action, prior_json, applied_json, weights_version, actor, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run("promo-1", "chal-1", "alice", "promote", "{}", "{}", 3, "owner", "approved", new Date(NOW + 60_000).toISOString());
+    await recordScreeningActivity(sql as never, { userLogin: "alice", kind: "delivery", summary: "Delivered.", createdAt: new Date(NOW + 120_000).toISOString() }, env);
+    const feed = await buildScreeningActivityFeed(sql as never, "alice", 100, env);
     const kinds = feed.map((f) => f.kind);
     expect(kinds).toContain("reselection");
     expect(kinds).toContain("promotion");
     expect(kinds).toContain("delivery");
     const times = feed.map((f) => f.at);
     expect([...times].sort().reverse()).toEqual(times);
-    expect(await buildScreeningActivityFeed(sql, "bob")).toHaveLength(0);
+    expect(await buildScreeningActivityFeed(sql as never, "bob", 100, env)).toHaveLength(0);
   });
 });
 
@@ -622,18 +635,17 @@ describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
   });
 
   it("with the flag OFF, ordering is untouched even when v2 weights exist", async () => {
-    const sql = makeSql();
-    ensureWeightsV2Tables(sql);
-    sql.exec(`DELETE FROM mas_strategy_weights_v2`);
-    sql.exec(
-      `INSERT INTO mas_strategy_weights_v2 (strategy, regime, weight, version, updated_at) VALUES (?, ?, ?, ?, ?)`,
-      "iron_condor", "chop", 0.25, 1, new Date(NOW).toISOString()
-    );
-    const runner = createFitDiscoveryRunner({ userLogin: "alice", sql, provider: stubProvider(["AAA", "BBB"]) });
+    const env = { AGENT_DB: new MockD1Database() };
+    await ensureWeightsV2Tables(env as never);
+    env.AGENT_DB.sqlite.prepare(`DELETE FROM mas_strategy_weights_v2`).run();
+    env.AGENT_DB.sqlite.prepare(
+      `INSERT INTO mas_strategy_weights_v2 (strategy, regime, weight, version, updated_at) VALUES (?, ?, ?, ?, ?)`
+    ).run("iron_condor", "chop", 0.25, 1, new Date(NOW).toISOString());
+    const runner = createFitDiscoveryRunner({ userLogin: "alice", env: env as never, settingRead: () => null, provider: stubProvider(["AAA", "BBB"]) });
     const out = await runner.run({ direction: "strategy_to_names", structure: "iron_condor", outlook: "range_bound", now: NOW });
     expect(out.ok).toBe(true);
     expect(out.weightsApplied).toBe(false);
-    const plain = await createFitDiscoveryRunner({ userLogin: "alice", sql: makeSql(), provider: stubProvider(["AAA", "BBB"]) }).run({
+    const plain = await createFitDiscoveryRunner({ userLogin: "alice", provider: stubProvider(["AAA", "BBB"]) }).run({
       direction: "strategy_to_names",
       structure: "iron_condor",
       outlook: "range_bound",
@@ -651,7 +663,7 @@ describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
     // route wiring) with two fits whose raw order the weight must not fake:
     // a single-structure result re-ranks only across structures, so use the
     // pure function on a synthesized two-structure name result instead.
-    const weights = getStrategyWeightsV2(sql);
+    const weights = await getStrategyWeightsV2({ AGENT_DB: new MockD1Database() } as never);
     expect(weights[weightsV2Key("iron_condor", "chop")]).toBeUndefined();
     const { notes } = applyWeightsV2Ranking(
       { direction: "strategy_to_names", result: STRATEGY_RESULT },
@@ -698,9 +710,7 @@ describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
   });
 
   it("the runner refuses when the NLQ fit-discovery flag is off", async () => {
-    const sql = makeSql();
-    setSetting(sql, SCREENING_FLAG_KEYS.nlqFitDiscovery, "off");
-    const runner = createFitDiscoveryRunner({ userLogin: "alice", sql, provider: stubProvider(["AAA"]) });
+    const runner = createFitDiscoveryRunner({ userLogin: "alice", settingRead: (key) => key === SCREENING_FLAG_KEYS.nlqFitDiscovery ? "off" : null, provider: stubProvider(["AAA"]) });
     const out = await runner.run({ direction: "name_to_strategies", symbol: "AAA", outlook: "bullish", now: NOW });
     expect(out.ok).toBe(false);
     expect(out.error).toMatch(/disabled/i);
@@ -777,19 +787,19 @@ function routeCtx(overrides: Partial<ScreenerResearchRouteDeps> = {}, settings =
     writeSetting: vi.fn((key: string, value: string) => {
       settings.set(key, value);
     }),
-    env: {},
+    env: { AGENT_DB: new MockD1Database() },
     ...overrides,
   } as unknown as ScreenerResearchRouteDeps;
-  return { ctx, orm, sql, settings };
+  return { ctx, orm, sql, settings, env: (ctx as unknown as { env: { AGENT_DB: MockD1Database } }).env };
 }
 
 describe("screening activity + controls routes (Phase 6)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("GET /screening/activity returns only the requesting tenant's feed", async () => {
-    const { ctx, orm } = routeCtx();
-    recordScreeningActivity(orm as any, { userLogin: "alice", kind: "delivery", summary: "Bundle delivered to slack." });
-    recordScreeningActivity(orm as any, { userLogin: "bob", kind: "delivery", summary: "Bob's delivery." });
+    const { ctx, orm, env } = routeCtx();
+    await recordScreeningActivity(orm as any, { userLogin: "alice", kind: "delivery", summary: "Bundle delivered to slack." }, env);
+    await recordScreeningActivity(orm as any, { userLogin: "bob", kind: "delivery", summary: "Bob's delivery." }, env);
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screening/activity", undefined, { "x-user-login": "alice" }), urlOf("/screening/activity"), "/screening/activity", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
@@ -802,7 +812,7 @@ describe("screening activity + controls routes (Phase 6)", () => {
   });
 
   it("GET /screening/controls reports defaults; POST flips pause + stage and records the change", async () => {
-    const { ctx, orm, settings } = routeCtx();
+    const { ctx, orm, settings, env } = routeCtx();
     const get1 = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screening/controls", undefined, { "x-user-login": "alice" }), urlOf("/screening/controls"), "/screening/controls", "s1");
     const body1 = await (get1 as Response).json();
     expect(body1).toMatchObject({ rolloutStage: "internal", scheduledPaused: false, channelsEnabled: false, weightsV2Ranking: false, nlqFitDiscovery: true });
@@ -813,7 +823,7 @@ describe("screening activity + controls routes (Phase 6)", () => {
     expect(body2).toMatchObject({ rolloutStage: "paper", scheduledPaused: true });
     expect(settings.get(SCREENING_FLAG_KEYS.scheduledPaused)).toBe("on");
     expect(settings.get(SCREENING_FLAG_KEYS.rolloutStage)).toBe("paper");
-    const activity = listScreeningActivity(orm as any, "alice");
+    const activity = await listScreeningActivity(orm as any, "alice", 100, env);
     expect(activity.some((a) => a.kind === "schedule_control")).toBe(true);
   });
 
@@ -913,7 +923,7 @@ describe("scheduled research Phase 6 steps (Phase 6)", () => {
       (out.screeningSteps?.reselection as { proposals?: number } | undefined)?.proposals,
     ).toBeGreaterThanOrEqual(1);
     expect(out.screeningSteps?.weightsV2).toBeDefined();
-    const proposals = await listReselectionProposals(fixture.orm as any, "alice");
+    const proposals = await listReselectionProposals(fixture.env as never, "alice");
     expect(proposals.length).toBeGreaterThanOrEqual(1);
     expect(proposals[0].proposal.governance).toBe("proposal_only_not_promoted");
     expect(proposals[0].proposal.activeSet.map((a) => a.strategy)).toContain("iron_condor");
@@ -925,8 +935,8 @@ describe("scheduled research Phase 6 steps (Phase 6)", () => {
     const out = await runScheduledScreeningSteps(stepsDeps(fixture));
     expect(out.screeningPaused).toBe(true);
     expect(fixture.agent.runDiscoveryIfDue).not.toHaveBeenCalled();
-    expect(await listReselectionProposals(fixture.orm as any, "alice")).toHaveLength(0);
-    const activity = listScreeningActivity(fixture.orm as any, "alice");
+    expect(await listReselectionProposals(fixture.env as never, "alice")).toHaveLength(0);
+    const activity = await listScreeningActivity(fixture.orm as any, "alice", 100, fixture.env);
     expect(activity.some((a) => a.kind === "schedule_control" && /paused/i.test(a.summary))).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 # ADR 0043 — Portable core, thin platform shell, WASM as a target
 
 **Status:** Accepted. Directed by the owner 2026-12-05 00:32 EST (main chat): the portability architecture "must be integrated into github", "include WASM as a target and all new code must be built for it and all existing code must be migrated gradually to it."
-**Sources:** Owner direction in the main chat 2026-12-05 00:32 EST; verified code facts on `main` 2026-12-05 (D1 adapters `d1SessionAdapter`, `d1CredentialAdapter`, `d1QuotaAdapter`, `d1ProposalsAdapter` carry zero Cloudflare imports; `wrangler.jsonc` binds D1, 14 Durable Objects, 5 Cloudflare Workflows, Queues, R2, Analytics Engine, AI, Browser; `docs/architecture/code/01-architecture-boundaries.md` A1/A2 already state port-first); `docs/architecture/enterprise/ADD.md` (approved future-state enterprise architecture, Worker-centered); `docs/supra/suprahub.md` §2.2 (shared capabilities consumed through ports).
+**Sources:** Owner direction in the main chat 2026-12-05 00:32 EST; verified code facts on `main` 2026-12-05 (D1 adapters `d1SessionAdapter`, `d1CredentialAdapter`, `d1QuotaAdapter`, `d1ProposalsAdapter` carry zero Cloudflare imports; `wrangler.jsonc` binds D1, 14 Durable Objects, 5 Cloudflare Workflows, Queues, R2, Analytics Engine, AI, Browser; `docs/architecture/domains/code/01-architecture-boundaries.md` A1/A2 already state port-first); `docs/architecture/enterprise/ADD.md` (approved future-state enterprise architecture, Worker-centered); `docs/supra/suprahub.md` §2.2 (shared capabilities consumed through ports).
 **ADR number:** 0043 (verified as the next free number on `main` at filing; ADR 0042 latest).
 
 ## Context

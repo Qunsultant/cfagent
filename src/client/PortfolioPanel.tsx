@@ -7,7 +7,7 @@ import { formatMoney, formatSignedMoney, portfolioSummary } from "./brokerPortfo
 import { safeNumberFormat, safePriceFormat } from "./formatters";
 import { brokerSectionNav } from "./brokerSectionNav";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
-import { brokerSupports, brokerModeBadge, type BrokerPresentation } from "../trading";
+import { brokerSupports, brokerModeBadge, type BrokerPresentation } from "../trading/client";
 import type { RiskBroker } from "./portfolioRiskApi";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import type { BrokerAccount, BrokerPosition, BrokerQuote, ScreenedStockItem } from "../types";

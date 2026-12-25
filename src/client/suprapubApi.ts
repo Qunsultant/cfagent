@@ -1,19 +1,23 @@
 /**
- * Client for the SupraPub doors (issue #7858, program #7579
- * slice 6): GET /api/v2/pub/door (catalogue), GET
- * /api/v2/pub/email and GET /api/v2/pub/social (channel
- * descriptors), POST /api/v2/pub/send (one test delivery).
+ * Client for the SupraPub doors (#7889, program #7579 slice D;
+ * originally #7858 slice 6).
  *
- * All calls go through the typed platform client (#7390) — never
- * the deprecated untyped transport. Every shape derives from
- * the generated OpenAPI paths, so none can drift from the door
- * schemas.
+ * The generated surface is schema-driven: it reads the door catalogue
+ * (GET /api/v2/pub/door), whose operations each carry the
+ * input JSON Schema derived server-side from the registry Zod
+ * schema, renders the SupraExp generated section per operation
+ * (@supra/exp GeneratedFormSection), and invokes it through its
+ * catalogue REST path. There is no per-operation client code
+ * and no hand-shaped send/descriptor helper — a new registry
+ * operation is operable here with zero client change.
  *
- * The panel owns no store: channel enablement stays on the
- * Channels admin surface, social posting on the Marketing Hub,
- * and this module only reads descriptors and sends one test
- * delivery per explicit submit, each with a fresh deliveryKey
- * so the one delivery claim (deliverOnce) can dedupe it.
+ * The catalogue read goes through the typed platform client
+ * (#7390) and its shape derives from the generated OpenAPI
+ * paths. Invocation is necessarily dynamic (the path comes
+ * from the catalogue), so it uses same-origin fetch with the
+ * session cookie; the door re-validates input with its strict
+ * schema and enforces caller auth/scope/feature gates — a
+ * refusal is shown verbatim, never masked as success.
  */
 import { platformApiClient, type GeneratedPlatformPaths } from "./v2/apiClient";
 
@@ -25,36 +29,11 @@ type Json200<Path extends keyof GeneratedPlatformPaths> =
     : never;
 
 export type SupraPubDoorCatalogue = Json200<"/api/v2/pub/door">;
-export type SupraPubEmailChannel = Json200<"/api/v2/pub/email">;
-export type SupraPubSocialChannel = Json200<"/api/v2/pub/social">;
 export type SupraPubDoor = SupraPubDoorCatalogue["doors"][number];
+export type SupraPubCatalogueOperation =
+  SupraPubDoorCatalogue["operations"][number];
 
-type SendOperation = GeneratedPlatformPaths["/api/v2/pub/send"]["post"];
-
-/** The send door's request body, from the generated spec. */
-export type SupraPubSendBody =
-  NonNullable<SendOperation["requestBody"]>["content"]["application/json"];
-
-/** Channels the send-test form may target (slack/email deliver;
- *  webhook/social answer not_configured by design, so the form
- *  does not offer them). */
-export type SupraPubSendChannel = Extract<SupraPubSendBody["channel"], "slack" | "email">;
-
-export interface SupraPubSendRequest extends Omit<SupraPubSendBody, "channel" | "destination"> {
-  channel: SupraPubSendChannel;
-  /** Slack channel id/name, or the email recipient. The form
-   *  always names one, even though the door can default it. */
-  destination: string;
-}
-
-/** The send door's 200 body plus the deliveryKey the panel sent
- *  (the door echoes channel/status, not the key). */
-export type SupraPubSendResult =
-  SendOperation["responses"][200]["content"]["application/json"] & {
-    deliveryKey: string;
-  };
-
-/** A failed door call, carrying the HTTP status so the panel can
+/** A failed door call, carrying the HTTP status so callers can
  *  tell unauthenticated (401) from every other failure. */
 export class SupraPubApiError extends Error {
   readonly status: number;
@@ -69,76 +48,80 @@ export function isSupraPubUnauthenticated(err: unknown): boolean {
   return err instanceof SupraPubApiError && err.status === 401;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function throwForFailure(result: { error: unknown; response: Response }): never {
-  const data = result.error as { error?: string } | undefined;
-  const status = result.response.status;
-  throw new SupraPubApiError(
-    status,
-    data?.error ||
-      (status === 401
-        ? "Authentication required."
-        : `Request failed (${status})`),
-  );
-}
-
 export async function fetchSupraPubDoorCatalogue(): Promise<SupraPubDoorCatalogue> {
   const { data, error, response } = await platformApiClient.GET("/api/v2/pub/door");
-  if (!response.ok) throwForFailure({ error, response });
-  if (!data || !Array.isArray(data.channels) || !Array.isArray(data.doors)) {
+  if (!response.ok) {
+    const failure = error as { error?: string } | undefined;
+    throw new SupraPubApiError(
+      response.status,
+      failure?.error ||
+        (response.status === 401
+          ? "Authentication required."
+          : `Request failed (${response.status})`),
+    );
+  }
+  if (
+    !data ||
+    !Array.isArray(data.channels) ||
+    !Array.isArray(data.doors) ||
+    !Array.isArray(data.operations)
+  ) {
     throw new SupraPubApiError(0, "Unexpected SupraPub door catalogue response.");
   }
   return data;
 }
 
-export async function fetchSupraPubEmailChannel(): Promise<SupraPubEmailChannel> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/pub/email");
-  if (!response.ok) throwForFailure({ error, response });
-  if (!data || !isRecord(data.transports)) {
-    throw new SupraPubApiError(0, "Unexpected SupraPub email channel response.");
-  }
-  return data;
-}
-
-export async function fetchSupraPubSocialChannel(): Promise<SupraPubSocialChannel> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/pub/social");
-  if (!response.ok) throwForFailure({ error, response });
-  if (!data || !Array.isArray(data.platforms)) {
-    throw new SupraPubApiError(0, "Unexpected SupraPub social channel response.");
-  }
-  return data;
-}
-
 /**
- * One fresh delivery identity per test send. The prefix names
- * the origin (this panel) so a claim row is traceable to the
- * UX test that made it; the random suffix makes two submits
- * two deliveries, never a silent dedupe of an intentional
- * second test.
+ * Invoke one catalogue operation with values coerced from its
+ * generated form. Query-input operations encode values in the
+ * query string; body operations POST JSON. Resolves with the
+ * server-confirmed result body; any refusal (auth, scope,
+ * feature gate, validation, HMAC ingress) throws
+ * SupraPubApiError with the server's message.
  */
-export function newSupraPubTestDeliveryKey(now: number = Date.now()): string {
-  const random =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : Math.random().toString(36).slice(2);
-  return `ux-test:${now}:${random}`;
-}
-
-export async function sendSupraPubTest(
-  request: SupraPubSendRequest,
-): Promise<SupraPubSendResult> {
-  const { data, error, response } = await platformApiClient.POST("/api/v2/pub/send", {
-    body: request,
-  });
-  if (!response.ok) throwForFailure({ error, response });
-  if (!data || typeof data.status !== "string") {
-    throw new SupraPubApiError(0, "Unexpected SupraPub send response.");
+export async function invokeSupraPubOperation(
+  operation: Pick<
+    SupraPubCatalogueOperation,
+    "name" | "method" | "path" | "inputLocation"
+  >,
+  values: Record<string, unknown>,
+): Promise<unknown> {
+  let url = operation.path;
+  const init: RequestInit = {
+    method: operation.method.toUpperCase(),
+    headers: { Accept: "application/json" },
+  };
+  if (operation.inputLocation === "query") {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(values)) {
+      params.set(
+        key,
+        typeof value === "object" && value !== null
+          ? JSON.stringify(value)
+          : String(value),
+      );
+    }
+    const query = params.toString();
+    if (query) url = `${url}?${query}`;
+  } else if (operation.inputLocation === "body") {
+    init.headers = {
+      ...init.headers,
+      "Content-Type": "application/json",
+    };
+    init.body = JSON.stringify(values);
   }
-  // A delivery outcome (delivered / already_delivered / failed /
-  // not_configured) is a 200 result the panel shows as-is; only
-  // auth/validation/transport failures throw above.
-  return { ...data, deliveryKey: request.deliveryKey };
+  const response = await fetch(url, init);
+  const body = (await response.json().catch(() => null)) as
+    | { error?: string }
+    | null;
+  if (!response.ok) {
+    throw new SupraPubApiError(
+      response.status,
+      body?.error ||
+        (response.status === 401
+          ? "Authentication required."
+          : `${operation.name} failed (${response.status})`),
+    );
+  }
+  return body;
 }

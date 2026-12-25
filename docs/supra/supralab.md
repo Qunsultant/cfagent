@@ -28,11 +28,11 @@ composable — and make it prominent in this record. Its account lives in
 [`supraexp.md`](supraexp.md).
 **Docs home:** `docs/supra/` is the home for Supra capability docs going forward
 (moved here from `docs/architecture/enterprise/` and `docs/operations/` by #6947);
-the agentic engine accounts stay in `docs/architecture/agentic/` as linked neighbours.
+the agentic engine accounts stay in `docs/architecture/domains/agentic/` as linked neighbours.
 **Governing neighbours (linked, never duplicated):** the IROS target system and its
 technology needs live in [`agentic-IROS.md`](../architecture/enterprise/agentic-IROS.md); the execution engine
-account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
-the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/agentic/job-system.md).
+account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md);
+the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/domains/agentic/job-system.md).
 This document owns only the SupraLab/SupraHub capability naming, the capability map,
 and how the capabilities relate.
 
@@ -316,7 +316,7 @@ sessions/credentials live in SessionStore DO and report bodies in R2.
 | SupraSec | Workers identity/policy enforcement; D1 non-secret policy/membership state; secret bindings for key material; DO/Think SessionStore for sessions/credentials; no KV binding declared |
 | SupraExp | ASSETS client bundle served by single Worker today; standalone UX Worker target (#6946 in progress); Workers routes/chat/MCP doors; DO/Think agent surfaces behind SupraVia |
 | SupraSoc | Workers social routes/services (`socialPostingApi`); `src/agents/social/` agent surfaces; D1 referral/reward ledger entries; cron trigger for the daily-social-post goal (paused, `enabled: false`) |
-| SupraSku | Repository docs: product master (`docs/supra/product-master.md`, edited by PR); Worker routes + job catalogue (`src/config/jobDefinitionCatalog.ts`) and D1 job stores for product evidence; D1 definitions/schedules for runtime product state; R2 report bodies; no separate runtime — a future registry surface ships as Worker routes under SupraVia discipline, reading the same master |
+| SupraSku | Repository docs: product master (`docs/supra/product-master.md`, edited by PR); Worker routes + job catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) and D1 job stores for product evidence; D1 definitions/schedules for runtime product state; R2 report bodies; no separate runtime — a future registry surface ships as Worker routes under SupraVia discipline, reading the same master |
 | SupraMkt | ASSETS client bundle (Marketing Hub); Workers marketing routes; affiliate/ad-unit cards (`AssociatesAdCard`, `AmazonAdUnit`, `GoogleAdUnit`, `HouseAdCard`); no separate runtime |
 | SupraRev | ASSETS client bundle (Revenue Analytics tab); Workers read (`fetchRevenueSummary`) over SupraRec records and payment facts; no separate runtime |
 
@@ -393,7 +393,7 @@ Divergences flagged by name, not silently adopted:
 ## 5. SupraFlo execution model (summary)
 
 The full capability account is [`supraflo.md`](supraflo.md); the engine account is
-[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 This is the naming-level summary.
 
 - **j-stack core:** `JobPipelineControl` (engine) + stage runner + journal ports +

@@ -124,7 +124,7 @@ by an explicit owner decision at any time.
 
 ## D-5 — F-22: #945 adoption refresh — review stays DRAFT; §2 NOT adopted as written
 
-The assurance review (`docs/architecture/security/iaaa-945-assurance-review.md`)
+The assurance review (`docs/architecture/domains/security/iaaa-945-assurance-review.md`)
 remains **DRAFT, NOT ADOPTED**. Its §2 assessment is now stale twice over:
 frozen at main `975c3ed` (2026-10-21) in the issue text, re-based to main
 `1418ee0` (2026-10-25) in the review's own baseline, and main has since
@@ -185,7 +185,7 @@ adopt §2.
 ## D-7 — F-34: Emergency Register decisions D1–D13 — ALL PENDING, none dropped, none invented
 
 Verified on current main: the register
-(`docs/architecture/security/emergency-authority-register.md`) §7 table
+(`docs/architecture/domains/security/emergency-authority-register.md`) §7 table
 lists every decision D1–D13 as PENDING (D2, D3, D5, D13 per entry), and
 its approval record is blank by design ("— blank until adoption —").
 Issue #1757 itself carries no owner decision comment (zero comments
@@ -223,12 +223,12 @@ entry's proposed value is treated as approved.
 
 ## Evidence index (all re-confirmed on main `3b84863`)
 
-- `docs/architecture/security/authz.md` §9 (open decisions), §10
+- `docs/architecture/domains/security/authz.md` §9 (open decisions), §10
   (residuals) — F-11/F-12 source rows.
-- `docs/architecture/security/design.md` §4 (open items) — F-30 source row.
-- `docs/architecture/security/iaaa-945-assurance-review.md` (DRAFT, NOT
+- `docs/architecture/domains/security/design.md` §4 (open items) — F-30 source row.
+- `docs/architecture/domains/security/iaaa-945-assurance-review.md` (DRAFT, NOT
   ADOPTED; baseline main `1418ee0`) — F-22 source row.
-- `docs/architecture/security/emergency-authority-register.md` §7 + blank
+- `docs/architecture/domains/security/emergency-authority-register.md` §7 + blank
   approval record (DRAFT, NOT IN FORCE) — F-34 source row.
 - `src/security/sessionPolicy.ts` (`DEFAULT_STEP_UP_FRESHNESS_MS`,
   `DEFAULT_IDLE_TIMEOUT_MS`) — enforced defaults D-1 settles.

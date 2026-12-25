@@ -7,7 +7,7 @@
  * NlqPortsContext.
  */
 
-import type { AgentContext, ScheduleOptions } from "agents";
+import type { ScheduleOptions } from "agents";
 import { paymentWorkflowBinding } from "../../config/envBindings";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import { defaultUniverseId } from "../../config/defaultUniverse";
@@ -16,12 +16,12 @@ import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStoc
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { SocialBriefStore } from "@supra/pub/delivery";
-import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import {
   buildParentScreenCommand,
   shardsForUniverse,
 } from "../../workflows/screenExecutionBroker";
-import { createWorkflowPorts } from "../../workflows/createWorkflowPorts";
+import { createWorkflowPorts } from "../../supra/supraflo/adapters/createWorkflowPorts";
 import { workflowTenantId } from "../../workflows/screenerWorkflowRoutes";
 import {
   assertWorkflowJobCommand,
@@ -30,7 +30,7 @@ import {
   type WorkflowCollation,
   type WorkflowJobCommand,
   type WorkflowPort,
-} from "../../workflows/workflowPorts";
+} from "../../supra/supraflo/ports/workflowPorts";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import {
   resolveChatAwaitDeadlineMs,
@@ -110,12 +110,6 @@ export interface NlqPortsDeps {
    * R2 resolution all read it.
    */
   env: Env;
-  /**
-   * Issue #2369: the orchestrator instance's SQL storage —
-   * the mas_reports read-back for workflow-run results (the
-   * canonical copies live in this instance's own store).
-   */
-  ensureTables: () => AgentContext["storage"]["sql"];
   /**
    * Issue #2369 test seam: workflow port override (a
    * binding-seam fake). Absent → createWorkflowPorts(env)

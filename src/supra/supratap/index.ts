@@ -22,6 +22,7 @@
  * evidence of the commands/registry kind.
  */
 export * from "./feed/index";
+export { D1EnrichmentStore } from "./adapters/d1EnrichmentAdapter";
 export * from "./adapters/providers/ishares/holdingsCsvFetcher";
 export * from "./core/indexListJob";
 export * from "./core/indexListProducer";
@@ -31,6 +32,11 @@ export * from "./adapters/providers/wikipedia/indexHtmlFetcher";
 export * from "./adapters/providers/nasdaq/nasdaqListings";
 
 
+/** Adapter strategies (#8046): Yahoo/Nasdaq providers, Public broker data reads, barrel-only. */
+export * from "./adapters/brokers/public/publicData";
+export * from "./adapters/providers/yahoo/yahooDataMode";
+export * from "./adapters/providers/providerStrategies";
+
 /** Home identity marker (#7631 directory structure). */
 export const SUPRATAP_IDENTITY = {
   capability: "SupraTap",
@@ -39,3 +45,15 @@ export const SUPRATAP_IDENTITY = {
   group: "extension",
   home: "src/supra/supratap",
 } as const;
+
+/** E*TRADE broker data strategy (#8044) — server-side adapter home (brokers/etrade). */
+export {
+  createETradeDataProvider,
+  createETradeDataProviderFromEnv,
+  verifyETradeDataProvider,
+  type ETradeCaptureDeps,
+  type ETradeDataProviderOptions,
+  type ETradeDataSurface,
+} from "./adapters/brokers/etrade/etradeDataProvider";
+export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
+export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";

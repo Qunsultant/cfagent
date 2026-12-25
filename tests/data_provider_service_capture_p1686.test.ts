@@ -36,7 +36,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   ensureCaptureTable,
 } from "../src/trading/dataProviders/captureStore";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -109,8 +109,8 @@ async function withFetchMocks<T>(fn: (mods: {
   executeNLQQueryAsync: any;
 }) => Promise<T>): Promise<T> {
   vi.resetModules();
-  vi.doMock("../src/services/nasdaqListings", async () => {
-    const actual: any = await vi.importActual("../src/services/nasdaqListings");
+  vi.doMock("@supra/tap", async () => {
+    const actual: any = await vi.importActual("@supra/tap");
     return { ...actual, fetchAllUsStockListings: async () => stubListings() };
   });
   vi.doMock("../src/trading/dataProviders/adapters", async () => {
@@ -123,7 +123,7 @@ async function withFetchMocks<T>(fn: (mods: {
     const { executeNLQQueryAsync } = await import("../src/agents/nlq/execution");
     return await fn({ ETradeService, ETradeMarketScanCommand, executeNLQQueryAsync });
   } finally {
-    vi.doUnmock("../src/services/nasdaqListings");
+    vi.doUnmock("@supra/tap");
     vi.doUnmock("../src/trading/dataProviders/adapters");
     vi.resetModules();
   }
@@ -142,8 +142,8 @@ async function withTradingMocks<T>(fn: (mods: {
   executeTradingService: any;
 }) => Promise<T>): Promise<T> {
   vi.resetModules();
-  vi.doMock("../src/services/nasdaqListings", async () => {
-    const actual: any = await vi.importActual("../src/services/nasdaqListings");
+  vi.doMock("@supra/tap", async () => {
+    const actual: any = await vi.importActual("@supra/tap");
     return { ...actual, fetchAllUsStockListings: async () => stubListings() };
   });
   vi.doMock("../src/trading/dataProviders/adapters", async () => {
@@ -157,7 +157,7 @@ async function withTradingMocks<T>(fn: (mods: {
     await import("../src/trading");
     return await fn({ executeTradingService });
   } finally {
-    vi.doUnmock("../src/services/nasdaqListings");
+    vi.doUnmock("@supra/tap");
     vi.doUnmock("../src/trading/dataProviders/adapters");
     vi.doUnmock("agents");
     vi.doUnmock("ai");
@@ -259,8 +259,8 @@ describe("service/platform internal builds (module-spy + contract)", () => {
         },
       };
     });
-    vi.doMock("../src/services/nasdaqListings", async () => {
-      const actual: any = await vi.importActual("../src/services/nasdaqListings");
+    vi.doMock("@supra/tap", async () => {
+      const actual: any = await vi.importActual("@supra/tap");
       return { ...actual, fetchAllUsStockListings: async () => stubListings() };
     });
     vi.doMock("../src/trading/dataProviders/adapters", async () => {
@@ -278,7 +278,7 @@ describe("service/platform internal builds (module-spy + contract)", () => {
       expect(seamInputs[0][3]).toBe(blob);
     } finally {
       vi.doUnmock("../src/trading/screenerPipeline");
-      vi.doUnmock("../src/services/nasdaqListings");
+      vi.doUnmock("@supra/tap");
       vi.doUnmock("../src/trading/dataProviders/adapters");
       vi.resetModules();
     }

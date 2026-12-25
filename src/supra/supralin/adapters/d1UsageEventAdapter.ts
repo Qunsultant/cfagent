@@ -10,7 +10,6 @@
  * records the event.
  */
 import type {
-  CanonicalReportStoreSqlExecutor,
   InsertUsageEventRow,
   UsageEventDetailRow,
   UsageEventPort,

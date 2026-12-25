@@ -20,7 +20,7 @@
 import {
   SCREENING_PROVIDER_DESCRIPTORS,
   type ScreeningFilter,
-} from "../trading";
+} from "../trading/client";
 
 export type { ScreeningFilter };
 

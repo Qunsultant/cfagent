@@ -42,7 +42,7 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   buildFeedJobRegistry,
   FEED_JOB_CODES,
@@ -61,7 +61,7 @@ import {
 import {
   buildAllEnrichPipelineJobDefinitions,
   ENRICH_PIPELINE_CATALOG,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   buildAllFeedPipelineJobDefinitions,
   buildFeedPipelineJobDefinition,
@@ -72,8 +72,8 @@ import {
 import {
   buildAllChainPipelineJobDefinitions,
   CHAIN_PIPELINE_CATALOG,
-} from "../src/services/chainPipelineJobs";
-import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
+import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
 import type {
   FeedDatasetStoreInput,
 } from "@supra/tap";

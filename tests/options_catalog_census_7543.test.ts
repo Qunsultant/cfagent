@@ -46,8 +46,8 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
       "src/supra/suprareg/api/catalogRoutes.ts",
       "src/supra/suprareg/usage/index.ts",
       "src/supra/suprares/taxonomy/index.ts",
-      "src/client/catalog/index.deprecated.ts",
-      "src/server/routes/handlers/catalog.deprecated.ts",
+      "archive/src/client/catalog/index.deprecated.ts",
+      "archive/src/server/routes/handlers/catalog.deprecated.ts",
       "src/data/providerConfigPorts.ts", // #7654 capability-route registry re-export (not catalog)
       "src/data/seedRowStores.ts", // #7654 spine seed-row store (not catalog)
     ],
@@ -57,7 +57,7 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
     [
       "src/supra/suprareg/client/index.ts",
       "src/supra/suprareg/client/strategyCatalogView.ts",
-      "src/client/catalog/index.deprecated.ts",
+      "archive/src/client/catalog/index.deprecated.ts",
     ],
   ],
   [
@@ -65,7 +65,7 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
     ["src/trading/options/strategies/index.ts"],
   ],
   [/from\s+"\.\/catalogRuntime"/, ["src/trading/options/strategies/index.ts", "src/trading/options/strategies/directionTags.ts"]],
-  [/from\s+"[^"]*routes\/handlers\/catalog"/, ["src/server/catalog.deprecated.ts"]],
+  [/from\s+"[^"]*routes\/handlers\/catalog"/, ["archive/src/server/catalog.deprecated.ts"]],
   [/from\s+"\.\/handlers\/catalog"/, []],
 ];
 

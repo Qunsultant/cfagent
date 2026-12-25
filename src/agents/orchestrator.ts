@@ -1,3 +1,4 @@
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import { createResearchTaskLedgerFromD1 } from "../data/createResearchTaskLedger";
 import { runResearchTaskRecoverySweep } from "../services/researchTaskRecoverySweep";
@@ -44,7 +45,6 @@ import { assessPortfolioConcentration } from "../services/portfolioConcentration
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../services/positionSizing";
 import { generateHedgeProposals } from "../services/hedgeProposals";
 import { ensureFrameworkQueueIndexes } from "../services/frameworkQueueIndexes";
-import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 
 import { sharedCorrelationService } from "../services/correlationService";
 import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
@@ -64,17 +64,21 @@ import {
   shouldQueueApiRequest,
   type HttpDeliveryScopedModes,
   type JobListScopedModes,
-} from "../config/asyncJobModes";
+} from "../supra/supraflo/core/asyncJobModes";
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
 import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
-import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
+import {
+  createD1UnifiedSchedulePorts,
+  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+  type AgentScheduleLoopSettingsResolution,
+  createD1AgentScheduleLoopSettingsAdapter,
+} from "@supra/tik";
 
 import { createOrmPorts } from "../data/createOrmPorts";
-import { SqlLegacyChatStore } from "../data/doSqliteLegacyChatAdapter";
 import { createDidAttestation, resolveAgentDidDocument } from "./did";
 import { createMAS } from "./mas";
 import { dispatchOrchestratorA2A, orchestratorA2AOutcome, type OrchestratorA2AOutcome } from "./orchestrator/a2aDispatch";
@@ -86,13 +90,8 @@ import {
   type AgentScheduleActionRequest,
   type AgentScheduleExecutorDeps,
 } from "../services/agentScheduleCapability";
-import {
-  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
-  type AgentScheduleLoopSettingsResolution,
-} from "../services/agentScheduleLoopSettings";
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
-import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
-import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
+import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/core/agentScheduleExecutor";
 import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
 import {
@@ -102,17 +101,18 @@ import {
 } from "./orchestrator/meshDoors";
 import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
 import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
-import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import type { ScheduledAgentScheduleCallbackStub, ScheduledAgentWatchdogStub, ScheduleCallbackExecutionResult, ScheduledCallbackBroker, ScheduledCallbackOutcome } from "../supra/supratik/core/scheduleCallbackTypes";
 import {
   enforceScheduleBinding as enforceScheduleBindingGuard,
   outcomeWithBinding as outcomeWithBindingGuard,
-} from "./orchestrator/scheduleBindingGuard";
+} from "../supra/supratik/core/scheduleBindingGuard";
 import {
   staleLedgerSweepOutcome,
   staleAsyncJobSweepOutcome,
@@ -134,18 +134,18 @@ import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
 import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from "@supra/set";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
-import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
+import { type ScheduleWatchdogSweepResult } from "../supra/supratik/core/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
-import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort, createDeliveryClaimsDoor, type DeliveryClaimInput, type DeliveryClaimResult, type DeliveryClaimsDoor } from "@supra/pub/delivery";
-import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
+import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort } from "@supra/pub/delivery";
+import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
 import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
@@ -161,7 +161,7 @@ import {
   storedStageModesFor,
   triggerScheduledResearch,
 } from "../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../services/researchPipelineJobs";
+import { createAgentResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
@@ -179,10 +179,10 @@ import {
   type ScheduledReportInput,
 } from "../services/scheduledReports";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import {
   type JobPipelineControl,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
@@ -199,8 +199,8 @@ import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
 
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import { createEnsuredAuditPolicyAdapter } from "../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../data/auditPolicyPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
+import type { AuditPolicyPort } from "@supra/aud";
 import type { D1ProviderConfigAdapter } from "../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter";
 
@@ -261,7 +261,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * transcript store.
  */
 
-export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./orchestrator/scheduleCallbacks";
+export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "../supra/supratik/core/scheduleCallbacks";
 // Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
 // in scheduleMaintenance.ts with the other maintenance keys now; the
 // re-export keeps existing importers (incl. tests) working.
@@ -333,7 +333,7 @@ export class OrchestratorAgent extends PortThink {
    * `?envelope=` query param, global env = this.env). Populated by
    * the execution-context owner; unset carriers fall through to env.
    * In production today only run + env are settable — the same
-   * boundary as #1721/#1722/#1723. See src/config/asyncJobModes.ts.
+   * boundary as #1721/#1722/#1723. See src/supra/supraflo/core/asyncJobModes.ts.
    */
   scopedHttpDeliveryModes?: HttpDeliveryScopedModes;
   scopedJobListModes?: JobListScopedModes;
@@ -997,7 +997,7 @@ export class OrchestratorAgent extends PortThink {
     }
     const userLogin = payload.userLogin;
     const environment = payload.environment;
-    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, screenerEventsQueue(this.env), undefined, undefined, undefined, undefined, {});
+    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env)).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {blobStorage:this.ctx.storage,env:this.env,capturePort:(await buildDataProviderPorts(this.env)).captures}, undefined, screenerEventsQueue(this.env), undefined, undefined, undefined, {});
     const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
     if ((res as any).skipped) {
       return { outcome: "skipped", detail: "service skipped" };
@@ -1099,7 +1099,6 @@ export class OrchestratorAgent extends PortThink {
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back.
       env: this.env,
-      ensureTables: () => this.ensureTables(),
       // Issue #2428 (Agent Mesh S17): the chat screen's workflow
       // command is stamped with the in-flight turn's traceparent
       // (the same lazy mint the turn tools read), so the run
@@ -1243,13 +1242,9 @@ export class OrchestratorAgent extends PortThink {
   reportDispatchContext(): ReportDispatchDeps {
     return {
       env: this.env,
-      ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
-      storage: this.ctx.storage,
-      // Issue #7146 (Gap 4b) — new confirmation holds write to
-      // D1 from cutover forward (migration 0110); null when
-      // AGENT_DB is unbound, in which case the DO port is the
-      // fallback inside createReportConfirmation.
+      // #7884: D1 is the only confirmation store; null when
+      // AGENT_DB is unbound fails closed by name.
       reportConfirmationStore: createReportConfirmationAdapter(this.env),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
@@ -1261,11 +1256,11 @@ export class OrchestratorAgent extends PortThink {
   private chatTurnHelpersContext(): ChatTurnHelpersDeps {
     return {
       env: this.env,
-      // Issue #3922: the instance's settings reader, forwarded
-      // into the turn's tool context (the ND gate's stored layer).
-      // #7577 named exception: ND gate stays DO (own slice).
-      readSettingRaw: (key) => this.readSettingRaw(key),
-      ensureTables: () => this.ensureTables(),
+      // Issue #3922: the ND gate's stored layer read through the
+      // instance's settings reader; that reader is D1-backed and
+      // async (#7530), while this context's reader slot is sync,
+      // so the gate resolves env-only here until the slot is
+      // asyncified (its documented unset behaviour).
       getOrm: () => this.getOrm(),
       // Issue #1686: the DO blob handle, so chat-turn tool screens
       // (etrade_market_scan) capture fully instead of outcome-only.
@@ -1280,8 +1275,8 @@ export class OrchestratorAgent extends PortThink {
       // turn's userLogin from the turn stash (filled by the HTTP
       // driver before runTurn, or by portBeforeTurn for WS turns).
       turnUserLogin: () => this.pendingTurn?.userLogin,
-      agentScheduleExecute: (request: AgentScheduleActionRequest) =>
-        executeAgentScheduleAction(this.agentScheduleExecutorDeps(), request),
+      agentScheduleExecute: async (request: AgentScheduleActionRequest) =>
+        executeAgentScheduleAction(await this.agentScheduleExecutorDeps(), request),
       // Issue #2428 (Agent Mesh S17): the mesh doors' and jobs'
       // trace carrier — the in-flight turn's traceparent, minted
       // lazily on the turn stash (see turnTraceparent()).
@@ -1302,8 +1297,6 @@ export class OrchestratorAgent extends PortThink {
     return {
       env: this.env,
       readSettingRaw: (key) => this.readSettingRawD1(key),
-      usageSql: this.ctx.storage.sql,
-      ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
       runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
@@ -1470,7 +1463,7 @@ export class OrchestratorAgent extends PortThink {
     return runShardJobReconcile(undefined, undefined, { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) }, tenantId, Date.now());
   }
 
-  private usageEventsCtx(): UsageEventsDoorsDeps { return { env: this.env, sql: this.ctx.storage.sql, sessionKey: () => this.sessionKey(), getResearchAgent: (login) => this.getResearchAgent(login), ensureTables: () => this.ensureTables() }; }
+  private usageEventsCtx(): UsageEventsDoorsDeps { return { env: this.env, sessionKey: () => this.sessionKey() }; }
   async reconcileUsageEventsProjection(args?: { limit?: number }) { return reconcileUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
   async pruneUsageEvents(args?: { nowMs?: number }) { return pruneUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
   async eraseUsageEventsData(userLogin: string) { return eraseUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
@@ -1572,10 +1565,9 @@ export class OrchestratorAgent extends PortThink {
     const sessionId = this.sessionKey();
     // A2A and direct Think tools share the same adapters and executor.
     // A2A still refuses when its envelope has no trusted principal.
-    const agentScheduleCapability = this.agentScheduleExecutorDeps();
+    const agentScheduleCapability = await this.agentScheduleExecutorDeps();
     const data = await dispatchOrchestratorA2A(this.env, body, {
       sessionId,
-      sql: this.ctx.storage.sql,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       agentScheduleExecute: (request) => executeAgentScheduleAction(agentScheduleCapability, request),
       nlqExecute: async (query: string) => {
@@ -1593,7 +1585,7 @@ export class OrchestratorAgent extends PortThink {
     return orchestratorA2AOutcome(data);
   }
 
-  private agentScheduleExecutorDeps(): AgentScheduleExecutorDeps {
+  private async agentScheduleExecutorDeps(): Promise<AgentScheduleExecutorDeps> {
     // Issue #3121 (SupraTik phase 1, item 7) — the capability's
     // arming inputs are remote now: the sdk adapter arms through
     // the NLQ scheduling port (remote, see nlqPortsContext), the
@@ -1605,13 +1597,11 @@ export class OrchestratorAgent extends PortThink {
     // pending approvals still read this host's sql (known
     // limitation — see the build log); the ledger is D1 either way.
     const alarms = makeScheduleAlarmsPort(this.scheduledAgentSchedule(), {
-      resolveFloor: () =>
-        resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
+      resolveFloor: async () =>
+        (await resolveEffectiveScheduleFloor(this.env)).seconds,
     });
     return createOrchestratorAgentScheduleExecutorDeps({
       env: this.env,
-      sql: this.ctx.storage.sql,
-      storage: this.ctx.storage,
       audit: (type, payload) => this.audit(type, "orchestrator", payload),
       schedulingPort: this.nlqSchedulingPort(),
       alarms,
@@ -1695,8 +1685,8 @@ export class OrchestratorAgent extends PortThink {
    */
   private async runLegacyOnStartLegs(): Promise<void> {
     const enabled = resolveLegacyOnStartLegsEnabled({
-      managed: readScheduleManagedSetting(
-        this.ctx.storage.sql as never,
+      managed: await readScheduleManagedSetting(
+        this.env,
         LEGACY_ONSTART_LEGS_SETTING_KEY,
       ),
       env: (this.env as unknown as Record<string, unknown>)[
@@ -1732,7 +1722,7 @@ export class OrchestratorAgent extends PortThink {
             scheduleEvery: (intervalSeconds, callback, payload) =>
               this.scheduleEvery(intervalSeconds, callback as keyof this, payload),
           },
-          { resolveFloor: () => resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds },
+          { resolveFloor: async () => (await resolveEffectiveScheduleFloor(this.env)).seconds },
         ),
       });
       structuredLog.info("orchestrator.legacy_system_schedule_alarms_retired", {
@@ -1745,67 +1735,11 @@ export class OrchestratorAgent extends PortThink {
         error: retireErr instanceof Error ? retireErr.message : String(retireErr),
       });
     }
-    try {
-      await this.liftLegacyChatMessages();
-    } catch (liftErr) {
-      structuredLog.warn("orchestrator.legacy_session_lift_failed", {
-        message: "[OrchestratorAgent] Legacy session lift failed:",
-        error: liftErr instanceof Error ? liftErr.message : String(liftErr),
-      });
-    }
+    // #7530 DO-exit: no legacy cf_ai_chat_agent_messages lift — the
+    // transcript lives in D1 (getActorSession); pre-SDK DO rows are
+    // not carried over (no data migration).
   }
 
-  /**
-   * Issue #686 (R6): one-time transform-migration for any residual
-   * pre-SDK `cf_ai_chat_agent_messages` rows. The AIChatAgent base
-   * lifted this table into the agents-SDK session store at every
-   * wake and dropped it on a clean lift, so production instances
-   * are already migrated; Think does not perform the lift, so this
-   * covers an instance whose earlier lift was left incomplete.
-   * Semantics mirror the incumbent migration: existence check,
-   * idempotent import by message id (addMessages upserts by id),
-   * drop the table only on a fully clean lift — otherwise leave it
-   * in place and log, so the rows remain recoverable.
-   */
-  private async liftLegacyChatMessages(): Promise<void> {
-    // Issue #1776 (#1717 Adapter S2): the lift's SQL lives in
-    // SqlLegacyChatStore (src/data/doSqliteLegacyChatAdapter.ts)
-    // behind the existing SqlStorage injection; this method keeps
-    // only the validation / import / drop-on-clean-lift logic.
-    const store = new SqlLegacyChatStore(this.ctx.storage.sql);
-    if (!store.tableExists()) return;
-    const rows = store.listLegacyRows();
-    const valid: any[] = [];
-    let skipped = 0;
-    for (const row of rows) {
-      try {
-        const message = JSON.parse(row.message);
-        if (
-          !message ||
-          typeof message.id !== "string" ||
-          typeof message.role !== "string" ||
-          !Array.isArray(message.parts)
-        ) {
-          skipped++;
-          continue;
-        }
-        valid.push(message);
-      } catch {
-        skipped++;
-      }
-    }
-    if (valid.length > 0) await this.addPortMessages(valid as any);
-    if (skipped === 0) {
-      store.dropTable();
-      return;
-    }
-    structuredLog.error("orchestrator.legacy_lift_partial_import", {
-      message: `[OrchestratorAgent] Legacy lift imported ${valid.length} of ${rows.length} rows (${skipped} skipped); leaving cf_ai_chat_agent_messages in place so they remain recoverable.`,
-      imported: valid.length,
-      total: rows.length,
-      skipped,
-    });
-  }
 
   /**
    * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution stays in sweepStaleLedgerTasksUnrecorded below.
@@ -2101,8 +2035,8 @@ export class OrchestratorAgent extends PortThink {
    *  outcome so the runs ledger records the run's broker/mode. */
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the guard now
-   * lives in ./orchestrator/scheduleBindingGuard.ts as the one
-   * implementation both schedule hosts use (superseded by outcomeWithBinding in ./orchestrator/scheduleBindingGuard.ts). This wrapper stays so the
+   * lives in ../supra/supratik/core/scheduleBindingGuard.ts as the one
+   * implementation both schedule hosts use (superseded by outcomeWithBinding in ../supra/supratik/core/scheduleBindingGuard.ts). This wrapper stays so the
    * method keeps working; ScheduledAgent's callback methods call the
    * module directly.
    */
@@ -2294,7 +2228,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private ensureTables() {
-    const sql = ensureOrchestratorTables(this.ctx.storage.sql);
+    const sql = ensureOrchestratorTables(this.ctx.storage.sql, this.env);
     // Issue #7893: the framework queue seek indexes (#2280) moved
     // here from onStart — lazy request-time DDL beside the table
     // ensure, best-effort (the framework creates cf_agents_jobs
@@ -2399,7 +2333,7 @@ export class OrchestratorAgent extends PortThink {
     return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
   }
 
-  // Issue #3788: extracted to ./orchestrator/scheduleWatchdog.ts
+  // Issue #3788: extracted to ../supra/supratik/core/scheduleWatchdog.ts
   // (watchdogMissedSchedules) — the scheduled callback that flags
   // durable schedules whose last callback run is older than their
   // expected tick + grace. Fired by the stored schedule on the
@@ -2436,14 +2370,8 @@ export class OrchestratorAgent extends PortThink {
 
   private getOrm(): DatabaseORM {
     this.ensureTables();
-    // Issue #2280 (slice 5): app-SQL measurement. A null port (no
-    // OBSERVABILITY/AGENT_DB bindings) means no sink, and execQuery
-    // behaves exactly as before.
-    const orm = new DatabaseORM(this.ctx.storage.sql, {
-      resourceSink: createResourceUsagePort(this.env) ?? undefined,
-    });
-    orm.initializeSchema(this.sessionKey());
-    return orm;
+    // #7530 DO-exit: D1 (AGENT_DB) only, fail-closed; DDL pre-deploy.
+    return new DatabaseORM(resolveAgentDbBinding(this.env));
   }
 
   /** #7790: audit execution lives in the SupraLin audit door; this
@@ -2476,7 +2404,7 @@ export class OrchestratorAgent extends PortThink {
 
   // #7577 named exceptions only: screening-flags, ND/NLQ gates (own slices).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
-  private readSettingRaw(key: string): string | null {
+  private readSettingRaw(key: string): Promise<string | null> {
     return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
   }
 
@@ -2490,7 +2418,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
-  private writeSetting(key: string, value: string): void {
+  private writeSetting(key: string, value: string): Promise<void> {
     return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
   }
 
@@ -2503,16 +2431,6 @@ export class OrchestratorAgent extends PortThink {
     createdBy?: string | null
   ): Promise<string> {
     return createReportConfirmation(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportConfirmation);
-  private getReportConfirmation(id: string): Promise<any | null> {
-    return getReportConfirmation(undefined, undefined, this.reportDispatchContext(), id);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (decideReportConfirmation);
-  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): Promise<void> {
-    return decideReportConfirmation(undefined, undefined, this.reportDispatchContext(), id, status, decidedBy);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (storeResearchReportCanonicalAsync);
@@ -2632,38 +2550,7 @@ export class OrchestratorAgent extends PortThink {
     return persistOptionsServeReport(undefined, undefined, this.reportDispatchContext(), outcome);
   }
 
-  /**
-   * Issue #4438 (audit item E-3 from #3943's §15): door —
-   * the durable delivery-suppression claims door. The
-   * workflow residency has no DO SQLite of its own, so its
-   * deliver stage claims through this door, into this (the
-   * shared) Orchestrator instance's mas_delivery_claims —
-   * the SAME table the screener executor claims into — so a
-   * delivery suppressed once stays suppressed across a
-   * restart/retry in every residency. Thin wrappers over
-   * the one seam, like the generate door above: the claim
-   * lands in the DO's SQL store before the caller sends.
-   */
-  async tryClaimDelivery(
-    input: DeliveryClaimInput,
-  ): Promise<DeliveryClaimResult> {
-    return this.deliveryClaimsDoor().tryClaimDelivery(input);
-  }
-
-  async wasClaimedDelivery(
-    input: DeliveryClaimInput,
-  ): Promise<DeliveryClaimResult> {
-    return this.deliveryClaimsDoor().wasClaimedDelivery(input);
-  }
-
-  async releaseDeliveryClaim(input: DeliveryClaimInput): Promise<void> {
-    await this.deliveryClaimsDoor().releaseDeliveryClaim(input);
-  }
-
-  /** The claims door over this instance's durable claims store (#4438). */
-  private deliveryClaimsDoor(): DeliveryClaimsDoor {
-    return createDeliveryClaimsDoor(createLazySupraPubSuppressor(this.env)); // #7893 D1 only
-  }
+  // #7884: claims DO door deleted — D1 mas_delivery_claims only.
 
   async deliverWorkflowScreenOutcome(
     outcome: ScreenerRunOutcome,
@@ -2901,11 +2788,9 @@ export class OrchestratorAgent extends PortThink {
         label: "session-memory",
         description: "Persistent session facts recorded by earlier turns (mas_memory).",
         resolve: async () => {
-          const sql = this.ensureTables();
-          // Issue #2359 (#1976 step 4d): the read serves through
-          // the step-3a memory port's listRecent (the identical
-          // newest-first, limit-8 projection) instead of raw SQL.
-          const rows = createOrmPorts(sql).memory.listRecent(8);
+          this.ensureTables();
+          // #7530 DO-exit: memory port over D1 (AGENT_DB), async.
+          const rows = await createOrmPorts(resolveAgentDbBinding(this.env)).memory.listRecent(8);
           if (rows.length === 0) return null;
           return rows.map((m) => `- ${m.key}: "${m.value}"`).join("\n");
         },
@@ -3096,10 +2981,11 @@ export class OrchestratorAgent extends PortThink {
             // the one resolver (stored layer included). With
             // nothing stored — production today — the resolution
             // is the pre-#3741 env chain exactly.
-            // #7577 named exception: NLQ gate stays DO (own slice).
+            // The settings reader is D1-backed and async (#7530);
+            // this gate's reader slot is sync, so it resolves
+            // env-only until the slot is asyncified.
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
-            readSettingRaw: (key) => this.readSettingRaw(key),
           },
           audit: (type, payload) => this.audit(type, "orchestrator", payload),
         });
@@ -3262,9 +3148,8 @@ export class OrchestratorAgent extends PortThink {
     const judge = new LLMJudge(this.env);
     const quality = await judge.evaluate({ question: turn.userText, answer: text, agent: route.agent });
     // #5058: the evaluation record + a low score's `judge` learning, one call.
-    recordTurnEvaluation({
+    await recordTurnEvaluation({
       env: this.env,
-      sql: this.ctx.storage.sql,
       quality,
       agent: route.agent,
       requestId: turn.requestId,
@@ -3278,7 +3163,7 @@ export class OrchestratorAgent extends PortThink {
     });
 
     // #5060: the daily memory bridge (durable fact → learning → vector recall).
-    await runDailyMemoryConsolidation({ env: this.env, sql: this.ctx.storage.sql, memory: createOrmPorts(this.ctx.storage.sql).memory });
+    await runDailyMemoryConsolidation({ env: this.env, memory: createOrmPorts(resolveAgentDbBinding(this.env)).memory as never });
   }
 
   /**
@@ -3405,14 +3290,13 @@ export class OrchestratorAgent extends PortThink {
       env: this.env,
       orm: this.getOrm(),
       audit: (type, payload) => this.audit(type, "orchestrator", payload),
-      scanRunStore: (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns,
-      profileStore: (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).strategyProfiles,
+      scanRunStore: (await buildOptionsDiscoveryPorts(this.env)).scanRuns,
+      profileStore: (await buildOptionsDiscoveryPorts(this.env)).strategyProfiles,
       schedulingPort: this.nlqSchedulingPort(),
       // Issue #3122 — NLQ schedule actions in the chat fallback route
       // through the agent schedule capability.
-      agentScheduleCapability: createAgentScheduleExecutorDepsForDo(
+      agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(
         this.env,
-        this.ctx.storage.sql,
         (type, payload) => this.audit(type, "orchestrator", payload),
         {
           sdk: nlqPortToAgentSdkAdapter(
@@ -3425,14 +3309,14 @@ export class OrchestratorAgent extends PortThink {
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ
               // port's alarms).
-              startPaused: resolveEffectiveScheduleStartPaused(this.ctx.storage.sql, this.env).paused,
+              startPaused: (await resolveEffectiveScheduleStartPaused(this.env)).paused,
               // Issue #6722 — the paused-trigger switch, resolved here
               // so a paused record can be triggered through chat/NLQ
               // when the switch is on (default OFF keeps the 409).
               allowPausedTrigger:
-                resolveEffectiveSchedulePausedTriggerEnabled(this.ctx.storage.sql, this.env).enabled,
-              alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), () =>
-                resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
+                (await resolveEffectiveSchedulePausedTriggerEnabled(this.env)).enabled,
+              alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), async () =>
+                (await resolveEffectiveScheduleFloor(this.env)).seconds,
               ),
             },
           ),

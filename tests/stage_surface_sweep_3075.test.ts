@@ -10,13 +10,13 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
+import { consumeAnalysisDone } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import { STAGE_MESSAGE_CODES } from "../src/supra/supraflo/core/stageConfig";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
 /** Swept surfaces: stage modules that may fail loudly. */
-const SWEPT = ["src/workflows/stageReportConsumer.ts"] as const;
+const SWEPT = ["src/supra/supraflo/adapters/stageReportConsumer.ts"] as const;
 
 describe("surface sweep (#3075)", () => {
   it("no raw dead-letter literal survives on a swept surface", () => {
@@ -40,7 +40,7 @@ describe("surface sweep (#3075)", () => {
   });
 
   it("no magic retry budget is left in the stage consumer", () => {
-    const source = read("src/workflows/stageReportConsumer.ts");
+    const source = read("src/supra/supraflo/adapters/stageReportConsumer.ts");
     // `maxAttempts ?? 3` was the shape this replaced.
     expect(source).not.toMatch(/maxAttempts\s*\?\?\s*\d/);
     expect(source).toMatch(/maxAttemptsForStage\(/);

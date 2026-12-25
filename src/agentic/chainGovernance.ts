@@ -342,15 +342,15 @@ export function listKilledSynthesized(
  * which fails closed in the shipped function), all governed firing
  * halts.
  */
-export function isGovernedHalted(sql: any): boolean {
-  return isAdaptationHalted(sql);
+export async function isGovernedHalted(env: { AGENT_DB?: D1Database }): Promise<boolean> {
+  return isAdaptationHalted(env);
 }
 
 /**
  * The firing contract for governed chains. Builds on Phase 3's
  * `shouldFireSynthesized` (pending/killed never fire) and adds the
  * global #756 halt. Callers with D1 access pass
- * `halted: isGovernedHalted(sql)`; callers without it pass the halt
+ * `halted: await isGovernedHalted(env)`; callers without it pass the halt
  * state they already know. Any future firing path MUST gate on this.
  */
 export function shouldFireGoverned(
@@ -426,10 +426,10 @@ export function chainRunAuditRecord(
 
 /** Write a chain run to the shipped #755 audit trail. Returns the
  *  audit row id. Delegates entirely to `recordAdaptation`. */
-export function recordChainRunAudit(
-  sql: any,
+export async function recordChainRunAudit(
+  env: { AGENT_DB?: D1Database },
   attribution: ChainRunAttribution,
   now: Date = new Date(),
-): string {
-  return recordAdaptation(sql, chainRunAuditRecord(attribution), now);
+): Promise<string> {
+  return recordAdaptation(env, chainRunAuditRecord(attribution), now);
 }

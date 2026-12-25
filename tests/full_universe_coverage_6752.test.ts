@@ -29,7 +29,7 @@ import {
 import { buildFeedJobRegistry } from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading";
 import {
   linkageFromStageOutputs,

@@ -13,8 +13,7 @@
  * degrades to lexical-only when the AI/Vectorize bindings are absent.
  */
 
-import type { SqlStorage } from "../../../orm";
-import { createCanonicalReportStorePorts } from "./createCanonicalReportStorePorts";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../../../data/d1AuditReportAdapter";
 import { VectorMemory, vectorMemoryForEnv } from "../../../memory/vector-memory";
@@ -293,7 +292,6 @@ export interface CanonicalIndexBackfillPage {
 
 export async function runCanonicalIndexBackfillPage(
   env: IndexEnv | undefined,
-  sql: SqlStorage,
   opts: { limit: number; offset: number }
 ): Promise<CanonicalIndexBackfillPage> {
   const { limit, offset } = opts;
@@ -306,20 +304,16 @@ export async function runCanonicalIndexBackfillPage(
   // page); unbound keeps the DO port (the legacy deployment where
   // no D1 rows exist, and the stub-sql tests that exercise the
   // page function without a binding).
+  // #7530 DO-exit: D1 only; unbound AGENT_DB refuses by name.
   const d1Adapter = env ? createAuditReportAdapter(env) : null;
-  let rows: Array<Record<string, unknown>>;
-  if (d1Adapter) {
-    await ensureAuditReportSchema(d1Adapter.db);
-    rows = await d1Adapter.listIndexBackfillRows(limit, offset);
-  } else {
-    // Issue #2359 (#1976 step 4d): the page read serves through
-    // the canonical-report read port (same projection, same
-    // oldest-first page) instead of raw SQL.
-    rows = createCanonicalReportStorePorts(sql as never).read.listIndexBackfillRows(
-      limit,
-      offset
-    ) as Array<Record<string, unknown>>;
+  if (!d1Adapter) {
+    throw new BusinessError(
+      "Canonical index backfill unavailable: AGENT_DB is not bound (#7530)",
+    );
   }
+  await ensureAuditReportSchema(d1Adapter.db);
+  const rows: Array<Record<string, unknown>> =
+    await d1Adapter.listIndexBackfillRows(limit, offset);
   let upserted = 0;
   let skippedRetention = 0;
   for (const row of rows) {
@@ -400,8 +394,7 @@ export interface CanonicalIndexBackfillOutcome {
  * (above). Idempotent (re-upserts the same `report:<id>` vector ids).
  */
 export async function runCanonicalIndexBackfillAll(
-  env: IndexEnv | undefined,
-  sql: SqlStorage
+  env: IndexEnv | undefined
 ): Promise<CanonicalIndexBackfillOutcome> {
   let upserted = 0;
   let skippedRetention = 0;
@@ -409,7 +402,7 @@ export async function runCanonicalIndexBackfillAll(
   let pages = 0;
   let offset = 0;
   for (;;) {
-    const page = await runCanonicalIndexBackfillPage(env, sql, {
+    const page = await runCanonicalIndexBackfillPage(env, {
       limit: 100,
       offset,
     });

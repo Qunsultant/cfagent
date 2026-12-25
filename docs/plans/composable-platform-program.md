@@ -46,7 +46,7 @@ One shared surface removed per mechanism; one piece of the suite created per sli
 - **Doors/ports-only consumption**: V2 API/MCP, field-level zod, one schema → API + MCP. A sub-platform's internal change cannot break its consumers.
 - **Per-service wrangler/compose configuration** (slice 4): each sub-platform carries its own config, SecHub first; the shared `wrangler.jsonc` stops being a contention point.
 - **Independent Docker/Miniflare deployment per capability** (slice 5): each sub-platform deploys and rolls back alone. Deployment stops being shared, so merging stops being serialized and merge windows end.
-- **Deprecation lifecycle** (already defined in gitops.md §22): extract ownership, prove zero callers both ways, deprecate in place with `.deprecated.ts` + successor marker, move to `archive/`. Retired code never sits in the source tree and never becomes a shared surface again.
+- **Deprecation lifecycle** (SupraOne Deprecate/Archive, `../supra/supraone.md`; process `docs/agents/deprecation-process.md` §9/§10, gitops.md §22): successor proven better-or-equivalent and consumed, zero callers both ways, evidence record, deprecate in place with `.deprecated.ts` + successor marker, move to `archive/`. Retired code never sits in the source tree and never becomes a shared surface again.
 - **PR lifetime norm** (slice 6): branch from fresh main, draft only when local gates are green, merge the same day. The fleet builds the suite continuously, in parallel, without collisions.
 - **Role-description operating mechanism** (owner directive 2026-12-13 15:15 EST): every role document (`docs/agentic-org/{ceo,cto,cdo,caio,cpo,ciso,coo,cbo,cfo,clo,cio}.md`) gains a uniform Operating mechanism section — capability programs owned under #7665 by number, daily products (failures named by class, mechanism fix filed, improvement sub-issues filed daily; a day with none is a failed day), lead/co-lead 1/co-lead 2 rotation duty in availability order with recurring task created and confirmed, deprecation process as standard exit, RSI loop applied to owned capabilities — plus performance-measures amendment (daily failure classes, improvement sub-issues closed; no monthly rollup) and required-artifacts amendment (daily #agentic-org post). Identity/mission/responsibilities/boundaries unchanged. Draft: `role-operating-mechanism.md` in the documentation PR package.
 
@@ -55,6 +55,8 @@ One shared surface removed per mechanism; one piece of the suite created per sli
 What we will not do: no new shared files, registries, or numbering schemes; no bridges or temporary workarounds — merge windows are retired, not automated; no slice without a failure class it makes structurally impossible.
 
 ## 4. How we ensure it is working — daily governance
+
+**Sole agentic duty (owner direction 2026-12-23): prove SupraOne today** — canonical definition `../supra/supraone.md` §5. The daily governance below is read through SupraOne: mechanically generated gate/census/disposition proof, archive-folder review restore-or-equivalent, identification on every issue/PR, failures by class with same-day mechanism fix. Improvement sub-issues only for verified gaps.
 
 No monthly measurements. This program governs daily, and every failure is fixed at the mechanism the day it happens.
 

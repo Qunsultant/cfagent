@@ -12,7 +12,7 @@
  */
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { deliveryDestinationFor, scopedDeliveryClaimRunId } from "../core/destinations";
 import {
   inferTenantFromDeliveryId,

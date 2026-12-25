@@ -28,8 +28,10 @@ import { generateResearchReportCsv } from "@supra/doc";
 import { generateResearchReportXlsx } from "@supra/doc";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+
 import { GenerateJobRegistry } from "@supra/doc";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

@@ -42,7 +42,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../services/jobPipelineEngine";
+} from "../supra/supraflo/core/jobPipelineEngine";
 import { OTEL_J1J7_COMPONENT } from "./otelLogs";
 
 /** The dependencies every J1–J7 OTel observer needs. */
@@ -113,7 +113,7 @@ export function createOtelJobPipelineRunSettledObserver(
  * the OTel provider chain (issue #6250, CI Fast-gates build failure
  * on PR #6261).
  */
-export { chainRunSettledObservers } from "../services/jobPipelineEngine";
+export { chainRunSettledObservers } from "../supra/supraflo/core/jobPipelineEngine";
 
 export interface OtelJobStepJournalDeps extends OtelJobPipelineObserverDeps {
   /** The inner journal to delegate to (defaults to the identity journal). */

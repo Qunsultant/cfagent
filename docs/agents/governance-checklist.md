@@ -1,4 +1,4 @@
-# Governance checklist — daily lead duty
+# Governance checklist — daily lead duty (sole duty: prove SupraOne today)
 
 Status: Active, 2026-12-13 (#7724). Home:
 `docs/agents/governance-checklist.md`, indexed from the process index
@@ -36,9 +36,14 @@ Counting detects; it never substitutes for fixing.
 
 ## Duty outcome
 
-A duty day produces: failures named by class, root causes, mechanism
-fixes made or filed, improvement sub-issues filed under capability
-programs. A run producing none reports itself as failed duty. Lead
+Canonical duty definition: [`../supra/supraone.md`](../supra/supraone.md) §5. This checklist is the lead's mechanical instrument for that duty; it does not define a competing duty.
+
+A duty day produces mechanically generated SupraOne proof: gate
+results, census deltas, dispositions, archive-review convergence
+(94 successor-less baseline to zero by 2026-12-30), failures named by
+class, root causes, mechanism fixes made or filed, improvement
+sub-issues only for verified gaps under capability programs. A run
+producing no proof reports itself as failed duty. Lead
 posts morning, confirms evening; co-lead 1 checks by midday, co-lead 2
 by evening; owner only for decisions. Measurement is daily by failure
 class, target zero, no monthly rollup.
@@ -385,7 +390,7 @@ PR updates — or explicitly states no-change for — each of:
 2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
    plus the catalogue `docs/supra/supraway.md` when a way is added,
    changed, or renumbered.
-3. **Design document** — `docs/architecture/design/` (capability design
+3. **Design document** — `docs/architecture/solution/` (capability design
    record) and `docs/architecture/adr/` when the PR makes or reverses a
    hard-to-reverse decision; a PR with no design change says so.
 4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
@@ -403,7 +408,7 @@ documents in `docs/supra/` (one per capability, plus `suprahub.md`,
 has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
 exists of 11 hubs (remaining hubs follow as their programs reach
 slice 1 — gap, named); design records: 15 in
-`docs/architecture/design/`, 37 ADRs in `docs/architecture/adr/`;
+`docs/architecture/solution/`, 37 ADRs in `docs/architecture/adr/`;
 process: `docs/agents/` (gitops, skills, governance, deprecation,
 documentation-promotion). A missing document in this inventory is a
 named gap filed under its capability program, never silently absent.

@@ -26,7 +26,7 @@ export function createD1MeshEvalDb(d1: unknown) {
 }
 
 /** Create agent_mesh_eval_results if absent (idempotent; safe to call per request).
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureMeshEvalSchema(db: D1MeshEvalDb): Promise<void> {
   void db;

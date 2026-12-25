@@ -1,6 +1,6 @@
 import React from "react";
 import { Button, CardHeader, Modal, Table, type TableColumn } from "../../components/ui";
-import { LiveFlowItem } from "../../../trading";
+import { LiveFlowItem } from "../../../trading/client";
 
 interface FlowTradeDetailModalProps {
   trade: LiveFlowItem;

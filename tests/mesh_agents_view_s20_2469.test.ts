@@ -55,34 +55,25 @@ describe("registry per-agent status records (S20 extension)", () => {
     }
   });
 
-  it("the degraded set is exactly the two evidenced classes", () => {
-    const degraded = MESH_AGENTS.filter((a) => a.status === "degraded").map(
-      (a) => a.className,
-    );
-    expect(degraded.sort()).toEqual(["AiSearchAgent", "SandboxAgent"]);
+  it("degraded set empty; #8143 retired set is exactly the five extracted classes", () => {
+    const degraded = MESH_AGENTS.filter((a) => a.status === "degraded").map((a) => a.className);
+    expect(degraded).toEqual([]);
+    const retired = MESH_AGENTS.filter((a) => a.status === "retired").map((a) => a.className);
+    for (const c of ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent"]) {
+      expect(retired).toContain(c);
+    }
   });
 
-  it("the degraded records cite the repo facts that evidence them", () => {
-    // Strip // comments first: wrangler.jsonc DISCUSSES both facts in
-    // comments (the #1169 note records the binding's declaration;
-    // the #2253 note names the missing Containers configuration).
-    // The evidence is the DECLARATION state, not of the word.
-    const wrangler = readFileSync(join(repoRoot, "wrangler.jsonc"), "utf8")
-      .split("\n")
-      .map((line) => line.split("//")[0])
-      .join("\n");
-    // AiSearchAgent: the namespace binding IS declared (namespace
-    // "default", #1169); the record stays degraded on the
-    // not-yet-probe-verified path, and its reason cites the config.
+  it("retired records cite successor + v21 evidence (#8143)", () => {
+    const wrangler = readFileSync(join(repoRoot, "wrangler.jsonc"), "utf8");
     expect(wrangler).toContain("ai_search_namespaces");
-    const aiSearch = MESH_AGENTS.find((a) => a.className === "AiSearchAgent")!;
-    expect(aiSearch.statusReason).toContain("wrangler.jsonc");
-    // SandboxAgent: no container is declared any more (#4112 owner direction);
-    // the class stays bound and its record keeps the honest degraded reason.
-    expect(wrangler).not.toMatch(/^\s*"containers":/m);
-    expect(wrangler).toContain('"SANDBOX_AGENT"');
-    const sandbox = MESH_AGENTS.find((a) => a.className === "SandboxAgent")!;
-    expect(sandbox.statusReason).toContain("executed:false");
+    expect(wrangler).not.toMatch(/"name":\s*"SANDBOX_AGENT"/);
+    for (const c of ["AiSearchAgent", "SandboxAgent"]) {
+      const rec = MESH_AGENTS.find((a) => a.className === c)!;
+      expect(rec.status).toBe("retired");
+      expect(rec.statusReason).toContain("#8143");
+      expect(rec.bindings).toEqual([]);
+    }
   });
 });
 
@@ -97,7 +88,7 @@ describe("buildMeshRegistryView — payload shape", () => {
       workflows: MESH_WORKFLOWS.length,
       channels: MESH_CHANNELS.length,
       toolFamilies: MESH_TOOL_FAMILIES.length,
-      censusCells: 60, // agent-joined of 65 total; SupraDoc home holds 5 (#7153)
+      censusCells: 55, // #8143: retired classes leave the joined view; 11 agents x 5
       censusExposed: MESH_CAPABILITY_DOORS.filter(
           (c) => c.status === "exposed" && c.className !== "SupraDoc",
         ).length,
@@ -147,8 +138,8 @@ describe("buildMeshRegistryView — drift pin (the served data IS the registry)"
       );
     }
     const totalCells = view.agents.reduce((n, a) => n + a.doors.length, 0);
-    expect(totalCells).toBe(60); // agent-joined census: 12 agents x 5 doors
-    expect(MESH_CAPABILITY_DOORS.length).toBe(65); // 65 total incl. SupraDoc capability home (5 cells, #7153)
+    expect(totalCells).toBe(55); // #8143 agent-joined census: 11 agents x 5 doors
+    expect(MESH_CAPABILITY_DOORS.length).toBe(60); // #8143: 60 total incl. SupraDoc home (5 cells, #7153); one retired class census row removed
     expect(MESH_CAPABILITY_DOORS.filter((c) => c.className === "SupraDoc").length).toBe(5);
     const exposedCells = view.agents.reduce(
       (n, a) => n + a.doors.filter((d) => d.status === "exposed").length,

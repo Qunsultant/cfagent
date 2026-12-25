@@ -25,7 +25,7 @@
  * "approved" decision event. A rejected trial can never adopt,
  * and a trial with no decision can never adopt. The approver
  * is recorded as given; who counts as an owner is a governance
- * decision (see docs/architecture/security/todo/records/rsi-governance-1774.md),
+ * decision (see docs/architecture/domains/security/todo/records/rsi-governance-1774.md),
  * not something this port infers from a caller string.
  *
  * Telemetry shape: one event per metric observation

@@ -46,7 +46,7 @@
  */
 
 import type { Env } from "../../../../types";
-import { createD1AuditDb, D1AuditStore } from "../../../../data/d1AuditAdapter";
+import { createD1AuditDb, D1AuditStore } from "@supra/aud";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,

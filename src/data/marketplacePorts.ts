@@ -46,7 +46,7 @@ import type {
   RevenueSummary,
   TransactionRecord,
 } from "../types";
-import type { RepositoryPort, RepositoryQueryOptions } from "./repositoryPorts";
+import type { RepositoryQueryOptions } from "./repositoryPorts";
 import type { UsageEventDetailRow } from "@supra/doc/storage";
 
 /** Async repository contract for the D1-resident tables. */
@@ -558,7 +558,8 @@ function summarizeCoverage(events: UsageEventDetailRow[]): RevenueCoverageCut[] 
 
 export async function computeMarketplaceRevenueSummary(
   marketplace: MarketplacePorts,
-  transactions: RepositoryPort<TransactionRecord>,
+  // #7530: the ledger port is async (D1); only findMany is read.
+  transactions: Pick<AsyncRepositoryPort<TransactionRecord>, "findMany">,
   /**
    * Issue #5235: meter rows for the coverage cut. Callers that
    * cannot supply them (older call sites) get zero meter rows —
@@ -572,16 +573,17 @@ export async function computeMarketplaceRevenueSummary(
    */
   opts?: { tenantId?: string },
 ): Promise<RevenueSummary> {
-  const [externalAds, ads, referrals] = await Promise.all([
+  const [externalAds, ads, referrals, transactionRows] = await Promise.all([
     marketplace.externalAds.findMany(),
     marketplace.ads.findMany(),
     marketplace.referrals.findMany(),
+    transactions.findMany(),
   ]);
   return computeRevenueSummaryFromRows(
     {
       externalAds,
       ads,
-      transactions: transactions.findMany(),
+      transactions: transactionRows,
       referrals,
       usageEvents,
     },

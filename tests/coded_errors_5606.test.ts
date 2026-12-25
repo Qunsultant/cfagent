@@ -51,7 +51,7 @@ import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
 import { InMemoryBillingAdapter } from "../src/services/inMemoryBillingAdapter";
 import { InMemoryRefundPolicyAdapter } from "../src/data/inMemoryRefundAdapter";
 import { InMemoryUsageEventStore } from "@supra/doc/storage";
-import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
+import { D1UsageEventStore } from "../src/supra/supralin/adapters/d1UsageEventAdapter";
 import {
   DuplicateUsageEventError,
   type CanonicalReportStoreSqlExecutor,
@@ -206,23 +206,32 @@ describe("coded errors #5606: version moves, credits, refunds, validators", () =
     ).rejects.toMatchObject({ code: INVALID });
   });
 
-  it("a usage-event duplicate is typed at the adapter boundary on both stores", () => {
+  it("a usage-event duplicate is typed at the adapter boundary on both stores", async () => {
     const row = {
       id: "evt-1", userLogin: "u1", runId: "run-1", category: "screen", createdAt: "2026-11-19T00:00:00.000Z", detailJson: null, tenantId: null,
     };
     const mem = new InMemoryUsageEventStore();
-    mem.insertEvent(row);
-    expect(() => mem.insertEvent(row)).toThrow(DuplicateUsageEventError);
-    // DO adapter: a SQLite constraint error becomes the typed error…
-    const colliding = new DoSqliteUsageEventStore({
-      exec: () => { throw new Error("UNIQUE constraint failed: usage_events.id"); },
-    } as unknown as CanonicalReportStoreSqlExecutor);
-    expect(() => colliding.insertEvent(row)).toThrow(DuplicateUsageEventError);
+    await mem.insertEvent(row);
+    await expect(mem.insertEvent(row)).rejects.toThrow(DuplicateUsageEventError);
+    // D1 adapter (#7530): a SQLite constraint error becomes the typed error…
+    const throwingDb = (message: string) =>
+      ({
+        prepare: () => ({
+          bind: () => ({
+            run: async () => { throw new Error(message); },
+            all: async () => { throw new Error(message); },
+            first: async () => { throw new Error(message); },
+            raw: async () => { throw new Error(message); },
+          }),
+        }),
+      }) as never;
+    const colliding = new D1UsageEventStore(
+      throwingDb("UNIQUE constraint failed: usage_events.id"),
+    );
+    await expect(colliding.insertEvent(row)).rejects.toThrow(DuplicateUsageEventError);
     // …and any other store failure propagates unchanged.
-    const broken = new DoSqliteUsageEventStore({
-      exec: () => { throw new Error("disk I/O error"); },
-    } as unknown as CanonicalReportStoreSqlExecutor);
-    expect(() => broken.insertEvent(row)).toThrow(/disk I\/O error/);
+    const broken = new D1UsageEventStore(throwingDb("disk I/O error"));
+    await expect(broken.insertEvent(row)).rejects.toThrow(/disk I\/O error/);
   });
 });
 

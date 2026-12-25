@@ -33,11 +33,11 @@ import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSou
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const LOGIN = "owner@example.com";
@@ -115,8 +115,7 @@ function installFakeMcp(calls: RpcCall[]) {
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(LOGIN);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -338,7 +337,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync("docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md", "utf8");
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -347,7 +346,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 });
 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
-  const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
+  const doc = readFileSync("docs/architecture/domains/agentic/mcp-server-inventory.md", "utf8");
 
   // Derived invariant (pin discipline): every count in the inventory
   // doc is checked against the single-source scope map

@@ -33,7 +33,7 @@ import {
   planShardAdvance,
   type ShardChainContext,
   type ShardRow,
-} from "../src/services/shardJobs";
+} from "../src/supra/supraflo/core/shardJobs";
 
 const T1 = "2026-10-24T12:00:00.000Z";
 const T2 = "2026-10-24T12:01:00.000Z";

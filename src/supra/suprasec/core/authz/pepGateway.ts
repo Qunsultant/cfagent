@@ -204,7 +204,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "task:create",
     gateway: "evaluateAgentSchedulePdp",
-    source: "src/server/routes/handlers/schedules.ts",
+    source: "src/supra/supratik/doors/schedulesHandler.ts",
     denied:
       "403 — this webhook caller is not authorized to mint a schedule follow-up (denial audited)",
   },
@@ -213,7 +213,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "action:approve",
     gateway: "evaluateAgentSchedulePdp",
-    source: "src/server/routes/handlers/schedules.ts",
+    source: "src/supra/supratik/doors/schedulesHandler.ts",
     denied: "403 — approval denied by policy",
   },
   {

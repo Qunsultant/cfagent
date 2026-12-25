@@ -2,7 +2,7 @@
  * Issue #4924 — workflow-side port conformance.
  *
  * The six workflow classes extend the PortThinkWorkflow port base
- * (src/workflows/portThinkWorkflow.ts), never the platform host
+ * (src/supra/supraflo/adapters/portThinkWorkflow.ts), never the platform host
  * directly — the workflow-side mirror of the PortThink discipline on
  * the agent side. Since the SupraFlo host decoupling the port base
  * extends plain WorkflowEntrypoint from "cloudflare:workers" and NO
@@ -34,7 +34,7 @@ function listTsFiles(dir: string): string[] {
   return out;
 }
 
-const PORT_MODULE = "src/workflows/portThinkWorkflow.ts";
+const PORT_MODULE = "src/supra/supraflo/adapters/portThinkWorkflow.ts";
 const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string }> = [
   {
     className: "TradingTradeWorkflow",
@@ -43,24 +43,24 @@ const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string 
   },
   {
     className: "JobPipelineWorkflow",
-    file: "src/workflows/jobPipelineWorkflow.ts",
+    file: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     params: "JobPipelineWorkflowPayload",
   },
   {
     className: "PaymentWorkflow",
-    file: "src/workflows/paymentWorkflow.ts",
+    file: "src/supra/supraflo/adapters/paymentWorkflow.ts",
     params: "PaymentWorkflowEventParams",
   },
   {
     className: "CrossDomainSagaWorkflow",
-    file: "src/workflows/sagaWorkflow.ts",
+    file: "src/supra/supraflo/adapters/sagaWorkflow.ts",
     params: "SagaParams",
   },
   // Issue #6798 (slice A3) — the sixth workflow class: discrete scheduled
   // jobs execute here. The port base is unchanged; the count moves five → six.
   {
     className: "DiscreteJobWorkflow",
-    file: "src/workflows/discreteJobWorkflow.ts",
+    file: "src/supra/supraflo/adapters/discreteJobWorkflow.ts",
     params: "DiscreteJobWorkflowPayload",
   },
 ];

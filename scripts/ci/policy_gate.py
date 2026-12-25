@@ -182,8 +182,18 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
                     key = match.groupdict().get("cap") or ""
                     groups.setdefault(key, []).append(path)
         for cap, hits in sorted(groups.items()):
+            docs_all = [d.replace("{cap}", cap) for d in rule.get("docsAll", [])]
+            missing = [d for d in docs_all if d not in touched_set]
+            if missing:
+                failures.append(
+                    f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
+                    + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+                    + f" missing required document(s) {', '.join(missing)} "
+                    f"({rule.get('owner')}); update each in this PR, "
+                    f"or declare 'Process documentation impact: none — <reason>'"
+                )
             docs = [d.replace("{cap}", cap) for d in rule.get("docsAny", [])]
-            if not any(d in touched_set for d in docs):
+            if docs and not any(d in touched_set for d in docs):
                 failures.append(
                     f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
                     + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
@@ -684,6 +694,27 @@ def evaluate_policy(
         added_all = [
             line.split("\t", 1)[1] for line in status_lines if line.startswith("A\t")
         ]
+        # Archive filename lifecycle (owner, 2026-12-21): code archived
+        # under archive/ carries .deprecated before the extension. A
+        # deprecation marker in file content is no substitute.
+        _archive_targets = list(added_all) + [
+            line.split("\t")[2]
+            for line in status_lines
+            if line.startswith("R") and len(line.split("\t")) == 3
+        ]
+        _bad_archive = [
+            p
+            for p in _archive_targets
+            if p.startswith("archive/")
+            and (p.endswith(".ts") or p.endswith(".tsx"))
+            and not (p.endswith(".deprecated.ts") or p.endswith(".deprecated.tsx"))
+        ]
+        if _bad_archive:
+            failures.append(
+                "(i) archive filename: archived code must carry .deprecated "
+                "before the extension (deprecation lifecycle): "
+                + ", ".join(sorted(_bad_archive)[:5])
+            )
         allowed: List[str] = []
         if deleted_all:
             paired_lines = subprocess.run(
@@ -711,6 +742,7 @@ def evaluate_policy(
                 _archive_candidates = {
                     f"archive/{deleted}",
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                    f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
                 for added in added_all:
                     if added in _archive_candidates:
@@ -796,6 +828,7 @@ def evaluate_policy(
             _candidates = {
                 f"archive/{deleted}",
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+                f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
             _old = _show(merge_base, deleted)
             if _old is None:
@@ -838,7 +871,11 @@ def evaluate_policy(
         ).stdout.splitlines():
             _parts = _line.split("\t")
             if len(_parts) == 3 and _parts[0].startswith("R"):
-                _rename_paired_old.add(_parts[1])
+                # Archive successors pair only via _paired_archive_move
+                # (identical or deprecation-header copy); a body-edited
+                # archive copy must not pair through rename similarity.
+                if not _parts[2].startswith("archive/"):
+                    _rename_paired_old.add(_parts[1])
         _delete_only = 0
         for _c in _commits:
             _st = subprocess.run(
@@ -886,7 +923,9 @@ def evaluate_policy(
     # lines, the deprecation is incomplete.
     try:
         diff_text = subprocess.run(
-            ["git", "diff", base, head],
+            # --no-renames (#8142): rename pairing would hide the
+            # deleted old path, breaking net counting below.
+            ["git", "diff", "--no-renames", base, head],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -969,16 +1008,39 @@ def evaluate_policy(
                     "touched and their enforcement mechanism (#2363)"
                 )
         diff_text = subprocess.run(
-            ["git", "diff", base, head],
+            # --no-renames (#8142): rename pairing would hide the
+            # deleted old path, breaking net counting below.
+            ["git", "diff", "--no-renames", base, head],
             capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=True,
         ).stdout
         env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
         current_path = None
+        removed_path = None
+        # Net counting (#8142): a pure rename/cutover deletes the old
+        # path and adds the canonical path with the same body, so its
+        # existing raw throws/console.logs appear as additions. Only
+        # NET-new occurrences across src/ fail; a rename that also
+        # adds a throw still fails on the excess.
+        net_throws = 0
+        net_console = 0
+        throw_paths = []
+        console_paths = []
         for line in diff_text.splitlines():
             if line.startswith("+++ "):
                 target = line[4:].strip()
                 current_path = target[2:] if target.startswith("b/") else target
+                continue
+            if line.startswith("--- "):
+                target = line[4:].strip()
+                removed_path = target[2:] if target.startswith("a/") else target
+                continue
+            if line.startswith("-") and not line.startswith("---"):
+                if removed_path and removed_path.startswith("src/"):
+                    if "throw new Error(" in line[1:]:
+                        net_throws -= 1
+                    if "console.log(" in line[1:]:
+                        net_console -= 1
                 continue
             if current_path is None or not line.startswith("+") or line.startswith("+++"):
                 continue
@@ -986,21 +1048,29 @@ def evaluate_policy(
                 continue
             added = line[1:]
             if "throw new Error(" in added:
-                failures.append(
-                    f"(m1) AOP: {current_path} adds a raw 'throw new Error(' "
-                    "— use the cataloged outcome/BusinessError path (#2363)"
-                )
+                net_throws += 1
+                throw_paths.append(current_path)
             if "console.log(" in added:
-                failures.append(
-                    f"(m2) AOP: {current_path} adds 'console.log(' "
-                    "— use the structured logger/aspect path (#2363)"
-                )
+                net_console += 1
+                console_paths.append(current_path)
             if re.search(r"\benv\.[A-Z_][A-Z0-9_]*", added) and not current_path.startswith(env_allow_prefixes):
                 failures.append(
                     f"(m4) AOP: {current_path} adds a direct env read outside "
                     "src/config/ and registered ports — resolve through "
                     "SupraSet/config ports (#2363)"
                 )
+        if net_throws > 0:
+            failures.append(
+                f"(m1) AOP: net +{net_throws} raw 'throw new Error(' in "
+                f"{sorted(set(throw_paths))} — use the cataloged "
+                "outcome/BusinessError path (#2363)"
+            )
+        if net_console > 0:
+            failures.append(
+                f"(m2) AOP: net +{net_console} 'console.log(' in "
+                f"{sorted(set(console_paths))} — use the structured "
+                "logger/aspect path (#2363)"
+            )
     except Exception as e:
         failures.append(f"(m) AOP verification error: {e}")
 

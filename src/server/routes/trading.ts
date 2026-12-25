@@ -18,7 +18,7 @@
 
 import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { Env } from "../../types";
-import { getBuiltinScheduledGoals } from "../../config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 import { OPERATION_CATALOG } from "../../orchestrate";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../services/scheduleSystems";
 import { actorGateway } from "../../services/cloudflareActorGateway";
@@ -27,12 +27,13 @@ import {
 } from "../../services/consolidatedScheduling";
 import { mergeLedgerRuns } from "../../services/unifiedLedger";
 import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagement";
-import type { JobRunRecord } from "../../services/jobRunRecords";
-import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supra/supraflo/core/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../../supra/supraflo/core/jobRunRecords";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { createD1ScheduleTickHistoryAdapter } from "../../data/d1ScheduleTickHistoryAdapter";
+import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
+import { handleSlackTradingIngress } from "../../agents/slackA2aDispatch";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
@@ -41,13 +42,13 @@ import {
   readBrokerEnvironmentForLogin,
   resolveBrokerEnvironmentFromSettings,
 } from "./handlers/brokerEnvironment";
-import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
+import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "@supra/tik";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
 import { confirmSlackLink, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
 import { handleMarketQuotesHttp } from "../../services/marketStream";
 import { getQuoteSource, setQuoteSource, normalizeQuoteSource } from "../../services/quoteSourceSetting";
@@ -235,10 +236,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
       const userLogin = session.githubLogin;
-      const targetUrl = new URL("/trading/slack/event", "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      // DO-exit: Worker-served ingress; verified session login is
+      // the principal (x-user-login) and session identity, as the
+      // per-login DO instance provided before.
+      return handleSlackTradingIngress(env, "/trading/slack/event", await request.text(), request.headers.get("Content-Type") || "application/json", userLogin, { "x-user-login": userLogin });
     }
 
     // --- Omnichannel Trading Agent: Slack Principal Link Confirm ---

@@ -30,20 +30,20 @@ import { D1EnrichedDatasetStore, createD1EnrichedDatasetDb } from "../src/data/d
 import { D1AnalyzedDatasetStore, createD1AnalyzedDatasetDb } from "../src/data/d1AnalyzedDatasetAdapter";
 import { D1GeneratedDatasetStore, createD1GeneratedDatasetDb } from "../src/data/d1GeneratedDatasetAdapter";
 import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../src/data/d1DeliveryDatasetAdapter";
-import { JobPipelineControl } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
-import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureChainPipelineJobs } from "../src/services/chainPipelineJobs";
+import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
+import { ensureChainPipelineJobs } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { ensureSeedingJobDefinition, runSeedingJob, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 
@@ -181,8 +181,8 @@ describe("#7523 cold database run path", () => {
   it("migration DDL-only + seeding inserts every parent the run path references", async () => {
     const { d1 } = await makeCold();
     expect(d1.sqlite.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    expect(d1.count("job_pipeline_definitions")).toBe(53);
-    expect(d1.count("job_pipeline_definition_versions")).toBe(53);
+    expect(d1.count("job_pipeline_definitions")).toBe(52); // #8439: migration job definition removed
+    expect(d1.count("job_pipeline_definition_versions")).toBe(52);
     expect(d1.count("users", "WHERE user_login='system'")).toBe(2);
     expect(d1.count("mas_index_members")).toBe(101);
   });

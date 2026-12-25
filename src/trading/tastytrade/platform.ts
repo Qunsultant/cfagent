@@ -514,7 +514,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     };
 
     if (this.orm?.trades) {
-      this.orm.trades.create({
+      await this.orm.trades.create({
         id: draft.orderId,
         sessionId: params.sessionId || this.userLogin,
         symbol: draft.symbol,
@@ -564,7 +564,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
       };
     }
 
-    const stored = this.orm?.trades?.findById(orderId) as
+    const stored = await this.orm?.trades?.findById(orderId) as
       | {
           symbol: string;
           action: string;

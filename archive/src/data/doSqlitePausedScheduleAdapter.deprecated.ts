@@ -32,15 +32,15 @@
  * The table is ensured lazily on every operation, exactly as
  * the legacy module did (idempotent creation).
  */
-import type { DoTransactionStorage } from "../aspects/transactionAspect";
-import { getTransactionRunner } from "./transactionRunnerProvider";
-import type { SqlStorage } from "../orm";
+import type { DoTransactionStorage } from "../../../src/aspects/transactionAspect";
+import { getTransactionRunner } from "../../../src/data/transactionRunnerProvider";
+import type { SqlStorage } from "../../../src/orm";
 import {
   PAUSED_SCHEDULES_TABLE,
   type PausedScheduleRecord,
   type PausedScheduleStore,
 } from "./pausedSchedulePorts.deprecated";
-import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { doTableSql } from "../../../src/data/schemaComponent/doCatalogue.deprecated";
 
 function ensureTable(sql: SqlStorage): void {
   sql.exec(doTableSql("paused_schedules"));

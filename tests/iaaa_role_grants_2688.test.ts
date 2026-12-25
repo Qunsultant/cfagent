@@ -25,7 +25,7 @@
  * tenant-admin of that tenant, or a platform-admin who also holds
  * tenant-admin there), exactly as canGrantRole decides. The issue
  * body's "granted by a platform admin" shorthand does not override
- * the PDP; see docs/architecture/design/sechub-design.md.
+ * the PDP; see docs/architecture/solution/sechub-solution.md.
  */
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
@@ -55,7 +55,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { authorize, createMembership, createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import type { Env } from "../src/types";
 import { canRevokeRoleGrant, flattenRoleGrants, removeRoleBinding, ROLE_GRANT_ROLES, validateRoleGrantRequest } from "@supra/sec/membership/roleGrants";
 

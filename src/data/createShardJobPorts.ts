@@ -1,6 +1,6 @@
 /**
  * Issue #1676 ([AGENTIC] Slice 2) — composition root for shard
- * job ports (mirrors src/data/createChainSchedulePorts.ts).
+ * job ports (mirrors src/supra/supratik/adapters/createChainSchedulePorts.ts).
  *
  * This is the ONLY module besides the adapters that may
  * touch the AGENT_DB binding, and it never lets a missing

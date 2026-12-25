@@ -19,7 +19,7 @@
  *    inside the stage deadline.
  */
 import { describe, it, expect } from "vitest";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import {
   DEFAULT_RESEARCH_JOB_CONFIG,
   DEFAULT_RESEARCH_STAGE_TIMEOUTS_MS,

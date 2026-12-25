@@ -14,7 +14,7 @@ import type {
   ThinkTurnConfig,
   ThinkTurnContext,
 } from "../../../actors/thinkAdapter";
-import { createD1AgentScheduleLoopSettingsAdapter } from "../../../data/d1AgentScheduleLoopSettingsAdapter";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../adapters/d1AgentScheduleLoopSettingsAdapter";
 import { AGENTIC_SPEND_AGENT_ID } from "../../../payments/ledger";
 import type { ScheduledGoal } from "../../../schedule";
 import { resolveAgentConfigAsync } from "../../../services/agentConfigResolver";
@@ -25,7 +25,7 @@ import {
 import {
   AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   type AgentScheduleLoopSettingsResolution,
-} from "../../../services/agentScheduleLoopSettings";
+} from "../config/agentScheduleLoopSettings";
 import { createAgentScheduleManagementTool } from "../../../services/agentScheduleTool";
 import { newRunId } from "../../../services/executionTreeIds";
 import type {

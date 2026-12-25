@@ -79,7 +79,7 @@ function createSyncTableReactivity() {
 /**
  * Table (#492 / #7352 Wave 3C)
  * Semantic data table powered by `@tanstack/react-table` with design-token styling
- * (docs/architecture/UX/ux-architecture.md section 6 & 13). Styles: ./primitives.css.
+ * (docs/architecture/domains/UX/ux-architecture.md section 6 & 13). Styles: ./primitives.css.
  */
 export function Table<T>({
   columns,

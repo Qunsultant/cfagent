@@ -76,7 +76,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobDispatchResult,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import type { FeedJobDefinition } from "@supra/tap";
@@ -92,7 +92,7 @@ import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { ETradeBrokerStatus, ETradeQuote, MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 

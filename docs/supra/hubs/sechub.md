@@ -201,7 +201,7 @@ to GRCHub (owner ruling 2026-12-17); deployment is the container stack (technica
 
 #7048 (CPO, "One-Way process: one register, one workflow, one way to build") is
 the machine check for "defined once and only once": one register
-(`tests/one_way_register.json` + `docs/architecture/one-way-register.md`), a census
+(`tests/one_way_register.json` + `docs/architecture/enterprise/one-way-register.md`), a census
 test that fails the build on a duplicate, workflow wiring, recipes, workerd tests,
 drift inventory. The SupraSec one-ways are filed as sub-issues of parent #7066
 (SupraSec One-Way), itself under #7048. Each registers one of this platform's
@@ -240,11 +240,11 @@ key fails closed) — check whether #6819 can close.
 
 ## 9. References
 
-- Fleet operating plan: `docs/agentic-org/operating-plan.md`
+- Fleet operating plan: `docs/plans/agentic-fleet-operating-plan.md`
 - Security-out-of-DO program: #6803 (Phase 0 #6804; slices #6837, #6989, #7036,
   #7080, #7126, #7143, #7173)
 - Security Hub service catalog (12 services):
-  `docs/architecture/security/sechub-architecture.md`
+  `docs/architecture/domains/security/sechub-architecture.md`
 - IAAA epic: #945; DID program: #5066; Observability: #5080
 - One-Way process: #7048 (CPO); SupraSec One-Way parent #7066
 - Platform definition: `docs/supra/suprahub.md`; capability owners:

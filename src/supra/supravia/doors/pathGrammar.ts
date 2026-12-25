@@ -26,7 +26,7 @@
  * implementation) — never hand-spelled. This checker is the
  * census pin's mechanism: existing violations are grandfathered
  * by name below and the set may only shrink (ratchet).
- * Full standard: docs/architecture/design/supravia-design.md
+ * Full standard: docs/architecture/solution/supravia-solution.md
  * "Resource-path grammar".
  */
 

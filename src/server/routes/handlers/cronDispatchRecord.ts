@@ -28,9 +28,8 @@
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import type { SqlStorage } from "../../../orm";
 import { parseCronDispatchRecordPayload } from "../../../services/consolidatedCronEntries";
-import { recordCronDispatchRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { recordCronDispatchRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createJobRunRecordAdapter,
   resolveLedgerAttribution,
@@ -41,8 +40,6 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 export interface CronDispatchRecordRouteDeps {
   /** Worker environment (service-login lookup). */
   env: Env;
-  /** The orchestrator DO SQLite (owner: OrchestratorAgent). */
-  sql: SqlStorage;
 }
 
 export async function handleCronDispatchRecordRoute(

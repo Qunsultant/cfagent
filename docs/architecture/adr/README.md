@@ -197,3 +197,23 @@ What follows from the decision, including known costs and warts.
 
 Each alternative and why it was rejected.
 ```
+
+## Purpose
+
+Architecture Decision Records, by architectural domain.
+
+## What belongs here
+
+ADR index and domain ADR folders.
+
+## What does not belong here
+
+Architecture documents themselves (domain folders).
+
+## Contents summary
+
+0 document(s) (definition/index only). Subfolders: UX, agentic, application, business, cicd, data, deprecations, integration, observability, platform, quality, scheduling, security. Full listing: generated [index.md](index.md).
+
+## Relations
+
+Each adr/<domain>/ mirrors its architecture domain. Overall structure: [architecture README](../README.md).

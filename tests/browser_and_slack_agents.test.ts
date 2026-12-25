@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { MockD1Database } from "./mock-d1";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -34,8 +33,29 @@ vi.mock("../src/actors/thinkAdapter", () => {
   };
 });
 
-import { BrowserAgent } from "../src/agents/browserAgent";
-import { SlackAgent } from "../src/agents/slackAgent";
+import { createBrowserWorkerExecutor, handleBrowserA2A, handleBrowserHttpRequest } from "../src/agents/browserA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class BrowserAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createBrowserWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleBrowserHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleBrowserA2A(env, body);
+  }
+}
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/agents/slackA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SlackAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSlackWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSlackHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSlackA2A(env, body);
+    this.sessionKey = () => "slack";
+  }
+}
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import {
   confirmSlackLink,
@@ -44,7 +64,7 @@ import {
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { resetRateLimits } from "@supra/sec/throttle/rateLimiter";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { AGENT_DIDS } from "../src/agents/did";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { Env, TransactionSnapData } from "../src/types";
@@ -80,7 +100,7 @@ function stubBrokerPlacement() {
 }
 
 describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const teamId = "T0123456789";
 
@@ -109,7 +129,11 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
   // first. The link is driven through the real issue + confirm flow
   // over D1 (#7385).
   const linkedEnvFor = async (userId: string, team = teamId): Promise<Env> => {
-    const env = { ...mockEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
+    // DO-exit: SlackAgent's ORM and the principal link store both read
+    // D1 (env.AGENT_DB) — the linked env must carry the SAME database
+    // the test seeds via `orm`, not a fresh empty one, or seeded
+    // drafts are invisible to the agent ("not found in database ledger").
+    const env = { ...mockEnv, AGENT_DB: sql as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(team, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);
@@ -154,9 +178,9 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
     // #411: Slack webhook deliveries are rate-limited per destination;
     // this suite shares one env webhook URL across cases, so start cold.
     resetRateLimits();
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(`slack_${teamId}`);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    (mockEnv as any).AGENT_DB = sql;
   });
 
   afterEach(() => {
@@ -383,7 +407,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
 
     it("handles /snap for an existing order and dispatches snapshot to Slack via webhook", async () => {
       // Seed a trade record in SQLite ORM using repository method
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_test_888",
         sessionId: `slack_${teamId}`,
         symbol: "TSLA",
@@ -427,7 +451,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
     it("interactively approves trade and automatically dispatches transaction snap via BrowserAgent", async () => {
       stubBrokerPlacement();
       // Seed trade in ORM
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_approve_999",
         sessionId: `slack_${teamId}`,
         symbol: "AMD",
@@ -469,7 +493,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
       expect(result.replacementBlocks).toBeDefined();
 
       // Verify trade status updated in DB
-      const trade = orm.trades.findById("ord_approve_999");
+      const trade = await orm.trades.findById("ord_approve_999");
       expect(trade?.status).toBe("executed");
 
       // Verify BrowserAgent dispatched the snap receipt to Slack.
@@ -484,7 +508,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
     });
 
     it("handles snap_trade interactive button click and generates ephemeral response", async () => {
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_snap_btn_1",
         sessionId: `slack_${teamId}`,
         symbol: "GOOGL",
@@ -603,7 +627,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
     it("handles conversational order approval in Slack, executes on E*TRADE, and posts visual snap", async () => {
       stubBrokerPlacement();
       // Seed a previewed draft in ORM
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_conv_approve_777",
         sessionId: `slack_${teamId}`,
         symbol: "MSFT",
@@ -650,7 +674,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
       expect(resJson.authorizerDid).toBe("did:user:slack:U_HUMAN_APPROVER");
 
       // Verify trade updated to executed in SQLite DB
-      const updatedTrade = orm.trades.findById("ord_conv_approve_777");
+      const updatedTrade = await orm.trades.findById("ord_conv_approve_777");
       expect(updatedTrade?.status).toBe("executed");
       expect(updatedTrade?.authorizerDid).toBe("did:user:slack:U_HUMAN_APPROVER");
 
@@ -662,7 +686,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
     });
 
     it("handles conversational order cancellation in Slack and updates ledger status to rejected", async () => {
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_conv_cancel_555",
         sessionId: `slack_${teamId}`,
         symbol: "TSLA",
@@ -707,12 +731,12 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
       expect(resJson.orderId).toBe("ord_conv_cancel_555");
 
       // Verify trade status marked rejected in DB
-      const cancelledTrade = orm.trades.findById("ord_conv_cancel_555");
+      const cancelledTrade = await orm.trades.findById("ord_conv_cancel_555");
       expect(cancelledTrade?.status).toBe("rejected");
     });
 
     it("handles conversational snap command in Slack for an existing trade", async () => {
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_conv_snap_333",
         sessionId: `slack_${teamId}`,
         symbol: "AMZN",
@@ -771,7 +795,7 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
         json: async () => ({ ok: true }),
       } as any);
 
-      orm.trades.create({
+      await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         id: "ord_already_executed",
         sessionId: `slack_${teamId}`,
         symbol: "AAPL",

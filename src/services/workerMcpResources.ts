@@ -13,14 +13,14 @@ import {
 } from "../data/d1MarketplaceAdapter";
 import type { MarketplacePorts } from "../data/marketplacePorts";
 import { MissingOrmError, type DatabaseORM, type TableMetadata } from "../data/ormFacade";
-import { D1_CATALOGUE_ENTRIES } from "../data/schemaComponent/d1Catalogue.deprecated";
+import { D1_CATALOGUE_ENTRIES } from "../data/schemaComponent/d1Catalogue";
 
 export async function getMarketplacePortsForMcp(
   env: { AGENT_DB?: unknown } | undefined,
   orm?: DatabaseORM,
 ): Promise<MarketplacePorts> {
   if (orm) {
-    return orm.marketplacePorts(env ?? {});
+    return orm.marketplacePorts();
   }
   const d1 = env?.AGENT_DB as D1Database | undefined;
   if (!d1) {

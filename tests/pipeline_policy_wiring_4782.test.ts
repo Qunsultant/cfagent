@@ -31,9 +31,11 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+
 import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
 /** Stateful fake (same harness as the S2/S3 suites). */

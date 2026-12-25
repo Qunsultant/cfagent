@@ -32,8 +32,8 @@
  * owner discipline enforced in the seam (reportOwnerOf
  * refuses owner-less writes); D1 agent_reports remains the
  * projection. This module carries types + interfaces ONLY.
- * Adapters: doSqliteCanonicalReportStoreAdapter.ts +
- * doSqliteUsageEventAdapter.ts (production),
+ * Adapters: src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts +
+ * src/supra/supralin/adapters/d1UsageEventAdapter.ts (production),
  * inMemoryCanonicalReportStoreAdapters.ts (test doubles).
  *
  * TRANSACTION SEAM (ADR D-C): deliberately none — step 3c
@@ -44,9 +44,6 @@
  * row under the instance's serialization (property (b)),
  * exactly as the seam ran it inline.
  */
-import type { SqlStorage } from "../../../data/repositoryPorts";
-
-export type CanonicalReportStoreSqlExecutor = SqlStorage;
 
 /** The full stored row (the seam's hit projection columns). */
 export interface CanonicalReportStoredRow {
@@ -117,82 +114,82 @@ export interface CanonicalReportWritePort {
    *  once, and throws a named error if the schema is still
    *  unreconcilable, so the failure is reported instead of
    *  silently degraded. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** The dedupe lookup: the row id stored for a (generation,
    *  owner) pair, or "" when none. Tenant-scoped. */
-  findIdByGeneration(generationId: string, owner: string): string;
+  findIdByGeneration(generationId: string, owner: string): Promise<string>;
   /** The stored content behind an id (redelivery hook), or null. */
-  findStoredContent(id: string): CanonicalReportStoredContent | null;
+  findStoredContent(id: string): Promise<CanonicalReportStoredContent | null>;
   /** THE shared INSERT (body_r2_key + fanout_outcome columns;
    *  a set pointer stores "" in the body column). Insert-or-
    *  throw: the tenant-scoped generation UNIQUE index
    *  (user_login, generation_id) is the backstop — a duplicate
    *  WITHIN a tenant throws; another tenant's row with the
    *  same generation id is a different report and lands. */
-  insertRow(row: InsertCanonicalReportRow): void;
+  insertRow(row: InsertCanonicalReportRow): Promise<void>;
   /** Record (overwrite) a row's fan-out outcome JSON — the
    *  dedupe record and the leg-settle updates both land here;
    *  the seam owns the read-modify-write merge. */
-  updateFanoutOutcome(reportId: string, fanoutOutcomeJson: string): void;
+  updateFanoutOutcome(reportId: string, fanoutOutcomeJson: string): Promise<void>;
   /** Replace a row's inline body JSON (issue #2528, slice 1:
    *  canonical artifact-key backfill on redelivery). The seam
    *  owns the merge — it only fills fields that are missing —
    *  and never calls this for R2-pointer rows, whose body
    *  lives in the R2 object, not in this column. */
-  updateBody(reportId: string, bodyJson: string): void;
+  updateBody(reportId: string, bodyJson: string): Promise<void>;
   /** A row's recorded fan-out outcome JSON, or null. */
-  getFanoutOutcomeRaw(reportId: string): string | null;
+  getFanoutOutcomeRaw(reportId: string): Promise<string | null>;
   /** The coupled delete's row half (the seam deletes the R2
    *  object first; see deleteCanonicalReport's contract). */
-  deleteRow(reportId: string): void;
+  deleteRow(reportId: string): Promise<void>;
   /** The lazy-backfill pointer rewrite, guarded on the
    *  pointer still being NULL so a racing writer wins. */
-  backfillBodyPointer(reportId: string, bodyR2Key: string): void;
+  backfillBodyPointer(reportId: string, bodyR2Key: string): Promise<void>;
 }
 
 export interface CanonicalReportReadPort {
   /** One row by id (the delivery read-back), or null. */
-  getRowById(reportId: string): CanonicalReportStoredRow | null;
+  getRowById(reportId: string): Promise<CanonicalReportStoredRow | null>;
   /** One row by run id, newest first, owner-scoped when an owner is given.
    *  Issue #2863: Replay needs the latest canonical copy for a run id,
    *  not the first stored id — duplicates resolve to the newest row. */
   getRowByRunIdForOwner(
     runId: string,
     owner: string | undefined
-  ): CanonicalReportStoredRow | null;
+  ): Promise<CanonicalReportStoredRow | null>;
   /** One row by id, owner-scoped when an owner is given. */
   getRowByIdForOwner(
     reportId: string,
     owner: string | undefined
-  ): CanonicalReportStoredRow | null;
+  ): Promise<CanonicalReportStoredRow | null>;
   /** Token search (one LIKE group per token over title /
    *  summary / body), newest first, owner-scoped when given. */
   searchRows(
     tokens: string[],
     owner: string | undefined,
     limit: number
-  ): CanonicalReportStoredRow[];
+  ): Promise<CanonicalReportStoredRow[]>;
   /** Newest-first listing, owner- and source-scoped as given. */
   listRows(
     owner: string | undefined,
     sourceFilter: string | undefined,
     limit: number
-  ): CanonicalReportStoredRow[];
+  ): Promise<CanonicalReportStoredRow[]>;
   /** The first row id stored for a run id, or null (the
    *  run-confirmations join's report half). */
-  findIdByRunId(runId: string): string | null;
+  findIdByRunId(runId: string): Promise<string | null>;
   /** One page of the index backfill, oldest first. */
   listIndexBackfillRows(
     limit: number,
     offset: number
-  ): Array<{
+  ): Promise<Array<{
     id: string;
     title: string;
     source: string;
     summary: string;
     body: string;
     body_r2_key: string | null;
-  }>;
+  }>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -224,17 +221,17 @@ export interface UsageEventDetailRow extends UsageEventRow {
 
 export interface UsageEventPort {
   /** Base table + the per-tenant index. Idempotent. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** Append one metered event (insert-or-throw). */
-  insertEvent(row: InsertUsageEventRow): void;
+  insertEvent(row: InsertUsageEventRow): Promise<void>;
   /** One tenant's events, newest first. */
-  listByUser(userLogin: string, limit: number): UsageEventRow[];
+  listByUser(userLogin: string, limit: number): Promise<UsageEventRow[]>;
   /**
    * Issue #3185 (stamp slice): one tenant's metered events,
    * newest first, by the stamped tenantId. Legacy and anonymous
    * rows (tenantId NULL) never match a tenant.
    */
-  listByTenant(tenantId: string, limit: number): UsageEventRow[];
+  listByTenant(tenantId: string, limit: number): Promise<UsageEventRow[]>;
   /**
    * Issue #5235 (slice 2.30): every metered event, oldest first,
    * WITH the detail JSON (the coverage + price record the revenue
@@ -244,7 +241,7 @@ export interface UsageEventPort {
    * the revenue summary is a platform aggregate, not a per-user
    * view (per-user reads stay on listByUser).
    */
-  listAllWithDetail(): UsageEventDetailRow[];
+  listAllWithDetail(): Promise<UsageEventDetailRow[]>;
 }
 
 /**

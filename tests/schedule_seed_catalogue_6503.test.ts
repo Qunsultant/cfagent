@@ -12,12 +12,12 @@ import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 import {
   D1_CATALOGUE_ENTRIES,
   D1_MIGRATION_CODES,
-} from "../src/data/schemaComponent/d1Catalogue.deprecated";
+} from "../src/data/schemaComponent/d1Catalogue";
 import {
   planForLeg,
   resolveRecreatePlan,
   selectSteps,
-} from "../src/data/schemaComponent/recreateRunner.deprecated";
+} from "../src/data/schemaComponent/recreateRunner";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
 const SEED_LITERAL_TS = "2026-11-25T00:00:00.000Z";
@@ -25,6 +25,9 @@ const MONTHLY_SECONDS = 2592000;
 const GOALS_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
+  "src",
+  "supra",
+  "supratik",
   "config",
   "builtin-scheduled-goals.json",
 );
@@ -48,7 +51,7 @@ const rows = schedules.rows.map((r) => ({
 const byId = new Map(rows.map((r) => [r.id, r]));
 
 describe("schedule seeds agree with their automatic paths (#6503, #7654)", () => {
-  it("the goals seed carries exactly config/builtin-scheduled-goals.json", () => {
+  it("the goals seed carries exactly src/supra/supratik/config/builtin-scheduled-goals.json", () => {
     const goals = JSON.parse(readFileSync(GOALS_PATH, "utf8")) as Array<Record<string, unknown>>;
     expect(goals).toHaveLength(7);
     for (const goal of goals) {

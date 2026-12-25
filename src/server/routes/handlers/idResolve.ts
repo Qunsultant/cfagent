@@ -21,15 +21,14 @@
  * shape: it returns a Response when its path matches, or null when
  * it does not.
  */
-import type { SqlStorage } from "../../../orm";
-import { createD1RunRegistryPorts, createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
+import { createD1RunRegistryPorts } from "../../../data/createRunRegistryPorts";
 import { toIdResolution } from "../../../services/idResolution";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
 export interface IdResolveRouteDeps {
-  ensureTables?: () => SqlStorage;
+  /** Legacy DO handle, retained for caller compatibility; unused (#7530). */
   db?: D1Database;
 }
 
@@ -61,10 +60,6 @@ export async function handleIdResolveRoutes(
       // there first.
       const resolve = createD1RunRegistryPorts(deps.db).resolve;
       return Response.json(toIdResolution(id, await resolve.resolveId(id)));
-    }
-    if (deps.ensureTables) {
-      const resolve = createRunRegistryPorts(deps.ensureTables()).resolve;
-      return Response.json(toIdResolution(id, resolve.resolveId(id)));
     }
     return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {

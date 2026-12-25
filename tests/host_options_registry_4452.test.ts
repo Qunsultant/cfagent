@@ -5,7 +5,7 @@
  * Only the workflow residency composed the options steps (#4289 wired
  * optionsStepDepsForWorkflow into createJobPipelineWorkflowDeps). The
  * host-side registry — the createPipelineStepRegistry call sites in
- * src/agents/scheduledTasksPipeline.ts — lacked them, so a job
+ * src/supra/supraflo/core/scheduledTasksPipeline.ts — lacked them, so a job
  * dispatched from the host side (dispatchScheduledPipelineJob runs it
  * on the host control, invocation "sync") could not execute options
  * steps in the host residency: runJob failed job_step_unknown on
@@ -30,7 +30,7 @@ import {
   createScheduledAgentPipelineControl,
   optionsStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import {
   createD1JobRunRecordDb,
@@ -41,15 +41,15 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { registerOptionsWorkflowSteps } from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { registerOptionsWorkflowSteps } from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import { ETradeRestClient } from "../src/trading";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import {
   OPTIONS_SCREEN_STEP,
   strategyScreenJobDefinition,
@@ -59,8 +59,8 @@ import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import {
   OptionsStepPortsError,
 } from "../src/workflows/optionsStepPorts";
-import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/job_pipeline_3534 idiom). */

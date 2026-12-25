@@ -11,21 +11,21 @@ import { ROUTE_SCHEMAS } from "../routeSchemas";
 import {
   SCHEDULE_LIST_ALL_FILTER,
   SCHEDULE_LIST_KIND_IDS,
-} from "../../config/scheduleListModes";
+} from "@supra/tik/config";
 
 export { ROUTE_SCHEMAS };
 
 /**
  * @deprecated Temporary bridge placeholder (#7388). Use the per-field z.object schemas in this file instead.
  * Deleted at the end of #7388 Phase A once no route file references it (see
- * docs/architecture/transition/deprecations.md).
+ * docs/architecture/planning/transition/deprecations.md).
  */
 export const GenericDomainRecordSchema = z.record(z.string(), z.unknown());
 
 /**
  * @deprecated Temporary bridge placeholder (#7388). Use the per-field z.object schemas in this file instead.
  * Deleted at the end of #7388 Phase A once no route file references it (see
- * docs/architecture/transition/deprecations.md).
+ * docs/architecture/planning/transition/deprecations.md).
  */
 export const GenericDomainRequestSchema = z.record(z.string(), z.unknown());
 
@@ -357,124 +357,10 @@ export const PublicCallbackQuerySchema = z.object({
   error_description: z.string().optional(),
 });
 
-// --- Messaging & social (src/server/routes/messaging.ts,
-// src/agents/social/*) ---
-
-export const SocialChannelSchema = z.enum(["threads", "x", "facebook", "instagram", "linkedin"]);
-
-export const SocialDateQuerySchema = z.object({
-  date: z.string().optional(),
-});
-
-export const SocialBriefResponseSchema = z.object({
-  ok: z.literal(true),
-  date: z.string(),
-  brief: z.string().nullable(),
-}).catchall(z.unknown());
-
-export const SocialBriefBodySchema = z.object({
-  // Optional at the route layer (#7388 slice 1): the handler returns
-  // 401 without a session BEFORE reading the body, so a required text
-  // would newly 400 an unauthenticated call. Presence is enforced by
-  // the handler ("text must be a non-empty string.", 400).
-  text: z.string().optional(),
-  date: z.string().optional(),
-}).catchall(z.unknown());
-
-export const SocialBriefCreateResponseSchema = z.object({
-  ok: z.literal(true),
-  date: z.string(),
-}).catchall(z.unknown());
-
-export const SocialApprovalBodySchema = z.object({
-  // Optional at the route layer (#7388 slice 1): the handler returns
-  // 401 without a session BEFORE reading the body, so required fields
-  // would newly 400 an unauthenticated call. Presence/shape is enforced
-  // by the handler (400 "date must be YYYY-MM-DD, channel must be a
-  // known social channel, action must be approve or reject.").
-  date: z.string().optional(),
-  channel: SocialChannelSchema.optional(),
-  action: z.enum(["approve", "reject"]).optional(),
-}).catchall(z.unknown());
-
-export const ChannelPublishResultSchema = z.object({
-  channel: z.string(),
-  disposition: z.enum(["autonomous", "approval"]),
-  draftId: z.string().nullable(),
-  outcome: z.enum(["posted", "skipped", "error"]),
-  platformPostId: z.string().optional(),
-  reason: z.string().optional(),
-}).catchall(z.unknown());
-
-export const SocialApprovalResponseSchema = z.object({
-  ok: z.literal(true),
-  // Approve returns approved + publish; reject returns rejected.
-  approved: z.literal(true).optional(),
-  rejected: z.literal(true).optional(),
-  date: z.string(),
-  channel: SocialChannelSchema,
-  publish: ChannelPublishResultSchema.optional(),
-}).catchall(z.unknown());
-
-export const SocialApprovalRecordSchema = z.object({
-  approver: z.string(),
-  approvedAtMs: z.number(),
-}).catchall(z.unknown());
-
-export const SocialDraftStatusSchema = z.enum(["draft", "approved", "posted", "failed", "dry-run-posted"]);
-
-export const SocialApprovalItemSchema = z.object({
-  date: z.string(),
-  channel: SocialChannelSchema,
-  draftId: z.string(),
-  requestedAtMs: z.number(),
-  text: z.string(),
-  status: SocialDraftStatusSchema,
-}).catchall(z.unknown());
-
-export const SocialApprovalsResponseSchema = z.object({
-  ok: z.literal(true),
-  date: z.string(),
-  approvals: z.array(SocialApprovalItemSchema),
-}).catchall(z.unknown());
-
-export const SocialPostItemSchema = z.object({
-  channel: SocialChannelSchema,
-  draftId: z.string(),
-  date: z.string(),
-  status: SocialDraftStatusSchema,
-  text: z.string(),
-  platformPostId: z.string().nullable(),
-  submissionEndpoint: z.string(),
-  postUrl: z.string().nullable(),
-  createdAtMs: z.number(),
-  approval: SocialApprovalRecordSchema.optional(),
-}).catchall(z.unknown());
-
-export const SocialPostsResponseSchema = z.object({
-  ok: z.literal(true),
-  date: z.string(),
-  posts: z.array(SocialPostItemSchema),
-}).catchall(z.unknown());
-
-export const ChannelTokenHealthSchema = z.object({
-  channel: SocialChannelSchema,
-  tokenEnvVar: z.string(),
-  accountEnvVar: z.string().optional(),
-  presence: z.enum(["configured", "unconfigured"]),
-  accountPresence: z.enum(["configured", "unconfigured"]).optional(),
-  validity: z.enum(["valid", "invalid", "unknown"]),
-  validated: z.boolean(),
-  validationEndpoint: z.string().nullable(),
-  validationEndpointConfirmed: z.boolean(),
-  validationDetail: z.enum(["unexpected-status", "transport-error"]).optional(),
-  validationStatus: z.number().optional(),
-}).catchall(z.unknown());
-
-export const SocialTokenHealthResponseSchema = z.object({
-  ok: z.literal(true),
-  channels: z.array(ChannelTokenHealthSchema),
-}).catchall(z.unknown());
+// --- Messaging & social: social delivery schemas live in the
+// SupraPub registry (src/supra/suprapub/doors/socialOps.ts,
+// #7884) — no separate schema home here. Slack ingress schemas
+// below remain for the bridged Slack routes.
 
 export const SlackUrlVerificationResponseSchema = z.object({
   // url_verification returns { challenge }; any other event is an
@@ -2263,7 +2149,7 @@ export const MeshRegistryResponseSchema = z.object({
 // - /api/schedule/* — src/server/routes/trading.ts
 //   handleTradingScheduleRoutes (session-gated 401 before any body read;
 //   goal CRUD through the D1 goal service, ticks + runs through D1).
-// - /api/schedules* — src/server/routes/handlers/schedules.ts
+// - /api/schedules* — src/supra/supratik/doors/schedulesHandler.ts
 //   handleSchedulesRoutes via the Worker + D1 copilot router
 //   (src/server/routes/copilotSchedulesWorkerApi.ts, zero DO forwarding
 //   per its header; live-alarm arming fails closed from the factory).
@@ -2307,7 +2193,7 @@ export const ScheduleGoalsListResponseSchema = z.object({
 
 /**
  * POST /api/schedule/goals body (AddGoalInput,
- * src/services/goalScheduleService.ts). The handler 400s a missing body
+ * src/supra/supratik/core/goalScheduleService.ts). The handler 400s a missing body
  * and the service validates every field; provenance/actor are
  * server-stamped from the session, never caller-supplied.
  */
@@ -2457,7 +2343,7 @@ export const ScheduleSystemInfoSchema = z.object({
   execution: z.string(),
 }).catchall(z.unknown());
 
-/** One unified schedule record (src/data/unifiedSchedulePorts.ts). */
+/** One unified schedule record (src/supra/supratik/ports/unifiedSchedulePorts.ts). */
 export const UnifiedScheduleRecordSchema = z.object({
   id: z.string(),
   kind: z.string(),
@@ -2484,7 +2370,7 @@ export const ScheduleSystemsResponseSchema = z.object({
   workerDuties: z.array(UnifiedScheduleRecordSchema).optional(),
 }).catchall(z.unknown());
 
-/** A schedule row's derived source (src/config/scheduleSourceModes.ts). */
+/** A schedule row's derived source (src/supra/supratik/config/scheduleSourceModes.ts). */
 export const ScheduleSourceSchema = z.object({
   kind: z.enum([
     "seeded",
@@ -2633,7 +2519,7 @@ export const ScheduleCancelAllResponseSchema = z.object({
 
 /**
  * Bulk pause / resume / trigger body. `scope` is `all` or one
- * schedule kind (src/config/scheduleListModes.ts); the handler 400s
+ * schedule kind (src/supra/supratik/config/scheduleListModes.ts); the handler 400s
  * anything else, and 401/403s the level-rule gate before it.
  */
 export const BulkScheduleBodySchema = z.object({
@@ -3009,7 +2895,7 @@ export const AsyncJobIdParamsSchema = z.object({
   jobId: z.string(),
 });
 
-/** One projected async-job row (src/services/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
+/** One projected async-job row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
 export const AsyncJobProjectedRowSchema = z.object({
   job_id: z.string(),
   capability: z.string(),
@@ -3097,7 +2983,7 @@ export const ChainIdQuerySchema = z.object({
 });
 
 /**
- * GET /api/chains/status response (src/data/chainStatusRoute.ts
+ * GET /api/chains/status response (src/supra/supratik/doors/chainStatusRoute.ts
  * ChainStatusResponseBody): the tenant-scoped AgentDB projection
  * read — the previous shape (`chainId` + `jobs`) matched nothing
  * the handler emits.
@@ -3181,7 +3067,7 @@ export const RetentionPurgeReportSchema = z.object({
   auditOk: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** One workflow-run stage row (src/services/workflowRuns.ts WorkflowRunStage). */
+/** One workflow-run stage row (src/supra/supraflo/core/workflowRuns.ts WorkflowRunStage). */
 export const WorkflowRunStageSchema = z.object({
   key: z.string(),
   order: z.number(),
@@ -3198,7 +3084,7 @@ export const WorkflowRunArtifactSchema = z.object({
   url: z.string(),
 }).catchall(z.unknown());
 
-/** A run's schedule provenance (src/services/workflowLifecycle.ts WorkflowRunSchedule). */
+/** A run's schedule provenance (src/supra/supraflo/core/workflowLifecycle.ts WorkflowRunSchedule). */
 export const WorkflowRunScheduleSchema = z.object({
   mechanism: z.enum(["cron-trigger", "queue", "agent-scheduler", "workflow-binding", "manual", "unknown"]),
   identity: z.string().nullable(),
@@ -3223,7 +3109,7 @@ export const WorkflowRunDocumentsSchema = z.object({
   csvError: z.string().nullable().optional(),
 }).catchall(z.unknown());
 
-/** One grouped workflow run (src/services/workflowRuns.ts WorkflowRun). */
+/** One grouped workflow run (src/supra/supraflo/core/workflowRuns.ts WorkflowRun). */
 export const WorkflowRunSchema = z.object({
   id: z.string(),
   runId: z.string(),

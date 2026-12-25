@@ -22,7 +22,7 @@
  * wiring builds them from env via `createScreeningDeliverySenders`;
  * tests supply spies. A failing channel never blocks the others, and
  * every outcome is reported per channel. Delivery is draft-only under
- * docs/COMPLIANCE.md: texts carry the research-only footer, contain no
+ * docs/compliance/compliance.md: texts carry the research-only footer, contain no
  * order instructions, and a delivery attempt is recorded in the
  * screening activity log when a store is supplied.
  */
@@ -49,7 +49,7 @@ import type {
   DiscoveryModeResult,
 } from "../../../services/researchDiscovery";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
-import { recordScreeningActivity } from "../../../services/screeningActivity";
+import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
 import {
   channelDisabledError,
   mapScreeningChannelToTenantChannel,
@@ -215,8 +215,8 @@ export function formatBundleDelivery(bundle: RecommendationBundle): {
 /**
  * Deliver one piece of screening content over the requested channels.
  * Every channel is attempted independently; the per-channel results
- * are returned in request order. When `sql` + `userLogin` are given,
- * the attempt is recorded in the screening activity log.
+ * are returned in request order. When `env` (AGENT_DB) + `userLogin`
+ * are given, the attempt is recorded in the D1 screening activity log.
  *
  * Issue #3169: when `channelGate` is supplied, a channel the
  * tenant disabled records a per-channel failure and its sender
@@ -235,7 +235,6 @@ export async function deliverScreeningContent(input: {
   slackChannel?: string;
   webhookUrl?: string;
   senders: ScreeningDeliverySenders;
-  sql?: { exec: (q: string, ...a: unknown[]) => Iterable<unknown> };
   userLogin?: string;
   actor?: string;
   /** Tenant channel gate (#3169); absent = ungated (prior behavior). */
@@ -383,12 +382,12 @@ export async function deliverScreeningContent(input: {
     }
   }
 
-  if (input.sql && input.userLogin) {
+  if (input.env && input.userLogin) {
     const summary =
       `Delivery "${input.subject}": ` +
       results.map((r) => `${r.channel} ${r.ok ? "ok" : `failed (${r.error ?? "unknown"})`}`).join("; ") +
       ".";
-    recordScreeningActivity(input.sql, {
+    await recordScreeningActivityD1(input.env, {
       userLogin: input.userLogin,
       kind: "delivery",
       summary,

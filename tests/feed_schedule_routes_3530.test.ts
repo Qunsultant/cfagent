@@ -28,7 +28,7 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
@@ -41,7 +41,7 @@ import {
 } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
-import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/services/enrichPipelineJobs";
+import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 

@@ -116,6 +116,8 @@ between.
 
 ### Reuse before you build
 
+This section implements SupraOne Create/Survivor ([`../supra/supraone.md`](../supra/supraone.md), programme #8287): Create on reuse proof, one survivor on evidence, identification on every issue and PR. Deprecate/Archive proof is `deprecation-process.md` §9/§10.
+
 Every change MUST start from what already exists. Locate the capability, then extend it in preference to adding another path beside it. Parallel and near-duplicate implementations are the most expensive rework this repository produces: they drift silently, they disagree at the edges, and every later change must be made twice to stay consistent.
 
 1. **Search before writing.** Look for the behavior you are about to add, its synonyms, its tests, and its documentation (§4). "There was nothing to reuse" is a finding to state, not an assumption to skip.
@@ -147,7 +149,7 @@ No UX drift, no architecture drift, no rework, no regression — reuse is mandat
 
 ### Agentic design (docs/agents)
 
-Every solution states its agentic design per docs/architecture/agentic/agentic-architecture.md. Allocation is a decision, not a default.
+Every solution states its agentic design per docs/architecture/domains/agentic/agentic-architecture.md. Allocation is a decision, not a default.
 
 1. **State it in the issue.** The issue template's `## Agentic design` field names the capability allocation (which parts are agent judgment vs deterministic service/tool, and why the agent earns its cost), the coordinator/delegation path, the evaluator with independent criteria, the task state and records, the adaptive policies and budgets, and the deterministic rules kept in code. An issue without it is incomplete.
 2. **Agent only where judgment earns its cost.** An agent is assigned only where judgment, uncertain planning, interpretation, or dynamic tool selection earns its cost (agentic-architecture.md §2). Turning a service into an agent merely for architectural symmetry is drift, and the PR is sent back.

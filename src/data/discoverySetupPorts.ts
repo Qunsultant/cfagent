@@ -14,7 +14,7 @@
  * This module carries the record types, the count-
  * reconciliation validator, the #103 visibility rule, and the
  * port interface ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteDiscoverySetupAdapter.ts (production),
+ * d1DiscoverySetupAdapter.ts (production),
  * inMemoryDiscoverySetupAdapter.ts (test double). The types
  * moved here from src/trading/options/discoverySetupStore.ts,
  * which is now a re-export shim. This store is distinct from

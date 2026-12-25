@@ -3,14 +3,14 @@
  *
  * These are settlement pins, not new behavior: each value below is
  * the recorded Q5 decision, and the test fails loudly if the value
- * changes without updating docs/architecture/design/sechub-design.md.
+ * changes without updating docs/architecture/solution/sechub-solution.md.
  * Q4's action freshness windows (5/10/15 min) are NOT session
  * lifetimes and are deliberately not asserted here.
  */
 import { describe, it, expect } from "vitest";
 import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
-import { COOKIE_NAME, MAX_SESSION_COOKIE_CANDIDATES, setSessionCookie, clearSessionCookie, SESSION_TTL, SESSION_MAX_TTL, SESSION_RENEW_WINDOW } from "@supra/sec/sessions/session";
+import { COOKIE_NAME, MAX_SESSION_COOKIE_CANDIDATES, setSessionCookie, clearSessionCookie, SESSION_TTL, SESSION_MAX_TTL, SESSION_RENEW_WINDOW } from "@supra/sec";
 import { DEFAULT_SESSION_POLICY, SESSION_ABSOLUTE_TTL_MS } from "@supra/sec/sessions/sessionPolicy";
 
 describe("settled session values (Q5)", () => {

@@ -31,7 +31,7 @@ import {
   createD1ProfileDb,
   D1ProfileAdapter,
   ensureUserProfileSchema,
-} from "../src/data/d1ProfileAdapter";
+} from "@supra/sec";
 import type { IndexMember } from "../src/trading";
 
 /** Cloudflare's published D1 limit, enforced like D1 enforces it. */

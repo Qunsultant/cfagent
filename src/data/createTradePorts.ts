@@ -56,10 +56,7 @@ import {
   resolveTradesInMemoryEnabled,
   TRADES_IN_MEMORY_SETTING_KEY,
 } from "../config/tradesInMemoryMode";
-import type { RepositoryPort } from "./repositoryPorts";
-import type { TradeRecord } from "../types";
 import type { TradePort } from "./tradePorts";
-import { SyncTradePortAdapter } from "./tradePorts";
 
 /** The DO adapter, re-exported from the port module (its home). */
 export { SyncTradePortAdapter } from "./tradePorts";
@@ -116,9 +113,9 @@ export function createInMemoryTradePorts(): TradePort {
   return new InMemoryTradeAdapter();
 }
 
-/** The DO trades handle a host passes in (the sync `orm.trades`). */
+/** The trades handle a host passes in (`orm.trades`, the async TradePort). */
 export type TradeOrmInput = {
-  trades?: RepositoryPort<TradeRecord> | null;
+  trades?: TradePort | null;
 } | null | undefined;
 
 /**
@@ -126,9 +123,9 @@ export type TradeOrmInput = {
  * in-memory twin when the in-memory mode is explicitly
  * enabled (managed setting / env carrier, default OFF — never
  * a silent fallback), else the D1 adapter when AGENT_DB is
- * bound and the lever is not off, else the DO adapter over
- * the host's sync trades repository, else undefined (no
- * persist — today's absence behaviour).
+ * bound and the lever is not off, else the host's own async
+ * trades port (`orm.trades`), else undefined (no persist —
+ * today's absence behaviour).
  */
 export async function createTradePorts(
   env?: {
@@ -146,7 +143,7 @@ export async function createTradePorts(
     return new D1TradeAdapter(createD1TradeDb(env.AGENT_DB as D1Database));
   }
   if (orm?.trades) {
-    return new SyncTradePortAdapter(orm.trades);
+    return orm.trades;
   }
   return undefined;
 }

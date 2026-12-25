@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { bindingPromptLine } from "../src/agents/chatPrompt";
 import { maskAccountId } from "../src/config/accountBindings";
 import {
@@ -264,9 +264,8 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
     beforeEach(async () => {
   stubBindings.clear();
   stubRegistries.clear();
-      const sql = new MockSqlStorage();
-      orm = new DatabaseORM(sql);
-      orm.initializeSchema(sessionId);
+      const sql = new FakeD1Database();
+      orm = new DatabaseORM(sql as never);
       env = { AGENT_DB: {} } as unknown as Env;
     });
 

@@ -11,7 +11,7 @@
 | Artifact | Location | Status in repo today |
 |---|---|---|
 | Plan | `docs/plans/one-agent-platform-2026-12-02.md` (this file) | `docs/plans/` exists, ~50 entries; dated kebab-case naming (`strategy-catalog-2026-11-26.md`, `opportunity-hunt-api-mcp-pilot-2026-11-28.md`) |
-| Design | S0 delivers the design issue + ADR 0043 + design doc under `docs/architecture/design/` | `design/` exists |
+| Design | S0 delivers the design issue + ADR 0043 + design doc under `docs/architecture/solution/` | `design/` exists |
 | Architecture changes | `docs/architecture/adr/` — ADR 0043 (this program's design ADR; 0041 and 0042 are taken — see Corrections) | `adr/` exists; ADR 0042 is the SupraTik one-scheduler ADR |
 | Survey / research | The gap mapping is `~/workspace/cbo-agents-capabilities/open-tasks-mapping.md` (55 issues verified live; code grounded on `43c3e6b26`) | Not a repo doc — the mapping is the evidence base for S0 |
 | Work tracking | Program issue (CAIO lane) + slices S0–S11 as sub-issues, filed at build start per the R-2 rule — NO sub-issues are filed with the program issue | Program issue created after this plan lands; slices filed when their build starts |
@@ -388,7 +388,7 @@ This program's compliance: one Lifecycle (S2), one state store (S1), one routing
 
 # Appendix B — verification log
 
-**Sources read (all on current origin/main, tip `0cb5a2c5b`):** `docs/supra/suprahub.md` (1341 lines), `docs/supra/supralab.md` (29 entries), `docs/supra/supraway.md` (SW-1…SW-16), `docs/supra/hubs/README.md` (316 lines), `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (2129 lines), `docs/architecture/adr/data/0040-d1-system-of-record.md`, `docs/architecture/adr/data/0041-catalog-definitions-json-files-first.md`, `docs/architecture/adr/0042-supratik-one-scheduler.md`, the gap mapping (`~/workspace/cbo-agents-capabilities/open-tasks-mapping.md`, 55 issues verified live via `issue_read`; code grounded on `43c3e6b26`), the scheduling redesign draft (`~/workspace/cbo-schedules-redesign/program-draft.md`).
+**Sources read (all on current origin/main, tip `0cb5a2c5b`):** `docs/supra/suprahub.md` (1341 lines), `docs/supra/supralab.md` (29 entries), `docs/supra/supraway.md` (SW-1…SW-16), `docs/supra/hubs/README.md` (316 lines), `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` (2129 lines), `docs/architecture/adr/data/0040-d1-system-of-record.md`, `docs/architecture/adr/data/0041-catalog-definitions-json-files-first.md`, `docs/architecture/adr/0042-supratik-one-scheduler.md`, the gap mapping (`~/workspace/cbo-agents-capabilities/open-tasks-mapping.md`, 55 issues verified live via `issue_read`; code grounded on `43c3e6b26`), the scheduling redesign draft (`~/workspace/cbo-schedules-redesign/program-draft.md`).
 
 **Issues verified live via connector `issue_read`, 2026-12-02 ~20:50–21:00 EST (all states as read then):**
 Open: #3708, #6532, #7048, #7049, #5868, #6562, #6504, #6935, #6928, #5386, #5387, #6667, #2041, #7047, #3121, #6489, #6542, #4742, #4743, #6666, #3709, #3499, #3715, #3774, #3488, #3554, #3555, #3687.

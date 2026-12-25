@@ -17,7 +17,7 @@ import {
   buildJobStatusReport,
   resolveSubJob,
   type JobStatusReport,
-} from "../../services/jobStageStatus";
+} from "../../supra/supraflo/core/jobStageStatus";
 import { jobStatusPayload } from "../../server/routes/handlers/jobStatus";
 
 async function readReport(context: McpToolContext, jobId: string): Promise<JobStatusReport> {

@@ -46,7 +46,7 @@ export function createD1RefundDb(d1: D1Database, env?: ForeignKeysEnv): RefundDb
 }
 
 /**
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migrations 0018 + 0036 if unapplied,
  * then seeds the proposed policy (INSERT OR IGNORE — re-seeding is
  * a no-op, so an operator-edited policy is never overwritten by a

@@ -2,7 +2,7 @@
  * Issue #7523 — SupraReg seed areas: the seed files are registered
  * here, one logical name per seed area (supratap-SW-1). The seeding job
  * reads the areas from this registry — one list, no second shape —
- * and the inventory doc (`docs/architecture/data/seeding-inventory.md`)
+ * and the inventory doc (`docs/architecture/domains/data/seeding-inventory.md`)
  * enumerates the same areas with their verified tables and rows.
  */
 export interface SeedArea {
@@ -39,7 +39,7 @@ export const SEED_AREAS: readonly SeedArea[] = [
     // #7654: the whole catalogue (specs + feed/family/chain +
     // maintenance + seeding + migration), one definitions area.
     name: "feedJobs",
-    seedFile: "src/supra/supraflo/core/catalogueDefinitions.ts",
+    seedFile: "src/supra/supraflo/seeds/catalogueDefinitions.ts",
     table: "job_pipeline_definitions",
     rows: 53,
   },

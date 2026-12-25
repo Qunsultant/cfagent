@@ -21,7 +21,7 @@
  * source sorts by displayed source label; pdf/xlsx/csv sort by
  * artifact presence (a run with the artifact first).
  */
-import type { WorkflowRun } from "../services/workflowRuns";
+import type { WorkflowRun } from "../supra/supraflo/core/workflowRuns";
 
 export type WorkflowRunSortKey =
   | "started"

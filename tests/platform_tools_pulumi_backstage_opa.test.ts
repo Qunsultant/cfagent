@@ -30,7 +30,7 @@ describe("platform tools introduction (Pulumi, Backstage, OPA)", () => {
   });
 
   it("tech-stack records all three as Decided, OPA no longer merely Proposed", () => {
-    const stack = read("docs/technology/tech-stack.md");
+    const stack = read("docs/architecture/foundations/technology/tech-stack.md");
     expect(stack).toMatch(/\| Pulumi \|.*\| Decided \|/);
     expect(stack).toMatch(/\| Backstage \|.*\| Decided \|/);
     expect(stack).toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Decided \|/);

@@ -103,8 +103,8 @@ CREATE TABLE `mas_delivery_claims` (
 --> statement-breakpoint
 INSERT INTO `mas_delivery_claims` (`run_id`, `destination`, `claimed_at`)
 SELECT
-	trim(substr(`key`, 1, instr(`key`, '::') - 1)),
-	trim(substr(`key`, instr(`key`, '::') + 2)),
+	`run_id`,
+	`destination`,
 	`claimed_at`
 FROM `mas_delivery_claims_6117_legacy`;
 --> statement-breakpoint

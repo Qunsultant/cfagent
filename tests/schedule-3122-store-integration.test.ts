@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   adoptAgentSdkScheduleRecord,
   agentScheduleProvenance,
@@ -258,7 +258,7 @@ describe("3122-P22 goals adapter operates on the unified store", () => {
     // store in the Worker-side goal service now, not in the agent:
     // the agent's methods delegate to it.
     const service = readFileSync(
-      join(process.cwd(), "src/services/goalScheduleService.ts"),
+      join(process.cwd(), "src/supra/supratik/core/goalScheduleService.ts"),
       "utf8",
     );
     expect(service).toContain('store.listByKind("goal")');

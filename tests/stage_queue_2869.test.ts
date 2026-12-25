@@ -10,8 +10,8 @@ import {
   publishStageOutput,
   stageIdempotencyKey,
   stageMessage,
-} from "../src/workflows/stageMessage";
-import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
+} from "../src/supra/supraflo/core/stageMessage";
+import { consumeAnalysisDone } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import {
   createBatchCheckpoint,
   missingBatchManifest,

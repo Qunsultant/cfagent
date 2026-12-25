@@ -41,20 +41,25 @@
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
-} from "../agents/orchestrator/scheduleCallbacks";
+} from "../supra/supratik/core/scheduleCallbacks";
 import {
   AGENTIC_LOOP_UNAVAILABLE_REASON,
   type ScheduleProvenance,
 } from "../schedule";
-import type { AgentScheduleLoopSettings } from "./agentScheduleLoopSettings";
+import {
+  type AgentScheduleLoopSettings,
+  createD1PendingScheduleApprovalPort,
+  type PendingScheduleApprovalPort,
+  type UnifiedScheduleRecord,
+} from "@supra/tik/data-ports";
 import type { Permission } from "@supra/sec/authz/authorization";
 import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
-import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
-import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
+import { createD1SessionFamilyPorts } from "@supra/sec";
+import { buildJobRunRecord, type JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
@@ -62,10 +67,6 @@ import {
 } from "../data/createJobRunRecordPorts";
 import type { AgentScheduleItem } from "../types";
 import type { Env } from "../types";
-import {
-  createD1PendingScheduleApprovalPort,
-  type PendingScheduleApprovalPort,
-} from "../data/d1PendingScheduleApprovalsAdapter";
 import type {
   ResolvedScheduleTiming,
   ScheduleAlarmLike,
@@ -73,10 +74,9 @@ import type {
   UnifiedOpResult,
   UnifiedStoreLike,
 } from "./unifiedScheduleManagement";
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
-import { isExternalSendStage } from "./workflowStageSchedule";
-import type { ResolvedWorkflowStage } from "./workflowStageSchedule";
+import { isExternalSendStage } from "../supra/supraflo/core/workflowStageSchedule";
+import type { ResolvedWorkflowStage } from "../supra/supraflo/core/workflowStageSchedule";
 import {
   activateCreatedSchedule,
   pauseUnifiedSchedule,
@@ -89,7 +89,7 @@ import {
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
   DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
-} from "../config/scheduleFrequencyFloor";
+} from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   refuseBelowFloorTiming,
@@ -99,7 +99,6 @@ import { resolveEffectiveScheduleFloor } from "./scheduleControls";
 
 /** Issue #6482 — the cron-gap estimator moved to the floor leaf (src/services/scheduleFrequencyFloor.ts); re-exported so existing import sites keep working. */
 export { estimateCronMinGapMinutes } from "./scheduleFrequencyFloor";
-import type { SqlStorage } from "../orm";
 import type { NLQSchedulingPort } from "../agents/nlq/types";
 
 /* =====================================================================
@@ -629,7 +628,7 @@ export interface AgentGoalScheduleAdapter {
  * The stages adapter (#3310): the unified-store record for one
  * pipeline job stage, armed through the SDK alarm substrate with the
  * internal-only `runWorkflowStage` callback. Implemented by
- * `createWorkflowStageScheduleAdapter` (src/services/workflowStageSchedule.ts)
+ * `createWorkflowStageScheduleAdapter` (src/supra/supraflo/core/workflowStageSchedule.ts)
  * over the one management service — no second management path.
  */
 export interface AgentWorkflowStageScheduleAdapter {
@@ -1717,9 +1716,9 @@ export async function removeAgentSdkScheduleRecord(
  */
 export function nlqPortToScheduleAlarms(
   port: NLQSchedulingPort,
-  resolveFloor?: () => number,
+  resolveFloor?: () => Promise<number>,
 ): ScheduleAlarms {
-  const floorSeconds = () => resolveFloor?.() ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
+  const floorSeconds = async () => (await resolveFloor?.()) ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
   const floorTiming = (timing: ResolvedScheduleTiming): ScheduleFloorTiming =>
     timing.type === "cron"
       ? { type: "cron", cron: timing.cron }
@@ -1733,12 +1732,12 @@ export function nlqPortToScheduleAlarms(
       return found ? (found as unknown as ScheduleAlarmLike) : undefined;
     },
     cancel: (id) => port.cancelSchedule(id),
-    checkFloor: (timing) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+    checkFloor: async (timing) => {
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       return refusal.ok ? { ok: true } : { ok: false, message: refusal.message };
     },
     arm: async (timing, callback, payload, options) => {
-      const refusal = refuseBelowFloorTiming(floorTiming(timing), floorSeconds());
+      const refusal = refuseBelowFloorTiming(floorTiming(timing), await floorSeconds());
       if (!refusal.ok) throw refusal.error;
       // Issue #6482 — a recorded idempotent opt-out rides the SDK
       // arm (default idempotent: true); interval arms take no options.
@@ -1886,12 +1885,11 @@ export function nlqPortToAgentSdkAdapter(
  * pending approvals) identically on every channel, so no channel gets
  * a private enforcement path.
  */
-export function createAgentScheduleExecutorDepsForDo(
+export async function createAgentScheduleExecutorDepsForDo(
   env: Env,
-  sql: SqlStorage,
   audit: (type: string, payload: Record<string, unknown>) => void,
   stores: AgentScheduleExecutorDeps["stores"],
-): AgentScheduleExecutorDeps {
+): Promise<AgentScheduleExecutorDeps> {
   const pdpDeps = createAgentSchedulePdpDeps(env);
   // Issue #6101 — the ledger store is the D1 store (built
   // synchronously; its schema ensures lazily on first use). The
@@ -1905,7 +1903,7 @@ export function createAgentScheduleExecutorDepsForDo(
   // schedules home governs agent arms without a redeploy. The
   // budget threshold keeps the env-carrier value.
   const agentSchedule = resolveEnvironmentConfig(env).agentSchedule;
-  const effectiveFloor = resolveEffectiveScheduleFloor(sql, env);
+  const effectiveFloor = await resolveEffectiveScheduleFloor(env);
   return {
     pdp: (input) => evaluateAgentSchedulePdp(pdpDeps, input),
     config: { ...agentSchedule, minIntervalSeconds: effectiveFloor.seconds },

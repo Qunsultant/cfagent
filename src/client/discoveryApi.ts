@@ -32,7 +32,7 @@ import type {
   DiscoverySymbolOutcome,
   DiscoveryTargetDerivation,
   StoredDiscoveryRun,
-} from "../trading";
+} from "../trading/client";
 
 export type {
   DiscoveryConstraintSet,

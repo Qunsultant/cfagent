@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
 import { wireSupraDocCapabilities } from "../src/supra/supradoc/doors/capabilities";
 import { selectModelConfig } from "../src/agents/model";

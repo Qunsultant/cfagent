@@ -10,7 +10,7 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_RESOURCES, MCP_PROMPTS, readMCPResource } from "../src/mcps/openaimp/index";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
@@ -50,9 +50,8 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
     hybridProvider = new HybridMarketDataProvider();
     researchService = new MarketDataResearchService(mockEnv);
 
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   afterEach(() => {

@@ -32,7 +32,7 @@ const stripComments = (text: string) =>
     .replace(/(^|\s)\/\/.*$/gm, "$1");
 
 const SAGA_SURFACE = [
-  "src/workflows/sagaWorkflow.ts",
+  "src/supra/supraflo/adapters/sagaWorkflow.ts",
   "src/workflows/sagaWorkflowFlow.ts",
   "src/workflows/sagaTradeLeg.ts",
   "src/workflows/sagaCompensation.ts",
@@ -44,7 +44,7 @@ const SAGA_SURFACE = [
 
 describe("saga network scope (Q4 ruled: no exclusion, mainnet in scope)", () => {
   it("records mainnet in scope with no saga network restriction", () => {
-    const header = read("src/workflows/sagaWorkflow.ts");
+    const header = read("src/supra/supraflo/adapters/sagaWorkflow.ts");
     expect(header).toContain("mainnet is in scope");
     expect(header).toContain("no network restriction");
     expect(header).toContain("payment leg");

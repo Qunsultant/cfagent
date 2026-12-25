@@ -35,7 +35,9 @@
  * would produce a different candidate set than the ranked order
  * refers to), carried by FixedCandidateBuilder.
  */
-import { DoSqliteComparisonLedgerStore } from "../data/doSqliteComparisonLedgerAdapter";
+import { D1ComparisonLedgerStore } from "@supra/lin";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type { ComparisonOutcomeRow } from "../data/comparisonLedgerPorts";
 import { requireGatewayPorts } from "../gateway/createGatewayPorts";
 import { resolveAiModelName } from "../agents/model";
@@ -232,14 +234,19 @@ export class FixedCandidateBuilder implements CandidateBuilder {
 export type { ComparisonOutcomeRow } from "../data/comparisonLedgerPorts";
 
 /** Ledger read-back (C4 wrote rows with no read API). Sorted in code — no ORDER BY dependence.
- *  Since #1976 step 4c (#2356) the read lives in the data layer
- *  (src/data/doSqliteComparisonLedgerAdapter.ts); this is the
- *  runner's seam onto that port. */
-export function listComparisonOutcomes(
-  sql: { exec: (query: string, ...args: unknown[]) => Iterable<unknown> },
+ *  DO-exit (#7530): async over the D1 adapter (@supra/lin
+ *  D1ComparisonLedgerStore) resolved from the AGENT_DB binding; without
+ *  the binding it fails closed with the catalogued BusinessError
+ *  — no DO fallback. The leading sql parameter is retained
+ *  positionally for callers not yet migrated and is ignored. */
+export async function listComparisonOutcomes(
+  _sql: { exec: (query: string, ...args: unknown[]) => Iterable<unknown> },
   runId?: string,
-): ComparisonOutcomeRow[] {
-  return new DoSqliteComparisonLedgerStore(sql).listOutcomes(runId);
+  env?: { AGENT_DB?: unknown } | null,
+): Promise<ComparisonOutcomeRow[]> {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)" });
+  return new D1ComparisonLedgerStore(db).listOutcomes(runId);
 }
 
 export interface ProductionComparisonDeps {
@@ -351,6 +358,7 @@ export async function runProductionComparison(deps: ProductionComparisonDeps): P
       },
     },
     ledgerSql: deps.ledgerSql ?? undefined,
+    env: deps.env,
     runId: deps.runId,
   });
 

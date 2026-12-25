@@ -36,7 +36,7 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { MockD1Database } from "./mock-d1";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 
 /** Issue #6101 — the D1 run ledger over a fresh in-memory mock binding. */
 function ledgerD1() {
@@ -80,7 +80,6 @@ describe("internal-callback SDK firings record a ledger row (#3394)", () => {
       const { d1, store } = ledgerD1();
       const scheduleId = `sched-3394-${callback}`;
       await recordScheduleCallbackRun(
-        storage.sql as never,
         callback,
         {},
         { id: scheduleId },
@@ -109,7 +108,6 @@ describe("internal-callback SDK firings record a ledger row (#3394)", () => {
       const storage = new SqliteTestStorage();
       const { d1, store } = ledgerD1();
       await recordScheduleCallbackRun(
-        storage.sql as never,
         callback,
         {},
         undefined,

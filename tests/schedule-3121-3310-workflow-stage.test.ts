@@ -17,7 +17,7 @@
  *    Worker-side pipeline dispatcher (#6796) and reports the run id.
  */
 import { describe, expect, it } from "vitest";
-import { jobStageId } from "../src/workflows/stageRunnerPorts";
+import { jobStageId } from "../src/supra/supraflo/ports/stageRunnerPorts";
 import {
   WORKFLOW_STAGE_CALLBACK,
   isExternalSendStage,
@@ -25,7 +25,7 @@ import {
   validateWorkflowStageScheduleInput,
   workflowStageId,
   type WorkflowStageScheduleInput,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   classifyAgentScheduleRequest,
   type AgentScheduleApprovalConfig,
@@ -191,8 +191,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 
@@ -420,11 +420,11 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
 
 // --- 3310-E/M: the capability executor + the one management service over the real store ---
 
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
-} from "../src/services/workflowStageSchedule";
+} from "../src/supra/supraflo/core/workflowStageSchedule";
 import {
   decidePendingScheduleApproval,
   executeAgentScheduleAction,
@@ -938,7 +938,7 @@ describe("Schedules home stage-schedule rows (issue #3121 #3310)", () => {
 describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
   it("3310-M1 run_schedule_id column is present in externalized DDL for job_pipeline_instances", async () => {
     const { DRIZZLE_MIGRATIONS } = await import(
-      "../src/data/migrationRunner.deprecated"
+      "../src/data/migrationRunner"
     );
     const { externalTableSql } = await import("../src/data/externalDdl");
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);

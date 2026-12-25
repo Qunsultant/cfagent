@@ -69,7 +69,7 @@ import {
   HEARTBEAT_ALARM_CALLBACK,
   HEARTBEAT_WATCHDOG_CRON,
   type HeartbeatWatchdogConfig,
-} from "../config/heartbeatWatchdog";
+} from "@supra/tik/config";
 import {
   decideHeartbeatWatchdog,
   decideScheduleWatchdogHeartbeat,
@@ -81,7 +81,7 @@ import {
 } from "./scheduleWatchdog";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { dispatchTickRiders } from "./tickRiders";
-import type { PipelineTickResult } from "./pipelineTick";
+import type { PipelineTickResult } from "../supra/supraflo/doors/pipelineTick";
 import type { UnifiedFirerResult } from "../supra/supratik/core/fireDueUnifiedSchedules";
 
 /** Re-exported so the router's watchdog cron is one named value (#4234). */
@@ -90,7 +90,7 @@ import {
   buildJobRunRecord,
   type JobRunOutcome,
   type JobRunRecord,
-} from "./jobRunRecords";
+} from "../supra/supraflo/core/jobRunRecords";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 
@@ -168,7 +168,7 @@ export interface CronDispatchRecordInput {
  * the cron expression, explicit nulls for asyncJobId/workflowId).
  *
  * The `system` is restamped after validation: the S1 builder's
- * runtime allowlist (`SYSTEMS` in `src/services/jobRunRecords.ts`)
+ * runtime allowlist (`SYSTEMS` in `src/supra/supraflo/core/jobRunRecords.ts`)
  * did not admit `"worker-cron"` when S5 landed, and that file was
  * concurrently edited by the parallel #3650 fix — admitting the new
  * system there waited until #3650 landed, rather than colliding

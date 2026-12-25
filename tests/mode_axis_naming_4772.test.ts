@@ -17,7 +17,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_JOB_EXECUTION_MODE } from "../src/data/jobPipelinePorts";
-import { WORKFLOW_CATALOG } from "../src/workflows/workflowCatalog";
+import { WORKFLOW_CATALOG } from "../src/supra/supraflo/core/workflowCatalog";
 
 const ENGINE_AXES = ["concurrency", "delivery", "pacing", "shape"] as const;
 type EngineAxis = (typeof ENGINE_AXES)[number];
@@ -62,7 +62,7 @@ describe("mode axes: one naming, catalogue and engine (#4772)", () => {
         expect(JSON.stringify(stage.modes)).not.toContain("monolithic");
       }
     }
-    const catalogSource = readFileSync("src/workflows/workflowCatalog.ts", "utf8");
+    const catalogSource = readFileSync("src/supra/supraflo/core/workflowCatalog.ts", "utf8");
     expect(catalogSource).not.toContain('"monolithic"');
     expect(catalogSource).not.toMatch(/^\s*(timing|volume|partitioning)\s*:/m);
   });

@@ -2,7 +2,7 @@
  * Issue Qunsultant/cfagent#3121 Slice S0 — scheduling parity harness.
  *
  * Baseline parity tests for the #3121 feature inventory
- * (docs/architecture/scheduling/3121-s0-inventory.md), verified against
+ * (docs/architecture/solution/supratik-solution.md), verified against
  * fresh main at 3c352390. These tests assert CURRENT behavior — including
  * the preserved quirks and the ledger gaps the program closes — so that
  * migration slices S1–S6 fail loudly if any inventoried behavior changes.
@@ -25,7 +25,7 @@ import {
   SCHEDULED_GOAL_IDS_INVENTORY,
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "../src/services/scheduleSystems";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import { DEFAULT_SCHEDULES, isDue } from "../src/schedule";
 import {
   researchTickDateKey,
@@ -36,13 +36,13 @@ import {
   buildJobRunRecord,
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
 import { externalTableSql } from "../src/data/externalDdl";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
+import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_CRON, STORAGE_RETENTION_DEFAULT_BATCH_SIZE, STORAGE_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_DEFAULT_MAX_PER_RUN } from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
-import { TICKER_PUSH_CALLBACK } from "../src/agents/ticker-agent";
+import { TICKER_PUSH_CALLBACK } from "../src/agents/tickerAgentName";
 import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
 import { TRIGGER_ROUTES } from "../src/client/scheduledOptionsManager/systemJobs";
 
@@ -133,7 +133,7 @@ describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796
 
 describe("S0-P02 SDK timing forms (B-T2-01): four forms resolve through ctx.schedule/scheduleEvery", () => {
   it("lists all four forms in the route table and resolves each", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     expect(routes).toContain("?type=cron|interval|delayed|scheduled");
     // Arming lives in the `alarms` adapter (#3123): the receiver is
     // `ctx` (one line up), so the forms assert without the prefix.
@@ -177,7 +177,7 @@ describe("S0-P03 creatable callbacks (B-T2-02): allow-list is the four screening
 
 describe("S0-P04 idempotent creates (B-T2-03): duplicate suppression + idempotent cron creates", () => {
   it("suppresses exact duplicates and audits duplicate_suppressed", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     expect(routes).toContain("findDuplicateSchedule");
     expect(routes).toContain('deps.audit("schedule.duplicate_suppressed"');
     // Issue #6482 — the idempotent opt-out rides the paused record
@@ -189,7 +189,7 @@ describe("S0-P04 idempotent creates (B-T2-03): duplicate suppression + idempoten
 
 describe("S0-P05 pause/resume/trigger/delete/detail (B-T2-04): unified store round-trips", () => {
   it("names the pause/resume/trigger/delete/detail routes and the unified store", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     for (const route of [
       "POST        /schedules/:id/pause",
       "POST        /schedules/:id/resume",
@@ -211,7 +211,7 @@ describe("S0-P05 pause/resume/trigger/delete/detail (B-T2-04): unified store rou
 
 describe("S0-P06 system-job trigger routes (B-T2-05): all six routes exist", () => {
   it("pins the trigger routes in the schedules route table and the options manager", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     for (const route of [
       "/schedules/trigger-screen",
       "/schedules/trigger-renew",
@@ -232,7 +232,7 @@ describe("S0-P06 system-job trigger routes (B-T2-05): all six routes exist", () 
 
 describe("S0-P07 per-schedule audit events (B-T2-06): the eight lifecycle events", () => {
   it("pins every audited schedule lifecycle event name", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     for (const event of [
       "schedule.created",
       "schedule.cancelled",
@@ -539,7 +539,7 @@ describe("S0-P18 retention (B-T1-03/05): window, defaults, audit-chain guard", (
   });
 
   it("verifies the audit chain before pruning and skips the prune on failure", () => {
-    const routes = read("src/server/routes/handlers/schedules.ts");
+    const routes = read("src/supra/supratik/doors/schedulesHandler.ts");
     expect(routes).toContain("verifyStoredAuditChainAndAlert");
     expect(routes).toContain("audit chain verification FAILED");
   });
@@ -600,7 +600,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // the literal lives in the config module now (managed
     // `asyncJob.staleRunningReapMs`, default 2h), and asyncJobs.ts
     // resolves it per call instead of carrying the literal.
-    const reapConfig = read("src/config/staleAsyncJobReap.ts");
+    const reapConfig = read("src/supra/supratik/config/staleAsyncJobReap.ts");
     expect(reapConfig).toContain("2 * 60 * 60 * 1000");
     expect(reapConfig).toContain("DEFAULT_STALE_RUNNING_REAP_MS");
     expect(jobs).toContain("DEFAULT_STALE_RUNNING_REAP_MS");
@@ -669,8 +669,8 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
 
 describe("S0-P25 provenance gap (B-L-04): S1 stamps provenance on the create route; the update path preserves it", () => {
   it("finds provenance stamping on the schedule create route, and the update service carries provenance through", () => {
-    expect(read("src/server/routes/handlers/schedules.ts")).toContain("provenance");
-    expect(read("src/server/routes/handlers/schedules.ts")).toContain("stampScheduleProvenance");
+    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("provenance");
+    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("stampScheduleProvenance");
     // Issue #3121 Phase 2 (#3123) — scheduleManagement.ts is retired;
     // the update rule lives in unifiedScheduleManagement.ts, where a
     // rebuilt payload keeps the original creation provenance verbatim

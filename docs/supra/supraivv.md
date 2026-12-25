@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-12-15. Program: #7770 under Composable Platform Program
 parent #7665; extension capability composing on SupraPod base #7697
-(base-17 unchanged). Design: [`docs/architecture/design/supraivv-design.md`](../architecture/design/supraivv-design.md).
+(base-17 unchanged). Design: [`docs/architecture/solution/supraivv-solution.md`](../architecture/solution/supraivv-solution.md).
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
 Governing quality way: suprahub-SW-21 in [`supraway.md`](supraway.md).
 
@@ -62,6 +62,7 @@ consumer exists.
 | Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
 | Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
 | IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
+| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md |
 
 
-SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

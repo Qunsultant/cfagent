@@ -91,13 +91,6 @@ export {
   type SocialBriefStore,
 } from "./ports/socialBriefStore";
 export {
-  type DeliveryClaimInput,
-  type DeliveryClaimResult,
-  type DeliveryClaimsDoor,
-  createDeliveryClaimsDoor,
-  createDoorDeliverySuppressor,
-} from "./doors/deliveryClaimsDoor";
-export {
   type SlackInteractionPayload,
   type ParsedSocialAction,
   parseSocialAction,
@@ -188,10 +181,7 @@ export {
   type SocialLedger,
   getOrCreateDraft,
   MemorySocialLedger,
-  type DoStorageLike,
-  type AsyncSocialLedger,
   isSocialDraft,
-  createDoSocialLedger,
 } from "./adapters/socialLedger";
 export {
   type SocialGoalDeps,

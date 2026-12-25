@@ -29,7 +29,7 @@
  *  4. Production-shaped config (wrangler.jsonc vars): stock voice
  *     is ON, carried by the env layer explicitly.
  *
- * Harnesses: the #3720 suite's module mocks + MockSqlStorage ORM
+ * Harnesses: the #3720 suite's module mocks + FakeD1Database ORM
  * for the desk route; the #3422 suite's node:sqlite shim for the
  * copilot routes; the #3422 panel suite's api-mock render idiom.
  */
@@ -100,7 +100,7 @@ vi.mock("../src/client/stockCopilotApi", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   COPILOT_CHANNEL_DEFAULTS,
   COPILOT_CHANNEL_DISABLED,
@@ -300,9 +300,8 @@ function makeRouteDrive(
   settings: Record<string, string> = {},
 ): RouteDrive {
   const audits: RouteDrive["audits"] = [];
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("session-3738");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const storage = {
     get: async () => null,
     put: async () => undefined,
@@ -311,6 +310,7 @@ function makeRouteDrive(
   };
   const ctx = {
     env: {
+      AGENT_DB: sql,
       APP_BASE_URL: "https://agent.openaimp.com",
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ORCHESTRATOR_AGENT: {} as never,
@@ -432,9 +432,10 @@ async function makeCopilotCtx(options: {
     dataProviderId: "etrade",
     brokerId: "alpaca",
   });
-  const sql = new MockSqlStorage();
+  const sql = new FakeD1Database();
   const ctx: StockCopilotRouteContext = {
     env: {
+      AGENT_DB: sql,
       STOCK_COPILOT_PAPER_ENABLED: "1",
       ...(options.env ?? {}),
     } as StockCopilotRouteContext["env"],

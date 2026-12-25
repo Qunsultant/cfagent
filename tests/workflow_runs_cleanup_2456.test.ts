@@ -12,11 +12,11 @@
  *    http.request main job as a chain's generate stage) and stay.
  */
 import { describe, it, expect } from "vitest";
-import { shouldQueueApiRequest } from "../src/config/asyncJobModes";
+import { shouldQueueApiRequest } from "../src/supra/supraflo/core/asyncJobModes";
 import {
   buildWorkflowRuns,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 function queuedOpts(overrides: Record<string, unknown> = {}) {
   return {

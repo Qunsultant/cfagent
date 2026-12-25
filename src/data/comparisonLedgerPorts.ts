@@ -9,7 +9,7 @@
  * §3): written and read on the orchestrator instance by the
  * comparison tooling. This module carries the row type and
  * the port interface ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteComparisonLedgerAdapter.ts (production),
+ * src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts (production),
  * inMemoryComparisonLedgerAdapter.ts (test double).
  *
  * The reader's sort lives in code, not SQL (the legacy

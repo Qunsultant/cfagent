@@ -39,7 +39,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import type { JobOutcomeInput, JobOutcomeRow } from "../src/services/jobOutcomes";
+import type { JobOutcomeInput, JobOutcomeRow } from "../src/supra/supraflo/core/jobOutcomes";
 
 /** Minimal D1Database stand-in over node:sqlite (the #4116 parity file's double). */
 class MockD1Database {

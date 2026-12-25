@@ -15,8 +15,6 @@
 export {
   reconcileUsageEventsProjection,
   resolveBackfillTenant,
-  transactionTenantForReceipt,
-  createDoUsageEventsSource,
   USAGE_EVENTS_RECONCILE_LIMIT,
   type ReconcileUsageEventsResult,
   type UsageEventsReconcileError,
@@ -31,7 +29,6 @@ export {
   countUsageEvents,
   pruneUsageEventsMaintenance,
   type UsageEventsDoorsDeps,
-  type UsageEventsResearchAgent,
 } from "./core/usageEventsDoors";
 export {
   runShardJobReconcile,

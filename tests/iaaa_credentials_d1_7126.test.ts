@@ -58,12 +58,12 @@ import {
   createD1BrokerKv,
   createD1ServiceTokenKv,
   ensureIaaaCredentialsSchema,
-} from "../src/data/d1CredentialAdapter";
+} from "@supra/sec";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAgentAccess,
@@ -74,8 +74,8 @@ import {
 import {
   createD1SessionDb,
   D1LoginAliasStore,
-} from "../src/data/d1SessionAdapter";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+} from "@supra/sec";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 import { CREDENTIAL_DECRYPT_FAILED, CREDENTIAL_ENCRYPTION_KEY_MISSING, createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import { mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
 import { apiKeyStore, listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";

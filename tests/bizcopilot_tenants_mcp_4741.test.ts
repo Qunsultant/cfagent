@@ -36,15 +36,15 @@ import {
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { BIZCOPILOT_TENANTS_PAGE_URL } from "../src/services/bizCopilotTenants";
 import type { CommercialStore, TenantSettingsRecord, CommercialAccountRecord } from "../src/data/commercialPorts";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
-import type { StoreOperators, StoreOperatorEntry } from "../src/data/storeOperatorsPorts";
+import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const OPERATOR = "op@example.com";
@@ -381,9 +381,8 @@ describe("permission coverage (#4741)", () => {
   });
 
   it("the gate denies an unknown principal before the command runs", async () => {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mockEnv = { AI: {}, ORCHESTRATOR_AGENT: {}, AGENT_SESSIONS: {} } as unknown as Env;
     await expect(

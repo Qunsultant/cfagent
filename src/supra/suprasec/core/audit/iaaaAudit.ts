@@ -68,7 +68,7 @@
  *   canonicalization.
  */
 
-import type { AuditStore } from "../../../../data/auditLogPorts";
+import type { AuditStore } from "@supra/aud";
 
 export type ActorType = "human" | "service" | "agent";
 export type AuditDecision = "allow" | "deny";

@@ -14,7 +14,7 @@ vi.mock("agents", () => ({
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { createD1PendingScheduleApprovalPort } from "../src/data/d1PendingScheduleApprovalsAdapter";
+import { createD1PendingScheduleApprovalPort } from "../src/supra/supratik/adapters/d1PendingScheduleApprovalsAdapter";
 
 const enabledSettings = {
   enabled: true,

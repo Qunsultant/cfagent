@@ -32,17 +32,17 @@ import {
   type GenerateJobDefinition,
   type GenerateReportDocument,
 } from "@supra/doc";
-import { buildScreenerMarketOutcome } from "../src/services/screenerPipelineJobs";
+import { buildScreenerMarketOutcome } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import {
   GENERATE_APPLY_STEP,
   registerGenerateStep,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";
 import type { CanonicalStoreResult, ScheduledReportInput } from "../src/services/scheduledReports";
 import type { DataProviderId, IndexId } from "../src/trading";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();

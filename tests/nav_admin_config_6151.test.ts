@@ -46,7 +46,7 @@ import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryNavPresetAdapter } from "../src/data/inMemoryNavPresetAdapter";
 import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore, createSession } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, createSession } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 

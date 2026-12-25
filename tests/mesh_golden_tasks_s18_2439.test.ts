@@ -94,7 +94,7 @@ import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { D1MeshEvalAdapter } from "../src/data/d1MeshEvalAdapter";
 import { meshEvalStoreForEnv } from "../src/data/createMeshEvalPorts";
 import { agentMeshEvalResults } from "../src/data/drizzleSchema";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { getTableName } from "drizzle-orm";
 import {
   MESH_CAPABILITY_DOORS,
@@ -402,7 +402,7 @@ import {
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
@@ -412,7 +412,7 @@ import type {
   ScreenerWorkflowDeps,
   ShardScreenResult,
 } from "../src/workflows/screenerCollation";
-import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 
@@ -541,12 +541,8 @@ import { TradingAgent } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { getUserDid } from "../src/agents/did";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import {
-  ProposeStockTradeCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { MeshDoorError } from "@supra/via/door-identity";
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 
@@ -708,7 +704,7 @@ import {
   type PaymentWorkflowOutcome,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { NativeMonetizationGate } from "../src/services/nativeMonetization";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import type { CommercialStore } from "../src/data/commercialPorts";
@@ -990,7 +986,17 @@ function makeDoorEnv() {
 /* ------------------------------------------------------------------ */
 
 import { handleA2A } from "../src/a2a/index";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 
 function makeA2aEnv(posture: "per-surface" | "none") {
   const agent: { env?: unknown } = Object.create(SandboxAgent.prototype);
@@ -1025,7 +1031,6 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 /* ------------------------------------------------------------------ */
 /* Golden drivers — agent-as-a-tool (research publish dispatch)        */
 /* ------------------------------------------------------------------ */
-
 
 function makeResearchDriver() {
   const sql = new MockSqlStorage();
@@ -1159,16 +1164,19 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const ctx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           ctx,
-        );
+        )) as { proposal: { orderId: string } };
         const orderId = proposed.proposal.orderId;
-        const started: { workflowId: string } = await new StartTradeApprovalCommand().execute(
+        const started = (await executeTradingTool(
+          "start_trade_approval",
           { orderId },
           ctx,
-        );
-        await new DecideTradeApprovalCommand().execute(
+        )) as { workflowId: string };
+        await executeTradingTool(
+          "decide_trade_approval",
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
@@ -1191,12 +1199,14 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const idCtx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           idCtx,
-        );
+        )) as { proposal: { orderId: string } };
         try {
-          await new StartTradeApprovalCommand().execute(
+          await executeTradingTool(
+            "start_trade_approval",
             { orderId: proposed.proposal.orderId },
             makeCommandContext(h.env),
           );

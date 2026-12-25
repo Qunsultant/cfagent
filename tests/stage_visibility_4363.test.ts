@@ -22,14 +22,14 @@ import { fileURLToPath } from "node:url";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
-} from "../src/supra/supraflo/config/screenerExecutionMode";
-import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/screenerExecutionMode";
+import { buildScreenerJobDefinition } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
-import type { JobStageView, JobStatusView } from "../src/services/jobPipelineEngine";
+import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
-import { buildJobStatusReport } from "../src/services/jobStageStatus";
-import { runFromJobs, stagesFromEngineViews, type WorkflowRunJobRow } from "../src/services/workflowRuns";
+import { buildJobStatusReport } from "../src/supra/supraflo/core/jobStageStatus";
+import { runFromJobs, stagesFromEngineViews, type WorkflowRunJobRow } from "../src/supra/supraflo/core/workflowRuns";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
@@ -199,7 +199,7 @@ describe("4363-P04 a mid-run change refuses by name", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the refusal
     // and the mode write live in the one module function, which the
     // dispatcher calls (and the DO delegates to).
-    const controlPlane = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    const controlPlane = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
     expect(controlPlane).toContain("the execution mode is fixed at start and cannot change mid-run");
     expect(controlPlane).toContain("Next-run-only: stop or cancel this run, set the mode, then start a new run.");
     expect(controlPlane).toContain('state === "running" || state === "queued" || state === "paused"');
@@ -230,7 +230,7 @@ describe("4363-P05 the tool surfaces", () => {
     expect(commands).toContain("new SetJobExecutionModeCommand()");
     const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
     expect(perms).toContain('set_job_execution_mode: "mcp:write"');
-    const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
+    const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
     expect(modes).toContain('"set_job_execution_mode"');
     const panel = readFileSync(join(root, "src/client/WorkflowRunsPanel.tsx"), "utf8");
     expect(panel).toContain('<dt className="ui-label">Execution mode</dt>');

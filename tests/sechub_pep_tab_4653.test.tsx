@@ -119,7 +119,7 @@ const PEP_STATE = {
       method: "POST" as const,
       permission: "task:create",
       gateway: "evaluateAgentSchedulePdp" as const,
-      source: "src/server/routes/handlers/schedules.ts",
+      source: "src/supra/supratik/doors/schedulesHandler.ts",
       denied: "403 — this webhook caller is not authorized to mint a schedule follow-up",
     },
     {
@@ -127,7 +127,7 @@ const PEP_STATE = {
       method: "POST" as const,
       permission: "action:approve",
       gateway: "evaluateAgentSchedulePdp" as const,
-      source: "src/server/routes/handlers/schedules.ts",
+      source: "src/supra/supratik/doors/schedulesHandler.ts",
       denied: "403 — approval denied by policy",
     },
   ],

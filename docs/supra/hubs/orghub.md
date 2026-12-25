@@ -17,7 +17,7 @@ Owner lane: CEO-aimp (`lane:ceo-aimp`). Hub document, consolidated
 2026-12-22 from `docs/agentic-org/platforms-ceo-aimp.md` (documentation reorganization slice 2,
 Qunsultant/cfagent#8051); the original is archived path-mirrored at
 `archive/docs/agentic-org/platforms-ceo-aimp.deprecated.md`. Companion to the fleet
-operating plan (`docs/agentic-org/operating-plan.md`); this document
+operating plan (`docs/plans/agentic-fleet-operating-plan.md`); this document
 holds the CEO-aimp lane's hub substance so the overall plan holds no
 lane's work. Capability detail stays in the capability documents;
 this document defines the hub and links them. Hubs overview:
@@ -30,7 +30,7 @@ OrgHub is the organization and strategy hub of SupraHub: coordination across the
 ## Hub substance (consolidated from the lane platform document)
 
 Owner lane: CEO-aimp (`lane:ceo-aimp`), RSI-CEO coordination agent.
-Companion to the fleet operating plan (`docs/agentic-org/operating-plan.md`);
+Companion to the fleet operating plan (`docs/plans/agentic-fleet-operating-plan.md`);
 this doc holds the CEO lane's substance so the overall plan holds no
 lane's work.
 

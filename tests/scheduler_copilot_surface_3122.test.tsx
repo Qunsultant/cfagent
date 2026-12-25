@@ -36,8 +36,8 @@ vi.mock("../src/client/ScheduledGoalsPanel", () => ({
   ScheduledGoalsPanel: () => <div data-testid="goals-panel" />,
 }));
 
-vi.mock("../src/client/ScheduleRunLedgerPanel.deprecated", () => ({
-  ScheduleRunLedgerPanel: () => <div data-testid="run-ledger-panel" />,
+vi.mock("../src/client/WorkflowRunsPanel", () => ({
+  WorkflowRunsPanel: () => <div data-testid="run-ledger-panel" />,
 }));
 
 import { SchedulerCopilotSurface } from "../src/client/chat/SchedulerCopilotSurface";

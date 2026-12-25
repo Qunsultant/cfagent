@@ -34,10 +34,20 @@ vi.mock("agents", () => {
   };
 });
 
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
@@ -85,12 +95,11 @@ function makeCtx() {
   };
 }
 
-/** The ledger owner: a real DatabaseORM over MockSqlStorage, served through
+/** The ledger owner: a real DatabaseORM over FakeD1Database, served through
  *  the REAL agentic-payments route handler (the OrchestratorAgent surface). */
 function makeLedger() {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const routeCtx = {
     env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN } as any,
     getOrm: () => orm,
@@ -124,10 +133,10 @@ function makeEnv(ledger?: ReturnType<typeof makeLedger>) {
 const proof = () => btoa(JSON.stringify({ signature: "0xsig", payer: "0xpayer" }));
 const okFacilitator = () => vi.stubGlobal("fetch", async () => Response.json({ isValid: true }));
 
-function paymentsAgentRows(orm: DatabaseORM) {
-  return orm.transactions
-    .findMany()
-    .filter((t) => String(t.sessionId).startsWith("payments-agent:"));
+async function paymentsAgentRows(orm: DatabaseORM) {
+  return (await orm.transactions.findMany()).filter((t) =>
+    String(t.sessionId).startsWith("payments-agent:"),
+  );
 }
 
 describe("PaymentsAgent records into mas_transactions (#896)", () => {
@@ -147,13 +156,13 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
     expect(record.status).toBe("verified");
     expect(record.idempotencyKey).toBe("key-visible");
 
-    const rows = paymentsAgentRows(ledger.orm);
+    const rows = await paymentsAgentRows(ledger.orm);
     expect(rows).toHaveLength(1);
     expect(rows[0].gatewayRef).toBe("key-visible");
     expect(Number(rows[0].amount)).toBeCloseTo(2.5);
 
     // The UX ledger route reads the same mas_transactions store.
-    const res = await handlePaymentsRoutes(undefined, undefined, { env: {} as any, ensureTables: () => ledger.sql as any, audit: () => {} } as any, new Request("https://agent.internal/payments/transactions"), new URL("https://agent.internal/payments/transactions"), "/payments/transactions", "default_trader");
+    const res = await handlePaymentsRoutes(undefined, undefined, { env: { AGENT_DB: ledger.sql } as any, getOrm: () => ledger.orm, ensureTables: () => ledger.sql as any, audit: () => {} } as any, new Request("https://agent.internal/payments/transactions"), new URL("https://agent.internal/payments/transactions"), "/payments/transactions", "default_trader");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.transactions.some((t: any) => t.gatewayRef === "key-visible")).toBe(true);
@@ -180,7 +189,7 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
     expect(r1.idempotencyKey).toBe("conc-a");
     expect(r2.idempotencyKey).toBe("conc-b");
 
-    const rows = paymentsAgentRows(ledger.orm);
+    const rows = await paymentsAgentRows(ledger.orm);
     expect(rows).toHaveLength(2);
     expect(rows.map((t) => t.gatewayRef).sort()).toEqual(["conc-a", "conc-b"]);
 
@@ -215,7 +224,7 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     expect(String((rejected[0] as any).reason)).toMatch(/duplicate idempotency key/);
-    expect(paymentsAgentRows(ledger.orm)).toHaveLength(1);
+    expect(await paymentsAgentRows(ledger.orm)).toHaveLength(1);
   });
 
   it("listPayments reads the ledger, newest first", async () => {
@@ -246,8 +255,8 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
     const ctx = makeCtx();
     const agent = new (PaymentsAgent as any)(ctx, makeEnv(ledger));
     const ts = "2026-10-22T05:36:43.000Z";
-    const seed = (id: string, key: string, amount: number) =>
-      ledger.orm.transactions.create({
+    const seed = async (id: string, key: string, amount: number) =>
+      await ledger.orm.transactions.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id,
         sessionId: "payments-agent:a1",
         action: "micropayment",
@@ -261,8 +270,8 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
         createdAt: ts,
         updatedAt: ts,
       } as any);
-    seed("tx_tie_1", "tie-1", 0.1);
-    seed("tx_tie_2", "tie-2", 0.2);
+    await seed("tx_tie_1", "tie-1", 0.1);
+    await seed("tx_tie_2", "tie-2", 0.2);
     const list = await agent.listPayments();
     expect(list.map((p: any) => p.idempotencyKey)).toEqual(["tie-2", "tie-1"]);
   });
@@ -273,7 +282,7 @@ describe("Budget truth reconciles with mas_transactions (#896)", () => {
     const ledger = makeLedger();
     const now = new Date().toISOString();
     // $45 of outbound agentic spend recorded by the agentic-payments flow.
-    ledger.orm.transactions.create({
+    await ledger.orm.transactions.create({
       id: "tx_agentic_seed",
       sessionId: "default_trader",
       action: "micropayment",
@@ -310,7 +319,7 @@ describe("Budget truth reconciles with mas_transactions (#896)", () => {
     okFacilitator();
     const ledger = makeLedger();
     const now = new Date().toISOString();
-    ledger.orm.transactions.create({
+    await ledger.orm.transactions.create({
       id: "pay_seeded",
       sessionId: "payments-agent:a1",
       action: "micropayment",
@@ -360,46 +369,10 @@ describe("Budget truth reconciles with mas_transactions (#896)", () => {
   });
 });
 
-describe("Legacy blob migration (#896)", () => {
-  it("migrates pre-existing blob records losslessly + idempotently, reports guard-only keys, then retires the blob", async () => {
-    const ledger = makeLedger();
-    const ctx = makeCtx();
-    const ts = new Date().toISOString();
-    ctx._store.set("payments", [
-      { id: "pay_old1", agentId: "a1", operation: "search.query", amountCents: 300, timestamp: ts, idempotencyKey: "old-1", status: "verified" },
-      { id: "pay_old2", agentId: "a1", operation: "payments.draft", amountCents: 700, timestamp: ts, idempotencyKey: "old-2", status: "verified" },
-    ]);
-    ctx._store.set("budgetGuard", {
-      dailySpend: [["a1", ts.slice(0, 10), 1000]],
-      seenKeys: ["old-1", "old-2", "orphan-key"],
-    });
-    const agent = new (PaymentsAgent as any)(ctx, makeEnv(ledger));
-
-    const result = await agent.migrateLegacyLedger();
-    expect(result.found).toBe(2);
-    expect(result.migrated).toBe(2);
-    expect(result.orphanedGuardKeys).toEqual(["orphan-key"]);
-
-    const rows = paymentsAgentRows(ledger.orm);
-    expect(rows).toHaveLength(2);
-    expect(rows.map((t) => t.gatewayRef).sort()).toEqual(["old-1", "old-2"]);
-    // Lossless: original timestamps survive the move.
-    expect(rows.every((t) => t.createdAt === ts)).toBe(true);
-    // The blob is retired only after the records landed.
-    expect(ctx._store.has("payments")).toBe(false);
-    expect(ctx._store.has("budgetGuard")).toBe(false);
-
-    // Idempotent: re-seeding the same blob and re-running adds no rows.
-    ctx._store.set("payments", [
-      { id: "pay_old1", agentId: "a1", operation: "search.query", amountCents: 300, timestamp: ts, idempotencyKey: "old-1", status: "verified" },
-    ]);
-    const again = await agent.migrateLegacyLedger();
-    expect(again.migrated).toBe(0);
-    expect(again.duplicates).toBe(1);
-    expect(paymentsAgentRows(ledger.orm)).toHaveLength(2);
-
-    // And the migrated spend is live budget truth now.
-    const spent = await agent.todaySpent();
-    expect(spent).toBe(1000);
+describe("Legacy blob migration retired with the DO class (#896, #8143)", () => {
+  it("Worker executor has no migrateLegacyLedger: blob lived in deleted DO storage, expected empty", () => {
+    const agent = new (PaymentsAgent as any)(makeCtx(), makeEnv(makeLedger()));
+    expect(agent.migrateLegacyLedger).toBeUndefined();
   });
 });
+

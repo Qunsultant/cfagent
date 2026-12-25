@@ -374,7 +374,7 @@
         "doors": true,
         "barrel": true
       },
-      "doc": "docs/architecture/design/suprarsi-design.md",
+      "doc": "docs/architecture/solution/suprarsi-solution.md",
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
       "doors": {
         "v2Api": [
@@ -610,7 +610,6 @@
           "src/supra/suprapub/adapters/optionsRunEmail.ts",
           "src/supra/suprapub/adapters/provisioningWelcome.ts",
           "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
-          "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
           "src/supra/suprapub/adapters/slackFiles.ts",
           "src/supra/suprapub/adapters/slackTransport.ts",
           "src/supra/suprapub/adapters/slackWebhookRateLimit.ts",

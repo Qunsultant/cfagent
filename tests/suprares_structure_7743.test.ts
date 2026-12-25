@@ -45,8 +45,8 @@ describe("#7743 standard Supra structure (touched capabilities)", () => {
   it("OODA/hunt consumers import the doors barrel only, no deep imports", () => {
     for (const file of [
       "src/api/v2/routes/opportunityHuntRoutes.ts",
-      "src/services/discreteJobExecutors.ts",
-      "src/services/researchPipelineJobs.ts",
+      "src/supra/supraflo/core/discreteJobExecutors.ts",
+      "src/supra/supraflo/adapters/researchPipelineJobs.ts",
     ]) {
       const text = readFileSync(file, "utf8");
       expect(text).toContain("@supra/res/doors");

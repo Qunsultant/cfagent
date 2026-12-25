@@ -61,13 +61,13 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
 import {
   decodeBrokerStageInput,
@@ -76,15 +76,15 @@ import {
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
 import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import {
   resolveScheduledFirerHostDispatch,
   runScheduledFirerPanelViaHost,

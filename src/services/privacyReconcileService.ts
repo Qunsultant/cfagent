@@ -10,7 +10,7 @@
  * over the same service (it supplies its own records instead of the D1 home).
  *
  * The move is a call move, not a logic move: the projection logic stays in
- * `reconcileChainSchedules` (src/data/chainScheduleProjection.ts) and the
+ * `reconcileChainSchedules` (src/supra/supratik/core/chainScheduleProjection.ts) and the
  * audit write stays in `recordAuditEventBestEffort`; this service only
  * composes them over the right source. The route reads the D1 synthesized
  * source home (`agent_synthesized_source`, landed by #7167); the agent
@@ -36,17 +36,17 @@
  * (pinned by tests/services_zero_do_6930.test.ts).
  */
 
-import { createChainScheduleAdapter } from "../data/createChainSchedulePorts";
-import { ensureChainScheduleSchema } from "../data/d1ChainScheduleAdapter";
+import {
+  createChainScheduleAdapter,
+  ensureChainScheduleSchema,
+  reconcileChainSchedules,
+  type DoScheduleRecord,
+  type ReconcileReport,
+} from "@supra/tik";
 import { recordAuditEventBestEffort } from "../data/createAuditReportPorts";
 import { ensureSynthesizedSourceSchema } from "../data/d1SynthesizedSourceAdapter";
 import { createSynthesizedSourceAdapter } from "../data/createSynthesizedSourcePorts";
 import type { SynthesizedSourceRow } from "../data/synthesizedSourcePorts";
-import {
-  reconcileChainSchedules,
-  type DoScheduleRecord,
-  type ReconcileReport,
-} from "../data/chainScheduleProjection";
 import {
   createD1UsageEventsSource,
   reconcileUsageEventsFromD1Source,

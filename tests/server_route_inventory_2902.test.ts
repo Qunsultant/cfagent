@@ -1,7 +1,7 @@
 /**
  * Route inventory pin for Qunsultant/cfagent#2902 (server.ts refactor by domain).
  *
- * Contract: docs/architecture/server-refactor-contract.md section 5.
+ * Contract: docs/architecture/domains/application/server-refactor-contract.md section 5.
  * This pin asserts, in dispatch order, every path branch of the Worker entry
  * (src/server.ts handleFetch + src/server/routes/*.ts handlers), reconstructed
  * by walking handleFetch and expanding each delegation call in place into its
@@ -520,11 +520,6 @@ const EXPECTED_ROUTES: string[] = [
   "POST /api/qa/investigate",
   "POST /api/memory/search",
   "POST PREFIX /api/webhooks/",
-  "ANY /api/social/brief",
-  "ANY /api/social/approval",
-  "ANY /api/social/approvals",
-  "ANY /api/social/posts",
-  "ANY /api/social/token-health",
   "ANY /api/chains/status",
   "ANY /api/chains/reconcile",
   "ANY /api/jobs/history",
@@ -657,7 +652,6 @@ describe("server route inventory pin (#2902)", () => {
       "handleMessagingSagaRoutes",
       "handleScheduleWebhookRoutes",
       "handleManagedWebhookRoutes",
-      "handleMessagingSocialRoutes",
       "handleNavRoutes",
       "handlePrivacyChainsRoutes",
       "handlePlatformTelemetryRoutes",
@@ -963,13 +957,16 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["POST", "/api/webhooks/platform-events", 503],
       ["POST", "/api/qa/investigate", 401],
       ["POST", "/api/memory/search", 401],
+      // #7884: social delivery is SupraPub registry operations;
+      // legacy /api/social/* is deleted. POSTs validate the
+      // caller auth before the handler.
+      ["GET", "/api/v2/pub/social-briefs", 401],
+      ["POST", "/api/v2/pub/social-briefs", 401],
+      ["POST", "/api/v2/pub/social-approvals", 401],
+      ["GET", "/api/v2/pub/social-approvals", 401],
+      ["GET", "/api/v2/pub/social-posts", 401],
+      ["GET", "/api/v2/pub/social-tokens/health", 401],
       ["GET", "/api/social/brief", 401],
-      ["POST", "/api/social/brief", 401],
-      ["GET", "/api/social/approval", 401],
-      ["POST", "/api/social/approval", 401],
-      ["GET", "/api/social/approvals", 401],
-      ["GET", "/api/social/posts", 401],
-      ["GET", "/api/social/token-health", 401],
       ["POST", "/slack/commands", 503],
       ["POST", "/slack/slash", 503],
       ["POST", "/slack", 503],

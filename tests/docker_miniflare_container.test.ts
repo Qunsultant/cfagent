@@ -52,16 +52,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.migrateOnStart).toBe(false);
     expect(cfg.cronEnabled).toBe(false);
     expect(cfg.cronIntervalSeconds).toBe(60);
-    expect(buildMigrateArgs(cfg)).toEqual([
-      "scripts/ci/predeploy-d1-migrate.mjs",
-      "--local",
-      "--persist-to",
-      "/data/state",
-      "--config",
-      "wrangler.jsonc",
-      "--predeploy-config",
-      "scripts/ci/predeploy-d1.config.json",
-    ]);
+    expect(buildMigrateArgs(cfg)).toEqual(["node_modules/drizzle-kit/bin.cjs", "migrate"]);
     expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
       getWranglerBin(),
       "dev",
@@ -133,7 +124,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!scripts/**");
     expect(dockerignore).toContain("!.dev.vars.example");
     expect(dockerignore).toContain("!.env.master.example");
-    expect(dockerignore).toContain("!docs/knowledge-corpus-seed-manifest.json");
+    expect(dockerignore).toContain("!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json");
     expect(dockerignore).toContain("!evaluations/**");
     expect(dockerignore).not.toMatch(/^!node_modules/m);
     expect(dockerignore).not.toMatch(/^!\.wrangler/m);
@@ -147,7 +138,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const allowedPrefixes = ["config/", "generated/", "evaluations/"];
-    const allowedExactFiles = new Set(["docs/knowledge-corpus-seed-manifest.json"]);
+    const allowedExactFiles = new Set(["docs/architecture/domains/data/knowledge-corpus-seed-manifest.json"]);
 
     const collectExternal = (dir: string): string[] => {
       const found: string[] = [];
@@ -235,7 +226,6 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(pkg.dependencies).toHaveProperty("wrangler");
     for (const entryPath of [
       "scripts/docker-entrypoint.mjs",
-      "scripts/ci/predeploy-d1-migrate.mjs",
     ]) {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {

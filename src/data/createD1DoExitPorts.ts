@@ -10,11 +10,10 @@ import { D1CanonicalReportStore, D1LearningsStore, D1StockCopilotPositionStore, 
 import { D1AdaptationAuditStore, D1ComparisonLedgerStore, D1OutcomeTrackingStore, D1UsageEventStore } from "@supra/lin";
 import { D1JobOutcomeStore, D1RunRegistryStore, D1ScreenRunLock, D1ScreeningActivityStore } from "@supra/rec";
 import { D1ChallengerStore } from "../supra/suprares/adapters/d1ChallengerAdapter";
-import { D1GoalScenarioStore } from "../supra/suprares/adapters/d1GoalScenarioAdapter";
+import { D1GoalScenarioStore, D1StrategyReviewStore } from "@supra/res";
 import { D1ReselectionStore } from "../supra/suprares/adapters/d1ReselectionAdapter";
 import { D1ScreenerPresetStore } from "../supra/suprares/adapters/d1ScreenerPresetAdapter";
 import { D1StrategyPolicyStore } from "../supra/suprares/adapters/d1StrategyPolicyAdapter";
-import { D1StrategyReviewStore } from "../supra/suprares/adapters/d1StrategyReviewAdapter";
 import { D1StrategyWeightsStore } from "../supra/suprares/adapters/d1StrategyWeightsAdapter";
 import { createD1CancelPreviewStore } from "../supra/supraflo/adapters/d1CancelPreviewAdapter";
 import { createD1LadderStateStore } from "@supra/exe";
@@ -47,8 +46,7 @@ export interface D1DoExitPorts {
   ladderStates: ReturnType<typeof createD1LadderStateStore>;
 }
 
-/** Compose every DO-exit D1 adapter over the AGENT_DB handle. */
-export function createD1DoExitPorts(db: D1Database, goals: GoalScenarioStore): D1DoExitPorts {
+export function createD1DoExitPorts(db: D1Database, goals?: GoalScenarioStore): D1DoExitPorts {
   return {
     enrichment: new D1EnrichmentStore(db),
     canonicalReports: new D1CanonicalReportStore(db),
@@ -59,7 +57,7 @@ export function createD1DoExitPorts(db: D1Database, goals: GoalScenarioStore): D
     stockCopilotMemory: new D1StockCopilotMemoryStore(db),
     adaptationAudit: new D1AdaptationAuditStore(db),
     comparisonLedger: new D1ComparisonLedgerStore(db),
-    outcomeTracking: new D1OutcomeTrackingStore(db, goals),
+    outcomeTracking: new D1OutcomeTrackingStore(db, goals ?? new D1GoalScenarioStore(db)),
     usageEvents: new D1UsageEventStore(db),
     jobOutcomes: new D1JobOutcomeStore(db),
     runRegistry: new D1RunRegistryStore(db),

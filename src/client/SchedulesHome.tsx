@@ -55,7 +55,7 @@ import { DlqPanel } from "./DlqPanel";
 import { useBrokerEnvironment } from "./brokerEnvironment";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
-import { resolveRunLedgerDefaultFilter } from "../config/runLedgerModes";
+import { resolveRunLedgerDefaultFilter } from "@supra/tik/config";
 import {
   SCHEDULES_HOME_TAB,
   SCHEDULES_HOME_VIEW_LABELS,

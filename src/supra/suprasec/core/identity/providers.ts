@@ -46,7 +46,7 @@
  * exact /auth/login + /auth/callback routes: every provider,
  * GitHub included, is served only by the generic registry routes.
  * No PDP, delegation, or audit wiring lives here. To onboard
- * another provider, see docs/architecture/design/sechub-design.md
+ * another provider, see docs/architecture/solution/sechub-solution.md
  * for the worked Apple example (the generic onboarding shape).
  */
 import type { Env } from "../../../../types";

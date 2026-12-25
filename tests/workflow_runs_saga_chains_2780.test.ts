@@ -12,7 +12,7 @@ import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { runFromSagaChain } from "../src/services/workflowRuns";
+import { runFromSagaChain } from "../src/supra/supraflo/core/workflowRuns";
 import {
   buildSagaChainRuns,
   handleWorkflowRunsRoutes,

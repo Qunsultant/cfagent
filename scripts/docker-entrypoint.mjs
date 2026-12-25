@@ -4,7 +4,7 @@
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:
  *   1. Reads externalized defaults from `src/config/environment.config.json` (`defaults.containerDev`).
- *   2. Startup gate (#7654/#7857): migration (DDL-only) -> seeding
+ *   2. Startup gate (#7654/#7857): Drizzle Kit migration -> seeding
  *      (empty->insert, via the Worker's readiness gate) -> serve.
  *      Applies local D1 migrations, starts Miniflare, then polls
  *      the READINESS path (liveness /api/v2/health is ungated)
@@ -17,12 +17,12 @@
  *   3. Bridges `.dev.vars` / Compose env variables into `--env-file` for `wrangler dev`.
  *   4. Launches `wrangler dev --ip <host> --port <port> --persist-to <path> --test-scheduled`.
  *   5. Boot trigger (#8077): polls liveness read-only, then one
- *      token POST fires startup migration+seeding once; health
+ *      token POST fires startup seeding once; health
  *      only reads recorded state. Cron tick stays commented out.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 
 export const DEFAULT_CONFIG_PATH = "src/config/environment.config.json";
-export const PREDEPLOY_MIGRATE_SCRIPT = "scripts/ci/predeploy-d1-migrate.mjs";
+export const DRIZZLE_KIT_BIN = "node_modules/drizzle-kit/bin.cjs";
 
 /** Resolve the installed Wrangler JS entrypoint without spawning shell wrappers. */
 export function getWranglerBin() {
@@ -63,7 +63,6 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
   return {
     workerEntry: env.WRANGLER_WORKER_ENTRY?.trim() || block.workerEntry,
     wranglerConfig: env.WRANGLER_CONFIG?.trim() || block.wranglerConfig || "wrangler.jsonc",
-    predeployConfig: env.PREDEPLOY_CONFIG?.trim() || block.predeployConfig || "scripts/ci/predeploy-d1.config.json",
     compatibilityDate: env.WRANGLER_COMPATIBILITY_DATE?.trim() || block.compatibilityDate,
     host: env.HOST?.trim() || block.host,
     port: parsePositiveInt(env.PORT, block.port),
@@ -166,9 +165,37 @@ export function writeRuntimeEnvFile(cfg, env = process.env) {
   return { dir, filePath };
 }
 
-/** Build arguments for `predeploy-d1-migrate.mjs --local`. */
+/** Build arguments for `drizzle-kit migrate` (vendor-agnostic; target via DATABASE_URL). */
 export function buildMigrateArgs(cfg) {
-  return [PREDEPLOY_MIGRATE_SCRIPT, "--local", "--persist-to", cfg.persistPath, "--config", cfg.wranglerConfig ?? "wrangler.jsonc", "--predeploy-config", cfg.predeployConfig ?? "scripts/ci/predeploy-d1.config.json"];
+  return [DRIZZLE_KIT_BIN, "migrate"];
+}
+
+
+export const MIGRATIONS_DIR = "src/data/migrations";
+
+/** Run drizzle-kit migrate, surfacing state drizzle-kit itself swallows (#8399). */
+export function runDrizzleMigrate(cfg, dbFile, env = process.env, exec = execFileSync) {
+  try {
+    exec(process.execPath, buildMigrateArgs(cfg), {
+      stdio: "inherit",
+      env: { ...env, DATABASE_URL: `file:${path.resolve(dbFile)}` },
+    });
+  } catch (err) {
+    const status = err && typeof err === "object" && "status" in err ? err.status : "unknown";
+    console.error(
+      `[docker-entrypoint] drizzle-kit migrate failed (exit ${status}) db=${path.resolve(dbFile)} ` +
+        `migrations=${MIGRATIONS_DIR} — drizzle-kit prints no SQL error; check __drizzle_migrations vs journal (#8399)`,
+    );
+    throw new Error(`drizzle-kit migrate failed (exit ${status}) for ${path.resolve(dbFile)}`);
+  }
+}
+
+/** Locate the Miniflare D1 SQLite file under the persist path, or null. */
+export function findLocalDbFile(persistPath) {
+  const dir = path.join(persistPath, "v3", "d1", "miniflare-D1DatabaseObject");
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
+  return files.length === 1 ? path.join(dir, files[0]) : null;
 }
 
 /** Build arguments for `wrangler dev` inside the single Miniflare container. */
@@ -304,8 +331,15 @@ export async function runContainerEntrypoint(env = process.env) {
   mkdirSync(cfg.persistPath, { recursive: true });
 
   if (cfg.migrateOnStart) {
-    console.log(`[docker-entrypoint] Applying local D1 migrations to ${cfg.persistPath}...`);
-    execFileSync(process.execPath, buildMigrateArgs(cfg), { stdio: "inherit", env });
+    console.log(`[docker-entrypoint] Applying migrations with Drizzle Kit to ${cfg.persistPath}...`);
+    // Adapter detail only: materialize/locate the Miniflare D1 file, then
+    // Drizzle Kit applies migrations to it as a plain SQLite database.
+    if (!findLocalDbFile(cfg.persistPath)) {
+      execFileSync(process.execPath, [getWranglerBin(), "d1", "execute", "AGENT_DB", "--local", "--persist-to", cfg.persistPath, "--config", cfg.wranglerConfig ?? "wrangler.jsonc", "--command", "SELECT 1"], { stdio: "inherit", env });
+    }
+    const dbFile = findLocalDbFile(cfg.persistPath);
+    if (!dbFile) throw new Error(`Local database file not found under ${cfg.persistPath}`);
+    runDrizzleMigrate(cfg, dbFile, env);
   } else {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
   }

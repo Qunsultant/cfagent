@@ -3,7 +3,7 @@
 **Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
 #6924 (open). **Design:**
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 (define-once operation model, one-name naming, rename-in-one-place).
 **Ways:** [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md).
 
@@ -126,7 +126,7 @@ plural noun collections under the capability slug, methods carry
 the verb, identity in the path, allowlisted colon custom methods,
 declared singletons — generated from the registry entry's typed
 resource declaration, never hand-spelled. Full standard:
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
@@ -146,11 +146,13 @@ categorizes operations by owning capability with catalogue counts,
 enforces response projection (declared fields only, undeclared
 stripped at the door, pin-proven), archives emptied route modules
 lossless, and updates docs/ways in the same PR. Batch 1: the
-commercial/billing/payments family: non-soc split moves 120 of 144
-operations into SupraSku (27), SupraSub (21), SupraPay (24),
-SupraMkt (10), SupraRev (1), SupraSec (37); the SupraSoc slice (24)
-stays in the remainder route module until CLO #8008 direct soc
-doors land, then archives with zero-importer proof. Rule is
+commercial/billing/payments family: all 144 operations live in
+SupraSku (27), SupraSub (21), SupraPay (24), SupraSoc (24),
+SupraMkt (10), SupraRev (1), SupraSec (37) doors; the non-soc 120
+landed in PR #8242 and the SupraSoc 24 were reconformed from
+PR #7813 (CLO #8008 covers biz/tenant doors, not the
+referral/lifecycle operations). The emptied remainder route module
+is archived lossless with zero importers. Rule is
 supravia-SW-9 in
 [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md),
 pinned by `tests/supravia_phase_b_batch1_7388.test.ts`.
@@ -227,7 +229,7 @@ that reader's validation, not copied into this document as a second list.
 | Broker order routes | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident | #6920 |
 | Enrichment routes | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration` | `ENRICHMENT_ROUTES`, #6921 |
 | Chat route | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all | `src/server/routes/core.ts` |
-| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts` |
+| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts`; door identity + coded refusals in `src/supra/supravia/core/doorIdentity.ts` (@supra/via/door-identity, #8128 6c-1) |
 | MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
 | Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
 | Managed webhook ingress | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156 |
@@ -238,3 +240,49 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+
+Door identity convergence (#8128 slice 6c-1): `requireActingLogin` and the
+`MeshDoorError` coded-refusal type moved verbatim from the Orchestrator folder
+into SupraVia core (`src/supra/supravia/core/doorIdentity.ts`), consumed via
+the `@supra/via/door-identity` subpath by every mesh/capability door; identity
+resolves first, refusals stay coded and fail-closed, no behaviour change.
+
+## SupraPub one-job wiring (#7884)
+
+SupraPub operations registered in the Via door catalogue from the one registry; hand Slack commands deleted in favour of `pub_slack_*` registry operations (#7884).
+
+## Declared Doors mechanism (supravia-SW-11) (#8167, 2026-12-23)
+
+One declaration, one wrapper: a capability declares each MCP
+operation once with `defineDoor` (`src/supra/supravia/doors/defineDoor.ts`)
+and the framework wrapper `registerDoors`
+(`src/supra/supravia/doors/registerDoors.ts`) owns direct
+`server.registerTool` on the one MCP server, the SupraSec gate
+(`authorizeMcpToolCall`; registration refuses when the declared
+scope disagrees with SupraSec's static scope), zod parsing, the
+OTEL span, audit-once forwarding, and queued-vs-sync dispatch.
+Auth is required with no default; a public door needs an explicit
+reviewable reason. The declaration's catalogue fields are
+field-for-field the SupraReg operation shape, so the generated
+catalogue (#8116/#8168) consumes the same declaration — no
+parallel registry, no platform commands. PR1 migrates the
+SupraRes Options Copilot doors; the remaining hand-rolled door
+modules migrate in follow-up slices until `registerTool` outside
+the wrapper is zero.
+
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+
+SupraTik move slice C (#8303): `routeDispatch` imports the moved
+schedule modules from `src/supra/supratik/core/`. Import path only —
+SupraVia semantics unchanged.
+
+DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+OrchestratorAgent DO-exit, Slack ingress (#8479): production
+`/slack/commands|slash`, `/slack|events`, `/slack/interactions` and
+`/api/trading/slack/test` are Worker-served via
+`handleSlackTradingIngress` over D1 (session identity
+`slack_<teamId>` / verified login preserved, NLQ scheduling armed
+through the SupraTik stub). No OrchestratorAgent DO dispatch on
+Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).

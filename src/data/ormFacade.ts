@@ -1,103 +1,49 @@
 /**
- * src/data/ormFacade.ts — #2345 (#1976 step 3a, ADR 0022 D-A):
- * the ORM core's composition facade, moved from src/orm/index.ts.
+ * src/data/ormFacade.ts — #7530 DO-exit: the ORM core's
+ * composition facade over D1 (AGENT_DB).
  *
- * DatabaseORM survives as the familiar accessor SHAPE — the
- * ~180 getOrm() call sites and the route ctx interfaces keep
- * working unchanged — but it is now a composition root over
- * the data layer: every repository property is a PORT
- * (src/data/*Ports.ts) backed by a DO-SQLite adapter
- * (doSqliteOrmAdapters.ts over ormRepositoryCore.ts), the
- * reports repository carries the completed column map
- * (canonicalReportPorts.ts), and the marketplace tables are
- * additionally reachable as async D1 ports through
- * marketplacePorts(env) (marketplacePorts.ts). src/orm/index.ts
- * is a §22 re-export shim over this module.
- *
- * The raw passthroughs (exec / execQuery / getSql) are
- * DEPRECATED below: they keep working for their remaining
- * non-13-table consumers (step 4's satellites) but have no
- * production callers left for the 13 tables in this slice.
+ * DatabaseORM keeps the familiar accessor shape, but every
+ * repository property is an async D1 port composed by
+ * createOrmPorts (src/data/createOrmPorts.ts); a missing
+ * AGENT_DB binding fails closed at construction — there is
+ * no Durable Object fallback. The raw DO passthroughs
+ * (exec / execQuery / getSql) and initializeSchema are gone:
+ * D1 DDL runs pre-deploy and consumers take ports, never a
+ * raw handle. src/orm/index.ts is a §22 re-export shim over
+ * this module.
  *
  * #CDO-mha7
  */
-
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
-  CategoryRecord,
-  ReferralRecord,
-  AdRecord,
-  ExternalAdRecord,
-  TransactionRecord,
-  MessageRecord,
-  MemoryRecord,
-  AuditEvent,
-  WebhookReplayNonce,
   RevenueSummary,
-  TradeRecord,
   WatchlistRecord,
-  OptionsChainCacheRecord,
-  ScheduledReportRecord,
 } from "../types";
+import type { IndexEnv } from "@supra/doc/storage";
+import { D1UsageEventStore } from "@supra/lin";
+import { createMarketplacePorts } from "./createMarketplacePorts";
+import { createOrmPorts, type OrmPorts } from "./createOrmPorts";
+import {
+  computeRevenueSummaryFromRows,
+  type MarketplacePorts,
+} from "./marketplacePorts";
+// Import order is load-bearing (#7530): the D1 composition
+// roots above must evaluate before scheduledReports, whose
+// graph reaches optionsProviderContext; reversing this order
+// hits a TDZ cycle (DATA_PROVIDER_IDS undefined at module init).
 import {
   storeReportAtGeneration,
   type ScheduledReportInput,
   type CanonicalStoreResult,
 } from "../services/scheduledReports";
-import type { IndexEnv } from "@supra/doc/storage";
-import { ensureSharedTable, ensureAttributionEnvelopeColumns, ensureAuditChainColumns, ensurePromotionsIndex, ensureTransactionTenantColumn } from "./ormSchema";
-import { ormTableSql } from "./schemaComponent/ormCatalogue.deprecated";
-import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
-import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 import {
-  createDoAdRepository,
-  createDoCategoryRepository,
-  createDoExternalAdRepository,
-  createDoOptionsChainCacheRepository,
-  createDoReferralRepository,
-  createDoTradeRepository,
-  createDoWatchlistRepository,
-  createDoWebhookReplayRepository,
-  DoSqliteCanonicalReportAdapter,
-  DoSqliteEventLogAdapter,
-  DoSqliteMemoryAdapter,
-  DoSqliteMessageAdapter,
-  DoSqliteTransactionLedgerAdapter,
-} from "./doSqliteOrmAdapters";
-import { Repository } from "./ormRepositoryCore";
-import type { RepositoryPort, RepositoryWhere } from "./repositoryPorts";
-import type { MessagePort } from "./messagePorts";
-import type { EventLogPort } from "./eventLogPorts";
-import type { MemoryPort } from "./memoryPorts";
-import type { TransactionLedgerPort } from "./transactionLedgerPorts";
-import type {
-  CanonicalReportPort,
-} from "@supra/doc/storage";
-import type { UsageEventPort } from "@supra/doc/storage";
-import { DoSqliteUsageEventStore } from "./doSqliteUsageEventAdapter";
-import {
-  type MarketplacePorts,
-} from "./marketplacePorts";
-import { buildMarketplacePorts } from "./buildMarketplacePorts";
-import { computeRevenueSummaryFromRows } from "./marketplacePorts";
-import { diagnoseAuditChain, linkAuditRow, type AuditChainDiagnosis, type AuditChainRow } from "@supra/sec/audit/auditChain";
-import {
-  fingerprintSql,
-  type ResourceUsagePort,
-} from "../telemetry/resourceUsagePorts";
+  diagnoseAuditChain,
+  type AuditChainDiagnosis,
+  type AuditChainRow,
+} from "@supra/sec/audit/auditChain";
 
 export type { SqlStorage } from "./repositoryPorts";
 export type { RepositoryQueryOptions as QueryOptions } from "./repositoryPorts";
-import type { SqlStorage } from "./repositoryPorts";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
-
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../observability/observabilityPorts";
 
 export interface TableMetadata {
   name: string;
@@ -108,12 +54,9 @@ export interface TableMetadata {
 
 /**
  * Issue #781: thrown when a persistence-backed flow runs without an
- * injected DatabaseORM. This replaces the former stub-ORM fallback —
- * a DatabaseORM built on an exec stub that returns an empty array for
- * every query — under which reads silently came back empty and writes
- * silently vanished (the persistAudit failure class). Failing loud at
- * the point of use is the contract: a caller that cannot persist must
- * say so, never fabricate answers from an empty ledger.
+ * injected DatabaseORM. Failing loud at the point of use is the
+ * contract: a caller that cannot persist must say so, never
+ * fabricate answers from an empty ledger.
  */
 export class MissingOrmError extends Error {
   constructor(context: string) {
@@ -127,8 +70,8 @@ export class MissingOrmError extends Error {
 
 /**
  * Issue #781: return the injected ORM or throw {@link MissingOrmError}.
- * `context` names the calling flow (e.g. "ETradeSlackTradingService.processSlackEvent")
- * so the failure identifies which wiring is missing.
+ * `context` names the calling flow so the failure identifies which
+ * wiring is missing.
  */
 export function requireOrm(orm: DatabaseORM | undefined, context: string): DatabaseORM {
   if (!orm) throw new MissingOrmError(context);
@@ -136,24 +79,16 @@ export function requireOrm(orm: DatabaseORM | undefined, context: string): Datab
 }
 
 /**
- * Issue #2178 (Q7 S1): mas_events inserts chain. Every create links
- * onto the table's current tail (last row by insertion order) and
- * stores the link + own hash, so verification can detect tampering,
- * reordering, or a gap. The payload is stored as JSON text: direct
- * Record inserts previously coerced to "[object Object]" in some
- * paths, which is exactly what made payloads unreadable (#1968).
- * The chain step is synchronous (no await between the tail read and
- * the insert), so within one DO instance — mas_events is
- * per-instance storage — appends cannot interleave and fork.
- */
-/**
  * Issue #2178 (Q7 S1): verify the stored mas_events chain in
- * insertion order. Pre-chain rows are a genesis boundary (see
- * verifyAuditChain); a bypass writer that inserts without chaining
- * after chaining started fails verification — loudly, by design.
+ * chain order (created_at, id — the D1 reader's window order).
+ * Pre-chain rows are a genesis boundary (see
+ * verifyAuditChain); a bypass writer that inserts without
+ * chaining after chaining started fails verification.
  */
-export function diagnoseStoredAuditChain(orm: DatabaseORM): AuditChainDiagnosis {
-  const rows = orm.events.findMany({ orderBy: "rowid ASC" });
+export async function diagnoseStoredAuditChain(
+  orm: DatabaseORM,
+): Promise<AuditChainDiagnosis> {
+  const rows = await orm.events.findMany({ orderBy: "created_at ASC, id ASC" });
   const chainRows: AuditChainRow[] = rows.map((r) => ({
     id: r.id,
     sessionId: r.sessionId,
@@ -167,255 +102,89 @@ export function diagnoseStoredAuditChain(orm: DatabaseORM): AuditChainDiagnosis 
   return diagnoseAuditChain(chainRows);
 }
 
-export function verifyStoredAuditChain(orm: DatabaseORM): boolean {
-  return diagnoseStoredAuditChain(orm).valid;
+export async function verifyStoredAuditChain(
+  orm: DatabaseORM,
+): Promise<boolean> {
+  return (await diagnoseStoredAuditChain(orm)).valid;
 }
 
 export class DatabaseORM {
-  public categories: RepositoryPort<CategoryRecord>;
-  public referrals: RepositoryPort<ReferralRecord>;
-  public ads: RepositoryPort<AdRecord>;
-  public externalAds: RepositoryPort<ExternalAdRecord>;
-  public transactions: TransactionLedgerPort;
+  public categories: OrmPorts["categories"];
+  public referrals: OrmPorts["referrals"];
+  public ads: OrmPorts["ads"];
+  public externalAds: OrmPorts["externalAds"];
+  public transactions: OrmPorts["transactions"];
   /**
-   * Issue #5235 (slice 2.30): the usage_events meter port over
-   * this instance's own DO SQLite — the same store the paid gate
-   * writes through createCanonicalReportStorePorts(ctx.sql).usage.
-   * The revenue summary reads it for the coverage cut; nothing
+   * Issue #5235: the usage_events meter store over D1. The
+   * revenue summary reads it for the coverage cut; nothing
    * else reads it through the facade.
    */
-  public usageEvents: UsageEventPort;
-  public messages: MessagePort;
-  public memory: MemoryPort;
-  public events: EventLogPort;
-  public webhookReplay: RepositoryPort<WebhookReplayNonce>;
-  public trades: RepositoryPort<TradeRecord>;
-  public watchlists: RepositoryPort<WatchlistRecord>;
-  public optionsChainCache: RepositoryPort<OptionsChainCacheRecord>;
-  /**
-   * Scheduled-run reports (issue #278) — durable, searchable
-   * later. #2345: the port carries the COMPLETED column map
-   * (userLogin / bodyR2Key included — canonicalReportPorts).
-   */
-  public reports: CanonicalReportPort;
+  public usageEvents: D1UsageEventStore;
+  public messages: OrmPorts["messages"];
+  public memory: OrmPorts["memory"];
+  /** Read-only mas_events chain reader (no unchained writer). */
+  public events: OrmPorts["events"];
+  public webhookReplay: OrmPorts["webhookReplay"];
+  public trades: OrmPorts["trades"];
+  public watchlists: OrmPorts["watchlists"];
+  public optionsChainCache: OrmPorts["optionsChainCache"];
+  /** Scheduled-run reports (issue #278) over D1 mas_reports. */
+  public reports: OrmPorts["reports"];
+  public settings: OrmPorts["settings"];
+  public settingsRead: OrmPorts["settingsRead"];
 
-  /**
-   * Issue #1378: the DO SqlStorage behind this ORM, for platform
-   * route-bundle construction by services (the screenLive universe
-   * seam). Zero behavior change — exposes an existing field; the
-   * provider-config/capture tables are not ORM repositories, so
-   * there is no repository-shaped way to reach them.
-   */
-  /**
-   * @deprecated Superseded by the src/data composition roots
-   * (createDataProviderPorts / buildDataProviderPorts for the
-   * provider tables, #2345) — this passthrough remains only for
-   * the step-1 provider seams that take a raw handle by design;
-   * it has no callers for the ORM core's 13 tables. New code
-   * takes a port, never this handle.
-   */
-  public getSql(): SqlStorage {
-    return this.sql;
+  private marketplacePortsPromise: Promise<MarketplacePorts> | null = null;
+  private readonly db: D1Database;
+
+  constructor(db: D1Database | undefined | null) {
+    if (!db) {
+      throw new BusinessError(
+        "DatabaseORM requires the D1 AGENT_DB binding " +
+          "(fail closed, no DO fallback, #7530)",
+      );
+    }
+    this.db = db;
+    const ports = createOrmPorts(db);
+    this.categories = ports.categories;
+    this.referrals = ports.referrals;
+    this.ads = ports.ads;
+    this.externalAds = ports.externalAds;
+    this.transactions = ports.transactions;
+    this.usageEvents = new D1UsageEventStore(db);
+    this.messages = ports.messages;
+    this.memory = ports.memory;
+    this.events = ports.events;
+    this.webhookReplay = ports.webhookReplay;
+    this.trades = ports.trades;
+    this.watchlists = ports.watchlists;
+    this.optionsChainCache = ports.optionsChainCache;
+    this.reports = ports.reports;
+    this.settings = ports.settings;
+    this.settingsRead = ports.settingsRead;
   }
 
   /**
-   * Issue #2345 (#1976 step 3a): the marketplace ports for this
-   * instance — D1 adapters over the fleet tables when AGENT_DB
-   * is bound (migration 0021), DO-SQLite adapters over this
-   * instance's own tables when it is not. Memoized per storage
-   * handle by the builder, so repeat calls are free.
+   * The marketplace ports over D1 (schema-ensured + seeded,
+   * memoized per facade instance).
    */
-  public marketplacePorts(env: { AGENT_DB?: unknown }): Promise<MarketplacePorts> {
-    return buildMarketplacePorts(env ?? {}, this.sql);
+  public marketplacePorts(): Promise<MarketplacePorts> {
+    if (!this.marketplacePortsPromise) {
+      this.marketplacePortsPromise = createMarketplacePorts(this.db);
+    }
+    return this.marketplacePortsPromise;
   }
 
   /**
-   * Issue #2280 (slice 5): optional measurement sink for raw reads. When
-   * absent (no bindings, tests, other constructions), execQuery behaves
-   * exactly as before — zero overhead, zero behavior change.
+   * Introspects the D1 schema and returns metadata for the
+   * ORM core's tables (marketplace tables under their D1
+   * agent_* names).
    */
-  private readonly resourceSink?: ResourceUsagePort;
-  // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
-  // env-constructed sink from the composition root when it holds env,
-  // else the structured console fallback (never a `{}` sink, #5587).
-  private readonly log: StructuredLogger;
-  constructor(
-    private sql: SqlStorage,
-    opts?: { resourceSink?: ResourceUsagePort; sink?: ObservabilitySink },
-  ) {
-    this.resourceSink = opts?.resourceSink;
-    // #3515 S3 batch 7 — optional sink injection (d1QueryLogger
-    // precedent); without one the event goes to the structured console
-    // fallback (never a `{}` sink, #5587).
-    this.log = createStructuredLogger(
-      opts?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/ormFacade" },
-    );
-    this.categories = createDoCategoryRepository(sql);
-    this.referrals = createDoReferralRepository(sql);
-    this.ads = createDoAdRepository(sql);
-    this.externalAds = createDoExternalAdRepository(sql);
-    this.transactions = new DoSqliteTransactionLedgerAdapter(sql);
-    this.usageEvents = new DoSqliteUsageEventStore(sql);
-    this.messages = new DoSqliteMessageAdapter(sql);
-    this.memory = new DoSqliteMemoryAdapter(sql);
-    this.events = new DoSqliteEventLogAdapter(sql);
-    // Issue #278: durable store for reports generated by scheduled
-    // runs, so the NextGenTP agent can surface them later. #2345:
-    // the adapter carries the completed column map.
-    this.reports = new DoSqliteCanonicalReportAdapter(sql);
-    // Issue #143 P0: inbound webhook replay protection. Nonces are
-    // provider-derived event identities (see src/supra/suprasec/core/throttle/webhookReplay.ts);
-    // rows expire WEBHOOK_REPLAY_TTL_MS after creation and are pruned
-    // opportunistically on claim.
-    this.webhookReplay = createDoWebhookReplayRepository(sql);
-    this.trades = createDoTradeRepository(sql);
-    this.watchlists = createDoWatchlistRepository(sql);
-    this.optionsChainCache = createDoOptionsChainCacheRepository(sql);
-  }
-
-  /**
-   * Initializes all SQLite tables and seeds initial data using the ORM.
-   * The seven shared mas_* tables are created from the canonical DDL in
-   * ./ormSchema (issue #782) — do not re-add their DDL here.
-   */
-  initializeSchema(sessionId: string): void {
-    // 1. Categories Table
-    this.sql.exec(ormTableSql("mas_categories"));
-
-    // 2. Referrals Table
-    ensureSharedTable(this.sql, "mas_referrals");
-
-    // 3. Sponsored Marketplace Ads Table
-    ensureSharedTable(this.sql, "mas_ads");
-
-    // 4. External Ads & Network Inventory Table
-    this.sql.exec(ormTableSql("mas_external_ads"));
-
-    // 5. Transactions Table
-    ensureSharedTable(this.sql, "mas_transactions");
-    // Issue #3182: tenant column on pre-existing tables.
-    ensureTransactionTenantColumn(this.sql);
-
-    // 6. Messages Table
-    ensureSharedTable(this.sql, "mas_messages");
-
-    // 7. Memory Table
-    ensureSharedTable(this.sql, "mas_memory");
-
-    // 8. Events Table
-    ensureSharedTable(this.sql, "mas_events");
-    // Issue #2178 (Q7 S1): chain columns on pre-existing tables.
-    ensureAuditChainColumns(this.sql);
-    // Issue #6100: attribution envelope columns on pre-existing tables.
-    ensureAttributionEnvelopeColumns(this.sql);
-
-    // 8b. Inbound webhook replay-protection nonces (issue #143 P0)
-    this.sql.exec(ormTableSql("webhook_replay_nonces"));
-
-    // 8c. Scheduled-run reports (issues #278, #308, #389) —
-    // ensureScheduledReportsTable() in src/services/scheduledReports.ts
-    // delegates to storePorts(sql).write.ensureSchema()
-    // (DoSqliteCanonicalReportStore.ensureSchema), whose parameterized
-    // DDL lives in src/data/schemaComponent/doCatalogue.ts and includes
-    // the migration-safe PRAGMA check for generation_id before creating
-    // the unique index. Never duplicate this DDL here.
-    // #7893: mas_reports DO ensure removed — reports are D1 agent_reports only; no DO table is created on the getOrm path.
-
-    // 9. Trades & E*TRADE Orders Table
-    this.sql.exec(ormTableSql("mas_trades"));
-
-    // Issue #3089: broker stamp on stored drafts. Pre-existing tables
-    // lack the column (idempotent creation never alters), so
-    // guard the ALTER with a PRAGMA check — the #308 generation_id
-    // precedent: an unguarded DDL change throws on every schema init
-    // for tables that predate it.
-    // #4282 P3: the three guarded reconciliations (broker,
-    // price_source, mode) ride the remainder catalogue.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      if (!cols.some((c) => c.name === "broker")) {
-        this.sql.exec(remainderAlterSql("mas_trades", "broker"));
-      }
-    }
-
-    // Issue #3782: price provenance on stored drafts (JSON-encoded
-    // OrderPriceSource). Same guarded-ALTER precedent as broker
-    // above — pre-existing tables lack the column.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      if (!cols.some((c) => c.name === "price_source")) {
-        this.sql.exec(remainderAlterSql("mas_trades", "price_source"));
-      }
-    }
-
-    // Issue #4532 (slice 2): live/paper mode on stored drafts,
-    // stamped at preview time from the resolved trading environment.
-    // Same guarded-ALTER precedent as broker above — pre-existing
-    // tables lack the column, and legacy rows keep NULL.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      if (!cols.some((c) => c.name === "mode")) {
-        this.sql.exec(remainderAlterSql("mas_trades", "mode"));
-      }
-    }
-
-    // Issue #4654 (matrix gap 4): the STOP/STOP_LIMIT trigger price on
-    // stored drafts, carried from preview to execute because the row's
-    // `price` is the quote (or the limit). Same guarded-ALTER precedent.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      if (!cols.some((c) => c.name === "stop_price")) {
-        this.sql.exec(remainderAlterSql("mas_trades", "stop_price"));
-      }
-    }
-
-    // Issue #4656 (matrix gap 5): the time-in-force the ticket selected, so
-    // execute sends the approved value instead of the broker default. Same
-    // guarded-ALTER precedent; legacy rows keep NULL.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      if (!cols.some((c) => c.name === "time_in_force")) {
-        this.sql.exec(remainderAlterSql("mas_trades", "time_in_force"));
-      }
-    }
-
-    // Issue #5100 (F3 of #5094): the resolved binding tuple, stamped on
-    // the draft at preview so execute can prove the draft's account.
-    // Same guarded-ALTER precedent; legacy rows keep NULL.
-    {
-      const cols = Array.from(this.sql.exec("PRAGMA table_info(mas_trades)")) as Array<{ name?: unknown }>;
-      for (const column of ["account_id", "account_type", "binding_scope", "binding_source"]) {
-        if (!cols.some((c) => c.name === column)) {
-          this.sql.exec(remainderAlterSql("mas_trades", column));
-        }
-      }
-    }
-
-    // 10. Watchlists Table (E*TRADE & Local Agent Watchlists)
-    ensureSharedTable(this.sql, "mas_watchlists");
-
-    // 11. Options Chain Cache Table (Durable Options Storage)
-    this.sql.exec(ormTableSql("mas_options_chain_cache"));
-
-    // 12. Promotions Table (issue #4412): the mas_promotions table,
-    // restored so the #1257 active-check route reads a real table.
-    // The index is a separate exec, matching #760's two exec calls.
-    ensureSharedTable(this.sql, "mas_promotions");
-    ensurePromotionsIndex(this.sql);
-
-    // #7893: DO marketplace seeding deleted — D1 ensureD1Marketplace seeds the fleet tables; seeding DO rows while reads serve D1 was a dual write.
-  }
-
-  /**
-   * Introspects database schema and returns metadata for all tables.
-   */
-  listTables(includeExtensions: boolean = false): TableMetadata[] {
+  async listTables(includeExtensions: boolean = false): Promise<TableMetadata[]> {
     const tableDescriptions: Record<string, string> = {
-      mas_categories: "Referral categories taxonomy for partner links",
-      mas_referrals: "User-submitted affiliate and community referral links",
-      mas_ads: "Direct sponsored offers and partner marketplace promotions",
-      mas_external_ads: "External ad network inventory, placements, and live earnings",
+      agent_categories: "Referral categories taxonomy for partner links",
+      agent_referrals: "User-submitted affiliate and community referral links",
+      agent_ads: "Direct sponsored offers and partner marketplace promotions",
+      agent_external_ads: "External ad network inventory, placements, and live earnings",
       mas_transactions: "Financial ledger with Agent DID signatures across Stripe, PayPal, Lemon Squeezy",
       mas_messages: "Persistent conversation history and multi-turn prompt transcripts",
       mas_memory: "Session facts and long-term user preferences key-value store",
@@ -429,158 +198,123 @@ export class DatabaseORM {
       tableDescriptions.mas_watchlists = "E*TRADE and local durable watchlists with saved screen results and stock ticker sets";
     }
 
-    const tables = Object.keys(tableDescriptions);
     const result: TableMetadata[] = [];
-
-    for (const tbl of tables) {
+    for (const tbl of Object.keys(tableDescriptions)) {
       try {
-        // #4386: the count is a parameterized operation entry —
-        // the runtime table is the parameter (code table ==
-        // runtime table, enforced by the executor).
-        const rowCount = executeDoDml<number>(
-          DO_DML_CATALOGUE,
-          this.sql,
-          `dml.do.${tbl}.count`,
-          { table: tbl },
-        );
-
-        const infoRaw = Array.from(this.sql.exec(`PRAGMA table_info(${tbl})`)) as Array<{
-          cid: number;
-          name: string;
-          type: string;
-          notnull: number;
-          dflt_value: any;
-          pk: number;
-        }>;
-
-        const columns = infoRaw.map((col) => ({
-          name: col.name,
-          type: col.type,
-          isPrimary: Boolean(col.pk),
-        }));
-
+        const countRow = await this.db
+          .prepare(`SELECT COUNT(*) AS n FROM ${tbl}`)
+          .first<{ n: number }>();
+        const info = await this.db
+          .prepare(`PRAGMA table_info(${tbl})`)
+          .all<{ name: string; type: string; pk: number }>();
         result.push({
           name: tbl,
           description: tableDescriptions[tbl],
-          rowCount,
-          columns,
+          rowCount: Number(countRow?.n ?? 0),
+          columns: (info.results ?? []).map((col) => ({
+            name: col.name,
+            type: col.type,
+            isPrimary: Boolean(col.pk),
+          })),
         });
       } catch {
         // Table may not exist yet
       }
     }
-
     return result;
   }
 
   /**
-   * Reads raw table data with optional limit, offset, and keyword filter.
+   * Reads raw table data with optional limit, offset, and keyword
+   * filter. Rows are the stored (snake_case) shape, newest first
+   * when the table has a created_at column.
    */
-  getTableData(tableName: string, options: { limit?: number; offset?: number; search?: string } = {}): {
-    tableName: string;
-    total: number;
-    rows: any[];
-  } {
+  async getTableData(
+    tableName: string,
+    options: { limit?: number; offset?: number; search?: string } = {},
+  ): Promise<{ tableName: string; total: number; rows: any[] }> {
     const cleanTable = tableName.replace(/[^a-zA-Z0-9_]/g, "");
     const limit = Math.min(Math.max(options.limit || 50, 1), 200);
     const offset = Math.max(options.offset || 0, 0);
 
-    // #4386: the count is a parameterized operation entry (see
-    // listTables).
-    const total = executeDoDml<number>(
-      DO_DML_CATALOGUE,
-      this.sql,
-      `dml.do.${cleanTable}.count`,
-      { table: cleanTable },
-    );
+    const countRow = await this.db
+      .prepare(`SELECT COUNT(*) AS n FROM ${cleanTable}`)
+      .first<{ n: number }>();
+    const total = Number(countRow?.n ?? 0);
 
-    // #1968: the column inventory is read for every browse, not just for
-    // search — a table with a created_at column reads newest-first, so a
-    // keyword search surfaces recent matches instead of arbitrary
-    // first-N insertion order (the pre-fix browse had no ORDER BY, so a
-    // search over a large table could miss recent rows entirely behind
-    // the limit). Tables without created_at keep their previous
-    // unspecified order rather than erroring on a missing column.
-    const infoRaw = Array.from(this.sql.exec(`PRAGMA table_info(${cleanTable})`)) as Array<{ name: string; type: string }>;
-    const hasCreatedAt = infoRaw.some((c) => c.name === "created_at");
+    const info = await this.db
+      .prepare(`PRAGMA table_info(${cleanTable})`)
+      .all<{ name: string; type: string }>();
+    const columns = info.results ?? [];
+    const hasCreatedAt = columns.some((c) => c.name === "created_at");
 
-    // #4751: the browse SELECT runs as a findMany-style call on the
-    // shared where-language — the search is one $or group of $like
-    // clauses over the TEXT columns discovered at runtime from
-    // PRAGMA. The inline SELECT is gone (its WHERE was the one ruled
-    // point from #4386 that did not move; the facade census moves
-    // 21 → 20). raw: true keeps the rows byte-identical to the
-    // inline read, including numeric is_* values the record mapping
-    // would coerce to booleans.
-    const where: RepositoryWhere = {};
+    const params: unknown[] = [];
+    let where = "";
     if (options.search && options.search.trim()) {
-      // Find text columns to filter
-      const textCols = infoRaw.filter((c) => c.type.toUpperCase().includes("CHAR") || c.type.toUpperCase().includes("TEXT"));
-
+      const textCols = columns.filter(
+        (c) =>
+          c.type.toUpperCase().includes("CHAR") ||
+          c.type.toUpperCase().includes("TEXT"),
+      );
       if (textCols.length > 0) {
         const pattern = `%${options.search.trim().toLowerCase()}%`;
-        where.$or = textCols.map((c) => ({ [c.name]: { $like: pattern } }));
+        where = ` WHERE (${textCols
+          .map((c) => `LOWER(${c.name}) LIKE ?`)
+          .join(" OR ")})`;
+        for (const _col of textCols) params.push(pattern);
       }
     }
-    const rows = new Repository<Record<string, any>>(this.sql, cleanTable, "id", {}).findMany({
-      where,
-      orderBy: hasCreatedAt ? "created_at DESC" : undefined,
-      limit,
-      offset,
-      raw: true,
-    });
+    const orderBy = hasCreatedAt ? " ORDER BY created_at DESC" : "";
+    const rowsResult = await this.db
+      .prepare(
+        `SELECT * FROM ${cleanTable}${where}${orderBy} LIMIT ? OFFSET ?`,
+      )
+      .bind(...params, limit, offset)
+      .all<Record<string, unknown>>();
 
     return {
       tableName: cleanTable,
       total,
-      rows,
+      rows: rowsResult.results ?? [],
     };
   }
 
   /**
-   * Computes comprehensive platform revenue analytics across all streams.
-   *
-   * Issue #3185 (bridge slice): an optional tenantId scopes the
-   * meter coverage cut to that tenant (the core filters this
-   * instance's DO-half rows; the ResearchAgent half needs the
-   * D1 mirror — see the MCP resource). All other cuts stay
-   * platform-wide (see computeRevenueSummaryFromRows). Omit it
-   * for the platform-wide summary.
+   * Computes comprehensive platform revenue analytics across all
+   * streams. Issue #3185: an optional tenantId scopes the meter
+   * coverage cut to that tenant; all other cuts stay
+   * platform-wide (see computeRevenueSummaryFromRows).
    */
-  getRevenueSummary(tenantId?: string): RevenueSummary {
-    // #2345: the computation is the shared pure core in
-    // data/marketplacePorts (computeRevenueSummaryFromRows) so
-    // the sync facade summary and the async ports summary can
-    // never drift; this method only supplies the rows from this
-    // instance's own repositories, as before.
-    const usageEvents = this.usageEvents.listAllWithDetail();
+  async getRevenueSummary(tenantId?: string): Promise<RevenueSummary> {
+    const [externalAds, ads, transactions, referrals, usageEvents] =
+      await Promise.all([
+        this.externalAds.findMany(),
+        this.ads.findMany(),
+        this.transactions.findMany(),
+        this.referrals.findMany(),
+        this.usageEvents.listAllWithDetail(),
+      ]);
     return computeRevenueSummaryFromRows(
-      {
-        externalAds: this.externalAds.findMany(),
-        ads: this.ads.findMany(),
-        transactions: this.transactions.findMany(),
-        referrals: this.referrals.findMany(),
-        usageEvents,
-      },
+      { externalAds, ads, transactions, referrals, usageEvents },
       tenantId != null ? { tenantId } : undefined,
     );
   }
 
   // =========================================================================
-  // Watchlist Persistence Layer (Durable SQLite)
+  // Watchlist Persistence Layer (D1)
   // =========================================================================
 
-  saveWatchlist(params: {
+  async saveWatchlist(params: {
     id?: string;
     name: string;
     userLogin: string;
     symbols: string[];
     items?: any[];
     source?: string;
-  }): WatchlistRecord {
+  }): Promise<WatchlistRecord> {
     const now = new Date().toISOString();
     const id = params.id || `wl_${crypto.randomUUID().slice(0, 10)}`;
-    const existing = this.watchlists.findById(id);
+    const existing = await this.watchlists.findById(id);
 
     const record: WatchlistRecord = {
       id,
@@ -594,15 +328,15 @@ export class DatabaseORM {
     };
 
     if (existing) {
-      this.watchlists.update(id, record);
+      await this.watchlists.update(id, record);
     } else {
-      this.watchlists.create(record);
+      await this.watchlists.create(record);
     }
 
     return record;
   }
 
-  getWatchlists(userLogin?: string): WatchlistRecord[] {
+  async getWatchlists(userLogin?: string): Promise<WatchlistRecord[]> {
     if (userLogin) {
       return this.watchlists.findMany({
         where: { userLogin },
@@ -612,27 +346,32 @@ export class DatabaseORM {
     return this.watchlists.findMany({ orderBy: "updated_at DESC" });
   }
 
-  getWatchlistById(id: string): WatchlistRecord | null {
+  async getWatchlistById(id: string): Promise<WatchlistRecord | null> {
     return this.watchlists.findById(id);
   }
 
-  getWatchlistByName(name: string, userLogin?: string): WatchlistRecord | null {
+  async getWatchlistByName(
+    name: string,
+    userLogin?: string,
+  ): Promise<WatchlistRecord | null> {
     const cleanName = name.trim().toLowerCase();
-    const all = this.getWatchlists(userLogin);
+    const all = await this.getWatchlists(userLogin);
     return all.find((w) => w.name.toLowerCase() === cleanName) || null;
   }
 
-  deleteWatchlist(id: string): boolean {
+  async deleteWatchlist(id: string): Promise<boolean> {
     return this.watchlists.delete(id);
   }
 
   // =========================================================================
-  // Options Chain Persistence & Caching Layer (Durable SQLite)
+  // Options Chain Persistence & Caching Layer (D1)
   // =========================================================================
 
-  getOptionsChain(symbol: string): { expirations: any[]; chains: any[]; fetchedAt: number; contractCount: number } | null {
+  async getOptionsChain(
+    symbol: string,
+  ): Promise<{ expirations: any[]; chains: any[]; fetchedAt: number; contractCount: number } | null> {
     const sym = symbol.toUpperCase().trim();
-    const record = this.optionsChainCache.findById(sym);
+    const record = await this.optionsChainCache.findById(sym);
     if (!record) return null;
     if (Date.now() > record.expiresAt) return null;
     try {
@@ -647,7 +386,12 @@ export class DatabaseORM {
     }
   }
 
-  setOptionsChain(symbol: string, expirations: any[], chains: any[], ttlSeconds: number = 600): void {
+  async setOptionsChain(
+    symbol: string,
+    expirations: any[],
+    chains: any[],
+    ttlSeconds: number = 600,
+  ): Promise<void> {
     const sym = symbol.toUpperCase().trim();
     const now = Date.now();
     const expiresAt = now + ttlSeconds * 1000;
@@ -660,7 +404,7 @@ export class DatabaseORM {
         ),
       0
     );
-    this.optionsChainCache.upsert({
+    await this.optionsChainCache.upsert({
       id: sym,
       symbol: sym,
       expirationsJson: JSON.stringify(expirations),
@@ -669,76 +413,6 @@ export class DatabaseORM {
       expiresAt,
       contractCount,
     });
-  }
-
-  /**
-   * Issue #255: raw read escape hatch for comparisons the Repository
-   * helpers can't express (e.g. `created_at < ?` for retention pruning).
-   * All values still travel as bound args — never interpolate into the SQL.
-   *
-   * @deprecated Superseded by the port range reads (#2345):
-   * MessagePort.idsCreatedBefore, EventLogPort.idsCreatedBefore,
-   * and MemoryPort.keysUpdatedBefore cover the retention
-   * selectors that were this method's last 13-table callers
-   * (storageRetention). Retained for the #2280 resource
-   * measurement contract (tests/ormExecQueryMeasurement) and
-   * non-13-table reads; new code takes a port.
-   */
-  execQuery(query: string, ...args: unknown[]): any[] {
-    const startedAt = Date.now();
-    const cursor = this.sql.exec(query, ...args) as Iterable<unknown> & {
-      rowsRead?: number;
-      rowsWritten?: number;
-    };
-    // The cursor must be fully consumed before rowsRead/rowsWritten are
-    // final (sessionStore.ts execCounted pattern) — Array.from does that.
-    const rows = Array.from(cursor);
-    const sink = this.resourceSink;
-    if (sink) {
-      try {
-        const res = sink.record({
-          ns: "orm",
-          op: "query",
-          rowsRead: cursor.rowsRead ?? 0,
-          rowsWritten: cursor.rowsWritten ?? 0,
-          // Template only, never bound values (port contract).
-          statement: fingerprintSql(query),
-          timestampMs: Date.now(),
-          durationMs: Date.now() - startedAt,
-        });
-        if (res instanceof Promise) res.catch(() => {});
-      } catch (error) {
-        // Recording never throws (port contract); a failing sink must not
-        // fail the read. Warn, mirroring durableKv's sink-failure handling.
-        this.log.warn("ormFacade.resource_sink_failed", {
-          message: "[orm] resource sink failed:",
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-    return rows;
-  }
-
-  /**
-   * @deprecated Superseded by the src/data ports (#2345) for the
-   * ORM core's 13 tables — this passthrough remains only for
-   * the step-4 satellite services (learnings, reflection,
-   * strategy reviews, adaptation audit) whose own tables are
-   * not among the 13; their port migration is step 4 (#1976).
-   * New code takes a port, never this passthrough.
-   *
-   * Issue #887: SqlStorage passthrough. SqlStorage-style services
-   * (learnings, strategy reviews, reflection, adaptation) call
-   * `sql.exec(...)` and are handed `ctx.getOrm()` by routes — without
-   * this method every such call threw `sql.exec is not a function`
-   * (the production reflection job computed no findings and recorded
-   * no learnings). Delegating to the wrapped storage makes a
-   * DatabaseORM satisfy the SqlStorage interface those services
-   * expect. Returns the storage's own cursor (with row iteration and
-   * change counts), exactly as a raw SqlStorage would.
-   */
-  exec(query: string, ...args: unknown[]): Iterable<unknown> {
-    return this.sql.exec(query, ...args) as Iterable<unknown>;
   }
 
   /**

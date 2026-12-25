@@ -38,7 +38,7 @@ capabilities.
 Capability detail lives in those documents and is not repeated here.
 
 The catalog is document-first: the Investment Research and Strategy
-Selection Framework (`docs/architecture/business/`) is the target-state
+Selection Framework (`docs/architecture/domains/business/`) is the target-state
 specification, and the catalog conforms to it through #7711 under #6606.
 Definitions are JSON files first under
 `src/supra/suprares/assets/<asset-class>/<kind>/` — 99 active definitions
@@ -176,7 +176,7 @@ base-platform (owner ruling 2026-12-11).
 
 #7048 (CPO, "One-Way process: one register, one workflow, one way to build") is
 the machine check for "defined once and only once": one register
-(`tests/one_way_register.json` + `docs/architecture/one-way-register.md`), a census
+(`tests/one_way_register.json` + `docs/architecture/enterprise/one-way-register.md`), a census
 test that fails the build on a duplicate, workflow wiring, recipes, workerd tests,
 drift inventory. The four InvHub capabilities are registered
 (`ownerHub: InvHub`; SupraRes base, SupraCap/SupraSim/SupraBox
@@ -211,7 +211,7 @@ alternatives, owning lane, enforcing test):
 - Capability documents: [`suprares.md`](../suprares.md),
   [`supracap.md`](../supracap.md), [`suprasim.md`](../suprasim.md),
   [`suprabox.md`](../suprabox.md)
-- Framework: `docs/architecture/business/investment-research-and-strategy-selection.md`
+- Framework: `docs/architecture/domains/business/investment-research-and-strategy-selection.md`
   (landed with this document, #7725)
 - Lane role: `docs/agentic-org/cio.md`; platform list:
   `docs/supra/hubs/README.md` §1

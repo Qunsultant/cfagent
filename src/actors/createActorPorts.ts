@@ -57,6 +57,8 @@ export interface CreateActorPortsDeps {
   scheduler?: SchedulerLike;
   /** Optional host workspace bindings (think `_hostReadFile` etc.). */
   hostWorkspace?: WorkspaceHostLike;
+  /** #7530 DO-exit: D1 (AGENT_DB) for the workspace port; unbound fails closed on use. */
+  db?: D1Database;
   /** Optional pre-built workspace port override. */
   workspace?: ActorWorkspacePort;
   /**
@@ -88,7 +90,7 @@ export function createActorPorts(runtime: ActorRuntime, deps: CreateActorPortsDe
       schedule: createCfActorSchedule(deps.scheduler),
       session,
       turn: deps.thinkTurn(session),
-      workspace: deps.workspace ?? createCfActorWorkspace(deps.storage, deps.hostWorkspace),
+      workspace: deps.workspace ?? createCfActorWorkspace(deps.db, deps.hostWorkspace),
     };
   }
   if (!deps.storage || !deps.scheduler) {
@@ -100,6 +102,6 @@ export function createActorPorts(runtime: ActorRuntime, deps: CreateActorPortsDe
     schedule: createCfActorSchedule(deps.scheduler),
     session,
     turn: createCfActorTurn(deps.hooks, session),
-    workspace: deps.workspace ?? createCfActorWorkspace(deps.storage, deps.hostWorkspace),
+    workspace: deps.workspace ?? createCfActorWorkspace(deps.db, deps.hostWorkspace),
   };
 }

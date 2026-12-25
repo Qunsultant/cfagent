@@ -26,7 +26,6 @@ import {
   buildOptionsDiscoveryPorts,
 } from "../../../data/createOptionsDiscoveryPorts";
 import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
-import type { SqlStorage } from "../../../orm";
 import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions";
 
 export async function handleOptionsLatestRuns(ctx: OptionsRouteDeps): Promise<Response> {
@@ -49,7 +48,6 @@ export async function handleOptionsScansList(
   request: Request,
   url: URL,
   sessionId: string,
-  sql: SqlStorage,
   ctx: OptionsRouteDeps,
 ): Promise<Response> {
   try {
@@ -60,7 +58,7 @@ export async function handleOptionsScansList(
     // scoping (no user_login) remain visible to everyone.
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).scanRuns;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
     // Issue #3327: history is the SELECTED broker's runs. Runs saved before
     // provenance existed were E*TRADE's (the only broker wired then), so they
     // read as `etrade` — never as another broker's evidence.
@@ -72,7 +70,7 @@ export async function handleOptionsScansList(
   }
 }
 
-export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, sql: SqlStorage, ctx: OptionsRouteDeps): Promise<Response> {
+export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const fromId = url.searchParams.get("from") || "";
     const toId = url.searchParams.get("to") || "";
@@ -84,7 +82,7 @@ export async function handleOptionsScansDiff(request: Request, url: URL, session
     // diff can never leak another user's run (or its existence).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).scanRuns;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
     const from = await store.get(fromId, { userLogin });
     const to = await store.get(toId, { userLogin });
     if (!from || !to) {
@@ -100,13 +98,13 @@ export async function handleOptionsScansDiff(request: Request, url: URL, session
   }
 }
 
-export async function handleOptionsScanRunById(request: Request, sessionId: string, sql: SqlStorage, scanRunIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
+export async function handleOptionsScanRunById(request: Request, sessionId: string, scanRunIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     // Issue #103: scoped like the list — another user's run is
     // indistinguishable from a pruned one (same 404).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).scanRuns;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
     const run = await store.get(decodeURIComponent(scanRunIdMatch[1]), { userLogin });
     if (!run) {
       return Response.json({ error: "scan run not found" }, { status: 404 });
@@ -121,7 +119,6 @@ export async function handleOptionsDiscoveryRunsList(
   request: Request,
   url: URL,
   sessionId: string,
-  sql: SqlStorage,
   ctx: OptionsRouteDeps,
 ): Promise<Response> {
   try {
@@ -145,7 +142,7 @@ export async function handleOptionsDiscoveryRunsList(
     const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).discoveryRuns;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).discoveryRuns;
     const runs = await store.list({ limit, offset, userLogin, broker });
     return Response.json({ count: runs.length, runs });
   } catch (err) {
@@ -156,7 +153,6 @@ export async function handleOptionsDiscoveryRunsList(
 export async function handleOptionsDiscoveryRunById(
   request: Request,
   sessionId: string,
-  sql: SqlStorage,
   discoveryRunIdMatch: RegExpMatchArray,
   ctx: OptionsRouteDeps,
 ): Promise<Response> {
@@ -179,7 +175,7 @@ export async function handleOptionsDiscoveryRunById(
     // indistinguishable from a pruned one (same 404).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).discoveryRuns;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).discoveryRuns;
     const run = await store.get(decodeURIComponent(discoveryRunIdMatch[1]), { userLogin, broker });
     if (!run) {
       return Response.json({ error: "discovery run not found" }, { status: 404 });
@@ -198,7 +194,7 @@ export async function handleOptionsDiscoveryRunById(
  * answers with the selected broker's rows only. An Alpaca tenant therefore sees
  * Alpaca's own (possibly still warming up) series — never E*TRADE's relabelled.
  */
-export async function handleOptionsIvHistory(url: URL, ctx: OptionsRouteDeps, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsIvHistory(url: URL, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const broker = await resolveTenantBroker(ctx.env);
     if (!brokerSupports(broker, "ivHistory")) {
@@ -216,7 +212,7 @@ export async function handleOptionsIvHistory(url: URL, ctx: OptionsRouteDeps, sq
     // env-aware build — the D1 store when AGENT_DB is bound,
     // the DO store only on the explicit rollback lever or an
     // unbound environment.
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).ivHistory;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env)).ivHistory;
     const symbolParam = url.searchParams.get("symbol");
     if (symbolParam) {
       const entry = await getIvHistoryEntry(store, symbolParam, broker);
@@ -237,7 +233,7 @@ export async function handleOptionsIvHistory(url: URL, ctx: OptionsRouteDeps, sq
     }
     let watchlistSymbols: string[] = [];
     try {
-      watchlistSymbols = flattenWatchlistSymbols((ctx.getOrm?.() as any).watchlists.findMany({}));
+      watchlistSymbols = flattenWatchlistSymbols(await (ctx.getOrm?.() as any).watchlists.findMany({}));
     } catch {
       // Watchlist read failure → curated universe only.
     }

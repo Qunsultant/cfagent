@@ -123,6 +123,17 @@ import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import {
+  PUB_DELIVER_JOB_DEFAULTS,
+  createSupraSetSettingsStore,
+  readPubDeliverJobSettings,
+  readSupraSetSettings,
+} from "@supra/set";
+import { MCP_GLOBAL_SCOPE_ID } from "../../../data/d1McpStore";
+import {
+  DELIVER_CHANNEL_IDS,
+  type DeliverChannelId,
+} from "../../suprareg/catalogue/index";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -185,15 +196,17 @@ export class DeliverJobError extends Error {
  * EmailSender port), webhook (the signed outbound dispatch),
  * ux (the platform's own surfaces, by verified read-back).
  */
-export const DELIVER_CHANNELS = ["slack", "email", "webhook", "ux"] as const;
-export type DeliverChannel = (typeof DELIVER_CHANNELS)[number];
+export const DELIVER_CHANNELS = DELIVER_CHANNEL_IDS;
+export type DeliverChannel = DeliverChannelId;
 
 export const DELIVER_ALL_CHANNELS: readonly string[] = [...DELIVER_CHANNELS];
 
 /** The default delivery configuration: every platform channel —
  *  a channel this residency cannot attempt records
  *  not_configured (named, visible), never a silent skip. */
-export const DELIVER_DEFAULT_CHANNELS: readonly string[] = [...DELIVER_CHANNELS];
+export const DELIVER_DEFAULT_CHANNELS: readonly string[] = [
+  ...PUB_DELIVER_JOB_DEFAULTS.channels,
+];
 
 /** Validate a configured channel list; an unknown name is a
  *  configuration error, refused by name (never silently dropped). */
@@ -446,48 +459,106 @@ export class DeliverJobRegistry {
 
 /* ------------------------------------------------------------------ */
 /* Cadence / freshness / channel knobs — config, not literals.         */
-/* DELIVER_JOB_<JOB_ID>_CADENCE_MINUTES / _STALE_MINUTES /             */
-/* _CHANNELS / _SLACK_CHANNEL / _EMAIL_TO / _WEBHOOK_URL               */
+/* Resolution (#7885): SupraSet `pub` family > per-job env knob        */
+/* (DELIVER_JOB_<JOB_ID>_CADENCE_MINUTES / _STALE_MINUTES /            */
+/* _CHANNELS / _SLACK_CHANNEL / _EMAIL_TO / _WEBHOOK_URL) >            */
+/* recorded default (PUB_DELIVER_JOB_DEFAULTS, one definition in       */
+/* SupraSet). Destination defaults have no recorded default: absent    */
+/* stays null (env fallback / not_configured), never invented.         */
 /* ------------------------------------------------------------------ */
+
+/** Stored `pub.*` values by canonical key (absent = unset). */
+export type DeliverJobSettings = Record<string, string | undefined>;
 
 function knobKey(jobId: string, suffix: string): string {
   return `DELIVER_JOB_${jobId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_${suffix}`;
 }
 
+function parseMinutes(raw: string | undefined): number | null {
+  if (typeof raw !== "string") return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 function resolveMinutesKnob(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings,
   jobId: string,
   suffix: string,
+  settingKey: string,
   fallback: number,
 ): number {
-  const raw = env[knobKey(jobId, suffix)];
-  if (typeof raw !== "string") return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  return (
+    parseMinutes(settings[settingKey]) ??
+    parseMinutes(env[knobKey(jobId, suffix)]) ??
+    fallback
+  );
 }
 
 function resolveStringKnob(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings,
   jobId: string,
   suffix: string,
+  settingKey: string,
 ): string | null {
+  const fromSettings = settings[settingKey];
+  if (typeof fromSettings === "string" && fromSettings.trim()) {
+    return fromSettings.trim();
+  }
   const raw = env[knobKey(jobId, suffix)];
   return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
 
 function resolveChannelsKnob(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings,
   jobId: string,
 ): string[] {
-  const raw = env[knobKey(jobId, "CHANNELS")];
+  const fromSettings = settings["pub.deliverJob.channels"];
+  const raw =
+    typeof fromSettings === "string" && fromSettings.trim()
+      ? fromSettings
+      : env[knobKey(jobId, "CHANNELS")];
   if (typeof raw !== "string" || !raw.trim()) return [...DELIVER_DEFAULT_CHANNELS];
   return validateDeliverChannels(raw.split(",").map((s) => s.trim()).filter(Boolean));
 }
 
+/** Recorded defaults, derived from the one SupraSet definition. */
 export const DELIVER_JOB_DEFAULTS = {
-  cadenceMinutes: 60,
-  staleAfterMinutes: 180,
+  cadenceMinutes: PUB_DELIVER_JOB_DEFAULTS.cadenceMinutes,
+  staleAfterMinutes: PUB_DELIVER_JOB_DEFAULTS.staleAfterMinutes,
 } as const;
+
+/**
+ * Read the SupraSet `pub` family for deliver-job resolution
+ * (#7885). Deliver jobs are platform jobs, so the scope is the
+ * global settings scope. No AGENT_DB or a read failure reads
+ * as no settings (env/recorded-default resolution still
+ * applies); the failure is logged, never silent, and never
+ * fails a delivery.
+ */
+export async function readDeliverJobSettings(
+  env: unknown,
+): Promise<DeliverJobSettings> {
+  const db = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
+  if (!db) return {};
+  try {
+    const read = await readSupraSetSettings(
+      createSupraSetSettingsStore(db as never),
+      MCP_GLOBAL_SCOPE_ID,
+      "pub",
+    );
+    return readPubDeliverJobSettings((key) => read.settings[key] ?? null);
+  } catch (err) {
+    structuredLog.warn("deliver_jobs.settings_read_failed", {
+      message:
+        "[deliverJobs] pub settings read failed — resolving env/recorded-default only",
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return {};
+  }
+}
 
 /**
  * The built-in registry: one deliver job per generate job in
@@ -497,6 +568,7 @@ export const DELIVER_JOB_DEFAULTS = {
  */
 export function buildDeliverJobRegistry(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings = {},
 ): DeliverJobRegistry {
   const generateRegistry = buildGenerateJobRegistry(env);
   const registry = new DeliverJobRegistry();
@@ -511,20 +583,24 @@ export function buildDeliverJobRegistry(
       sourceId: generate.sourceId,
       dataset: generate.dataset,
       universe: generate.universe,
-      channels: resolveChannelsKnob(env, id),
-      slackChannel: resolveStringKnob(env, id, "SLACK_CHANNEL"),
-      emailTo: resolveStringKnob(env, id, "EMAIL_TO"),
-      webhookUrl: resolveStringKnob(env, id, "WEBHOOK_URL"),
+      channels: resolveChannelsKnob(env, settings, id),
+      slackChannel: resolveStringKnob(env, settings, id, "SLACK_CHANNEL", "pub.deliverJob.slackChannel"),
+      emailTo: resolveStringKnob(env, settings, id, "EMAIL_TO", "pub.deliverJob.emailTo"),
+      webhookUrl: resolveStringKnob(env, settings, id, "WEBHOOK_URL", "pub.deliverJob.webhookUrl"),
       cadenceMinutes: resolveMinutesKnob(
         env,
+        settings,
         id,
         "CADENCE_MINUTES",
+        "pub.deliverJob.cadenceMinutes",
         DELIVER_JOB_DEFAULTS.cadenceMinutes,
       ),
       staleAfterMinutes: resolveMinutesKnob(
         env,
+        settings,
         id,
         "STALE_MINUTES",
+        "pub.deliverJob.staleAfterMinutes",
         DELIVER_JOB_DEFAULTS.staleAfterMinutes,
       ),
     });

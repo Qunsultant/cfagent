@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   consumeTabularGenerate,
   tabularClaimKey,
-} from "../src/workflows/stageTabularConsumer";
+} from "../src/supra/supraflo/adapters/stageTabularConsumer";
 
 function claimsStore() {
   const seen = new Set<string>();

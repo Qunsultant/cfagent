@@ -107,7 +107,8 @@ describe("capability × door census (#2421)", () => {
 
   it("accessors answer the S20/S16 questions: doors for a class, classes on a door", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
-    expect(capabilityDoor("TickerAgent", "a2a")?.status).toBe("not-exposed");
+    // #8143 — TickerAgent retired: no door rows remain.
+    expect(capabilityDoor("TickerAgent", "a2a")).toBeUndefined();
     expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
     expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
@@ -322,9 +323,9 @@ describe("sandbox A2A dispatch (#2421)", () => {
   it("card, resolution, and registry surface agree with the dispatch constant", () => {
     expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
     const resolution = resolveA2AAgent("sandbox")!;
-    expect(resolution.binding).toBe("SANDBOX_AGENT");
-    // Stateless/env-driven like browser: the URL name is the instance.
-    expect(resolveA2AInstanceName(resolution, "sandbox", {} as Env)).toBe("sandbox");
+    // #8143: Worker surface, no binding/instance.
+    expect(resolution.binding).toBeUndefined();
+    expect(resolution.workerHandler).toBe("sandbox");
     expect(getSurface("sandbox")).toEqual({
       name: "sandbox",
       ownerClass: "SandboxAgent",
@@ -380,11 +381,11 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     expect(stubCalls).toEqual([]);
   });
 
-  it("a valid token reaches the sandbox stub and returns its outcome", async () => {
+  it("a valid token reaches the Worker sandbox dispatch and returns its outcome (#8143)", async () => {
     const { env, stubCalls } = makeSandboxEnv();
     const res = await handleA2A(post("/a2a/sandbox", "test-token"), env as Env);
     expect(res.status).toBe(200);
-    expect(stubCalls.length).toBe(1);
+    expect(stubCalls.length).toBe(0);
     const payload = (await res.json()) as { result?: { artifacts?: unknown[] } };
     expect(payload.result?.artifacts).toBeDefined();
   });
@@ -630,7 +631,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "browser_capture_page",
       "browser_scrape_tables",
     ],
-    SlackAgent: ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"],
+    SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -641,33 +642,47 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
   it("the union over the door classes equals the registry's mesh-door family, each command under exactly one class", () => {
     const family = getToolFamily("mesh-door-mcp-commands")!;
-    const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
-      (className) => capabilityDoor(className, "chat-turn")!.operations,
-    );
+    // #7884: SlackAgent's two operations are SupraPub registry
+    // operations (pub_slack_*), not mesh-door commands — they
+    // are recorded on the census cell but excluded from the
+    // mesh-door family union.
+    const union = Object.keys(EXPECTED_CHAT_OPS)
+      .flatMap(
+        (className) => capabilityDoor(className, "chat-turn")!.operations,
+      )
+      .filter((op) => !op.startsWith("pub_slack_"));
     // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute
     // capability, which is not a mesh-door command. #2581 added
     // run_options_strategy_screen to the same cell and family.
-    // #3513: Stock Copilot chat door added stock_copilot_status and
-    // stock_copilot_control to the mesh-door family. #3588 added stock_copilot_introspect.
-    // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
+    // #3513/#3588/#3514: Stock Copilot tools joined the mesh-door
+    // family; #8129 (6d-1) they are direct SupraRes doors now — out
+    // of this family, exactly like the Options doors (#8127).
     // #7838: mcp_screener_screen_run is a generated SupraRes door now,
     // no longer a mesh-door command — out of this family.
     // #8127: run_options_strategy_screen + options_copilot_stage_control
     // are direct SupraRes doors now, no longer mesh-door commands —
     // out of this family, exactly like the screener door (#7838).
+    // #8340/#8358: Trading + SupraDoc report tools are Declared
+    // Doors in their capability homes — out of this family.
+    const directDoorOps = new Set([
+      ...EXPECTED_CHAT_OPS.TradingAgent,
+      ...EXPECTED_CHAT_OPS.SupraDoc,
+      // #8388 Mars ruling: snap/capture/scrape SupraRSI +
+      // dispatch SupraPub + ticket SupraExe Declared Doors.
+      "browser_snap_transaction",
+      "browser_capture_page",
+      "browser_scrape_tables",
+      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
+    ]);
     expect([
-      ...union,
+      ...union.filter((op) => !directDoorOps.has(op)),
       // #5976: the OODA config door — one command on the OrchestratorAgent
       // (researchConfigForMcp), no census door class of its own, so it joins
       // this family as a standalone exactly like #4066's stage-control door.
       "research_config",
-      "stock_copilot_status",
-      "stock_copilot_control",
-      "stock_copilot_introspect",
-      "stock_copilot_learnings",
-      "stock_copilot_evaluate",
       "stock_copilot_remediate_gaps",
     ].sort()).toEqual([...family.commands].sort());
     expect(new Set(union).size).toBe(union.length);
@@ -740,16 +755,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
 // ---------------------------------------------------------------------------
 
 describe("deliberate non-exposures carry their real reasons (#2421)", () => {
-  it("TickerAgent on A2A: the public streaming tape cannot be carried by an authenticated request/response door", () => {
-    const entry = capabilityDoor("TickerAgent", "a2a")!;
-    expect(entry.status).toBe("not-exposed");
-    expect(entry.reason).toContain("WebSocket");
-    expect(entry.reason).toContain("public");
-    // Its one exposed door is the WS route, with its no-auth posture
-    // recorded rather than silently inherited.
-    const http = capabilityDoor("TickerAgent", "http-routes")!;
-    expect(http.status).toBe("exposed");
-    expect(http.gate).toContain("public");
+  it("TickerAgent is retired on every door (#8143)", () => {
+    // Record control is D1-direct (unifiedScheduleManagement helpers via
+    // schedulesHandler); the tape is the Worker WS accept. No registry
+    // entry, no door rows — the SessionQuota precedent.
+    for (const door of DOOR_IDS) {
+      expect(capabilityDoor("TickerAgent", door), door).toBeUndefined();
+    }
   });
 
   it("SessionQuota is not exposed on any door — the credential boundary", () => {

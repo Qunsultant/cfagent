@@ -28,7 +28,7 @@
  *   baselines are shrink-only — clear entries zero-tolerance,
  *   live-duplicate counts may fall, never rise, without a recorded
  *   disposition in the same PR.
- * - Drift: docs/architecture/one-way-register.md's tables must match
+ * - Drift: docs/architecture/enterprise/one-way-register.md's tables must match
  *   the JSON.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -240,7 +240,7 @@ describe("One-Way register — canonical slots (#7610)", () => {
   });
 
   it("doc tables match the JSON (drift test)", () => {
-    const doc = read("docs/architecture/one-way-register.md");
+    const doc = read("docs/architecture/enterprise/one-way-register.md");
     for (const c of register.capabilities) {
       const row = `| ${c.name} | ${c.classification} | ${c.ownerHub} | ${c.home ?? "not-yet-homed"} |`;
       expect(doc, `missing capability row for ${c.name}`).toContain(row);

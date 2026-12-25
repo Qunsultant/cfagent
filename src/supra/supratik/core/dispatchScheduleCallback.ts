@@ -20,12 +20,12 @@ import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentit
 import { orchestratorAgentBinding } from "../../../config/envBindings";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
-import type { OrchestratorScheduleExecutionStub } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { OrchestratorScheduleExecutionStub } from "./scheduleCallbackTypes";
 import { DECLARED_TASK_CALLBACK } from "../../../services/unifiedScheduleManagement";
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
-} from "../../../agents/orchestrator/scheduleCallbacks";
+} from "./scheduleCallbacks";
 
 /**
  * Callbacks the Worker dispatch can actually execute (#7604/#7605

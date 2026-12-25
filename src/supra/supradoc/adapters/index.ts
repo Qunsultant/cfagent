@@ -17,6 +17,5 @@ export const SUPRADOC_ADAPTERS = [
   "reportSemanticIndex",
   "parentScreenReportStore",
   "createCanonicalReportStorePorts",
-  "doSqliteCanonicalReportStoreAdapter",
   "inMemoryCanonicalReportStoreAdapters",
 ] as const;

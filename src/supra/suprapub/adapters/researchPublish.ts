@@ -59,9 +59,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface ResearchPublishDeps {
   env: Env;
   readSettingRaw?: SettingsReader;
-  /** Usage-metering SQL handle (port; host owns storage). */
-  usageSql: SqlStorage;
-  ensureTables: () => SqlStorage;
   getOrm: () => DatabaseORM;
   getResearchAgent: (userLogin?: string) => ResearchAgent | null;
   runAgentTool: (
@@ -81,7 +78,6 @@ export interface ResearchPublishDeps {
   getReportDispatchHitl: () => Promise<boolean>;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
-
 
 /**
  * SupraDoc #7152 (named removal): generateAndStoreResearchReport was
@@ -108,8 +104,8 @@ async function runSupraDocResearchGenerate(
   report: ResearchReport,
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<ResearchPublication> {
-  const { JobStepRegistry, directStepContextFields } = await import("../../../services/jobPipelineSteps");
   const { GenerateJobRegistry } = await import("@supra/doc");
+  const { JobStepRegistry, directStepContextFields } = await import("../../supraflo/core/jobPipelineSteps");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
     "@supra/doc"
   );
@@ -303,7 +299,7 @@ export async function runResearchAndPublish(
   const { ResearchAgent } = await import("../../../agents/research-agent");
   const previousRunId = (await agent.getLatest())?.runId;
   // Issue #577: durable task record for this delegated run (mandate §6;
-  // design in docs/architecture/agentic/agentic-architecture.md §5/§7). The ledger
+  // design in docs/architecture/domains/agentic/agentic-architecture.md §5/§7). The ledger
   // dedups the *record* for duplicate dispatches after the same
   // predecessor report; execution suppression is deliberately not
   // implied. Ledger failures never break research — warn, continue.
@@ -551,7 +547,7 @@ export async function runResearchAndPublish(
       // without env the row would reach D1 only via the sweep.
       // Metering is advisory, so the call is awaited but the row
       // is written regardless of whether the D1 post succeeds.
-      await recordUsageEvent(deps.usageSql, {
+      await recordUsageEvent({
         userLogin: login,
         runId: report.runId,
         category: "research_run",
@@ -614,7 +610,6 @@ export function createScheduledResearchExecute<R>(
         )
       : triggerScheduledResearch(publish, userLogin);
 }
-
 
 /** Issue #319: opt-in email delivery of the stored research summary. */
 export async function sendResearchSummaryEmail(

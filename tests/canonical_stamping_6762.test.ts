@@ -26,9 +26,9 @@
  *    fallback, symbol singular fallback.
  */
 import { describe, expect, it } from "vitest";
-import { resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
+import { resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import { canonicalJson, sha256Hex } from "../src/data/providerCapturePorts";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildRunDetail } from "../src/services/runDetails";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import {
@@ -44,7 +44,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 const STOCK_CONTEXT: ResolvedRunContext = {
   input: {

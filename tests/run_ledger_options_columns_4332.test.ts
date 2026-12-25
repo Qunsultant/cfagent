@@ -23,7 +23,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ledger = readFileSync(
-  join(here, "..", "src/client/ScheduleRunLedgerPanel.deprecated.tsx"),
+  join(here, "..", "src/client/WorkflowRunsPanel.tsx"),
   "utf8",
 );
 const manager = readFileSync(

@@ -25,14 +25,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { resolvePipelinePolicy } from "@supra/set";
 import {
   resolveStageRetryBudget,
   stageRetryBucket,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 const DELIVER_STAGE = {
   stage: "deliver",
@@ -97,8 +97,8 @@ describe("4341-P02 an exhausted deliver budget is a visible failed stage", () =>
 });
 
 describe("4341-P03 the deliver door carries the retry as the stage's, not its own", () => {
-  const pipelineSource = readFileSync("src/agents/scheduledTasksPipeline.ts", "utf8");
-  const doorsSource = readFileSync("src/agents/scheduledTasksPipelineDoors.ts", "utf8");
+  const pipelineSource = readFileSync("src/supra/supraflo/core/scheduledTasksPipeline.ts", "utf8");
+  const doorsSource = readFileSync("src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts", "utf8");
 
   it("does not hand-roll a withRetry around the goal bridge", () => {
     expect(pipelineSource).not.toContain("withRetry");

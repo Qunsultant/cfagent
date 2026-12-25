@@ -61,7 +61,7 @@ import { handlePlatformChannelRoutes } from "../server/routes/handlers/platformC
 import { platformPathParams } from "../data/platformUrlCatalog";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../types";
-import type { StoreOperators } from "../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";
 import {
   TENANT_CHANNEL_IDS,
@@ -131,7 +131,9 @@ export function describeChannelEnforcement(
   tenantId: string,
   config: TenantChannelConfig,
 ): BizCopilotChannelEnforcement[] {
-  const gate = channelGateFromConfig(tenantId, config);
+  // Flag-state reporting only — this gate never dispatches, so
+  // its bindings are stated explicitly as unmapped/unbound (#7885).
+  const gate = channelGateFromConfig(tenantId, config, null, null, {});
   return TENANT_CHANNEL_IDS.map((channel) => {
     const label = BIZCOPILOT_CHANNEL_LABELS[channel];
     const enabled = gate.isEnabled(channel);

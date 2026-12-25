@@ -63,7 +63,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAccessRequests,
@@ -72,7 +72,7 @@ import {
   iaaaPermissionDenials,
   iaaaPolicyProposals,
 } from "../src/data/drizzleSchema";
-import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec/membership/grantProposals";
@@ -82,7 +82,7 @@ import { approveProposal, createKvPolicyProposalStore, createProposal, promotePr
 import { type PolicySnapshot } from "@supra/sec/authz/authorization";
 import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec/authz/authorization";
 import { createKvPermissionDenialStore } from "@supra/sec/authz/iaaaPermissionDenialStore";
-import { wiredAccessRequestStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { wiredAccessRequestStore, wiredPermissionDenialStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { Env } from "../src/types";
 import type { PermissionDenial } from "@supra/sec/authz/authorization";

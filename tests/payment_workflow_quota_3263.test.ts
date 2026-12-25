@@ -22,8 +22,8 @@ import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/ser
 import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeRunCounterAdapter } from "../src/data/inMemoryFreeRunCounterAdapter";
-import { InMemoryApprovedFreeQuotaAdapter } from "../src/data/inMemoryApprovedFreeQuotaAdapter";
-import { approvedFreeQuotaPeriodKey } from "../src/data/approvedFreeQuotaPorts";
+import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
+import { approvedFreeQuotaPeriodKey } from "@supra/sec";
 import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowDeps,

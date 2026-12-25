@@ -49,7 +49,7 @@ import {
   shardsForUniverse,
   startStockScreenWorkflowOrNull,
 } from "../src/workflows/screenExecutionBroker";
-import { startScheduledShardedChain } from "../src/workflows/startScheduledShardedChain.deprecated";
+import { startScheduledShardedChain } from "../archive/src/workflows/startScheduledShardedChain.deprecated";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
@@ -256,7 +256,7 @@ describe("caller pins (#2914)", () => {
       // Workflow execution seams: the adapter's canned steps
       // drive the injected runner (the test-only seam); the
       // retired flow stays listed while frozen.
-      ["src/workflows/inMemoryWorkflowAdapter.ts", "workflow runner seam"],
+      ["src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts", "workflow runner seam"],
     ]);
     const offenders: string[] = [];
     /** Issue #4247 — allow-list keys use "/", the walk yields "\" on Windows. */

@@ -30,7 +30,7 @@ technical.
 
 | # | Aspect | Standards adopted | Owner capability / lane | Normative document | Enforcement mechanism | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | Enterprise architecture and strategy | TOGAF 10, C4, ArchiMate 3.2, ADR | SupraPod / CEO lane | [enterprise-architecture-standard.md](enterprise-architecture-standard.md) | Document-index, PR matrix, census ratchet | Hub plans/architecture/design, ADR index |
+| 1 | Enterprise architecture and strategy | TOGAF 10, C4, ArchiMate 3.2, ADR | SupraPod / CEO lane | [enterprise-architecture-standard.md](enterprise-architecture-standard.md) | Document-index, PR matrix, census ratchet | Hub plans/architecture/solution, ADR index |
 | 2 | Business and requirements | BIZBOK, BABOK, PMBOK 7 | Owning capability | [business-requirements-standard.md](business-requirements-standard.md) | Issue template, PR matrix, IVV traceability | Acceptance criteria, traceability, risk register |
 | 3 | Application and integration | DDD, hexagonal, EIP, OpenAPI 3.1, MCP, RFC 9110 | SupraVia + SupraReg / CTO lane | [application-integration-standard.md](application-integration-standard.md) | Generated catalogue drift check, Policy Gate, contracts | Catalogue, runtime pins, contract verdicts |
 | 4 | Data | DAMA-DMBOK2, data quality dimensions | SupraRec + SupraLin / CDO lane | [data-standard.md](data-standard.md) | Seed index pin, generated migrations, residency | Table ownership census, seed ledger, lineage |

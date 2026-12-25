@@ -33,8 +33,8 @@ import {
   triggerLabel,
   type WorkflowRunJobRow,
   type WorkflowRunOutcomeRow,
-} from "../src/services/workflowRuns";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/workflowRuns";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   resolveJobProvenance,
   asyncJobTriggerToRunTrigger,

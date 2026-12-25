@@ -9,38 +9,38 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
-import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import type { ScheduleCallbackRecordFailure } from "./scheduleCallbackRunRecords";
 import {
   GOAL_RUN_JOB_RUN_RECORD_CAP_ENV_VAR,
   resolveGoalRunJobRunRecordCap,
-} from "../../../config/goalRunRetention";
+} from "../config/goalRunRetention";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
   resolveLedgerAttribution,
 } from "../../../data/createJobRunRecordPorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
-import { createD1PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
-import { createD1ScheduleTickHistoryAdapter } from "../../../data/d1ScheduleTickHistoryAdapter";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
+import { createD1PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
+import { createD1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../../../data/unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 import type {
   ScheduledGoal,
   ScheduleTick,
 } from "../../../schedule";
-import type { AgentScheduleLoopSettingsResolution } from "../../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettingsResolution } from "../config/agentScheduleLoopSettings";
 import {
   createGoalScheduleService,
   loadGoalRecordsFromStore,
   saveGoalsToStore,
   type GoalScheduleService,
-} from "../../../services/goalScheduleService";
+} from "./goalScheduleService";
 import {
   buildJobRunRecord,
   type JobRunRecord,
-} from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobRunRecords";
 import { structuredLog } from "../config/host";
 
 export const scheduledAgentStoresService = {
@@ -62,7 +62,7 @@ export const scheduledAgentStoresService = {
 
   /**
    * Issue #6935 slice 5 — the goal load/save live once in the
-   * Worker-side goal service (`src/services/goalScheduleService.ts`).
+   * Worker-side goal service (`src/supra/supratik/core/goalScheduleService.ts`).
    * This host's methods delegate to it, passing this host's D1 store;
    * the firing engine (`onCron`,
    * `triggerGoal`) and the approval/tick paths call these wrappers

@@ -52,16 +52,16 @@ export class InMemoryCanonicalReportStore
   private readonly rows = new Map<string, StoredReport>();
   private seq = 0;
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  findIdByGeneration(generationId: string, owner: string): string {
+  async findIdByGeneration(generationId: string, owner: string): Promise<string> {
     for (const r of this.rows.values()) {
       if (r.generation_id === generationId && r.user_login === owner) return r.id;
     }
     return "";
   }
 
-  findStoredContent(id: string): CanonicalReportStoredContent | null {
+  async findStoredContent(id: string): Promise<CanonicalReportStoredContent | null> {
     const r = this.rows.get(id);
     if (!r) return null;
     return {
@@ -74,7 +74,7 @@ export class InMemoryCanonicalReportStore
     };
   }
 
-  insertRow(row: InsertCanonicalReportRow): void {
+  async insertRow(row: InsertCanonicalReportRow): Promise<void> {
     if (this.rows.has(row.id)) {
       throw new Error(`UNIQUE constraint failed: mas_reports.id`);
     }
@@ -106,25 +106,25 @@ export class InMemoryCanonicalReportStore
     });
   }
 
-  updateFanoutOutcome(reportId: string, fanoutOutcomeJson: string): void {
+  async updateFanoutOutcome(reportId: string, fanoutOutcomeJson: string): Promise<void> {
     const r = this.rows.get(reportId);
     if (r) r.fanout_outcome = fanoutOutcomeJson;
   }
 
-  updateBody(reportId: string, bodyJson: string): void {
+  async updateBody(reportId: string, bodyJson: string): Promise<void> {
     const r = this.rows.get(reportId);
     if (r) r.body = bodyJson;
   }
 
-  getFanoutOutcomeRaw(reportId: string): string | null {
+  async getFanoutOutcomeRaw(reportId: string): Promise<string | null> {
     return this.rows.get(reportId)?.fanout_outcome ?? null;
   }
 
-  deleteRow(reportId: string): void {
+  async deleteRow(reportId: string): Promise<void> {
     this.rows.delete(reportId);
   }
 
-  backfillBodyPointer(reportId: string, bodyR2Key: string): void {
+  async backfillBodyPointer(reportId: string, bodyR2Key: string): Promise<void> {
     const r = this.rows.get(reportId);
     if (r && r.body_r2_key === null) {
       r.body_r2_key = bodyR2Key;
@@ -132,15 +132,15 @@ export class InMemoryCanonicalReportStore
     }
   }
 
-  getRowById(reportId: string): CanonicalReportStoredRow | null {
+  async getRowById(reportId: string): Promise<CanonicalReportStoredRow | null> {
     const r = this.rows.get(reportId);
     return r ? toHit(r) : null;
   }
 
-  getRowByRunIdForOwner(
+  async getRowByRunIdForOwner(
     runId: string,
     owner: string | undefined
-  ): CanonicalReportStoredRow | null {
+  ): Promise<CanonicalReportStoredRow | null> {
     const matched = [...this.rows.values()].filter((r) => {
       if (r.run_id !== runId) return false;
       if (owner !== undefined && r.user_login !== owner) return false;
@@ -150,21 +150,21 @@ export class InMemoryCanonicalReportStore
     return matched[0] ? toHit(matched[0]) : null;
   }
 
-  getRowByIdForOwner(
+  async getRowByIdForOwner(
     reportId: string,
     owner: string | undefined
-  ): CanonicalReportStoredRow | null {
+  ): Promise<CanonicalReportStoredRow | null> {
     const r = this.rows.get(reportId);
     if (!r) return null;
     if (owner !== undefined && r.user_login !== owner) return null;
     return toHit(r);
   }
 
-  searchRows(
+  async searchRows(
     tokens: string[],
     owner: string | undefined,
     limit: number
-  ): CanonicalReportStoredRow[] {
+  ): Promise<CanonicalReportStoredRow[]> {
     const matched = [...this.rows.values()].filter((r) => {
       if (owner !== undefined && r.user_login !== owner) return false;
       return tokens.some((t) => {
@@ -182,11 +182,11 @@ export class InMemoryCanonicalReportStore
       .map(toHit);
   }
 
-  listRows(
+  async listRows(
     owner: string | undefined,
     sourceFilter: string | undefined,
     limit: number
-  ): CanonicalReportStoredRow[] {
+  ): Promise<CanonicalReportStoredRow[]> {
     const matched = [...this.rows.values()].filter((r) => {
       if (owner !== undefined && r.user_login !== owner) return false;
       if (sourceFilter !== undefined && r.source !== sourceFilter) return false;
@@ -198,24 +198,24 @@ export class InMemoryCanonicalReportStore
       .map(toHit);
   }
 
-  findIdByRunId(runId: string): string | null {
+  async findIdByRunId(runId: string): Promise<string | null> {
     for (const r of this.rows.values()) {
       if (r.run_id === runId) return r.id;
     }
     return null;
   }
 
-  listIndexBackfillRows(
+  async listIndexBackfillRows(
     limit: number,
     offset: number
-  ): Array<{
+  ): Promise<Array<{
     id: string;
     title: string;
     source: string;
     summary: string;
     body: string;
     body_r2_key: string | null;
-  }> {
+  }>> {
     return [...this.rows.values()]
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.seq - b.seq))
       .slice(offset, offset + limit)
@@ -234,9 +234,9 @@ export class InMemoryUsageEventStore implements UsageEventPort {
   private readonly rows: Array<InsertUsageEventRow & { seq: number }> = [];
   private seq = 0;
 
-  ensureSchema(): void {}
+  async ensureSchema(): Promise<void> {}
 
-  insertEvent(row: InsertUsageEventRow): void {
+  async insertEvent(row: InsertUsageEventRow): Promise<void> {
     if (this.rows.some((r) => r.id === row.id)) {
       // #5606 (G-3): the duplicate is typed at the boundary — the
       // route answers 201 duplicate without sniffing dialect text.
@@ -245,7 +245,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
     this.rows.push({ ...row, seq: this.seq++ });
   }
 
-  listByUser(userLogin: string, limit: number): UsageEventRow[] {
+  async listByUser(userLogin: string, limit: number): Promise<UsageEventRow[]> {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.seq - a.seq))
@@ -260,7 +260,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
       }));
   }
 
-  listByTenant(tenantId: string, limit: number): UsageEventRow[] {
+  async listByTenant(tenantId: string, limit: number): Promise<UsageEventRow[]> {
     return this.rows
       .filter((r) => r.tenantId === tenantId)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.seq - a.seq))
@@ -275,7 +275,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
       }));
   }
 
-  listAllWithDetail(): UsageEventDetailRow[] {
+  async listAllWithDetail(): Promise<UsageEventDetailRow[]> {
     return [...this.rows]
       .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.seq - b.seq))
       .map(({ id, userLogin, runId, category, createdAt, detailJson, tenantId }) => ({
@@ -290,7 +290,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
   }
 
   /** Issue #3185 (bridge slice) — retention prune (365d, PRUNE-CLASS). */
-  pruneBefore(cutoffIso: string): number {
+  async pruneBefore(cutoffIso: string): Promise<number> {
     let removed = 0;
     for (let i = this.rows.length - 1; i >= 0; i--) {
       if (this.rows[i].createdAt < cutoffIso) {
@@ -302,7 +302,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
   }
 
   /** Issue #3185 (bridge slice) — DSAR erasure for one login. */
-  deleteByUser(userLogin: string): number {
+  async deleteByUser(userLogin: string): Promise<number> {
     let removed = 0;
     for (let i = this.rows.length - 1; i >= 0; i--) {
       if (this.rows[i].userLogin === userLogin) {
@@ -313,7 +313,7 @@ export class InMemoryUsageEventStore implements UsageEventPort {
     return removed;
   }
 
-  countByUser(userLogin: string): number {
+  async countByUser(userLogin: string): Promise<number> {
     return this.rows.filter((r) => r.userLogin === userLogin).length;
   }
 }

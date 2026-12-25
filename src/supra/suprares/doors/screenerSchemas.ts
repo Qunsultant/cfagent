@@ -27,9 +27,8 @@ import { screenerUniverseSpellings } from "../../../config/vocabulary";
 import {
   optionScreenerFilterFields,
   stockScreenerFilterFields,
-  UNIVERSES,
-  type UniverseId,
-} from "../../../trading";
+} from "../../../trading/screeningSchemas";
+import { UNIVERSES, type UniverseId } from "../../../trading/universes";
 import { STOCK_SCREEN_PROVIDERS } from "../../../shared/stockScreenProviders";
 
 /** Generic coded error envelope every screener operation can answer. */

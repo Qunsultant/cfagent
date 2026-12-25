@@ -2,12 +2,8 @@ import type { Env, SessionData } from "../../../../types";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
 import { validateReturnTarget } from "../identity/returnTarget";
 import { type KvLike } from "../../ports/kvResilience";
-import {
-  createD1SessionFamilyPorts,
-  type D1SessionFamilyAdapter,
-  type UserLoginCounts,
-} from "../../../../data/d1SessionAdapter";
-import { createD1MembershipDb, D1MembershipStore } from "../../../../data/d1MembershipAdapter";
+import { createD1SessionFamilyPorts, type D1SessionFamilyAdapter, type UserLoginCounts } from "../../adapters/d1SessionAdapter";
+import { createD1MembershipDb, D1MembershipStore } from "../../adapters/d1MembershipAdapter";
 import { createD1AliasKv } from "../../adapters/d1AliasKv";
 import {
   createD1PermissionDenialKv,

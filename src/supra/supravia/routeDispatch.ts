@@ -33,7 +33,7 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
@@ -89,14 +89,14 @@ import { handleAlpacaMarketDataRoutes, handleAlpacaTradingRoutes } from "../../s
 import { handleMarketDataQuoteResearchRoutes, handleMarketDataCompareScreenRoutes } from "../../server/routes/handlers/marketDataResearch";
 import { handleScreenerResearchRoutes } from "../../server/routes/handlers/screenerResearch";
 import { handleOpportunityHuntRoutes } from "../../server/routes/handlers/opportunityHunt";
-import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/routes/handlers/schedules";
+import { handleSchedulesRoutes, makeRunScheduleCallback } from "@supra/tik";
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
 import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
 import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
-import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
+import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../supratik/core/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
 import { getReportConfirmationTtlMsD1 } from "../supraset/core/settings/confirmationTtl";
 import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "../supraset/core/settings/hitl";
@@ -112,9 +112,7 @@ export interface RouteRequestDeps {
   env: Env;
   ctx: AgentContext;
   sessionKey(): string;
-  ensureTables: NonNullable<ReportsRouteDeps["ensureTables"]>;
   getOrm: NonNullable<McpChatNlqRouteDeps["getOrm"]>;
-  getStorageSql: McpChatNlqRouteDeps["getStorageSql"];
   getStorage: McpChatNlqRouteDeps["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
   recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
@@ -126,8 +124,6 @@ export interface RouteRequestDeps {
   // read/write through it; the pipeline-policy settings route moved
   // to the Worker in #6914).
   reportDispatchContext(): ReportDispatchDeps;
-  getReportConfirmation: NonNullable<ReportsRouteDeps["getReportConfirmation"]>;
-  decideReportConfirmation: NonNullable<ReportsRouteDeps["decideReportConfirmation"]>;
   createReportConfirmation: NonNullable<ReportsRouteDeps["createReportConfirmation"]>;
   confirmationDeliveryMeta: NonNullable<ReportsRouteDeps["confirmationDeliveryMeta"]>;
   deliverStoredReportEmail: NonNullable<ReportsRouteDeps["deliverStoredReportEmail"]>;
@@ -144,7 +140,7 @@ export interface RouteRequestDeps {
   runAgenticChatTurn: McpChatNlqRouteDeps["runAgenticChatTurn"];
   buildChatErrorFallback: McpChatNlqRouteDeps["buildChatErrorFallback"];
   /** #3156 (Q7): audit-policy port for the money-path gate (null when unbound). */
-  auditPolicyPort(): Promise<import("../../data/auditPolicyPorts").AuditPolicyPort | null>;
+  auditPolicyPort(): Promise<import("@supra/aud").AuditPolicyPort | null>;
   nlqSchedulingPort: NonNullable<McpChatNlqRouteDeps["nlqSchedulingPort"]>;
   nlqSocialBriefPort: NonNullable<McpChatNlqRouteDeps["nlqSocialBriefPort"]>;
   getResearchAgent(userLogin?: string): ResearchAgent | null;
@@ -208,7 +204,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Qunsultant/cfagent#7979: autopilot is a service, not agent
   // surface — route dispatch calls it with env + audit only.
   const autopilotDeps = { env: deps.env, audit: (type: Parameters<RouteRequestDeps["audit"]>[0], agent: Parameters<RouteRequestDeps["audit"]>[1], payload: Record<string, unknown>) => deps.audit(type, agent, payload) };
-  const sql = deps.ensureTables();
   const sessionId = deps.sessionKey();
   // #7838: the SupraRes screener service — legacy screener paths
   // (presets, latest, report downloads/regenerate, market-data
@@ -268,7 +263,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const reportsResponse = await handleReportsRoutes(execution, universal, {
     env: deps.env,
     notifySettingsChanged,
-    ensureTables: () => deps.ensureTables(),
     // Issue #3527 S5: the sweep's outcome recording reads the ORM
     // events port through this accessor (the #2037 idiom).
     getOrm: () => deps.getOrm(),
@@ -280,14 +274,11 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     setReportDispatchHitl: supraSetSettings
       ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
       : undefined,
-    getReportConfirmation: (id) => deps.getReportConfirmation(id),
-    decideReportConfirmation: (id, status, decidedBy) =>
-      deps.decideReportConfirmation(id, status, decidedBy),
     // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
     // 0110) is the single store: creation (reportDispatchContext)
     // is D1-first, so the read/confirm routes must use the same
     // store or the row is "not found". Null when AGENT_DB is
-    // unbound; the DO ports above are then the fallback.
+    // unbound fails closed (#7884, no DO fallback).
     reportConfirmationStore: createReportConfirmationAdapter(deps.env),
     createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
       deps.createReportConfirmation(kind, payloadJson, reportId, createdBy),
@@ -324,7 +315,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue #3922: the instance's settings reader, forwarded
     // into the MCP tool context (the ND gate's stored layer).
     readSettingRaw: (key) => deps.readSettingRaw(key),
-    getStorageSql: () => deps.ctx.storage.sql,
     // Issue #1661: DO blob handle for full capture on NLQ legs.
     getStorage: () => deps.ctx.storage,
     env: deps.env,
@@ -360,7 +350,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // /schema/query and /audit); a non-null return matched.
   const adsRevenueReferralsResponse = await handleAdsRevenueReferralsRoutes(execution, universal, {
     getOrm: () => deps.getOrm(),
-    ensureTables: () => deps.ensureTables(),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
   }, request, url, path, sessionId);
@@ -372,7 +361,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // ads/revenue/referrals handler and the autopilot block); a non-null
   // return matched.
   const auditResponse = await handleAuditRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     getOrm: () => deps.getOrm(),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
@@ -386,7 +374,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the audit handler, before the meter handler); a non-null return
   // matched.
   const idResolveResponse = await handleIdResolveRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     db: resolveAgentDbBinding(deps.env) ?? undefined,
   }, request, url, path, sessionId);
   if (idResolveResponse) return idResolveResponse;
@@ -420,7 +407,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #1888: enrichment routes (routes/enrichment.ts), after data-providers; non-null return matched.
   const enrichmentResponse = await handleEnrichmentRoutes(execution, universal, {
     env: deps.env,
-    sql: deps.ctx.storage.sql,
     userLogin: request.headers.get("x-user-login") || "",
     recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
   }, request, url, path, sessionId);
@@ -428,7 +414,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Workflow Runs ledger (routes/workflowRuns.ts), after enrichment.
   const workflowRunsResponse = await handleWorkflowRunsRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     userLogin: request.headers.get("x-user-login") || "", env: deps.env,
   }, request, url, path, sessionId);
   if (workflowRunsResponse) return workflowRunsResponse;
@@ -463,8 +448,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the orchestrator audit (its type accepts the MAS "search"
   // agent value), mirroring the autopilot mount's audit pattern.
   // Issue #3323: POST /search/ai-agent rides the same mount; it
-  // dispatches over deps.env's AI_SEARCH_AGENT Durable Object
-  // binding and threads this mount's session login as callerLogin.
+  // calls the Worker AI Search runner (#8143) and threads this
+  // mount's session login as callerLogin.
   const searchHubResponse = await handleSearchHubRoutes(execution, universal, {
     env: deps.env,
     userLogin: request.headers.get("x-user-login") || "",
@@ -496,7 +481,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // autopilot handler and the referrals+ads handler); a non-null
   // return matched.
   const memoryResetResponse = await handleMemoryResetRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     getOrm: () => deps.getOrm(),
     // #1723: env for the MEMORY_READ_MODE env level on GET /memory.
     env: deps.env,
@@ -515,7 +499,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // (between /memory and the payments block); a non-null return matched.
   const referralsAdsResponse = await handleReferralsAdsRoutes(execution, universal, {
     getOrm: () => deps.getOrm(),
-    ensureTables: () => deps.ensureTables(),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
   }, request, url, path, sessionId);
@@ -528,7 +511,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Cloudflare Agentic Payments block); a non-null return matched.
   const paymentsResponse = await handlePaymentsRoutes(execution, universal, {
     env: deps.env,
-    ensureTables: () => deps.ensureTables(),
     getOrm: () => deps.getOrm(),
     getAuditPolicyPort: () => deps.auditPolicyPort(),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
@@ -786,9 +768,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     agentCtx: deps.ctx,
     nlqSchedulingPort: () => deps.nlqSchedulingPort(),
-    // Issue #1262 Phase 4: channel NLQ deps need DO storage SQL
-    // for the scan/profile stores and discovery runners.
-    getStorageSql: () => deps.ctx.storage.sql,
     // #7577: channel switches are D1-backed (SupraSet).
     readSettingRaw: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -848,7 +827,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
     agentCtx: deps.ctx,
-    ensureTables: () => deps.ensureTables(),
     requestedEnv,
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
   }, request, url, path, sessionId);
@@ -1027,7 +1005,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (migrationResponse) return migrationResponse;
 
   // Issue #359-16: schedules task-scheduling routes (list/create/cancel/
-  // trigger-*) are handled by src/server/routes/handlers/schedules.ts
+  // trigger-*) are handled by src/supra/supratik/doors/schedulesHandler.ts
   // (handleSchedulesRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the screener +
   // research delegation, before the Not-found fallthrough); a non-null

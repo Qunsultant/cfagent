@@ -60,7 +60,7 @@ import {
   runSummaryFromReport,
   type RunSummary,
 } from "../src/services/runSummaries";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   asShardScreenResult,
   finalizeScreenerCollation,
@@ -72,7 +72,7 @@ import {
   type ParentScreenReportInput,
   type WorkflowCollation,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Adapter fakes (mirrors tests/screener_workflows.test.ts)           */

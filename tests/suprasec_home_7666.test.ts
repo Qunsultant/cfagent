@@ -191,19 +191,19 @@ describe("SupraSec doors (#7780 PR 2)", () => {
     "resolveApiCaller.ts", "serviceUser.ts",
   ];
   const OLD_LOCATIONS = [
-    "archive/src/api/v2/routes/iaaaRoutes.ts",
-    "archive/src/api/v2/routes/authPublicRoutes.ts",
-    "archive/src/api/v2/routes/identityRoutes.ts",
-    "archive/src/api/v2/routes/oauthRoutes.ts",
-    "archive/src/api/v2/authMiddleware.ts",
-    "archive/src/api/v2/routes/securitySettingsRoutes.ts",
-    "archive/src/server/routes/auth.ts",
-    "archive/src/server/routes/handlers/serviceUser.ts",
-    "archive/src/server/routes/handlers/delegations.ts",
-    "archive/src/server/routes/handlers/platformUsers.ts",
-    "archive/src/server/auth.ts",
-    "archive/src/server/resolveApiCaller.ts",
-    "archive/src/mcps/openaimp/mcpPermissionPorts.ts",
+    "archive/src/api/v2/routes/iaaaRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/authPublicRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/identityRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/oauthRoutes.deprecated.ts",
+    "archive/src/api/v2/authMiddleware.deprecated.ts",
+    "archive/src/api/v2/routes/securitySettingsRoutes.deprecated.ts",
+    "archive/src/server/routes/auth.deprecated.ts",
+    "archive/src/server/routes/handlers/serviceUser.deprecated.ts",
+    "archive/src/server/routes/handlers/delegations.deprecated.ts",
+    "archive/src/server/routes/handlers/platformUsers.deprecated.ts",
+    "archive/src/server/auth.deprecated.ts",
+    "archive/src/server/resolveApiCaller.deprecated.ts",
+    "archive/src/mcps/openaimp/mcpPermissionPorts.deprecated.ts",
   ];
 
   it("doors landed in the home, old locations archived path-mirrored", () => {

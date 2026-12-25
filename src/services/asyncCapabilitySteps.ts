@@ -19,7 +19,7 @@
  */
 import type { AsyncJobPorts } from "../data/createAsyncJobPorts";
 import type { AsyncJobsDeps } from "../supra/supraflo/index";
-import { JobStepRegistry } from "./jobPipelineSteps";
+import { JobStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 
 /**
  * The executor's closed capability domain — the same nine the

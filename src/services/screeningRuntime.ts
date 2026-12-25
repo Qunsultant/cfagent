@@ -416,7 +416,7 @@ export async function executeGoalScreenRun(input: {
     // the caller's env (AGENT_DB) — without it the write fails closed and the
     // goal-screen run keeps no canonical report. Mirrors the fold below.
   }, input.env as unknown as Partial<Env>);
-  await recordGoalRunOutcome(input.orm.getSql(), {
+  await recordGoalRunOutcome({
     id: `goal-screen:${run.task.id}`,
     trigger: input.trigger,
     status: result.status === "failed" ? "failed" : result.status === "partial" ? "partial" : "completed",
@@ -433,7 +433,7 @@ export async function executeGoalScreenRun(input: {
   },
   // Issue #6006 — fold the outcome facts into the one run source.
   { env: input.env as unknown as Partial<Env>, userLogin: input.userLogin });
-  recordScreeningActivity(input.orm as any, {
+  await recordScreeningActivity(input.orm as any, {
     userLogin: input.userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -446,7 +446,7 @@ export async function executeGoalScreenRun(input: {
     },
     refId: run.task.id,
     actor: input.actor,
-  });
+  }, input.env as { AGENT_DB?: unknown });
 
   let delivery: ScreeningChannelResult[] | undefined;
   if (input.deliver && input.deliver.length > 0) {
@@ -468,7 +468,7 @@ export async function executeGoalScreenRun(input: {
       },
       emailTo: input.emailTo,
       senders: createScreeningDeliverySenders(input.env, input.orm, input.userLogin),
-      sql: input.orm as any,
+      env: input.env,
       userLogin: input.userLogin,
       actor: input.actor,
       ...(channelGate ? { channelGate } : {}),

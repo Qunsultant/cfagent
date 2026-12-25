@@ -22,6 +22,7 @@
  * fallback exactly, only the access path moves behind the port.
  */
 
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -31,19 +32,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/reportBlobStore",
 });
 
-export interface BlobStorage {
-  get<T>(key: string): Promise<T | undefined>;
-  put(key: string, value: unknown): Promise<void>;
-}
 
-interface ReportPdfMeta {
-  fileName: string;
-  storedAt: string;
-  /** Present when the blob lives in R2. Absent for legacy DO-storage blobs. */
-  r2Key?: string;
-  /** Legacy pre-#605 blobs only. */
-  base64?: string;
-}
 
 /** Bytes → base64 (the generateJobs renderer's idiom, shared). */
 export function bytesToBase64(bytes: Uint8Array): string {
@@ -62,30 +51,6 @@ export function base64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-/**
- * Issue #6935 S1 — the R2-only blob-meta shim, shared (the same shape
- * already lived as file-local copies in `optionsChainPipelineJobs`,
- * `screenerStageServices` and `workflowScreenDelivery`): meta writes
- * no-op, reads fall through to the direct-R2 fallback in
- * `getReportPdf`. The meta is a cache, not the source of truth —
- * with R2 bound the bytes live in R2 and the fileName rides R2
- * customMetadata, so dropping the meta loses nothing recoverable.
- *
- * Callers that WRITE through this shim must refuse by name when
- * `REPORTS_BUCKET` is unbound first: without R2 the legacy
- * base64-in-meta path would silently drop the bytes. Reads need no
- * such refusal — `getReportPdf` returns null, the caller's existing
- * no-PDF contract.
- *
- * Edge, stated plainly: pre-migration blobs stored base64-only in a
- * DO instance's storage cannot be served through this shim — no
- * per-instance DO storage exists Worker-side. Only R2-backed blobs
- * serve; the DO-owned getters keep serving the legacy blobs.
- */
-export const r2OnlyBlobMetaStorage = {
-  get: async <T>(_key: string): Promise<T | undefined> => undefined,
-  put: async (_key: string, _value: unknown): Promise<void> => undefined,
-};
 
 /**
  * Issue #605: the R2 bucket layout (bucket `screener`, provisioned by
@@ -143,106 +108,46 @@ export function createFormatAssetStore(
   };
 }
 
+/**
+ * #7530 DO-exit: R2 is the only blob home. Put fails closed by
+ * name when REPORTS_BUCKET is unbound. Get reads R2 direct.
+ */
 export async function putReportPdf(
   env: { REPORTS_BUCKET?: R2Bucket },
-  storage: BlobStorage,
   key: string,
   fileName: string,
   bytes: Uint8Array,
   contentType = "application/pdf"
 ): Promise<void> {
   const store = createBlobStore(env);
-  if (store) {
-    const r2Key = r2KeyForStorageKey(key);
-    await store.put(r2Key, bytes, {
-      contentType,
-      customMetadata: { fileName },
-    });
-    const meta: ReportPdfMeta = {
-      fileName,
-      r2Key,
-      storedAt: new Date().toISOString(),
-    };
-    await storage.put(key, meta);
-  } else {
-    // Pre-migration: keep the legacy DO-storage blob.
-    const meta: ReportPdfMeta = {
-      fileName,
-      base64: bytesToBase64(bytes),
-      storedAt: new Date().toISOString(),
-    };
-    await storage.put(key, meta);
+  if (!store) {
+    throw new BusinessError(
+      "Report blob store unavailable: REPORTS_BUCKET is not bound (#7530)",
+    );
   }
+  await store.put(r2KeyForStorageKey(key), bytes, {
+    contentType,
+    customMetadata: { fileName },
+  });
 }
 
 export async function getReportPdf(
   env: { REPORTS_BUCKET?: R2Bucket },
-  storage: BlobStorage,
   key: string
 ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
-  const meta = await storage.get<ReportPdfMeta>(key).catch(() => undefined);
-  if (!meta) {
-    const store = createBlobStore(env);
-    if (store) {
-      try {
-        const obj = await store.get(r2KeyForStorageKey(key));
-        if (obj) {
-          const fileName = obj.customMetadata?.fileName || `${key.split(":").pop() || "report"}.pdf`;
-          return { bytes: obj.bytes, fileName };
-        }
-      } catch (err) {
-        structuredLog.warn("report_blob.direct_r2_read_failed", {
-          message: "[reportBlobStore] Direct R2 read failed",
-          key,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
+  const store = createBlobStore(env);
+  if (!store) return null;
+  try {
+    const obj = await store.get(r2KeyForStorageKey(key));
+    if (!obj) return null;
+    const fileName = obj.customMetadata?.fileName || `${key.split(":").pop() || "report"}.pdf`;
+    return { bytes: obj.bytes, fileName };
+  } catch (err) {
+    structuredLog.warn("report_blob.direct_r2_read_failed", {
+      message: "[reportBlobStore] Direct R2 read failed",
+      key,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
-  const store = createBlobStore(env);
-  if (store && meta.r2Key) {
-    try {
-      const obj = await store.get(meta.r2Key);
-      if (!obj) return null;
-      return { bytes: obj.bytes, fileName: meta.fileName };
-    } catch (err) {
-      structuredLog.warn("report_blob.r2_read_failed", {
-        message: "[reportBlobStore] R2 read failed, trying legacy",
-        key,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
-  if (meta.base64) {
-    const bytes = base64ToBytes(meta.base64);
-    if (store) {
-      // Issue #605 lazy migration: a legacy DO blob read while the
-      // bucket is bound is copied to R2 and its DO record rewritten
-      // as a pointer, so existing PDFs migrate on first serve and DO
-      // storage stops holding PDF bytes. Best-effort — the read
-      // itself never fails because a migration write did.
-      try {
-        const r2Key = r2KeyForStorageKey(key);
-        await store.put(r2Key, bytes, {
-          contentType: "application/pdf",
-          customMetadata: { fileName: meta.fileName },
-        });
-        const pointer: ReportPdfMeta = {
-          fileName: meta.fileName,
-          r2Key,
-          storedAt: new Date().toISOString(),
-        };
-        await storage.put(key, pointer);
-      } catch (err) {
-        structuredLog.warn("report_blob.lazy_r2_migration_failed", {
-          message: "[reportBlobStore] Lazy R2 migration failed",
-          key,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
-    return { bytes, fileName: meta.fileName };
-  }
-  return null;
 }

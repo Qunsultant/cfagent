@@ -58,11 +58,11 @@ const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 // vi.mock factories below run before module scope initializes).
 const auditDrafts = vi.hoisted(() => [] as any[]);
 
-vi.mock("../src/data/createChainSchedulePorts", () => ({
+vi.mock("../src/supra/supratik/adapters/createChainSchedulePorts", () => ({
   createChainScheduleAdapter: () => ({ db: {} }),
   projectAfterTransition: async () => {},
 }));
-vi.mock("../src/data/d1ChainScheduleAdapter", () => ({
+vi.mock("../src/supra/supratik/adapters/d1ChainScheduleAdapter", () => ({
   ensureChainScheduleSchema: async () => {},
 }));
 vi.mock("../src/data/createAuditReportPorts", () => ({
@@ -75,7 +75,7 @@ import {
   a2aSurfaceCredentialEnv,
   A2A_SURFACE_CREDENTIAL_ENVS,
   authenticateA2A,
-} from "../src/a2a/meshCredentials";
+} from "@supra/sec";
 import { handleA2A } from "../src/a2a/index";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import {
@@ -95,11 +95,21 @@ import {
   getDoor,
 } from "../src/agents/registry";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
-import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
+import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
@@ -502,12 +512,11 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
 
   it("a payments.process call records BOTH parts in the audit record it already writes", async () => {
     // The S3 harness pattern: a real ledger owner (DatabaseORM over
-    // MockSqlStorage) behind the real agentic-payments route
+    // FakeD1Database) behind the real agentic-payments route
     // handler, bound as ORCHESTRATOR_AGENT; the audit port captures.
     const auditCalls: any[] = [];
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("default_trader");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     const routeCtx = {
       env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
       getOrm: () => orm,
@@ -613,7 +622,8 @@ describe("registry identity records (#2426)", () => {
     // The two classes whose identity story this slice completes:
     expect(getIdentityRecord("SlackAgent")?.meshCredentials).toEqual(["A2A_TOKEN_SLACK"]);
     expect(getIdentityRecord("PaymentsAgent")?.did).toBe(AGENT_DIDS.PAYMENTS);
-    expect(getIdentityRecord("TickerAgent")?.meshCredentials).toEqual([]);
+    // #8143 — TickerAgent retired: no identity record remains.
+    expect(getIdentityRecord("TickerAgent")).toBeUndefined();
   });
 
   it("the A2A door's recorded gate names the per-agent credential and the transitional fallback", () => {

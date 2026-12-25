@@ -84,18 +84,18 @@ import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefi
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../../services/jobPipelineEngine";
+} from "../../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine";
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../../../supraflo/config/jobPipelineConfig";
+} from "../../../supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
   refuseGoalScreenParam,
   type JobStepContext,
-} from "../../../../services/jobPipelineSteps";
+} from "../../../supraflo/core/jobPipelineSteps";
 
 /** The step names a feed job's configuration references. */
 export const FEED_PULL_STEP = "feed.pull";
@@ -128,7 +128,7 @@ export function optionsChainsShardKeys(count: number): string[] {
  * `holdings-universe` / `listings-universe`). The
  * constant stays exported for the deprecated builder below and
  * for lineage pins; no new definition uses it. See
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export const NASDAQ100_UNIVERSE_JOB_ID = "nasdaq-nasdaq100-universe";
 
@@ -347,7 +347,7 @@ export function buildUniverseJobDefinition(
  * Kept as a thin wrapper so the retired definition's shape stays
  * constructible (the ensure path redefines a stored copy with its
  * schedule disabled); no new definition uses it. See
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export function buildNasdaqUniverseJobDefinition(cadenceMinutes: number): unknown {
   return buildUniverseJobDefinition(

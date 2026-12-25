@@ -37,8 +37,9 @@ import {
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
 } from "@supra/doc";
-import { GENERATE_APPLY_STEP, registerGenerateStep } from "../src/services/generatePipelineJobs";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+
+import { GENERATE_APPLY_STEP, registerGenerateStep } from "../src/supra/supraflo/adapters/generatePipelineJobs";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";

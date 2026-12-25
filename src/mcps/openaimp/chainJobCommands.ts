@@ -32,7 +32,7 @@ import {
   type PipelineChainManagementAction,
   type PipelineChainRunBridge,
 } from "../../agents/orchestrator/meshDoors";
-import { createRunBridgePorts } from "../../agents/orchestrator/runBridge";
+import { createRunBridgePorts } from "../../supra/supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",

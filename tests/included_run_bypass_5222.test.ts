@@ -53,7 +53,7 @@ import { premiumMeteredGateOptions, type PremiumRouteDeps } from "../src/server/
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,
@@ -125,9 +125,8 @@ class FailOnceMeter extends CapturingMeter {
 }
 
 function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim, opts: { unboundD1?: boolean } = {}) {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("trader_session_1");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   // Issue #6935 (slice 6, D9): the gates are D1-primary — a served
   // call posts its usage event to the D1 mirror, so the harness
   // binds a mock AGENT_DB (the mirror adapter auto-ensures its

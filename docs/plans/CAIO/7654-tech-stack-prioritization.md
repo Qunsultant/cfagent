@@ -9,7 +9,7 @@ to produce this draft. Final file name to follow the docs/plans/CAIO/ convention
 
 **Date:** 2026-12-15
 **Owner lane:** CAIO-quns (RSIHub: SupraRSI, SupraSyn)
-**Governs:** the hub/capability decision table in `docs/technology/tech-stack.md` (Priority column links here); execution order carried by the capability programme issues — SupraRSI #7698, SupraSyn #7687.
+**Governs:** the hub/capability decision table in `docs/architecture/foundations/technology/tech-stack.md` (Priority column links here); execution order carried by the capability programme issues — SupraRSI #7698, SupraSyn #7687.
 **Nature:** prioritization, not productization. This file sequences and prioritizes; it does not define product scope. Per-capability detail lives in `docs/supra/<capability>.md`, linking back to the master table — no duplication.
 
 ## Decision status legend
@@ -25,7 +25,7 @@ to produce this draft. Final file name to follow the docs/plans/CAIO/ convention
 3. **SupraSyn:** OpenHands is the primary coding agent (unattended sandboxed repository/PR work; on-demand code generation where no existing solution exists, in a sandbox container). OpenCode (interactive coding) and Goose (general MCP automation) are evaluated alternatives, **not parallel installs**.
 4. **SupraBox:** Docker Sandboxes is the primary sandbox; Daytona is the adapter/alternative (managed scale, GPU, Windows/macOS, snapshots/forks).
 5. **Playwright is Used** (`@playwright/test` / `test:e2e`), mapped to SupraAud/testing + SupraRSI browser tooling — corrected from "Proposed".
-6. **Documentation shape:** master decision table in `docs/technology/tech-stack.md`; prioritization/sequence/open decisions here in `docs/plans/CAIO/`; per-capability detail in `docs/supra/<capability>.md` linking back. Documentation rides code PRs — **no separate documentation PR** for this table.
+6. **Documentation shape:** master decision table in `docs/architecture/foundations/technology/tech-stack.md`; prioritization/sequence/open decisions here in `docs/plans/CAIO/`; per-capability detail in `docs/supra/<capability>.md` linking back. Documentation rides code PRs — **no separate documentation PR** for this table.
 
 ## Sequence
 
@@ -35,7 +35,7 @@ Nothing in this programme starts ahead of #7654 (fix/test all jobs, provider all
 
 ### P0/P1 — The decision table rides the #7654 PR
 
-The tech-stack decision table (hub/capability mapping extending `docs/technology/tech-stack.md`) lands **in the same PR as the #7654 feed-fix merge**, together with this prioritization file. No separate documentation PR (owner direction, 2026-12-15). Hub values resolved against `docs/supra/suprahub.md`; port names are descriptive Supra ports bound through SupraReg.
+The tech-stack decision table (hub/capability mapping extending `docs/architecture/foundations/technology/tech-stack.md`) lands **in the same PR as the #7654 feed-fix merge**, together with this prioritization file. No separate documentation PR (owner direction, 2026-12-15). Hub values resolved against `docs/supra/suprahub.md`; port names are descriptive Supra ports bound through SupraReg.
 
 > Superseded recommendation: an earlier assistant recommendation sequenced the decision-table PR first, ahead of other work. The owner sequence above (#7654 first, table riding its PR) replaces it.
 

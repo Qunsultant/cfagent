@@ -9,7 +9,7 @@ links:
   master-entry: ../../index.md
   catalogue: <relative link to SupraWay catalogue entry>
   architecture: ../../architecture/<domain>/<hub>-architecture.md
-  design: ../../architecture/design/<hub>-design.md
+  design: ../../architecture/solution/<hub>-design.md
 issue: "#<tracking issue>"
 ---
 

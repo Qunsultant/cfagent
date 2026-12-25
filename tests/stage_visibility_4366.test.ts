@@ -24,12 +24,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
+import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
-import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/config/jobDefinitionScheduling";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
+import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/supra/supraflo/core/jobDefinitionScheduling";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -185,7 +185,7 @@ describe("4366-P05 the host defines from the validated spec", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the define
     // path lives in the one module function, which the dispatcher calls
     // (and the DO delegates to).
-    const host = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    const host = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
     expect(host).toContain("export async function definePipelineJobFromSpec(");
     expect(host).toContain("jobDefinitionSpec(specId)");
     expect(host).toContain("one is never invented");

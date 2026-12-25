@@ -15,9 +15,9 @@
 
 import type { Env } from "../../types";
 import { getAllFeatureFlags } from "../../config/featureFlags";
-import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
+import { requireAuth, authenticateRequestWithDiagnostic } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
-import { renewSession, setSessionCookie } from "../../session";
+import { clearSessionCookie, renewSession, setSessionCookie } from "@supra/sec";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
@@ -452,7 +452,28 @@ export async function handleCoreLateRoutes(
 
     // The root route needs both halves of the auth result: the session renders
     // the shell, and the id that actually resolved it re-issues the cookie.
-    const auth = await authenticateRequest(request, env);
+    // #8463: the diagnostic carries candidate count + reason class for
+    // the session_unreadable log below; a standalone verdict transport
+    // failure fails closed named (503 + code), never unauthenticated.
+    let authResult;
+    try {
+      authResult = await authenticateRequestWithDiagnostic(request, env);
+    } catch (err) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: unknown }).code)
+          : null;
+      if (code === "SECHUB_UNCONFIGURED" || code === "SECHUB_UNAVAILABLE") {
+        structuredLog.warn("core.session_remote_verdict_failed", {
+          message: `[auth] standalone session verdict failed closed (${code})`,
+          code,
+        });
+        return Response.json({ ok: false, code, error: code }, { status: 503 });
+      }
+      throw err;
+    }
+    const auth = authResult.auth;
+    const authDiagnostic = authResult.diagnostic;
     const session = auth?.session ?? null;
     if (path === "/" || path === "/index.html") {
       if (!session) {
@@ -479,11 +500,27 @@ export async function handleCoreLateRoutes(
             unreadableTarget && unreadableTarget !== "/"
               ? `&target=${encodeURIComponent(unreadableTarget)}`
               : "";
+          // #8463: named event, candidate count + reason class only —
+          // no cookie value or session id in the log or the redirect.
+          structuredLog.warn("core.session_unreadable", {
+            message: "[auth] signed_in redirect but session unreadable",
+            candidateCount: authDiagnostic.candidateCount,
+            reason: authDiagnostic.reason,
+            resolution: authDiagnostic.resolution,
+          });
+          // #8466: a session_not_found candidate is dead (e.g.
+          // pristine reset wiped local D1, browser cookie
+          // survived) — clear it so retry does not loop on the
+          // same stale id. Other reasons keep the cookie.
+          const unreadableHeaders = new Headers({
+            Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
+          });
+          if (authDiagnostic.reason === "session_not_found") {
+            unreadableHeaders.append("Set-Cookie", clearSessionCookie());
+          }
           return new Response(null, {
             status: 302,
-            headers: {
-              Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
-            },
+            headers: unreadableHeaders,
           });
         }
         // #3015: a signed-out deep-link visit is served this page,
@@ -561,7 +598,9 @@ export async function handleCoreLateRoutes(
         // slide it in place — same session id, so other tabs stay valid.
         // Best-effort: a failed renewal must never fail the page load.
         try {
-          if (await renewSession(env, sessionId, session)) {
+          // #8463: a standalone-remote session is owned by SecHub;
+          // renewing against the local store would split state.
+          if (authDiagnostic.resolution !== "standalone-remote" && await renewSession(env, sessionId, session)) {
             invalidateSessionCache(sessionId);
           }
         } catch (renewErr) {

@@ -18,7 +18,7 @@ import type { Env } from "../src/types";
 import {
   createJobPipelineWorkflowDeps,
   workflowDepsOptsForPayload,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 
 describe("#6739 workflow run owner threading", () => {
   it("maps a payload login into the deps opts", () => {

@@ -97,10 +97,11 @@ describe("API endpoint catalog", () => {
 
 describe("MCP catalogue (served)", () => {
   it("pins the served catalog sizes so drift forces a review", () => {
-    // #7838: factory 157 + 13 generated mcp_screener_* tools the
-    // v2 transport serves = 170, matching MCP_TOOL_SCOPES.
-    // #7466: + manage_accounts/manage_channels SupraSoc direct doors
-    // = 172, matching MCP_TOOL_SCOPES.
+    // #7838: 13 generated mcp_screener_* tools; #7466: +2 SupraSoc;
+    // #7884: -2 hand Slack commands (now pub_slack_* registry ops).
+    // #8388: +2 chat doors (pub_slack_transaction_snap dispatch +
+    // slack_send_pre_trade_approval ticket; Browser tools net 0).
+    // Served = 172, matching MCP_TOOL_SCOPES.
     expect(servedCatalog.tools.length).toBe(172);
     expect(servedCatalog.resources.length).toBe(14);
     expect(servedCatalog.prompts.length).toBe(5);

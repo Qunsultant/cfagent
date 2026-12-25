@@ -39,8 +39,11 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: async () => false,
     setReportDispatchHitl: vi.fn(),
-    getReportConfirmation: vi.fn(() => null),
-    decideReportConfirmation: vi.fn(),
+    reportConfirmationStore: {
+      listPending: vi.fn(async () => []),
+      getById: vi.fn(async () => null),
+      decide: vi.fn(async () => undefined),
+    },
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
@@ -122,6 +125,7 @@ describe("handleReportsRoutes behavior", () => {
     const ctx = baseCtx({
       reportConfirmationStore: {
         listPending: async () => [row],
+        getById: vi.fn(async () => null),
         decide: vi.fn(async () => {}),
       } as never,
     });
@@ -158,6 +162,7 @@ describe("handleReportsRoutes behavior", () => {
     const decide = vi.fn();
     const ctx = baseCtx({
       reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
         getById: async () => ({
           id: "c1", kind: "email", status: "pending",
           created_at: new Date().toISOString(), report_id: "r1",
@@ -182,6 +187,7 @@ describe("handleReportsRoutes behavior", () => {
     const decide = vi.fn();
     const ctx = baseCtx({
       reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
         getById: async () => ({
           id: "c1", kind: "webhook", status: "pending",
           created_at: new Date().toISOString(), report_id: "r1",
@@ -200,11 +206,12 @@ describe("handleReportsRoutes behavior", () => {
   it("POST /trading/reports/confirm 404s unknown ids and 410s expired ones", async () => {
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
-    const ctxUnknown = baseCtx({ reportConfirmationStore: { getById: async () => null, decide: vi.fn(async () => {}) } as never });
+    const ctxUnknown = baseCtx();
     const r404 = await handleReportsRoutes(undefined, undefined, ctxUnknown, req("POST", path, { confirmationId: "zz" }), url, path, "sess");
     expect(r404!.status).toBe(404);
     const ctxExpired = baseCtx({
       reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
         getById: async () => ({
           id: "c1", kind: "webhook", status: "pending",
           created_at: "2020-01-01T00:00:00Z", report_id: "r1",

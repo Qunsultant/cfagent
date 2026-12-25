@@ -18,7 +18,7 @@ issue: "#<tracking issue>"
 <!--
 Template: docs/documentation/templates/architecture.md
 Home:     docs/architecture/<domain>/<hub>-architecture.md
-          (e.g. docs/architecture/security/sechub-architecture.md)
+          (e.g. docs/architecture/domains/security/sechub-architecture.md)
 Architecture and design are SEPARATE documents. This document states what
 exists, its boundaries, ownership, and principles; <hub>-design.md states
 how it is realized. Rules: ../../agents/document-index.md

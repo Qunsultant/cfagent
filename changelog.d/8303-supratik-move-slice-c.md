@@ -1,0 +1,3 @@
+### Changed
+
+- **SupraTik orchestrator schedule* code moved into the capability home (Qunsultant/cfagent#8303):** callback allow-lists, run recording, missed-schedule watchdog, scheduler census, alarm inventory, fire-time binding guard, and agent-schedule executor deps now live in `src/supra/supratik/core/`, scheduled A2A dispatch in `src/supra/supratik/doors/`, and the callback outcome/dispatch-stub contract types in `core/scheduleCallbackTypes.ts`, all barrel-exported. Rider callback bodies, the Stock Copilot cycle, strategy-scan observe, and schedule maintenance stay with their owners. No behaviour, door name, schema, or schedule change.

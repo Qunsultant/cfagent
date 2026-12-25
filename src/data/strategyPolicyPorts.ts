@@ -8,7 +8,7 @@
  * challenger promotion unit and restored by its rollback, so
  * it shares the unit's residency. This module carries the
  * port interface ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteStrategyPolicyAdapter.ts (production, the legacy
+ * src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts (production, the legacy
  * strategyPolicyState moved into the layer),
  * inMemoryStrategyPolicyAdapter.ts (test double).
  *

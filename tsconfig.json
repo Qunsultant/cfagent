@@ -25,6 +25,15 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
+      "@supra/via/doors": [
+        "./src/supra/supravia/doors/index.ts"
+      ],
+      "@supra/via/door-identity": [
+        "./src/supra/supravia/core/doorIdentity.ts"
+      ],
+      "@supra/via/define-door": [
+        "./src/supra/supravia/doors/defineDoor.ts"
+      ],
       "@supra/tap/doors": [
         "src/supra/supratap/doors/index.ts"
       ],
@@ -34,14 +43,23 @@
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
       ],
-      "@supra/tap/providers/alpaca": [
-        "./src/supra/supratap/adapters/providers/alpaca/index.ts"
+      "@supra/tap/brokers/alpaca": [
+        "./src/supra/supratap/adapters/brokers/alpaca/index.ts"
       ],
       "@supra/tap/seeds": [
         "./src/supra/supratap/seeds/index.ts"
       ],
       "@supra/tap": [
         "./src/supra/supratap/index.ts"
+      ],
+      "@supra/tik/data-ports": [
+        "src/supra/supratik/dataPorts.ts"
+      ],
+      "@supra/tik/config/catalogue": [
+        "src/supra/supratik/config/catalogue.ts"
+      ],
+      "@supra/tik/config": [
+        "src/supra/supratik/config/index.ts"
       ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
@@ -63,6 +81,7 @@
       "@supra/pub/screen": ["./src/supra/suprapub/screen.ts"],
       "@supra/pub/report": ["./src/supra/suprapub/report.ts"],
       "@supra/pub/brief": ["./src/supra/suprapub/brief.ts"],
+      "@supra/pub/client": ["./src/supra/suprapub/client.ts"],
       "@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
@@ -70,6 +89,7 @@
       "@supra/reg": ["./src/supra/suprareg/index.ts"],
       "@supra/rec/ports": ["./src/supra/suprarec/ports/index.ts"],
       "@supra/rec": ["./src/supra/suprarec/index.ts"],
+      "@supra/set/client": ["./src/supra/supraset/client.ts"],
       "@supra/set": ["./src/supra/supraset/index.ts"],
       "@supra/who": ["./src/supra/suprawho/index.ts"],
       "@supra/box": ["./src/supra/suprabox/index.ts"],
@@ -207,7 +227,7 @@
       "@supra/sec/sessions/sessionCap": ["./src/supra/suprasec/core/sessions/sessionCap.ts"],
       "@supra/sec/sessions/sessionPolicy": ["./src/supra/suprasec/core/sessions/sessionPolicy.ts"],
       "@supra/sec/sessions/sessionRotation": ["./src/supra/suprasec/core/sessions/sessionRotation.ts"],
-      "@supra/sec/throttle/csrf.deprecated": ["./src/supra/suprasec/core/throttle/csrf.deprecated.ts"],
+      "@supra/sec/throttle/csrf.deprecated": ["./archive/src/supra/suprasec/core/throttle/csrf.deprecated"],
       "@supra/sec/throttle/outboundRateLimiter": ["./src/supra/suprasec/core/throttle/outboundRateLimiter.ts"],
       "@supra/sec/throttle/promptInjectionSanitize": ["./src/supra/suprasec/core/throttle/promptInjectionSanitize.ts"],
       "@supra/sec/throttle/rateLimiter": ["./src/supra/suprasec/core/throttle/rateLimiter.ts"],
@@ -215,6 +235,10 @@
       "@supra/sec/throttle/userRequestQuota": ["./src/supra/suprasec/core/throttle/userRequestQuota.ts"],
       "@supra/sec/throttle/webhookReplay": ["./src/supra/suprasec/core/throttle/webhookReplay.ts"],
       "@supra/sec/throttle/webhookSecurity": ["./src/supra/suprasec/core/throttle/webhookSecurity.ts"],
+      "@supra/sec/adapters/d1CredentialAdapter": ["./src/supra/suprasec/adapters/d1CredentialAdapter.ts"],
+      "@supra/sec/adapters/d1SlackLinkAdapter": ["./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"],
+      "@supra/sec/ports/slackLinkPorts": ["./src/supra/suprasec/ports/slackLinkPorts.ts"],
+      "@supra/sec/client": ["./src/supra/suprasec/client.ts"],
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],

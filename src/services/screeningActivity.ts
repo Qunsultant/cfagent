@@ -8,14 +8,14 @@
  * promotions, weights-v2 adjustments, channel deliveries, and
  * schedule/flag control changes.
  *
- * @deprecated Superseded by src/data/screeningActivityPorts.ts
- * (port), src/data/doSqliteScreeningActivityAdapter.ts
- * (production adapter) and
- * src/data/createEvidenceSatellitePorts.ts (composition root) —
- * #1976 step 4c (#2356, ADR 0022 D-I step 4). This module is a
- * re-export shim: record/list delegate to the DO adapter over
- * the caller's sql handle, statement-for-statement identical
- * to the pre-port implementation. The unified feed's merge
+ * DO-exit (#7530): record/list/feed are async over the D1
+ * adapter (@supra/rec D1ScreeningActivityStore) resolved from
+ * the AGENT_DB binding via resolveAgentDbBinding; without the binding
+ * they fail closed with the catalogued BusinessError — no DO
+ * fallback. The leading sql parameter is retained positionally
+ * for callers not yet migrated and is ignored; every source in
+ * the feed reads D1 through the AGENT_DB binding.
+ * The unified feed's merge
  * stays here (it composes three sources, each failing
  * independently): this port's entries, the re-selection
  * proposals (step 4b's family, still served by
@@ -25,7 +25,9 @@
  * is logged, never allowed to break the work it describes.
  */
 
-import { DoSqliteScreeningActivityStore } from "../data/doSqliteScreeningActivityAdapter";
+import { D1ScreeningActivityStore } from "@supra/rec";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   RecordScreeningActivityInput,
   ScreeningActivityEntry,
@@ -51,12 +53,16 @@ export {
 
 type SqlExec = ScreeningActivitySqlExecutor;
 
-function store(sql: SqlExec): DoSqliteScreeningActivityStore {
-  return new DoSqliteScreeningActivityStore(sql);
+export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
+
+function store(env?: AgentDbEnv): D1ScreeningActivityStore {
+  const db = resolveAgentDbBinding(env);
+  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "screening activity requires the D1 AGENT_DB binding (#7530)" });
+  return new D1ScreeningActivityStore(db);
 }
 
-export function ensureScreeningActivityTable(sql: SqlExec): void {
-  store(sql).ensureTable();
+export async function ensureScreeningActivityTable(_sql: SqlExec, env?: AgentDbEnv): Promise<void> {
+  await store(env).ensureSchema();
 }
 
 /**
@@ -64,20 +70,22 @@ export function ensureScreeningActivityTable(sql: SqlExec): void {
  * write failed (logged, never thrown — activity recording must not
  * break the operation it describes).
  */
-export function recordScreeningActivity(
-  sql: SqlExec,
+export async function recordScreeningActivity(
+  _sql: SqlExec,
   input: RecordScreeningActivityInput,
-): string | null {
-  return store(sql).record(input);
+  env?: AgentDbEnv,
+): Promise<string | null> {
+  return store(env).record(input);
 }
 
 /** One tenant's recorded activity, newest first. Never throws; a broken store reads as empty. */
-export function listScreeningActivity(
-  sql: SqlExec,
+export async function listScreeningActivity(
+  _sql: SqlExec,
   userLogin: string,
   limit = 100,
-): ScreeningActivityEntry[] {
-  return store(sql).list(userLogin, limit);
+  env?: AgentDbEnv,
+): Promise<ScreeningActivityEntry[]> {
+  return store(env).list(userLogin, limit);
 }
 
 /**
@@ -95,7 +103,7 @@ export async function buildScreeningActivityFeed(
   const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
   const items: ScreeningActivityFeedItem[] = [];
 
-  for (const entry of listScreeningActivity(sql, userLogin, capped)) {
+  for (const entry of await listScreeningActivity(sql, userLogin, capped, env)) {
     items.push({
       id: entry.id,
       at: entry.createdAt,
@@ -107,7 +115,7 @@ export async function buildScreeningActivityFeed(
   }
 
   try {
-    for (const row of await listReselectionProposals(sql, userLogin, capped, env)) {
+    for (const row of await listReselectionProposals(env ?? {}, userLogin, capped)) {
       const p = row.proposal;
       items.push({
         id: row.id,
@@ -130,8 +138,8 @@ export async function buildScreeningActivityFeed(
   }
 
   try {
-    ensureChallengerTables(sql);
-    for (const r of store(sql).listPromotionRows(userLogin, capped)) {
+    await ensureChallengerTables(env ?? {});
+    for (const r of await store(env).listPromotionRows(userLogin, capped)) {
       items.push({
         id: r.id,
         at: r.created_at,

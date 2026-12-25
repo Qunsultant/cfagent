@@ -36,7 +36,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { handleEtradeBrokerActivityRoutes, type EtradeBrokerRouteDeps } from "../src/server/routes/handlers/etradeBroker";
 import { handleWatchlistsRoutes, type WatchlistsRouteDeps } from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import type { Env } from "../src/types";
@@ -164,8 +164,7 @@ async function makeAuthedEnv(): Promise<Env> {
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_2573");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 

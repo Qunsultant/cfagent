@@ -86,7 +86,7 @@ Two verified facts shape this decision:
 - Five duplicated modules retire by deprecation rename only
   (`foo.ts` → `foo.deprecated.ts`, same directory, imports updated
   in the same slice), with ledger entries at
-  `docs/architecture/transition/deprecations.md`. Zero deletions
+  `docs/architecture/planning/transition/deprecations.md`. Zero deletions
   (gitops §22).
 
 ## Consequences

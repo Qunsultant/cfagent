@@ -57,8 +57,8 @@ import {
   ENRICH_SCREENER_STEP,
   registerEnrichStep,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import type { FeedDatasetStoreInput } from "@supra/tap";
@@ -70,7 +70,7 @@ import {
 import {
   ANALYZE_APPLY_STEP,
   registerAnalyzeStep,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
 

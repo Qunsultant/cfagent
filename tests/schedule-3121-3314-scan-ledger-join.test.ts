@@ -46,7 +46,6 @@
  *   firing proof is owed post-merge).
  */
 import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
   createD1JobRunRecordDb,
@@ -55,24 +54,27 @@ import {
 import { MockD1Database } from "./mock-d1";
 import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
-import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
+import { createD1ScanRunDb, D1ScanRunStore } from "../src/data/d1ScanRunAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
 
 /**
- * Real in-memory SQLite executor (the options_discovery_ports_
- * conformance double): SELECT/PRAGMA return rows, everything else
- * runs and returns []. The DO adapter's bare path (no storage
- * handle) applies sequentially over it.
+ * #7530: the scan store is D1; FakeD1Database is real SQLite
+ * under the D1 statement shape, with the pre-deployed schema.
+ * `exec` keeps the raw-row read-back shape the pins use.
  */
 class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
+  readonly db = new FakeD1Database();
   exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
+    const stmt = this.db.sqlite.prepare(query);
     if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
       return stmt.all(...(params as never[])) as unknown[];
     }
     stmt.run(...(params as never[]));
     return [];
+  }
+  store(options?: { idFactory: () => string }): D1ScanRunStore {
+    return new D1ScanRunStore(createD1ScanRunDb(this.db as never), options);
   }
 }
 
@@ -98,10 +100,10 @@ function scanColumns(sql: SqliteTestStorage, id: string): Record<string, unknown
 
 const LINKAGE = { scheduleId: "sched-3314", asyncJobId: null, workflowId: null };
 
-describe("3314-P01 DO save with linkage stamps the §4 id columns", () => {
+describe("3314-P01 D1 save with linkage stamps the §4 id columns", () => {
   it("columns carry the ids and get() surfaces them on the summary", async () => {
     const sql = new SqliteTestStorage();
-    const store = new SqlScanRunStore(sql as never, { idFactory: () => "scan-3314-p01" });
+    const store = sql.store({ idFactory: () => "scan-3314-p01" });
     await store.save(scanResult("2026-11-12T00:00:30.000Z"), {
       userLogin: "alice",
       trigger: "scheduled",
@@ -119,10 +121,10 @@ describe("3314-P01 DO save with linkage stamps the §4 id columns", () => {
   });
 });
 
-describe("3314-P02 DO save without linkage records explicit nulls", () => {
+describe("3314-P02 D1 save without linkage records explicit nulls", () => {
   it("columns read NULL and the summary fields read null, never a missing column", async () => {
     const sql = new SqliteTestStorage();
-    const store = new SqlScanRunStore(sql as never, { idFactory: () => "scan-3314-p02" });
+    const store = sql.store({ idFactory: () => "scan-3314-p02" });
     await store.save(scanResult("2026-11-12T00:00:30.000Z"), { userLogin: "alice" });
     expect(scanColumns(sql, "scan-3314-p02")).toEqual({
       schedule_id: null,
@@ -136,14 +138,15 @@ describe("3314-P02 DO save without linkage records explicit nulls", () => {
   });
 });
 
-describe("3314-P03 legacy table gains the columns by probe; legacy rows read NULLs", () => {
-  it("ensure() ALTERs all four missing columns and the legacy row joins as unjoined, not dropped", async () => {
+describe("3314-P03 pre-deployed schema carries the linkage columns (#7530)", () => {
+  it("columns exist pre-deploy; a legacy-shaped row reads NULLs, not dropped", async () => {
     const sql = new SqliteTestStorage();
-    // Pre-#103 table shape: no user_login, no linkage columns.
-    sql.exec(
-      "CREATE TABLE mas_opportunity_scans (id TEXT PRIMARY KEY, generated_at TEXT NOT NULL, " +
-        "mode TEXT NOT NULL, model_version TEXT NOT NULL, summary_json TEXT NOT NULL, result_json TEXT NOT NULL)",
-    );
+    const columns = (
+      sql.exec("PRAGMA table_info(mas_opportunity_scans)") as Array<{ name: string }>
+    ).map((c) => c.name);
+    for (const col of ["user_login", "schedule_id", "async_job_id", "workflow_id"]) {
+      expect(columns).toContain(col);
+    }
     sql.exec(
       "INSERT INTO mas_opportunity_scans (id, generated_at, mode, model_version, summary_json, result_json) " +
         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -154,17 +157,11 @@ describe("3314-P03 legacy table gains the columns by probe; legacy rows read NUL
       JSON.stringify({ id: "legacy-1" }),
       JSON.stringify({}),
     );
-    const store = new SqlScanRunStore(sql as never, { idFactory: () => "post-migration" });
+    const store = sql.store({ idFactory: () => "post-migration" });
     await store.save(scanResult("2026-11-12T00:00:30.000Z"), {
       userLogin: "alice",
       linkage: LINKAGE,
     });
-    const columns = (
-      sql.exec("PRAGMA table_info(mas_opportunity_scans)") as Array<{ name: string }>
-    ).map((c) => c.name);
-    for (const col of ["user_login", "schedule_id", "async_job_id", "workflow_id"]) {
-      expect(columns).toContain(col);
-    }
     expect(scanColumns(sql, "legacy-1")).toEqual({
       schedule_id: null,
       async_job_id: null,
@@ -175,7 +172,6 @@ describe("3314-P03 legacy table gains the columns by probe; legacy rows read NUL
       async_job_id: null,
       workflow_id: null,
     });
-    // The legacy row still reads back — a null linkage never drops it.
     expect((await store.get("legacy-1"))?.id).toBe("legacy-1");
   });
 });
@@ -183,7 +179,7 @@ describe("3314-P03 legacy table gains the columns by probe; legacy rows read NUL
 describe("3314-P04 joinability: scan row joins its ledger row", () => {
   it("same scheduleId + generated_at inside the ledger window joins; another schedule joins nothing", async () => {
     const sql = new SqliteTestStorage();
-    const scans = new SqlScanRunStore(sql as never);
+    const scans = sql.store();
     // Issue #6101 — the ledger row lands in D1; the scan row stays
     // in DO SQLite. The join below reads both stores and matches
     // on the same keys the old single-SQL JOIN matched on.
@@ -245,7 +241,7 @@ describe("3314-P04 joinability: scan row joins its ledger row", () => {
 describe("3314-P05 backfill stamps the linkage after save", () => {
   it("updateLedgerLinkage stamps columns + summary; unknown/invisible → false; poisoned literals → null", async () => {
     const sql = new SqliteTestStorage();
-    const store = new SqlScanRunStore(sql as never, { idFactory: () => "scan-3314-p05" });
+    const store = sql.store({ idFactory: () => "scan-3314-p05" });
     await store.save(scanResult("2026-11-12T00:00:30.000Z"), { userLogin: "alice" });
     expect(scanColumns(sql, "scan-3314-p05")).toEqual({
       schedule_id: null,
@@ -278,7 +274,7 @@ describe("3314-P05 backfill stamps the linkage after save", () => {
 });
 
 describe("3314-P06 in-memory adapter parity", () => {
-  it("same save/backfill contract as the DO adapter", async () => {
+  it("same save/backfill contract as the D1 adapter", async () => {
     const store: ScanRunStore = new InMemoryScanRunStore({ idFactory: () => "scan-3314-p06" });
     await store.save(scanResult("2026-11-12T00:00:30.000Z"), { userLogin: "alice" });
     expect((await store.get("scan-3314-p06", { userLogin: "alice" }))?.scheduleId ?? null).toBeNull();

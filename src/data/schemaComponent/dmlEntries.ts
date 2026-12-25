@@ -55,7 +55,7 @@ import {
   CATEGORY_COLUMN_MAP,
   EXTERNAL_AD_COLUMN_MAP,
   REFERRAL_COLUMN_MAP,
-} from "../doSqliteOrmAdapters";
+} from "../ormColumnMaps";
 import {
   agentApprovedFreeQuotaCounts,
   agentAsyncJobs,

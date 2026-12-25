@@ -17,7 +17,7 @@
  * Pure by construction (no fetch, no clock); the panel does the reading.
  */
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
-import type { RunLedgerKind } from "../config/runLedgerModes";
+import type { RunLedgerKind } from "@supra/tik/config";
 import { toDocumentRows, type DocumentRow } from "./docsAndReports";
 
 /** The system stamp for rows adapted from the reports read. */

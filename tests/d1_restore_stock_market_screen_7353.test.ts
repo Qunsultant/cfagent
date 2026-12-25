@@ -41,18 +41,18 @@ import {
   DRIZZLE_MIGRATIONS,
   migrateD1Database,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import {
   INITIAL_SCHEMA_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "../src/data/migrations/index.deprecated";
+} from "../src/data/migrations/index";
 import { etToUtcCron } from "../src/client/options/cronTime";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
-} from "../src/data/d1UnifiedScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
 import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 
 /** #7654 seeding leg for schedules: empty table -> insert rows. */

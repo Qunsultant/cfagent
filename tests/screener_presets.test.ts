@@ -122,14 +122,21 @@ const listPresets = async (agent: OrchestratorAgent, userLogin: string) => {
   return (await res.json()) as any;
 };
 
+// Issue #8015: lists also carry the seeded system defaults; these
+// #1495 assertions are about the caller's own (user-scope) rows.
+const ownPresets = (listed: any) => listed.presets.filter((p: any) => p.scope === "user");
+
 describe("Issue #1495 — screener presets", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("an empty list returns no presets", async () => {
+  it("an empty list returns only the system defaults (#8015)", async () => {
     const { agent } = seedAgent(makeEnv());
-    expect(await listPresets(agent, "alice")).toEqual({ presets: [] });
+    const listed = await listPresets(agent, "alice");
+    expect(ownPresets(listed)).toEqual([]);
+    expect(listed.presets.length).toBeGreaterThan(0);
+    expect(listed.presets.every((p: any) => p.scope === "system")).toBe(true);
   });
 
   it("create + list round-trips a stocks preset with normalized criteria", async () => {
@@ -146,8 +153,8 @@ describe("Issue #1495 — screener presets", () => {
     expect(created.preset.criteria).toEqual({ minRsi: 30, maxRsi: 70, minVolume: 100000 });
     expect(typeof created.preset.id).toBe("string");
     const listed = await listPresets(agent, "alice");
-    expect(listed.presets).toHaveLength(1);
-    expect(listed.presets[0].id).toBe(created.preset.id);
+    expect(ownPresets(listed)).toHaveLength(1);
+    expect(ownPresets(listed)[0].id).toBe(created.preset.id);
   });
 
   it("create + list round-trips an options preset", async () => {
@@ -159,7 +166,7 @@ describe("Issue #1495 — screener presets", () => {
     });
     expect(res.status).toBe(201);
     const listed = await listPresets(agent, "alice");
-    expect(listed.presets[0].criteria).toEqual({ contractType: "CALL", minDte: 7, maxDte: 45 });
+    expect(ownPresets(listed)[0].criteria).toEqual({ contractType: "CALL", minDte: 7, maxDte: 45 });
   });
 
   it("rejects an empty name with 400", async () => {
@@ -193,7 +200,7 @@ describe("Issue #1495 — screener presets", () => {
     });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).error).toMatch(/bogusField/);
-    expect(await listPresets(agent, "alice")).toEqual({ presets: [] });
+    expect(ownPresets(await listPresets(agent, "alice"))).toEqual([]);
   });
 
   it("rejects non-object criteria with 400", async () => {
@@ -215,10 +222,10 @@ describe("Issue #1495 — screener presets", () => {
         criteria: { minRsi: 30 },
       })
     ).json()) as any;
-    expect(await listPresets(agent, "bob")).toEqual({ presets: [] });
+    expect(ownPresets(await listPresets(agent, "bob"))).toEqual([]);
     const del = await req(agent, "DELETE", `/screener/presets/${created.preset.id}`, "bob");
     expect(del.status).toBe(404);
-    expect((await listPresets(agent, "alice")).presets).toHaveLength(1);
+    expect(ownPresets(await listPresets(agent, "alice"))).toHaveLength(1);
   });
 
   it("delete removes an own preset; deleting a missing id 404s", async () => {
@@ -232,7 +239,7 @@ describe("Issue #1495 — screener presets", () => {
     ).json()) as any;
     const del = await req(agent, "DELETE", `/screener/presets/${created.preset.id}`, "alice");
     expect(del.status).toBe(200);
-    expect(await listPresets(agent, "alice")).toEqual({ presets: [] });
+    expect(ownPresets(await listPresets(agent, "alice"))).toEqual([]);
     const missing = await req(agent, "DELETE", "/screener/presets/nope", "alice");
     expect(missing.status).toBe(404);
   });
@@ -248,7 +255,7 @@ describe("Issue #2886 (S2) — empty preset saves refused server-side", () => {
     });
     expect(res.status).toBe(400);
     expect(((await res.json()) as any).error).toMatch(/at least one criterion/i);
-    expect(await listPresets(agent, "alice")).toEqual({ presets: [] });
+    expect(ownPresets(await listPresets(agent, "alice"))).toEqual([]);
   });
 
   it("rejects empty options criteria with 400", async () => {
