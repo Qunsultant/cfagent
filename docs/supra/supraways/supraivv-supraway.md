@@ -44,3 +44,9 @@ Enhance the registered generator in place when it does not
 meet a need, so one solution evolves. Generated artifacts are
 regenerated with `gen:all`, never hand-edited; `gen:check`
 drift failure is a defect in the change, not a pin to flip.
+
+Automated live proof (#8614): every merge is proved against the rebuilt
+Docker system by the one harness (`npm run proof:live`), evidence is
+machine-readable, failures become owned issues automatically, and a
+failure closes only on a passing re-proof — recursive self-improvement
+is mechanical, not chat verification.

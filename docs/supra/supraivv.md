@@ -139,3 +139,22 @@ Partial, named: persona/audience, tenant binding, HITL,
 audit, and immutable operationId wait for the #8578 definition
 fields; `missingSecurityMetadata` names them and strict mode
 fails closed until they land.
+
+## Automated Docker live proof (#8614)
+
+Merged is not live, and live proof is not a manual chat checklist.
+`scripts/ci/live-proof.mjs` (`npm run proof:live`) runs against the
+rebuilt Docker/compose system and consumes only generated surfaces:
+app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
+schemes, catalogue path documented), Scalar UI, and the served MCP
+catalogue compared set-equal with MCP protocol listing
+(tools/resources/prompts advertised == callable). Counts are read from
+the running system, never pinned. Catalogue/MCP auth is fail-closed:
+`LIVE_PROOF_TOKEN` or `LIVE_PROOF_COOKIE` must be supplied, a missing
+credential is a named failure, never a skip. Evidence is
+machine-readable JSON (`--evidence`); on failure an issue-ready summary
+(`--issue-body`) feeds the owned failure-issue loop in the SupraOps
+Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
+re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
+verdict, CTO generation owns the definitions/catalogue, SupraOps owns
+CI execution; lanes contribute harness slices, never a parallel gate.
