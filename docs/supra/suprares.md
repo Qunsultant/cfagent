@@ -344,3 +344,15 @@ the executor in-process for an explicit login, fail-closed without
 one. Interrupted-task recovery is the periodic stale sweep, never
 agent startup. Deploy held: merged is not live.
 Paid-screen tenant is account-derived for manual and scheduled callers alike (#3179 mechanism): stored account tenant wins, env default only with audited fallback when no account row exists. A fixed env tenant mismatches login-derived personal tenants and refuses pristine users 403; refusals always carry error+code through door projection.
+
+## Screener one definition (#8578 slice 1, 2026-12-25)
+
+The 13 screener operations are declared once via SupraVia
+`defineDoor` (`SCREENER_DOOR_DEFINITIONS` in
+`src/supra/suprares/doors/screenerRoutes.ts`): schema,
+permission (scope/persona/audience), named
+`screenerService.*` service entry, immutable
+`api_screener_*` operationId. `SCREENER_OPERATIONS`, catalogue,
+REST routes and MCP tools derive from the definitions; dispatch
+executes `definition.service.execute`. Paths/names/scopes/
+persona minimums unchanged (tasks stays tenant-minimum).

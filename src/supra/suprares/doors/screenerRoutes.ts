@@ -41,6 +41,11 @@ import type { Context } from "hono";
 import type { Env } from "../../../types";
 import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import {
+  defineDoor,
+  type DoorDeclaration,
+  type DoorSchema,
+} from "@supra/via/doors";
 import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
@@ -83,7 +88,6 @@ import {
   RegenerateReportResponseSchema,
   ScreenerScreenRunInputSchema,
   ScreenerErrorResponseSchema,
-  ScreenerEmptyInputSchema,
   ScreenerHistoryResponseSchema,
   ScreenerLatestResponseSchema,
   ScreenerRunIdParamsSchema,
@@ -97,155 +101,337 @@ import {
   StockScreenResponseSchema,
 } from "./screenerSchemas";
 
+const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
+
 /** The API operation id: api_ + registry remainder (screenerNames.ts). */
 export type ScreenerOperationId = `api_${ScreenerOperationName}`;
 
+/** The typed service input per operation — transport already stripped. */
+export type ScreenerOperationInput =
+  | import("../core/screenerService").ScreenRunInput
+  | import("../core/screenerService").ScreenReadInput
+  | import("../core/screenerService").PresetCreateInput
+  | { id: string }
+  | { runId: string }
+  | { key?: string }
+  | { limit?: number }
+  | Record<string, never>;
+
+/** Context the gateway hands the named screener service entry. */
+export interface ScreenerServiceContext {
+  env: Env;
+  userLogin: string;
+  audit: ReturnType<typeof createWorkerAuditFn>;
+  deps: ScreenerDoorDeps;
+}
+
+export type ScreenerDoorDefinition = DoorDeclaration<
+  ScreenerOperationInput,
+  Response,
+  ScreenerServiceContext
+>;
+
+type ScreenerExecute = (
+  service: ScreenerService,
+  input: ScreenerOperationInput,
+  userLogin: string,
+) => Promise<Response>;
+
+const downloadResponse = (download: {
+  bytes: Uint8Array;
+  contentType: string;
+  fileName: string;
+}): Response =>
+  new Response(download.bytes as unknown as BodyInit, {
+    headers: {
+      "Content-Type": download.contentType,
+      "Content-Disposition": `attachment; filename="${download.fileName}"`,
+      "Content-Length": String(download.bytes.length),
+    },
+  });
+
+/**
+ * Declare one screener operation through the ONE definition
+ * (#8578): identity/method/resource/path/permission derive from
+ * the screenerNames registry tables, schema + named service are
+ * declared here once. No parallel ScreenerOperation definition
+ * shape — SCREENER_OPERATIONS below is a derived view.
+ */
+function screenerDoor(
+  name: ScreenerOperationName,
+  summary: string,
+  schema: DoorSchema<ScreenerOperationInput, unknown>,
+  serviceName: string,
+  execute: ScreenerExecute,
+): ScreenerDoorDefinition {
+  const access = SCREENER_OPERATION_ACCESS[name];
+  return defineDoor<ScreenerOperationInput, Response, ScreenerServiceContext>({
+    capability: "suprares",
+    slug: "screener",
+    operation: name.slice("screener_".length),
+    resource: SCREENER_OPERATION_RESOURCES[name],
+    method: SCREENER_OPERATION_METHODS[name],
+    path: screenerRoutePath(name),
+    description: summary,
+    schema: schema as DoorSchema<ScreenerOperationInput, Response>,
+    permission: {
+      scope: access.scope,
+      mode: "session",
+      hitl: "none",
+      persona: access.persona,
+      audience: access.audience,
+    },
+    service: {
+      name: serviceName,
+      execute: async (input, ctx) => {
+        const service = ctx.deps.service ?? createScreenerService(ctx.env, { audit: ctx.audit });
+        return execute(service, input, ctx.userLogin);
+      },
+    },
+    execution: "sync",
+    audit: { event: screenerApiOperationId(name) },
+    source: "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_DEFINITIONS",
+  }) as ScreenerDoorDefinition;
+}
+
+/** The 13 stock-screener operations, each defined ONCE (#8578). */
+export const SCREENER_DOOR_DEFINITIONS: readonly ScreenerDoorDefinition[] = [
+  screenerDoor(
+    "screener_screen_run",
+    "Run a stock screener scan",
+    {
+      input: {
+        body: asSchema(StockScreenRequestSchema),
+        // MCP envelope genuinely differs from the REST body
+        // (filters envelope vs flat filter object) — declared
+        // inside the same one definition, never a second shape.
+        tool: asSchema(ScreenerScreenRunInputSchema) as z.ZodType<ScreenerOperationInput>,
+      },
+      output: asSchema(StockScreenResponseSchema),
+      successStatus: 202,
+    },
+    "screenerService.screenRun",
+    async (service, input, userLogin) => {
+      const outcome = await service.screenRun(
+        input as import("../core/screenerService").ScreenRunInput,
+        userLogin,
+      );
+      return Response.json(outcome.body, { status: outcome.status });
+    },
+  ),
+  screenerDoor(
+    "screener_screen_read",
+    "Run or read latest stock screener scan",
+    {
+      input: { query: asSchema(MarketScreenQuerySchema) },
+      output: asSchema(StockScreenResponseSchema),
+    },
+    "screenerService.screenRead",
+    async (service, input, userLogin) => {
+      const outcome = await service.screenRead(
+        input as import("../core/screenerService").ScreenReadInput,
+        userLogin,
+      );
+      return Response.json(outcome.body, { status: outcome.status });
+    },
+  ),
+  screenerDoor(
+    "screener_presets_list",
+    "List saved screener presets",
+    { input: {}, output: asSchema(PresetsListResponseSchema) },
+    "screenerService.presetsList",
+    async (service, _input, userLogin) =>
+      Response.json(await service.presetsList({}, userLogin)),
+  ),
+  screenerDoor(
+    "screener_presets_create",
+    "Create a screener preset",
+    {
+      // Partial at the route (auth-first): the door authenticates
+      // first (401) and the service enforces name/assetClass/
+      // criteria with its own 400s. Schemas document; service enforces.
+      input: { body: asSchema(PresetCreateRequestPartialSchema) },
+      output: asSchema(PresetCreateResponseSchema),
+      successStatus: 201,
+    },
+    "screenerService.presetsCreate",
+    async (service, input, userLogin) =>
+      Response.json(
+        await service.presetsCreate(
+          input as import("../core/screenerService").PresetCreateInput,
+          userLogin,
+        ),
+        { status: 201 },
+      ),
+  ),
+  screenerDoor(
+    "screener_presets_delete",
+    "Delete a screener preset",
+    {
+      input: { params: asSchema(PresetIdParamsSchema) },
+      output: asSchema(PresetDeleteResponseSchema),
+    },
+    "screenerService.presetsDelete",
+    async (service, input, userLogin) =>
+      Response.json(await service.presetsDelete(input as { id: string }, userLogin)),
+  ),
+  screenerDoor(
+    "screener_report_regenerate_run",
+    "Regenerate screener PDF/XLSX report",
+    { input: {}, output: asSchema(RegenerateReportResponseSchema) },
+    "screenerService.reportRegenerate",
+    async (service, _input, userLogin) => {
+      const outcome = await service.reportRegenerate({}, userLogin);
+      return Response.json(outcome.body, { status: outcome.status });
+    },
+  ),
+  screenerDoor(
+    "screener_report_pdf_download",
+    "Download screener PDF report",
+    {
+      input: { query: asSchema(ScreenerReportDownloadQuerySchema) },
+      output: asSchema(ScreenerReportDownloadResponseSchema),
+      binary: true,
+    },
+    "screenerService.reportPdf",
+    async (service, input, userLogin) =>
+      downloadResponse(await service.reportPdf(input as { key?: string }, userLogin)),
+  ),
+  screenerDoor(
+    "screener_report_xlsx_download",
+    "Download screener XLSX report",
+    {
+      input: { query: asSchema(ScreenerReportDownloadQuerySchema) },
+      output: asSchema(ScreenerReportDownloadResponseSchema),
+      binary: true,
+    },
+    "screenerService.reportXlsx",
+    async (service, input, userLogin) =>
+      downloadResponse(await service.reportXlsx(input as { key?: string }, userLogin)),
+  ),
+  screenerDoor(
+    "screener_report_csv_download",
+    "Download screener CSV report",
+    {
+      input: { query: asSchema(ScreenerReportDownloadQuerySchema) },
+      output: asSchema(ScreenerReportDownloadResponseSchema),
+      binary: true,
+    },
+    "screenerService.reportCsv",
+    async (service, input, userLogin) =>
+      downloadResponse(await service.reportCsv(input as { key?: string }, userLogin)),
+  ),
+  screenerDoor(
+    "screener_latest_read",
+    "Read latest screener run (?view=latest on the runs collection)",
+    {
+      input: { query: asSchema(ScreenerRunsQuerySchema) },
+      output: asSchema(ScreenerLatestResponseSchema),
+    },
+    "screenerService.latest",
+    async (service, _input, userLogin) =>
+      Response.json({ ok: true, result: await service.latest({}, userLogin) }),
+  ),
+  screenerDoor(
+    "screener_run_read",
+    "Read one screener run by id: status, stages, error, results (ledger)",
+    {
+      input: { params: asSchema(ScreenerRunIdParamsSchema) },
+      output: asSchema(ScreenerRunLookupResponseSchema),
+    },
+    "screenerService.runRead",
+    async (service, input, userLogin) =>
+      Response.json({
+        ok: true,
+        result: await service.runRead(input as { runId: string }, userLogin),
+      }),
+  ),
+  screenerDoor(
+    "screener_history_list",
+    "List screener runs (SupraRes door, D1 run records)",
+    {
+      input: { query: asSchema(ScreenerRunsQuerySchema) },
+      output: asSchema(ScreenerHistoryResponseSchema),
+    },
+    "screenerService.history",
+    async (service, input, userLogin) =>
+      Response.json({
+        ok: true,
+        result: await service.history(input as { limit?: number }, userLogin),
+      }),
+  ),
+  screenerDoor(
+    "screener_tasks_list",
+    "List screener tasks (SupraRes door, D1 task ledger)",
+    {
+      input: { query: asSchema(ScreenerLimitQuerySchema) },
+      output: asSchema(ScreenerTasksResponseSchema),
+    },
+    "screenerService.tasks",
+    async (service, input, userLogin) =>
+      Response.json({
+        ok: true,
+        result: await service.tasks(input as { limit?: number }, userLogin),
+      }),
+  ),
+];
+
+/**
+ * Derived operations view for existing consumers (REST registrar,
+ * catalogue adapter, MCP catalog) — computed from the one
+ * definitions above, never hand-kept. mcpInputSchema is the
+ * definition's derived MCP input schema.
+ */
 export interface ScreenerOperation {
-  /** The one registry remainder; api_/mcp_ door names derive from it. */
   name: ScreenerOperationName;
-  /** Derived: api_ + remainder. */
   id: ScreenerOperationId;
   method: "get" | "post" | "delete";
-  /** Derived: generated from the typed resource declaration. */
   path: string;
-  /** Typed resource declaration the path is generated from (#7925). */
   resource: ResourceDecl;
   summary: string;
   requestParams?: z.ZodTypeAny;
   requestQuery?: z.ZodTypeAny;
   requestBody?: z.ZodTypeAny;
   responseSchema: z.ZodTypeAny;
-  /** Extra documented success status (201 create, 202 async screen). */
   successStatus?: 201 | 202;
-  /** Derived MCP tool name: every operation has an MCP door. */
   mcpTool: string;
   mcpInputSchema: z.ZodTypeAny;
-  /** Persona/audience/scope from the one definition (#7949). */
   access: ScreenerOperationAccess;
-  /** Binary answer: projection never touches the body. */
   binary?: boolean;
+  definition: ScreenerDoorDefinition;
 }
 
-type ScreenerOperationDef = Omit<
-  ScreenerOperation,
-  "id" | "method" | "path" | "resource" | "mcpTool" | "access"
->;
-
-const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
-
-/** The 12 stock-screener operations, defined once by registry remainder. */
-const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
-  {
-    name: "screener_screen_run",
-    summary: "Run a stock screener scan",
-    requestBody: asSchema(StockScreenRequestSchema),
-    responseSchema: asSchema(StockScreenResponseSchema),
-    successStatus: 202,
-    mcpInputSchema: asSchema(ScreenerScreenRunInputSchema),
-  },
-  {
-    name: "screener_screen_read",
-    summary: "Run or read latest stock screener scan",
-    mcpInputSchema: asSchema(MarketScreenQuerySchema),
-    requestQuery: asSchema(MarketScreenQuerySchema),
-    responseSchema: asSchema(StockScreenResponseSchema),
-  },
-  {
-    name: "screener_presets_list",
-    summary: "List saved screener presets",
-    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
-    responseSchema: asSchema(PresetsListResponseSchema),
-  },
-  {
-    name: "screener_presets_create",
-    summary: "Create a screener preset",
-    mcpInputSchema: asSchema(PresetCreateRequestPartialSchema),
-    // Partial at the route (auth-first): the door authenticates
-    // first (401) and the service enforces name/assetClass/
-    // criteria with its own 400s. Schemas document; service enforces.
-    requestBody: asSchema(PresetCreateRequestPartialSchema),
-    responseSchema: asSchema(PresetCreateResponseSchema),
-    successStatus: 201,
-  },
-  {
-    name: "screener_presets_delete",
-    summary: "Delete a screener preset",
-    mcpInputSchema: asSchema(PresetIdParamsSchema),
-    requestParams: asSchema(PresetIdParamsSchema),
-    responseSchema: asSchema(PresetDeleteResponseSchema),
-  },
-  {
-    name: "screener_report_regenerate_run",
-    summary: "Regenerate screener PDF/XLSX report",
-    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
-    responseSchema: asSchema(RegenerateReportResponseSchema),
-  },
-  {
-    name: "screener_report_pdf_download",
-    summary: "Download screener PDF report",
-    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
-    requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
-    responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
-    binary: true,
-  },
-  {
-    name: "screener_report_xlsx_download",
-    summary: "Download screener XLSX report",
-    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
-    requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
-    responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
-    binary: true,
-  },
-  {
-    name: "screener_report_csv_download",
-    summary: "Download screener CSV report",
-    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
-    requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
-    responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
-    binary: true,
-  },
-  {
-    name: "screener_latest_read",
-    summary: "Read latest screener run (?view=latest on the runs collection)",
-    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
-    requestQuery: asSchema(ScreenerRunsQuerySchema),
-    responseSchema: asSchema(ScreenerLatestResponseSchema),
-  },
-  {
-    name: "screener_run_read",
-    summary: "Read one screener run by id: status, stages, error, results (ledger)",
-    mcpInputSchema: asSchema(ScreenerRunIdParamsSchema),
-    requestParams: asSchema(ScreenerRunIdParamsSchema),
-    responseSchema: asSchema(ScreenerRunLookupResponseSchema),
-  },
-  {
-    name: "screener_history_list",
-    summary: "List screener runs (SupraRes door, D1 run records)",
-    mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
-    requestQuery: asSchema(ScreenerRunsQuerySchema),
-    responseSchema: asSchema(ScreenerHistoryResponseSchema),
-  },
-  {
-    name: "screener_tasks_list",
-    summary: "List screener tasks (SupraRes door, D1 task ledger)",
-    mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
-    requestQuery: asSchema(ScreenerLimitQuerySchema),
-    responseSchema: asSchema(ScreenerTasksResponseSchema),
-  },
-];
-
-/** Operations with every door name derived from the registry remainder. */
-export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = SCREENER_OPERATION_DEFS.map(
-  (def) => ({
-    ...def,
-    method: SCREENER_OPERATION_METHODS[def.name],
-    id: screenerApiOperationId(def.name),
-    resource: SCREENER_OPERATION_RESOURCES[def.name],
-    access: SCREENER_OPERATION_ACCESS[def.name],
-    path: screenerRoutePath(def.name),
-    mcpTool: screenerMcpToolName(def.name),
-  }),
-);
+export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
+  SCREENER_DOOR_DEFINITIONS.map((definition) => {
+    const name = `screener_${definition.operation}` as ScreenerOperationName;
+    const access = SCREENER_OPERATION_ACCESS[name];
+    return {
+      name,
+      id: definition.operationId as ScreenerOperationId,
+      method: definition.method as ScreenerOperation["method"],
+      path: definition.path,
+      resource: definition.resource as ResourceDecl,
+      summary: definition.description,
+      ...(definition.schema.input.params
+        ? { requestParams: definition.schema.input.params }
+        : {}),
+      ...(definition.schema.input.query
+        ? { requestQuery: definition.schema.input.query }
+        : {}),
+      ...(definition.schema.input.body
+        ? { requestBody: definition.schema.input.body }
+        : {}),
+      responseSchema: definition.schema.output as z.ZodTypeAny,
+      ...(definition.schema.successStatus
+        ? { successStatus: definition.schema.successStatus }
+        : {}),
+      mcpTool: definition.mcpName,
+      mcpInputSchema: definition.inputSchema,
+      access,
+      ...(definition.schema.binary ? { binary: true } : {}),
+      definition,
+    };
+  });
 
 /** The generated catalogue: a view of the definitions, never hand-kept. */
 export function screenerCatalogue() {
@@ -264,12 +450,6 @@ export function screenerCatalogue() {
     ...(op.resource.view ? { view: op.resource.view } : {}),
   }));
 }
-
-// Registered in SupraReg and served in the catalogue payload
-// (#7949) — generated from the definitions above, never hand-kept.
-// Catalogue registration: OPERATION_CATALOGUE adapter in SupraReg
-// (operationCatalogue.ts) derives screener entries from
-// SCREENER_OPERATIONS — no hand registry here (#7949 split).
 
 function operationById(id: ScreenerOperationId): ScreenerOperation {
   const op = SCREENER_OPERATIONS.find((o) => o.id === id);
@@ -376,16 +556,7 @@ async function readJsonBody(
   return (body ?? {}) as Record<string, unknown>;
 }
 
-/** The typed service input per operation — transport already stripped. */
-export type ScreenerOperationInput =
-  | import("../core/screenerService").ScreenRunInput
-  | import("../core/screenerService").ScreenReadInput
-  | import("../core/screenerService").PresetCreateInput
-  | { id: string }
-  | { runId: string }
-  | { key?: string }
-  | { limit?: number }
-  | Record<string, never>;
+
 
 /**
  * The screener door: feature gate, authenticate once, then
@@ -520,91 +691,10 @@ export async function executeScreenerInput(
     scope: op.access.scope,
   });
 
-  const service = deps.service ?? createScreenerService(env, { audit });
-
   let res: Response;
   try {
-    switch (op.name) {
-      case "screener_screen_run": {
-        const outcome = await service.screenRun(
-          input as import("../core/screenerService").ScreenRunInput,
-          userLogin,
-        );
-        res = Response.json(outcome.body, { status: outcome.status });
-        break;
-      }
-      case "screener_screen_read": {
-        const outcome = await service.screenRead(
-          input as import("../core/screenerService").ScreenReadInput,
-          userLogin,
-        );
-        res = Response.json(outcome.body, { status: outcome.status });
-        break;
-      }
-      case "screener_presets_list":
-        res = Response.json(await service.presetsList({}, userLogin));
-        break;
-      case "screener_presets_create":
-        res = Response.json(
-          await service.presetsCreate(
-            input as import("../core/screenerService").PresetCreateInput,
-            userLogin,
-          ),
-          { status: 201 },
-        );
-        break;
-      case "screener_presets_delete":
-        res = Response.json(await service.presetsDelete(input as { id: string }, userLogin));
-        break;
-      case "screener_report_regenerate_run": {
-        const outcome = await service.reportRegenerate({}, userLogin);
-        res = Response.json(outcome.body, { status: outcome.status });
-        break;
-      }
-      case "screener_report_pdf_download":
-      case "screener_report_xlsx_download":
-      case "screener_report_csv_download": {
-        const downloadInput = input as { key?: string };
-        const download =
-          op.name === "screener_report_pdf_download"
-            ? await service.reportPdf(downloadInput, userLogin)
-            : op.name === "screener_report_xlsx_download"
-              ? await service.reportXlsx(downloadInput, userLogin)
-              : await service.reportCsv(downloadInput, userLogin);
-        res = new Response(download.bytes as unknown as BodyInit, {
-          headers: {
-            "Content-Type": download.contentType,
-            "Content-Disposition": `attachment; filename="${download.fileName}"`,
-            "Content-Length": String(download.bytes.length),
-          },
-        });
-        break;
-      }
-      case "screener_latest_read":
-        res = Response.json({
-          ok: true,
-          result: await service.latest({}, userLogin),
-        });
-        break;
-      case "screener_run_read":
-        res = Response.json({
-          ok: true,
-          result: await service.runRead(input as { runId: string }, userLogin),
-        });
-        break;
-      case "screener_history_list":
-        res = Response.json({
-          ok: true,
-          result: await service.history(input as { limit?: number }, userLogin),
-        });
-        break;
-      case "screener_tasks_list":
-        res = Response.json({
-          ok: true,
-          result: await service.tasks(input as { limit?: number }, userLogin),
-        });
-        break;
-    }
+    // Dispatch through the one definition's named service entry.
+    res = await op.definition.service.execute(input, { env, userLogin, audit, deps });
   } catch (err) {
     if (err instanceof ScreenerServiceError) {
       res = Response.json(err.toBody(), { status: err.status });

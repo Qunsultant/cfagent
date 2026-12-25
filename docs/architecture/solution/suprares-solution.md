@@ -69,3 +69,15 @@ Paid-screen submission resolves tenant from the stored commercial account (resol
 ## Screener old-naming/door removal (#7949)
 
 The one screener definition in SupraRes doors generates REST + 13 MCP tools + OpenAPI + SupraReg catalogue entries with persona/audience/scope PDP enforcement, direct service execution (no old dispatch hop, no DO in path), grammar census generated in CI, screener zero, no hand-maintained grandfather list (platform-wide remainder deferred on #7949). Old dispatch archived path-mirrored, zero callers.
+
+## Screener one definition (#8578 slice 1, 2026-12-25)
+
+The 13 screener operations are declared once via SupraVia
+`defineDoor` (`SCREENER_DOOR_DEFINITIONS` in
+`src/supra/suprares/doors/screenerRoutes.ts`): schema,
+permission (scope/persona/audience), named
+`screenerService.*` service entry, immutable
+`api_screener_*` operationId. `SCREENER_OPERATIONS`, catalogue,
+REST routes and MCP tools derive from the definitions; dispatch
+executes `definition.service.execute`. Paths/names/scopes/
+persona minimums unchanged (tasks stays tenant-minimum).

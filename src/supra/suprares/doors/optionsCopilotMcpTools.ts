@@ -147,18 +147,16 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     operation: "run_options_strategy_screen",
     apiName: "run_options_strategy_screen",
     mcpName: "run_options_strategy_screen",
-    scope: "write",
     method: "post",
     path: "/api/v2/res/options-copilot/run_options_strategy_screen",
     description:
       "Screen options strategies over a named universe (NASDAQ100, SP100, SP500, RUSSELL2000, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.",
-    inputSchema: RunOptionsStrategyScreenInputSchema,
+    schema: { input: { tool: RunOptionsStrategyScreenInputSchema } },
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
+    permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
     audit: { event: "run_options_strategy_screen" },
-    handler: async (parsed, context) => {
+    service: { name: "suprares.run_options_strategy_screen", execute: async (parsed, context) => {
       const input = parsed as MeshOptionsStrategyDoorInput;
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
@@ -180,7 +178,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
         accountId: input.accountId ?? null,
       });
       return result;
-    },
+    } },
   }),
   defineDoor({
     capability: "suprares",
@@ -188,18 +186,16 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     operation: "options_copilot_stage_control",
     apiName: "options_copilot_stage_control",
     mcpName: "options_copilot_stage_control",
-    scope: "write",
     method: "post",
     path: "/api/v2/res/options-copilot/options_copilot_stage_control",
     description:
       "Drive one stage of one options or strategy screen run from the Options Copilot turn: run, re-run, stop, resume, or cancel a stage by (runId, stageId) on the 8-stage options/strategy vocabulary (plan, chainFetch, enrich, screen, risk, persistCanonicalResults, shapeReport, deliver). The strategy vocabulary (#4272) is the same 8 stages by design — the strategy pipeline is the eight-stage options pipeline over strategy ports — so a strategy run (engine job strategy-screen:<runId>) supports the same per-stage operations as an options run (engine job options-screen:<runId>), with the same gates. The run must have been dispatched from the copilot turn through the engine-routed workflow, so its engine record is durable in this host; runs on other hosts, in-memory paid-screen runs, and runs dispatched before #4066 persisted requests refuse by name with the stage + reason, never as an absence. A goal-shape run dispatched through the workflow host (#4859) is controllable per stage over the D1 residency stores; a goal run whose job record is not D1-addressable still refuses by name (#4274). The manual route's shapeReport/deliver cannot be rebuilt in a chat turn and refuse by name. Research only — places no orders. Requires the chat turn's acting identity.",
-    inputSchema: OptionsCopilotStageControlInputSchema,
+    schema: { input: { tool: OptionsCopilotStageControlInputSchema } },
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
-    auth: { scope: "mcp:write", mode: "session" },
-    hitl: "none",
+    permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
     audit: { event: "options_copilot_stage_control" },
-    handler: async (parsed, context) => {
+    service: { name: "suprares.options_copilot_stage_control", execute: async (parsed, context) => {
       const input = parsed as OptionsStageControlDoorInput;
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
@@ -218,7 +214,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
         state: result.state,
       });
       return result;
-    },
+    } },
   }),
 ];
 

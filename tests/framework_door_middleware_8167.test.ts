@@ -33,19 +33,20 @@ const baseDoor = {
   slug: "res",
   operation: "probe_door",
   mcpName: "probe_door",
-  scope: "write" as const,
   method: "post" as const,
   path: "/api/v2/res/probe_door",
   description: "Probe door for framework tests.",
-  inputSchema: z.object({ value: z.string().min(1) }),
+  schema: { input: { tool: z.object({ value: z.string().min(1) }) } },
   source: "tests/framework_door_middleware_8167.test.ts:probe",
-  auth: { scope: "mcp:write" as const, mode: "session" as const },
-  hitl: "none" as const,
+  permission: { scope: "mcp:write" as const, mode: "session" as const, hitl: "none" as const },
   execution: "sync" as const,
   audit: { event: "probe_door" },
-  handler: async (input: { value: string }, context: { audit: (t: string, a: string, p: Record<string, unknown>) => void }) => {
-    context.audit("probe_door", "mcp", { value: input.value });
-    return { echoed: input.value };
+  service: {
+    name: "suprares.probe_door",
+    execute: async (input: { value: string }, context: { audit: (t: string, a: string, p: Record<string, unknown>) => void }) => {
+      context.audit("probe_door", "mcp", { value: input.value });
+      return { echoed: input.value };
+    },
   },
 };
 
@@ -64,13 +65,13 @@ const env = {} as never;
 
 describe("defineDoor declaration (#8167)", () => {
   it("refuses missing auth — no default, never an open door", () => {
-    const { auth: _auth, ...withoutAuth } = baseDoor;
+    const { permission: _permission, ...withoutAuth } = baseDoor;
     expect(() => defineDoor(withoutAuth as never)).toThrow(/auth is required/);
   });
 
   it("refuses a public door without a reviewable reason", () => {
     expect(() =>
-      defineDoor({ ...baseDoor, auth: { public: true, reason: " " } } as never),
+      defineDoor({ ...baseDoor, permission: { public: true, reason: " ", hitl: "none" } } as never),
     ).toThrow(/public door requires/);
   });
 
@@ -86,7 +87,7 @@ describe("defineDoor declaration (#8167)", () => {
       method: "post",
       path: "/api/v2/res/probe_door",
     });
-    expect(projection.inputSchema).toBe(baseDoor.inputSchema);
+    expect(projection.inputSchema).toBe(baseDoor.schema.input.tool);
   });
 });
 
@@ -109,7 +110,7 @@ describe("registerDoors wrapper (#8167)", () => {
     ).toThrow(/unscoped/);
     const publicDoor = defineDoor({
       ...baseDoor,
-      auth: { public: true, reason: "probe" },
+      permission: { public: true, reason: "probe", hitl: "none" as const },
     }) as AnyDoorDeclaration;
     expect(() =>
       registerDoors(server, env, caller, [publicDoor], {
@@ -145,7 +146,7 @@ describe("registerDoors wrapper (#8167)", () => {
       throw new Error("denied");
     });
     const audit = vi.fn();
-    const door = defineDoor({ ...baseDoor, handler }) as AnyDoorDeclaration;
+    const door = defineDoor({ ...baseDoor, service: { name: "suprares.probe_door", execute: handler } }) as AnyDoorDeclaration;
     registerDoors(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",

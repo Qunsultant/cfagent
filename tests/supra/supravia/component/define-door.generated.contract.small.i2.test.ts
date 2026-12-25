@@ -16,15 +16,12 @@ const base = {
   method: "post",
   path: "/api/v2/supradoc/generate",
   description: "Generate a report asset",
-  inputSchema: z.object({}),
-  outputSchema: z.object({}),
+  schema: { input: { tool: z.object({}) }, output: z.object({}) },
   source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
-  scope: "write",
-  auth: { scope: "mcp:write", mode: "session" },
-  hitl: "none",
+  permission: { scope: "mcp:write", mode: "session", hitl: "none" },
   execution: "sync",
   audit: { event: "supradoc.generate" },
-  handler: async () => ({}),
+  service: { name: "supradoc.generate_report_asset", execute: async () => ({}) },
 } as never;
 
 describe("defineDoor generated contract (#7800/#8621)", () => {
@@ -34,9 +31,16 @@ describe("defineDoor generated contract (#7800/#8621)", () => {
   it.each([
     ["slug", "Bad Slug"],
     ["operation", "Bad-Operation"],
-    ["hitl", "sometimes"],
     ["execution", "later"],
   ] as const)("rejects bad %s", (field, value) => {
     expect(() => defineDoor({ ...(base as object), [field]: value } as never)).toThrow();
+  });
+  it("rejects bad permission.hitl", () => {
+    expect(() =>
+      defineDoor({
+        ...(base as object),
+        permission: { scope: "mcp:write", mode: "session", hitl: "sometimes" },
+      } as never),
+    ).toThrow();
   });
 });
