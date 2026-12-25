@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
-import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage, runStockScreen, networkFailure, httpFallback } from "@supra/exp";
+import { StockScreenerV2FluentSurface, mapRecentRunRows, mapScreenRunResult, screenerOutcomeMessage, runStockScreen, listStockScreenerRuns, networkFailure, httpFallback } from "@supra/exp";
 // No per-test ResizeObserver stub: the seam guard must cover jsdom.
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
@@ -65,6 +65,46 @@ describe("coded run failure surfaces exact detail", () => {
     expect(httpFallback("/api/v2/screener/run", 502)).toContain("[FAILURE_SCREEN_RUN_HTTP_502]");
     const seam = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts","utf8");
     expect(seam).not.toContain("Try again later");
+  });
+  it("503 startup-gate body surfaces its server code and detail", async () => {
+    const sel = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" as const, pushToSlack: false, generatePdf: false };
+    const fetchFn = async () => new Response(
+      JSON.stringify({ ok: false, code: "STARTUP_GATE_NOT_READY", state: "running", error: "STARTUP_GATE_NOT_READY: running" }),
+      { status: 503, headers: { "content-type": "application/json" } },
+    );
+    const out = await runStockScreen(sel, fetchFn as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) {
+      expect(out.code).toBe("STARTUP_GATE_NOT_READY");
+      expect(out.message).toContain("STARTUP_GATE_NOT_READY: running");
+      expect(out.message).not.toContain("no coded detail");
+    }
+  });
+  it("non-JSON 503 body is preserved as detail, never discarded", async () => {
+    const sel = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" as const, pushToSlack: false, generatePdf: false };
+    const fetchFn = async () => new Response("Service Unavailable: worker restarting", {
+      status: 503, headers: { "content-type": "text/plain" },
+    });
+    const out = await runStockScreen(sel, fetchFn as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) {
+      expect(out.code).toBe("FAILURE_SCREEN_RUN_HTTP_503");
+      expect(out.message).toContain("worker restarting");
+      expect(out.message).not.toContain("no coded detail");
+    }
+  });
+  it("empty 503 body names the empty body and content type", async () => {
+    const fetchFn = async () => new Response("", {
+      status: 503, headers: { "content-type": "text/html" },
+    });
+    const out = await listStockScreenerRuns(fetchFn as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) {
+      expect(out.code).toBe("FAILURE_SCREEN_RUNS_HTTP_503");
+      expect(out.message).toContain("empty response body");
+      expect(out.message).toContain("text/html");
+      expect(out.message).not.toContain("no coded detail");
+    }
   });
 });
 
