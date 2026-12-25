@@ -22,7 +22,7 @@ import {
 } from "../../../agents/orchestrator/nlqPorts";
 import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
-import { createSocialBriefStoreFromEnv } from "../../../data/d1SocialAdapter";
+import { createSocialBriefStoreFromEnv } from "../../suprapub/adapters/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { makeRunScheduleCallback } from "./schedulesHandler";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
