@@ -60,3 +60,11 @@ export function createD1UnifiedSchedulePortsFromEnv(
 ): D1UnifiedSchedulePorts {
   return createD1UnifiedSchedulePorts({ d1: env.AGENT_DB });
 }
+
+/** #7406: binding-presence read lives in the adapters home, so
+ *  capability core never reads env directly (Policy Gate m4). */
+export function hasUnifiedScheduleStoreBinding(
+  env: { AGENT_DB?: D1Database | null } | undefined,
+): boolean {
+  return Boolean(env?.AGENT_DB);
+}

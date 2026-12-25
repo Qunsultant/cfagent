@@ -48,6 +48,7 @@ indices, freshnessDays) + one strategy adapter in
 Working outside code moves in as-is whole-file; consumers use the
 @supra/tap barrel (door via @supra/tap/doors, server-only).
 - #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+- #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter seed `lifecycleState: "enabled"` + `enabled: true` so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only rows (public/tastytrade/ibkr, no data adapter yet) seed `registered` + disabled and never resolve. Existing DB rows are untouched (insert-missing-only seeding).
 ## Way: providers read, brokers execute (#8055)
 Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
