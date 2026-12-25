@@ -467,7 +467,7 @@ Auth declared fail-closed (no default; public needs a reason),
 HITL and execution mode copied verbatim, credentials stay
 SupraSec, audit forwarded exactly once, one OTEL span per call.
 The same declaration feeds the SupraReg generated catalogue.
-Enforcement: `tests/framework_door_middleware_8167.test.ts`
+Enforcement: `tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`
 (derived invariant — `registerTool` outside the wrapper only
 shrinks; end state zero).
 
@@ -562,3 +562,24 @@ archived path-mirrored at
 `archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
 remain. No data migration — DO rows abandoned. Deploy held — merged
 is not live-proven.
+
+## One operation definition (#8578 slice 1, 2026-12-25)
+
+`defineDoor` is the one operation definition: `schema`
+(input params/query/body/tool + output + successStatus/binary),
+`permission` (SupraSec scope or public-with-reason, HITL,
+persona, audience), named `service { name, execute }`, and an
+immutable generated `operationId` (`api_<slug>_<operation>`,
+`mcp_<slug>_<operation>`; grandfathered names recorded once).
+The definition is frozen; catalogue scope/auth/hitl/inputSchema/
+handler are derived projections. Retired parallel spellings
+(top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
+caller-supplied `operationId`) are refused at load. First family:
+the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
+`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+(SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
+browser) migrated onto the same definition, names/scopes/HITL/
+execution unchanged. MCP input derives from schema.input;
+`schema.input.tool` only where the MCP envelope genuinely
+differs (screener screen_run). Generation CI drift proof remains
+CISO #8116 — not claimed here.

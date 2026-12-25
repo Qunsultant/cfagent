@@ -148,3 +148,5 @@ humanApproved). Slack dispatch is SupraPub, approval ticket
 SupraExe. Remaining seven tool families move by their slices.
 
 Copilot must use MCP client -> MCP server over MCP protocol only, never in-process communication (#8523). NLQ is deprecated/archived; reuse its planning/validation/formatting only where Copilot needs it, execution via generated API/MCP definitions through the Hono gateway, no direct service calls.
+
+SupraRsi Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

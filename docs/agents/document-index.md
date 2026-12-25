@@ -217,7 +217,7 @@ Every new document starts from a template in
 ## Generated index and reachability pin
 
 Reachability is generated and pinned, not hand-maintained — and
-generation is not one-time. `scripts/generate-document-index.mjs`
+generation is not one-time. `scripts/generate/generate-document-index.mjs`
 (config: `config/document-index.json`) scans the `docs/` folder tree
 and each document's frontmatter (title, type, owner, status) and
 emits a generated section in **every folder's** `index.md` (creating

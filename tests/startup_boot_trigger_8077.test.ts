@@ -14,7 +14,7 @@ import {
   parseDevVarsStartupToken,
   bootTriggerTokenFor,
   triggerStartupJobsAtBoot,
-} from "../scripts/docker-entrypoint.mjs";
+} from "../scripts/docker/docker-entrypoint.mjs";
 import { resolveStartupGateConfig } from "../src/config/startupGateConfig";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -103,7 +103,7 @@ describe("boot trigger (#8077)", () => {
   });
 
   it("entrypoint wires boot trigger once at spawn (source pin)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
     expect(src.match(/triggerStartupJobsAtBoot\(cfg, bootToken\.token\)/g)).toHaveLength(1);
     expect(src).not.toContain('child.kill("SIGTERM")');
   });

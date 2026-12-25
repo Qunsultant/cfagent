@@ -316,7 +316,7 @@ definition.** Concretely:
 ### Codegen from the ORM layer — S0 spike (user question)
 
 Nothing generates services/APIs from the ORM layer today: the only
-generator in the repo is `scripts/generate-strategy-pages.mjs`
+generator in the repo is `scripts/generate/generate-strategy-pages.mjs`
 (client pages); no drizzle-kit, no ORM codegen (grep,
 2026-11-14). **Can we? Yes — as a spike, not an assertion.** The
 ingredients exist: `ormSchema.ts` + column maps define tables and
@@ -386,7 +386,7 @@ already in the repo:
 
 Verified repo facts first: the repo already practices partial
 generation — `src/client/designTokens.ts:76` carries
-`/* BEGIN GENERATED TOKENS — scripts/gen-design-tokens.mjs — do not
+`/* BEGIN GENERATED TOKENS — scripts/generate/gen-design-tokens.mjs — do not
 edit by hand */`, a generated section delimited inside a hand-written
 file with the generator named. There are two generators today
 (`gen-design-tokens.mjs`, `generate-strategy-pages.mjs`, whose output

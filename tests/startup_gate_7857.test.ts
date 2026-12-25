@@ -21,7 +21,7 @@ import {
   withStageTimeout,
 } from "../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
-import { loadContainerDevConfig } from "../scripts/docker-entrypoint.mjs";
+import { loadContainerDevConfig } from "../scripts/docker/docker-entrypoint.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 const ready = async () => ({ state: "ready" as const });
@@ -96,7 +96,7 @@ describe("startup gate liveness/readiness (#7857)", () => {
   });
 
   it("entrypoint has no poll loop: migrate/env/start only (#7882)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
     expect(src).not.toContain("pollStartupGateReadiness");
     expect(src).not.toContain("for (let attempt");
     const cfg = loadContainerDevConfig(
@@ -105,7 +105,7 @@ describe("startup gate liveness/readiness (#7857)", () => {
   });
 
   it("entrypoint never kills/exits on gate failure (source pin)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
     expect(src).not.toContain('child.kill("SIGTERM")');
     expect(src).not.toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
     expect(src).toContain("AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)");
@@ -214,7 +214,7 @@ describe("crons temporarily commented out (#7882 owner direct)", () => {
     expect(wrangler).toContain('// "0 * * * *"');
     expect(wrangler).toContain('// "*/30 * * * *"');
     expect(wrangler).not.toMatch(/^\s+"0 \* \* \* \*",$/m);
-    const entry = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    const entry = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
     expect(entry).toContain("TEMPORARY owner-directed");
     expect(entry).not.toMatch(/^\s+startupTimer = setTimeout/m);
     const cfg = JSON.parse(readFileSync(path.join(ROOT, "src/config/environment.config.json"), "utf8"));

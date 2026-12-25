@@ -6,7 +6,7 @@
  * (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen
- * (scripts/generate-rest-catalog.mjs). The pin test
+ * (scripts/generate/generate-rest-catalog.mjs). The pin test
  * tests/rest_catalog_generated_7056.test.ts fails the build if this
  * file drifts from the generator output.
  *

@@ -133,7 +133,7 @@ Tier 3: Component Tokens
 
 ## 3. Scaffolding Evolution: From Text-Splicing to AST Codemods
 
-The platform's UI scaffold generation tool (`scripts/new-page.mjs`) automates the creation of conforming pages, test stubs, routes, and navigation items.
+The platform's UI scaffold generation tool (`scripts/scaffold/new-page.mjs`) automates the creation of conforming pages, test stubs, routes, and navigation items.
 
 ### 3.1 Comparison of Code Generation Strategies
 
@@ -484,7 +484,7 @@ exceptions there.
 ### E. Verification — the proof before merge
 
 - [ ] Typecheck green (`npm run typecheck`).
-- [ ] Tier 1 green (`bash scripts/verify-tier1.sh`) + `npm run test:pins`
+- [ ] Tier 1 green (`bash scripts/ci/verify-tier1.sh`) + `npm run test:pins`
       explicitly.
 - [ ] WCAG gate green; template conformance + #4825 gate green; neutrality
       census green (`tests/neutrality_census_3525.test.ts` — no provider brand

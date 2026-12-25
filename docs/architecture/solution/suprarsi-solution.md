@@ -534,3 +534,5 @@ Agent-tools mapping (Mars ruling 2026-12-23, #8388): all eight
 Agentic-Tools belong to SupraRSI. Browser snap/capture/scrape
 landed as Declared Doors in src/supra/suprarsi/doors/ with
 parity scopes/HITL/sync; dispatch SupraPub, ticket SupraExe.
+
+SupraRsi Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

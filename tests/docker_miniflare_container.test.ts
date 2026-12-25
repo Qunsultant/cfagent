@@ -8,7 +8,7 @@ import {
   parseEnvTemplateKeys,
   getWranglerBin,
   writeRuntimeEnvFile,
-} from "../scripts/docker-entrypoint.mjs";
+} from "../scripts/docker/docker-entrypoint.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -113,7 +113,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("FROM node:26.15.0-trixie-slim");
     expect(dockerfile).toContain("ca-certificates");
     expect(dockerfile).toContain("npm run build");
-    expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
+    expect(dockerfile).toContain('CMD ["node", "scripts/docker/docker-entrypoint.mjs"]');
     // Runtime stage must carry the env template: the entrypoint derives its
     // Compose/.dev.vars allowlist from it, so dropping it silently empties
     // secret bindings (SESSION_SECRET HMAC length-0 regression, 2026-12-15).
@@ -132,7 +132,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
     expect(compose).toContain("required: false");
-    expect(existsSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"))).toBe(true);
+    expect(existsSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"))).toBe(true);
   });
 
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
@@ -225,7 +225,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.dependencies).toHaveProperty("wrangler");
     for (const entryPath of [
-      "scripts/docker-entrypoint.mjs",
+      "scripts/docker/docker-entrypoint.mjs",
     ]) {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {

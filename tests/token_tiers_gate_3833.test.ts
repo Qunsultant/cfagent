@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * DTCG token-tier regression gate (#3833, S10 of #3695).
  *
- * The audit (`node scripts/token-tiers-audit.mjs`, report in
+ * The audit (`node scripts/qa/token-tiers-audit.mjs`, report in
  * docs/plans/UX/baseline/token-tiers-3833-audit.md) recorded the baseline
  * in tests/token_tiers_baseline_3833.json: ZERO violations on main
  * 17758ad, plus the token inventory (theme maps 140/140/140 roles, 106
@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * explicit in the diff (the same ratchet pattern as the inline-style and
  * token-contrast baselines).
  *
- * The scan mirrors scripts/token-tiers-audit.mjs — the same pattern the
+ * The scan mirrors scripts/qa/token-tiers-audit.mjs — the same pattern the
  * contrast test uses with token-contrast.mjs: the suite reimplements
  * rather than shells out (no test in this repo spawns a process).
  * Mirror drift between test and script is itself pinned: the check list
@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
  * raw literals (tests/ux_token_coverage_ratchet.test.ts), dangling var()
  * (#492 follow-up in the same file), token-pair contrast
  * (tests/ux_token_contrast_drift.test.ts), designTokens.ts drift
- * (scripts/gen-design-tokens.mjs --check via npm run check), inline
+ * (scripts/generate/gen-design-tokens.mjs --check via npm run check), inline
  * styles (the ratchets), Rule-of-Three survivors
  * (tests/rule_of_three_survivors_3833.test.ts).
  */
@@ -39,7 +39,7 @@ const DEPRECATED_CSS = join(CLIENT, "styles.css");
 const AUDIT_SCRIPT = join(ROOT, "scripts", "token-tiers-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "token_tiers_baseline_3833.json");
 
-/** Check ids — must match CHECKS in scripts/token-tiers-audit.mjs. */
+/** Check ids — must match CHECKS in scripts/qa/token-tiers-audit.mjs. */
 const CHECKS = [
   "theme-equivalence",
   "tier-inversion",

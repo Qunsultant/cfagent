@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Issue: #1746 (sub-issue of #1736, item 10)
-- Supersedes: nothing (consumes the #1546 slices' §15 evidence pattern, gitops §7/§10/§11/§17/§18, `scripts/verify-before-merge.sh`, and `npm run check`; the per-slice conformance suites are run by the harness, never rewritten by it)
+- Supersedes: nothing (consumes the #1546 slices' §15 evidence pattern, gitops §7/§10/§11/§17/§18, `scripts/ci/verify-before-merge.sh`, and `npm run check`; the per-slice conformance suites are run by the harness, never rewritten by it)
 - Related: docs/agents/gitops.md; program tracker #1736
 
 ## Context
@@ -11,7 +11,7 @@ Program #1736 items 1–9 are architectural refactors: without a
 program-wide parity discipline, a refactor can pass its own tests while
 silently changing behavior, and the drift is discovered in production
 instead of in the PR. Items 1–9 enforced the discipline manually —
-`scripts/verify-before-merge.sh` on the rebased head, pin updates in the
+`scripts/ci/verify-before-merge.sh` on the rebased head, pin updates in the
 same PR, §15 evidence, never merging over a red gate — and every one of
 those §15s cites the same evidence pattern. What did not exist was a
 runnable artifact: a harness a refactor PR can run to compare old vs new
@@ -30,16 +30,16 @@ therefore builds, it does not duplicate.
 
 ## Decision
 
-- One script, `scripts/parity.mjs`, with five subcommands: `capture`
+- One script, `scripts/qa/parity.mjs`, with five subcommands: `capture`
   (run typecheck + vitest JSON + build, write a snapshot),
   `compare` (baseline vs current, exit 0/1/2), `checklist` (print the
   canonical per-PR checklist), `check` (validate a filled checklist),
   `report` (render the migration parity report markdown for a §15).
   Wired as `npm run parity`. The checklist template also ships as
-  `scripts/parity-checklist.md`.
+  `scripts/qa/parity-checklist.md`.
 - Parity surface is typecheck + suite + build. The design-token check
   stays in `npm run check` (it guards token drift, not behavior) and
-  the policy gate stays in `scripts/verify-before-merge.sh` (it guards
+  the policy gate stays in `scripts/ci/verify-before-merge.sh` (it guards
   PR policy, not behavior). The harness composes with both and
   replaces neither, and it never changes `npm run check` semantics or
   the verify script's guarantees (issue #1746 scope exclusion).
@@ -67,7 +67,7 @@ therefore builds, it does not duplicate.
   16 tests: snapshot parsing, comparison pass/fail/removed/accepted/
   red-baseline, checklist validation, report rendering) and follows
   the same rules it enforces: `npm run check` green +
-  `scripts/verify-before-merge.sh` on the rebased head, and a trial
+  `scripts/ci/verify-before-merge.sh` on the rebased head, and a trial
   refactor run through the harness end-to-end before merge (trial
   branch discarded, never merged).
 
@@ -92,7 +92,7 @@ therefore builds, it does not duplicate.
 
 ## Alternatives considered
 
-- Extending `scripts/verify-before-merge.sh` to do the comparison:
+- Extending `scripts/ci/verify-before-merge.sh` to do the comparison:
   rejected. The verify script's job is "this head is rebased and
   green"; the harness's job is "this head behaves like that baseline".
   Merging them would tangle two guarantees and change the verify

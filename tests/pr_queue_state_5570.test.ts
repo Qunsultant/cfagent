@@ -13,7 +13,7 @@ import {
   DELIVERY_STATES,
   classifyDeliveryState,
   deliveryAdvice,
-} from "../scripts/prDeliveryState.mjs";
+} from "../scripts/ci/prDeliveryState.mjs";
 
 const doc = () => readFileSync("docs/agents/gitops.md", "utf8");
 
@@ -40,7 +40,7 @@ describe("Issue #5570 — queued versus stuck", () => {
     const text = doc();
     expect(text).toContain('`BEHIND` does **not** mean "not queued"');
     expect(text).toContain("isInMergeQueue");
-    expect(text).toContain("scripts/pr-delivery-state.mjs");
+    expect(text).toContain("scripts/ci/pr-delivery-state.mjs");
     expect(text).toContain("issue #5570");
   });
 });

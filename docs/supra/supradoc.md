@@ -360,7 +360,7 @@ Proof: `tests/supra/supradoc/system/live-generation.generated.functional.medium.
 list → retrieve, exact live payload).
 
 Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
-carries the uniform definition fields; `scripts/generate-operations.mjs`
+carries the uniform definition fields; `scripts/generate/generate-operations.mjs`
 reads it directly (no catalogue intermediate) and generates the doors
 manifest + SupraReg seed rows, typed client and OpenAPI types with
 parity census. The MCP catalogue endpoint serves one generated shape
@@ -384,3 +384,5 @@ Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report
 
 V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, `@supra/doc/client/reports-surface` entry per client-bundle boundary #8518, React/Fluent out of worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+SupraDoc Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

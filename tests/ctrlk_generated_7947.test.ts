@@ -6,7 +6,7 @@
  * syntheticNavItems) -> SupraReg navSurface registration
  * (navSurfaces.generated.ts) -> Ctrl+K index
  * (ctrlKIndex.generated.ts), both by `npm run ctrlk:gen`
- * (scripts/generate-ctrlk-index.mjs). This suite fails the PR build
+ * (scripts/generate/generate-ctrlk-index.mjs). This suite fails the PR build
  * if either generated file is stale, if generation is not
  * deterministic, if a planted registry change does not change the
  * output (stale detection), or if the palette hand-lists entries
@@ -20,7 +20,7 @@ import {
   generateCtrlKIndexSource,
   generateNavSurfacesSource,
   navSurfaceEntries,
-} from "../scripts/generate-ctrlk-index.mjs";
+} from "../scripts/generate/generate-ctrlk-index.mjs";
 import { CTRL_K_NAV_INDEX } from "../src/client/ctrlKIndex.generated";
 import { NAV_SURFACES, pickerEntries } from "../src/supra/suprareg/catalogue/index";
 

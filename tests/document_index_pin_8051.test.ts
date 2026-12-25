@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs generator, no types
-import { generateDocumentIndexes, loadConfig } from "../scripts/generate-document-index.mjs";
+import { generateDocumentIndexes, loadConfig } from "../scripts/generate/generate-document-index.mjs";
 
 const root = process.cwd();
 const cfg = loadConfig(root);

@@ -184,7 +184,7 @@
       "kind": "pin",
       "triggers": [
         "docs",
-        "scripts/generate-document-index.mjs",
+        "scripts/generate/generate-document-index.mjs",
         "config/document-index.json",
         "scripts/ci/select-affected-tests.mjs"
       ]
@@ -698,7 +698,7 @@
       "kind": "census",
       "triggers": [
         "scripts/lint-changed.mjs",
-        "scripts/prDeliveryState.mjs",
+        "scripts/ci/prDeliveryState.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",
         "src/actors/capabilityManifest.ts",

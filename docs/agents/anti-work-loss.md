@@ -55,14 +55,14 @@ flowchart TD
 ## 3. Defense Layer 1: Local & Agent-Level Pre-Closure Tooling
 
 ### 3.1 Verification Script (`scripts/ci/verify_pr_closure.py`)
-Located at [`scripts/ci/verify_pr_closure.py`](../../scripts/ci/verify_pr_closure.py) and wrapped by [`scripts/verify-superseded.sh`](../../scripts/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
+Located at [`scripts/ci/verify_pr_closure.py`](../../scripts/ci/verify_pr_closure.py) and wrapped by [`scripts/ci/verify-superseded.sh`](../../scripts/ci/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
 
 ```bash
 # Verify whether a branch can be safely closed as superseded:
 python3 scripts/ci/verify_pr_closure.py <branch_or_commit>
 
 # Or using the shell wrapper:
-scripts/verify-superseded.sh <branch_or_commit>
+scripts/ci/verify-superseded.sh <branch_or_commit>
 ```
 
 #### Rules Enforced:
@@ -95,11 +95,34 @@ comment — the bundle builder emits a kind=obsolete absorption entry for
 such a claim (#8416), so the proof bundle is self-contained); old-only docs/changelog files are a named allowance. A successor
 changed-file subset is **not** proof: the successor may have touched the
 same file while dropping the old delta, so any functional file without
-absorption evidence FAILS as unabsorbed delta. Absorption is judged at
-the successor merge, never against current main: post-merge main
-edits/import rewires do not un-absorb a carried file (the
-#8067/#8073/#8069 simulation failure), and a file that only reached main
-later was not absorbed by this successor. For security/money paths,
+absorption evidence FAILS as unabsorbed delta. Successor absorption is
+judged at the successor merge: post-merge main edits/import rewires do
+not un-absorb a carried file (the #8067/#8073/#8069 simulation
+failure). Mechanical classification (#8478) additionally proves, per
+old functional file and only after successor merged + declared + same
+issue: `main-absorbed` (every old-delta hunk covered in current main,
+incl. a census baseline superseded by newer main; evidence names the
+main sha — closing loses nothing, and it is never mislabelled as
+successor absorption), `archived` / `moved-evolved` (the
+path-mirrored `archive/<path>` / `.deprecated` candidate or a moved
+candidate's text covers every old-delta hunk, `moved_to` named), and
+`obsolete-generated` (the bundle emits a generated evidence record —
+deterministic record id + mechanical facts — and one
+`Obsolete-Approval: record=<id>` comment by someone other than the old
+PR author approves it; approver ≠ proposer on every path, sensitive
+security/money paths included, never bypassed; no hand per-file
+claims, and the record alone never closes; a sensitive-path
+obsolete-import outcome against main/archive/moved candidates routes
+to this generated record, never relabelled main-absorbed; an approved
+generated record takes precedence over a hand claim for the same path,
+so a sensitive-path claim without an authenticated proposal can still
+be approved mechanically, approver ≠ proposer unchanged). The old
+delta is judged against the true merge-base (compare API), never the
+current base-branch tip in `base.sha`, which made successor-evolved
+fail on main-side evolution the old PR never made. Same-issue accepts
+the structured `Related: owner/repo#N` line and a title slice suffix
+`(#N 6c-0)`. Genuine unabsorbed delta
+still FAILS closed with files named and the harvest path stated. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is
 the approver; approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
@@ -202,7 +225,7 @@ When two pull requests deliver overlapping work:
    ```
 3. Evaluate the remaining diff (`git diff origin/main...HEAD --stat`):
    - If the remaining diff contains valuable features or tests, push the rebased branch and allow the secondary PR to merge its additive contribution.
-   - If the remaining diff is truly empty, run `scripts/verify-superseded.sh <branch>` and close the PR with the verification output attached.
+   - If the remaining diff is truly empty, run `scripts/ci/verify-superseded.sh <branch>` and close the PR with the verification output attached.
 
 ---
 
@@ -216,7 +239,7 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 1. **Diff-Before-Close Rule**:
    - An open PR or branch must NEVER be closed as "superseded", "duplicate", or "redundant" based purely on issue number, PR title, or verbal intent.
-   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/verify-superseded.sh <branch>`).
+   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/ci/verify-superseded.sh <branch>`).
    - If the script outputs exit code 1 (indicating non-empty unmerged changes in `src/`, `tests/`, `scripts/`, or `docs/`), closing the PR is strictly prohibited.
    - The unmerged work must be harvested: either rebase the branch onto `origin/main` to merge the residual contribution, or file a dedicated follow-up issue with the unique commit references before closing the original PR.
 

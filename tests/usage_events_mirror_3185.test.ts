@@ -62,7 +62,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import type { UsageEventDetailRow } from "@supra/doc/storage";
 import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { parseArgs, summarizeInstance } from "../scripts/backfill-usage-events-mirror.mjs";
+import { parseArgs, summarizeInstance } from "../scripts/data/backfill-usage-events-mirror.mjs";
 
 function meterRow(overrides: Partial<UsageEventDetailRow> = {}): UsageEventDetailRow {
   return {

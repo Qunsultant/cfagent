@@ -551,7 +551,7 @@ response (#3765) is not built and is not claimed.
 - Live verification in the owner's Chrome: run endpoints through Scalar
   and MCP through Explorer — opening tabs is not running them. Local
   proven ≠ production proven; merged ≠ live.
-- Tier 1 (`scripts/verify-tier1.sh`) and full suite in CI shard
+- Tier 1 (`scripts/ci/verify-tier1.sh`) and full suite in CI shard
   configuration before push; draft first, ready only when CI green on
   the pushed head; red blocks merge until the failing test is named and
   proven pre-existing on pristine main. Discuss after each PR.
