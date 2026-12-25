@@ -90,3 +90,16 @@ shape for accountProfile GET/POST, consumed by the commercial
 registry; projection preserves the full view the SupraExp client
 parses. Pins: `tests/profile_drizzle_zod_8456.test.ts`,
 `tests/profile_projection_8556.test.ts`.
+SupraSec exposes two entries: the server barrel `@supra/sec` and the
+browser-safe `@supra/sec/client` (pure vocabulary only, no doors /
+adapters / MCP). Client importers (ApprovedFreeQuotaSection,
+authOutcome, landing) use /client exclusively; alias registered in
+tsconfig paths and both vite alias blocks. The client-graph gate
+test fails CI if any `node:` specifier becomes reachable from
+`src/client/main.tsx`, and affected-test selection always selects
+it on `src/` changes (vite build alone only warns when externalizing
+node builtins, so the build is not the gate). #CAIO-quns
+
+## Screener old-naming/door removal (#7949)
+
+Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP permission ports authorize the conforming api_screener_* / mcp_screener_* door ids from the one SupraRes definition (#7949 old-naming/door removal), with persona/audience/scope enforced at the door (PDP). Auth behaviour unchanged.

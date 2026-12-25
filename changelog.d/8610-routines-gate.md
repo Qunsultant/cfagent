@@ -1,0 +1,3 @@
+### Added
+
+- **Fleet routines gate (owner 2026-12-25, #8610)**: Policy Gate check (q) requires the `Generation:` line (generated/behavior/not-applicable + no-new-manual-pin/census declaration; generation-first tests from definitions) and the `Decision documentation:` line (document updated in the same PR, or none-with-reason; unpromoted decision is a named failure) on every non-pure-docs PR. PR templates, gitops §9 mirror, and documentation-promotion §7 carry both routines. Rollout: gate runs from trusted main, so (q) enforces after merge; open PRs add the lines on next push/body edit. Qunsultant/cfagent#8610

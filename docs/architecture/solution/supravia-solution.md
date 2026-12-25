@@ -144,10 +144,12 @@ hand-spelled.
 /api/v2/<slug>/<plural-resource>[/{resourceId}][/<plural-subresource>[/{subId}]]
 ```
 
-Capability mounts that predate the v2 prefix keep their slug mount
-(`/api/<slug>/...`, e.g. the screener reference at `/api/v2/screener/...`)
-until their naming-programme slice (#7843); the resource grammar
-after the slug is identical either way.
+The `/api/v2/<slug>` mount is part of the grammar. A legacy
+unversioned mount (`/api/<slug>/...`) is a violation: the
+screener reference mounts at `/api/v2/screener/...` with zero
+grandfathered entries, and each family slice (#7843) moves its
+mount the same way — no alias or redirect keeps the old mount
+alive.
 
 Rules:
 
@@ -163,20 +165,24 @@ Rules:
   addressable — cacheable, loggable, authorizable, linkable.
   Filters and pagination are query parameters.
 - **Custom methods are the sanctioned exception.** A genuine
-  non-CRUD transition is a colon method on the resource
-  (`POST /report:regenerate`, `POST /service-tokens/{id}:rotate`),
+  non-CRUD transition is a colon method on the plural resource
+  (`POST /reports:regenerate`, `POST /service-tokens/{id}:rotate`),
   allowlisted in `CUSTOM_METHOD_ALLOWLIST`
   (`src/supra/supravia/doors/pathGrammar.ts`); additions need
   review. If everything is a custom method, it is RPC again.
-- **Singletons are singular, declared.** One report, one
-  governed-halt, one idp-profile: `GET|PATCH /governed-halt`.
-  A binary representation of a singleton carries a format
-  extension (`/report.pdf`). Status and config are fields of the
-  representation, never `/status` or `/config` segments.
+- **No singular hosts.** Collections are always plural, custom
+  methods and binary representations included: a report download
+  is a format extension on the plural collection
+  (`GET /reports.pdf`, `.xlsx`, `.csv` — the format-extension
+  representation chosen for the screener reference over content
+  negotiation, because each format is a distinct binary answer
+  with its own content type in the spec and a linkable URL).
+  Status and config are fields of the representation, never
+  `/status` or `/config` segments.
 - **Views are queries, not paths.** `GET /sessions?state=active`,
-  never `/logged-in-users`. A named singleton instance
-  (`/runs/latest`) is declared in the registry entry, not spelled
-  ad hoc.
+  never `/logged-in-users`; the latest run is
+  `GET /runs?view=latest` on the runs collection — there is no
+  named-instance path spelling, so latest is a declared view of the runs collection.
 - **No audience in the path.** No `admin/`, `iaaa/`, `public/`
   segments: authorization is policy at the door, not URL. The same
   resource has the same name for every caller.
@@ -184,8 +190,8 @@ Rules:
 ### The one definition generates the path
 
 The registry entry carries typed resource fields (`ResourceDecl`:
-collection, singleton, instanceId, namedInstance, format,
-customMethod) beside its remainder name and schemas.
+collection, instanceId, format, customMethod) beside its
+remainder name and schemas.
 `resourcePath()` generates the route path from them; operation id
 (`api_<slug>_<operation>`), MCP tool (`mcp_<slug>_<operation>`,
 identical remainder), OpenAPI document, catalogue entry, and typed
@@ -194,30 +200,52 @@ one-line registry edit: every surface regenerates in the same
 build, and a consumer that missed it breaks at typecheck. No
 alias or redirect keeps the old spelling alive.
 
-Reference implementation — the stock screener's 12 operations:
+Reference implementation — the stock screener's 13 operations
+(zero grammar violations, zero grandfathered entries; the
+zero-violation pin fails CI otherwise):
 
 | Operation | Generated path |
 |---|---|
 | `api_screener_screen_run` / `_screen_read` | `POST|GET /api/v2/screener/screens` |
 | `api_screener_presets_list` / `_create` / `_delete` | `GET|POST /api/v2/screener/presets`, `DELETE /api/v2/screener/presets/{id}` |
-| `api_screener_report_regenerate_run` | `POST /api/v2/screener/report:regenerate` |
-| `api_screener_report_pdf_download/xlsx/csv_download` | `GET /api/v2/screener/report.pdf` (`.xlsx`, `.csv`) |
-| `api_screener_latest_read` / `_history_list` | `GET /api/v2/screener/runs/latest`, `GET /api/v2/screener/runs` |
+| `api_screener_report_regenerate_run` | `POST /api/v2/screener/reports:regenerate` |
+| `api_screener_report_pdf/xlsx/csv_download` | `GET /api/v2/screener/reports.pdf` (`.xlsx`, `.csv`) |
+| `api_screener_latest_read` / `_history_list` | `GET /api/v2/screener/runs?view=latest`, `GET /api/v2/screener/runs` |
 | `api_screener_tasks_list` | `GET /api/v2/screener/tasks` |
 
 ### Enforcement
 
 `checkPathGrammar()` (`src/supra/supravia/doors/pathGrammar.ts`) is
 the mechanism; `tests/supravia_path_grammar_7925.test.ts` is the
-census pin. It fails on a verb tail, singular collection, depth
-over two resource levels, audience segment, non-kebab segment, or
-non-allowlisted custom method, and on any path that is not the
-generation of its declared resource. Existing violations on
-slug-mounted paths are grandfathered by name
-(`GRANDFATHERED_PATH_VIOLATIONS`, census 2026-12-17) as a ratchet:
-the set may only shrink, each family slice removing its entries as
-it conforms (SupraSec pilot first, #7925). Legacy unmounted paths
-enter the census as their family mounts under a slug (#7843).
+census pin. It fails on a missing `/api/v2/<slug>` mount, a verb
+tail, singular collection, depth over two resource levels,
+audience segment, non-kebab segment, or non-allowlisted custom
+method, and on any path that is not the generation of its
+declared resource. The screener reference carries a
+zero-violation check: every screener operation conforms,
+asserted mechanically. The census is generated in CI from the
+served OpenAPI document — no hand-maintained grandfather list
+(Venus 2026-12-24: no more manual pins); every remaining
+violation must carry a named owner mount. Exact gap: a
+shrink-only baseline against the base ref needs a
+generated-baseline CI mechanism (fleet standard), named on
+#7949. Legacy unmounted paths enter the census as their
+family mounts under a slug (#7843).
+
+#7949 update: the screener handler logic lives in SupraRes doors
+(screen, presets, reports) behind direct binding through the
+store port; the emptied legacy preset module is archived
+losslessly and the DO chain serves no screener operation. The
+typed client is callable and generated from the one definition
+(`scripts/generate-screener-client.mjs`, drift-pinned in
+`tests/screener_client_pin_7949.test.ts`); consumers call it,
+never hand-carried paths. The dispatch pin
+(`tests/screener_dispatch_pin_7949.test.ts`) proves authenticated
+handler outcomes for all 13 doors with a test-harness identity
+and fake stores. The census covers every `/api/` mount; the
+remaining violations (zero screener; count generated by the
+census test, never hand-counted) carry owners named on #7949 —
+platform-wide zero is open programme work.
 
 ## Identity, audit, projection at the door
 
@@ -251,9 +279,9 @@ superseded-by marker, move to repo-root `archive/` path-mirrored
 ## Reference implementation: stock screener
 
 The stock screener (#7835, PR #7849) is the reference implementation every
-later family is measured against. Its 12 operations (screen run/read,
+later family is measured against. Its 13 operations (screen run/read,
 presets list/create/delete, report regenerate + pdf/xlsx/csv downloads,
-latest/history/tasks) are defined once in
+latest/history (?view=latest on runs), tasks) are defined once in
 `src/supra/suprares/doors/` from strict schemas (preset shapes are
 drizzle-zod projections of `mas_screener_presets`); route registration,
 MCP tool schema, OpenAPI, and catalogue derive from that one definition;
@@ -392,3 +420,40 @@ auth/parse/error block deleted from `supratikRoutes.ts`.
 Platform-wide family migration follows in sequenced slices under
 #7677; the SupraReg generator (#8116) can later emit the registry
 this registrar consumes, with no hand catalogue in between.
+
+## Gateway registrar second consumer + one-schema rule (#8599)
+
+Design: SupraTap is the second consumer of
+`registerGatewayOperations` — same registrar, same ports
+(tags, error schema, transport reader), no registrar change.
+This is the OCP proof of the #8575 design: a new family
+registers by supplying its generated registry; where the
+registry handler is typed by its own input schema (SupraTap),
+the consumer adapts it at the gateway boundary (GoF Adapter)
+and the registrar's parse with that same schema is what makes
+the adaptation sound. Behavior unchanged: identical OpenAPI
+shape and exact 401/400 error bodies, proven by consumer
+parity tests beside the SupraTik case in
+`tests/supravia_gateway_registrar_8575.test.ts`. Families with
+non-identical shapes (SupraSet, SupraLin, SupraDoc) wait for
+#8578 definition extensions rather than inventing registrar
+features per family.
+
+The one-schema rule (owner direction 2026-12-25, recorded
+#8599): the field-level Zod schema in the capability core is
+the ONE schema for an operation — never two schemas. Where the
+operation touches a table, drizzle-zod CREATES/derives that
+schema from the Drizzle table (the table is the single source
+of truth), using pick/omit/extend when the operation shape
+differs from the DB row; raw row fields never go on the wire.
+`@hono/zod-openapi` (hono-zod) CONSUMES that same schema object
+at the gateway for request validation and OpenAPI generation,
+and the MCP tool derives from the same object, so API and MCP
+cannot drift. Non-table operations use a plain strict zod
+schema in the capability core, consumed the same way. Honest
+current state: drizzle-zod is adopted in only 3 modules today
+(#8578 census, CTO-owned one-definition work) and generated
+catalogue/census CI (#8116, CISO) is not yet proven — families
+migrating onto the registrar consume their existing registry
+shape until that generation lands; no parallel definition or
+hand catalogue is added in between.

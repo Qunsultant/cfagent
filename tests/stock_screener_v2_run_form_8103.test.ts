@@ -59,7 +59,9 @@ function publishedDoc() {
       "/api/v2/screener/screens": {
         post: {
           requestBody: {
-            content: { "application/json": { schema: { $ref: "#/components/schemas/StockScreenRequest" } } },
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/StockScreenRequest" } },
+            },
           },
           responses: {
             "200": {
@@ -147,20 +149,33 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
       pdfKey: "screener:pdf:8103",
     };
     const service = createScreenerService(
-      { FEATURE_MONETIZATION: "off", SLACK_WEBHOOK_URL: "https://hooks.example.invalid/x", SCREENER_EMAIL_TO: "a@example.com" } as never,
+      {
+        FEATURE_MONETIZATION: "off",
+        SLACK_WEBHOOK_URL: "https://hooks.example.invalid/x",
+        SCREENER_EMAIL_TO: "a@example.com",
+      } as never,
       {
         audit: () => {},
         runStockScreenViaEngine: (async (args: any) => {
           spec = args.spec;
           return {
-            results: [{
-              success: true, universe: "NASDAQ100", provider: "yahoo", sector: "ALL",
-              timestamp: recorded.timestamp, totalScanned: 100, matchedCount: 1,
-              opportunities: [{ symbol: "NVDA" }],
-              allStocks: [{ symbol: "NVDA", companyName: "NVIDIA" }],
-              filterSummary: "NASDAQ100", discoveryMessage: "",
-              pdfKey: "screener:pdf:8103", pdfStatus: "generated",
-            }],
+            results: [
+              {
+                success: true,
+                universe: "NASDAQ100",
+                provider: "yahoo",
+                sector: "ALL",
+                timestamp: recorded.timestamp,
+                totalScanned: 100,
+                matchedCount: 1,
+                opportunities: [{ symbol: "NVDA" }],
+                allStocks: [{ symbol: "NVDA", companyName: "NVIDIA" }],
+                filterSummary: "NASDAQ100",
+                discoveryMessage: "",
+                pdfKey: "screener:pdf:8103",
+                pdfStatus: "generated",
+              },
+            ],
           };
         }) as never,
         latestRuns: async () => [recorded] as never,
@@ -172,10 +187,17 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildStockScreenRunPayload(PAGE_SELECTION)),
     });
-    const res = await executeScreenerOperation("screen_run", req, {} as never, undefined, caller, {
-      service,
-      classifyCaller: async () => "consumer" as const,
-    });
+    const res = await executeScreenerOperation(
+      "api_screener_screen_run",
+      req,
+      {} as never,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: async () => "consumer" as const,
+      },
+    );
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
     expect(body.totalScanned).toBe(100);
@@ -183,9 +205,11 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
     expect(spec.delivery.generatePdf).toBe(PAGE_SELECTION.generatePdf);
 
     const history = await executeScreenerOperation(
-      "history",
+      "api_screener_history_list",
       new Request("https://platform.internal/api/v2/screener/runs"),
-      {} as never, undefined, caller,
+      {} as never,
+      undefined,
+      caller,
       { service, classifyCaller: async () => "consumer" as const },
     );
     expect(history.status).toBe(200);

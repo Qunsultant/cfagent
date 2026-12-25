@@ -19,7 +19,7 @@
  *   opsAuditWorkerApi, platform.ts for /mcp/v2) are inventoried
  *   here the same way — method + auth verified from each handler
  *   branch, never from the explorer data.
- * - MCP tab: served from GET /api/v2/mcp/catalog (#6438) — this module
+ * - MCP tab: served from GET /api/v2/mcp/catalogs (#6438) — this module
  *   does not duplicate tool/resource/prompt entries. Server
  *   capabilities the served catalogue lacks are reported as gaps,
  *   never invented into the catalog.
@@ -73,7 +73,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "static",
     auth: "public",
-    authNote: "Pre-route: serveStaticAsset runs before the route table and a matching asset short-circuits routing.",
+    authNote:
+      "Pre-route: serveStaticAsset runs before the route table and a matching asset short-circuits routing.",
     source: "src/server.ts serveStaticAsset pre-route",
   },
   {
@@ -83,7 +84,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/.well-known/*"],
     kind: "http",
     auth: "public",
-    authNote: "Delegated to handleA2A (agent-card discovery plus JSON-RPC dispatch). GET cards are public by design; POST invocation requires the surface's per-agent Bearer credential (A2A_TOKEN_<SURFACE>) at the edge (timing-safe, fail-closed 503 when the surface has no credential configured, 401 before agent resolution) — the shared A2A_API_TOKEN is accepted transitionally for surfaces whose per-agent secret is unset (S16, issue 2426); edge enforcement verified from the worker entrypoint in issue 1763 (tests/a2a_entrypoint_auth_1763.test.ts). No session check at the edge; the credential, not a session, is the invocation credential.",
+    authNote:
+      "Delegated to handleA2A (agent-card discovery plus JSON-RPC dispatch). GET cards are public by design; POST invocation requires the surface's per-agent Bearer credential (A2A_TOKEN_<SURFACE>) at the edge (timing-safe, fail-closed 503 when the surface has no credential configured, 401 before agent resolution) — the shared A2A_API_TOKEN is accepted transitionally for surfaces whose per-agent secret is unset (S16, issue 2426); edge enforcement verified from the worker entrypoint in issue 1763 (tests/a2a_entrypoint_auth_1763.test.ts). No session check at the edge; the credential, not a session, is the invocation credential.",
     source: "src/server.ts branch: path.startsWith /a2a/",
     prefixes: ["/a2a/", "/.well-known/"],
   },
@@ -94,7 +96,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Cloudflare Agents SDK routeAgentRequest: onBeforeConnect and onBeforeRequest both require a session (401 otherwise).",
+    authNote:
+      "Cloudflare Agents SDK routeAgentRequest: onBeforeConnect and onBeforeRequest both require a session (401 otherwise).",
     source: "src/server.ts routeAgentRequest",
   },
   {
@@ -104,7 +107,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/api/trading/nlq/webhook", "/api/nlq/webhook"],
     kind: "http",
     auth: "webhook-signature",
-    authNote: "HMAC X-Signature-256 plus timestamp plus replay protection; INBOUND_NLQ_WEBHOOK_SECRET required (503 when unconfigured).",
+    authNote:
+      "HMAC X-Signature-256 plus timestamp plus replay protection; INBOUND_NLQ_WEBHOOK_SECRET required (503 when unconfigured).",
     source: "src/server.ts branch: POST /nlq/webhook",
   },
   {
@@ -114,7 +118,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "webhook-signature",
-    authNote: "HMAC X-Signature-256 plus timestamp plus replay protection; INBOUND_SCHEDULE_WEBHOOK_SECRET required (503 when unconfigured). The DO route then PDP-authorizes task:create (#3122) and mints only the followup.report/deliver/notify capabilities (#3311).",
+    authNote:
+      "HMAC X-Signature-256 plus timestamp plus replay protection; INBOUND_SCHEDULE_WEBHOOK_SECRET required (503 when unconfigured). The DO route then PDP-authorizes task:create (#3122) and mints only the followup.report/deliver/notify capabilities (#3311).",
     source: "src/server.ts branch: POST /api/schedules/webhook/followup",
   },
   {
@@ -124,7 +129,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "webhook-signature",
-    authNote: "Registered endpoint (config/webhook-endpoints.json) HMAC-SHA256 plus registered event type, timestamp window, and replay protection; the endpoint secret named by secretEnv is required (503 when unconfigured). Verified receipts record to the D1 event log and queue to job-pipeline-events (#7156).",
+    authNote:
+      "Registered endpoint (config/webhook-endpoints.json) HMAC-SHA256 plus registered event type, timestamp window, and replay protection; the endpoint secret named by secretEnv is required (503 when unconfigured). Verified receipts record to the D1 event log and queue to job-pipeline-events (#7156).",
     source: "src/server.ts branch: POST /api/webhooks/:endpointId",
     prefixes: ["/api/webhooks/"],
   },
@@ -145,7 +151,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "public",
-    authNote: "Generic provider route. Wiring OFF returns 403; an unknown or unlisted provider id returns 403, never a fallback to another provider.",
+    authNote:
+      "Generic provider route. Wiring OFF returns 403; an unknown or unlisted provider id returns 403, never a fallback to another provider.",
     source: "src/server.ts branch: path.match login provider",
     pattern: "/^\\/auth\\/login\\/([^/]+)$/",
   },
@@ -156,7 +163,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "public",
-    authNote: "Generic provider callback with wired audit store, resolved tenant, and post-login enabled.",
+    authNote:
+      "Generic provider callback with wired audit store, resolved tenant, and post-login enabled.",
     source: "src/server.ts branch: path.match callback provider",
     pattern: "/^\\/auth\\/callback\\/([^/]+)$/",
   },
@@ -167,7 +175,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-optional",
-    authNote: "Clears the cookie regardless of session; the logout audit fires only for wired sessions when wiring is ON with a resolved tenant.",
+    authNote:
+      "Clears the cookie regardless of session; the logout audit fires only for wired sessions when wiring is ON with a resolved tenant.",
     source: "src/server.ts branch: path === /auth/logout",
   },
   {
@@ -177,7 +186,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/api/v2/sec/etrade/oauth/start"],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth, then PDP gate when IAAA_PDP_ENABLED is on and the session is wired: integration:connect required (403 on denial). Legacy sessions take the pre-change path.",
+    authNote:
+      "requireAuth, then PDP gate when IAAA_PDP_ENABLED is on and the session is wired: integration:connect required (403 on denial). Legacy sessions take the pre-change path.",
     source: "src/server.ts branch: /auth/etrade/start",
   },
   {
@@ -199,7 +209,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     auth: "session-optional",
     authNote:
       "No session returns authenticated false, not a 401. Live callers use GET (ProviderConnectivityDashboard, firstRunApi); the handler does not restrict the method, so GET is the documented contract (issue #7056).",
-    source: "src/supra/suprasec/doors/authHandlers.ts branch: path === /api/v2/sec/etrade/oauth/status",
+    source:
+      "src/supra/suprasec/doors/authHandlers.ts branch: path === /api/v2/sec/etrade/oauth/status",
   },
   {
     id: "etrade-diagnostics",
@@ -218,7 +229,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth plus PDP gate (integration:connect) when the flag is on and the session is wired; 403 on denial.",
+    authNote:
+      "requireAuth plus PDP gate (integration:connect) when the flag is on and the session is wired; 403 on denial.",
     source: "src/server.ts branch: POST /api/v2/sec/etrade/oauth/verifier",
   },
   {
@@ -248,7 +260,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Platform-admin (resolveCaller) + Q4 step-up (integration-credential-management, 5-min) + PDP integration:connect; returns the E*TRADE authorize URL for the service login. #4988.",
+    authNote:
+      "Platform-admin (resolveCaller) + Q4 step-up (integration-credential-management, 5-min) + PDP integration:connect; returns the E*TRADE authorize URL for the service login. #4988.",
     source: "src/supra/suprasec/doors/serviceUser.ts: POST /admin/service-user/etrade/start",
   },
   {
@@ -258,7 +271,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Platform-admin (resolveCaller) + PDP integration:connect; exchanges the verifier PIN for the service login's token only. #4988.",
+    authNote:
+      "Platform-admin (resolveCaller) + PDP integration:connect; exchanges the verifier PIN for the service login's token only. #4988.",
     source: "src/supra/suprasec/doors/serviceUser.ts: POST /admin/service-user/etrade/verifier",
   },
   {
@@ -278,7 +292,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "public",
-    authNote: "No session: the Public authorization server fetches this document unauthenticated. Its iss is the client_id the Public connect flow presents.",
+    authNote:
+      "No session: the Public authorization server fetches this document unauthenticated. Its iss is the client_id the Public connect flow presents.",
     source: "src/server.ts branch: path === /.well-known/oauth-client-id-metadata-document",
   },
   {
@@ -288,7 +303,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth, then PDP gate when IAAA_PDP_ENABLED is on and the session is wired: integration:connect required (403 on denial) — same rule as the E*TRADE start route.",
+    authNote:
+      "requireAuth, then PDP gate when IAAA_PDP_ENABLED is on and the session is wired: integration:connect required (403 on denial) — same rule as the E*TRADE start route.",
     source: "src/server.ts branch: /auth/public/start",
   },
   {
@@ -298,7 +314,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth plus the session.ts state check and a pending-flow login match inside completePublicOAuth; stores the Public token set for the session's login and redirects. Never creates a login session (resource provider).",
+    authNote:
+      "requireAuth plus the session.ts state check and a pending-flow login match inside completePublicOAuth; stores the Public token set for the session's login and redirects. Never creates a login session (resource provider).",
     source: "src/server.ts branch: path === /auth/public/callback",
   },
   {
@@ -308,7 +325,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-optional",
-    authNote: "No session returns connected false, not a 401. Reports only a 4+4 token hint, never the token.",
+    authNote:
+      "No session returns connected false, not a 401. Reports only a 4+4 token hint, never the token.",
     source: "src/server.ts branch: path === /api/v2/sec/public/status",
   },
   {
@@ -318,7 +336,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth plus PDP gate (integration:connect) when the flag is on and the session is wired; the pasted personal access token is verified against the MCP server before it is stored.",
+    authNote:
+      "requireAuth plus PDP gate (integration:connect) when the flag is on and the session is wired; the pasted personal access token is verified against the MCP server before it is stored.",
     source: "src/server.ts branch: POST /api/v2/sec/public/connect",
   },
   {
@@ -328,7 +347,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth; best-effort upstream revocation, then the stored token set is dropped. Deliberately not PDP-gated (disconnect is a safety action), mirroring the E*TRADE revoke rule.",
+    authNote:
+      "requireAuth; best-effort upstream revocation, then the stored token set is dropped. Deliberately not PDP-gated (disconnect is a safety action), mirroring the E*TRADE revoke rule.",
     source: "src/server.ts branch: POST /api/v2/sec/public/disconnect",
   },
   {
@@ -348,7 +368,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-optional",
-    authNote: "Evaluates Cloudflare feature flags for the current user session (or unauthenticated context); no session requirement.",
+    authNote:
+      "Evaluates Cloudflare feature flags for the current user session (or unauthenticated context); no session requirement.",
     source: "src/server.ts branch: path === /api/features",
   },
   {
@@ -358,7 +379,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1765: requireAuth (401 unauthenticated); legacy sessions without internalUserId get 403; serves only the caller's own subject. Returns the ADMT pre-use notice, the request's Sec-GPC state, and effective preferences (GPC forces opt-outs on).",
+    authNote:
+      "Gated by #1765: requireAuth (401 unauthenticated); legacy sessions without internalUserId get 403; serves only the caller's own subject. Returns the ADMT pre-use notice, the request's Sec-GPC state, and effective preferences (GPC forces opt-outs on).",
     source: "src/server.ts branch: path === /api/privacy/status",
   },
   {
@@ -368,7 +390,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); GET reads and POST writes only the caller's own preferences. POST accepts boolean fields only; a Sec-GPC: 1 header forces both opt-outs on at save time.",
+    authNote:
+      "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); GET reads and POST writes only the caller's own preferences. POST accepts boolean fields only; a Sec-GPC: 1 header forces both opt-outs on at save time.",
     source: "src/server.ts branch: path === /api/privacy/preferences",
   },
   {
@@ -378,7 +401,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); reads only the caller's own stored preferences.",
+    authNote:
+      "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); reads only the caller's own stored preferences.",
     source: "src/server.ts branch: path === /api/privacy/preferences",
   },
   {
@@ -388,7 +412,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); returns the caller's own export payload. Sources without a per-subject server read path are listed as not_wired in coverage, never implied included.",
+    authNote:
+      "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); returns the caller's own export payload. Sources without a per-subject server read path are listed as not_wired in coverage, never implied included.",
     source: "src/server.ts branch: path === /api/privacy/export",
   },
   {
@@ -398,7 +423,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); runs the erasure cascade for the caller's own subject and clears the session cookie on a handled response. Deferred legs are reported in the body with complete=false, never a false pass.",
+    authNote:
+      "Gated by #1765: requireAuth (401 unauthenticated, 403 on subject mismatch); runs the erasure cascade for the caller's own subject and clears the session cookie on a handled response. Deferred legs are reported in the body with complete=false, never a false pass.",
     source: "src/server.ts branch: path === /api/privacy/erasure",
   },
   {
@@ -408,7 +434,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-service-token",
-    authNote: "Gated by #1754: valid app session OR the dedicated QA_INVESTIGATE_TOKEN Bearer token (timing-safe, fail-closed when unset); unauthenticated callers get 401 before any LLM work.",
+    authNote:
+      "Gated by #1754: valid app session OR the dedicated QA_INVESTIGATE_TOKEN Bearer token (timing-safe, fail-closed when unset); unauthenticated callers get 401 before any LLM work.",
     source: "src/server.ts branch: POST /api/qa/investigate",
   },
   {
@@ -418,7 +445,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1754: requireAuth (401 unauthenticated); throttled per caller (60 per minute) after the gate.",
+    authNote:
+      "Gated by #1754: requireAuth (401 unauthenticated); throttled per caller (60 per minute) after the gate.",
     source: "src/server.ts branch: POST /api/memory/search",
   },
   {
@@ -428,7 +456,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may list goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may list goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
     source: "src/server.ts branch: GET /api/schedule/goals",
     prefixes: ["/api/schedule/"],
   },
@@ -439,7 +468,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may add goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may add goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
     source: "src/server.ts branch: POST /api/schedule/goals",
   },
   {
@@ -449,7 +479,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may read tick history. Served by the Worker-side tick-history read over D1 (issue #7320 slice 2); no DO hop.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may read tick history. Served by the Worker-side tick-history read over D1 (issue #7320 slice 2); no DO hop.",
     source: "src/server.ts branch: GET /api/schedule/ticks",
   },
   {
@@ -459,7 +490,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may read the operation catalog. Flattened from OPERATION_CATALOG at request time, never hardcoded.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may read the operation catalog. Flattened from OPERATION_CATALOG at request time, never hardcoded.",
     source: "src/server.ts branch: GET /api/schedule/operations",
   },
   {
@@ -469,7 +501,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may read per-run job records. Alias of the merged read /api/ledger/runs (#4203): same merged payload (both halves, partial flag), not a direct DO forward.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may read per-run job records. Alias of the merged read /api/ledger/runs (#4203): same merged payload (both halves, partial flag), not a direct DO forward.",
     source: "src/server.ts branch: GET /api/schedule/runs",
   },
   {
@@ -479,7 +512,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated (#1156); any signed-in user may read the schedule-systems inventory. Served from scheduleSystems.ts, never hardcoded.",
+    authNote:
+      "401 unauthenticated (#1156); any signed-in user may read the schedule-systems inventory. Served from scheduleSystems.ts, never hardcoded.",
     source: "src/server.ts branch: GET /api/schedule/systems",
   },
   {
@@ -489,7 +523,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Regex branch; 401 unauthenticated (#1156); any signed-in user may enable/trigger goals. Enable rides the Worker-side goal service over D1 (issue #7320 slice 2); trigger fires on the Worker SupraTik runtime over D1 (#8473).",
+    authNote:
+      "Regex branch; 401 unauthenticated (#1156); any signed-in user may enable/trigger goals. Enable rides the Worker-side goal service over D1 (issue #7320 slice 2); trigger fires on the Worker SupraTik runtime over D1 (#8473).",
     source: "src/server.ts branch: goalMatch regex",
     pattern: "/^\\/api\\/schedule\\/goals\\/([^/]+)\\/(enabled|trigger)$/",
   },
@@ -500,7 +535,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Regex branch; 401 unauthenticated (#1156); any signed-in user may delete goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
+    authNote:
+      "Regex branch; 401 unauthenticated (#1156); any signed-in user may delete goals. Served by the Worker-side goal service over D1 (issue #7320 slice 2); no DO hop.",
     source: "src/server.ts branch: deleteMatch regex",
     pattern: "/^\\/api\\/schedule\\/goals\\/([^/]+)$/",
   },
@@ -511,7 +547,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; any signed-in user may read the stored brief. Returns the brief or null; optional ?date (default today NY).",
+    authNote:
+      "401 unauthenticated; any signed-in user may read the stored brief. Returns the brief or null; optional ?date (default today NY).",
     source: "SupraPub registry operation pub_social_brief_read/write (#7884)",
   },
   {
@@ -521,7 +558,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 400 empty text, bad JSON, or bad date; 413 text over 4000 chars; 405 other methods. Any signed-in user may provision; admin-only provisioning is a later item.",
+    authNote:
+      "401 unauthenticated; 400 empty text, bad JSON, or bad date; 413 text over 4000 chars; 405 other methods. Any signed-in user may provision; admin-only provisioning is a later item.",
     source: "SupraPub registry operation pub_social_brief_read/write (#7884)",
   },
   {
@@ -531,7 +569,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 400 bad date/channel/action; 404 no draft; 409 already posted/rejected or posting disabled. Approve publishes promptly through the existing publish path (dry-run by default); reject publishes nothing. Any signed-in user may decide.",
+    authNote:
+      "401 unauthenticated; 400 bad date/channel/action; 404 no draft; 409 already posted/rejected or posting disabled. Approve publishes promptly through the existing publish path (dry-run by default); reject publishes nothing. Any signed-in user may decide.",
     source: "SupraPub registry operation pub_social_approval_decide (#7884)",
   },
   {
@@ -541,7 +580,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; lists pending approvals for a date with draft text; optional ?date (default today NY); 405 other methods.",
+    authNote:
+      "401 unauthenticated; lists pending approvals for a date with draft text; optional ?date (default today NY); 405 other methods.",
     source: "SupraPub registry operation pub_social_approvals (#7884)",
   },
   {
@@ -573,7 +613,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-optional",
-    authNote: "No session returns authenticated false; internalUserId is present only for wired sessions. Provider {id, name, issuer} is present only for wired sessions with a known issuer (#1274).",
+    authNote:
+      "No session returns authenticated false; internalUserId is present only for wired sessions. Provider {id, name, issuer} is present only for wired sessions with a known issuer (#1274).",
     source: "src/supra/suprasec/doors/identityRoutes.ts: GET /api/v2/me",
   },
   {
@@ -616,7 +657,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions or callers with no active membership in the tenant; 409 when a pending request for the role already exists; 400 for roles other than tenant-admin. Requests never auto-grant.",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions or callers with no active membership in the tenant; 409 when a pending request for the role already exists; 400 for roles other than tenant-admin. Requests never auto-grant.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/access-request",
   },
   {
@@ -626,7 +668,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 unless the caller can grant tenant-admin in the tenant (canGrantRole). Lists all requests with statuses; admin-only.",
+    authNote:
+      "401 unauthenticated; 403 unless the caller can grant tenant-admin in the tenant (canGrantRole). Lists all requests with statuses; admin-only.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/access-requests",
   },
   {
@@ -636,7 +679,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown request; 403 unless the caller can grant the requested role; 409 when no longer pending. Approve calls grantMembership (idempotent when the requester already holds the role); deny grants nothing. Issue #3155 (Q9): an approval needs two distinct approvers — the first approve records the approver and leaves the request pending (200, pendingSecondApproval), the second approve grants and decides approved; a deny stays single-admin.",
+    authNote:
+      "401 unauthenticated; 404 unknown request; 403 unless the caller can grant the requested role; 409 when no longer pending. Approve calls grantMembership (idempotent when the requester already holds the role); deny grants nothing. Issue #3155 (Q9): an approval needs two distinct approvers — the first approve records the approver and leaves the request pending (200, pendingSecondApproval), the second approve grants and decides approved; a deny stays single-admin.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/access-request/decision",
   },
   {
@@ -646,7 +690,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions, self-grants, non-granters, and failed step-up/audit obligations; 400 for empty bindings, unknown roles, or a malformed grantee email. Grants through grantMembership (canGrantRole re-enforced); platform-admin grants platform roles only (#1758). #2661: optional email is captured on the record and best-effort sends the tier-selected welcome; re-granting held bindings is a no-op (200, alreadyProvisioned). Issue #3155 (Q9): tenant-admin and platform-admin grants need two distinct approvers — the first admin's grant proposes (202, pending), the second admin's identical grant mints (201); non-admin grants mint immediately. Non-platform bindings without an explicit expiry carry the configurable default lifetime (90 days, IAAA_GRANT_DEFAULT_EXPIRY_DAYS).",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions, self-grants, non-granters, and failed step-up/audit obligations; 400 for empty bindings, unknown roles, or a malformed grantee email. Grants through grantMembership (canGrantRole re-enforced); platform-admin grants platform roles only (#1758). #2661: optional email is captured on the record and best-effort sends the tier-selected welcome; re-granting held bindings is a no-op (200, alreadyProvisioned). Issue #3155 (Q9): tenant-admin and platform-admin grants need two distinct approvers — the first admin's grant proposes (202, pending), the second admin's identical grant mints (201); non-admin grants mint immediately. Non-platform bindings without an explicit expiry carry the configurable default lifetime (90 days, IAAA_GRANT_DEFAULT_EXPIRY_DAYS).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/membership/grant",
   },
   {
@@ -656,7 +701,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown membership; 403 unless the caller passes the membership:revoke obligation channel (tenant) or is platform-admin with audit-before-revoke (platform scope). Revoke does not delete sessions (#1758). Issue #3155 (Q9): after a revoke leaves the revoked user with no live memberships, a revocation pass revokes that user's matrix-violating grants (grants that could never have minted) and leaves valid grants for the review queue.",
+    authNote:
+      "401 unauthenticated; 404 unknown membership; 403 unless the caller passes the membership:revoke obligation channel (tenant) or is platform-admin with audit-before-revoke (platform scope). Revoke does not delete sessions (#1758). Issue #3155 (Q9): after a revoke leaves the revoked user with no live memberships, a revocation pass revokes that user's matrix-violating grants (grants that could never have minted) and leaves valid grants for the review queue.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/membership/revoke",
   },
   {
@@ -666,7 +712,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown membership; 403 self-edits and non-granters. Grants the new bindings first, then revokes the old record; a failed revoke is reported, never hidden (#1758). Issue #3155 (Q9): edits that add tenant-admin or platform-admin bindings need two distinct approvers — the first admin's edit proposes (202, pending), the second admin's identical edit applies (200); non-admin edits apply immediately.",
+    authNote:
+      "401 unauthenticated; 404 unknown membership; 403 self-edits and non-granters. Grants the new bindings first, then revokes the old record; a failed revoke is reported, never hidden (#1758). Issue #3155 (Q9): edits that add tenant-admin or platform-admin bindings need two distinct approvers — the first admin's edit proposes (202, pending), the second admin's identical edit applies (200); non-admin edits apply immediately.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/membership/edit",
   },
   {
@@ -676,7 +723,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions and non-admins (denial audited). Platform-admins list all tenants; tenant-admins list tenant-scope grants in their own tenant only. Rows carry grantor (grantedBy) and grant time (createdAtMs), plus issuer:subject identity when a binding exists and the grantee email when captured (#2688). Issue #3155 (Q9): ?review=true returns the granter-review queue — live grants whose granter of record is fully revoked — instead of the grant list.",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions and non-admins (denial audited). Platform-admins list all tenants; tenant-admins list tenant-scope grants in their own tenant only. Rows carry grantor (grantedBy) and grant time (createdAtMs), plus issuer:subject identity when a binding exists and the grantee email when captured (#2688). Issue #3155 (Q9): ?review=true returns the granter-review queue — live grants whose granter of record is fully revoked — instead of the grant list.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/role-grants",
   },
   {
@@ -686,7 +734,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions, self-grants (SELF_GRANT), non-granters, and failed step-up/audit obligations (denials audited); 400 for unknown or non-admin roles. Only platform-admin and tenant-admin are grantable; a platform-admin grants platform-admin only, and a tenant-admin grant requires role:assign in that tenant (canGrantRole, #2688). Re-granting a held binding is a no-op (200, alreadyGranted). Issue #3155 (Q9): every grant here needs two distinct approvers — the first admin's grant proposes (202, pending), the second admin's identical grant mints (201).",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions, self-grants (SELF_GRANT), non-granters, and failed step-up/audit obligations (denials audited); 400 for unknown or non-admin roles. Only platform-admin and tenant-admin are grantable; a platform-admin grants platform-admin only, and a tenant-admin grant requires role:assign in that tenant (canGrantRole, #2688). Re-granting a held binding is a no-op (200, alreadyGranted). Issue #3155 (Q9): every grant here needs two distinct approvers — the first admin's grant proposes (202, pending), the second admin's identical grant mints (201).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/role-grants/grant",
   },
   {
@@ -696,7 +745,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown membership; 400 for a non-admin binding index; 403 unless the caller could grant the same role in scope (canGrantRole, cross-tenant denies; denials audited). Removes one binding, preserving siblings; removing the last binding revokes the membership record. Platform-scope revokes use the platform-admin + audit-before-revoke exception, as in the membership revoke route (#2688).",
+    authNote:
+      "401 unauthenticated; 404 unknown membership; 400 for a non-admin binding index; 403 unless the caller could grant the same role in scope (canGrantRole, cross-tenant denies; denials audited). Removes one binding, preserving siblings; removing the last binding revokes the membership record. Platform-scope revokes use the platform-admin + audit-before-revoke exception, as in the membership revoke route (#2688).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/role-grants/revoke",
   },
   {
@@ -706,7 +756,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions and non-admins (denial audited). Platform-admins list all tenants; tenant-admins list only users with an active membership in their own tenant, and only that tenant's login events. Rows carry identity (issuer:subject), tenant, active sessions (created/last-seen/expiry/provider), and recorded login counts/times — counts cover retained auth.login audit events only, never a lifetime total (#2836). No tokens, secrets, or payloads are returned.",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions and non-admins (denial audited). Platform-admins list all tenants; tenant-admins list only users with an active membership in their own tenant, and only that tenant's login events. Rows carry identity (issuer:subject), tenant, active sessions (created/last-seen/expiry/provider), and recorded login counts/times — counts cover retained auth.login audit events only, never a lifetime total (#2836). No tokens, secrets, or payloads are returned.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/logged-in-users",
   },
   {
@@ -716,7 +767,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown or inactive session; 403 legacy sessions, non-admins, and cross-tenant targets (denials audited). Deletes the session and invalidates the isolate cache, then audits the revoke (admin, target user, session, tenant, timestamp); a failed audit write is reported as audited:false, never hidden. Bound is the #1750 session-revocation target: 0 ms same-isolate and for wired sessions on fresh reads, at most the 60s cache TTL cross-isolate (#2836).",
+    authNote:
+      "401 unauthenticated; 404 unknown or inactive session; 403 legacy sessions, non-admins, and cross-tenant targets (denials audited). Deletes the session and invalidates the isolate cache, then audits the revoke (admin, target user, session, tenant, timestamp); a failed audit write is reported as audited:false, never hidden. Bound is the #1750 session-revocation target: 0 ms same-isolate and for wired sessions on fresh reads, at most the 60s cache TTL cross-isolate (#2836).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/logged-in-users/revoke",
   },
   {
@@ -726,7 +778,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions. Self (no userLogin): the caller's own quota. With userLogin: platform admins any user, tenant admins only users with an active membership in their own tenant (denials audited); a tenant admin may not name a tenantId partition. Returns daily/weekly/monthly usage, limit, remaining, and reset time plus all override rows for the user (#2842). Counters live in the per-owner ScreenerAgent instance's SQLite; a null listing or throwing stub answers 500 with no partial data.",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions. Self (no userLogin): the caller's own quota. With userLogin: platform admins any user, tenant admins only users with an active membership in their own tenant (denials audited); a tenant admin may not name a tenantId partition. Returns daily/weekly/monthly usage, limit, remaining, and reset time plus all override rows for the user (#2842). Counters live in the per-owner ScreenerAgent instance's SQLite; a null listing or throwing stub answers 500 with no partial data.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/quota-usage",
   },
   {
@@ -736,7 +789,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions and non-admins, and cross-tenant targets for tenant admins (denials audited). Grants extra runs for the current window of the named kind; the grant expires at that window's end and is recorded as a durable override row (admin, user, tenant, grant, timestamp) plus an IAAA audit event (action user_request_quota.override); a failed audit write is reported as audited:false and does not un-grant (#2842). Tenant admins grant into the login partition only; only platform admins may name another partition.",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions and non-admins, and cross-tenant targets for tenant admins (denials audited). Grants extra runs for the current window of the named kind; the grant expires at that window's end and is recorded as a durable override row (admin, user, tenant, grant, timestamp) plus an IAAA audit event (action user_request_quota.override); a failed audit write is reported as audited:false and does not un-grant (#2842). Tenant admins grant into the login partition only; only platform admins may name another partition.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/quota-usage/override",
   },
   {
@@ -746,7 +800,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited). Lists PAP proposals; corrupt stored records are counted as skippedCorrupt, never served (#2838).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited). Lists PAP proposals; corrupt stored records are counted as skippedCorrupt, never served (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals",
   },
   {
@@ -756,7 +811,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited). Returns the PAP-active snapshot and its source: compiled (no promotion yet) or pap-promoted. Live PDP adoption of a promoted snapshot still goes through the platform-only snapshot switch (#2838).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited). Returns the PAP-active snapshot and its source: compiled (no promotion yet) or pap-promoted. Live PDP adoption of a promoted snapshot still goes through the platform-only snapshot switch (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/active",
   },
   {
@@ -766,7 +822,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for a snapshot that fails parsePolicySnapshot validation. Creates an inert proposal (no effect until approved and promoted); audited before persisting, so a failed audit append stores nothing (#2838).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for a snapshot that fails parsePolicySnapshot validation. Creates an inert proposal (no effect until approved and promoted); audited before persisting, so a failed audit append stores nothing (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/propose",
   },
   {
@@ -776,7 +833,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins and self-approval without a named exception reason (the reason is recorded on the proposal when given). Approval alone activates nothing (#2838).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins and self-approval without a named exception reason (the reason is recorded on the proposal when given). Approval alone activates nothing (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/approve",
   },
   {
@@ -786,7 +844,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-proposed proposal. A rejected proposal can neither approve nor promote (#2838).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-proposed proposal. A rejected proposal can neither approve nor promote (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/reject",
   },
   {
@@ -796,7 +855,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-approved proposal or a snapshot that no longer validates — a failed promotion leaves the previous policy active (#2838).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-approved proposal or a snapshot that no longer validates — a failed promotion leaves the previous policy active (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/promote",
   },
   {
@@ -806,7 +866,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for an invalid snapshot. Returns the grant diff and the decisions that would change, evaluated against synthetic memberships — preview activates nothing (#2838).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for an invalid snapshot. Returns the grant diff and the decisions that would change, evaluated against synthetic memberships — preview activates nothing (#2838).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/policy-proposals/preview",
   },
   {
@@ -816,7 +877,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited). Lists bootstrap proposals; corrupt stored records are counted as skippedCorrupt, never served (#3077).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited). Lists bootstrap proposals; corrupt stored records are counted as skippedCorrupt, never served (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals",
   },
   {
@@ -826,7 +888,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited). Returns the current IAAA_BOOTSTRAP_ADMINS entries, their resolved internal ids, unresolvable entries, and bootstrap-granted members no longer listed — removal never drops a membership, it stays until explicitly revoked (#3077).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited). Returns the current IAAA_BOOTSTRAP_ADMINS entries, their resolved internal ids, unresolvable entries, and bootstrap-granted members no longer listed — removal never drops a membership, it stays until explicitly revoked (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals/current",
   },
   {
@@ -836,7 +899,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for a malformed identifier, a missing reason, an add of an already-listed identifier, or a remove of a non-listed one. Creates an inert proposal (no effect until approved and application confirmed); audited before persisting, so a failed audit append stores nothing (#3077).",
+    authNote:
+      "401 unauthenticated; 403 non-platform-admins (denial audited); 400 for a malformed identifier, a missing reason, an add of an already-listed identifier, or a remove of a non-listed one. Creates an inert proposal (no effect until approved and application confirmed); audited before persisting, so a failed audit append stores nothing (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals/propose",
   },
   {
@@ -846,7 +910,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins and self-approval without a named exception reason (the reason is recorded on the proposal when given). Approval alone changes nothing (#3077).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins and self-approval without a named exception reason (the reason is recorded on the proposal when given). Approval alone changes nothing (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals/approve",
   },
   {
@@ -856,7 +921,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-proposed proposal. A rejected proposal can neither approve nor confirm (#3077).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-proposed proposal. A rejected proposal can neither approve nor confirm (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals/reject",
   },
   {
@@ -866,7 +932,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-approved proposal. Records that the operator applied the approved change through the secrets channel — the panel never writes the env var itself (#3077).",
+    authNote:
+      "401 unauthenticated; 404 unknown proposal; 403 non-platform-admins; 400 for a non-approved proposal. Records that the operator applied the approved change through the secrets channel — the panel never writes the env var itself (#3077).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/bootstrap-proposals/confirm-applied",
   },
   {
@@ -876,7 +943,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 wrong method; 400 missing internalUserId or a permission other than integration:connect; 403 self-denials, non-managers (tenant-admin in the tenant + role:assign required), and failed step-up/audit obligations; 201 new denial, 200 alreadyDenied when the denial already exists. Revokes integration:connect for one member in one tenant without touching the member's other grants (#2450); the revoke UI belongs to the user management module (#2462).",
+    authNote:
+      "401 unauthenticated; 405 wrong method; 400 missing internalUserId or a permission other than integration:connect; 403 self-denials, non-managers (tenant-admin in the tenant + role:assign required), and failed step-up/audit obligations; 201 new denial, 200 alreadyDenied when the denial already exists. Revokes integration:connect for one member in one tenant without touching the member's other grants (#2450); the revoke UI belongs to the user management module (#2462).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/permission/deny",
   },
   {
@@ -886,7 +954,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 wrong method; 400 missing internalUserId or a permission other than integration:connect; 403 self-clears, non-managers, and failed step-up/audit obligations; 200 cleared:true when a denial existed, cleared:false otherwise. Restores integration:connect for one member in one tenant (#2450).",
+    authNote:
+      "401 unauthenticated; 405 wrong method; 400 missing internalUserId or a permission other than integration:connect; 403 self-clears, non-managers, and failed step-up/audit obligations; 200 cleared:true when a denial existed, cleared:false otherwise. Restores integration:connect for one member in one tenant (#2450).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/permission/clear",
   },
   {
@@ -896,7 +965,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 unless the caller is platform-admin or can grant tenant-admin. Lists all memberships (platform admins) or the tenant's memberships (tenant admins) (#1758).",
+    authNote:
+      "401 unauthenticated; 403 unless the caller is platform-admin or can grant tenant-admin. Lists all memberships (platform admins) or the tenant's memberships (tenant admins) (#1758).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/memberships",
   },
   {
@@ -906,7 +976,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 legacy sessions; 400 unless the body confirms with the literal 'deactivate'. Deactivates only the caller: sessions, memberships, keys, tokens, mail suppression, audit, verified by re-read; clears the session cookie (#1758).",
+    authNote:
+      "401 unauthenticated; 403 legacy sessions; 400 unless the body confirms with the literal 'deactivate'. Deactivates only the caller: sessions, memberships, keys, tokens, mail suppression, audit, verified by re-read; clears the session cookie (#1758).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/deactivate",
   },
   {
@@ -916,7 +987,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 non-admins; 400 without internalUserId or login. Admin offboarding via the session registry — the caller never supplies session ids — with the same offboard+verify checklist as deactivation (#1758).",
+    authNote:
+      "401 unauthenticated; 403 non-admins; 400 without internalUserId or login. Admin offboarding via the session registry — the caller never supplies session ids — with the same offboard+verify checklist as deactivation (#1758).",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/offboard",
   },
   {
@@ -926,7 +998,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 403 for legacy or non-admin sessions with no data; non-GET returns 405. The only new server route in IAAA-UI.",
+    authNote:
+      "401 unauthenticated; 403 for legacy or non-admin sessions with no data; non-GET returns 405. The only new server route in IAAA-UI.",
     source: "src/server.ts branch: path === /api/v2/sec/iaaa/overview",
   },
   {
@@ -936,7 +1009,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data. Runs the one-time AgentDB halt-mirror seed for the primary tenant (mirror row only, never the DO setting); a second run returns seeded:false with the same state.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data. Runs the one-time AgentDB halt-mirror seed for the primary tenant (mirror row only, never the DO setting); a second run returns seeded:false with the same state.",
     source: "src/server.ts branch: path === /api/v2/sec/governance/seed-halt",
   },
   {
@@ -946,7 +1020,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB chain/schedule projection ONLY (never the durable object); unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB chain/schedule projection ONLY (never the durable object); unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/chains/status",
   },
   {
@@ -956,7 +1031,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data. Deliberate operator invocation point for chain/schedule projection reconciliation (never auto-run on boot, deploy, or tick); returns the reconciliation report.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data. Deliberate operator invocation point for chain/schedule projection reconciliation (never auto-run on boot, deploy, or tick); returns the reconciliation report.",
     source: "src/server.ts branch: path === /api/chains/reconcile",
   },
   {
@@ -966,7 +1042,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB shard job projection ONLY (never the durable object); unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB shard job projection ONLY (never the durable object); unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/jobs/history",
   },
   {
@@ -976,7 +1053,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET; 400 without a traceId query parameter. Tenant-scoped read of one trace's assembled hops from AgentDB (surfacing route for the mesh trace spine, issue #2000); unbound AgentDB answers 503, unknown or cross-tenant trace answers 404.",
+    authNote:
+      "401 unauthenticated; 405 non-GET; 400 without a traceId query parameter. Tenant-scoped read of one trace's assembled hops from AgentDB (surfacing route for the mesh trace spine, issue #2000); unbound AgentDB answers 503, unknown or cross-tenant trace answers 404.",
     source: "src/server.ts branch: path === /api/traces",
   },
   {
@@ -986,7 +1064,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for shard job projection reconciliation (never auto-run on boot, deploy, or tick); returns the reconciliation report.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for shard job projection reconciliation (never auto-run on boot, deploy, or tick); returns the reconciliation report.",
     source: "src/server.ts branch: path === /api/jobs/reconcile",
   },
   {
@@ -996,7 +1075,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for AgentDB retention enforcement (never auto-run on boot, deploy, or tick); purges expired agent_shard_jobs rows only (30d + 500-row tenant cap) and returns the purge report.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for AgentDB retention enforcement (never auto-run on boot, deploy, or tick); purges expired agent_shard_jobs rows only (30d + 500-row tenant cap) and returns the purge report.",
     source: "src/server.ts branch: path === /api/retention/purge",
   },
   {
@@ -1006,7 +1086,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET. Read-only rendering of the G0 agent-mesh registry (src/agents/registry.ts): fleet classes with recorded status, the S15 door census, workflows, channels, tool families, S19 door budgets, and the programme records (G12 proof, trace spine). Credential posture carries env names only — never secret values.",
+    authNote:
+      "401 unauthenticated; 405 non-GET. Read-only rendering of the G0 agent-mesh registry (src/agents/registry.ts): fleet classes with recorded status, the S15 door census, workflows, channels, tool families, S19 door budgets, and the programme records (G12 proof, trace spine). Credential posture carries env names only — never secret values.",
     source: "src/server.ts branch: path === /api/agents/registry",
   },
   {
@@ -1016,7 +1097,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET; 503 when the price catalogue is unbound or unreadable. Read-only rendering of the Phase 2 product catalog with Phase 3 access parity (src/data/productCatalogue.ts + src/data/productAccess.ts): listed products, approved prices only, unlisted reasons, purchase paths. No charged price is changed by this route.",
+    authNote:
+      "401 unauthenticated; 405 non-GET; 503 when the price catalogue is unbound or unreadable. Read-only rendering of the Phase 2 product catalog with Phase 3 access parity (src/data/productCatalogue.ts + src/data/productAccess.ts): listed products, approved prices only, unlisted reasons, purchase paths. No charged price is changed by this route.",
     source: "src/server.ts branch: path === /api/products/catalog",
   },
   {
@@ -1026,7 +1108,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET. Tenant-scoped D1 telemetry summary ONLY (never the durable object): realization metrics on all five dimensions (thesis, agent, structure, regime, month), active calibrated notes, live breaker snapshots (#1745 registry), and folded retrieval.completed counts (#1740); unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET. Tenant-scoped D1 telemetry summary ONLY (never the durable object): realization metrics on all five dimensions (thesis, agent, structure, regime, month), active calibrated notes, live breaker snapshots (#1745 registry), and folded retrieval.completed counts (#1740); unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/telemetry/summary",
   },
   {
@@ -1036,7 +1119,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET. Tenant-scoped list of calibration decisions, filterable by status, actorKey, and promptKey; unknown status answers 400; unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET. Tenant-scoped list of calibration decisions, filterable by status, actorKey, and promptKey; unknown status answers 400; unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/telemetry/decisions",
   },
   {
@@ -1046,7 +1130,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "Regex branch; 401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Governed calibration lifecycle: decide requires a verdict of approved|rejected (else 400); unknown decision answers 404; governance rule violations answer 400.",
+    authNote:
+      "Regex branch; 401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Governed calibration lifecycle: decide requires a verdict of approved|rejected (else 400); unknown decision answers 404; governance rule violations answer 400.",
     source: "src/server.ts branch: telemetry decisions action regex",
     pattern: "/^\\/api\\/telemetry\\/decisions\\/[^/]+\\/(decide|apply|supersede|expire)$/",
   },
@@ -1057,7 +1142,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for telemetry reconciliation (never auto-run on boot, deploy, or tick); imports scored track-record ideas for one research:<login> instance (?userLogin= overrides the admin's login), bounded 500/call, repeat calls converge.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for telemetry reconciliation (never auto-run on boot, deploy, or tick); imports scored track-record ideas for one research:<login> instance (?userLogin= overrides the admin's login), bounded 500/call, repeat calls converge.",
     source: "src/server.ts branch: path === /api/telemetry/reconcile",
   },
   {
@@ -1067,7 +1153,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB audit projection ONLY (never the durable object), newest first; unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET; 400 without a chainId query parameter. Tenant-scoped read of the AgentDB audit projection ONLY (never the durable object), newest first; unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/audit/history",
   },
   {
@@ -1077,7 +1164,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated. Lists the session user's pending saga journey gates (issue #2041 S2) from the ORCHESTRATOR_AGENT shared-instance audit stub; a decided gate drops out of the list, which IS the panel/chat dismissal. Unbound ORCHESTRATOR_AGENT or a failed audit read answers 503.",
+    authNote:
+      "401 unauthenticated. Lists the session user's pending saga journey gates (issue #2041 S2) from the ORCHESTRATOR_AGENT shared-instance audit stub; a decided gate drops out of the list, which IS the panel/chat dismissal. Unbound ORCHESTRATOR_AGENT or a failed audit read answers 503.",
     source: "src/server.ts branch: path === /api/saga/journey-gates",
   },
   {
@@ -1087,7 +1175,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 400 for a missing sagaId, a decision other than approved/denied, or a surface other than panel/chat (panel default). 404 for a foreign or never-prompted gate; 409 superseded with the deciding surface for an already-decided gate; 503 when ORCHESTRATOR_AGENT or SAGA_WORKFLOW is unbound or delivery fails. Delivers via the single deliverJourneyDecision helper; the flow re-validates owner and saga id.",
+    authNote:
+      "401 unauthenticated; 400 for a missing sagaId, a decision other than approved/denied, or a surface other than panel/chat (panel default). 404 for a foreign or never-prompted gate; 409 superseded with the deciding surface for an already-decided gate; 503 when ORCHESTRATOR_AGENT or SAGA_WORKFLOW is unbound or delivery fails. Delivers via the single deliverJourneyDecision helper; the flow re-validates owner and saga id.",
     source: "src/server.ts branch: path === /api/saga/journey-decision",
   },
   {
@@ -1097,7 +1186,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 403 when the monetization flag is OFF (fail-closed reviewed wiring) or on a tenant mismatch; 400 for a missing/invalid screenerCommand (jobId + userLogin === session), a missing tradeIntent, a missing email, or a non-goal family; 503 when commercial adapters or SAGA_WORKFLOW are unbound. Creates-or-adopts a SAGA_WORKFLOW instance under sagaWorkflowInstanceId(sagaId) (issue #2041 S4); 202 carries sagaId, runRequestId, workflowId, statusUrl, and the pre-payment disclosure.",
+    authNote:
+      "401 unauthenticated; 403 when the monetization flag is OFF (fail-closed reviewed wiring) or on a tenant mismatch; 400 for a missing/invalid screenerCommand (jobId + userLogin === session), a missing tradeIntent, a missing email, or a non-goal family; 503 when commercial adapters or SAGA_WORKFLOW are unbound. Creates-or-adopts a SAGA_WORKFLOW instance under sagaWorkflowInstanceId(sagaId) (issue #2041 S4); 202 carries sagaId, runRequestId, workflowId, statusUrl, and the pre-payment disclosure.",
     source: "src/server.ts branch: path === /api/saga/start",
   },
   {
@@ -1107,7 +1197,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 404 when no saga audit rows exist for the session user AND no projection row exists for the session tenant (owner-scoped audit read; tenant-scoped projection fallback, issue #2777); 503 when ORCHESTRATOR_AGENT is unbound or the audit read fails. Returns the panel's {jobs} shape (stage rows from saga audit rows, or the submitted stage from the projection row before audit rows exist, + live instance status/output, issue #2041 S4). Deliberately NOT flag-gated: a read path for one's own sagas survives a flag flip.",
+    authNote:
+      "401 unauthenticated; 404 when no saga audit rows exist for the session user AND no projection row exists for the session tenant (owner-scoped audit read; tenant-scoped projection fallback, issue #2777); 503 when ORCHESTRATOR_AGENT is unbound or the audit read fails. Returns the panel's {jobs} shape (stage rows from saga audit rows, or the submitted stage from the projection row before audit rows exist, + live instance status/output, issue #2041 S4). Deliberately NOT flag-gated: a read path for one's own sagas survives a flag flip.",
     source: "src/server.ts branch: path matches /api/saga/:sagaId/status",
   },
   {
@@ -1117,8 +1208,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "service",
-    authNote: "Internal ORCHESTRATOR_AGENT stub channel only (service identity); not publicly routed — server.ts has no branch for this path. 400 for a missing/invalid receiptId, protocol other than stripe/x402, missing userLogin, non-positive priceUSD, or category other than saga; 500 on store failure (fail-closed, never served unmetered). Writes one usage_events row (category saga) via the DO usage port; a retried step re-inserts the same receipt-scoped id and reports duplicate, never a second row (issue #2041 G-METERING).",
-    source: "src/server/routes/handlers/meter.ts via OrchestratorAgent dispatch (ORCHESTRATOR_AGENT channel)",
+    authNote:
+      "Internal ORCHESTRATOR_AGENT stub channel only (service identity); not publicly routed — server.ts has no branch for this path. 400 for a missing/invalid receiptId, protocol other than stripe/x402, missing userLogin, non-positive priceUSD, or category other than saga; 500 on store failure (fail-closed, never served unmetered). Writes one usage_events row (category saga) via the DO usage port; a retried step re-inserts the same receipt-scoped id and reports duplicate, never a second row (issue #2041 G-METERING).",
+    source:
+      "src/server/routes/handlers/meter.ts via OrchestratorAgent dispatch (ORCHESTRATOR_AGENT channel)",
   },
   {
     id: "reports-list",
@@ -1127,7 +1220,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "401 unauthenticated; 405 non-GET. Tenant-scoped read of the AgentDB canonical report projection ONLY (never the durable object); without reportId, latest row per report newest first; with reportId, that one report. Bodies stay out of the list shape; unbound AgentDB answers 503.",
+    authNote:
+      "401 unauthenticated; 405 non-GET. Tenant-scoped read of the AgentDB canonical report projection ONLY (never the durable object); without reportId, latest row per report newest first; with reportId, that one report. Bodies stay out of the list shape; unbound AgentDB answers 503.",
     source: "src/server.ts branch: path === /api/reports/list",
   },
   {
@@ -1137,7 +1231,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for the one-time canonical mas_reports seed (never auto-run on boot, deploy, or tick); writes projection rows only, never the DO table; a second run seeds zero rows.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for the one-time canonical mas_reports seed (never auto-run on boot, deploy, or tick); writes projection rows only, never the DO table; a second run seeds zero rows.",
     source: "src/server.ts branch: path === /api/reports/seed-canonical",
   },
   {
@@ -1147,7 +1242,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-service-token",
-    authNote: "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any hunt work. Sync-inline run of the Opportunity Hunt over the persisted technicals bars (issue #6731); an explicit async executionMode is refused (501) — async has no executor in this phase.",
+    authNote:
+      "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any hunt work. Sync-inline run of the Opportunity Hunt over the persisted technicals bars (issue #6731); an explicit async executionMode is refused (501) — async has no executor in this phase.",
     source: "src/api/huntHonoApp.ts (Hono, Worker) via src/server/routes/core.ts mount",
   },
   {
@@ -1157,7 +1253,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-service-token",
-    authNote: "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any report work. Generates the hunt's report (PDF) from the panel's current result (issue #6731); the canonical row is written to D1 (agent_reports), never the DO store.",
+    authNote:
+      "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any report work. Generates the hunt's report (PDF) from the panel's current result (issue #6731); the canonical row is written to D1 (agent_reports), never the DO store.",
     source: "src/api/huntHonoApp.ts (Hono, Worker) via src/server/routes/core.ts mount",
   },
   {
@@ -1167,7 +1264,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-service-token",
-    authNote: "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any download. Serves only hunt-namespaced report keys (issue #6731); 400 for a missing or out-of-namespace key, 404 for an unknown key.",
+    authNote:
+      "Requires an authenticated session (session cookie) or a tenant-bound service token; unauthenticated callers get 401 before any download. Serves only hunt-namespaced report keys (issue #6731); 400 for a missing or out-of-namespace key, 404 for an unknown key.",
     source: "src/api/huntHonoApp.ts (Hono, Worker) via src/server/routes/core.ts mount",
   },
   {
@@ -1177,7 +1275,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "platform-admin",
-    authNote: "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for seeding the D1 market adjacency graph from the curated stock universe (never auto-run on boot, deploy, or tick); idempotent upserts, a second run refreshes labels/weights and reports the same counts.",
+    authNote:
+      "401 unauthenticated; 405 non-POST; 403 for unwired or non-admin sessions with no data; 503 when AgentDB is not bound. Deliberate operator invocation point for seeding the D1 market adjacency graph from the curated stock universe (never auto-run on boot, deploy, or tick); idempotent upserts, a second run refreshes labels/weights and reports the same counts.",
     source: "src/server.ts branch: path === /api/retrieval/populate-market-graph",
   },
   {
@@ -1197,7 +1296,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth plus step-up gate: stale or legacy sessions return 403 until re-login. NOT additionally PDP-gated.",
+    authNote:
+      "requireAuth plus step-up gate: stale or legacy sessions return 403 until re-login. NOT additionally PDP-gated.",
     source: "src/server.ts branch: POST /api/v2/sec/api-keys",
   },
   {
@@ -1214,12 +1314,14 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
   {
     id: "mcp-catalog",
     method: "GET",
-    path: "/api/v2/mcp/catalog",
+    path: "/api/v2/mcp/catalogs",
     aliases: [],
     kind: "http",
     auth: "session-or-apikey",
-    authNote: "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from McpToolFactory.",
-    source: "src/server/routes/platform.ts branch: path === /api/v2/mcp/catalog -> src/mcps/openaimp/catalog.ts",
+    authNote:
+      "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from McpToolFactory.",
+    source:
+      "src/server/routes/platform.ts branch: path === /api/v2/mcp/catalogs -> src/mcps/openaimp/catalog.ts",
   },
   {
     id: "mcp-scanner",
@@ -1228,8 +1330,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "payment-gated",
-    authNote: "No session auth — payment IS the access control (x402 paid tool + HMAC-signed receipt token). Served statelessly in the Worker by src/mcps/scanner/workerScannerHandler.ts backed by D1 (AGENT_DB).",
-    source: "src/server/routes/platform.ts branch: path === /mcp/scanner -> src/mcps/scanner/workerScannerHandler.ts",
+    authNote:
+      "No session auth — payment IS the access control (x402 paid tool + HMAC-signed receipt token). Served statelessly in the Worker by src/mcps/scanner/workerScannerHandler.ts backed by D1 (AGENT_DB).",
+    source:
+      "src/server/routes/platform.ts branch: path === /mcp/scanner -> src/mcps/scanner/workerScannerHandler.ts",
     prefixes: ["/mcp/scanner/"],
   },
   {
@@ -1240,7 +1344,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote: "requireAuth (401); the OPTIONS preflight is handled by the earlier CORS branch.",
-    source: "src/data/commercialUrlCatalog.ts: COMMERCIAL_ROUTES is the single source of truth; dispatcher prefixes are PAYMENTS_API_PREFIX + COMMERCIAL_BARE_PREFIX",
+    source:
+      "src/data/commercialUrlCatalog.ts: COMMERCIAL_ROUTES is the single source of truth; dispatcher prefixes are PAYMENTS_API_PREFIX + COMMERCIAL_BARE_PREFIX",
     prefixes: [PAYMENTS_API_PREFIX, COMMERCIAL_BARE_PREFIX],
   },
   {
@@ -1250,7 +1355,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-optional",
-    authNote: "Session optional at the edge: anonymous callers route to the shared gateway instance; x402 payment headers (PAYMENT-REQUIRED) signal paid gating downstream.",
+    authNote:
+      "Session optional at the edge: anonymous callers route to the shared gateway instance; x402 payment headers (PAYMENT-REQUIRED) signal paid gating downstream.",
     source: "src/server.ts branch: path.startsWith /api/premium/",
     prefixes: ["/api/premium/"],
   },
@@ -1261,7 +1367,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/payments/webhook"],
     kind: "http",
     auth: "webhook-signature",
-    authNote: "No edge session check; forwarded to the system_webhook_receiver DO, whose listener is HMAC-verified (Stripe, PayPal, Lemon Squeezy).",
+    authNote:
+      "No edge session check; forwarded to the system_webhook_receiver DO, whose listener is HMAC-verified (Stripe, PayPal, Lemon Squeezy).",
     source: "src/server.ts branch: path.startsWith /api/payments/webhook",
     prefixes: ["/api/payments/webhook"],
   },
@@ -1345,7 +1452,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "requireAuth; forwards to the caller's ORCHESTRATOR_AGENT DO with the /api prefix stripped.",
+    authNote:
+      "requireAuth; forwards to the caller's ORCHESTRATOR_AGENT DO with the /api prefix stripped.",
     source: "src/server.ts branch: path.startsWith /api/schedules",
   },
   {
@@ -1415,7 +1523,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/slack/slash"],
     kind: "http",
     auth: "slack-signature",
-    authNote: "Slack signature verification mandatory; unconfigured verification returns the gate response.",
+    authNote:
+      "Slack signature verification mandatory; unconfigured verification returns the gate response.",
     source: "src/server.ts branch: POST /slack/commands",
   },
   {
@@ -1425,7 +1534,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/slack/events"],
     kind: "http",
     auth: "slack-signature",
-    authNote: "Slack signature verification mandatory; unconfigured verification returns the gate response.",
+    authNote:
+      "Slack signature verification mandatory; unconfigured verification returns the gate response.",
     source: "src/server.ts branch: POST /slack",
   },
   {
@@ -1435,7 +1545,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "slack-signature",
-    authNote: "Slack signature verification mandatory; unconfigured verification returns the gate response.",
+    authNote:
+      "Slack signature verification mandatory; unconfigured verification returns the gate response.",
     source: "src/server.ts branch: POST /slack/interactions",
   },
   {
@@ -1485,7 +1596,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Gated by #1754: requireAuth at the top of the family (401 unauthenticated, before any sub-path work). Public market quotes stay ungated per the recorded #1725 M10 decision; flows are not quotes.",
+    authNote:
+      "Gated by #1754: requireAuth at the top of the family (401 unauthenticated, before any sub-path work). Public market quotes stay ungated per the recorded #1725 M10 decision; flows are not quotes.",
     source: "src/server.ts branch: path.startsWith /api/options/flows/",
     prefixes: ["/api/options/flows/"],
   },
@@ -1496,7 +1608,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "catchall",
     auth: "session",
-    authNote: "Unmatched /api/* terminus — returns 404 JSON in the Worker with zero DO forwarding (#6858).",
+    authNote:
+      "Unmatched /api/* terminus — returns 404 JSON in the Worker with zero DO forwarding (#6858).",
     source: "src/server/routes/core.ts branch: path.startsWith /api/",
     prefixes: ["/api/"],
   },
@@ -1535,7 +1648,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "resolveApiCaller requires a session (401 otherwise); forwards to the OrchestratorAgent turn.",
+    authNote:
+      "resolveApiCaller requires a session (401 otherwise); forwards to the OrchestratorAgent turn.",
     source: "src/server/routes/core.ts branch: path === /api/chat && POST",
   },
   {
@@ -1545,7 +1659,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (copilotSchedulesWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (copilotSchedulesWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/mcpChatNlq.ts branch: path.endsWith(/nlq) && POST",
   },
   {
@@ -1555,8 +1670,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-apikey",
-    authNote: "Session cookie, bearer JWT, or cfk_ API key via caller middleware; dispatch src/mcps/openaimp/workerHandler.ts. POST is MCP JSON-RPC 2.0.",
-    source: "src/api/v2/app.ts /mcp/v2 mount; src/mcps/v2/server.ts; src/mcps/openaimp/workerHandler.ts",
+    authNote:
+      "Session cookie, bearer JWT, or cfk_ API key via caller middleware; dispatch src/mcps/openaimp/workerHandler.ts. POST is MCP JSON-RPC 2.0.",
+    source:
+      "src/api/v2/app.ts /mcp/v2 mount; src/mcps/v2/server.ts; src/mcps/openaimp/workerHandler.ts",
   },
   {
     id: "categories-get",
@@ -1565,8 +1682,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/categories) && GET",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/categories) && GET",
   },
   {
     id: "categories-post",
@@ -1575,8 +1694,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/categories) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/categories) && POST",
   },
   {
     id: "revenue",
@@ -1585,8 +1706,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/revenue) && GET",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/revenue) && GET",
   },
   {
     id: "external-ads-get",
@@ -1595,8 +1718,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads) && GET",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads) && GET",
   },
   {
     id: "external-ads-post",
@@ -1605,8 +1730,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads) && POST",
   },
   {
     id: "external-ads-impression",
@@ -1615,8 +1742,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads/impression) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads/impression) && POST",
   },
   {
     id: "external-ads-click",
@@ -1625,8 +1754,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads/click) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/external-ads/click) && POST",
   },
   {
     id: "referrals-get",
@@ -1635,8 +1766,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals) && GET",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals) && GET",
   },
   {
     id: "referrals-post",
@@ -1645,8 +1778,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals) && POST",
   },
   {
     id: "referrals-click",
@@ -1655,8 +1790,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals/click) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/referrals/click) && POST",
   },
   {
     id: "ads-get",
@@ -1665,7 +1802,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads) && GET",
   },
   {
@@ -1675,7 +1813,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads) && POST",
   },
   {
@@ -1685,8 +1824,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads/banner-config) && GET",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads/banner-config) && GET",
   },
   {
     id: "ads-click",
@@ -1695,8 +1836,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads/click) && POST",
+    authNote:
+      "Worker prefix router (commercialWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/adsRevenueReferrals.ts branch: path.endsWith(/ads/click) && POST",
   },
   {
     id: "payments-status",
@@ -1705,7 +1848,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/status) && GET",
   },
   {
@@ -1715,8 +1859,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/transactions) && GET",
+    authNote:
+      "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/transactions) && GET",
   },
   {
     id: "payments-create",
@@ -1725,8 +1871,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/create) && POST",
+    authNote:
+      "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/create) && POST",
   },
   {
     id: "payments-confirm",
@@ -1735,8 +1883,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/confirm) && POST",
+    authNote:
+      "Worker prefix router (paymentsWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/payments.ts branch: path.endsWith(/payments/confirm) && POST",
   },
   {
     id: "etrade-accounts",
@@ -1745,8 +1895,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/accounts) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/accounts) && GET",
   },
   {
     id: "etrade-positions",
@@ -1755,8 +1907,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/positions) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/positions) && GET",
   },
   {
     id: "etrade-quote",
@@ -1765,8 +1919,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/quote) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/quote) && GET",
   },
   {
     id: "market-data-quote",
@@ -1775,8 +1931,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/quote) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/quote) && GET",
   },
   {
     id: "market-data-fundamentals",
@@ -1785,8 +1943,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/fundamentals) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/fundamentals) && GET",
   },
   {
     id: "market-data-bars",
@@ -1795,8 +1955,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/bars) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/bars) && GET",
   },
   {
     id: "market-data-research",
@@ -1805,8 +1967,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/research) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/research) && GET",
   },
   {
     id: "market-data-snapshot",
@@ -1815,8 +1979,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/alpaca.ts branch: path.endsWith(/market-data/snapshot) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/alpaca.ts branch: path.endsWith(/market-data/snapshot) && GET",
   },
   {
     id: "schema-tables",
@@ -1825,7 +1991,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (opsAuditWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (opsAuditWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/schema.ts branch: path.endsWith(/schema/tables) && GET",
   },
   {
@@ -1835,7 +2002,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (opsAuditWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    authNote:
+      "Worker prefix router (opsAuditWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
     source: "src/server/routes/handlers/schema.ts branch: path.endsWith(/schema/query) && POST",
   },
   {
@@ -1845,8 +2013,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/status) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/status) && GET",
   },
   {
     id: "etrade-screen",
@@ -1855,8 +2025,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise). GET reads query params; POST reads the filter body.",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/screen) && (GET || POST)",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise). GET reads query params; POST reads the filter body.",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/screen) && (GET || POST)",
   },
   {
     id: "etrade-order-preview",
@@ -1865,8 +2037,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/order/preview) && POST",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/order/preview) && POST",
   },
   {
     id: "etrade-order-execute",
@@ -1875,8 +2049,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/order/execute) && POST",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/order/execute) && POST",
   },
   {
     id: "etrade-orders",
@@ -1885,8 +2061,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/orders) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/etradeBroker.ts branch: path.endsWith(/etrade/orders) && GET",
   },
   {
     id: "market-data-compare",
@@ -1895,8 +2073,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise). GET reads query params; POST reads the symbols body.",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/compare) && (GET || POST)",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise). GET reads query params; POST reads the symbols body.",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/compare) && (GET || POST)",
   },
   {
     id: "market-data-providers",
@@ -1905,8 +2085,10 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
-    source: "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/providers) && GET",
+    authNote:
+      "Worker prefix router (brokerScreenerWorkerApi): authenticateWorkerApiRequest requires a session (401 otherwise).",
+    source:
+      "src/server/routes/handlers/marketDataResearch.ts branch: path.endsWith(/market-data/providers) && GET",
   },
 ];
 
@@ -1952,7 +2134,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "failed",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLoginFailureAuditEventInput",
-    emitter: "src/supra/suprasec/core/identity/iaaaLogin.ts wired callback on missing subject id or binding failure",
+    emitter:
+      "src/supra/suprasec/core/identity/iaaaLogin.ts wired callback on missing subject id or binding failure",
     fields: [
       "timestamp",
       "type (auth.login)",
@@ -1975,7 +2158,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "succeeded",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLogoutAuditEventInput",
-    emitter: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, recorded BEFORE deleteSession, only when an audit store and tenant are supplied and the session is wired",
+    emitter:
+      "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, recorded BEFORE deleteSession, only when an audit store and tenant are supplied and the session is wired",
     fields: [
       "timestamp",
       "type (auth.logout)",
@@ -1996,7 +2180,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: false,
-    builder: "src/supra/suprasec/core/audit/iaaaAudit.ts createAuditAccessEvent and recordAuditAccess",
+    builder:
+      "src/supra/suprasec/core/audit/iaaaAudit.ts createAuditAccessEvent and recordAuditAccess",
     emitter: "",
     fields: [
       "timestamp",
@@ -2020,7 +2205,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "unknown",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLogoutAuditSkippedEventInput",
-    emitter: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, when an audit store and tenant resolve but the session is legacy (no internalUserId)",
+    emitter:
+      "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, when an audit store and tenant resolve but the session is legacy (no internalUserId)",
     fields: [
       "timestamp",
       "type (auth.logout_audit_skipped)",
@@ -2043,7 +2229,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "succeeded",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildAliasRecordedAuditEventInput",
-    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
+    emitter:
+      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.alias.record)",
@@ -2065,7 +2252,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "succeeded",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
-    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
+    emitter:
+      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.bootstrap.grant)",
@@ -2087,7 +2275,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     outcome: "succeeded",
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
-    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
+    emitter:
+      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.genesis.grant)",
@@ -2118,7 +2307,7 @@ export interface CorrelationRow {
 }
 
 const MCP_TRANSPORT_SOURCE =
-  "src/server/routes/platform.ts /mcp branch serves Worker-hosted MCP via src/mcps/openaimp/workerHandler.ts; GET /api/v2/mcp/catalog (served catalogue, issue 6438)";
+  "src/server/routes/platform.ts /mcp branch serves Worker-hosted MCP via src/mcps/openaimp/workerHandler.ts; GET /api/v2/mcp/catalogs (served catalogue, issue 6438)";
 
 const MCP_UNMAPPED_NOTE =
   "No worker HTTP route in the API catalog is this tool's handler; the tool executes inside the agent behind the MCP transport.";
@@ -2132,7 +2321,7 @@ const MCP_UNMAPPED_NOTES: Record<string, string> = {
 
 /**
  * Build the per-tool correlation rows from the served catalogue's tool
- * names (#6438). The panel fetches GET /api/v2/mcp/catalog and calls this
+ * names (#6438). The panel fetches GET /api/v2/mcp/catalogs and calls this
  * with the served names, so a newly registered tool gets its transport
  * and unmapped rows with no edit here. The one shares-source row
  * (get_audit_events) is static — it is the only mapping — and stays in
@@ -2152,16 +2341,16 @@ export function buildMcpCorrelationRows(toolNames: string[]): CorrelationRow[] {
     })),
     // Every served tool except get_audit_events has no worker HTTP
     // handler counterpart beyond the transport itself.
-    ...toolNames.filter((name) => name !== "get_audit_events").map(
-      (name): CorrelationRow => ({
+    ...toolNames
+      .filter((name) => name !== "get_audit_events")
+      .map((name): CorrelationRow => ({
         kind: "endpoint-mcp",
         left: "api-mcp",
         right: name,
         relation: "unmapped",
         source: MCP_TRANSPORT_SOURCE,
         note: MCP_UNMAPPED_NOTES[name] ?? MCP_UNMAPPED_NOTE,
-      }),
-    ),
+      })),
   ];
 }
 
@@ -2172,7 +2361,8 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa-overview",
     right: "get_audit_events",
     relation: "shares-source",
-    source: "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/v2/mcp/catalog (served catalogue, issue 6438)",
+    source:
+      "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/v2/mcp/catalogs (served catalogue, issue 6438)",
     note: "Both read the same audit store, but they are not one handler — and the MCP tool is gated by the transport's session-or-key check, not by the overview route's platform-admin rule.",
   },
   // Event to endpoint: emitted events cite their emitting endpoints.
@@ -2287,61 +2477,71 @@ export const IAAA_CATALOG_GAPS: CatalogGap[] = [
   {
     area: "iaaa",
     item: "audit.access",
-    detail: "The builder exists (createAuditAccessEvent and recordAuditAccess) but no live call site was found — no read or export is currently recorded as an audit event.",
+    detail:
+      "The builder exists (createAuditAccessEvent and recordAuditAccess) but no live call site was found — no read or export is currently recorded as an audit event.",
     source: "src/supra/suprasec/core/audit/iaaaAudit.ts",
   },
   {
     area: "iaaa",
     item: "PDP denial",
-    detail: "Decided silence (issue 1760): when IAAA_PDP_ENABLED is on and a wired session lacks integration:connect, the 403 on etrade start, oauth start, and verifier returns with no audit call at the denial site. Emitting here before CTO-lane 945 wiring adopts the 1751 evaluator at live routes would create a second, divergent denial-audit path; the live legacy-grace 403s are also not evaluator decisions, so labeling them PDP denials would misattribute. Trigger: CTO-lane 945 route wiring adopting the evaluator.",
+    detail:
+      "Decided silence (issue 1760): when IAAA_PDP_ENABLED is on and a wired session lacks integration:connect, the 403 on etrade start, oauth start, and verifier returns with no audit call at the denial site. Emitting here before CTO-lane 945 wiring adopts the 1751 evaluator at live routes would create a second, divergent denial-audit path; the live legacy-grace 403s are also not evaluator decisions, so labeling them PDP denials would misattribute. Trigger: CTO-lane 945 route wiring adopting the evaluator.",
     source: "src/server.ts etrade PDP branches",
   },
   {
     area: "iaaa",
     item: "Step-up denial",
-    detail: "Decided silence (issue 1760): POST /api/v2/sec/api-keys mint returns 403 for stale or legacy sessions with no audit call. Single-branch emission would be partial coverage (other step-up sites would stay silent while the catalog claimed coverage). Trigger: the step-up enforcement wiring slice that carries a store seam to every step-up site.",
+    detail:
+      "Decided silence (issue 1760): POST /api/v2/sec/api-keys mint returns 403 for stale or legacy sessions with no audit call. Single-branch emission would be partial coverage (other step-up sites would stay silent while the catalog claimed coverage). Trigger: the step-up enforcement wiring slice that carries a store seam to every step-up site.",
     source: "src/server.ts api-keys mint branch",
   },
   {
     area: "iaaa",
     item: "Idle-expiry rejection",
-    detail: "Decided silence (issue 1760): wired session validation rejects idle-expired sessions with no audit call. The validator has no store seam and runs on every wired route, so threading audit through it is a cross-cutting enforcement-wiring change, not a 1760 bolt-on; the rejection itself is fail-visible to the caller as a 403, just not in the audit sink. Trigger: an enforcement-wiring slice that carries a store seam into session validation.",
+    detail:
+      "Decided silence (issue 1760): wired session validation rejects idle-expired sessions with no audit call. The validator has no store seam and runs on every wired route, so threading audit through it is a cross-cutting enforcement-wiring change, not a 1760 bolt-on; the rejection itself is fail-visible to the caller as a 403, just not in the audit sink. Trigger: an enforcement-wiring slice that carries a store seam into session validation.",
     source: "src/supra/suprasec/core/sessions/iaaaEnforcement.ts",
   },
   {
     area: "mcp",
     item: "screen_options",
-    detail: "Paid scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
+    detail:
+      "Paid scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
     source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "scanner_status",
-    detail: "Free scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
+    detail:
+      "Free scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
     source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "get_scan_job",
-    detail: "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
+    detail:
+      "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
     source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "list_scan_jobs",
-    detail: "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
+    detail:
+      "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
     source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "api",
     item: "Public no-session handlers",
-    detail: "Several worker handlers perform no session check: qa investigate, memory search, schedule family, options flows, market quotes (HTTP and WebSocket), and the checkout sandbox page. They are listed as public in the catalog; whether each is intentionally public is not asserted here.",
+    detail:
+      "Several worker handlers perform no session check: qa investigate, memory search, schedule family, options flows, market quotes (HTTP and WebSocket), and the checkout sandbox page. They are listed as public in the catalog; whether each is intentionally public is not asserted here.",
     source: "src/server.ts route branches",
   },
   {
     area: "api",
     item: "A2A per-agent enforcement (VERIFIED in issue 1763 — former gap, closed)",
-    detail: "Verified from the worker entrypoint in issue 1763: POST /a2a/* requires a Bearer credential in src/a2a/index.ts handleA2A, enforced before agent resolution (503 when the surface has no credential configured, 401 otherwise), and the worker dispatch in src/server.ts routes /a2a/* there before any session route. Per-agent handleA2A implementations add no second auth check; the edge credential is the invocation credential. Since S16 (issue 2426) the credential is per-agent (A2A_TOKEN_<SURFACE>, the shared A2A_API_TOKEN transitional) and the edge passes the authenticated caller into handleA2A as two-part attribution, recorded by the payments path (the wider per-caller attribution register remains gap G-AUD-6 in the issue-1763 attribution audit).",
+    detail:
+      "Verified from the worker entrypoint in issue 1763: POST /a2a/* requires a Bearer credential in src/a2a/index.ts handleA2A, enforced before agent resolution (503 when the surface has no credential configured, 401 otherwise), and the worker dispatch in src/server.ts routes /a2a/* there before any session route. Per-agent handleA2A implementations add no second auth check; the edge credential is the invocation credential. Since S16 (issue 2426) the credential is per-agent (A2A_TOKEN_<SURFACE>, the shared A2A_API_TOKEN transitional) and the edge passes the authenticated caller into handleA2A as two-part attribution, recorded by the payments path (the wider per-caller attribution register remains gap G-AUD-6 in the issue-1763 attribution audit).",
     source: "src/a2a/index.ts handleA2A; tests/a2a_entrypoint_auth_1763.test.ts",
   },
   {

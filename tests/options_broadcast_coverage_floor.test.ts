@@ -16,8 +16,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -31,7 +30,16 @@ import { createScreenerStageServices } from "../src/services/screenerStageServic
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { OPTIONS_BROADCAST_COVERAGE_FLOOR, optionsCoverageBelowBroadcastFloor, formatDegradedCoverageNotice, formatLifecycleNotification, formatUndeliverableNotification, screenerOutcomeFromEvent, screenerOutcomeFromRunResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  OPTIONS_BROADCAST_COVERAGE_FLOOR,
+  optionsCoverageBelowBroadcastFloor,
+  formatDegradedCoverageNotice,
+  formatLifecycleNotification,
+  formatUndeliverableNotification,
+  screenerOutcomeFromEvent,
+  screenerOutcomeFromRunResult,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import type { OptionsPartialQualification } from "../src/trading/options/opportunityScanner";
 import { deliverGatedSlack } from "@supra/pub";
 import type { Env } from "../src/types";
@@ -49,10 +57,7 @@ import {
 import { createScannerScreenPorts } from "../src/workflows/strategyScreenPorts";
 import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 
 const mockDeliverGatedSlack = vi.mocked(deliverGatedSlack);
 
@@ -64,7 +69,8 @@ const mockDeliverGatedSlack = vi.mocked(deliverGatedSlack);
 // fixtures are the pin test's chainFor shape, which the scanner
 // pipeline parses (selectedExpiry as a string, legs with `strike`).
 
-vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
+vi.mock("@supra/pub", async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
   deliverGatedSlack: vi.fn(async () => ({ ok: true as const })),
 }));
 
@@ -121,9 +127,7 @@ class MockKVNamespace {
   }
 }
 
-const partial = (
-  over: Partial<OptionsPartialQualification> = {},
-): OptionsPartialQualification => ({
+const partial = (over: Partial<OptionsPartialQualification> = {}): OptionsPartialQualification => ({
   evaluatedCount: 3,
   consideredCount: 100,
   coverageErrors: 97,
@@ -133,9 +137,7 @@ const partial = (
   ...over,
 });
 
-const optionsOutcome = (
-  over: Partial<ScreenerRunOutcome> = {},
-): ScreenerRunOutcome => ({
+const optionsOutcome = (over: Partial<ScreenerRunOutcome> = {}): ScreenerRunOutcome => ({
   kind: "options",
   trigger: "scheduled",
   success: true,
@@ -144,7 +146,8 @@ const optionsOutcome = (
   reportUrl: "https://agent.openaimp.com/api/options/report.pdf?key=options-report.pdf",
   thesis: "bullish",
   totalScanned: 100,
-  summary: "Opportunity scan across 100 symbols: found 3 actionable trade setups. Partial coverage — qualified partial results: evaluated 3 of 100 underlyings (97 failures, 0 truncated).",
+  summary:
+    "Opportunity scan across 100 symbols: found 3 actionable trade setups. Partial coverage — qualified partial results: evaluated 3 of 100 underlyings (97 failures, 0 truncated).",
   ...over,
 });
 
@@ -155,12 +158,24 @@ describe("broadcast coverage floor", () => {
 
   it("flags below-floor partials and only those", () => {
     expect(optionsCoverageBelowBroadcastFloor(undefined)).toBe(false);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 100, consideredCount: 100 }))).toBe(false);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 50, consideredCount: 100 }))).toBe(false);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 75, consideredCount: 100 }))).toBe(false);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 3, consideredCount: 100 }))).toBe(true);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 0, consideredCount: 100 }))).toBe(true);
-    expect(optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 0, consideredCount: 0 }))).toBe(false);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 100, consideredCount: 100 })),
+    ).toBe(false);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 50, consideredCount: 100 })),
+    ).toBe(false);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 75, consideredCount: 100 })),
+    ).toBe(false);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 3, consideredCount: 100 })),
+    ).toBe(true);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 0, consideredCount: 100 })),
+    ).toBe(true);
+    expect(
+      optionsCoverageBelowBroadcastFloor(partial({ evaluatedCount: 0, consideredCount: 0 })),
+    ).toBe(false);
   });
 
   it("degraded notice names coverage, failures, and the top skip reason — with no success text or report link", () => {
@@ -199,16 +214,32 @@ describe("lifecycle completed notification under the floor", () => {
   it("at the floor renders exactly today's completed delivery", () => {
     const text = formatLifecycleNotification(
       "completed",
-      optionsOutcome({ partial: partial({ evaluatedCount: 50, consideredCount: 100, coverageErrors: 50, topSkipCount: 50 }) }),
+      optionsOutcome({
+        partial: partial({
+          evaluatedCount: 50,
+          consideredCount: 100,
+          coverageErrors: 50,
+          topSkipCount: 50,
+        }),
+      }),
     );
     expect(text).toContain("✅ Screen completed");
-    expect(text).toContain("📄 Report: https://agent.openaimp.com/api/options/report.pdf?key=options-report.pdf");
+    expect(text).toContain(
+      "📄 Report: https://agent.openaimp.com/api/options/report.pdf?key=options-report.pdf",
+    );
   });
 
   it("above the floor a qualified partial still renders today's completed delivery", () => {
     const text = formatLifecycleNotification(
       "completed",
-      optionsOutcome({ partial: partial({ evaluatedCount: 75, consideredCount: 100, coverageErrors: 25, topSkipCount: 25 }) }),
+      optionsOutcome({
+        partial: partial({
+          evaluatedCount: 75,
+          consideredCount: 100,
+          coverageErrors: 25,
+          topSkipCount: 25,
+        }),
+      }),
     );
     expect(text).toContain("✅ Screen completed");
     expect(text).toContain("📄 Report:");
@@ -224,7 +255,7 @@ describe("lifecycle completed notification under the floor", () => {
       matchedCount: 2,
       totalScanned: 50,
       universe: "NASDAQ100",
-      reportUrl: "/api/screener/report.pdf?key=k1",
+      reportUrl: "/api/v2/screener/reports.pdf?key=k1",
       partial: partial(),
     };
     const text = formatLifecycleNotification("completed", stock);
@@ -244,12 +275,22 @@ describe("lifecycle completed notification under the floor", () => {
   });
 
   it("undeliverable notices degrade below the floor too", () => {
-    const text = formatUndeliverableNotification(optionsOutcome({ partial: partial() }), "PDF missing");
+    const text = formatUndeliverableNotification(
+      optionsOutcome({ partial: partial() }),
+      "PDF missing",
+    );
     expect(text).not.toContain("✅");
     expect(text).not.toContain("completed");
     expect(text).toContain("3 of 100");
     const atFloor = formatUndeliverableNotification(
-      optionsOutcome({ partial: partial({ evaluatedCount: 50, consideredCount: 100, coverageErrors: 50, topSkipCount: 50 }) }),
+      optionsOutcome({
+        partial: partial({
+          evaluatedCount: 50,
+          consideredCount: 100,
+          coverageErrors: 50,
+          topSkipCount: 50,
+        }),
+      }),
       "PDF missing",
     );
     expect(atFloor).toContain("✅ Screen completed");
@@ -357,15 +398,29 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
   const symbolsMonolithic = ["SYM000", "SYM001"];
 
   async function runManual(spots: Record<string, number>) {
-    vi.spyOn(ETradeRestClient.prototype, "getOptionExpireDates").mockImplementation(async () => [expiryObj] as never);
-    vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(async (args: { symbol: string }) =>
-      spots[args.symbol] !== undefined ? chainFor(args.symbol, spots[args.symbol]) : null,
+    vi.spyOn(ETradeRestClient.prototype, "getOptionExpireDates").mockImplementation(
+      async () => [expiryObj] as never,
+    );
+    vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(
+      async (args: { symbol: string }) =>
+        spots[args.symbol] !== undefined ? chainFor(args.symbol, spots[args.symbol]) : null,
     );
     const service = new ScheduledTasksService(
       env,
       orm,
       sessionId,
-      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
       { screenerAgentFor: createScreenerStageServices(env) },
     );
     return service.autonomousOptionsAnalysis({
@@ -400,7 +455,9 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     // so poll briefly until it lands instead of asserting a race.
     let completed: Awaited<ReturnType<typeof d1Store.findMany>> = [];
     for (let i = 0; i < 50; i++) {
-      completed = await d1Store.findMany({ where: { type: "options.scheduled_analysis_completed" } });
+      completed = await d1Store.findMany({
+        where: { type: "options.scheduled_analysis_completed" },
+      });
       if (completed.length === 1) break;
       await new Promise((r) => setTimeout(r, 20));
     }
@@ -430,7 +487,9 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     expect(res.error).toContain("FAILURE_SCREEN_NO_CONTRACTS_EVALUATED");
     // The only Slack send is the failure notice, never a degraded or success notice.
     expect(mockDeliverGatedSlack).toHaveBeenCalledTimes(1);
-    const text = String((mockDeliverGatedSlack.mock.calls[0][1] as Record<string, unknown>).text ?? "");
+    const text = String(
+      (mockDeliverGatedSlack.mock.calls[0][1] as Record<string, unknown>).text ?? "",
+    );
     expect(text).toContain("FAILED");
     expect(text).toContain("FAILURE_SCREEN_NO_CONTRACTS_EVALUATED");
     expect(text).not.toContain("degraded");
@@ -468,9 +527,12 @@ describe("below-floor partial through the pipeline (#3186)", () => {
     // and the degraded notice renders from it with no success text
     // or report link.
     const symbols = ["SYM000", "SYM001", "SYM002", "SYM003"];
-    vi.spyOn(ETradeRestClient.prototype, "getOptionExpireDates").mockImplementation(async () => [expiryObj] as never);
-    vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(async (args: { symbol: string }) =>
-      args.symbol === "SYM000" ? chainFor("SYM000", 150) : null,
+    vi.spyOn(ETradeRestClient.prototype, "getOptionExpireDates").mockImplementation(
+      async () => [expiryObj] as never,
+    );
+    vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(
+      async (args: { symbol: string }) =>
+        args.symbol === "SYM000" ? chainFor("SYM000", 150) : null,
     );
 
     const storage = memoryStageStorage();
@@ -503,7 +565,9 @@ describe("below-floor partial through the pipeline (#3186)", () => {
       {
         stages: createScannerScreenPorts({
           agents: {
-            data: new OptionsDataAgent(new DynamicOptionsScreener(new ETradeRestClient(env, sessionId))),
+            data: new OptionsDataAgent(
+              new DynamicOptionsScreener(new ETradeRestClient(env, sessionId)),
+            ),
             risk: new StrategyRiskAgent(),
             recommender: new RecommendationAgent(),
           },
@@ -514,7 +578,7 @@ describe("below-floor partial through the pipeline (#3186)", () => {
       },
     );
     expect(outcome.outcome).toBe("completed");
-    const shaped = await storage.get(optionsArtifactKey(runId, "shapeReport")) as any;
+    const shaped = (await storage.get(optionsArtifactKey(runId, "shapeReport"))) as any;
     expect(shaped.partial).toMatchObject({ evaluatedCount: 1, consideredCount: 4 });
     expect(optionsCoverageBelowBroadcastFloor(shaped.partial)).toBe(true);
     const notice = formatDegradedCoverageNotice(shaped.partial, "Options screen", "bullish");

@@ -16,9 +16,11 @@ import {
   CREATABLE_SCHEDULE_CALLBACKS,
 } from "../core/scheduleCallbacks";
 import {
-  getScreenerExecutionContext,
-  SCREENER_EXECUTION_CONTEXT_KEY,
+  getStoredExecutionContext as getScreenerExecutionContext,
   type ScheduleMaintenanceDeps,
+} from "../core/scheduleMaintenance";
+import {
+  SCREENER_EXECUTION_CONTEXT_KEY,
   type ScreenerExecutionContext,
 } from "../../../agents/orchestrator/scheduleMaintenance";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";

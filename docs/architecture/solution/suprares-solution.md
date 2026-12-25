@@ -65,3 +65,7 @@ engine supplied them); executionPath records `executor`. A2A
 research is a workerHandler surface. Registry records ResearchAgent
 retired with this successor; agent-as-a-tool door not-exposed.
 Paid-screen submission resolves tenant from the stored commercial account (resolveTickTenant) for every caller; door projection preserves error-only refusal bodies instead of stripping to {}.
+
+## Screener old-naming/door removal (#7949)
+
+The one screener definition in SupraRes doors generates REST + 13 MCP tools + OpenAPI + SupraReg catalogue entries with persona/audience/scope PDP enforcement, direct service execution (no old dispatch hop, no DO in path), grammar census generated in CI, screener zero, no hand-maintained grandfather list (platform-wide remainder deferred on #7949). Old dispatch archived path-mirrored, zero callers.

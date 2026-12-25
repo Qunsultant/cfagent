@@ -12,8 +12,12 @@
 //   - advisory checks are excluded entirely: they never block, never
 //     count as pending, and are reported only as `advisoryIgnored`;
 //   - a required name missing from the rollup fails closed
-//     (verdict MISSING, never enroll) — as does an empty/missing
-//     requiredChecks config;
+//     (verdict MISSING, never enroll) and reads pending: not yet
+//     reported is not terminal, so enrollment fails loud-pending and
+//     retries on the next gate completion instead of exiting green
+//     no-op at PR open (#8454). An empty/missing requiredChecks config
+//     also fails closed MISSING, but not pending — that is a broken
+//     config, not checks still to come;
 //   - duplicate runs of one required name keep the #4501 rule: SUCCESS
 //     wins, then NEUTRAL, then SKIPPED; a cancelled run never decides
 //     unless it is the only run (then NOT_GREEN, never silently green);
@@ -21,7 +25,8 @@
 //
 // One mechanism, consumed by auto-merge-trusted.yml (enroll + watchdog)
 // and auto-ready-drafts.yml. CLI: GraphQL PR state JSON on stdin,
-// REQUIRED_CHECKS env (JSON array), verdict JSON on stdout.
+// REQUIRED_CHECKS env (JSON array) + ENROLLMENT_POLICY env (declared
+// policy JSON from config/auto-merge.json), verdict JSON on stdout.
 
 const GREEN = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
 const PENDING = new Set(["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]);
@@ -42,7 +47,11 @@ function normalize(context) {
   };
 }
 
-export function evaluateEnrollmentVerdict(contexts, requiredChecks) {
+// Policy is declared in config/auto-merge.json `enrollment` and passed in
+// by the caller (CLI: ENROLLMENT_POLICY env JSON); defaults mirror the
+// declaration only for direct callers. No custom policy in code (#8454).
+export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {}) {
+  const missingIsPending = policy.missingRequiredCheck !== "terminal";
   const required = Array.isArray(requiredChecks)
     ? requiredChecks.filter((n) => typeof n === "string" && n.length > 0)
     : [];
@@ -77,7 +86,9 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks) {
   }
   const verdict =
     missing.length > 0 ? "MISSING" : failing.length > 0 || pending ? "NOT_GREEN" : "SUCCESS";
-  return { verdict, pending, missing, failing, advisoryIgnored };
+  // Missing = not yet reported = pending (#8454): the enroll job must
+  // fail loud-pending and retry, never exit green without a queue entry.
+  return { verdict, pending: pending || (missingIsPending && missing.length > 0), missing, failing, advisoryIgnored };
 }
 
 const isMain =
@@ -92,6 +103,12 @@ if (isMain) {
   } catch {
     required = [];
   }
+  let policy = {};
+  try {
+    policy = JSON.parse(process.env.ENROLLMENT_POLICY ?? "{}");
+  } catch {
+    policy = {};
+  }
   let contexts = [];
   try {
     const parsed = JSON.parse(input || "{}");
@@ -100,6 +117,6 @@ if (isMain) {
     contexts = [];
   }
   process.stdout.write(
-    JSON.stringify(evaluateEnrollmentVerdict(contexts, required)) + "\n",
+    JSON.stringify(evaluateEnrollmentVerdict(contexts, required, policy)) + "\n",
   );
 }

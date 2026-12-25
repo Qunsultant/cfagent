@@ -17,10 +17,7 @@ import {
 import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import type { GeneratedSectionDescriptor } from "../../surface";
 
-type SectionWiring = Omit<
-  GeneratedSectionDescriptor,
-  "id" | "area" | "title" | "kind"
->;
+type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
@@ -44,7 +41,7 @@ const RUN_FORM: SectionWiring["form"] = {
 
 const WIRING: Record<EquityHubTabId, SectionWiring> = {
   stocks: {
-    operation: { path: "/api/v2/screener/runs/latest", method: "get" },
+    operation: { path: "/api/v2/screener/runs?view=latest", method: "get" }, // #7949: view is a query, never a path segment
     table: {
       rowProperty: "stocks",
       ariaLabel: "Stocks",

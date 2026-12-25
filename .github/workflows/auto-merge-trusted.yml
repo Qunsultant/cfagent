@@ -1,4 +1,12 @@
 # Auto-merge trusted PRs — issue #1509; enrollment fixed in #4305 / #4313 / #4444 / #4490 / #4501; lean pass in #7096.
+# CONCURRENCY (#8454): grouped per head branch, watchdog sweep in its own
+# group — one global group let the check-completion watchdog flood cancel
+# pending gate-completion enroll runs before they started, leaving clean,
+# required-green, auto-merge-labelled PRs unenqueued. Policy is declared
+# in config/auto-merge.json `enrollment`; this expression + the verdict
+# fallback string are the named custom residue (concurrency evaluates
+# before checkout; fallback covers verdict-script fetch failure), pinned
+# to the declaration by tests/enrollment_starvation_8454.test.ts.
 #
 # WHAT: labels an eligible PR, then ENROLLS it in the merge queue once its
 # checks are green — from four triggers, event first:
@@ -122,10 +130,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize every mutation of the repository merge queue. Per-PR groups let
-  # an enrollment race a watchdog sweep, while merge-queue mutations are shared
-  # by definition. Never cancel an in-flight queue operation.
-  group: auto-merge-queue
+  # Per head branch (#8454): same-PR runs serialize, different PRs never
+  # cancel each other's pending enrollment. Watchdog/manual sweep runs in
+  # its own group (idempotent; latest pending sweep wins is correct there).
+  # Queue API serializes concurrent enqueue calls; read-back + settle in
+  # each job verify membership. Never cancel an in-flight queue operation.
+  group: auto-merge-${{ (github.event_name == 'check_run' || github.event_name == 'workflow_dispatch') && 'watchdog' || github.event.pull_request.head.ref || github.event.workflow_run.head_branch || 'sweep' }}
   cancel-in-progress: false
 
 env:
@@ -232,6 +242,9 @@ jobs:
           echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "required=$(jq -c '.requiredChecks' <<<"$config")" >> "$GITHUB_OUTPUT"
+          # Declared enrollment policy (#8454); {} until the declaration
+          # reaches the default branch — verdict defaults mirror it.
+          echo "enrollment=$(jq -c '.enrollment // {}' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -257,6 +270,7 @@ jobs:
           MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
           DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
           REQUIRED_CHECKS: ${{ steps.config.outputs.required }}
+          ENROLLMENT_POLICY: ${{ steps.config.outputs.enrollment }}
         run: |
           set -euo pipefail
           FAILED=0
@@ -306,7 +320,7 @@ jobs:
             # decide; advisory (Playwright shards, coverage, own checks) is
             # excluded, missing required fails closed. One mechanism:
             # scripts/ci/enrollment-verdict.mjs from the default branch.
-            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":false}')
+            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" ENROLLMENT_POLICY="$ENROLLMENT_POLICY" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":true}')
             verdict=$(echo "$verdict_json" | jq -r '.verdict // "MISSING"' 2>/dev/null || echo MISSING)
             pending=$(echo "$verdict_json" | jq -r '.pending // false' 2>/dev/null || echo false)
             echo "PR #$pr_number verdict detail: $verdict_json"
@@ -507,6 +521,9 @@ jobs:
           echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "required=$(jq -c '.requiredChecks' <<<"$config")" >> "$GITHUB_OUTPUT"
+          # Declared enrollment policy (#8454); {} until the declaration
+          # reaches the default branch — verdict defaults mirror it.
+          echo "enrollment=$(jq -c '.enrollment // {}' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -529,6 +546,7 @@ jobs:
           MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
           DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
           REQUIRED_CHECKS: ${{ steps.config.outputs.required }}
+          ENROLLMENT_POLICY: ${{ steps.config.outputs.enrollment }}
         run: |
           set -euo pipefail
           FAILED=0
@@ -587,7 +605,7 @@ jobs:
             # decide; advisory (Playwright shards, coverage, own checks) is
             # excluded, missing required fails closed. One mechanism:
             # scripts/ci/enrollment-verdict.mjs from the default branch.
-            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":false}')
+            verdict_json=$(printf '%s' "$state" | REQUIRED_CHECKS="$REQUIRED_CHECKS" ENROLLMENT_POLICY="$ENROLLMENT_POLICY" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":true}')
             verdict=$(echo "$verdict_json" | jq -r '.verdict // "MISSING"' 2>/dev/null || echo MISSING)
             pending=$(echo "$verdict_json" | jq -r '.pending // false' 2>/dev/null || echo false)
             echo "PR #$pr_number verdict detail: $verdict_json"

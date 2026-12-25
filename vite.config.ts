@@ -207,6 +207,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasec/doors/resolveApiCaller.ts"),
       },
       {
+        find: "@supra/sec/doors/callerCarrier",
+        replacement: configPath("./src/supra/suprasec/doors/callerCarrier.ts"),
+      },
+      {
         find: "@supra/sec/doors/identityRoutes",
         replacement: configPath("./src/supra/suprasec/doors/identityRoutes.ts"),
       },
@@ -825,6 +829,7 @@ export default defineConfig({
       "@supra/sec/doors/resolveApiCaller": configPath(
         "./src/supra/suprasec/doors/resolveApiCaller.ts",
       ),
+      "@supra/sec/doors/callerCarrier": configPath("./src/supra/suprasec/doors/callerCarrier.ts"),
       "@supra/sec/doors/identityRoutes": configPath("./src/supra/suprasec/doors/identityRoutes.ts"),
       "@supra/sec/doors/platformUsers": configPath("./src/supra/suprasec/doors/platformUsers.ts"),
       "@supra/sec/doors/authHandlers": configPath("./src/supra/suprasec/doors/authHandlers.ts"),
