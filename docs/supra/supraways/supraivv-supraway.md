@@ -25,3 +25,13 @@ claims never substitute for IVV evidence.
 Rendered-page tracking consumes the same one-mechanism rule: the Playwright route universe is generated from the one nav catalogue (every route dispositioned template/hub/shell/exception), selection and duration budget are config-externalized, nightly runs all configured routes and PRs run related + critical smoke, advisory separate from blocking screener tests (#8168), and advisory at enrollment: the queue verdict is required-checks-by-name from externalized config, advisory excluded, missing required fails closed — one verdict mechanism, no whole-rollup veto. See `docs/architecture/domains/infrastructure/cicd.md`.
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
+
+## The generated-tests way (#8612)
+
+Generate tests from the one definition through the one
+component (`src/supra/supraops/generation/`); never hand-write
+a pin, list, or private generator where generation covers.
+Enhance the registered generator in place when it does not
+meet a need, so one solution evolves. Generated artifacts are
+regenerated with `gen:all`, never hand-edited; `gen:check`
+drift failure is a defect in the change, not a pin to flip.
