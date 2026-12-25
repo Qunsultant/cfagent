@@ -341,4 +341,5 @@ no Think turn, no runAgentTool, no DO storage, no data migration
 the executor in-process for an explicit login, fail-closed without
 one. Interrupted-task recovery is the periodic stale sweep, never
 agent startup. Deploy held: merged is not live.
+Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; no DO task store in the live path.
 Paid-screen tenant is account-derived for manual and scheduled callers alike (#3179 mechanism): stored account tenant wins, env default only with audited fallback when no account row exists. A fixed env tenant mismatches login-derived personal tenants and refuses pristine users 403; refusals always carry error+code through door projection.
