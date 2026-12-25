@@ -104,7 +104,7 @@ describe("SupraExp folder (#7534)", () => {
       if (!text.includes("@supra/exp/")) continue;
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
-        if (spec.startsWith("@supra/exp/")) {
+        if (spec.startsWith("@supra/exp/") && spec !== "@supra/exp/config") {
           violations.push(`${file}: deep alias import ${spec}`);
         }
       }

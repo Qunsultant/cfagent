@@ -1409,7 +1409,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/PortfolioRiskPanel.tsx", "alpaca", 1],
   ["src/client/PortfolioRiskPanel.tsx", "etrade", 14],
   ["src/client/SchedulesHome.tsx", "etrade", 1],
-  ["src/client/ScreenerResultsView.tsx", "yahoo", 11],
+  ["src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx", "yahoo", 11],
   ["src/client/SettingsMenu.tsx", "etrade", 1],
   ["src/client/StockCopilotPanel.tsx", "alpaca", 3],
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],

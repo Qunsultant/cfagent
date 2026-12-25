@@ -471,7 +471,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/StockCriteriaPanel.tsx",
   "src/client/OptionsHub.tsx",
   "src/client/ScreenersHub.tsx",
-  "src/client/ScreenerResultsView.tsx",
+  "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
   "src/client/ScreenerPresetManager.tsx",
   "src/client/LedgerPanel.tsx",
   "src/client/options/RawContractsScreener.tsx",
@@ -629,7 +629,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/options/DiscoveryRunsPanel.tsx",
   "src/client/options/RawContractsScreener.tsx",
   "src/client/options/LlmOptionsIdeasPanel.tsx",
-  "src/client/ScreenerResultsView.tsx",
+  "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
   "src/client/RunDetailView.tsx",
   "src/client/MorningDigest.tsx",
   "src/client/PatternsPanel.tsx",
@@ -1396,7 +1396,7 @@ describe("interior consistency (#3991, S-U1)", () => {
  * the slice that owns the class's wave — never the entry alone.
  *
  * The scanner below is the freeze's definition: it must match the
- * extraction in docs/architecture/domains/UX/template-gate-layout-freeze-3136.md
+ * extraction in docs/architecture/UX/template-gate-layout-freeze-3136.md
  * exactly (target-based: only the last simple selector of each comma
  * part is the rule's subject — `.a .b { display: flex }` freezes `.b`,
  * not `.a`). The set-equality test cross-checks the two.
