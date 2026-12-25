@@ -48,3 +48,9 @@ drift failure is a defect in the change, not a pin to flip.
 Manual census way (#8643): generate the family, retire the
 equivalent manual test in the same PR, census down — never
 add-only. The gate derives the census; nobody maintains a count.
+
+Automated live proof (#8614): every merge is proved against the rebuilt
+Docker system by the one harness (`npm run proof:live`), evidence is
+machine-readable, failures become owned issues automatically, and a
+failure closes only on a passing re-proof — recursive self-improvement
+is mechanical, not chat verification.

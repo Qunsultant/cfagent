@@ -83,3 +83,11 @@ partials, strict fail-closed until they land.
   family pairs in the `Generation:` line with named retired
   equivalent manual test(s) deleted/archived in the same PR.
   Check (q) declaration is cross-checked against the delta.
+
+- **Automated live proof (#8614):** deterministic harness
+  `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
+  OpenAPI/Scalar, MCP listing); advertised == callable set equality,
+  counts derived from the running system, auth fail-closed, JSON
+  evidence + issue-ready failure summary for the CI failure loop.
+  Workflow wiring rides SupraOps Docker CI (#8548/#8549); no second
+  gate, generator, or hand-maintained endpoint list.
