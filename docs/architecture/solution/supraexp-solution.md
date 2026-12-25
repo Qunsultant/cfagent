@@ -250,3 +250,7 @@ net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
 - #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
 
 - #8546: Stock Screener v2 client seam preserves exact raw detail on non-JSON/empty HTTP failures (below-Worker 503) under named FAILURE_SCREEN_RUN_HTTP_<status> / FAILURE_SCREEN_RUNS_HTTP_<status> codes; server coded envelopes (e.g. STARTUP_GATE_NOT_READY) surface first, unchanged. #CAIO-quns
+
+## Screener old-naming/door removal (#7949)
+
+Screener surfaces consume generated/presentation sections keyed by the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); ScreenerResultsView residency is CPO #8376, sequenced before this successor.

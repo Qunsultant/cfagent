@@ -73,3 +73,7 @@ runJob -> engine runInputs.params -> ctx.params, reusing the
 #7146 merge; screen params win on overlap. The clean census
 hand-off (`cleanReseed` in step outputs) survives residency
 because it rides the persisted step artifact, not host memory.
+
+## Screener old-naming/door removal (#7949)
+
+Async job modes derive screener operation names via SCREENER_OPERATION_NAMES / screenerMcpToolName from the one SupraRes definition (#7949 old-naming/door removal); no hand-carried screener tool names.
