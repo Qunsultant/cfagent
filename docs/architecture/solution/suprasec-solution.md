@@ -74,3 +74,9 @@ Route: authHandlers -> resolveSupraSec(env); invalid write -> 400
 FAILURE_IDP_PROFILE_CONFIG_INVALID; unbound AGENT_DB -> named 503.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+## Tenant parent ensure (#8541)
+
+D1 profile adapter ensures the `tenants` parent before profile /
+identity-index child writes (same batch on IdP refresh), shared
+with commercial and onboarding adapters via
+`src/data/ensureTenantParent.ts`.

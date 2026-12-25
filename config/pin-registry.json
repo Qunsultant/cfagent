@@ -3,6 +3,13 @@
  "note": "Pin registry: changed path prefix -> pin/census tests that must run. Catalogue test enforces completeness; scattered pin files archive only after assertions migrate into catalogue.",
  "entries": [
   {
+   "test": "tests/adr_structure_pin_8051.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "docs/architecture/adr/"
+   ]
+  },
+  {
    "test": "tests/aop_migration_pins_2363.test.ts",
    "kind": "pin",
    "triggers": []

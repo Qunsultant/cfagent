@@ -17,3 +17,4 @@ export * from "./unifiedSchedulePorts";
 export * from "./chainSchedulePorts";
 export * from "./runLedger";
 export * from "./host";
+export * from "./scheduledCallbackDeps";

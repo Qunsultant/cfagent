@@ -30,7 +30,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { wiredMembershipStore } from "@supra/sec";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { ScheduledCallbacksDeps } from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbacksDeps } from "../ports/scheduledCallbackDeps";
 import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
@@ -99,8 +99,8 @@ export {
   expireStaleOrderDraft,
   runWorkflowStage,
   sendScheduledReminder,
-  type ScheduledCallbacksDeps,
 } from "../../../agents/orchestrator/scheduledCallbacks";
+export type { ScheduledCallbacksDeps } from "../ports/scheduledCallbackDeps";
 export type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 
 /**

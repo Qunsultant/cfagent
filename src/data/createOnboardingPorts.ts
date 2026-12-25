@@ -19,7 +19,7 @@ import type { OnboardingStateStore } from "./onboardingPorts";
 /** Build the onboarding state adapter from Worker env, or null if unbound. */
 export function createOnboardingAdapter(env: { AGENT_DB?: unknown }): D1OnboardingAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1OnboardingAdapter(createD1OnboardingDb(env.AGENT_DB as D1Database));
+  return new D1OnboardingAdapter(createD1OnboardingDb(env.AGENT_DB as D1Database, env));
 }
 
 export type { OnboardingStateStore, OnboardingDb };

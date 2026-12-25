@@ -1433,8 +1433,8 @@
     "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE": {
       "code": "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE",
       "outcome": "failure",
-      "businessMessage": "This schedule action needs the live agent host, which is not available in the Worker schedules handler. Live alarms still live with SupraTik on the Durable Object \u2014 this action runs there, not here.",
-      "technicalDetail": "Worker schedules handler has no agent context: live alarms and DO-backed stores still live with SupraTik on the Durable Object; a route that touches agentCtx.storage or a live-alarm stub fails closed (#7491).",
+      "businessMessage": "This schedule action needs a host leg that is not available on the SupraTik Worker host. It fails closed by name instead of fabricating a result.",
+      "technicalDetail": "SupraTik Worker host has no Think turn, sync DO SQL, or declared-task reconcile leg (#8473); a path that touches one fails closed by name.",
       "category": "system",
       "retryable": false,
       "httpStatus": 503

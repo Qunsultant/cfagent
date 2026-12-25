@@ -75,7 +75,6 @@
 
 import type { Env } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
-import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
 import {
   AGENTIC_SPEND_AGENT_ID,
@@ -136,160 +135,6 @@ import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 // precedent); tests fake the namespace at this boundary.
 // ---------------------------------------------------------------------------
 
-export interface ScheduledAgentDoorStub {
-  listGoals(): Promise<ScheduledGoal[]>;
-  addGoal(goal: Parameters<ScheduledAgent["addGoal"]>[0]): Promise<ScheduledGoal>;
-  removeGoal(id: string, actor?: string | null): Promise<boolean>;
-  setGoalEnabled(id: string, enabled: boolean, actor?: string | null): Promise<boolean>;
-  triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<ScheduleTick>;
-  // Issue #3535 (Pipeline J2): the job-pipeline door — the
-  // ScheduledAgent host's control-plane RPC surface (#3543).
-  runPipelineJob(
-    jobId: string,
-    opts?: {
-      userLogin?: string;
-      trigger?: JobRunTrigger;
-      /** Issue #6557 — the firing schedule payload's provenance. */
-      provenance?: JobRunProvenance | null;
-    },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  pausePipelineJob(jobId: string): Promise<JobInstanceRecord>;
-  /** Issue #3121 #3310 — the stage registry read for the stages adapter: one job's status view (carries its definition). */
-  getPipelineJobStatus(jobId: string): Promise<JobStatusView>;
-  resumePipelineJob(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  // Issue #3121 #3310 — run one pipeline job stage on its own
-  // schedule: the scoped dispatch (scopePath = the stage's node
-  // path) with the dispatching schedule id threaded for the
-  // terminal run record's linkage.
-  runPipelineStage(
-    jobId: string,
-    opts?: { nodePath?: string; userLogin?: string; scheduleId?: string; trigger?: JobRunTrigger },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  cancelPipelineJob(jobId: string): Promise<JobInstanceRecord>;
-  retryPipelineJob(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  // Issue #3530 (scheduling-config): reconfigure one pipeline job
-  // through the engine — the schedule write path.
-  configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition>;
-  getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView>;
-  listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]>;
-  // Issue #3536 (Pipeline J3): the enrich jobs' surface on the
-  // same host — the run/manage operations above are the generic
-  // pipeline RPCs (every job on the plane, enrich included);
-  // these two are the enrich merged-status reads.
-  getEnrichJobSurfaceStatus(jobId: string): Promise<EnrichJobSurfaceView>;
-  listEnrichJobSurfaceStatuses(): Promise<EnrichJobSurfaceView[]>;
-  // Issue #3537 (Pipeline J4): the analyze jobs' surface on the
-  // same host — same rule: the generic pipeline RPCs above run
-  // and manage them; these two are the analyze merged-status reads.
-  getAnalyzeJobSurfaceStatus(jobId: string): Promise<AnalyzeJobSurfaceView>;
-  listAnalyzeJobSurfaceStatuses(): Promise<AnalyzeJobSurfaceView[]>;
-  // Issue #3538 (Pipeline J5): the generate jobs' surface on the
-  // same host — same rule again; these two are the generate
-  // merged-status reads.
-  getGenerateJobSurfaceStatus(jobId: string): Promise<GenerateJobSurfaceView>;
-  listGenerateJobSurfaceStatuses(): Promise<GenerateJobSurfaceView[]>;
-  // Issue #3539 (Pipeline J6): the deliver jobs' surface on the
-  // same host — same rule again; these two are the deliver
-  // merged-status reads.
-  getDeliverJobSurfaceStatus(jobId: string): Promise<DeliverJobSurfaceView>;
-  listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]>;
-  // Issue #3540 (Pipeline J7): the composed chains' surface on
-  // the same host — the end-to-end roll-up reads, the chain
-  // dispatches (which refresh the chain definition from the
-  // stored stage definitions first), and the per-stage control
-  // operations inside a chain run. Chain pause/cancel ride the
-  // generic pipeline RPCs above, like every job on the plane.
-  runPipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string; trigger?: JobRunTrigger },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  resumePipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  retryPipelineChain(
-    jobId: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  getPipelineChainSurfaceStatus(jobId: string): Promise<PipelineChainSurfaceView>;
-  listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]>;
-  /**
-   * Issue #4359 — the Workflow Runs stage read: one batch call for the
-   * page's engine job ids, each entry carrying the checkpoint's views
-   * and the run they describe.
-   */
-  getPipelineRunStages(jobIds: string[]): Promise<Record<string, JobStagesRead>>;
-  /** Issue #4363 — set a job's execution mode for its next run (refused mid-run). */
-  definePipelineJobFromSpec(
-    specId: string,
-    jobId: string,
-    opts?: {
-      userLogin?: string;
-      params?: Record<string, unknown>;
-      stageParams?: Record<string, Record<string, unknown>>;
-      stageModes?: Record<string, Partial<import("../../data/jobPipelinePorts").JobExecutionMode>>;
-      stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
-    },
-  ): Promise<{ jobId: string; name: string; version: number; stages: number }>;
-  setPipelineJobExecutionMode(
-    jobId: string,
-    mode: unknown,
-  ): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }>;
-  /**
-   * Issue #4360 — persist one `job.stage.*` publication in the host's
-   * stage store (the queue consumer's write door), and read a run's
-   * recorded stage events back.
-   */
-  recordStageEvent(event: JobStageEventRecord): Promise<boolean>;
-  listStageEvents(runId: string): Promise<JobStageEventRecord[]>;
-  /**
-   * Issue #4362 — drive one stage of one engine run (run / rerun / stop /
-   * resume / cancel), addressed by stage id, kind or node path.
-   */
-  /**
-   * Issue #4467 — replay one past run as a new run of its recorded
-   * definition version. Issue #6400 — `opts.stage` narrows the replay to
-   * ONE stage of that run (a stage id or node path; a composite refuses).
-   */
-  replayPipelineRun(
-    jobId: string,
-    runId: string,
-    opts?: { userLogin?: string; stage?: string },
-  ): Promise<{
-    jobId: string;
-    replayedRunId: string;
-    runId: string;
-    state: string;
-    stage?: string;
-  }>;
-  controlPipelineStage(
-    jobId: string,
-    stage: string,
-    operation: "run" | "rerun" | "stop" | "resume" | "cancel",
-    opts?: { userLogin?: string },
-  ): Promise<{
-    jobId: string;
-    stageId: string;
-    nodePath: string;
-    operation: string;
-    state: string;
-    runId: string | null;
-  }>;
-  stopPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
-  resumePipelineChainStage(
-    jobId: string,
-    stage: string,
-    opts?: { userLogin?: string },
-  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
-  cancelPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
-}
-
 export interface PaymentsAgentDoorStub {
   budgetCheck(req: {
     operation: string;
@@ -309,8 +154,6 @@ export interface PaymentsAgentDoorStub {
     paymentProof: string;
   }): Promise<PaymentRecord>;
 }
-
-const SCHEDULED_AGENT_INSTANCE = "default";
 
 function resolveStub<T>(
   namespace: DurableObjectNamespace | undefined,
@@ -344,14 +187,6 @@ export function jobStatusRouteContext(
     replayJobRun: (jobId, runId, stage) =>
       replayPipelineRunViaDoor(env, actingLogin, jobId, runId, stage),
   };
-}
-
-export function getScheduledAgentDoor(env: Env): ScheduledAgentDoorStub {
-  return resolveStub<ScheduledAgentDoorStub>(
-    env.SCHEDULED_AGENT,
-    SCHEDULED_AGENT_INSTANCE,
-    "ScheduledAgent door",
-  );
 }
 
 export function getPaymentsAgentDoor(env: Env): PaymentsAgentDoorStub {

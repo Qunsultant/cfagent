@@ -38,7 +38,9 @@ import {
   agentIdentityAttributeIndex,
   agentProfileIdempotencyKeys,
   agentUserProfiles,
+  tenants,
 } from "../../../data/drizzleSchema";
+import { ensureTenantParent, ensureTenantParentQuery } from "../../../data/ensureTenantParent";
 import type {
   AttributeMatch,
   IdpRefreshInput,
@@ -55,12 +57,13 @@ export type ProfileDb = DrizzleD1Database<{
   agentUserProfiles: typeof agentUserProfiles;
   agentProfileIdempotencyKeys: typeof agentProfileIdempotencyKeys;
   agentIdentityAttributeIndex: typeof agentIdentityAttributeIndex;
+  tenants: typeof tenants;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1ProfileDb(d1: D1Database): ProfileDb {
   return createDrizzleD1Db(d1, {
-    schema: { agentUserProfiles, agentProfileIdempotencyKeys, agentIdentityAttributeIndex },
+    schema: { agentUserProfiles, agentProfileIdempotencyKeys, agentIdentityAttributeIndex, tenants },
   });
 }
 
@@ -237,6 +240,8 @@ export class D1ProfileAdapter implements UserProfileStore {
   }
 
   async saveProfile(profile: UserProfile): Promise<UserProfile> {
+    // Issue #8541: tenant parent before the FK child.
+    await ensureTenantParent(this.db, profile.tenantId, profile.updatedAtMs);
     const row = toRow(profile);
     if (profile.internalUserId && profile.tenantId) {
       // The row upsert, the legacy-row delete, and the index
@@ -326,6 +331,8 @@ export class D1ProfileAdapter implements UserProfileStore {
     if (await this.hasKey(idempotencyKey)) {
       return { duplicate: true, profile: null };
     }
+    // Issue #8541: tenant parent before the FK child.
+    await ensureTenantParent(this.db, profile.tenantId, createdAtMs);
     try {
       await executeDml(DML_CATALOGUE, this.db, "dml.d1.agent_user_profiles.save_once", {
         values: toRow(profile),
@@ -405,7 +412,10 @@ export class D1ProfileAdapter implements UserProfileStore {
     // rewrite land in ONE batch: a batch failure rolls all three
     // back, so the row and its index can never disagree.
     type BatchStatement = Parameters<ProfileDb["batch"]>[0][number];
-    const statements: BatchStatement[] = [];
+    const statements: BatchStatement[] = [
+      // Issue #8541: tenant parent first in the same batch.
+      ensureTenantParentQuery(this.db, input.tenantId, input.nowMs) as BatchStatement,
+    ];
     if (rekeyedLegacy) {
       statements.push(
         this.db
