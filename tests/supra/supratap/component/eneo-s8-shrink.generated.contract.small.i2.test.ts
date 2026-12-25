@@ -87,9 +87,18 @@ const BASELINE = new Set([
 
 describe("ENEO S8 shrink pin (#6128)", () => {
   it("baseline only shrinks", () => {
-    const sql = readdirSync("src/data/migrations").filter(f=>f.endsWith(".sql")).map(f=>readFileSync(join("src/data/migrations",f),"utf8")).join("\n");
-    const current = [...new Set([...sql.matchAll(/`([a-z_]+_json)`/g)].map(m=>m[1]))];
-    expect(current.filter((f) => !BASELINE.has(f)), "new entries are forbidden").toEqual([]);
-    expect([...BASELINE].filter((f) => !current.includes(f)), "eliminated: delete baseline row in same PR").toEqual([]);
+    const sql = readdirSync("src/data/migrations")
+      .filter((f) => f.endsWith(".sql"))
+      .map((f) => readFileSync(join("src/data/migrations", f), "utf8"))
+      .join("\n");
+    const current = [...new Set([...sql.matchAll(/`([a-z_]+_json)`/g)].map((m) => m[1]))];
+    expect(
+      current.filter((f) => !BASELINE.has(f)),
+      "new entries are forbidden",
+    ).toEqual([]);
+    expect(
+      [...BASELINE].filter((f) => !current.includes(f)),
+      "eliminated: delete baseline row in same PR",
+    ).toEqual([]);
   });
 });

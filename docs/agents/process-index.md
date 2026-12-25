@@ -65,3 +65,7 @@
 Documentation process: [document-index.md](document-index.md) and [docs/documentation/](../documentation/index.md) (#8003). #CISO-bhdm
 
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Conformance gates (SupraOps QA run-all): dependency-cruiser,
+knip, jscpd, syncpack, ast-grep run automatically on every PR
+(#8163); solution docs/architecture/solution/supraops-solution.md.
