@@ -42,7 +42,10 @@ const BODY = [
   "ADD.md conformance: fixture",
 ].join("\n");
 
-function fixture(mutate: (dir: string) => void, body: string = BODY): { status: number; stdout: string } {
+function fixture(
+  mutate: (dir: string) => void,
+  body: string = BODY,
+): { status: number; stdout: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-ivv-8621-"));
   try {
     git(dir, ["init", "-b", "main"]);
