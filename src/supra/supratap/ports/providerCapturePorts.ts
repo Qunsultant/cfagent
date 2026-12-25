@@ -44,11 +44,7 @@
  * vocabulary rather than claimed.
  */
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-  DataRunContext,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId, DataRunContext } from "../../../trading";
 import {
   scrubFailureMessage,
   type FetchFailureKind,
@@ -69,13 +65,9 @@ export const DATA_CAPTURE_TABLE = "agent_data_captures";
 
 /** Retention classifications — assessment-01 §8.1 target principles. */
 export type DataCaptureRetentionClass =
-  | "ephemeral"
-  | "retained-30d"
-  | "retained-365d"
-  | "permanent-audit";
+  "ephemeral" | "retained-30d" | "retained-365d" | "permanent-audit";
 
-export const DEFAULT_CAPTURE_RETENTION_CLASS: DataCaptureRetentionClass =
-  "retained-365d";
+export const DEFAULT_CAPTURE_RETENTION_CLASS: DataCaptureRetentionClass = "retained-365d";
 
 /**
  * Which seam supplied the raw payload: "provider-response" =
@@ -94,11 +86,7 @@ export type DataCaptureRawKind = "provider-response" | "provider-result";
  *                  the row carries the classified kind + a
  *                  scrubbed, bounded message, and no payload.
  */
-export type DataCaptureStatus =
-  | "captured"
-  | "capture_failed"
-  | "no_payload"
-  | "fetch_failed";
+export type DataCaptureStatus = "captured" | "capture_failed" | "no_payload" | "fetch_failed";
 
 export interface DataCaptureRecord {
   id: string;
@@ -228,9 +216,7 @@ export function resolveCaptureUserLogin(
  * `DEPLOYMENT_DEFAULT_TENANT_ID` (the platform's single
  * deployment-default tenant, #5039).
  */
-export function resolveRunContext(
-  ctx?: DataRunContext | null
-): ResolvedRunContext {
+export function resolveRunContext(ctx?: DataRunContext | null): ResolvedRunContext {
   return {
     runId: ctx?.runId ?? generateCollectionRunId(),
     tenantId: ctx?.tenantId ?? DEPLOYMENT_DEFAULT_TENANT_ID,
@@ -259,9 +245,7 @@ export function canonicalJson(value: unknown): string {
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return `{${entries
-    .map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`)
-    .join(",")}}`;
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
 }
 
 export async function sha256Hex(data: Uint8Array | string): Promise<string> {
@@ -294,7 +278,7 @@ export function sha256HexSync(data: Uint8Array | string): string {
   ];
   const rotr = (x: number, n: number): number => (x >>> n) | (x << (32 - n));
   const bitLength = bytes.length * 8;
-  const paddedLength = (((bytes.length + 9 + 63) >> 6) << 6);
+  const paddedLength = ((bytes.length + 9 + 63) >> 6) << 6;
   const padded = new Uint8Array(paddedLength);
   padded.set(bytes);
   padded[bytes.length] = 0x80;
@@ -302,8 +286,7 @@ export function sha256HexSync(data: Uint8Array | string): string {
   view.setUint32(paddedLength - 4, bitLength >>> 0);
   view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000));
   const H = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
   ];
   const w = new Uint32Array(64);
   for (let offset = 0; offset < paddedLength; offset += 64) {
@@ -321,13 +304,23 @@ export function sha256HexSync(data: Uint8Array | string): string {
       const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
       const maj = (a & b) ^ (a & c) ^ (b & c);
       const temp2 = (S0 + maj) >>> 0;
-      h = g; g = f; f = e; e = (d + temp1) >>> 0;
-      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
     }
-    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
-    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
-    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
-    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    H[0] = (H[0] + a) >>> 0;
+    H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0;
+    H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0;
+    H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0;
+    H[7] = (H[7] + h) >>> 0;
   }
   return H.map((word) => word.toString(16).padStart(8, "0")).join("");
 }
@@ -364,7 +357,7 @@ export async function putCaptureBlob(
   env: CaptureBlobEnv,
   storage: CaptureBlobStorage,
   key: string,
-  bytes: Uint8Array
+  bytes: Uint8Array,
 ): Promise<void> {
   // Issue #1777 (Adapter S3): the R2 access goes through the one
   // BlobStore port; the CaptureBlobStorage metadata shape and both
@@ -392,7 +385,7 @@ export async function putCaptureBlob(
 export async function getCaptureBlob(
   env: CaptureBlobEnv,
   storage: CaptureBlobStorage,
-  key: string
+  key: string,
 ): Promise<Uint8Array | null> {
   const meta = await storage.get<CaptureBlobMeta>(key).catch(() => undefined);
   if (!meta) {
@@ -449,7 +442,7 @@ export interface CaptureRowStore {
   insertRow(record: DataCaptureRecord): Promise<void> | void;
   getById(
     tenantId: string,
-    id: string
+    id: string,
   ): Promise<DataCaptureRecord | null> | DataCaptureRecord | null;
 }
 
@@ -474,10 +467,21 @@ function parseParams(text: unknown): Record<string, unknown> {
 export async function recordCaptureWithStore(
   rows: CaptureRowStore,
   blobDeps: CaptureBlobDeps,
-  input: RecordCaptureInput
+  input: RecordCaptureInput,
 ): Promise<DataCaptureRecord> {
   const fetchedAt = input.fetchedAt ?? new Date().toISOString();
-  const base: Omit<DataCaptureRecord, "status" | "rawKind" | "rawBlobRef" | "rawByteSize" | "rawSha256" | "normalizedDigest" | "failureError" | "failureKind" | "failureMessage"> = {
+  const base: Omit<
+    DataCaptureRecord,
+    | "status"
+    | "rawKind"
+    | "rawBlobRef"
+    | "rawByteSize"
+    | "rawSha256"
+    | "normalizedDigest"
+    | "failureError"
+    | "failureKind"
+    | "failureMessage"
+  > = {
     id: crypto.randomUUID(),
     providerId: input.providerId,
     capability: input.capability,
@@ -490,9 +494,7 @@ export async function recordCaptureWithStore(
     createdAt: fetchedAt,
   };
   const rawKind: DataCaptureRawKind | null =
-    input.rawPayload === undefined
-      ? null
-      : (input.rawKind ?? "provider-result");
+    input.rawPayload === undefined ? null : (input.rawKind ?? "provider-result");
   let rawBytes: Uint8Array | null = null;
   let rawSha256: string | null = null;
   let normalizedDigest: string | null = null;
@@ -573,8 +575,7 @@ export async function recordCaptureWithStore(
         capability: base.capability,
         runId: base.runId,
         tenantId: base.tenantId,
-        error:
-          markerErr instanceof Error ? markerErr.message : String(markerErr),
+        error: markerErr instanceof Error ? markerErr.message : String(markerErr),
       });
       return marker;
     }
@@ -590,7 +591,7 @@ export async function recordCaptureWithStore(
  */
 export async function recordFetchFailureWithStore(
   rows: CaptureRowStore,
-  input: RecordFetchFailureInput
+  input: RecordFetchFailureInput,
 ): Promise<DataCaptureRecord> {
   const fetchedAt = input.fetchedAt ?? new Date().toISOString();
   const record: DataCaptureRecord = {
@@ -640,9 +641,7 @@ export async function recordFetchFailureWithStore(
  * or the capture_failed marker), so writing here too would
  * double-count every success. The recorder never throws.
  */
-export function createFetchOutcomeRecorderWithStore(
-  rows: CaptureRowStore
-): FetchOutcomeRecorder {
+export function createFetchOutcomeRecorderWithStore(rows: CaptureRowStore): FetchOutcomeRecorder {
   return {
     recordSuccess: async (_meta: FetchOutcomeMeta) => {
       // Attested by the fetch's capture row — see the note above.
@@ -674,10 +673,7 @@ export function createFetchOutcomeRecorderWithStore(
  */
 export interface ProviderCaptureStore {
   /** Record one capture (never throws — see the header). */
-  recordCapture(
-    blobDeps: CaptureBlobDeps,
-    input: RecordCaptureInput
-  ): Promise<DataCaptureRecord>;
+  recordCapture(blobDeps: CaptureBlobDeps, input: RecordCaptureInput): Promise<DataCaptureRecord>;
   /** Record one failed fetch (never throws). */
   recordFetchFailure(input: RecordFetchFailureInput): Promise<DataCaptureRecord>;
   /** This store as the FetchOutcomeRecorder port's adapter. */
@@ -687,11 +683,11 @@ export interface ProviderCaptureStore {
   listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]>;
   listCapturesByProvider(
     tenantId: string,
-    providerId: DataProviderId
+    providerId: DataProviderId,
   ): Promise<DataCaptureRecord[]>;
   listCapturesByCapability(
     tenantId: string,
-    capability: DataProviderCapability
+    capability: DataProviderCapability,
   ): Promise<DataCaptureRecord[]>;
   /** The visible gaps in the audit trail: captures whose write failed. */
   listCaptureFailures(tenantId: string): Promise<DataCaptureRecord[]>;
@@ -705,6 +701,6 @@ export interface ProviderCaptureStore {
   readCaptureRaw(
     blobDeps: CaptureBlobDeps,
     tenantId: string,
-    id: string
+    id: string,
   ): Promise<{ record: DataCaptureRecord; rawBytes: Uint8Array | null } | null>;
 }

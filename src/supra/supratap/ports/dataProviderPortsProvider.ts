@@ -22,16 +22,12 @@
 
 import type { DataProviderPorts } from "../adapters/buildDataProviderPorts";
 
-export type DataProviderPortsBuilder = (env: {
-  AGENT_DB?: unknown;
-}) => Promise<DataProviderPorts>;
+export type DataProviderPortsBuilder = (env: { AGENT_DB?: unknown }) => Promise<DataProviderPorts>;
 
 let registeredBuilder: DataProviderPortsBuilder | null = null;
 
 /** Register the production ports builder (server entry only). */
-export function registerDataProviderPortsBuilder(
-  builder: DataProviderPortsBuilder
-): void {
+export function registerDataProviderPortsBuilder(builder: DataProviderPortsBuilder): void {
   registeredBuilder = builder;
 }
 
@@ -44,7 +40,9 @@ export function buildRegisteredDataProviderPorts(env: {
 }): Promise<DataProviderPorts> {
   if (!registeredBuilder) {
     return Promise.reject(
-      new Error("PROVIDER_PORTS_D1_UNBOUND: no data-provider ports builder registered (fail closed, #7530)"),
+      new Error(
+        "PROVIDER_PORTS_D1_UNBOUND: no data-provider ports builder registered (fail closed, #7530)",
+      ),
     );
   }
   return registeredBuilder(env);

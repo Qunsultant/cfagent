@@ -28,10 +28,7 @@ import {
   tastytradeTradingSide,
   type TastytradeSide,
 } from "../../../supratap/adapters/brokers/tastytrade/binding";
-import {
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "../../adapters/d1CredentialAdapter";
+import { createD1BrokerKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 
 export type { TastytradeSide };
@@ -61,7 +58,11 @@ export interface TastytradeCredentialDescription {
 
 export type TastytradeVerifyOutcome =
   | { readonly ok: true; readonly accountNumber: string }
-  | { readonly ok: false; readonly reason: "rejected" | "unavailable"; readonly httpStatus?: number };
+  | {
+      readonly ok: false;
+      readonly reason: "rejected" | "unavailable";
+      readonly httpStatus?: number;
+    };
 
 export const TASTYTRADE_CREDENTIAL_NAMESPACE = "tastytrade";
 export const TASTYTRADE_CREDENTIAL_KEY_PREFIX = "tastytrade:cred:";
@@ -75,10 +76,7 @@ export function tastytradeCredentialKey(userLogin: string, side: TastytradeSide)
 
 function getSessionKv(env: Env) {
   if (!env.AGENT_DB) return null;
-  return createD1BrokerKv(
-    createD1CredentialDb(env.AGENT_DB),
-    createFieldEncryptionService(env),
-  );
+  return createD1BrokerKv(createD1CredentialDb(env.AGENT_DB), createFieldEncryptionService(env));
 }
 
 export function parseTastytradeCredential(raw: string | null): TastytradeCredentialRecord | null {
@@ -189,8 +187,10 @@ export async function resolveTastytradeCredentials(
     };
   }
 
-  const sideSecret = side === "live" ? env.TASTYTRADE_LIVE_CLIENT_SECRET : env.TASTYTRADE_PAPER_CLIENT_SECRET;
-  const sideRefresh = side === "live" ? env.TASTYTRADE_LIVE_REFRESH_TOKEN : env.TASTYTRADE_PAPER_REFRESH_TOKEN;
+  const sideSecret =
+    side === "live" ? env.TASTYTRADE_LIVE_CLIENT_SECRET : env.TASTYTRADE_PAPER_CLIENT_SECRET;
+  const sideRefresh =
+    side === "live" ? env.TASTYTRADE_LIVE_REFRESH_TOKEN : env.TASTYTRADE_PAPER_REFRESH_TOKEN;
   const clientSecret = String(env.TASTYTRADE_CLIENT_SECRET ?? sideSecret ?? "").trim();
   const refreshToken = String(env.TASTYTRADE_REFRESH_TOKEN ?? sideRefresh ?? "").trim();
   if (!clientSecret || !refreshToken) return null;
@@ -229,7 +229,9 @@ export class TastytradeOAuthSession {
     nowMs?: () => number;
   }) {
     if (!options.clientSecret.trim() || !options.refreshToken.trim()) {
-      throw new Error("Tastytrade OAuth2 credentials require both client_secret and refresh_token.");
+      throw new Error(
+        "Tastytrade OAuth2 credentials require both client_secret and refresh_token.",
+      );
     }
     this.clientSecret = options.clientSecret.trim();
     this.refreshToken = options.refreshToken.trim();

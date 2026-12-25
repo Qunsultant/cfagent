@@ -17,10 +17,7 @@ import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "../../../data/drizzleSchema";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId } from "../../../trading";
 import type { FetchOutcomeRecorder } from "../../../trading";
 import {
   canonicalJson,
@@ -49,9 +46,7 @@ export function createD1ProviderCaptureDb(d1: D1Database, env?: ForeignKeysEnv):
 /** Idempotent schema-ensure: applies pending migrations, if any.
  * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
-export async function ensureProviderCaptureSchema(
-  db: ProviderCaptureDb,
-): Promise<number[]> {
+export async function ensureProviderCaptureSchema(db: ProviderCaptureDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
@@ -88,8 +83,7 @@ function toRecord(raw: CaptureRow): DataCaptureRecord {
     normalizedDigest: raw.normalizedDigest ?? null,
     retentionClass: raw.retentionClass as DataCaptureRecord["retentionClass"],
     failureError: raw.failureError ?? null,
-    failureKind:
-      (raw.failureKind as DataCaptureRecord["failureKind"]) ?? null,
+    failureKind: (raw.failureKind as DataCaptureRecord["failureKind"]) ?? null,
     failureMessage: raw.failureMessage ?? null,
     createdAt: raw.createdAt,
   };
@@ -136,9 +130,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     return recordCaptureWithStore(this.rows(), blobDeps, input);
   }
 
-  async recordFetchFailure(
-    input: RecordFetchFailureInput,
-  ): Promise<DataCaptureRecord> {
+  async recordFetchFailure(input: RecordFetchFailureInput): Promise<DataCaptureRecord> {
     return recordFetchFailureWithStore(this.rows(), input);
   }
 
@@ -146,19 +138,11 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     return createFetchOutcomeRecorderWithStore(this.rows());
   }
 
-  async getCaptureById(
-    tenantId: string,
-    id: string,
-  ): Promise<DataCaptureRecord | null> {
+  async getCaptureById(tenantId: string, id: string): Promise<DataCaptureRecord | null> {
     const rows = await this.db
       .select()
       .from(agentDataCaptures)
-      .where(
-        and(
-          eq(agentDataCaptures.tenantId, tenantId),
-          eq(agentDataCaptures.id, id),
-        ),
-      )
+      .where(and(eq(agentDataCaptures.tenantId, tenantId), eq(agentDataCaptures.id, id)))
       .limit(1);
     return rows.length > 0 ? toRecord(rows[0]) : null;
   }
@@ -177,9 +161,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     const rows = await this.db
       .select()
       .from(agentDataCaptures)
-      .where(
-        and(eq(agentDataCaptures.tenantId, tenantId), eq(field, value)),
-      )
+      .where(and(eq(agentDataCaptures.tenantId, tenantId), eq(field, value)))
       // fetchedAt ties (same-ms parallel fetches) break by content
       // size then id, so list order is deterministic across runs.
       .orderBy(
@@ -190,10 +172,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     return rows.map(toRecord);
   }
 
-  async listCapturesByRun(
-    tenantId: string,
-    runId: string,
-  ): Promise<DataCaptureRecord[]> {
+  async listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]> {
     return this.listWhere(tenantId, "runId", runId);
   }
 
@@ -227,11 +206,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     const record = await this.getCaptureById(tenantId, id);
     if (!record) return null;
     if (!record.rawBlobRef) return { record, rawBytes: null };
-    const rawBytes = await getCaptureBlob(
-      blobDeps.env,
-      blobDeps.storage,
-      record.rawBlobRef,
-    );
+    const rawBytes = await getCaptureBlob(blobDeps.env, blobDeps.storage, record.rawBlobRef);
     return { record, rawBytes };
   }
 }

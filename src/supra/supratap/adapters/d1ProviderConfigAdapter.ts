@@ -25,19 +25,13 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import { asc, eq } from "drizzle-orm";
-import {
-  agentDataProviderRoutes,
-  agentDataProviders,
-} from "../../../data/drizzleSchema";
+import { agentDataProviderRoutes, agentDataProviders } from "../../../data/drizzleSchema";
 import {
   d1BatchTransactionBackend,
   withTransaction,
   type D1BatchDatabase,
 } from "../../../aspects/transactionAspect";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId } from "../../../trading";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -60,17 +54,19 @@ export type ProviderConfigDb = DrizzleD1Database<{
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1ProviderConfigDb(d1: D1Database, env?: ForeignKeysEnv): ProviderConfigDb {
-  return createDrizzleD1Db(d1, {
-    schema: { agentDataProviders, agentDataProviderRoutes },
-  }, { env });
+  return createDrizzleD1Db(
+    d1,
+    {
+      schema: { agentDataProviders, agentDataProviderRoutes },
+    },
+    { env },
+  );
 }
 
 /** Idempotent schema-ensure: applies pending migrations, if any.
  * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
-export async function ensureProviderConfigSchema(
-  db: ProviderConfigDb,
-): Promise<number[]> {
+export async function ensureProviderConfigSchema(db: ProviderConfigDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
@@ -108,8 +104,7 @@ function toRouteRecord(raw: RouteRow): CapabilityRouteRecord {
   return {
     capability: raw.capability as DataProviderCapability,
     primaryProviderId: raw.primaryProviderId as DataProviderId,
-    gapFillProviderId:
-      (raw.gapFillProviderId as DataProviderId | null) ?? null,
+    gapFillProviderId: (raw.gapFillProviderId as DataProviderId | null) ?? null,
     minTier: raw.minTier === "premium" ? "premium" : "freemium",
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -123,9 +118,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     private readonly d1: D1BatchDatabase,
   ) {}
 
-  async getProviderConfig(
-    id: DataProviderId,
-  ): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
     const rows = await this.db
       .select()
       .from(agentDataProviders)
@@ -142,15 +135,9 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     return rows.map(toProviderRecord);
   }
 
-  async upsertProviderConfig(
-    input: ProviderConfigInput,
-  ): Promise<ProviderConfigRecord> {
+  async upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord> {
     const existing = await this.getProviderConfig(input.id);
-    const record = mergeProviderConfigInput(
-      input,
-      existing,
-      new Date().toISOString(),
-    );
+    const record = mergeProviderConfigInput(input, existing, new Date().toISOString());
     if (existing) {
       await this.db
         .update(agentDataProviders)
@@ -206,9 +193,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async clearProviderCredentialRef(
-    id: DataProviderId,
-  ): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
     if (!existing) return null;
     await this.db
@@ -237,15 +222,9 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     return rows.map(toRouteRecord);
   }
 
-  async upsertCapabilityRoute(
-    input: CapabilityRouteInput,
-  ): Promise<CapabilityRouteRecord> {
+  async upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord> {
     const existing = await this.getCapabilityRoute(input.capability);
-    const record = mergeCapabilityRouteInput(
-      input,
-      existing,
-      new Date().toISOString(),
-    );
+    const record = mergeCapabilityRouteInput(input, existing, new Date().toISOString());
     if (existing) {
       await this.db
         .update(agentDataProviderRoutes)
@@ -340,9 +319,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
    * statements never execute individually, so they carry no
    * catalogue entries of their own.
    */
-  async applyConfigWrites(
-    writes: readonly ProviderConfigWrite[],
-  ): Promise<void> {
+  async applyConfigWrites(writes: readonly ProviderConfigWrite[]): Promise<void> {
     if (writes.length === 0) return;
     await withTransaction(
       d1BatchTransactionBackend(this.d1),

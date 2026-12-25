@@ -11,10 +11,7 @@
  * honours the same unit-of-work contract the D1 adapter gets
  * from the transaction aspect's batch leg.
  */
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId } from "../../../trading";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -37,9 +34,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   private providers = new Map<DataProviderId, ProviderConfigRecord>();
   private routes = new Map<DataProviderCapability, CapabilityRouteRecord>();
 
-  async getProviderConfig(
-    id: DataProviderId,
-  ): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
     const record = this.providers.get(id);
     return record ? clone(record) : null;
   }
@@ -50,9 +45,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
       .map(clone);
   }
 
-  async upsertProviderConfig(
-    input: ProviderConfigInput,
-  ): Promise<ProviderConfigRecord> {
+  async upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord> {
     const existing = this.providers.get(input.id) ?? null;
     const record = mergeProviderConfigInput(
       input,
@@ -89,9 +82,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async clearProviderCredentialRef(
-    id: DataProviderId,
-  ): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
     if (!existing) return null;
     const updated: ProviderConfigRecord = {
@@ -116,9 +107,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
       .map(clone);
   }
 
-  async upsertCapabilityRoute(
-    input: CapabilityRouteInput,
-  ): Promise<CapabilityRouteRecord> {
+  async upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord> {
     const existing = this.routes.get(input.capability) ?? null;
     const record = mergeCapabilityRouteInput(
       input,
@@ -184,9 +173,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
     return this.listProviderConfigs();
   }
 
-  async applyConfigWrites(
-    writes: readonly ProviderConfigWrite[],
-  ): Promise<void> {
+  async applyConfigWrites(writes: readonly ProviderConfigWrite[]): Promise<void> {
     const providersSnapshot = new Map(this.providers);
     const routesSnapshot = new Map(this.routes);
     try {

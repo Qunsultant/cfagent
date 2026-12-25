@@ -34,10 +34,7 @@ import type { TradingMode } from "../../../../../config/modeSwitch";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../../../../agents/did";
 import { NeutralMarketScreener } from "../../../../../trading/neutralMarketScreener";
 import { platformQuoteSource } from "../../../../../trading/stockQuoteSource";
-import {
-  resolveTastytradeBaseUrl,
-  tastytradeTradingSide,
-} from "./binding";
+import { resolveTastytradeBaseUrl, tastytradeTradingSide } from "./binding";
 import {
   resolveTastytradeCredentials,
   TastytradeOAuthSession,
@@ -63,7 +60,12 @@ function mapTastytradeOrderStatus(raw: unknown): BrokerRemoteOrder["status"] {
   }
   if (status === "filled") return "EXECUTED";
   if (status === "partially filled") return "INDIVIDUAL_FILLS";
-  if (status === "cancelled" || status === "canceled" || status === "expired" || status === "removed") {
+  if (
+    status === "cancelled" ||
+    status === "canceled" ||
+    status === "expired" ||
+    status === "removed"
+  ) {
     return "CANCELLED";
   }
   if (status === "rejected") return "REJECTED";
@@ -96,7 +98,9 @@ function toTastytradeOrderType(orderType?: string): "Market" | "Limit" | "Stop" 
   }
 }
 
-function toTastytradeAction(action?: string): "Buy to Open" | "Sell to Close" | "Buy to Close" | "Sell to Open" {
+function toTastytradeAction(
+  action?: string,
+): "Buy to Open" | "Sell to Close" | "Buy to Close" | "Sell to Open" {
   switch ((action ?? "BUY").toUpperCase()) {
     case "SELL":
       return "Sell to Close";
@@ -232,7 +236,8 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         capabilities,
       };
     } catch (error) {
-      this.lastError = error instanceof Error ? error.message : "Tastytrade connection unavailable.";
+      this.lastError =
+        error instanceof Error ? error.message : "Tastytrade connection unavailable.";
       return {
         broker: "tastytrade",
         name: this.name,
@@ -341,7 +346,9 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     const positions: BrokerPosition[] = items.map((pos) => {
       const rawQty = Number(pos.quantity ?? 0) || 0;
       const qty =
-        String(pos["quantity-direction"] ?? "").toLowerCase() === "short" ? -Math.abs(rawQty) : rawQty;
+        String(pos["quantity-direction"] ?? "").toLowerCase() === "short"
+          ? -Math.abs(rawQty)
+          : rawQty;
       const mark = Number(pos["mark-price"] ?? pos["close-price"] ?? 0) || 0;
       const cost = Number(pos["average-open-price"] ?? 0) || 0;
       const costBasis = cost * Math.abs(qty);
@@ -353,7 +360,11 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         description: String(pos.symbol ?? ""),
         quantity: qty,
         positionType: qty < 0 ? "SHORT" : "LONG",
-        securityType: String(pos["instrument-type"] ?? "").toLowerCase().includes("option") ? "OPTN" : "EQ",
+        securityType: String(pos["instrument-type"] ?? "")
+          .toLowerCase()
+          .includes("option")
+          ? "OPTN"
+          : "EQ",
         costBasisKnown: cost > 0,
         pricePaid: cost,
         costBasis,
@@ -372,7 +383,9 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     return { account, positions };
   }
 
-  async getQuoteDetailed(symbol: string): Promise<{ quote: BrokerQuote | null; error: string | null }> {
+  async getQuoteDetailed(
+    symbol: string,
+  ): Promise<{ quote: BrokerQuote | null; error: string | null }> {
     const sym = symbol.trim().toUpperCase();
     try {
       const data = await this.apiRequest<{
@@ -475,7 +488,9 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
 
     const estPrice = params.limitPrice ?? params.stopPrice ?? 0;
     const orderId = `tt-draft-${crypto.randomUUID()}`;
-    const bpChange = Math.abs(Number(preview["buying-power-effect"]?.["change-in-buying-power"] ?? 0) || 0);
+    const bpChange = Math.abs(
+      Number(preview["buying-power-effect"]?.["change-in-buying-power"] ?? 0) || 0,
+    );
     const commission = Math.abs(Number(preview["fee-calculation"]?.["total-fees"] ?? 0) || 0);
     const estimatedTotal = bpChange || estPrice * params.quantity;
     const authorizerDid = getUserDid(this.userLogin);
@@ -501,7 +516,10 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
       estimatedPrice: estPrice,
       limitPrice: params.limitPrice,
       stopPrice: params.stopPrice,
-      term: (params.timeInForce ?? "day").toLowerCase() === "gtc" ? "GOOD_UNTIL_CANCEL" : "GOOD_FOR_DAY",
+      term:
+        (params.timeInForce ?? "day").toLowerCase() === "gtc"
+          ? "GOOD_UNTIL_CANCEL"
+          : "GOOD_FOR_DAY",
       estimatedCommission: commission,
       estimatedTotal,
       status: "previewed",
@@ -511,7 +529,10 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
       previewMessage: `Tastytrade dry-run verified for ${params.quantity} ${symbol}.`,
       broker: "tastytrade",
       previewNotes: Array.isArray(preview.warnings)
-        ? preview.warnings.map((w) => w.message).filter(Boolean).join("; ") || undefined
+        ? preview.warnings
+            .map((w) => w.message)
+            .filter(Boolean)
+            .join("; ") || undefined
         : undefined,
     };
 
@@ -566,7 +587,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
       };
     }
 
-    const stored = await this.orm?.trades?.findById(orderId) as
+    const stored = (await this.orm?.trades?.findById(orderId)) as
       | {
           symbol: string;
           action: string;
@@ -598,7 +619,9 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     }
 
     if (expectedTerms) {
-      const priceDiff = Math.abs((stored.limitPrice ?? stored.estimatedPrice ?? 0) - expectedTerms.price);
+      const priceDiff = Math.abs(
+        (stored.limitPrice ?? stored.estimatedPrice ?? 0) - expectedTerms.price,
+      );
       if (
         stored.symbol !== expectedTerms.symbol ||
         stored.action !== expectedTerms.action ||
@@ -788,8 +811,10 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         };
       })
       .filter((order) => {
-        if (status === "open") return order.status === "OPEN" || order.status === "INDIVIDUAL_FILLS";
-        if (status === "closed") return order.status !== "OPEN" && order.status !== "INDIVIDUAL_FILLS";
+        if (status === "open")
+          return order.status === "OPEN" || order.status === "INDIVIDUAL_FILLS";
+        if (status === "closed")
+          return order.status !== "OPEN" && order.status !== "INDIVIDUAL_FILLS";
         return true;
       });
   }

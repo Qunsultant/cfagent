@@ -16,12 +16,12 @@ const DEPRECATED_FILES = CATALOG_DEPRECATED_FILES;
 
 /** Import specifiers that must never appear in live code. */
 const DEPRECATED_SPECIFIERS = [
-  "strategyLibrary\"",
-  "optionsStrategyVocabulary\"",
-  "strategies/catalog\"",
+  'strategyLibrary"',
+  'optionsStrategyVocabulary"',
+  'strategies/catalog"',
   "researchStructureArms",
   "setupCatalogOptionsFamilies",
-  "generate-options-catalog\"",
+  'generate-options-catalog"',
 ];
 
 /**
@@ -60,11 +60,11 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
       "archive/src/client/catalog/index.deprecated.ts",
     ],
   ],
+  [/from\s+"[^"]*strategies\/catalogRuntime"/, ["src/trading/options/strategies/index.ts"]],
   [
-    /from\s+"[^"]*strategies\/catalogRuntime"/,
-    ["src/trading/options/strategies/index.ts"],
+    /from\s+"\.\/catalogRuntime"/,
+    ["src/trading/options/strategies/index.ts", "src/trading/options/strategies/directionTags.ts"],
   ],
-  [/from\s+"\.\/catalogRuntime"/, ["src/trading/options/strategies/index.ts", "src/trading/options/strategies/directionTags.ts"]],
   [/from\s+"[^"]*routes\/handlers\/catalog"/, ["archive/src/server/catalog.deprecated.ts"]],
   [/from\s+"\.\/handlers\/catalog"/, []],
 ];
@@ -155,9 +155,9 @@ describe("options catalog census (#7543)", () => {
     expect(readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8")).not.toContain(
       '"handleCatalogRoutes"',
     );
-    expect(
-      readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8"),
-    ).not.toContain('endsWith("/trading/options/catalog")');
+    expect(readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8")).not.toContain(
+      'endsWith("/trading/options/catalog")',
+    );
   });
 
   it("client bundle source carries no hard-coded strategy list", () => {

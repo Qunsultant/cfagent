@@ -25,9 +25,7 @@ export function createProviderCaptureAdapter(env: {
   AGENT_DB?: unknown;
 }): D1ProviderCaptureAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1ProviderCaptureAdapter(
-    createD1ProviderCaptureDb(env.AGENT_DB as D1Database, env),
-  );
+  return new D1ProviderCaptureAdapter(createD1ProviderCaptureDb(env.AGENT_DB as D1Database, env));
 }
 
 /** Idempotent schema-ensure for the provider-platform tables. */

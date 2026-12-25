@@ -11,7 +11,7 @@
  * record types, the seed constants, the write-set vocabulary,
  * and the port interface ONLY (ADR 0002 R1/R2): no store
  * client, no env binding, no SQL. Adapters:
- * d1ProviderConfigAdapter.ts (production), 
+ * d1ProviderConfigAdapter.ts (production),
  * inMemoryProviderConfigAdapter.ts (test double).
  *
  * The types and seeds moved here from
@@ -29,11 +29,7 @@
  * through withTransaction (D1 batch leg). Single-row port
  * methods stay the surface for everything else.
  */
-import type {
-  DataProviderCapability,
-  DataProviderId,
-  Tier,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId, Tier } from "../../../trading";
 
 // Issue #7654 — provider seeds live in SupraTap seed files, capability
 // routes are SupraReg registry bindings; this module
@@ -47,12 +43,7 @@ export const PROVIDER_CONFIG_TABLE = "mas_data_providers";
 export const PROVIDER_ROUTING_TABLE = "mas_data_provider_routes";
 
 export type ProviderLifecycleState =
-  | "registered"
-  | "configured"
-  | "verified"
-  | "enabled"
-  | "disabled"
-  | "deprovisioned";
+  "registered" | "configured" | "verified" | "enabled" | "disabled" | "deprovisioned";
 
 export interface ProviderConfigRecord {
   id: DataProviderId;
@@ -131,12 +122,9 @@ export interface ProviderConfigStore {
   listProviderConfigs(): Promise<ProviderConfigRecord[]>;
   setProviderLifecycleState(
     id: DataProviderId,
-    state: ProviderLifecycleState
+    state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null>;
-  setProviderEnabled(
-    id: DataProviderId,
-    enabled: boolean
-  ): Promise<ProviderConfigRecord | null>;
+  setProviderEnabled(id: DataProviderId, enabled: boolean): Promise<ProviderConfigRecord | null>;
   /**
    * Clear a provider's credential reference (E3, #1170) — a
    * dedicated operation because upsert treats a null
@@ -145,9 +133,7 @@ export interface ProviderConfigStore {
   clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null>;
   /** Insert or replace the route for a capability; returns the record as stored. */
   upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord>;
-  getCapabilityRoute(
-    capability: DataProviderCapability
-  ): Promise<CapabilityRouteRecord | null>;
+  getCapabilityRoute(capability: DataProviderCapability): Promise<CapabilityRouteRecord | null>;
   /** All routes, ordered by capability for a deterministic composition view. */
   listCapabilityRoutes(): Promise<CapabilityRouteRecord[]>;
   /**
@@ -156,7 +142,7 @@ export interface ProviderConfigStore {
    * Returns what was done so the lifecycle audit can report it.
    */
   deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId
+    providerId: DataProviderId,
   ): Promise<{ deleted: number; gapFillCleared: number }>;
   /** Idempotently insert any missing seed records (existing records untouched); also seeds the routes. */
   seedProviderConfigs(): Promise<ProviderConfigRecord[]>;
@@ -187,7 +173,7 @@ export interface ProviderConfigStore {
 export function mergeProviderConfigInput(
   input: ProviderConfigInput,
   existing: ProviderConfigRecord | null,
-  now: string
+  now: string,
 ): ProviderConfigRecord {
   return {
     id: input.id,
@@ -206,7 +192,7 @@ export function mergeProviderConfigInput(
 export function mergeCapabilityRouteInput(
   input: CapabilityRouteInput,
   existing: CapabilityRouteRecord | null,
-  now: string
+  now: string,
 ): CapabilityRouteRecord {
   return {
     capability: input.capability,

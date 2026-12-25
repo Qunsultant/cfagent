@@ -7,10 +7,7 @@
  * semantics. It is NOT a production store and NOT a second
  * source of truth.
  */
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading";
+import type { DataProviderCapability, DataProviderId } from "../../../trading";
 import type { FetchOutcomeRecorder } from "../../../trading";
 import {
   createFetchOutcomeRecorderWithStore,
@@ -38,9 +35,7 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
         this.records.push(clone(record));
       },
       getById: (tenantId, id) => {
-        const found = this.records.find(
-          (r) => r.tenantId === tenantId && r.id === id,
-        );
+        const found = this.records.find((r) => r.tenantId === tenantId && r.id === id);
         return found ? clone(found) : null;
       },
     };
@@ -53,9 +48,7 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
     return recordCaptureWithStore(this.rows(), blobDeps, input);
   }
 
-  async recordFetchFailure(
-    input: RecordFetchFailureInput,
-  ): Promise<DataCaptureRecord> {
+  async recordFetchFailure(input: RecordFetchFailureInput): Promise<DataCaptureRecord> {
     return recordFetchFailureWithStore(this.rows(), input);
   }
 
@@ -63,13 +56,8 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
     return createFetchOutcomeRecorderWithStore(this.rows());
   }
 
-  async getCaptureById(
-    tenantId: string,
-    id: string,
-  ): Promise<DataCaptureRecord | null> {
-    const found = this.records.find(
-      (r) => r.tenantId === tenantId && r.id === id,
-    );
+  async getCaptureById(tenantId: string, id: string): Promise<DataCaptureRecord | null> {
+    const found = this.records.find((r) => r.tenantId === tenantId && r.id === id);
     return found ? clone(found) : null;
   }
 
@@ -83,10 +71,7 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
       .map(clone);
   }
 
-  async listCapturesByRun(
-    tenantId: string,
-    runId: string,
-  ): Promise<DataCaptureRecord[]> {
+  async listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]> {
     return this.listWhere(tenantId, (r) => r.runId === runId);
   }
 
@@ -120,11 +105,7 @@ export class InMemoryProviderCaptureAdapter implements ProviderCaptureStore {
     const record = await this.getCaptureById(tenantId, id);
     if (!record) return null;
     if (!record.rawBlobRef) return { record, rawBytes: null };
-    const rawBytes = await getCaptureBlob(
-      blobDeps.env,
-      blobDeps.storage,
-      record.rawBlobRef,
-    );
+    const rawBytes = await getCaptureBlob(blobDeps.env, blobDeps.storage, record.rawBlobRef);
     return { record, rawBytes };
   }
 }

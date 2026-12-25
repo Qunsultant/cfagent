@@ -27,14 +27,19 @@
  * the canonical definition lives here now; that module re-exports
  * it so existing importers keep resolving to the same symbols.
  */
-import type {
-  ProviderConfigInput,
-} from "../ports/providerConfigPorts";
+import type { ProviderConfigInput } from "../ports/providerConfigPorts";
 
 /** Every provider identity with a folder home, selectable or descriptor. */
 export type ProviderSeedId =
-  | "alpaca" | "etrade" | "public" | "yahoo" | "nasdaq"
-  | "ishares" | "wikipedia" | "tastytrade" | "ibkr";
+  | "alpaca"
+  | "etrade"
+  | "public"
+  | "yahoo"
+  | "nasdaq"
+  | "ishares"
+  | "wikipedia"
+  | "tastytrade"
+  | "ibkr";
 
 export interface ProviderSeedRow extends Omit<ProviderConfigInput, "id"> {
   id: ProviderSeedId;
@@ -155,5 +160,4 @@ export const ALL_PROVIDER_SEEDS: readonly ProviderSeedRow[] = [
 ];
 
 /** The five selectable providers seeded to D1 today, unchanged. */
-export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] =
-  SELECTABLE_PROVIDER_SEEDS;
+export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = SELECTABLE_PROVIDER_SEEDS;
