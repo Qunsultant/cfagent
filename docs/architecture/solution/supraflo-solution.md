@@ -1,5 +1,15 @@
 # SupraFlo design
 
+Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
+`createPipelineDoDoors` has one responsibility (composition),
+adapting existing env-only SupraPub services
+(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
+`recordPipelineGenerateReportFromEnv`,
+`persistOptionsServeReportFromEnv`,
+`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
+port. No hand-built door, no parallel gateway, no DO stub;
+behaviour stays in SupraPub, stage wiring in SupraFlo adapters.
+
 Capability: SupraFlo (`docs/supra/supraflo.md`). Ways: `docs/supra/supraways/supraflo-supraway.md`.
 
 ## DO-exit D1 adapters (#7530)
