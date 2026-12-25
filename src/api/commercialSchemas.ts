@@ -98,6 +98,18 @@ function entry(
   return successStatus === undefined ? { request, response } : { request, response, successStatus };
 }
 
+/** #8569: one referral-rules view, reused by balance + rules GET/POST.
+ * Door projection strips undeclared fields, so every handler field
+ * must be declared here or the client parser fails generic. */
+const referralRulesView = z.object({
+  earnAmountUSD: z.number(), vestingDelayMs: z.number(),
+  redemptionScope: z.string(), expiryPeriodMs: z.number(),
+  extensionDays: z.number(), referredTrialDays: z.number(),
+  maxExtensionsPerDay: z.number(), maxExtensionsPerMonth: z.number(),
+  referralTrialPlanId: z.string().nullable(), shareMessageTemplate: z.string(),
+});
+const referralRulesResponse = z.object({ code, rules: referralRulesView });
+
 /**
  * Convert a zod schema to JSON Schema for the OpenAPI document, reusing
  * zod's own converter (`z.toJSONSchema`, zod 4.x) — no hand-rolled
@@ -609,7 +621,20 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   referralBalance: {
     GET: entry(
       z.object({ userId: z.string() }),
-      z.object({ code, userId: z.string(), redeemableUSD: z.number() }),
+      z.object({
+        code, userId: z.string(), redeemableUSD: z.number(),
+        expiredUSD: z.number(), totalEarnedUSD: z.number(),
+        attribution: z.object({
+          referredUserId: z.string(), referrerUserId: z.string(),
+          tenantId: z.string(), source: z.string(), createdAtMs: z.number(),
+        }).nullable(),
+        extension: z.object({
+          referredCount: z.number(), totalExtensionDays: z.number(),
+          appliedDays: z.number(), bankedDays: z.number(),
+          expiredDays: z.number(), trialEndsAtMs: z.number().nullable(),
+        }),
+        rules: referralRulesView,
+      }),
     ),
   },
   referralRecordEarn: {
@@ -619,25 +644,8 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralRules: {
-    GET: entry(
-      z.object({ productId: z.string() }),
-      z.object({ productId: z.string(), rules: unknownArray }),
-    ),
-    POST: entry(
-      z.object({
-        productId: z.string(),
-        issuer: z.string().optional(),
-        runsPerCode: z.number().optional(),
-        reusable: z.boolean().optional(),
-        expiryDays: z.number().optional(),
-        attributionMode: z.string().optional(),
-        maxRedemptionsPerCode: z.number().optional(),
-        maxRedemptionsPerLogin: z.number().optional(),
-        globalCap: z.number().optional(),
-        active: z.boolean().optional(),
-      }),
-      z.object({ rule: unknown }),
-    ),
+    GET: entry(empty, referralRulesResponse),
+    POST: entry(referralRulesView, referralRulesResponse),
   },
   referralAttribute: {
     POST: entry(
@@ -762,7 +770,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   referralCodeRules: {
     GET: entry(
       z.object({ productId: z.string() }),
-      z.object({ productId: z.string(), rules: unknownArray }),
+      referralRulesResponse,
     ),
     POST: entry(
       z.object({
@@ -777,7 +785,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         globalCap: z.number().optional(),
         active: z.boolean().optional(),
       }),
-      z.object({ rule: unknown }),
+      referralRulesResponse,
     ),
   },
   referralCodeIssue: {

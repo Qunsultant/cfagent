@@ -25,7 +25,7 @@
     "src/client/ScheduledGoalsPanel.tsx",
     "src/client/ScheduledOptionsManager.tsx",
     "src/client/SchedulesPanel.tsx",
-    "src/client/ScreenerResultsView.tsx",
+    "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
     "src/client/ScreenersHub.tsx",
     "src/client/ScreeningOutcomesPanel.tsx",
     "src/client/ScreeningReviewPanel.tsx",

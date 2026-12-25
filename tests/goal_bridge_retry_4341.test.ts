@@ -106,7 +106,15 @@ describe("4341-P03 the deliver door carries the retry as the stage's, not its ow
   });
 
   it("bridges chain-mode goal runs through the deliver stage (deliverViaChain)", () => {
-    expect(doorsSource).toContain("deliverViaChain: true");
-    expect(doorsSource).toContain("deliverWorkflowScreenOutcome(");
+    // #8484: the goal stage-chain outcome construction lives once in
+    // buildWorkflowDeliverService; the pipeline doors compose it
+    // env-only, with no Orchestrator DO stub.
+    const screenerSource = readFileSync(
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
+      "utf8",
+    );
+    expect(screenerSource).toContain("deliverViaChain: true");
+    expect(doorsSource).toContain("buildWorkflowDeliverService(env)");
+    expect(doorsSource).not.toContain("ORCHESTRATOR_AGENT");
   });
 });

@@ -32,7 +32,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ScanResultsView } from "../src/client/ScannerPanel";
-import { ScreenerResultsView, type ScreenerResultData } from "../src/client/ScreenerResultsView";
+import { ScreenerResultsView, type ScreenerResultData } from "@supra/exp";
 import type { OpportunityScanResponse, ScanRunDetail } from "../src/client/scannerApi";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -54,12 +54,23 @@ function scanResult(overrides: Record<string, unknown>) {
     fitsTotal: 0,
     gate: { fit: 0, borderline: 0, noFit: 0 },
     borderline: [],
-    gateParams: { minCompositeScore: 55, minProbabilityOfProfit: 0.35, requireFresh: true, minConfidence: "MEDIUM" },
+    gateParams: {
+      minCompositeScore: 55,
+      minProbabilityOfProfit: 0.35,
+      requireFresh: true,
+      minConfidence: "MEDIUM",
+    },
     profileRef: null,
     generatedAt: "2026-10-15T14:00:00.000Z",
     modelVersion: "1.2.0",
     requestSnapshot: {
-      template: { thesis: "bullish", targetDate: "2026-11-20", maxPlannedLoss: 750, minRewardRisk: 1.5, allowedStrategies: ["all"] },
+      template: {
+        thesis: "bullish",
+        targetDate: "2026-11-20",
+        maxPlannedLoss: 750,
+        minRewardRisk: 1.5,
+        allowedStrategies: ["all"],
+      },
       mode: "strategy_fit",
       riskProfile: "balanced",
       profile: null,
@@ -79,7 +90,14 @@ function screenRun(overrides: Partial<ScreenerResultData>): ScreenerResultData {
     totalScanned: 100,
     matchedCount: 1,
     opportunities: [
-      { symbol: "NVDA", companyName: "NVDA Inc", signal: "bullish", momentumScore: 91, lastPrice: 100, changePercent: 1.5 },
+      {
+        symbol: "NVDA",
+        companyName: "NVDA Inc",
+        signal: "bullish",
+        momentumScore: 91,
+        lastPrice: 100,
+        changePercent: 1.5,
+      },
     ],
     allStocks: [],
     discoveryMessage: "",
@@ -141,8 +159,14 @@ describe("ScanResultsView PDF link (#126 PR-D)", () => {
     expect(anchors[0].getAttribute("href")).toBe(reportUrl);
     expect(anchors[0].textContent).toContain("Download PDF report");
     // PR-C exports unaffected.
-    expect(container.querySelector('button[title="Download result rows for this run as CSV"]')).not.toBeNull();
-    expect(container.querySelector('button[title="Download the full stored result for this run as JSON"]')).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download result rows for this run as CSV"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        'button[title="Download the full stored result for this run as JSON"]',
+      ),
+    ).not.toBeNull();
   });
 
   it("a run WITHOUT a reportUrl shows NO PDF link and no keyless-endpoint anchor; exports still present", async () => {
@@ -159,8 +183,14 @@ describe("ScanResultsView PDF link (#126 PR-D)", () => {
     expect(allHrefs).not.toContain("/api/options/report.pdf");
     expect(container.textContent).not.toContain("Download PDF report");
     // PR-C exports unaffected.
-    expect(container.querySelector('button[title="Download result rows for this run as CSV"]')).not.toBeNull();
-    expect(container.querySelector('button[title="Download the full stored result for this run as JSON"]')).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download result rows for this run as CSV"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        'button[title="Download the full stored result for this run as JSON"]',
+      ),
+    ).not.toBeNull();
   });
 });
 
@@ -176,8 +206,12 @@ describe("ScreenerResultsView PDF link (#126 PR-D)", () => {
     expect(anchors[0].getAttribute("href")).toBe(
       `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
     );
-    expect(container.querySelector("button[title=\"Download this run's standout opportunities as CSV\"]")).not.toBeNull();
-    expect(container.querySelector("button[title=\"Download this run's full result as JSON\"]")).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download this run\'s standout opportunities as CSV"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download this run\'s full result as JSON"]'),
+    ).not.toBeNull();
   });
 
   it("a run's own reportUrl wins over its pdfKey (precedence unchanged)", async () => {
@@ -201,8 +235,12 @@ describe("ScreenerResultsView PDF link (#126 PR-D)", () => {
     expect(allHrefs).not.toContain("/api/screener/report.pdf");
     expect(container.textContent).not.toContain("Download PDF report");
     // The result set itself is still downloadable (PR-B exports).
-    expect(container.querySelector("button[title=\"Download this run's standout opportunities as CSV\"]")).not.toBeNull();
-    expect(container.querySelector("button[title=\"Download this run's full result as JSON\"]")).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download this run\'s standout opportunities as CSV"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('button[title="Download this run\'s full result as JSON"]'),
+    ).not.toBeNull();
   });
 
   it("a FAILED run shows NO PDF link (previously the keyless latest-PDF)", async () => {
