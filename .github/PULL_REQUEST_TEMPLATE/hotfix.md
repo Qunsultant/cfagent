@@ -96,5 +96,11 @@ Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR le
 ## Reuse class
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
 
+## Generation
+Generation: <generated — derived from the one definition, evidence named | behavior — generation does not cover this surface, reason named | not-applicable — reason>; no new manual pin/census
+
+## Decision documentation
+Decision documentation: <docs/…md updated in this PR recording the decision | none — reason no decision was made>
+
 ## Dependencies
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
