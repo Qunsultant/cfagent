@@ -65,7 +65,7 @@ explicitly states why not. Silence is not a waiver.
 ## G6 — The pre-merge battery runs on a fresh base
 
 **Definition.** Before pushing: rebase onto current `origin/main`, then run
-`scripts/verify-before-merge.sh` — it refuses a stale base and runs
+`scripts/ci/verify-before-merge.sh` — it refuses a stale base and runs
 typecheck, the migration latest-pin lint, the full test suite, and the
 policy-gate regression check. Never push a red battery "to let CI sort it
 out."
@@ -115,7 +115,7 @@ Shrink-only = the baseline may only decrease. Absolute = fixed at zero.
 | `tests/console_migration_ratchet_3515.test.ts` | `03` C4 — no new unstructured `console.*` | Shrink-only (234 remaining at batch-3 baseline) |
 | `tests/ux_token_coverage_ratchet.test.ts` | `06` F2 — no raw color literals outside token sources | Absolute (zero) |
 | `tests/ux_density_ratchet_1580.test.ts` | `06` F4 — density literals | Shrink-only |
-| `tests/migration_registry.test.ts` + `scripts/check-migration-pins.sh` | `02` B4 — migration latest owned by one test | Fixed |
+| `tests/migration_registry.test.ts` + `scripts/ci/check-migration-pins.sh` | `02` B4 — migration latest owned by one test | Fixed |
 | `tests/trading-boundary.test.ts` | `01` A4 — barrel-only trading imports | Fixed |
 | `tests/thin_router_inventory.test.ts` | `01` A5 — thin ordered dispatcher (24 delegations) | Fixed inventory |
 | `tests/server_route_inventory_2902.test.ts` | `01` A5 / `09` J1 — every route branch, dispatch order, auth guards | Fixed inventory |
@@ -146,7 +146,7 @@ already exist at base, measured:
    baselined file for an unrelated reason does not currently require
    clearing that file's rows. Touch conformance is the change that makes
    them touch-scoped.
-5. **`scripts/verify-before-merge.sh`** is the local battery the touch
+5. **`scripts/ci/verify-before-merge.sh`** is the local battery the touch
    evaluation joins.
 
 **The mechanism (decided 2026-11-08; ADOPTED-PENDING-IMPLEMENTATION).**

@@ -243,8 +243,8 @@ Every change that touches a capability maintains that capability's record in the
 **Residency:** R2 workflow (merge queue, Deploy) + R1 sync-host (Tier 1).
 **Exec mode:** queued, rebase method, linear history; rollback is a revert through the same queue.
 **Attendance:** attended at enrollment and merge-window posting; deploy runs unattended after merge.
-**Evidence:** MERGE WINDOW and CLEAR posts, queue state from `scripts/pr-delivery-state.mjs`, Deploy workflow run, rebased commits on main.
-**Enforcement (defined):** the merge-queue ruleset (rebase-only, required checks, linear history), `scripts/pr-delivery-state.mjs` for queue state, the merge-window protocol posts as the fleet coordination record, and the Deploy workflow as the single deploy path. Implementation fact: queue, ruleset, protocol, and Deploy workflow are on main.
+**Evidence:** MERGE WINDOW and CLEAR posts, queue state from `scripts/ci/pr-delivery-state.mjs`, Deploy workflow run, rebased commits on main.
+**Enforcement (defined):** the merge-queue ruleset (rebase-only, required checks, linear history), `scripts/ci/pr-delivery-state.mjs` for queue state, the merge-window protocol posts as the fleet coordination record, and the Deploy workflow as the single deploy path. Implementation fact: queue, ruleset, protocol, and Deploy workflow are on main.
 
 ### The one-way fixing way (suprahub-SW-12)
 
@@ -1317,7 +1317,7 @@ that reader's validation, not copied into this document as a second list.
 | Move-on-touch way (suprahub-SW-8) | Touched capability file moves into its `src/supra/<capability>/` home in the same slice | layout census pin (defined; build under #7048) |
 | Capability-maintenance way (suprahub-SW-9) | Capability doc, design doc, and way entries updated in the same change as the code | Policy Gate process-documentation check + capability-home census pin (defined; build under #7048) |
 | One-way verifying way (suprahub-SW-10) | Done is proven: §15, live proof, Deploy run, closure script | Policy Gate §15 check, closure script, required CI checks, Deploy run; post-deploy QA automation builds under #7048 |
-| One-way releasing way (suprahub-SW-11) | One release path: current main, Tier 1, merge queue, merge windows, Deploy run | merge-queue ruleset, `scripts/pr-delivery-state.mjs`, merge-window posts, Deploy workflow |
+| One-way releasing way (suprahub-SW-11) | One release path: current main, Tier 1, merge queue, merge windows, Deploy run | merge-queue ruleset, `scripts/ci/pr-delivery-state.mjs`, merge-window posts, Deploy workflow |
 | One-way fixing way (suprahub-SW-12) | Diagnose first: single root cause, one RCA per set, permanent singular fix, blast-radius verification | Policy Gate RCA/conformance fields, required CI checks, blast-radius rule; repeat-fix counter builds under #7048 |
 | One-way deciding way (suprahub-SW-13) | Explicit recorded decisions; publish go-ahead names content, hash, scope | approval cards, Policy Gate body checks, lane labels |
 | One-way measuring way (suprahub-SW-14) | Health from records: drift inventory, outcome ledgers, audits, measures E1–E5 and F1 | census pins, SupraRec ledger; register census and drift-inventory job build under #7048 |

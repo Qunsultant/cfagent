@@ -176,7 +176,7 @@ Measured at base (python census over `src/`: class declarations `^\s*(export )?(
 2. **Policy Gate diff-scoped checks** (`scripts/ci/policy_gate.py`, `evaluate_policy(base, head)` computes `touched_files` from `git diff base...head` and scopes its checks to the PR): the docs-scope guard, the stale-base reversion guard, the test-deletion guard, and deprecation checks (i)/(j) (SURVEY.md H1/H2) all evaluate **only what the PR touches** — the diff-scoped enforcement home already exists and is a required check.
 3. **The console ratchet's per-file lock** (`tests/console_migration_ratchet_3515.test.ts`, xref C4): ceilings are per file, and a file that reaches zero `console.*` is *locked at zero* — a per-file, stateful ratchet: improvement is permanent, regression in that file is impossible. This is the closest existing analogue to "touched scope conforms, and stays conformed."
 4. **Shrink-only censuses generally** (#3525 neutrality, #1976 data census): baselines name existing violations; new violations fail. They are tree-scoped, not touch-scoped — a PR that touches a baselined file for an unrelated reason is *not* today required to clear that file's baseline rows.
-5. **`scripts/verify-before-merge.sh`** (§17.4/§18.1): diff-adjacent discipline — refuses a stale base, runs typecheck + migration-pin lint + full suite on the exact head. Not a conformance mechanism, but the pre-merge battery a touch check would join.
+5. **`scripts/ci/verify-before-merge.sh`** (§17.4/§18.1): diff-adjacent discipline — refuses a stale base, runs typecheck + migration-pin lint + full suite on the exact head. Not a conformance mechanism, but the pre-merge battery a touch check would join.
 
 ### Proposal: how touch-conformance is mechanized (for the user's ruling)
 

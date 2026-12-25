@@ -55,14 +55,14 @@ flowchart TD
 ## 3. Defense Layer 1: Local & Agent-Level Pre-Closure Tooling
 
 ### 3.1 Verification Script (`scripts/ci/verify_pr_closure.py`)
-Located at [`scripts/ci/verify_pr_closure.py`](../../scripts/ci/verify_pr_closure.py) and wrapped by [`scripts/verify-superseded.sh`](../../scripts/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
+Located at [`scripts/ci/verify_pr_closure.py`](../../scripts/ci/verify_pr_closure.py) and wrapped by [`scripts/ci/verify-superseded.sh`](../../scripts/ci/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
 
 ```bash
 # Verify whether a branch can be safely closed as superseded:
 python3 scripts/ci/verify_pr_closure.py <branch_or_commit>
 
 # Or using the shell wrapper:
-scripts/verify-superseded.sh <branch_or_commit>
+scripts/ci/verify-superseded.sh <branch_or_commit>
 ```
 
 #### Rules Enforced:
@@ -202,7 +202,7 @@ When two pull requests deliver overlapping work:
    ```
 3. Evaluate the remaining diff (`git diff origin/main...HEAD --stat`):
    - If the remaining diff contains valuable features or tests, push the rebased branch and allow the secondary PR to merge its additive contribution.
-   - If the remaining diff is truly empty, run `scripts/verify-superseded.sh <branch>` and close the PR with the verification output attached.
+   - If the remaining diff is truly empty, run `scripts/ci/verify-superseded.sh <branch>` and close the PR with the verification output attached.
 
 ---
 
@@ -216,7 +216,7 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 1. **Diff-Before-Close Rule**:
    - An open PR or branch must NEVER be closed as "superseded", "duplicate", or "redundant" based purely on issue number, PR title, or verbal intent.
-   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/verify-superseded.sh <branch>`).
+   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/ci/verify-superseded.sh <branch>`).
    - If the script outputs exit code 1 (indicating non-empty unmerged changes in `src/`, `tests/`, `scripts/`, or `docs/`), closing the PR is strictly prohibited.
    - The unmerged work must be harvested: either rebase the branch onto `origin/main` to merge the residual contribution, or file a dedicated follow-up issue with the unique commit references before closing the original PR.
 

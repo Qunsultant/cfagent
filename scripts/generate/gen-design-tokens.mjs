@@ -5,8 +5,8 @@
  * #137 / Phase 1 #469).
  *
  * Usage:
- *   node scripts/gen-design-tokens.mjs           # regenerate designTokens.ts
- *   node scripts/gen-design-tokens.mjs --check   # exit 1 if it is stale
+ *   node scripts/generate/gen-design-tokens.mjs           # regenerate designTokens.ts
+ *   node scripts/generate/gen-design-tokens.mjs --check   # exit 1 if it is stale
  *
  * The mirror exists for consumers CSS variables cannot reach (charts,
  * canvas, generated SVG, PDF). It is a values map over the semantic
@@ -17,10 +17,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CSS_PATH = join(ROOT, "src", "client", "tokens.css");
 const TS_PATH = join(ROOT, "src", "client", "designTokens.ts");
-const BEGIN = "/* BEGIN GENERATED TOKENS — scripts/gen-design-tokens.mjs — do not edit by hand */";
+const BEGIN = "/* BEGIN GENERATED TOKENS — scripts/generate/gen-design-tokens.mjs — do not edit by hand */";
 const END = "/* END GENERATED TOKENS */";
 
 function extractMap(css, marker) {

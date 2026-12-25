@@ -9,9 +9,9 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { validateQuarantine } from "./ci/validate-quarantine.mjs";
+import { validateQuarantine } from "./validate-quarantine.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const registry = JSON.parse(
   readFileSync(join(root, "tests/flaky-quarantine.json"), "utf8"),
 );

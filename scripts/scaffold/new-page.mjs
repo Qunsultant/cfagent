@@ -6,7 +6,7 @@
  * new page is conformant by construction and the suite stays green.
  *
  * Usage:
- *   node scripts/new-page.mjs --id risk-limits --title "Risk limits" \
+ *   node scripts/scaffold/new-page.mjs --id risk-limits --title "Risk limits" \
  *     --description "…" --category Execution [--issue 30xx] [--nav ...]
  *
  * What it writes:
@@ -207,11 +207,11 @@ function insertConformingRoute(content, id) {
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help) {
-  console.log("Usage: node scripts/new-page.mjs --id <kebab> --title <t> --description <d> --category <c> [--issue N] [--nav] [--dry-run]");
+  console.log("Usage: node scripts/scaffold/new-page.mjs --id <kebab> --title <t> --description <d> --category <c> [--issue N] [--nav] [--dry-run]");
   process.exit(0);
 }
 
-const root = args.root ? path.resolve(args.root) : path.resolve(HERE, "..");
+const root = args.root ? path.resolve(args.root) : path.resolve(HERE, "..", "..");
 const id = args.id;
 const title = args.title;
 const description = args.description;
@@ -313,7 +313,7 @@ const nextNavRaw =
 const panel = `import { Card, CardHeader, EmptyState, PageSection, PageTemplate } from "./components/ui";
 
 /**
- * ${component} — scaffolded page (scripts/new-page.mjs).
+ * ${component} — scaffolded page (scripts/scaffold/new-page.mjs).
  * TODO: replace the Overview section with the page's real content.
  */
 export function ${component}() {
@@ -373,7 +373,7 @@ const nextGate = gateLines.join("\n");
 // day one. The register file is minified single-line JSON, so the
 // entry is inserted by brace matching (see insertTemplateEntry) and
 // every other byte is preserved.
-const templateEntry = { state: "template", file: panelRel, reason: "Scaffolded by scripts/new-page.mjs; renders PageTemplate." };
+const templateEntry = { state: "template", file: panelRel, reason: "Scaffolded by scripts/scaffold/new-page.mjs; renders PageTemplate." };
 const nextRegisterRaw = insertTemplateEntry(registerRaw, `"${id}":${JSON.stringify(templateEntry)}`);
 const nextTemplatePin = insertConformingRoute(templatePinSrc, id);
 

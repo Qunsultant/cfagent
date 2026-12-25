@@ -72,7 +72,7 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
   });
   it("docs/ change selects the document index pin despite pin exclusion (#8051)", () => {
     expect(selectAffected(["docs/new-document.md"], root)).toContain(DOCUMENT_INDEX_PIN);
-    expect(selectAffected(["scripts/generate-document-index.mjs"], root)).toContain(DOCUMENT_INDEX_PIN);
+    expect(selectAffected(["scripts/generate/generate-document-index.mjs"], root)).toContain(DOCUMENT_INDEX_PIN);
     expect(selectAffected(["config/document-index.json"], root)).toContain(DOCUMENT_INDEX_PIN);
     expect(selectAffected(["src/core.ts"], root)).not.toContain(DOCUMENT_INDEX_PIN);
   });

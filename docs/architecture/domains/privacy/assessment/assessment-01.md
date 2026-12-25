@@ -510,7 +510,7 @@ graph TD
 |---|---|---|
 | **Identity & Encrypted Persistence** | Code review (`src/security/sessionStore.ts`, `githubOAuth.ts`) | Session tokens encrypted via AES-GCM; constant-time state verification confirmed. |
 | **Data Retention & Cron** | Code review (`src/server.ts`, `src/agents/orchestrator.ts`) | 30-day retention cron confirmed for `mas_messages`; multi-table extension recommended. |
-| **Build & Type Health** | `node scripts/gen-design-tokens.mjs --check` | Design tokens in sync; TypeScript and build pipelines clean. |
+| **Build & Type Health** | `node scripts/generate/gen-design-tokens.mjs --check` | Design tokens in sync; TypeScript and build pipelines clean. |
 | **Diagram Syntax Audit** | Visual audit of editable Mermaid diagrams | 8 Mermaid diagrams created and verified for syntax and domain accuracy. |
 
 ### 11.2 Authorizations & Governance Alignment

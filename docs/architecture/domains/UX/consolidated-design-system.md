@@ -476,7 +476,7 @@ the one second renderer, and its theme toggle duplicates
   execution state (§2.4).
 - **Mirror rule:** `npm run tokens:gen -- --check` must report
   the `designTokens.ts` mirror in sync; `node
-  scripts/token-coverage.mjs` must report TOTAL raw = 0 for
+  scripts/qa/token-coverage.mjs` must report TOTAL raw = 0 for
   client changes. A PR that trips either is sent back.
 
 ### 2.3 Primitives — the complete inventory
@@ -609,7 +609,7 @@ the pin rule).
 | Contrast drift | Semantic color pairs at WCAG 2.2 AA 4.5:1 across all 3 themes | `tests/ux_token_contrast_drift.test.ts` (25 pairs × 3 themes = 75 checks) |
 | Bespoke ceiling | Caps on hand-rolled client surface: braces ≤ 3968, classes ≤ 2734, inline styles ≤ 807, raw labels ≤ 0 (values as written in the test on main `cd14a57`, refreshed D2 2026-11-15 — was braces ≤ 3920, classes ≤ 2686 at draft time; the test file's own comments record each bump) | `tests/ux_bespoke_ceiling_2177.test.ts` |
 | Token parity | The `designTokens.ts` mirror is in sync with `tokens.css` | `npm run tokens:gen -- --check` |
-| Token coverage | TOTAL raw = 0 for client changes | `node scripts/token-coverage.mjs` |
+| Token coverage | TOTAL raw = 0 for client changes | `node scripts/qa/token-coverage.mjs` |
 | Route table + nav derivation | Route completeness and nav derivation from the table | `tests/route_table.test.ts`, `tests/nav_derivation.test.ts` |
 | Shell conformance | Pages migrated onto the shell (list frozen at S4 — see §4, C2) | `tests/shell_conformance_1804.json` + `tests/shell_conformance.test.ts` |
 | Wiring gate | Every `src/client` component file is imported somewhere or listed in `KNOWN_ORPHANS` with a reason; listed orphans are asserted not imported | `tests/tab_content_wiring_gates.test.ts` |

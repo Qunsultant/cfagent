@@ -315,7 +315,7 @@ All development on this issue must follow:
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
-- Pre-merge: rebase onto fresh main, run scripts/verify-before-merge.sh, green gate expires when main advances; post-merge CI is mandatory
+- Pre-merge: rebase onto fresh main, run scripts/ci/verify-before-merge.sh, green gate expires when main advances; post-merge CI is mandatory
 - Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 

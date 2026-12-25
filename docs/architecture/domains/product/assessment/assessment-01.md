@@ -54,7 +54,7 @@ This assessment separates commercial and operating responsibilities across execu
 - **Repository:** `OpenAIMP/cfagent`
 - **Commit Baseline:** Current `main` HEAD
 - **Runtime Environment:** Cloudflare Workers, Durable Objects, Workers AI, Vectorize, R2, KV
-- **Verified Command:** `npm run check` (`node scripts/gen-design-tokens.mjs --check && npm run typecheck && npm run test:ci && npm run build`)
+- **Verified Command:** `npm run check` (`node scripts/generate/gen-design-tokens.mjs --check && npm run typecheck && npm run test:ci && npm run build`)
 - **Verified Suite:** 335 test files, 3,764 passed tests
 
 ### 3.2 Distinction Matrix

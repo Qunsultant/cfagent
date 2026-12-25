@@ -2,7 +2,7 @@
 # Tier 1 fast gate — gitops §7 (§15 step 1), issue #4082.
 #
 # WHY THIS SCRIPT EXISTS
-# §7 has named `scripts/verify-tier1.sh` as "one shared Tier 1 script …
+# §7 has named `scripts/ci/verify-tier1.sh` as "one shared Tier 1 script …
 # identical for every lane" since the tiered-verify decision (#4052), but the
 # file was never committed: the gate existed only as a list of steps in a doc.
 # Every lane then either retyped the steps (drift) or skipped some (silent
@@ -26,11 +26,11 @@
 # permission to merge.
 #
 # USAGE
-#   scripts/verify-tier1.sh                 # run the gate on the current branch
-#   scripts/verify-tier1.sh --list          # print the selected affected suites and exit
-#   scripts/verify-tier1.sh --no-fetch      # do not fetch origin/main (offline)
-#   scripts/verify-tier1.sh --max-affected 60
-#   scripts/verify-tier1.sh --pr-body-file pr-body.md --pr-title "<title>" --pr-labels "lane:caio-quns auto-merge"
+#   scripts/ci/verify-tier1.sh                 # run the gate on the current branch
+#   scripts/ci/verify-tier1.sh --list          # print the selected affected suites and exit
+#   scripts/ci/verify-tier1.sh --no-fetch      # do not fetch origin/main (offline)
+#   scripts/ci/verify-tier1.sh --max-affected 60
+#   scripts/ci/verify-tier1.sh --pr-body-file pr-body.md --pr-title "<title>" --pr-labels "lane:caio-quns auto-merge"
 #
 # EXIT: 0 = Tier 1 green; non-zero = stop, fix, re-run. Never bypass a failure
 # by publishing anyway; the merge gate is the queue plus required checks.
@@ -42,7 +42,7 @@
 export NODE_OPTIONS="--max-old-space-size=4096"
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 FETCH=1
 LIST_ONLY=0
@@ -148,8 +148,8 @@ if [ "$LIST_ONLY" = "1" ]; then
   exit 0
 fi
 
-step "Seed index generated check (#7827)" node scripts/generate-seed-index.mjs --check
-step "Ctrl+K / SupraReg navSurfaces generated check (#7947)" node scripts/generate-ctrlk-index.mjs --check
+step "Seed index generated check (#7827)" node scripts/generate/generate-seed-index.mjs --check
+step "Ctrl+K / SupraReg navSurfaces generated check (#7947)" node scripts/generate/generate-ctrlk-index.mjs --check
 step "TypeScript strict type check" npm run typecheck
 
 if [ "$AFFECTED_COUNT" = "0" ]; then
@@ -163,7 +163,7 @@ else
 fi
 
 step "Pin suites (accounting, censuses, router inventory, policy-gate guards)" npm run test:pins
-step "Migration latest-pin lint (#3189)" bash scripts/check-migration-pins.sh
+step "Migration latest-pin lint (#3189)" bash scripts/ci/check-migration-pins.sh
 step "Changed-file lint ratchet (#3926)" node scripts/lint-changed.mjs
 
 if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi

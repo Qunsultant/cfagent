@@ -15,7 +15,7 @@
  *    position (#5570).
  *
  * `isInMergeQueue` and `autoMergeRequest.mergeMethod` are the honest signals.
- * This module is the pure classifier; `scripts/pr-delivery-state.mjs` is the
+ * This module is the pure classifier; `scripts/ci/pr-delivery-state.mjs` is the
  * CLI wrapper and owns reading `config/auto-merge.json`.
  */
 

@@ -1,6 +1,6 @@
 # Contrast audit — semantic token maps (Phase 0 baseline, #468)
 
-Method: `node scripts/token-contrast.mjs` parses the `[data-theme="dark"]` and
+Method: `node scripts/qa/token-contrast.mjs` parses the `[data-theme="dark"]` and
 `[data-theme="light"]` maps in `src/client/tokens.css` and computes WCAG 2.1
 contrast ratios for the semantic foreground/surface pairs DESIGN.md S2.1
 requires to travel together (50 pairs incl. badge foregrounds). AA text

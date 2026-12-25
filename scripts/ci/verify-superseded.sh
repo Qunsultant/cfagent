@@ -5,13 +5,13 @@
 # a PR without diff verification.
 #
 # Usage:
-#   scripts/verify-superseded.sh <branch_or_commit> [--ignore-changelog]
+#   scripts/ci/verify-superseded.sh <branch_or_commit> [--ignore-changelog]
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 if [ $# -lt 1 ]; then
-  echo "Usage: scripts/verify-superseded.sh <branch_or_commit> [--ignore-changelog]" >&2
+  echo "Usage: scripts/ci/verify-superseded.sh <branch_or_commit> [--ignore-changelog]" >&2
   exit 1
 fi
 

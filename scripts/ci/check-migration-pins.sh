@@ -15,11 +15,11 @@
 # DDL/schema parity.
 #
 # This script enforces that ownership. It runs in CI (Fast gates) and
-# in scripts/verify-before-merge.sh, so a new latest pin fails before
+# in scripts/ci/verify-before-merge.sh, so a new latest pin fails before
 # push, not after CI. See gitops §7, pin rule 5.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 CANONICAL="tests/migration_registry.test.ts"
 

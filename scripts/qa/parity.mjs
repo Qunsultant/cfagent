@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/parity.mjs — test-parity harness (issue #1746, program #1736 item 10).
+ * scripts/qa/parity.mjs — test-parity harness (issue #1746, program #1736 item 10).
  *
  * The discipline items 1–9 enforced manually, made runnable: a refactor PR
  * captures a baseline suite snapshot, compares old vs new behavior, and
@@ -34,7 +34,7 @@
  *
  * Parity surface, deliberately: typecheck + suite + build. The design
  * token check stays in `npm run check` (it guards token drift, not
- * behavior), and the policy gate stays in scripts/verify-before-merge.sh
+ * behavior), and the policy gate stays in scripts/ci/verify-before-merge.sh
  * (it guards PR policy, not behavior). This harness composes with both
  * and replaces neither.
  */
@@ -74,7 +74,7 @@ export const CHECKLIST_GROUPS = [
 export const CHECKLIST_TEMPLATE = `# Parity checklist (program #1736, issue #1746)
 
 Paste into the PR body and tick each box with evidence. The harness
-validates this file with \`node scripts/parity.mjs check --checklist <file>\`.
+validates this file with \`node scripts/qa/parity.mjs check --checklist <file>\`.
 
 - [ ] Baseline snapshot captured (snapshot file / commit: ___)
 - [ ] Behavior comparison run (compare output: ___)
@@ -356,7 +356,7 @@ function parseFlags(argv) {
 
 function usage() {
   return [
-    "Usage: node scripts/parity.mjs <capture|compare|checklist|check|report> [flags]",
+    "Usage: node scripts/qa/parity.mjs <capture|compare|checklist|check|report> [flags]",
     "  capture --label <label> --out <file>",
     "  compare --baseline <file> [--current <file>] [--removals <file>] [--out <file>]",
     "  checklist",

@@ -21,11 +21,11 @@
  * NULL-tenant (never invented).
  *
  * Usage:
- *   node scripts/backfill-usage-events-mirror.mjs \
+ *   node scripts/data/backfill-usage-events-mirror.mjs \
  *     --base https://agent.openaimp.com \
  *     --cookie 'session=...' \
  *     --login alice --login bob [--limit 100]
- *   node scripts/backfill-usage-events-mirror.mjs --help
+ *   node scripts/data/backfill-usage-events-mirror.mjs --help
  *
  * Auth: the route is platform-admin gated behind the signed-in
  * session (requireAuth → live platform-admin membership), so the
@@ -51,7 +51,7 @@ function usage() {
   return [
     "backfill-usage-events-mirror.mjs — drive the usage-events mirror backfill, once per DO instance.",
     "",
-    "  node scripts/backfill-usage-events-mirror.mjs --cookie 'session=...' --login alice [--login bob] [--limit 100] [--base URL]",
+    "  node scripts/data/backfill-usage-events-mirror.mjs --cookie 'session=...' --login alice [--login bob] [--limit 100] [--base URL]",
     "",
     "  --cookie   signed-in session cookie (or SESSION_COOKIE env). Required: the route is platform-admin gated.",
     "  --login    a login whose per-user Orchestrator instance to reconcile (repeatable).",

@@ -5,7 +5,7 @@
  * Measures the app against docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md
  * §2.1 (target size, focus appearance, live regions, accessible naming,
  * reduced motion) plus the token-contrast dimension, which is OWNED by
- * scripts/token-contrast.mjs + tests/ux_token_contrast_drift.test.ts and is
+ * scripts/qa/token-contrast.mjs + tests/ux_token_contrast_drift.test.ts and is
  * recorded here by pointer only (one of everything: no second contrast
  * mechanism).
  *
@@ -22,13 +22,13 @@
  * baseline itself. Fixing a finding removes it from the baseline in
  * the fixing PR.
  *
- * Usage: node scripts/wcag-audit.mjs [--json]
+ * Usage: node scripts/qa/wcag-audit.mjs [--json]
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
+const ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
 const CLIENT = join(ROOT, "src", "client");
 const DEPRECATED_SUFFIX = ".deprecated.css"; // frozen files — counted separately, never gated
 

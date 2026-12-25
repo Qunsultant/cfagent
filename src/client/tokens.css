@@ -16,10 +16,10 @@
  * `[data-theme="<name>"]` (plus the theme.ts registry/UI option) defining
  * every semantic --color-* role with a value. No component CSS changes.
  * Every foreground token has a paired surface token (DESIGN.md S2.1);
- * pairs must meet WCAG AA 4.5:1 — check with scripts/token-contrast.mjs.
+ * pairs must meet WCAG AA 4.5:1 — check with scripts/qa/token-contrast.mjs.
  *
  * designTokens.ts is GENERATED from this file by
- * scripts/gen-design-tokens.mjs (`npm run tokens:gen`); `npm run check`
+ * scripts/generate/gen-design-tokens.mjs (`npm run tokens:gen`); `npm run check`
  * fails on drift. Never hand-edit the generated section.
  * Raw color values belong ONLY in this file (enforced by the Phase 2
  * ratchet pin, #470).
@@ -131,7 +131,7 @@
    A theme is a token map, nothing more: this complete map over the same
    roles is the ONLY change needed to add the theme. Pure-black surfaces,
    white text, gold focus, and bright status hues — every text/background
-   pair audited by scripts/token-contrast.mjs.
+   pair audited by scripts/qa/token-contrast.mjs.
    ========================================================================== */
 
 [data-theme="high-contrast"] {

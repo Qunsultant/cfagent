@@ -5,8 +5,8 @@
  * (issue #7056, G2).
  *
  * Usage:
- *   node scripts/generate-rest-catalog.mjs          # regenerate restEndpointsData.ts
- *   node scripts/generate-rest-catalog.mjs --check  # exit 1 if it is stale
+ *   node scripts/generate/generate-rest-catalog.mjs          # regenerate restEndpointsData.ts
+ *   node scripts/generate/generate-rest-catalog.mjs --check  # exit 1 if it is stale
  *
  * The catalogue is generated, not hand-written: the overlay
  * (src/client/restEndpointOverlay.ts) curates which routes the
@@ -23,7 +23,7 @@ import { rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outPath = path.join(root, "src", "client", "restEndpointsData.ts");
 // The bundle lives inside the repo (not os.tmpdir()): with
 // `packages: "external"` its bare node_modules imports resolve from

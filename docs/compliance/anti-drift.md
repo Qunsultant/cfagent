@@ -61,7 +61,7 @@ The platform currently enforces automated anti-drift gates across multiple tiers
 | Tier | Active Anti-Drift Control | Implementation Location | Enforcement Mechanism |
 |---|---|---|---|
 | **UX** | **Zero Raw Color Literal Gate** | `tests/ux_token_coverage_ratchet.test.ts` | Fails CI if raw hex/rgb/hsl colors are added outside `tokens.css`. |
-| **UX** | **Design Token Parity Script** | `scripts/gen-design-tokens.mjs --check` | Runs in `npm run check`; verifies `tokens.css` matches `designTokens.ts`. |
+| **UX** | **Design Token Parity Script** | `scripts/generate/gen-design-tokens.mjs --check` | Runs in `npm run check`; verifies `tokens.css` matches `designTokens.ts`. |
 | **UX** | **UI Primitives Inventory Pin** | `tests/ui_primitives_inventory.test.ts` | Pin test verifying `src/client/components/ui/` primitive exports. |
 | **UX** | **Theme Parity Matrix** | `tests/theme_preferences.test.ts` | Asserts theme token resolution for Light, Dark, System, and High-Contrast. |
 | **UX** | **Zero-FOUC Pre-Paint Hydration** | `index.html` (appearance-bootstrap) | Inline script applies theme tokens before initial paint, preventing flash-of-unstyled-theme. |
@@ -71,7 +71,7 @@ The platform currently enforces automated anti-drift gates across multiple tiers
 | **Security**| **Constant-Time Crypto Verification** | `src/security/session.ts` | HMAC-SHA256 signature verification via `crypto.subtle.verify`. |
 | **Agentic**| **Judge Model Intent Routing** | `src/agents/judge.ts` | Dual-agent LLM Judge classifies intent and validates tool safety. |
 | **Agentic**| **Deterministic Step Caps & HITL** | `src/agents/mas.ts`, `social_approval.ts` | Enforces `MAS_MAX_STEPS` and explicit approval cards for actions. |
-| **DevOps**  | **Pre-Merge Rebase & Test Gate** | `scripts/verify-before-merge.sh` | Mandates rebase onto `origin/main` and runs full `npm run check`. |
+| **DevOps**  | **Pre-Merge Rebase & Test Gate** | `scripts/ci/verify-before-merge.sh` | Mandates rebase onto `origin/main` and runs full `npm run check`. |
 | **DevOps**  | **Pinned Runner Environment** | `.github/workflows/` | Pins runner OS to `ubuntu-24.04` across all CI pipelines. |
 
 ---

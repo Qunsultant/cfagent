@@ -387,7 +387,7 @@ The pin must assert, in order:
    reconciliation 1:1, thin-router pin green.
 
 Per slice: own branch/PR, rebase onto fresh main,
-`scripts/verify-before-merge.sh` green locally, PR body with
+`scripts/ci/verify-before-merge.sh` green locally, PR body with
 full Qunsultant/cfagent# references + `Process documentation
 impact:` line, labels `auto-merge` + `lane:clo-arsi`,
 `mergeable_state` clean, GitHub CI green, merge via merge

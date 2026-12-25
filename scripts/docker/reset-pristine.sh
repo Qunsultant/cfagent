@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # reset-pristine.sh — initialize local SupraHub deployment to pristine condition.
-# Anyone deploying locally: run from repo root:  ./scripts/reset-pristine.sh [--yes] [--skip-pull]
+# Anyone deploying locally: run from repo root:  ./scripts/docker/reset-pristine.sh [--yes] [--skip-pull]
 # Removes containers + volumes (all local data), pulls latest main,
 # rebuilds, waits for health. Migrations: CDO Drizzle Kit path only,
 # applied by the container entrypoint on the fresh database.
 # No legacy adoption, no convergence, no custom migration logic.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 PORT="${SUPRAHUB_PORT:-8787}"
 YES=0; SKIP_PULL=0
 for a in "$@"; do case "$a" in --yes) YES=1;; --skip-pull) SKIP_PULL=1;; *) echo "unknown arg: $a" >&2; exit 2;; esac; done

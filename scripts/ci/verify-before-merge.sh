@@ -28,7 +28,7 @@
 # created in the same action).
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 fail() { echo "VERIFY-BEFORE-MERGE FAILED: $*" >&2; exit 1; }
 
@@ -70,7 +70,7 @@ echo "--- TypeScript strict type check ---"
 npm run typecheck || fail "typecheck failed"
 
 echo "--- Migration latest-pin lint (#3189) ---"
-bash scripts/check-migration-pins.sh || fail "migration latest-pin lint failed"
+bash scripts/ci/check-migration-pins.sh || fail "migration latest-pin lint failed"
 
 echo "--- Full test suite ---"
 npm run test:pins || fail "pin suites failed (accounting, censuses, router inventory, policy gate)"

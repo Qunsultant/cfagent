@@ -7,7 +7,7 @@
  * WCAG 2.1 contrast ratios for the semantic foreground/surface pairs that
  * DESIGN.md requires to be paired. AA text threshold = 4.5:1.
  *
- * Usage: node scripts/token-contrast.mjs [--json]
+ * Usage: node scripts/qa/token-contrast.mjs [--json]
  * Report-only: exit code 0. Enforcement of *new* pairs belongs to reviews;
  * the baseline generated from this script is committed under plans/UX/baseline/.
  */
@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const css = readFileSync(join(ROOT, "src", "client", "tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 function extractBlock(selectorRe) {

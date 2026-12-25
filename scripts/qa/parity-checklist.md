@@ -1,7 +1,7 @@
 # Parity checklist (program #1736, issue #1746)
 
 Paste into the PR body and tick each box with evidence. The harness
-validates this file with `node scripts/parity.mjs check --checklist <file>`.
+validates this file with `node scripts/qa/parity.mjs check --checklist <file>`.
 
 - [ ] Baseline snapshot captured (snapshot file / commit: ___)
 - [ ] Behavior comparison run (compare output: ___)

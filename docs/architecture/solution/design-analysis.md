@@ -92,7 +92,7 @@ Cross-cutting concerns across the 655 TypeScript source files are managed via as
 ## 4. Frontend Design System & Token Architecture
 
 ### 4.1 3-Layer Semantic Token Pipeline
-The user interface (`src/client/`) adheres strictly to `DESIGN.md` guidelines, enforcing a 3-layer token system generated via `scripts/gen-design-tokens.mjs`:
+The user interface (`src/client/`) adheres strictly to `DESIGN.md` guidelines, enforcing a 3-layer token system generated via `scripts/generate/gen-design-tokens.mjs`:
 
 ```
 Layer 1: Primitives (Fixed values: typography, spacing, radii)

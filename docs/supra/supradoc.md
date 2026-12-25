@@ -360,7 +360,7 @@ Proof: `tests/supra/supradoc/system/live-generation.generated.functional.medium.
 list → retrieve, exact live payload).
 
 Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
-carries the uniform definition fields; `scripts/generate-operations.mjs`
+carries the uniform definition fields; `scripts/generate/generate-operations.mjs`
 reads it directly (no catalogue intermediate) and generates the doors
 manifest + SupraReg seed rows, typed client and OpenAPI types with
 parity census. The MCP catalogue endpoint serves one generated shape

@@ -651,7 +651,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Standard | Requires | Enforced by |
 |---|---|---|
-| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
+| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/qa/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
@@ -671,7 +671,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 |---|---|---|
 | Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/planning/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
 | Primitives-only components | Build only from `src/client/components/ui/` | `ux-architecture.md` §6/§20; `tests/ux_primitives_exceptions_1772.test.ts` |
-| Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
+| Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/generate/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
 | Button variants primary/secondary/danger only | Exactly three variants | `src/client/components/ui/Button.tsx` |
 | Global Toast (transient) + inline Notice (persistent); no native alert()/confirm() | Transient feedback via Toast (bottom-right, app root); persistent state via inline Notice; use the ConfirmModal primitive | `Toast.tsx`; zero native `alert()`/`confirm()` calls in `src/client` (comments only) |
 | Unique URL per menu/sub-menu/tab/sub-tab; no query-param carry-over | Every navigation target addressable; navigating never carries another tab's params | `src/client/router.ts`; `tests/distinct_urls_4576.test.tsx`, `tests/canonical_urls_4626.test.ts` (#3238) |
@@ -680,7 +680,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | One context | Platform → tenant → user → subscription/tier → role, resolved once server-side per session | `src/security/platformContext.ts` (#6220) |
 | One of everything | One shell, one primitive set, one token system, one control plane | §1/§2; `ux-architecture.md` §6 |
 | No hard coding | Every default/constant/setting externalized and configurable through a config file | Repo AGENTS.md; `environment.config.json` (#6550) |
-| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
+| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/ci/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
 | TDD + pin tests | Behaviour changes update pin tests in the same PR | `docs/agents/gitops.md` §7 |
 | Branch-as-lock | Branch first, then claim comment; specific issue number in the branch name | `docs/agents/gitops.md` §24; repo AGENTS.md |
 
@@ -885,7 +885,7 @@ every deep-link surface value, deduped by canonical address
 (tab + view + params). One definition
 (`src/supra/supraexp/config/nav-config.json`) generates the SupraReg
 `navSurface` registration and the Ctrl+K index via
-`scripts/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
+`scripts/generate/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
 `package.json` `prebuild`/`pretest` run the generator before every
 build/test, so no manual regeneration step exists; the drift suite
 `tests/ctrlk_generated_7947.test.ts` fails if committed output is

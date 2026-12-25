@@ -1,5 +1,5 @@
 /**
- * scripts/docker-entrypoint.mjs (#7443)
+ * scripts/docker/docker-entrypoint.mjs (#7443)
  *
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:

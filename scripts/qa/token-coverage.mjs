@@ -13,9 +13,9 @@
  *   - src/client/designTokens.ts
  *
  * Usage:
- *   node scripts/token-coverage.mjs              # human-readable report
- *   node scripts/token-coverage.mjs --json       # JSON to stdout
- *   node scripts/token-coverage.mjs --json out.json
+ *   node scripts/qa/token-coverage.mjs              # human-readable report
+ *   node scripts/qa/token-coverage.mjs --json       # JSON to stdout
+ *   node scripts/qa/token-coverage.mjs --json out.json
  *
  * Exit code is always 0: this is a measurement tool. Enforcement lives in
  * the Phase 2 ratchet pin test (#470), which reads the baseline produced
@@ -25,7 +25,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CLIENT_DIR = join(ROOT, "src", "client");
 const TOKEN_SOURCES = new Set(["src/client/tokens.css", "src/client/designTokens.ts"]);
 const EXTENSIONS = new Set([".css", ".ts", ".tsx"]);

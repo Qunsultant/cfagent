@@ -1,5 +1,5 @@
 {
-  "note": "Exact census of unmigrated legacy operations (#7793/#7949). Shrink-only: migrate an operation to one definition and prune with `node scripts/generate-operations.mjs --prune-legacy` (removes only). A new legacy operation fails generation; growing this census is a reviewed hand edit, never a generator action.",
+  "note": "Exact census of unmigrated legacy operations (#7793/#7949). Shrink-only: migrate an operation to one definition and prune with `node scripts/generate/generate-operations.mjs --prune-legacy` (removes only). A new legacy operation fails generation; growing this census is a reviewed hand edit, never a generator action.",
   "api": [
     "DELETE /api/user/email-destination",
     "DELETE /api/v2/screener/presets/{id}",

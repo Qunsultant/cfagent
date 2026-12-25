@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { generateDeepLinkCatalogSource } from "../scripts/generate-deep-link-catalog.mjs";
+import { generateDeepLinkCatalogSource } from "../scripts/generate/generate-deep-link-catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_PATH = path.join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json");

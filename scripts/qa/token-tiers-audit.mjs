@@ -45,13 +45,13 @@
  *
  * What this auditor does NOT own (one of everything — no second mechanism):
  * - Raw color literals anywhere in src/client: owned by
- *   tests/ux_token_coverage_ratchet.test.ts (#470/#476) + scripts/token-coverage.mjs.
+ *   tests/ux_token_coverage_ratchet.test.ts (#470/#476) + scripts/qa/token-coverage.mjs.
  * - Dangling var() references: owned by the #492 follow-up test in the
  *   same ratchet file.
- * - Token-pair contrast: owned by scripts/token-contrast.mjs +
+ * - Token-pair contrast: owned by scripts/qa/token-contrast.mjs +
  *   tests/ux_token_contrast_drift.test.ts (recorded here by pointer only).
  * - designTokens.ts drift from tokens.css: owned by
- *   scripts/gen-design-tokens.mjs --check (npm run check).
+ *   scripts/generate/gen-design-tokens.mjs --check (npm run check).
  * - Inline styles / bespoke classes: owned by the inline-style ratchets
  *   (tests/ux_inline_baselines_3047.json + tests/ux_bespoke_ceiling_2177.test.ts).
  * - Rule-of-Three survivors: owned by tests/rule_of_three_survivors_3833.test.ts.
@@ -62,13 +62,13 @@
  * the recorded baseline itself. Fixing a finding removes it from the
  * baseline in the fixing PR (the ratchet pattern).
  *
- * Usage: node scripts/token-tiers-audit.mjs [--json]
+ * Usage: node scripts/qa/token-tiers-audit.mjs [--json]
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
+const ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
 const CLIENT = join(ROOT, "src", "client");
 const TOKENS_CSS = join(CLIENT, "tokens.css");
 const PRIMITIVES_CSS = join(CLIENT, "components", "ui", "primitives.css");
@@ -293,7 +293,7 @@ const result = audit();
 const report = {
   generated: new Date().toISOString().slice(0, 10),
   main: "17758ad",
-  auditor: "scripts/token-tiers-audit.mjs",
+  auditor: "scripts/qa/token-tiers-audit.mjs",
   gate: "tests/token_tiers_gate_3833.test.ts",
   auditDoc: "docs/plans/UX/baseline/token-tiers-3833-audit.md",
   checks: result.checks,

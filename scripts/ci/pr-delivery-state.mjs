@@ -6,7 +6,7 @@
  * Usage (the JSON shape `gh` already returns):
  *
  *   gh pr view 123 --json number,state,isDraft,mergeStateStatus,autoMergeRequest \
- *     | node scripts/pr-delivery-state.mjs
+ *     | node scripts/ci/pr-delivery-state.mjs
  *
  *   # or, with isInMergeQueue (GraphQL-only field):
  *   gh api graphql -F owner=OWNER -F name=REPO -F number=123 -f query='
@@ -14,7 +14,7 @@
  *       repository(owner:$owner,name:$name){ pullRequest(number:$number){
  *         number state isDraft mergeStateStatus isInMergeQueue autoMergeRequest { mergeMethod }
  *       } }
- *     }' | jq '.data.repository.pullRequest' | node scripts/pr-delivery-state.mjs
+ *     }' | jq '.data.repository.pullRequest' | node scripts/ci/pr-delivery-state.mjs
  *
  * The expected merge method comes from `config/auto-merge.json`
  * (`mergeMethod`), so a request whose method differs from the configured
@@ -48,6 +48,7 @@ function loadMergeConfig() {
   try {
     const configPath = join(
       dirname(fileURLToPath(import.meta.url)),
+      "..",
       "..",
       "config",
       "auto-merge.json",
