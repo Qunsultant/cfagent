@@ -34,3 +34,13 @@ Generated mirrored tests (#8621): new tests land mirrored
 capability-code PR generates its mirrored delta and retires at least
 one flat manual test on equivalence — Policy Gate check (r) fails
 named otherwise. See docs/supra/supraivv.md.
+
+## The generated-tests way (#8612)
+
+Generate tests from the one definition through the one
+component (`src/supra/supraops/generation/`); never hand-write
+a pin, list, or private generator where generation covers.
+Enhance the registered generator in place when it does not
+meet a need, so one solution evolves. Generated artifacts are
+regenerated with `gen:all`, never hand-edited; `gen:check`
+drift failure is a defect in the change, not a pin to flip.

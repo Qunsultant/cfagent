@@ -1,0 +1,27 @@
+/**
+ * SupraOps generation — the one generation pipeline module home
+ * (#8163; CTO-mbshr single owner, CDO-mha7 pipeline, collaborators
+ * build modules). Consumers import this barrel only.
+ */
+export {
+  GenerationError,
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  missingSecurityMetadata,
+  type GeneratedContractCase,
+  type GeneratedPermissionCase,
+  type GenerationOptions,
+  type OperationDefinition,
+  type PermissionPersona,
+} from "./operationContractGenerator";
+export {
+  GenerationRunner,
+  GeneratorRegistry,
+  defaultGeneratorRegistry,
+  operationContractGenerator,
+  type GeneratedArtifact,
+  type GenerationContext,
+  type Generator,
+} from "./generator";
