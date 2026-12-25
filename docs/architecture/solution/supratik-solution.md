@@ -2058,3 +2058,9 @@ D1; adaptation rider in process; corpus-sync named blocker
 adapter). No second implementation — the same record writer,
 schedules handler, and audit port the routes already called.
 Deploy held — merged is not live-proven.
+
+Residual Orchestrator derefs (#8628): SupraTik dispatch, copilot,
+options, expiry, reminder, async-job and ledger sweep run direct
+on the Worker runtime over D1; delegation adapter archived;
+trigger-retention served by the schedules handler. Binding/class
+deletion stays #8485. Deploy held — merged is not live-proven.

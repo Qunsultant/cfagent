@@ -45,6 +45,8 @@ import {
 } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "@supra/tik";
 import { createWorkerAuditFn } from "./workerApiDispatch";
+import { DatabaseORM } from "../../orm";
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { createWorkerChatContext } from "./handlers/workerChatContext";
 import { handleMemoryResetRoutes } from "./handlers/memoryReset";
 import { requireAuth } from "@supra/sec/doors/auth";
@@ -52,7 +54,7 @@ import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
-import { confirmSlackLink, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
+import { confirmSlackLink, INBOUND_EMAIL_SESSION_KEY, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
 import { handleMarketQuotesHttp } from "../../services/marketStream";
 import { getQuoteSource, setQuoteSource, normalizeQuoteSource } from "../../services/quoteSourceSetting";
 import { createD1QuoteSourceDb } from "../../data/d1QuoteSourceAdapter";
@@ -180,7 +182,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
       return (
-        (await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/email/inbound", userLogin)) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
+        (await handleTradingIntegrationsRoutes(undefined, undefined, { env, getOrm: () => new DatabaseORM(resolveAgentDbBinding(env)), audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/email/inbound", userLogin)) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
       );
     }
 
@@ -188,13 +190,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // Issue #1262 Phase 5: a link click is NOT session-authenticated —
     // the signed token is the authorization (HMAC + expiry + login
     // binding, #149 pattern). The worker verifies the token's shape
-    // fast (fail-closed HTML page, no DO round-trip for junk), then
-    // forwards to the Orchestrator DO /trading/email/approve-link,
-    // which verifies again (signature + expiry + principal-map
-    // re-check) and executes through the shared engine. The DO
-    // instance is the inbound-email instance constant (imported, not
-    // copied — its value is #1289's scope; a rebase onto post-#1289
-    // main picks up the new value automatically).
+    // fast (fail-closed HTML page), then runs the shared
+    // trading-integrations handler in the Worker (#8628 — D1 ORM,
+    // no DO forward), which verifies again (signature + expiry +
+    // principal-map re-check) and executes through the shared
+    // engine under the inbound-email session key.
     if (path === "/api/trading/email/approve" && request.method === "GET") {
       const escapeHtml = (s: string) =>
         s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -219,8 +219,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const forwardRes =
         (await handleTradingIntegrationsRoutes(undefined, undefined, {
             env,
-            audit: createWorkerAuditFn(env, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE),
-          } as never, approveReq, targetUrl, "/trading/email/approve-link", INBOUND_EMAIL_ORCHESTRATOR_INSTANCE)) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
+            getOrm: () => new DatabaseORM(resolveAgentDbBinding(env)),
+            audit: createWorkerAuditFn(env, INBOUND_EMAIL_SESSION_KEY),
+          } as never, approveReq, targetUrl, "/trading/email/approve-link", INBOUND_EMAIL_SESSION_KEY)) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
       const result = (await forwardRes.json().catch(() => ({}))) as any;
       if (result.success) {
         return renderPage(

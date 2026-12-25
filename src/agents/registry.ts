@@ -551,17 +551,17 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     id: "email",
     name: "Email",
     ingress:
-      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound forwards to the same DO route",
+      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound runs the same shared handler in the Worker (#8628)",
     terminatesAt:
-      "OrchestratorAgent (shared inbound-email instance; DO route /trading/email/inbound)",
+      "Worker (handleTradingIntegrationsRoutes over D1 ORM/audit; session key inbound-email)",
     posture: "FORWARDER",
     identity:
       "Sender → login via CHANNEL_EMAIL_PRINCIPALS, gated by Authentication-Results (DKIM/SPF) — the parsed sender address is never used for routing; the session-authenticated simulator asserts the verified session login. An unmapped sender still constructs the service so it receives an explicit refusal; it runs nothing.",
-    gate: "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check inside the DO); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
+    gate: "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check in the Worker handler); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
     parity:
       "Full: shared NLQ pipeline + shared approval engine (#1262), with the social-brief port withheld from untrusted-origin NLQ.",
     adapter:
-      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
+      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; shared Worker handler in src/server/routes/handlers/tradingIntegrations.ts.",
     notes:
       "Trading actions over email are identity-hardened (#1262): sender-to-login mapping plus signed approval links.",
   },

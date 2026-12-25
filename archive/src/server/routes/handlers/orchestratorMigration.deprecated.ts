@@ -1,3 +1,4 @@
+/* @deprecated superseded-by: none — retired #8628 Orchestrator DO exit: DO-to-DO state copy, data migration never happens, old DO rows abandoned; zero callers both ways verified by grep */
 /**
  * Shared-orchestrator address migration (issue #2681).
  *

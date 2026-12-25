@@ -1,29 +1,24 @@
 /**
- * SupraTik core — Worker-side schedule callback dispatch (#7838).
+ * SupraTik core — Worker-side schedule callback dispatch (#7838,
+ * #8628 Orchestrator DO exit).
  *
  * The firer and the Worker schedules context dispatch through the
- * orchestrator's existing non-recording execution entry
- * (executeScheduleCallback on the shared instance) — the same
- * entry ScheduledAgent's recorded wrappers RPC'd to. No
- * ScheduledAgent leg remains in the dispatch path.
+ * SupraTik Worker runtime's non-recording direct execution entry
+ * (executeScheduleCallbackDirect, core/callbackExecution.ts) in
+ * process over D1 — no Durable Object stub, no RPC.
  *
- * Declared tasks: the stock-copilot cycle dispatches to
- * executeCopilotCycle (its execution home). The strategy-scan
- * observe task only recorded occurrences on the scheduling host;
- * with no host it has no execution home yet, so dispatch refuses
- * by name (the firer isolates it) instead of fabricating a run.
+ * Declared tasks: the stock-copilot cycle dispatches to the
+ * runtime's executeCopilotCycleDirect. The strategy-scan observe
+ * task only recorded occurrences on the scheduling host; with no
+ * host it has no execution home yet, so dispatch refuses by name
+ * (the firer isolates it) instead of fabricating a run.
  * Goal records dispatch through the Worker SupraTik runtime
  * (#8473): the goal tick engine and its operation branches run
- * in the Worker against D1 — no ScheduledAgent DO RPC. Every
- * goal operation the tick engine knows is executable there;
- * an unknown operation records its tick error, never a silent
- * success.
+ * in the Worker against D1. Every goal operation the tick engine
+ * knows is executable there; an unknown operation records its
+ * tick error, never a silent success.
  */
-import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
-import { orchestratorAgentBinding } from "../../../config/envBindings";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
-import type { OrchestratorScheduleExecutionStub } from "./scheduleCallbackTypes";
 import { DECLARED_TASK_CALLBACK } from "../../../services/unifiedScheduleManagement";
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
@@ -32,10 +27,10 @@ import {
 
 /**
  * Callbacks the Worker dispatch can actually execute (#7604/#7605
- * dispatch parity): the orchestrator switch cases, derived from the
+ * dispatch parity): the direct-entry switch cases, derived from the
  * existing creatable + internal-recorded lists plus the two sweep
- * cases, minus runPipelineJobSchedule (direct ScheduledAgent door,
- * no orchestrator case). retention and watchdogMissedSchedules have
+ * cases, minus runPipelineJobSchedule (direct pipeline door, no
+ * callback case). retention and watchdogMissedSchedules have
  * no case either. Anything outside this set must never be claimed
  * by the firer — dispatch would throw after the claim consumed it.
  */
@@ -72,26 +67,42 @@ export function canDispatchScheduleCallbackFromWorker(
 }
 import type { Env } from "../../../types";
 
-interface CopilotCycleStub {
-  executeCopilotCycle(args: Record<string, unknown>): Promise<unknown>;
-}
-
 export async function dispatchScheduleCallbackFromWorker(
   env: Env,
   callback: string,
   payload: unknown,
 ): Promise<void> {
+  const { createWorkerScheduledRuntime } = await import(
+    "../adapters/workerHost"
+  );
+  const runtime = createWorkerScheduledRuntime(env);
   if (callback === DECLARED_TASK_CALLBACK) {
     const taskId =
       payload && typeof payload === "object"
         ? (payload as Record<string, unknown>).taskId
         : undefined;
     if (taskId === "stock-copilot-paper-cycle") {
-      const stub = actorGateway.stub<CopilotCycleStub>(
-        orchestratorAgentBinding(env),
-        SHARED_ORCHESTRATOR_INSTANCE,
-      );
-      await stub.executeCopilotCycle({});
+      const p = (payload ?? {}) as Record<string, unknown>;
+      const scheduledFor =
+        typeof p.scheduledFor === "number" ? p.scheduledFor : Date.now();
+      await runtime.executeCopilotCycleDirect({
+        userLogin:
+          typeof p.userLogin === "string"
+            ? p.userLogin
+            : typeof p.ownerLogin === "string"
+              ? p.ownerLogin
+              : "",
+        taskId,
+        scheduledFor,
+        occurrenceKey:
+          typeof p.occurrenceKey === "string"
+            ? p.occurrenceKey
+            : `${taskId}:${scheduledFor}`,
+        idempotencyKey:
+          typeof p.idempotencyKey === "string"
+            ? p.idempotencyKey
+            : `${taskId}:${scheduledFor}`,
+      });
       return;
     }
     throw new BusinessError(
@@ -111,10 +122,7 @@ export async function dispatchScheduleCallbackFromWorker(
         "Goal schedule has no id/operation to dispatch (#8473).",
       );
     }
-    const { createWorkerScheduledRuntime } = await import(
-      "../adapters/workerHost"
-    );
-    const tick = await createWorkerScheduledRuntime(env).onCron(env, {
+    const tick = await runtime.onCron(env, {
       forceGoalId: goalId,
     });
     if (tick.errors.length > 0) {
@@ -124,10 +132,5 @@ export async function dispatchScheduleCallbackFromWorker(
     }
     return;
   }
-  const effectiveCallback = callback;
-  const stub = actorGateway.stub<OrchestratorScheduleExecutionStub>(
-    orchestratorAgentBinding(env),
-    SHARED_ORCHESTRATOR_INSTANCE,
-  );
-  await stub.executeScheduleCallback(effectiveCallback, payload);
+  await runtime.executeScheduleCallbackDirect(callback, payload);
 }

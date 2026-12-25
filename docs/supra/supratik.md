@@ -287,3 +287,18 @@ knowledge record store is DO blob KV with no D1 record-store
 adapter, so the legacy fetch answers `CORPUS_SYNC_NO_WORKER_HOME`
 503 by name instead of reaching a stub. Deploy held — merged is
 not live-proven.
+
+## Residual Orchestrator derefs exit (#8628)
+
+Schedule dispatch is Worker-direct: `dispatchScheduleCallbackFromWorker`
+runs the declared copilot cycle, goal cron, and generic callbacks on
+the Worker SupraTik runtime (`executeScheduleCallbackDirect`,
+non-recording — the firer claims only). Options analysis, order-draft
+expiry, reminders, async jobs, and the stale-ledger sweep
+(`core/ledgerSweep.ts`) execute direct over D1; an async job outside
+the host session scope refuses by name
+(`FAILURE_ASYNC_JOB_NOT_ON_HOST`). The orchestrator delegation adapter
+is archived with successor proof; `trigger-retention` is served by the
+schedules handler. `orchestratorAgentBinding` and the SupraSec envPort
+orchestrator accessor are deleted. Binding/class deletion stays
+#8485. Deploy held — merged is not live-proven.

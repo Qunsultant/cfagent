@@ -1,3 +1,4 @@
+/* @deprecated superseded-by: none — route retired #8628 (DO-to-DO copy; data migration never happens) */
 /**
  * Issue #2681 — shared-orchestrator address migration.
  *

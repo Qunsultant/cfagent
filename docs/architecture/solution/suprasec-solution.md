@@ -103,3 +103,5 @@ node builtins, so the build is not the gate). #CAIO-quns
 ## Screener old-naming/door removal (#7949)
 
 Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP permission ports authorize the conforming api_screener_* / mcp_screener_* door ids from the one SupraRes definition (#7949 old-naming/door removal), with persona/audience/scope enforced at the door (PDP). Auth behaviour unchanged.
+
+- #8628: envPort/envAdapter carry no OrchestratorAgent accessor; identity/config reads are Worker/D1 only.

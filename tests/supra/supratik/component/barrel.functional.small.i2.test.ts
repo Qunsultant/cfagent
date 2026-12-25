@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
 const read = (relativePath: string) =>
-  readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
+  readFileSync(path.resolve(__dirname, "../../../..", relativePath), "utf8");
 
 // SupraTik barrel pin (#7215, decision 12): the capability has ONE
 // importable entry — the barrel at src/supra/supratik/index.ts,
@@ -21,7 +21,6 @@ const BARREL_EXPORTS = [
   "createDirectScheduledCallbacksDeps",
   "executeResearchScheduleRun",
   "createResearchScheduleRunDeps",
-  "researchAgentForLogin",
   "executeCopilotCycleDirect",
   "runRetentionDirect",
   "createDirectTickFetch",
@@ -47,7 +46,7 @@ const DEPRECATED_DELEGATIONS = [
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
-  for (const entry of readdirSync(path.resolve(__dirname, "..", dir), {
+  for (const entry of readdirSync(path.resolve(__dirname, "../../../..", dir), {
     withFileTypes: true,
   })) {
     const rel = `${dir}/${entry.name}`;
@@ -98,7 +97,7 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
       const direct = path.normalize(path.join("src/supra/supratik", rel + ".ts"));
       const index = path.normalize(path.join("src/supra/supratik", rel, "index.ts"));
       try {
-        readFileSync(path.resolve(__dirname, "..", direct));
+        readFileSync(path.resolve(__dirname, "../../../..", direct));
         targets.add(direct);
       } catch {
         targets.add(index);
@@ -110,11 +109,13 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
     }
   });
 
-  it("ScheduledAgent imports SupraTik only through the barrel alias", () => {
-    const host = read("src/agents/scheduled-agent.ts");
-    expect(host).toContain('from "@supra/tik"');
-    expect(host).not.toMatch(/from ["']\.\.\/supra\/supratik\//);
-    expect(host).not.toMatch(/from ["']\.\/supra\/supratik\//);
+  it("the ScheduledAgent file is retired; the Worker host is the consumer", () => {
+    // #8494/#8628: no agent file imports SupraTik; the Worker host
+    // adapter is the runtime consumer.
+    expect(() => read("src/agents/scheduled-agent.ts")).toThrow();
+    expect(read("src/supra/supratik/adapters/workerHost.ts")).toContain(
+      "createWorkerScheduledRuntime",
+    );
   });
 
   it("the D1 schedule ports are re-exported through the ports barrel", () => {
@@ -155,29 +156,17 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
     }
   });
 
-  it("the three delegation functions are deprecated in place, never deleted", () => {
-    // #7606: the deprecated bodies moved out of the agent file
-    // into the SupraTik deprecated adapter, in place, never deleted.
-    const host = read(
-      "src/supra/supratik/adapters/orchestratorDelegation.ts",
+  it("the delegation functions are archived with successor proof (#8628)", () => {
+    expect(() =>
+      read("src/supra/supratik/adapters/orchestratorDelegation.ts"),
+    ).toThrow();
+    const archived = read(
+      "archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
     );
-    const agent = read("src/agents/scheduled-agent.ts");
+    expect(archived).toContain("@deprecated superseded-by:");
+    expect(archived).toContain("executeScheduleCallbackDirect");
     for (const name of DEPRECATED_DELEGATIONS) {
-      expect(agent, `${name} must not live in the agent file`).not.toContain(
-        `async ${name}(`,
-      );
-    }
-    for (const name of DEPRECATED_DELEGATIONS) {
-      expect(host, `${name} must still exist`).toContain(name);
-      // The definition site (not the first call site): the
-      // @deprecated note sits on the method's JSDoc.
-      const defIdx = host.indexOf(`async ${name}(`);
-      expect(defIdx, `${name} must have a definition`).toBeGreaterThan(-1);
-      const window = host.slice(Math.max(0, defIdx - 1500), defIdx);
-      expect(
-        window,
-        `${name} must carry a @deprecated #7215 note`,
-      ).toContain("@deprecated #7215");
+      expect(archived).toContain(name);
     }
   });
 });
