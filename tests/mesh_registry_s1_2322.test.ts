@@ -33,7 +33,11 @@ import {
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
+import {
+  SCREENER_OPERATION_NAMES,
+  SCREENER_SCREEN_RUN_MCP_TOOL,
+  screenerMcpToolName,
+} from "../src/supra/suprares/doors/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -71,9 +75,7 @@ const wrangler = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as {
 
 /** Export aliases declared in src/server.ts: alias -> real class. */
 const SERVER_ALIASES = new Map<string, string>();
-for (const m of read("src/server.ts").matchAll(
-  /export\s*\{\s*(\w+)\s+as\s+(\w+)\s*\}/g,
-)) {
+for (const m of read("src/server.ts").matchAll(/export\s*\{\s*(\w+)\s+as\s+(\w+)\s*\}/g)) {
   SERVER_ALIASES.set(m[2], m[1]);
 }
 const resolveClassName = (name: string) => SERVER_ALIASES.get(name) ?? name;
@@ -124,9 +126,7 @@ describe("mesh registry shape (#2322)", () => {
   });
 
   it("records the SearchAgent vs SearchHub/SearchAgentTab naming collision as a non-rename (survey §5)", () => {
-    const entry = MESH_NON_RENAMES.find((n) =>
-      n.names.includes("SearchHub"),
-    );
+    const entry = MESH_NON_RENAMES.find((n) => n.names.includes("SearchHub"));
     expect(entry).toBeDefined();
     expect(entry!.names).toEqual(
       expect.arrayContaining(["SearchAgent", "SearchHub", "SearchAgentTab"]),
@@ -196,9 +196,7 @@ describe("registry vs class declarations in source (#2322)", () => {
     const activeMeshAgents = MESH_AGENTS.filter(
       (a) => a.status !== "retired" || a.className === "ScreenerAgent",
     );
-    expect([...declared.keys()].sort()).toEqual(
-      activeMeshAgents.map((a) => a.className).sort(),
-    );
+    expect([...declared.keys()].sort()).toEqual(activeMeshAgents.map((a) => a.className).sort());
     for (const agent of activeMeshAgents) {
       expect(declared.get(agent.className), agent.className).toBe(agent.base);
     }
@@ -215,16 +213,10 @@ describe("registry vs class declarations in source (#2322)", () => {
         declared.add(m[1]);
       }
     }
-    expect([...declared].sort()).toEqual(
-      MESH_WORKFLOWS.map((w) => w.className).sort(),
-    );
-    const wranglerWorkflows = new Map(
-      wrangler.workflows.map((w) => [w.binding, w.class_name]),
-    );
+    expect([...declared].sort()).toEqual(MESH_WORKFLOWS.map((w) => w.className).sort());
+    const wranglerWorkflows = new Map(wrangler.workflows.map((w) => [w.binding, w.class_name]));
     for (const workflow of MESH_WORKFLOWS) {
-      expect(wranglerWorkflows.get(workflow.binding), workflow.className).toBe(
-        workflow.className,
-      );
+      expect(wranglerWorkflows.get(workflow.binding), workflow.className).toBe(workflow.className);
       expect(existsSync(resolve(root, workflow.sourceFile)), workflow.sourceFile).toBe(true);
       expect(workflow.starters.length, workflow.className).toBeGreaterThan(0);
     }
@@ -288,16 +280,16 @@ describe("registry vs A2A cards and resolutions (#2322)", () => {
 
 describe("registry vs MCP catalog (#2322)", () => {
   it("every McpToolFactory tool is accounted for by exactly one registry family, and vice versa", () => {
-    const factoryNames = McpToolFactory.getAllTools().map((t) => t.name).sort();
+    const factoryNames = McpToolFactory.getAllTools()
+      .map((t) => t.name)
+      .sort();
     const owners = mcpCommandOwners();
     // #7838/#7466: direct doors are catalog tools owned by their
     // *-doors family (toolNames), not factory commands.
-    const generated = MESH_TOOL_FAMILIES.filter((f) =>
-      f.id.endsWith("-doors"),
-    ).flatMap((f) => f.toolNames ?? []);
-    expect([...owners.keys()].sort()).toEqual(
-      [...factoryNames, ...generated].sort(),
+    const generated = MESH_TOOL_FAMILIES.filter((f) => f.id.endsWith("-doors")).flatMap(
+      (f) => f.toolNames ?? [],
     );
+    expect([...owners.keys()].sort()).toEqual([...factoryNames, ...generated].sort());
     // Exactly one owner per command: family command lists never overlap.
     const listed = MESH_TOOL_FAMILIES.flatMap((f) => f.commands);
     expect(new Set(listed).size).toBe(listed.length);
@@ -315,6 +307,13 @@ describe("registry vs MCP catalog (#2322)", () => {
           // literal — resolve the imported constant instead.
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
+          }
+          // #7949: generated screener doors — names derive from
+          // the one registry definition, never hand literals.
+          if (src.includes("SCREENER_OPERATIONS")) {
+            for (const name of SCREENER_OPERATION_NAMES) {
+              literals.add(screenerMcpToolName(name));
+            }
           }
         } else if (source.kind === "direct-tool") {
           for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);

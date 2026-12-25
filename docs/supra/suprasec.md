@@ -235,3 +235,18 @@ from `agentUserProfiles`, #8457) declares the full profile view
 provenance); door projection strips undeclared fields, so an
 incomplete schema removed userLogin and the client rendered the
 generic could-not-load fallback on a 200.
+The @supra/sec barrel is the server surface (doors, MCP tools,
+adapters) and reaches `node:async_hooks` through the transaction
+aspect; importing it from client code crashes the browser at import
+time (`AsyncLocalStorage is not a constructor`, blank page after
+sign-in — #8328 defect class, regressed via the barrel in #8382).
+Client-reachable code imports pure vocabulary only from
+`@supra/sec/client` (`src/supra/suprasec/client.ts`:
+APPROVED_FREE_QUOTA_FAMILIES, auth-outcome and return-target
+helpers), the same mechanism as @supra/pub/client and
+@supra/set/client (#8335). Mechanical gate:
+`tests/client_graph_no_node_8328.test.ts` walks the value-import
+graph from `src/client/main.tsx` and is selected on every `src/`
+change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+
+**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).

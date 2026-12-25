@@ -24,7 +24,11 @@ import { describe, it, expect, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
-import { RunDetailView, type RunDetailRun, type RunDetailConfirmation } from "../src/client/RunDetailView";
+import {
+  RunDetailView,
+  type RunDetailRun,
+  type RunDetailConfirmation,
+} from "../src/client/RunDetailView";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,7 +64,7 @@ const baseRun: RunDetailRun = {
   success: true,
   totalScanned: 100,
   matchedCount: 7,
-  reportUrl: "/api/screener/report.pdf?key=abc",
+  reportUrl: "/api/v2/screener/reports.pdf?key=abc",
   pdfStatus: "generated",
 };
 
@@ -126,14 +130,15 @@ describe("Issue #1326 — RunDetailView", () => {
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
     const text = container.textContent || "";
     expect(text).toContain("FAILURE_REPORT_XLSX_GENERATION");
-    expect(container.querySelector('a[href*="report.pdf"]')).toBeNull();
+    expect(container.querySelector('a[href*="reports.pdf"]')).toBeNull();
   });
 
   it("a failed XLSX shows its coded error via Notice (#2247)", async () => {
     const run: RunDetailRun = {
       ...baseRun,
       xlsxStatus: "failed",
-      xlsxError: "[FAILURE_REPORT_XLSX_GENERATION] The XLSX report could not be generated. — blob store down",
+      xlsxError:
+        "[FAILURE_REPORT_XLSX_GENERATION] The XLSX report could not be generated. — blob store down",
     };
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
     const text = container.textContent || "";
@@ -144,13 +149,15 @@ describe("Issue #1326 — RunDetailView", () => {
 
   it("a generated PDF renders its download link", async () => {
     await render(<RunDetailView run={baseRun} confirmations={[]} confirmationsLoading={false} />);
-    const link = container.querySelector('a[href*="report.pdf"]');
+    const link = container.querySelector('a[href*="reports.pdf"]');
     expect(link).not.toBeNull();
     expect(link!.textContent || "").toContain("PDF");
   });
 
   it("delivery rows show channel and status incl. held and approved", async () => {
-    await render(<RunDetailView run={baseRun} confirmations={[held, approved]} confirmationsLoading={false} />);
+    await render(
+      <RunDetailView run={baseRun} confirmations={[held, approved]} confirmationsLoading={false} />,
+    );
     const text = container.textContent || "";
     expect(text).toContain("Held for review");
     expect(text).toContain("Approved");
@@ -171,9 +178,13 @@ describe("Issue #1326 — RunDetailView", () => {
 
 describe("Issue #2911 (G4) — RunDetailView artifact statuses", () => {
   it("a generated CSV renders its download link", async () => {
-    const run: RunDetailRun = { ...baseRun, csvKey: "screener:csv:deadbeef", csvStatus: "generated" };
+    const run: RunDetailRun = {
+      ...baseRun,
+      csvKey: "screener:csv:deadbeef",
+      csvStatus: "generated",
+    };
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
-    const link = container.querySelector('a[href*="report.csv"]');
+    const link = container.querySelector('a[href*="reports.csv"]');
     expect(link).not.toBeNull();
     expect(link!.textContent || "").toContain("CSV");
   });
@@ -195,7 +206,13 @@ describe("Issue #2911 (G4) — RunDetailView artifact statuses", () => {
   });
 
   it("a failed run with no artifact record says generation failed, not 'no record'", async () => {
-    const run: RunDetailRun = { ...baseRun, success: false, reportUrl: undefined, pdfKey: undefined, pdfStatus: undefined };
+    const run: RunDetailRun = {
+      ...baseRun,
+      success: false,
+      reportUrl: undefined,
+      pdfKey: undefined,
+      pdfStatus: undefined,
+    };
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
     const text = container.textContent || "";
     expect(text).toContain("PDF generation failed.");
@@ -203,7 +220,12 @@ describe("Issue #2911 (G4) — RunDetailView artifact statuses", () => {
   });
 
   it("a missing artifact on a successful run still says 'no record'", async () => {
-    const run: RunDetailRun = { ...baseRun, reportUrl: undefined, pdfKey: undefined, pdfStatus: undefined };
+    const run: RunDetailRun = {
+      ...baseRun,
+      reportUrl: undefined,
+      pdfKey: undefined,
+      pdfStatus: undefined,
+    };
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
     const text = container.textContent || "";
     expect(text).toContain("No PDF recorded for this run.");

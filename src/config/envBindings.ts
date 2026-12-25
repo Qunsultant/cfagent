@@ -28,6 +28,11 @@ export function agentDbBinding(env: unknown): D1Database | undefined {
   return binding(env, "AGENT_DB") as D1Database | undefined;
 }
 
+/** Report blob bucket binding (REPORTS_BUCKET), or undefined when unbound. */
+export function reportsBucketBinding(env: unknown): unknown {
+  return binding(env, "REPORTS_BUCKET");
+}
+
 /** Orchestrator agent binding for schedule callback dispatch. */
 export function orchestratorAgentBinding<T>(env: unknown): T {
   return binding(env, "ORCHESTRATOR_AGENT") as T;
@@ -36,9 +41,7 @@ export function orchestratorAgentBinding<T>(env: unknown): T {
 /** Public app base URL; recorded production fallback when unset. */
 export function appBaseUrl(env: unknown): string {
   const value = binding(env, "APP_BASE_URL");
-  return typeof value === "string" && value
-    ? value
-    : "https://agent.openaimp.com";
+  return typeof value === "string" && value ? value : "https://agent.openaimp.com";
 }
 
 /** Raw configured app base URL (undefined when unset). */

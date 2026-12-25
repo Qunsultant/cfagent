@@ -55,11 +55,12 @@ import {
   overlayEngineDelivery,
 } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { shardCommandFor } from "../src/workflows/screenerCollation";
-import { planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
-  recordScreenerRunMainJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+  planInitialFollowups,
+  resolveScreenerFollowupConfig,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
+import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
@@ -405,7 +406,7 @@ const plainOutcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 const chainConfig = { serveDelaySeconds: 120, deliverDelaySeconds: 3600 };
@@ -453,8 +454,14 @@ class FakeSql4280 {
     const table = tableMatch?.[1] ?? "";
     if (/^DELETE FROM/i.test(q)) return wrap([]);
     if (/^INSERT INTO/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: FakeRow = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -465,7 +472,10 @@ class FakeSql4280 {
     }
     if (/^UPDATE/i.test(q)) {
       const setPart = q.match(/SET (.+?) WHERE/i)?.[1] ?? "";
-      const assigns = setPart.split(",").map((s) => s.trim()).filter(Boolean);
+      const assigns = setPart
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const wherePart = q.split(/ WHERE /i)[1] ?? "";
       let ai = 0;
       const conds: Array<[string, unknown]> = [];
@@ -531,7 +541,11 @@ class FakeSql4280 {
 function makeBridgeCtx(sql: FakeSql4280): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql as never) },
+    env: {
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+      SCREENER_EMAIL_TO: "ops@example.com",
+      AGENT_DB: asyncJobTestDb(sql as never),
+    },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -564,7 +578,9 @@ describe("recordScreenerRunMainJob chain id (#4280)", () => {
     const sql = new FakeSql4280();
     const ctx = makeBridgeCtx(sql);
     const before = Date.now();
-    await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice", { chainId: "chain-9" });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice", {
+      chainId: "chain-9",
+    });
     const jobs = sql.rows("mas_async_jobs");
     const main = jobs.find((r) => r.capability === "screener.run");
     expect(main).toBeDefined();
@@ -594,7 +610,9 @@ describe("recordScreenerRunMainJob chain id (#4280)", () => {
   it("stamps no chain id when the outcome carries no stageChain", async () => {
     const sql = new FakeSql4280();
     const ctx = makeBridgeCtx(sql);
-    await recordScreenerRunMainJob(undefined, undefined, ctx, plainOutcome, "alice", { chainId: "chain-9" });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, plainOutcome, "alice", {
+      chainId: "chain-9",
+    });
     const jobs = sql.rows("mas_async_jobs");
     const main = jobs.find((r) => r.capability === "screener.run");
     expect(main!.chain_id).toBeNull();
@@ -627,7 +645,11 @@ describe("door overlay (#4280)", () => {
   });
 
   it("derives the channel allowlist from the envelope (no email, no slack when unrequested)", () => {
-    const out = overlayEngineDelivery(plainOutcome, { webhookUrl: "https://example.test/hook" }, undefined);
+    const out = overlayEngineDelivery(
+      plainOutcome,
+      { webhookUrl: "https://example.test/hook" },
+      undefined,
+    );
     expect(out.deliveryChannels).toEqual(["webhook"]);
     expect(out.emailTo).toBeUndefined();
     expect(out.slackChannel).toBeUndefined();
@@ -814,7 +836,9 @@ describe("market sharded submit through the seam (#4280)", () => {
     submit.mockRejectedValueOnce(new Error("submit boom"));
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(result.success).toBe(false);
-    const failed = publish.mock.calls.map((c) => c[0]).filter((e: never) => (e as { type: string }).type === "screener.failed");
+    const failed = publish.mock.calls
+      .map((c) => c[0])
+      .filter((e: never) => (e as { type: string }).type === "screener.failed");
     expect(failed).toHaveLength(1);
     expect((failed[0] as { error: string }).error).toContain("submit boom");
   });

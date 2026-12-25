@@ -918,3 +918,5 @@ never up. Live moves create no archive copy (git rename is the
 record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
+
+**Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.

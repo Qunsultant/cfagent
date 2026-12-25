@@ -250,3 +250,6 @@ operationEntries("pub"); independent proof script added.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
 Scheduled DO exit (#8473): Slack scheduling port binds the Worker SupraTik runtime via dynamic import (cycle break); semantics unchanged.
+## Screener old-naming/door removal (#7949)
+
+Report dispatch / screener publishers use the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); delivery contract unchanged.

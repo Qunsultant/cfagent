@@ -21,6 +21,7 @@ import type {
 import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
 import { screenerOutcomeFromRunResult, manualDeliveryIdentity } from "@supra/pub/delivery";
 import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
+import { configuredAppBaseUrl } from "../../../config/envBindings";
 import type { ETradeService } from "../../../services/etrade";
 import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
 import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
@@ -96,11 +97,16 @@ async function publishOrBridge(
 ): Promise<void> {
   if (ctx.asyncJobId) return;
   const enrichment = manualScreenDeliveryEnrichment(delivery);
-  const enriched = Object.keys(enrichment).length > 0 && result && typeof result === "object"
-    ? { ...(result as Record<string, unknown>), ...enrichment }
-    : result;
+  const enriched =
+    Object.keys(enrichment).length > 0 && result && typeof result === "object"
+      ? { ...(result as Record<string, unknown>), ...enrichment }
+      : result;
   if (ctx.scheduleScreenerFollowups) {
-    const outcome = screenerOutcomeFromRunResult("stock", enriched as Record<string, unknown>, ctx.env.APP_BASE_URL);
+    const outcome = screenerOutcomeFromRunResult(
+      "stock",
+      enriched as Record<string, unknown>,
+      configuredAppBaseUrl(ctx.env),
+    );
     // Issue #2913 (G6): stamp the stable deliveryId the legacy
     // fallback already uses (`manual:<timestamp>:<universe>`)
     // when the outcome has none, so a bridge delivery and a
@@ -125,7 +131,7 @@ async function publishOrBridge(
     await ctx.scheduleScreenerFollowups(outcome, userLogin);
     return;
   }
-  await publishManualScreenerRun(ctx.env, (ctx.getOrm?.() as any), userLogin, enriched as any);
+  await publishManualScreenerRun(ctx.env, ctx.getOrm?.() as any, userLogin, enriched as any);
 }
 
 type StockScreenValue = Extract<ReturnType<typeof parseStockScreenRequest>, { ok: true }>["value"];
@@ -213,9 +219,7 @@ export async function executeEtradeScreen(args: {
     universe: args.universe as StockScreenValue["universe"],
     asyncRequested: args.asyncRequested ?? false,
     delivery: args.delivery ?? {},
-    ...(args.screenMode
-      ? { screenMode: args.screenMode, screenIntent: args.screenIntent }
-      : {}),
+    ...(args.screenMode ? { screenMode: args.screenMode, screenIntent: args.screenIntent } : {}),
   };
   const universe = spec.universe;
   const validatedFilters = spec.filters;
@@ -273,7 +277,13 @@ export async function executeEtradeScreen(args: {
       results: shards.filter((r) => !r.success),
       // Issue #2863: record the run's criteria with each shard's
       // canonical copy, so future replays can show them.
-      persist: (r) => ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }),
+      persist: (r) =>
+        ctx.persistScreenerReportCanonical({
+          ...r,
+          userLogin,
+          criteria: spec.filters,
+          ...specCanonicalFields(spec),
+        }),
       deliver: (shard) => publishOrBridge(ctx, userLogin, shard, delivery),
     });
     const failed = shards.filter((r) => !r.success);
@@ -295,7 +305,9 @@ export async function executeEtradeScreen(args: {
         stocks: r.allStocks,
         discoveryMessage: r.discoveryMessage,
         scannedAt: r.timestamp,
-        reportUrl: r.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(r.pdfKey)}` : undefined,
+        reportUrl: r.pdfKey
+          ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(r.pdfKey)}`
+          : undefined,
         success: r.success,
         error: r.error,
       })),
@@ -305,8 +317,15 @@ export async function executeEtradeScreen(args: {
   // single-run path — the success site below and the runScreen-throw
   // site share them, so a thrown failure persists-then-delivers
   // exactly like a returned result, through the #2861 finalizer.
-  const persistCanonical = (r: Parameters<EtradeBrokerRouteDeps["persistScreenerReportCanonical"]>[0]) =>
-    ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) });
+  const persistCanonical = (
+    r: Parameters<EtradeBrokerRouteDeps["persistScreenerReportCanonical"]>[0],
+  ) =>
+    ctx.persistScreenerReportCanonical({
+      ...r,
+      userLogin,
+      criteria: spec.filters,
+      ...specCanonicalFields(spec),
+    });
   const deliverResult = (r: unknown) => publishOrBridge(ctx, userLogin, r, delivery);
   // Issue #424: if runScreen throws (instead of returning a failed
   // result), persist-then-deliver the failure before propagating.
@@ -333,8 +352,14 @@ export async function executeEtradeScreen(args: {
     if (error.includes("already running")) {
       const details = screenAlreadyRunningDetails(screenErr);
       return Response.json(
-        { error: "Screen already running", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
-        { status: 429 }
+        {
+          error: "Screen already running",
+          message: error,
+          retryable: true,
+          runId: details?.runId ?? null,
+          status: details?.status ?? "running",
+        },
+        { status: 429 },
       );
     }
     // Issue #2842: a quota refusal is not a run result — it
@@ -344,14 +369,23 @@ export async function executeEtradeScreen(args: {
     if (error.includes("quota exceeded")) {
       const details = quotaExceededDetails(screenErr);
       return Response.json(
-        { error: "Request quota exceeded", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
-        { status: 429 }
+        {
+          error: "Request quota exceeded",
+          message: error,
+          retryable: true,
+          limit: details?.limit ?? null,
+          usage: details?.usage ?? null,
+          window: details?.window ?? null,
+          resetAt: details?.resetAtIso ?? null,
+          resetAtMs: details?.resetAtMs ?? null,
+        },
+        { status: 429 },
       );
     }
     if (error.includes("quota unavailable")) {
       return Response.json(
         { error: "Request quota unavailable", message: error, retryable: true },
-        { status: 503 }
+        { status: 503 },
       );
     }
     // Issue #2912 (G5): the thrown failure is not a persistable run
@@ -413,9 +447,13 @@ export async function executeEtradeScreen(args: {
     pdfKey: result.pdfKey,
     pdfStatus: result.pdfStatus,
     pdfError: result.pdfError,
-    reportUrl: result.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}` : undefined,
+    reportUrl: result.pdfKey
+      ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(result.pdfKey)}`
+      : undefined,
     xlsxKey: result.xlsxKey,
     xlsxStatus: result.xlsxStatus,
-    xlsxUrl: result.xlsxKey ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(result.xlsxKey)}` : undefined,
+    xlsxUrl: result.xlsxKey
+      ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(result.xlsxKey)}`
+      : undefined,
   });
 }

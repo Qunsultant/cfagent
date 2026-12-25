@@ -192,9 +192,11 @@ The 12 screener operations execute through the SupraRes service
 (`src/supra/suprares/core/screenerService.ts`): typed methods
 `(input, userLogin)`, no Request/path/header in the core. Generated
 API doors and MCP tools call the service directly (SERVICE_PATH
-deleted); legacy paths delegate through
-`doors/legacyScreenerDispatch.ts` at their original dispatch
-positions. Presets are D1-only (unbound DB is a named 503,
+deleted); legacy paths are retired with no alias (#7949) — the
+generated doors at `/api/v2/screener/*` (plural `reports.*`,
+`reports:regenerate`, `runs?view=latest`) are the only surface,
+with persona/audience/scope declared once in the definition and
+enforced by the PDP at both doors. Presets are D1-only (unbound DB is a named 503,
 `SCREENER_PRESETS_DB_NOT_CONFIGURED`); regenerate is wired to
 `regenerateLatestReport` (never 501); latest/history/tasks return
 one envelope `{ok:true,result}` over the #7146 parent/child

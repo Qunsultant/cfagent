@@ -38,10 +38,7 @@ import { getReportPdf } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../../../trading";
-import {
-  absoluteReportUrl,
-  screenerReportUrl,
-} from "../../../services/screenerReportUrl";
+import { absoluteReportUrl, screenerReportUrl } from "../../../services/screenerReportUrl";
 import { requireGatewayPorts } from "../../../gateway/createGatewayPorts";
 import { chainModels } from "../../../models/router";
 import type { Env } from "../../../types";
@@ -72,7 +69,9 @@ export interface ScreenerPublisherDeps {
   orm?: DatabaseORM;
   userLogin: string;
   /** Issue #4608: optional recipient binding lookup for publisher-layer verification. */
-  getRecipientBinding?: (run: ChannelRecipientRunScope) => ChannelRecipientBinding | null | undefined;
+  getRecipientBinding?: (
+    run: ChannelRecipientRunScope,
+  ) => ChannelRecipientBinding | null | undefined;
 }
 
 async function recordPublisherRecipientRefusal(
@@ -122,7 +121,9 @@ function checkPublisherChannelRecipient(
     run: runScope,
     binding,
     layer: "publisher",
-    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
+    audit: (type, payload) => {
+      void recordPublisherRecipientRefusal(deps, type, payload);
+    },
   });
   return check.allowed;
 }
@@ -137,16 +138,14 @@ export async function resolveAndVerifyPublisherSlackChannel(
     recipientBinding?: ChannelRecipientBinding | null;
   },
 ): Promise<{ slackChannel?: string; allowed: boolean }> {
-  const envFallback =
-    (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
+  const envFallback = (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
   const runScope: ChannelRecipientRunScope = {
     tenantId: event.tenantId ?? inferTenantFromDeliveryId(event.deliveryId),
     runId: event.deliveryId ?? null,
     scheduleId: event.scheduleId ?? null,
     userLogin: deps.userLogin,
   };
-  const explicitBinding =
-    event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
+  const explicitBinding = event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
   const check = await resolveAndVerifySlackRecipientAtDelivery({
     requestedChannel: event.slackChannel,
     envFallbackChannel: envFallback,
@@ -154,7 +153,9 @@ export async function resolveAndVerifyPublisherSlackChannel(
     run: runScope,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
+    audit: (type, payload) => {
+      void recordPublisherRecipientRefusal(deps, type, payload);
+    },
   });
   return {
     slackChannel: check.allowed ? check.channel : undefined,
@@ -185,8 +186,7 @@ export async function resolveAndVerifyPublisherWebhookUrl(
     scheduleId: event.scheduleId ?? null,
     userLogin: deps.userLogin,
   };
-  const explicitBinding =
-    event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
+  const explicitBinding = event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
   const check = await resolveAndVerifyWebhookRecipientAtDelivery({
     requestedUrl: event.webhookUrl,
     envFallbackUrl: envFallback,
@@ -194,7 +194,9 @@ export async function resolveAndVerifyPublisherWebhookUrl(
     run: runScope,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
+    audit: (type, payload) => {
+      void recordPublisherRecipientRefusal(deps, type, payload);
+    },
   });
   return {
     webhookUrl: check.allowed ? check.url : undefined,
@@ -239,8 +241,7 @@ export async function resolveAndVerifyPublisherEmailTo(
     scheduleId: event.scheduleId ?? null,
     userLogin: deps.userLogin,
   };
-  const explicitBinding =
-    event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
+  const explicitBinding = event.recipientBinding ?? deps.getRecipientBinding?.(runScope) ?? null;
   const check = await verifyEmailRecipientAtDelivery({
     recipient: emailTo,
     env: deps.env,
@@ -249,7 +250,9 @@ export async function resolveAndVerifyPublisherEmailTo(
     storedEmailTo: stored,
     binding: explicitBinding,
     layer: "publisher",
-    audit: (type, payload) => { void recordPublisherRecipientRefusal(deps, type, payload); },
+    audit: (type, payload) => {
+      void recordPublisherRecipientRefusal(deps, type, payload);
+    },
   });
   return { emailTo, allowed: check.allowed };
 }
@@ -273,7 +276,7 @@ export async function fetchScreenerPdf(
   deps: ScreenerPublisherDeps,
   pdfKey?: string,
   pdfStatus?: "generated" | "failed" | "skipped",
-  pdfError?: string
+  pdfError?: string,
 ): Promise<ScreenerPdf | null> {
   // #3515 S3 batch 9 — env-wired logger: the sink is built from the
   // request's env so the events reach the Analytics Engine
@@ -314,7 +317,7 @@ async function deliverPdfToSlack(
   deps: ScreenerPublisherDeps,
   pdf: ScreenerPdf,
   event: ScreenerCompletedEvent,
-  plainText: string
+  plainText: string,
 ): Promise<void> {
   // #3515 S3 batch 9 — env-wired logger (see fetchScreenerPdf).
   const log = createStructuredLogger(createObservabilitySink(deps.env), {
@@ -324,7 +327,7 @@ async function deliverPdfToSlack(
   const channel = (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
-    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/reports.pdf");
 
   if (!botToken) {
     // No bot token: link the downloadable report in the channel message.
@@ -377,7 +380,12 @@ async function deliverPdfToSlack(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        files: [{ id: urlData.file_id, title: `Screener report — ${event.sector} ${event.timestamp.slice(0, 10)}` }],
+        files: [
+          {
+            id: urlData.file_id,
+            title: `Screener report — ${event.sector} ${event.timestamp.slice(0, 10)}`,
+          },
+        ],
         channel_id: channel,
         initial_comment: `📄 Screener report PDF — ${event.opportunities.length} opportunities`,
       }),
@@ -408,7 +416,7 @@ async function deliverPdfToEmail(
   pdf: ScreenerPdf,
   event: ScreenerCompletedEvent,
   html: string,
-  plainText: string
+  plainText: string,
 ): Promise<void> {
   const { emailTo, allowed } = await resolveAndVerifyPublisherEmailTo(deps, event);
   if (!emailTo || !allowed) return;
@@ -429,7 +437,7 @@ async function deliverPdfToEmail(
       `📊 Market Screen [${event.sector}] — ${event.opportunities.length} opportunities (PDF attached)`,
       `${html}<p>Full report attached as PDF.</p>`,
       `${plainText}\n\nFull report attached as PDF.`,
-      { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(base64) }
+      { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(base64) },
     );
   } catch (err) {
     log.warn("screenerPublishers.email_pdf_delivery_failed", {
@@ -444,5 +452,9 @@ async function deliverPdfToEmail(
  * per service instance.
  */
 
-
-export { registerScreenerPublishers, generateScreenerDigest, publishScreenerCompleted, publishScreenerFailed } from "./screenerDigest";
+export {
+  registerScreenerPublishers,
+  generateScreenerDigest,
+  publishScreenerCompleted,
+  publishScreenerFailed,
+} from "./screenerDigest";

@@ -31,7 +31,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch as fetch } from "./apiFetch";
-import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageSection, Spinner } from "./components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Notice,
+  PageSection,
+  Spinner,
+} from "./components/ui";
 import { formatCountdown } from "./PendingReviewQueue";
 
 /** Overnight window: 18:00 previous day → 09:00 today, viewer-local. */
@@ -47,7 +56,11 @@ export function overnightWindow(nowMs: number): OvernightWindow {
   today9.setHours(9, 0, 0, 0);
   if (nowMs >= today9.getTime()) {
     // Window ended at 09:00 today; it started 15h earlier (18:00 yesterday).
-    return { startMs: today9.getTime() - 15 * 3600 * 1000, endMs: today9.getTime(), inProgress: false };
+    return {
+      startMs: today9.getTime() - 15 * 3600 * 1000,
+      endMs: today9.getTime(),
+      inProgress: false,
+    };
   }
   // Still night: window runs from 18:00 yesterday through now.
   const start = new Date(now);
@@ -163,129 +176,190 @@ export function MorningDigest({
 
   return (
     <PageSection title="Morning digest">
-    <Card>
-      <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", margin: "0 0 1rem" }}>
-        Overnight: {formatTime(window.startMs)} – {formatTime(window.endMs)}
-        {window.inProgress ? " (in progress)" : ""} · {overnight.length} ran · {partialCount} partial ·{" "}
-        {failedCount} failed · {held.length} held for review
-      </p>
+      <Card>
+        <p
+          style={{
+            fontSize: "var(--font-size-body)",
+            color: "var(--color-text-muted)",
+            margin: "0 0 1rem",
+          }}
+        >
+          Overnight: {formatTime(window.startMs)} – {formatTime(window.endMs)}
+          {window.inProgress ? " (in progress)" : ""} · {overnight.length} ran · {partialCount}{" "}
+          partial · {failedCount} failed · {held.length} held for review
+        </p>
 
-      {overnight.length === 0 ? (
-        <EmptyState
-          title="No runs overnight"
-          description="No screener runs finished in the overnight window. Held items below are still actionable."
-        />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-          {overnight.map((run) => {
-            const status = digestRunStatus(run);
-            const pdfHref = run.reportUrl || (run.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
-            const xlsxHref = run.xlsxKey ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
-            return (
-              <div
-                key={run.timestamp}
-                style={{
-                  border: "1px solid var(--color-border-subtle)",
-                  borderRadius: "8px",
-                  padding: "var(--space-3)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                  <Badge tone={status === "failed" ? "danger" : status === "partial" ? "warning" : "success"}>
-                    {status === "failed" ? "Failed" : status === "partial" ? "Partial" : "Complete"}
-                  </Badge>
-                  <span style={{ fontWeight: 700 }}>
-                    {run.universe || "Screen"} {run.sector ? `· ${run.sector}` : ""}
-                  </span>
-                  {run.trigger && (
-                    <span style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>
-                      {run.trigger === "manual" ? "Manual" : "Scheduled"}
+        {overnight.length === 0 ? (
+          <EmptyState
+            title="No runs overnight"
+            description="No screener runs finished in the overnight window. Held items below are still actionable."
+          />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            {overnight.map((run) => {
+              const status = digestRunStatus(run);
+              const pdfHref =
+                run.reportUrl ||
+                (run.pdfKey
+                  ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(run.pdfKey)}`
+                  : null);
+              const xlsxHref = run.xlsxKey
+                ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(run.xlsxKey)}`
+                : null;
+              return (
+                <div
+                  key={run.timestamp}
+                  style={{
+                    border: "1px solid var(--color-border-subtle)",
+                    borderRadius: "8px",
+                    padding: "var(--space-3)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <Badge
+                      tone={
+                        status === "failed"
+                          ? "danger"
+                          : status === "partial"
+                            ? "warning"
+                            : "success"
+                      }
+                    >
+                      {status === "failed"
+                        ? "Failed"
+                        : status === "partial"
+                          ? "Partial"
+                          : "Complete"}
+                    </Badge>
+                    <span style={{ fontWeight: 700 }}>
+                      {run.universe || "Screen"} {run.sector ? `· ${run.sector}` : ""}
                     </span>
+                    {run.trigger && (
+                      <span
+                        style={{
+                          fontSize: "var(--font-size-body)",
+                          color: "var(--color-text-muted)",
+                        }}
+                      >
+                        {run.trigger === "manual" ? "Manual" : "Scheduled"}
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        fontSize: "var(--font-size-body)",
+                        color: "var(--color-text-muted)",
+                      }}
+                    >
+                      {formatTime(new Date(run.timestamp).getTime())}
+                      {typeof run.matchedCount === "number" && typeof run.totalScanned === "number"
+                        ? ` · ${run.matchedCount} of ${run.totalScanned} matched`
+                        : ""}
+                    </span>
+                  </div>
+                  {run.partial && (
+                    <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>
+                      Partial: quoted {run.partial.quotedCount} of {run.partial.requestedCount}{" "}
+                      requested
+                      {run.partial.failedSymbols && run.partial.failedSymbols.length > 0
+                        ? ` · failed: ${run.partial.failedSymbols.slice(0, 5).join(", ")}`
+                        : ""}
+                    </div>
                   )}
-                  <span style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>
-                    {formatTime(new Date(run.timestamp).getTime())}
-                    {typeof run.matchedCount === "number" && typeof run.totalScanned === "number"
-                      ? ` · ${run.matchedCount} of ${run.totalScanned} matched`
-                      : ""}
-                  </span>
-                </div>
-                {run.partial && (
-                  <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>
-                    Partial: quoted {run.partial.quotedCount} of {run.partial.requestedCount} requested
-                    {run.partial.failedSymbols && run.partial.failedSymbols.length > 0
-                      ? ` · failed: ${run.partial.failedSymbols.slice(0, 5).join(", ")}`
-                      : ""}
-                  </div>
-                )}
-                {status === "failed" && (
-                  <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>
-                    {run.error || run.pdfError || "Run failed."}
-                  </div>
-                )}
-                {run.pdfStatus === "failed" && run.pdfError && status !== "failed" && (
-                  <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>PDF failed: {run.pdfError}</div>
-                )}
-                <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-                  <Button variant="secondary" size="sm" onClick={() => onSelectRun(run.timestamp)}>
-                    View run detail
-                  </Button>
-                  {/* Issue #2438: provider health lives on the ScreenersHub
+                  {status === "failed" && (
+                    <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>
+                      {run.error || run.pdfError || "Run failed."}
+                    </div>
+                  )}
+                  {run.pdfStatus === "failed" && run.pdfError && status !== "failed" && (
+                    <div style={{ fontSize: "var(--font-size-body)", marginTop: "0.25rem" }}>
+                      PDF failed: {run.pdfError}
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "var(--space-2)",
+                      marginTop: "0.5rem",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onSelectRun(run.timestamp)}
+                    >
+                      View run detail
+                    </Button>
+                    {/* Issue #2438: provider health lives on the ScreenersHub
                       dashboard (the one source of truth) — this anchor
                       jumps to it; it runs no probe and no job. */}
-                  <a href="#provider-dashboard">Provider health</a>
-                  {pdfHref && (
-                    <a href={pdfHref} target="_blank" rel="noreferrer">
-                      PDF
-                    </a>
-                  )}
-                  {xlsxHref && (
-                    <a href={xlsxHref} target="_blank" rel="noreferrer">
-                      XLSX
-                    </a>
-                  )}
+                    <a href="#provider-dashboard">Provider health</a>
+                    {pdfHref && (
+                      <a href={pdfHref} target="_blank" rel="noreferrer">
+                        PDF
+                      </a>
+                    )}
+                    {xlsxHref && (
+                      <a href={xlsxHref} target="_blank" rel="noreferrer">
+                        XLSX
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
 
-      <CardHeader title="Held for review" />
-      {heldError ? (
-        <div>
-          <Notice tone="danger" density="compact" onDismiss={() => setHeldError(null)}>
-            {heldError}
-          </Notice>
-          <div style={{ marginTop: "0.5rem" }}>
-            <Button variant="secondary" size="sm" onClick={() => void loadHeld()}>
-              Retry
-            </Button>
-          </div>
-        </div>
-      ) : heldLoading ? (
-        <Spinner label="Loading held items…" />
-      ) : held.length === 0 ? (
-        <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", margin: 0 }}>
-          Nothing held for review.
-        </p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-          {held.map((item) => (
-            <div key={item.confirmationId} style={{ fontSize: "var(--font-size-body)" }}>
-              <Badge tone="warning">Held for review</Badge>{" "}
-              {item.kind}
-              {item.detail ? ` · ${item.detail}` : ""}
-              {item.expiresAt ? ` · ${formatCountdown(item.expiresAt, now)}` : ""}
-            </div>
-          ))}
+        <CardHeader title="Held for review" />
+        {heldError ? (
           <div>
-            <Button variant="secondary" size="sm" onClick={onViewQueue}>
-              View pending-review queue
-            </Button>
+            <Notice tone="danger" density="compact" onDismiss={() => setHeldError(null)}>
+              {heldError}
+            </Notice>
+            <div style={{ marginTop: "0.5rem" }}>
+              <Button variant="secondary" size="sm" onClick={() => void loadHeld()}>
+                Retry
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-    </Card>
+        ) : heldLoading ? (
+          <Spinner label="Loading held items…" />
+        ) : held.length === 0 ? (
+          <p
+            style={{
+              fontSize: "var(--font-size-body)",
+              color: "var(--color-text-muted)",
+              margin: 0,
+            }}
+          >
+            Nothing held for review.
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+            {held.map((item) => (
+              <div key={item.confirmationId} style={{ fontSize: "var(--font-size-body)" }}>
+                <Badge tone="warning">Held for review</Badge> {item.kind}
+                {item.detail ? ` · ${item.detail}` : ""}
+                {item.expiresAt ? ` · ${formatCountdown(item.expiresAt, now)}` : ""}
+              </div>
+            ))}
+            <div>
+              <Button variant="secondary" size="sm" onClick={onViewQueue}>
+                View pending-review queue
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
     </PageSection>
   );
 }
