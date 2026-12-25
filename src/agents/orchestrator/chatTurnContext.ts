@@ -113,7 +113,7 @@ export interface ChatTurnContextDeps {
   readSettingRawD1: (key: string, login?: string) => Promise<string | null>;
   getTools: () => ToolSet;
   /** Test seam: model override (production: getWorkersAIModel). */
-  getModel?: () => unknown;
+  getModel?: () => ReturnType<typeof getWorkersAIModel>;
   /** DO host only: lazy table ensure. Worker: absent (DDL pre-deploy). */
   ensureTables?: () => void;
   /** DO host only: durable-submission route correlation map (#2566). */
