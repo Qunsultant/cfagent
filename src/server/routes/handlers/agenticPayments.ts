@@ -632,7 +632,7 @@ export async function handleAgenticPaymentsRoutes(
   };
 
   // Issue #896: PaymentsAgent ledger write-through. mas_transactions in
-  // THIS instance's store is the single payment ledger of record; the
+  // D1 is the single payment ledger of record; the
   // PaymentsAgent Durable Object no longer keeps its own blob ledger.
   // The duplicate check and the insert below are deliberately
   // synchronous with no await between them: this Durable Object is
@@ -747,9 +747,9 @@ export async function handleAgenticPaymentsRoutes(
     }
   }
 
-  // Issue #2019: cfpay ledger write-through. mas_transactions in THIS
-  // instance's store is the single payment ledger of record; the
-  // PaymentWorkflow (via the ORCHESTRATOR_AGENT channel) records cfpay
+  // Issue #2019: cfpay ledger write-through. mas_transactions in D1
+  // is the single payment ledger of record; the PaymentWorkflow
+  // (in-process Worker dispatch, #8482) records cfpay
   // charge and credit rows here. Deliberately separate from the #896
   // record endpoint: that endpoint builds PaymentsAgent-origin x402
   // rows only, and reusing it for cfpay would mislabel gateway and
@@ -8839,7 +8839,12 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith("/payments/agentic/ledger/budget-state") && request.method === "GET") {
     try {
       const agentId = url.searchParams.get("agentId");
-      const state = deriveBudgetGuardState((await deps.getOrm?.()?.transactions?.findMany()) ?? [], agentId);
+      // #8482: Worker invocation (paymentsWorkerApi / in-process
+      // ledger dispatch) passes no getOrm, so reading deps.getOrm
+      // here derived state from [] — BudgetGuard saw zero spend.
+      // getWorkerSafeOrm is the D1-backed read every sibling
+      // ledger route uses.
+      const state = deriveBudgetGuardState(await getWorkerSafeOrm().transactions.findMany(), agentId);
       return Response.json({ code: "SUCCESS_BUDGET_STATE_READ", agentId, state });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
