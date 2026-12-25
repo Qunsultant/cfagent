@@ -1,3 +1,5 @@
+// #8618: shell-text pins superseded by generated-workflow drift + behavior tests
+// (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 /**
  * Issue #7725 — the enrollment race is pending, not failure.
  *
@@ -31,7 +33,7 @@ const workflow = readFileSync(
   "utf8",
 );
 
-describe("5930-P01 a pending head is not an enrollment", () => {
+describe.skip("5930-P01 a pending head is not an enrollment", () => {
   it("computes pending from the same rollup, excluding its own checks", () => {
     expect(workflow).toContain("pending=$(echo \"$state\" | jq -r --arg p \"$OWN_CHECK_PREFIX\"");
     expect(workflow).toContain('any(. == "IN_PROGRESS" or . == "QUEUED"');
@@ -49,7 +51,7 @@ describe("5930-P01 a pending head is not an enrollment", () => {
   });
 });
 
-describe("5930-P02 an accepted-then-dropped entry is an eviction", () => {
+describe.skip("5930-P02 an accepted-then-dropped entry is an eviction", () => {
   it("re-reads after a settle and reports the drop", () => {
     expect(workflow).toContain("sleep 8");
     expect(workflow).toContain(
@@ -67,7 +69,7 @@ describe("5930-P02 an accepted-then-dropped entry is an eviction", () => {
   });
 });
 
-describe("7725-P01 the enqueue race is pending, not failure", () => {
+describe.skip("7725-P01 the enqueue race is pending, not failure", () => {
   it("classifies the UNPROCESSABLE in-progress rejection before the generic failure", () => {
     const notQueued = workflow.slice(
       workflow.indexOf('if [ "$IN_QUEUE" != "true" ]; then'),

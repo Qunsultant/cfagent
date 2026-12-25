@@ -1,3 +1,5 @@
+// #8618: shell-text pins superseded by generated-workflow drift + behavior tests
+// (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 // @vitest-environment node
 /**
  * Issues #4444 / #4325 / #4346 — the publish-early chain's triggers and its
@@ -62,7 +64,7 @@ const GATING = [
   "Auto-merge trusted PRs",
 ];
 
-describe("4444-P01 / 4490-P01 the enrollment triggers", () => {
+describe.skip("4444-P01 / 4490-P01 the enrollment triggers", () => {
   it("runs on every gate completion, on pull_request, on check completions and dispatch", () => {
     expect(enrollWorkflow).toContain("pull_request:");
     expect(enrollWorkflow).toContain("ready_for_review");
@@ -122,7 +124,7 @@ describe("4444-P01 / 4490-P01 the enrollment triggers", () => {
   });
 });
 
-describe("4444-P02 the sweep enrolls green, ready, labeled PRs", () => {
+describe.skip("4444-P02 the sweep enrolls green, ready, labeled PRs", () => {
   it("lists by the configured label, skips drafts, and keeps the read-back", () => {
     expect(enrollWorkflow).toContain(
       '--label "$LABEL" --state open --limit "$SWEEP_LIMIT"',
@@ -139,7 +141,7 @@ describe("4444-P02 the sweep enrolls green, ready, labeled PRs", () => {
   });
 });
 
-describe("4444-P03 / 4490-P02 one decision path for every event", () => {
+describe.skip("4444-P03 / 4490-P02 one decision path for every event", () => {
   it("resolves pull_request from the payload and workflow_run by head branch", () => {
     expect(enrollWorkflow).toContain('try_pr "$(gh pr view "$PR_NUMBER"');
     expect(enrollWorkflow).toContain(
@@ -154,7 +156,7 @@ describe("4444-P03 / 4490-P02 one decision path for every event", () => {
   });
 });
 
-describe("4444-P04 retry safety: a failed attempt cannot block the next one", () => {
+describe.skip("4444-P04 retry safety: a failed attempt cannot block the next one", () => {
   it("excludes this workflow's own check runs from the green verdict", () => {
     // GitHub attaches this workflow's check runs to the PR head. If a failed
     // enqueue made the head red, every later sweep would read "not green" and
@@ -170,7 +172,7 @@ describe("4444-P04 retry safety: a failed attempt cannot block the next one", ()
   });
 });
 
-describe("4501-P01 a cancelled duplicate cannot poison the verdict", () => {
+describe.skip("4501-P01 a cancelled duplicate cannot poison the verdict", () => {
   it("dedupes the rollup by check name before judging green", () => {
     // An API-created PR can run a gating workflow twice on the same head;
     // the earlier run is cancelled when the later starts, so the rollup
@@ -190,7 +192,7 @@ describe("4501-P01 a cancelled duplicate cannot poison the verdict", () => {
   });
 });
 
-describe("4325-P01 the ready half is a sweep on the same cadence", () => {
+describe.skip("4325-P01 the ready half is a sweep on the same cadence", () => {
   it("schedules instead of waiting for the first gate, and judges per head", () => {
     expect(readyWorkflow).toContain("schedule:");
     expect(readyWorkflow).toContain('cron: "*/5 * * * *"');
@@ -208,7 +210,7 @@ describe("4325-P01 the ready half is a sweep on the same cadence", () => {
   });
 });
 
-describe("4346-P01 the chain is described as implemented", () => {
+describe.skip("4346-P01 the chain is described as implemented", () => {
   it("names the cadence in both headers and keeps the enrollment invariants", () => {
     for (const workflow of [enrollWorkflow, readyWorkflow]) {
       expect(workflow).toContain("5-minute");
@@ -223,7 +225,7 @@ describe("4346-P01 the chain is described as implemented", () => {
   });
 });
 
-describe("EXCL-P01 excluded authors (Dependabot) are never automated", () => {
+describe.skip("EXCL-P01 excluded authors (Dependabot) are never automated", () => {
   it("skips the excluded accounts on every path, including the label job", () => {
     // Owner rule, 2026-11-14: Dependabot PRs need a human decision. They are
     // not labelled for automation, not flipped ready, and not enrolled.
@@ -239,7 +241,7 @@ describe("EXCL-P01 excluded authors (Dependabot) are never automated", () => {
     expect(readyWorkflow).toContain("--json number,id,isDraft,headRefOid,author");
   });
 });
-describe("CFG-P01 one source for the label, the gating set and the limit", () => {
+describe.skip("CFG-P01 one source for the label, the gating set and the limit", () => {
   it("is a valid config both workflows read", () => {
     expect(config.label).toBe("auto-merge");
     expect(Number.isInteger(config.sweepLimit)).toBe(true);
