@@ -163,9 +163,6 @@ export function createWorkerScheduledHostPort(
     runTurn: async () => {
       throw unavailable("Think turn");
     },
-    runAgentTool: async () => {
-      throw unavailable("Think agent tool");
-    },
     keepAliveWhile: async (work) => work(),
   };
 }
