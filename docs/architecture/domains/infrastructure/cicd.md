@@ -327,7 +327,13 @@ One named exception to pin exclusion: any `docs/` change (or a change
 to `scripts/generate-document-index.mjs` / `config/document-index.json`)
 selects `tests/document_index_pin_8051.test.ts`, so a document move
 without regenerating the per-folder indexes (`npm run docs:index`)
-fails named in existing CI (#8051 slice 6).
+fails named in existing CI (#8051 slice 6). Second named exception:
+any `src/` change (or `tsconfig.json` / `vite.config.ts`) selects
+`tests/client_graph_no_node_8328.test.ts`, the mechanical gate that
+no server-only `node:` module is reachable from the browser entry —
+vite build only warns when externalizing node builtins, so without
+selection a server-barrel leak reaches the browser as a runtime
+crash (blank page after sign-in, #8328 class).
 
 ## Playwright rendered-page tracking (#8168, #3837)
 
