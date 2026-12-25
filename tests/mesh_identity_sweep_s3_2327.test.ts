@@ -104,9 +104,8 @@ import { GUARD_ALLOWLIST } from "../src/agents/payments/workerExecutor";
 import { compileGoal } from "../src/orchestrate";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -114,24 +113,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 
 beforeEach(() => {
   providerLogins.length = 0;
@@ -425,29 +406,16 @@ function makePaymentsCtx() {
 
 // The payments_guard.test.ts harness: a real ledger owner (DatabaseORM
 // over FakeD1Database) served through the real agentic-payments route
-// handler, bound as ORCHESTRATOR_AGENT.
+// handler, bound as AGENT_DB (#8482 in-process dispatch).
 function makeLedgerEnv(): any {
+  // #8482: clients dispatch in-process over D1; bind AGENT_DB
+  // and seed the ledger gate's service binding on it.
   const sql = new FakeD1Database();
-  const orm = new DatabaseORM(sql as never);
-  const routeCtx = {
-    env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
-    getOrm: () => orm,
-    audit: () => {},
-    executionContextMembershipStore: provisionedGateStore(),
-  };
+  seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
   return {
     CF_WALLET_FACILITATOR: "https://facilitator.test",
     SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const url = new URL(req.url);
-          const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-          return res ?? Response.json({ error: "no such route" }, { status: 404 });
-        },
-      }),
-    },
+    AGENT_DB: sql,
   };
 }
 

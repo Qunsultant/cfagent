@@ -458,3 +458,4 @@ when landed, not duplicated here; generated-contract proof is
 `tests/suprapub_independent_proof_8446.test.ts`.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Scheduled DO exit (#8473): Slack scheduling arms through the Worker SupraTik runtime (D1 alarms); no ScheduledAgent DO stub/binding in SupraPub.

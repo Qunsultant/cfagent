@@ -25,12 +25,16 @@ describe("neutrality S2 — WorkflowsHub generic workflow copy", () => {
     expect(src).not.toContain("E*TRADE broker mode");
   });
   it("options workflow copy names the connected broker generically", () => {
-    expect(src).toContain("Fetches live option chains from the connected broker or market-data feeds.");
+    expect(src).toContain(
+      "Fetches live option chains from the connected broker or market-data feeds.",
+    );
     expect(src).toContain("broker order preview draft");
     expect(src).toContain("Live Option Chain Pricing (connected broker & market-data providers)");
   });
   it("zero-credential research overview names no provider as the platform engine", () => {
-    expect(src).toContain("powered by zero-credential public market-data endpoints and free provider data APIs");
+    expect(src).toContain(
+      "powered by zero-credential public market-data endpoints and free provider data APIs",
+    );
     expect(src).toContain("Seamless integration with broker order execution for trading.");
     expect(src).toContain("Can I use market-data research if I do not have a broker account?");
   });
@@ -49,12 +53,14 @@ describe("neutrality S2 — hub descriptions and nav", () => {
   it("nav-config descriptions are neutral in both entries", () => {
     const src = read("src/supra/supraexp/config/nav-config.json");
     expect(src).not.toContain("Zero-credential Yahoo Finance and Alpaca dual feed");
-    expect(src.split("Zero-credential dual market-data feed, fundamental peer comparison").length - 1).toBe(2);
+    expect(
+      src.split("Zero-credential dual market-data feed, fundamental peer comparison").length - 1,
+    ).toBe(2);
   });
 });
 
 describe("neutrality S2 — screener results failure and methodology copy", () => {
-  const src = read("src/client/ScreenerResultsView.tsx");
+  const src = read("src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx");
   it("failure copy names no broker", () => {
     expect(src).toContain("Broker unavailable — no market data. No fallback data substituted.");
     expect(src).not.toContain("E*TRADE unavailable");
@@ -95,13 +101,13 @@ describe("neutrality S2 — chat and widget example copy", () => {
     // Issue #4626 / #5185 (S-U8): the research mount lives inside EquityHub
     // and MarketDataResearchHub drops its nested PageShell; neither
     // MarketDataResearchHub nor Chat carries the Yahoo-branded label.
-    expect(read("src/client/MarketDataResearchHub.tsx")).not.toContain(
-      "Yahoo Finance Research",
-    );
+    expect(read("src/client/MarketDataResearchHub.tsx")).not.toContain("Yahoo Finance Research");
     expect(read("src/client/Chat.tsx")).not.toContain("Yahoo Finance Research");
   });
   it("research hub default NLQ names connected providers generically", () => {
-    expect(read("src/client/MarketDataResearchHub.tsx")).toContain("using connected market-data providers");
+    expect(read("src/client/MarketDataResearchHub.tsx")).toContain(
+      "using connected market-data providers",
+    );
   });
 });
 
@@ -122,9 +128,13 @@ describe("neutrality S2 — deferred rows pinned unchanged", () => {
     expect(src).toContain("Tradier Brokerage");
   });
   it("Stock Copilot Alpaca-only constraint statement stays (integration-truth copy)", () => {
-    expect(read("src/client/StockCopilotPanel.tsx")).toContain("the Stock Copilot trades on Alpaca only");
+    expect(read("src/client/StockCopilotPanel.tsx")).toContain(
+      "the Stock Copilot trades on Alpaca only",
+    );
   });
   it("data-bearing storage key stays (integration, not copy)", () => {
-    expect(read("src/client/options/StrategyDiscoveryPanel.tsx")).toContain("etrade_saved_options_trades");
+    expect(read("src/client/options/StrategyDiscoveryPanel.tsx")).toContain(
+      "etrade_saved_options_trades",
+    );
   });
 });

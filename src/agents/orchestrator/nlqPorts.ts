@@ -1,5 +1,9 @@
 /**
- * Issue #992: NLQ ports (scheduling + stock-screen bindings for the NLQ executor) — extracted from
+ * Issue #992: NLQ product ports (stock-screen + social-brief bindings for the NLQ executor) — extracted from
+ * OrchestratorAgent. The NLQ scheduling port and ScheduledAgentScheduleStub moved to the
+ * SupraTik home (src/supra/supratik/ports/nlqScheduling.ts, #7406 slice B) behind the @supra/tik
+ * Facade barrel; scheduling is SupraTik-owned, these product ports stay with the orchestrator.
+ * Originally extracted from
  * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
  * change. The class keeps state/lifecycle ownership and composes
  * these functions through the context builder in orchestrator.ts;
@@ -11,12 +15,11 @@ import type { ScheduleOptions } from "agents";
 import { paymentWorkflowBinding } from "../../config/envBindings";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import { defaultUniverseId } from "../../config/defaultUniverse";
-import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
-import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
+import type { Env, StockScreenerFilter } from "../../types";
+import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { SocialBriefStore } from "@supra/pub/delivery";
-import type { SchedulesRouteDeps } from "@supra/tik";
 import {
   buildParentScreenCommand,
   shardsForUniverse,
@@ -82,21 +85,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * with the `keyof this` cast the SDK signature requires (the same
  * binding routeRequest's contexts use).
  */
-/**
- * Issue #3121 (SupraTik phase 1, item 7) — the SDK scheduler surface
- * on ScheduledAgent "default", as a typed stub. The orchestrator's
- * NLQ scheduling port arms through it (remote arming): NLQ-created
- * schedules land on the scheduler host, where the callbacks resolve
- * (item 2). The five methods are the Agent base-class scheduler
- * surface, already abstracted by SchedulesRouteDeps (callback as
- * a plain string — no `keyof this` cast needed at the call site).
- * Type-only import of the routes context: no runtime cycle.
- */
-export type ScheduledAgentScheduleStub = Pick<
-  SchedulesRouteDeps,
-  "listSchedules" | "getScheduleById" | "cancelSchedule" | "schedule" | "scheduleEvery"
->;
-
 export interface NlqPortsDeps {
   schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
@@ -202,42 +190,6 @@ export interface NlqPortsDeps {
   paymentWorkflowStatus?: (
     workflowId: string,
   ) => Promise<{ status: string; output?: unknown } | null>;
-}
-
-/**
- * Issue #109: binds this agent's Cloudflare Agents scheduling API
- * into the narrow port the NLQ executor consumes, so schedules
- * created/listed/cancelled from natural language are real SDK
- * schedules with real ids.
- *
- * Issue #108: the bindings call the typed Agent methods directly —
- * schedule/scheduleEvery/cancelSchedule/listSchedules are typed
- * members of the Agent base class, so the old `(this as any)` +
- * typeof-guard layer is gone. The port receives callback names as
- * plain strings from NLQ plan parsing; the narrow `as keyof this`
- * assertion is the one cast that remains, because the SDK signature
- * requires a method-name key. It cannot fabricate success: an
- * unknown name makes the SDK call throw, and the NLQ executor
- * converts any throw into an honest failure reply.
- */
-export function nlqSchedulingPort(
-  // #6983: the composed pair leads every handler signature. This
-  // function reads no mode values and no identity, so the pair is
-  // unused here.
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: NlqPortsDeps,
-): NLQSchedulingPort {
-  void execution;
-  void universal;
-  return {
-    schedule: async (when, callback, payload, options) =>
-      (await deps.schedule(when, callback, payload, options)) as AgentScheduleItem,
-    scheduleEvery: async (intervalSeconds, callback, payload) =>
-      (await deps.scheduleEvery(intervalSeconds, callback, payload)) as AgentScheduleItem,
-    cancelSchedule: async (id) => await deps.cancelSchedule(id),
-    listSchedules: async () => (await deps.listSchedules()) as AgentScheduleItem[],
-  };
 }
 
 /**
@@ -717,7 +669,11 @@ async function runChatPaidScreen(
     family: "stock",
     trigger: "manual",
     userId: req.userLogin,
-    tenant: { kind: "fixed", tenantId },
+    tenant: {
+      kind: "account",
+      env: deps.env,
+      onEnvDefaultFallback: () => {},
+    },
     pricing: {
       kind: "catalogue",
       resolve: () =>

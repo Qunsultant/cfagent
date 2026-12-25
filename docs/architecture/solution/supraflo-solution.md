@@ -1,5 +1,15 @@
 # SupraFlo design
 
+Pipeline doors design (#8484): GoF Facade + Adapter, SOLID —
+`createPipelineDoDoors` has one responsibility (composition),
+adapting existing env-only SupraPub services
+(`buildWorkflowStoreService`/`buildWorkflowDeliverService`,
+`recordPipelineGenerateReportFromEnv`,
+`persistOptionsServeReportFromEnv`,
+`createWorkflowScreenDeliverService`) to the `PipelineDoDoors`
+port. No hand-built door, no parallel gateway, no DO stub;
+behaviour stays in SupraPub, stage wiring in SupraFlo adapters.
+
 Capability: SupraFlo (`docs/supra/supraflo.md`). Ways: `docs/supra/supraways/supraflo-supraway.md`.
 
 ## DO-exit D1 adapters (#7530)
@@ -61,3 +71,26 @@ TradingAgent only; Scheduled stays bound (#7605 alarm plane).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+Payments leg design (#8482): one handler, two transports retired —
+clients build the same internal Request the stub carried (service
+login header, context header) and invoke handleAgenticPaymentsRoutes
+in-process via paymentsLedgerDispatch (dynamic import breaks the
+builder cycle); AGENT_DB unbound fails loud before dispatch so the
+handler's empty-ORM stub can never absorb a payment. Saga/cfpay
+audit uses recordSupraLinAudit directly (saga blocking, cfpay
+best-effort at its call site); meter uses handleMeterRoutes
+in-process behind the service-identity check. Budget-state reads
+getWorkerSafeOrm (D1) like sibling ledger routes — deps.getOrm is
+absent under Worker invocation and derived empty state.
+
+## #8436 Clean+reseed chain (2026-12-24)
+
+`clean.run`/`verify.run` register in `registerSeedingStep`
+beside `seed.run` (`migrate.run` removed #8439/#8440); `ensureCleanReseedJobDefinition`
+runs at both ensure sites (host + workflow file-first).
+`runParams` (door-stamped, string map) threads
+runPipelineJob -> dispatch options -> workflow payload / host
+runJob -> engine runInputs.params -> ctx.params, reusing the
+#7146 merge; screen params win on overlap. The clean census
+hand-off (`cleanReseed` in step outputs) survives residency
+because it rides the persisted step artifact, not host memory.

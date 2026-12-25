@@ -19,6 +19,8 @@ import { handleSandboxA2A } from "../agents/sandboxA2aDispatch";
 import { handleAiSearchA2A } from "../agents/aiSearchDispatch";
 import { handlePaymentsA2A } from "../agents/payments/workerExecutor";
 import { handleTradingA2A } from "../agents/trading-agent";
+import { handleOrchestratorA2A } from "./orchestratorWorkerExecutor";
+import { createWorkerScheduledRuntime } from "../supra/supratik/adapters/workerHost";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
@@ -106,7 +108,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // #8143: browser/slack/sandbox/aisearch/payments are Worker
     // dispatch surfaces — their DO classes are retired (v21).
     const isWorkerSurface = resolution.workerHandler !== undefined && !isScreenerShell;
-    if ((isScreenerShell || resolution.workerHandler === "research") && !getServiceUserLogin(env)) {
+    if ((isScreenerShell || resolution.workerHandler === "research" || resolution.workerHandler === "orchestrator") && !getServiceUserLogin(env)) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
         { status: 500 },
@@ -119,7 +121,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
 
       // The instance name comes from the resolution map, not the URL:
       // some agents' live state sits on a fixed instance (the shared
-      // orchestrator address; ScheduledAgent's "default"), and
+      // ScheduledAgent's "default"), and
       // dispatching to the bare URL name would start a virgin
       // instance holding wrong state. A null
       // resolution means the agent is not configured here — fail
@@ -201,7 +203,19 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       const executor = researchExecutorForLogin(env, getServiceUserLogin(env) ?? undefined);
       outcome = executor
         ? await executor.handleA2A(body, url.origin)
-        : { text: "Agent is not configured: research" };    } else if (resolution.workerHandler === "payments") {
+        : { text: "Agent is not configured: research" };
+    } else if (resolution.workerHandler === "orchestrator") {
+      // #8481: the five orchestrator-family surfaces dispatch in
+      // the Worker; no DO instance is resolved. Service-login
+      // fail-closed was enforced above.
+      outcome = await handleOrchestratorA2A(env, body);
+    } else if (resolution.workerHandler === "scheduled") {
+      outcome = await createWorkerScheduledRuntime(env).handleA2A(
+        body,
+        url.origin,
+        auth.attribution,
+      );
+    } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {
       const dispatch = await dispatchReportAssetA2A(

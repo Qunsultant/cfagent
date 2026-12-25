@@ -120,7 +120,8 @@ import {
   supersededDeclaredTaskAlarmIds,
 } from "../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../services/scheduledScreeningSteps";
-import { nlqSchedulingPort, nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps, type ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
+import { nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps } from "./orchestrator/nlqPorts";
+import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
@@ -137,7 +138,7 @@ import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatfor
 import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "../supra/supratik/core/scheduleWatchdog";
-import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
+import { createWorkerScheduledRuntime, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
@@ -1483,9 +1484,9 @@ export class OrchestratorAgent extends PortThink {
    * the ScheduledAgent door, with the schedule's owner as the acting
    * login. A payload without a job id throws: a dispatch never guesses.
    */
-  /** Issue #7506 — lazy ScheduledAgent door proxy: SupraTik service (SRP). */
+  /** Issue #8473 — SupraTik Worker runtime: schedule surfaces execute in-process over D1, no ScheduledAgent DO RPC. */
   private lazyScheduledAgentStub<T>(): T {
-    return createLazyScheduledAgentStub<T>(this.env.SCHEDULED_AGENT);
+    return createWorkerScheduledRuntime(this.env) as unknown as T;
   }
 
   /**
@@ -2185,7 +2186,7 @@ export class OrchestratorAgent extends PortThink {
     await this.scheduledAgentCallbacks().sendScheduledReminder(payload, schedule);
   }
 
-  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
+  // #7406 slice B: nlqSchedulingPort lives in SupraTik ports behind the @supra/tik Facade barrel;
   private nlqSchedulingPort(): NLQSchedulingPort {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   }
@@ -2325,8 +2326,7 @@ export class OrchestratorAgent extends PortThink {
    * recorded callback: it returns its sweep result directly.
    */
   async watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult> {
-    const stub = actorGateway.stub<ScheduledAgentWatchdogStub>(this.env.SCHEDULED_AGENT, "default");
-    return stub.watchdogMissedSchedules();
+    return createWorkerScheduledRuntime(this.env).watchdogMissedSchedules();
   }
 
   // Consolidation C3 (#1277): extracted to ../supra/supraflo/core/asyncJobs.ts (retryAsyncJob);

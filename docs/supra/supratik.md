@@ -247,3 +247,29 @@ Declared-task observe split (#7406): generic declared-task seeding/filtering and
 
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+## ScheduledAgent DO exit — Worker host (#8473, 2026-12-24)
+
+Goal trigger (mesh goal door, agent schedule executor), firer
+`__goal` dispatch, A2A `scheduled`, and the Orchestrator
+callback/schedule/maintenance/watchdog shims now execute on the
+Worker SupraTik runtime (`adapters/workerHost.ts`: env + D1 +
+D1 alarms behind the existing host port) over the one service
+composition (`adapters/serviceRuntime.ts`, shared with the DO
+adapter — no second implementation). Derived census: zero
+`SCHEDULED_AGENT` binding reads in `src/` outside the Env type
+(`tests/supratik_worker_host_8473.test.ts`). Think turn legs
+(agentic-loop goals) and sync DO SQL fail closed by name on the
+Worker host. Remaining residency, not claimed complete: the
+`SCHEDULED_AGENT` binding + `ScheduledAgent` class export +
+`adapters/doHost.ts` + `doors/scheduledAgentDoor.ts` still exist
+for the unrewired surfaces (Think turn hosting, request/NLQ
+host surfaces, test doubles constructing the class); binding
+deletion (wrangler `deleted_classes`) follows zero-caller proof
+under #8494. Deploy held, crons off — merged is not live-proven.
+
+## ScheduledAgent binding deletion (#8494, 2026-12-25)
+
+`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `doors/scheduledAgentDoor.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.
+
+NLQ scheduling port split (#7406 slice B): `nlqSchedulingPort` (Adapter pattern: SDK scheduler surface adapted to the NLQ executor's `NLQSchedulingPort`) and `ScheduledAgentScheduleStub` (Proxy pattern: typed remote scheduler stub) moved from `src/agents/orchestrator/nlqPorts.ts` (1228 to 1180 lines) into `src/supra/supratik/ports/nlqScheduling.ts`, exported only through the `@supra/tik` Facade barrel; external callers consume the barrel, SupraTik-internal callers the relative port. Stock-screen and social-brief product ports stay in the orchestrator. No legacy re-export shim remains. Host retired on main (#8473). Behaviour unchanged. SOLID: SRP port vs product ports, OCP new adapters, LSP stub substitutable for port, ISP narrow NLQSchedulingPort, DIP executor depends on port. GRASP: Information Expert, Controller Facade, Low Coupling/High Cohesion, Polymorphism, Indirection, Protected Variations.
