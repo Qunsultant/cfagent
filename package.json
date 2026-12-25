@@ -40,7 +40,10 @@
     "check:openapi": "vitest run tests/openapi_codegen_drift.test.ts",
     "docs:index": "node scripts/generate-document-index.mjs",
     "docs:index:check": "node scripts/generate-document-index.mjs --check",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "qa:codemod-check": "node scripts/qa/codemod-check.mjs",
+    "qa:ast-grep": "sg scan",
+    "qa:mutation": "stryker run"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",
@@ -103,9 +106,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "5.20261210.1",
     "@playwright/test": "^1.66.0",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/big.js": "^7.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
@@ -115,9 +121,11 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-plugin-drizzle": "^0.2.3",
+    "fast-check": "^5.0.1",
     "jsdom": "31.2.0",
     "just-bash": "^3.6.4",
     "openapi-typescript": "^7.13.0",
+    "ts-morph": "^29.1.0",
     "typescript": "5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

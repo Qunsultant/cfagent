@@ -69,3 +69,14 @@ consumer exists.
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 
 No manual pins (#8523): generated QA and generated contract tests from operation definitions replace hand-maintained pins.
+
+## Generated QA tools (#8526)
+
+ts-morph, ast-grep, fast-check and Stryker are the generated-QA toolset:
+property tests generated from definitions (fast-check), AST/codemod
+checks generated from the source tree (ts-morph, ast-grep rules in
+`rules/qa/`), and mutation testing config (`stryker.config.json`).
+Generated invariants replace manual pins; a missing verdict is
+pending/fail-closed, never a weakened check. SupraIVV owns the QA
+standard/selection/verdict, capabilities own their classified tests,
+SupraOps owns CI execution; this composes with generator #8116.
