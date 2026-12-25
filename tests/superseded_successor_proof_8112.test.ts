@@ -1437,4 +1437,41 @@ describe("permanent mechanical classification (#8478)", () => {
     expect(result.message).toContain(path);
     expect((bundle.generated_obsolete || []).length).toBe(1);
   });
+
+  it("sensitive obsolete-import on main routes to generated approval, never main-absorbed bypass", () => {
+    const path = "src/checkout/flow.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -1,2 +1,3 @@\n ctx\n+import { GoneSymbol } from './gone';",
+      mergeFiles: ["src/other.ts"],
+      mergeTree: [["blobOther", "src/other.ts"]],
+      mergeContents: { "src/other.ts@mergesha": "export const other = 1;\n" },
+      mainTree: [["blobMain", path]],
+      mainContents: { [`${path}@mainsha`]: "export const checkout = 1;\n" },
+    });
+    // Symbol absent on main is obsolescence, not equivalence: on a
+    // sensitive path it must not close as main-absorbed without an
+    // approver != proposer. It routes to the generated record.
+    const entry = bundle.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("obsolete-generated");
+    const record = (bundle.generated_obsolete || []).find(
+      (r: any) => r.path === path,
+    );
+    expect(record?.sensitive).toBe(true);
+    expect(runProof(bundle).status).toBe(1);
+    const selfApproved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "alice", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(selfApproved.status).toBe(1);
+    const approved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "bob", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(approved.status).toBe(0);
+  });
 });

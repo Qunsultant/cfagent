@@ -111,7 +111,9 @@ deterministic record id + mechanical facts — and one
 `Obsolete-Approval: record=<id>` comment by someone other than the old
 PR author approves it; approver ≠ proposer on every path, sensitive
 security/money paths included, never bypassed; no hand per-file
-claims, and the record alone never closes). Genuine unabsorbed delta
+claims, and the record alone never closes; a sensitive-path
+obsolete-import outcome against main/archive/moved candidates routes
+to this generated record, never relabelled main-absorbed). Genuine unabsorbed delta
 still FAILS closed with files named and the harvest path stated. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is

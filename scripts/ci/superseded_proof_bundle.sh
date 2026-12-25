@@ -499,6 +499,12 @@ for path in remaining:
         if text is None:
             return None
         outcome = classify_delta(path, patch, [text], base_text) if hunks else None
+        if outcome and outcome["kind"] == "obsolete-import" and is_sensitive_path(path):
+            # Symbol absent is obsolescence, not equivalence: never
+            # relabel it main-absorbed/archived/moved-evolved on a
+            # sensitive path, which would bypass approver != proposer.
+            # Fall through to the generated obsolete record (#8478).
+            return None
         if outcome:
             return {
                 "path": path,

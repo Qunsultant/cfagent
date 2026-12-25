@@ -704,7 +704,12 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             and (
                 kind in ("deleted", "obsolete", "obsolete-import")
                 or (
-                    kind not in ("main-absorbed", "archived", "moved-evolved", "obsolete-generated")
+                    # obsolete-generated carries its own approver !=
+                    # proposer check above; every other kind whose
+                    # evidence is obsolescence (incl. a relabelled
+                    # main-absorbed/archived/moved-evolved entry)
+                    # trips the sensitive gate (#8478).
+                    kind != "obsolete-generated"
                     and ("obsolete" in evidence.lower() or "absent" in evidence.lower())
                 )
             )
