@@ -13,8 +13,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
-import { defineDoor, doorMcpToolMetadata } from "@supra/via/define-door";
-import { registerDoors, type AnyDoorDeclaration } from "@supra/via";
+import {
+  defineDoor,
+  doorMcpToolMetadata,
+  registerDoors,
+  type AnyDoorDeclaration,
+} from "@supra/via/doors";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import {
