@@ -205,7 +205,7 @@ function tableExists(d1: MockD1Database, table: string): boolean {
 
 describe("#4383 proof — D1 leg commits in chunked batches", () => {
   it("commits the whole fresh D1 leg in chunks of at most 50, TX_COMMITTED per chunk", async () => {
-    const d1 = new MockD1Database();
+    const d1 = new MockD1Database({ empty: true });
     createFrameworkStubs(d1);
     const rec = outcomeRecorder();
     const steps = freshD1Steps();
@@ -349,7 +349,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
   });
 
   it("a mid-leg batch failure attributes to its chunk: earlier chunks stay, later chunks skip", async () => {
-    const d1 = new MockD1Database();
+    const d1 = new MockD1Database({ empty: true });
     createFrameworkStubs(d1);
     // The second batch call fails at batch time: chunk 1 commits,
     // chunk 2 is discarded whole, chunks 3+ never run.
@@ -365,7 +365,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
     expect(report.failed[0].error).toContain("chunk 2 of 11");
-    expect(report.failed[0].error).toContain("steps 51-100 of 534");
+    expect(report.failed[0].error).toContain("steps 51-100 of 550");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks
@@ -384,7 +384,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
   });
 
   it("a partial leg is re-runnable through re-selection: applied steps are not re-selected", async () => {
-    const d1 = new MockD1Database();
+    const d1 = new MockD1Database({ empty: true });
     createFrameworkStubs(d1);
     d1.failBatchCall = 2;
     const plan = resolveRecreatePlan();

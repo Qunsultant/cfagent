@@ -71,6 +71,7 @@ import {
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
 
+import { DoSqliteResearchTaskStore } from "../src/data/doSqliteResearchTaskStore.deprecated";
 import { readDoSchemaVersion } from "../src/data/doSchemaMarker";
 import { listAppliedDoSchemaMigrations } from "../src/data/doSchemaMigrations";
 
@@ -321,6 +322,8 @@ async function driveAll(): Promise<BaseCapture[]> {
   };
   cap("SqlJobRunRecordStore", "doSqliteJobRunRecordAdapter.ts", "listRecent(10)", (rec) =>
     replayJobRunRecordList(rec));
+  cap("DoSqliteResearchTaskStore", "doSqliteResearchTaskStore.deprecated.ts", "ensureSchema()", (rec) =>
+    new DoSqliteResearchTaskStore(rec as never).ensureSchema());
   cap("readDoSchemaVersion", "doSchemaMarker.ts", "readDoSchemaVersion(sql)", (rec) =>
     readDoSchemaVersion(rec as never));
   cap("listAppliedDoSchemaMigrations", "doSchemaMigrations.ts", "listAppliedDoSchemaMigrations(sql, probe)", (rec) =>
@@ -450,12 +453,13 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     const base = baseCaptures();
     expect(base.length).toBe(54); // #8015 -1 preset DO adapter capture (archived on main, #7531); #7865 -1 archived paused adapter; #7385 DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
-    // #7530: only the two frozen catalogue replays and the two
-    // schema-marker modules still execute; every other base capture
+    // #7530: only the two frozen catalogue replays, the two
+    // schema-marker modules and the #7895 frozen research-task
+    // store still execute; every other base capture
     // was a DO adapter ensure path, deleted with the DO exit. D1
     // ensure is pre-deploy/no-op, so there is no D1 executed list
     // to pin in their place.
-    expect(actual.length).toBe(4);
+    expect(actual.length).toBe(5);
     const baseByKey = new Map(
       base.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );

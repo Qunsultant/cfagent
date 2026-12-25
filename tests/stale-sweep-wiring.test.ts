@@ -86,7 +86,7 @@ describe("stale sweep wiring (#618)", () => {
 
   it("sweeps both ledgers for the resolved user", () => {
     const cb = region("async sweepStaleLedgerTasks(");
-    expect(cb).toContain("sweepStaleResearchTasks()");
+    expect(cb).toContain("runResearchTaskRecoverySweep(");
     expect(cb).toContain("sweepStaleScreenerTasks()");
     expect(cb).toContain("getScreenerExecutionContext()");
     expect(cb).toContain("payload?.userLogin");
@@ -153,7 +153,10 @@ describe("stale sweep wiring (#618)", () => {
 describe("retention pruning rides the sweep callback (#635)", () => {
   it("the callback also prunes both ledgers", () => {
     const cb = region("async sweepStaleLedgerTasks(");
-    expect(cb).toContain("pruneExpiredResearchTasks(");
+    // #7895: research pruning rides runResearchTaskRecoverySweep
+    // (prune is part of the sweep result); screener pruning keeps
+    // its agent call until its own DO exit.
+    expect(cb).toContain("runResearchTaskRecoverySweep(");
     expect(cb).toContain("pruneExpiredScreenerTasks(");
   });
 });

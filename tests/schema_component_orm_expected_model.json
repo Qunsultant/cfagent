@@ -741,11 +741,6 @@
           "name": "expires_at",
           "type": "INTEGER",
           "pk": 0
-        },
-        {
-          "name": "contract_count",
-          "type": "INTEGER",
-          "pk": 0
         }
       ],
       "constraints": {}

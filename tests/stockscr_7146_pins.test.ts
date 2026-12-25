@@ -96,10 +96,14 @@ describe("stockscr #7146 pins", () => {
     expect(handler).toContain("childReportIds");
     expect(handler).toContain("childIds");
     // #7146: doors (A2A/MCP/regenerate) share parent collation;
-    // the legacy handler carries no second latest reader.
+    // the legacy handler carries no second latest reader. The
+    // child-absorption itself lives in the SupraRes core selection
+    // home the doors delegate to (split-on-touch extraction).
     const doors = read("src/supra/suprares/doors/screenerDoors.ts");
-    expect(doors).toContain("childReportIds");
-    expect(doors).toContain("childIds");
+    expect(doors).toContain("selectScreenerResults");
+    const selection = read("src/supra/suprares/core/screenerRunSelection.ts");
+    expect(selection).toContain("childReportIds");
+    expect(selection).toContain("childIds");
     const parser = read("src/services/runSummaries.ts");
     expect(parser).toContain("parentJobId");
     expect(parser).toContain("fallbackTimestamp");
@@ -166,8 +170,8 @@ describe("stockscr #7146 pins", () => {
     expect(read("src/data/migrations/0000_initial_schema.sql")).toContain(
       "mas_report_confirmations",
     );
-    expect(read("src/data/drizzleSchema.ts")).toContain("mas_report_confirmations");
-    expect(read("src/data/drizzleSchema.ts")).toContain("agentReportConfirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("mas_report_confirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("agentReportConfirmations");
     expect(existsSync(join(ROOT, "src/data/d1ReportConfirmationAdapter.ts"))).toBe(true);
     expect(existsSync(join(ROOT, "src/data/createReportConfirmationPorts.ts"))).toBe(true);
     expect(read("src/data/d1ReportConfirmationAdapter.ts")).toContain(

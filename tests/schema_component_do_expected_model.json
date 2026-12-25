@@ -2344,6 +2344,16 @@
           "name": "updated_at",
           "type": "TEXT",
           "pk": 0
+        },
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cloned_from",
+          "type": "TEXT",
+          "pk": 0
         }
       ],
       "constraints": {}
@@ -2881,11 +2891,6 @@
         {
           "name": "status",
           "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "ideas_count",
-          "type": "INTEGER",
           "pk": 0
         },
         {

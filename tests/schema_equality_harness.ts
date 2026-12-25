@@ -217,8 +217,26 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  Merged sha recomputed from the merged fixture file (sha256 of the
  *  file bytes, LF-normalized — see fixtureSha256 in
  *  schema_equality_all_planes.test.ts). */
+/** Union re-entry (2026-12-24) re-seeds it: #7853 tik_goals +
+ * tik_goal_provenance + 2 indexes join the D1 plane; #7530
+ * stock_copilot mode/critic columns join the D1 fixture (already
+ * in the union via DO). #8015 preset scope/cloned_from are NOT
+ * journaled (CTO ruling), so they do not enter the catalogue.
+ * D1 tables 240 → 242, D1 indexes 163 → 165; combined
+ * 241 → 243 tables, 199 → 201 indexes. Re-seeded via
+ * computeCombinedUnion. Merged
+ * sha recomputed from the merged fixture file (sha256 of the file
+ * bytes, LF-normalized). */
+/** #7894 (migration 20261217144600) re-seeds it:
+ *  unified_schedule_settings. #7895 (migration 20261218001338)
+ *  re-seeds it: research_tasks + research_task_history + 4 indexes.
+ *  All three tables and all four indexes are D1-only (no new
+ *  overlap). D1 tables 237 → 240, D1 indexes 159 → 163; combined
+ *  238 → 241 tables, 195 → 199 indexes. Re-seeded via
+ *  computeCombinedUnion. Merged sha recomputed from the merged
+ *  fixture file (sha256 of the file bytes, LF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "ca7a1192935c5caf9b2cbe24a7805fab9c5a01a7e4fd9e20709c3f4456728edc";
+  "f6bcbe97d0981cd366c6576df7487efc74a739f9dd3ac78bacf10c0a93824dd4";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
