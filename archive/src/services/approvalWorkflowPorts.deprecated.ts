@@ -85,3 +85,5 @@ export interface ApprovalWorkflow {
   /** Deliver a decision event to a waiting run. */
   decide(workflowId: string, decision: ApprovalWorkflowDecision): Promise<void>;
 }
+
+// @deprecated #8470 superseded by src/supra/supraflo/adapters/workflowInstanceSeam.ts (TRADE_WORKFLOW binding start/sendEvent); zero prod callers both ways.

@@ -1,3 +1,4 @@
+// superseded-by: src/agents/trading-agent.ts (Worker executor, explicit login; #8470)
 /**
  * TradingAgent instance naming (extracted from trading-agent.ts; issue
  * #6933 — platform code must not value-import the agent class module

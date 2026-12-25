@@ -67,3 +67,8 @@ test fails CI if any `node:` specifier becomes reachable from
 `src/client/main.tsx`, and affected-test selection always selects
 it on `src/` changes (vite build alone only warns when externalizing
 node builtins, so the build is not the gate). #CAIO-quns
+## IdP profile config D1 fix (#8471)
+
+Identity-profile config is D1-owned (SupraSec), never DO RPC.
+Route: authHandlers -> resolveSupraSec(env); invalid write -> 400
+FAILURE_IDP_PROFILE_CONFIG_INVALID; unbound AGENT_DB -> named 503.

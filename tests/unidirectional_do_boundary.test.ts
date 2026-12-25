@@ -62,7 +62,7 @@ const AGENT_CLASS_MODULES = new Set([
   "src/agents/scheduled-agent.ts",
   "src/agents/screener-agent.ts",
   "archive/src/agents/ticker-agent.deprecated.ts",
-  "src/agents/trading-agent.ts",
+  // #8470: trading-agent.ts is a Worker executor, no DO class.
 ]);
 
 interface AllowEntry {
@@ -86,10 +86,6 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
   "src/server/routes/privacy.ts:actorGateway": {
     reason: "D8/D9 reconcile stubs (shard-job + usage-events projections) + D6 usage_events erasure: the DO fan-out deletes from three legs and throws if any fails; D1-mirror-only delete would leave DO copies (DSAR violation). D7 (chains/reconcile) moved to the D1-backed privacy reconcile service in #6935 slice 6.",
     owner: "#1765 / #3185",
-  },
-  "src/supra/suprasec/doors/authHandlers.ts:actorGateway": {
-    reason: "Identity-profile config (governance-halt seed retired to D1 mirror in #7577): values live in mas_settings in the Orchestrator DO SQLite, not D1.",
-    owner: "SupraSet",
   },
   "src/server/routes/queue.ts:actorGateway": {
     reason: "Worker cron -> agent dispatch IS the firing substrate (DQ3); D1 has no timers.",
@@ -155,10 +151,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same D8/D9 reconcile stubs + erasure fan-out as the call entry above.",
     owner: "#1765 / #3185",
   },
-  "src/supra/suprasec/doors/authHandlers.ts:cloudflareActorGateway": {
-    reason: "Same mas_settings reads as the call entry above (quota now reads D1; the other two stubs stay).",
-    owner: "SupraSet",
-  },
   "src/server/routes/queue.ts:cloudflareActorGateway": {
     reason: "Same cron -> agent dispatch as the call entry above.",
     owner: "scheduling redesign DQ3",
@@ -203,22 +195,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
 const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
   "src/supra/suprasec/doors/commercialRoutes.ts": {
     reason: "Route registration delegating to payments/platform handlers — same documented exception as iaaaRoutes.ts/authPublicRoutes.ts; pre-existing on main, surfaced by #7884 rebase affected-test run.",
-    owner: "SupraSec",
-  },
-  "src/supra/suprasec/doors/iaaaRoutes.ts": {
-    reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
-    owner: "SupraSet",
-  },
-  "src/supra/suprasec/doors/authPublicRoutes.ts": {
-    reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
-    owner: "SupraSet",
-  },
-  "src/supra/suprasec/doors/authHandlers.ts": {
-    reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
-    owner: "SupraSet",
-  },
-  "src/supra/suprasec/doors/operationHandlers.ts": {
-    reason: "#7877 handler-binding table for the same auth handlers the iaaa/auth-public registrars already imported — same documented exception, moved binding, no new DO reach.",
     owner: "SupraSec",
   },
   "src/server/routes/brokerOrdersWorkerApi.ts": {
