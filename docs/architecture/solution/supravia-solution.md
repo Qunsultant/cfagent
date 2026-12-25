@@ -368,3 +368,27 @@ production Slack routes and the test simulator, delegating to
 NLQ scheduling stub. Remaining OrchestratorAgent callers: #8480-#8485.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+## Generated Hono gateway registrar (#8575)
+
+Design: `registerGatewayOperations` in
+`src/supra/supravia/doors/gatewayRegistrar.ts` is the REST/OpenAPI
+sibling of `registerDoors` (MCP) in the same Declared Doors home —
+one declaration data shape, two transport registrars, no parallel
+gateway or registry. GoF Facade (one registrar fronting route
+construction + auth + parse + dispatch), Template Method (fixed
+registration pipeline; the generated registry supplies the varying
+steps), Adapter (operation shape adapted onto
+`createRoute`/`app.openapi`). SOLID: SRP (registration only),
+OCP (new families supply a registry; the registrar does not
+change), DIP (transport reading and error schema injected as
+ports, so SupraVia imports no API-layer module), ISP (operation
+interface is only the fields registration needs). GRASP:
+Controller, Information Expert, Low Coupling / High Cohesion.
+Identity comes only from the verified caller middleware upstream;
+credentials stay SupraSec; duplicate method+path declarations
+refuse at registration. First consumer: SupraTik
+(`SUPRATIK_DOOR_OPERATIONS`), behavior unchanged, hand
+auth/parse/error block deleted from `supratikRoutes.ts`.
+Platform-wide family migration follows in sequenced slices under
+#7677; the SupraReg generator (#8116) can later emit the registry
+this registrar consumes, with no hand catalogue in between.

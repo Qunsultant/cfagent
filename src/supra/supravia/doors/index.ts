@@ -1,6 +1,8 @@
 /**
  * SupraVia doors — the framework door middleware (#8167) lives
- * here: defineDoor declarations + the registerDoors wrapper.
+ * here: defineDoor declarations + the registerDoors wrapper +
+ * the registerGatewayOperations Hono gateway registrar (#8575,
+ * the REST/OpenAPI sibling of registerDoors).
  * Declaration consumers import via the narrow @supra/via/doors
  * subpath (#8421, precedent @supra/via/door-identity): the whole
  * @supra/via barrel re-exports routeDispatch first, whose graph
@@ -29,4 +31,14 @@ export {
   type RegisterDoorsDeps,
   type SubmitQueuedDoorJob,
 } from "./registerDoors";
-export const SUPRAVIA_DOORS = ["defineDoor", "registerDoors"] as const;
+export {
+  registerGatewayOperations,
+  type GatewayInputResult,
+  type GatewayOperation,
+  type GatewayRegistrarDeps,
+} from "./gatewayRegistrar";
+export const SUPRAVIA_DOORS = [
+  "defineDoor",
+  "registerDoors",
+  "registerGatewayOperations",
+] as const;
