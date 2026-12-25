@@ -51,7 +51,9 @@ export function operationSchemas(
   if (!isRecord(openApiDocument) || !isRecord(openApiDocument.paths)) {
     return { request: null, response: null };
   }
-  const pathItem = openApiDocument.paths[path];
+  // #7949: a view operation carries its query (runs?view=latest);
+  // the document keys the collection path only.
+  const pathItem = openApiDocument.paths[path.split("?")[0]];
   const operation = isRecord(pathItem) ? pathItem[method.toLowerCase()] : undefined;
   if (!isRecord(operation)) return { request: null, response: null };
   const jsonSchemaOf = (holder: unknown): JsonSchema | null => {

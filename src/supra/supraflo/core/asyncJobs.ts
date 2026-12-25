@@ -414,7 +414,7 @@ function recordStageTransition(
   void universal;
   const userLogin = input.userLogin || deps.sessionKey();
   const reasonText = input.reason ? `: ${input.reason}` : "";
-  recordScreeningActivity(deps.agentCtx.storage.sql, {
+  void recordScreeningActivity(deps.agentCtx.storage.sql, {
     userLogin,
     kind: "stage",
     summary: `Stage ${input.stage} ${input.status}${reasonText}`,
@@ -426,7 +426,7 @@ function recordStageTransition(
       reason: input.reason ?? null,
     },
     refId: input.jobId,
-  });
+  }, deps.env as { AGENT_DB?: unknown }).catch(() => null);
 }
 
 /**

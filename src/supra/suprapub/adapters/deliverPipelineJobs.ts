@@ -107,9 +107,15 @@ for (const entry of QUOTES_FEED_ENTRIES) {
     (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
   );
 }
-const GENERATE_BY_JOB_ID = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
-export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
-  QUOTES_FEED_ENTRIES.map((feed) => {
+// Lazy build: GENERATE_PIPELINE_CATALOG can be undefined at module
+// evaluation under an import cycle (suprapub/jobs -> ... ->
+// generatePipelineJobs -> ... -> this module); building on first
+// access, after all modules evaluate, is the permanent fix.
+let deliverCatalogCache: readonly DeliverPipelineCatalogEntry[] | null = null;
+function buildDeliverPipelineCatalog(): readonly DeliverPipelineCatalogEntry[] {
+  if (deliverCatalogCache) return deliverCatalogCache;
+  const GENERATE_BY_JOB_ID = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
+  deliverCatalogCache = QUOTES_FEED_ENTRIES.map((feed) => {
     const generateJobId = `${feed.jobId}-enrich-analyze-generate`;
     const generate = GENERATE_BY_JOB_ID.get(generateJobId);
     if (!generate) {
@@ -137,6 +143,20 @@ export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
         ...generate.aliases.map((a) => `deliver ${a}`),
       ],
     };
+  });
+  return deliverCatalogCache;
+}
+export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
+  new Proxy([] as DeliverPipelineCatalogEntry[], {
+    get: (_target, prop) => {
+      const catalog = buildDeliverPipelineCatalog();
+      const value = Reflect.get(catalog, prop, catalog);
+      return typeof value === "function" ? value.bind(catalog) : value;
+    },
+    has: (_target, prop) => Reflect.has(buildDeliverPipelineCatalog(), prop),
+    ownKeys: () => Reflect.ownKeys(buildDeliverPipelineCatalog()),
+    getOwnPropertyDescriptor: (_target, prop) =>
+      Reflect.getOwnPropertyDescriptor(buildDeliverPipelineCatalog(), prop),
   });
 
 /**
