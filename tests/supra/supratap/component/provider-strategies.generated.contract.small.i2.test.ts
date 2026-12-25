@@ -7,13 +7,13 @@
  * and adapterKinds are read from the definitions, never restated.
  */
 import { describe, expect, it } from "vitest";
-import { TEST_TIMEOUTS } from "../../../../../config/timeouts";
+import { TEST_TIMEOUTS } from "../../../../config/timeouts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_PROVIDER_SEEDS } from "../../../../../src/supra/supratap/seeds/providers";
-import { SUPRATAP_PROVIDER_STRATEGIES } from "../../../../../src/supra/supratap/adapters/providers/providerStrategies";
+import { DEFAULT_PROVIDER_SEEDS } from "../../../../src/supra/supratap/seeds/providers";
+import { SUPRATAP_PROVIDER_STRATEGIES } from "../../../../src/supra/supratap/adapters/providers/providerStrategies";
 
-const root = join(__dirname, "../../../../..");
+const root = join(__dirname, "../../../..");
 const strategies = Object.values(SUPRATAP_PROVIDER_STRATEGIES);
 const seedByKind = new Map(DEFAULT_PROVIDER_SEEDS.map((s) => [s.adapterKind, s]));
 const OLD_PATHS = [
