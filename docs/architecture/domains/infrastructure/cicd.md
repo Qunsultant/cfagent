@@ -463,3 +463,5 @@ into `tests/supra/<capability>/<level>/` under check (r) / CISO
 #7772; root counts only shrink. No script is deprecated/archived
 without a proven better/faster successor — `reset-pristine` and
 `new-page` moved, not retired.
+
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
