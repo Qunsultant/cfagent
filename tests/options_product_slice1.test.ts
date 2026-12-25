@@ -170,7 +170,7 @@ describe("options product flags (issue #2596)", () => {
     // Generic options routes stay on the pre-existing parent flag.
     expect(matchFeatureForRoute("/api/trading/options/chains")).toBe("options_research");
     // Stock screener routes are untouched.
-    expect(matchFeatureForRoute("/api/screener/runs")).toBe("screener");
+    expect(matchFeatureForRoute("/api/v2/screener/runs")).toBe("screener");
     expect(matchFeatureForRoute("/api/etrade/screen")).toBe("screener");
   });
 

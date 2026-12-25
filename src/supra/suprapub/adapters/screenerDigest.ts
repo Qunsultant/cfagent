@@ -190,7 +190,7 @@ async function publishCompleted(
   const pdf = await fetchScreenerPdf(deps, event.pdfKey, event.pdfStatus, event.pdfError);
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
-    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/reports.pdf");
   const plainTextWithDigest = digest ? `💡 ${digest}\n\n${plainText}` : plainText;
   const slackBody = pdf || cfpay
     ? plainTextWithDigest

@@ -168,15 +168,15 @@ describe("Issue #1328 — MorningDigest", () => {
       run({
         success: false,
         error: "FAILURE_QUOTE_AUTH_MISSING: E*TRADE quote fetch failed for the universe",
-        reportUrl: "/api/screener/report.pdf?key=abc",
+        reportUrl: "/api/v2/screener/reports.pdf?key=abc",
         xlsxKey: "screener:xlsx:abc",
       }),
     ]);
     await render(<MorningDigest {...p} />);
     const text = container.textContent || "";
     expect(text).toContain("FAILURE_QUOTE_AUTH_MISSING");
-    expect(container.querySelector('a[href*="report.pdf"]')).not.toBeNull();
-    expect(container.querySelector('a[href*="report.xlsx"]')).not.toBeNull();
+    expect(container.querySelector('a[href*="reports.pdf"]')).not.toBeNull();
+    expect(container.querySelector('a[href*="reports.xlsx"]')).not.toBeNull();
   });
 
   it("run entries link to run detail and held items link to the queue", async () => {

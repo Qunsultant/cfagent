@@ -47,7 +47,43 @@ export const ScreenerErrorResponseSchema = z.object({
   window: z.string().nullable().optional(),
   resetAt: z.string().nullable().optional(),
   resetAtMs: z.number().nullable().optional(),
+  // Provider-mismatch 409 detail (#4431) must survive projection.
+  requestedProvider: z.string().optional(),
+  selectedProvider: z.string().optional(),
 });
+
+/**
+ * A strict JSON value (no untyped fields in screener
+ * definitions, #7949): stored run sub-shapes that span schema
+ * generations are typed as JSON values, never untyped.
+ */
+const ScreenerJsonScalarSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+const ScreenerJsonRecordSchema = z.record(
+  z.string(),
+  z.union([
+    ScreenerJsonScalarSchema,
+    z.array(ScreenerJsonScalarSchema),
+    z.array(z.record(z.string(), ScreenerJsonScalarSchema)),
+    z.record(z.string(), ScreenerJsonScalarSchema),
+  ]),
+);
+
+export const ScreenerJsonValueSchema = z.union([
+  ScreenerJsonScalarSchema,
+  z.array(ScreenerJsonScalarSchema),
+  z.array(ScreenerJsonRecordSchema),
+  ScreenerJsonRecordSchema,
+]);
+
+/** MCP input for operations that take no arguments. */
+export const ScreenerEmptyInputSchema = z.strictObject({});
+
 
 /* ------------------------------------------------------------------ */
 /* Screen run (POST+GET /api/v2/screener/screens)                       */
@@ -197,10 +233,10 @@ export const StockScreenResponseSchema = z
     pdfKey: z.string().optional(),
     pdfStatus: z.string().optional(),
     pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
     xlsxKey: z.string().optional(),
     xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/v2/screener/report.xlsx?key=… when an XLSX exists.").optional(),
+    xlsxUrl: z.string().describe("/api/v2/screener/reports.xlsx?key=… when an XLSX exists.").optional(),
     sharded: z.boolean().meta({ examples: [true] }).optional(),
     universes: z.array(StockScreenUniverseResultSchema).optional(),
     jobId: z.string().optional(),
@@ -208,6 +244,7 @@ export const StockScreenResponseSchema = z
     status: z.string().optional(),
     existing: z.boolean().describe("True when the run adopted an existing workflow instance (idempotent retry).").optional(),
     statusUrl: z.string().optional(),
+    runRequestId: z.string().optional(),
   })
   .meta({ id: "StockScreenResponse" });
 
@@ -224,11 +261,15 @@ const optionsPresetCriteriaSchema = z
   .describe("Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary.");
 
 const presetRowProjection = createSelectSchema(masScreenerPresets)
-  .pick({ id: true, name: true, createdAt: true, updatedAt: true })
+  .pick({ id: true, name: true, createdAt: true, updatedAt: true, scope: true, clonedFrom: true })
   .extend({
     name: z.string().max(100),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
+    // #8015: system catalogue default vs user own/clone — declared
+    // so response projection never strips it.
+    scope: z.enum(["system", "user"]),
+    clonedFrom: z.string().nullable(),
   });
 
 /**
@@ -309,11 +350,11 @@ export const RegenerateReportResponseSchema = z
     pdfKey: z.string().optional(),
     pdfError: z.string().optional(),
     timestamp: z.string().datetime().describe("The regenerated run's timestamp.").optional(),
-    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
   })
   .meta({ id: "RegenerateReportResponse" });
 
-/** GET /api/v2/screener/report.pdf|report_xlsx|report_csv query — the download key. */
+/** GET /api/v2/screener/reports.pdf|report_xlsx|report_csv query — the download key. */
 export const ScreenerReportDownloadQuerySchema = z.strictObject({
   key: z.string().optional(),
 });
@@ -371,13 +412,13 @@ export const ScreenerRunResultSchema = z.object({
   matchedCount: z.number().optional(),
   opportunities: z.array(ScreenerRunOpportunitySchema).optional(),
   allStocks: z.array(ScreenerRunStockSchema).optional(),
-  pareto: z.unknown().optional(),
+  pareto: ScreenerJsonValueSchema.optional(),
   discoveryMessage: z.string().optional(),
   filterSummary: z.string().optional(),
-  criteria: z.record(z.string(), z.unknown()).optional(),
-  partial: z.unknown().optional(),
+  criteria: z.record(z.string(), ScreenerJsonValueSchema).optional(),
+  partial: ScreenerJsonValueSchema.optional(),
   rejections: z.array(z.object({ symbol: z.string(), reason: z.string() })).optional(),
-  portfolioContext: z.unknown().optional(),
+  portfolioContext: ScreenerJsonValueSchema.optional(),
   pdfKey: z.string().optional(),
   reportUrl: z.string().optional(),
   pdfStatus: z.string().optional(),
@@ -388,9 +429,9 @@ export const ScreenerRunResultSchema = z.object({
   csvKey: z.string().optional(),
   csvStatus: z.string().optional(),
   csvError: z.string().optional(),
-  technicalsCoverage: z.unknown().optional(),
-  sentimentCoverage: z.unknown().optional(),
-  quoteTrace: z.unknown().optional(),
+  technicalsCoverage: ScreenerJsonValueSchema.optional(),
+  sentimentCoverage: ScreenerJsonValueSchema.optional(),
+  quoteTrace: ScreenerJsonValueSchema.optional(),
   error: z.string().optional(),
   skippedDuplicate: z.boolean().optional(),
   taskId: z.string().optional(),
@@ -484,6 +525,12 @@ export const ScreenerLimitQuerySchema = z.strictObject({
   limit: z.string().optional(),
 });
 
+/** GET /api/v2/screener/runs query — view + limit (views are queries, never path segments). */
+export const ScreenerRunsQuerySchema = z.strictObject({
+  view: z.enum(["latest"]).optional(),
+  limit: z.string().optional(),
+});
+
 /* ------------------------------------------------------------------ */
 /* MCP mcp_screener_screen_run input (generated tool schema)                  */
 /* ------------------------------------------------------------------ */
@@ -495,7 +542,7 @@ const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
  * serves; the command carries this schema and the catalogue
  * derives its inputSchema from it (supravia-SW-2).
  */
-export const RunStockScreenInputSchema = z.object({
+export const ScreenerScreenRunInputSchema = z.object({
   universe: z
     .enum(SCREEN_UNIVERSE_IDS as [UniverseId, ...UniverseId[]])
     .optional()

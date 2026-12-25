@@ -324,7 +324,7 @@ async function deliverPdfToSlack(
   const channel = (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
-    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/reports.pdf");
 
   if (!botToken) {
     // No bot token: link the downloadable report in the channel message.

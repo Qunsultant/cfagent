@@ -32,7 +32,7 @@ function base(over: Partial<RunSummary> = {}): RunSummary {
     status: "completed",
     resultCount: 100,
     pdfKey: "screener:pdf:1",
-    reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3A1",
+    reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3A1",
     xlsxKey: null,
     xlsxUrl: null,
     csvKey: null,
@@ -51,18 +51,18 @@ describe("merge inheritance (xlsx/csv)", () => {
   it("a canonical twin inherits the detail record's workbook keys", () => {
     const detail = base({
       xlsxKey: "screener:xlsx:1",
-      xlsxUrl: "/api/screener/report.xlsx?key=screener%3Axlsx%3A1",
+      xlsxUrl: "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3A1",
       csvKey: "screener:csv:1",
-      csvUrl: "/api/screener/report.csv?key=screener%3Acsv%3A1",
+      csvUrl: "/api/v2/screener/reports.csv?key=screener%3Acsv%3A1",
       xlsxStatus: "generated",
       csvStatus: "generated",
     });
     const canonical = base({ reportId: "rep-1" });
     const [merged] = mergeRunSummaries([[detail], [canonical]], 10);
     expect(merged.xlsxKey).toBe("screener:xlsx:1");
-    expect(merged.xlsxUrl).toContain("/api/screener/report.xlsx");
+    expect(merged.xlsxUrl).toContain("/api/v2/screener/reports.xlsx");
     expect(merged.csvKey).toBe("screener:csv:1");
-    expect(merged.csvUrl).toContain("/api/screener/report.csv");
+    expect(merged.csvUrl).toContain("/api/v2/screener/reports.csv");
     expect(merged.xlsxStatus).toBe("generated");
     expect(merged.csvStatus).toBe("generated");
   });
@@ -70,14 +70,14 @@ describe("merge inheritance (xlsx/csv)", () => {
   it("does not inherit a twin's status for a different artifact key", () => {
     const detail = base({
       xlsxKey: "screener:xlsx:other",
-      xlsxUrl: "/api/screener/report.xlsx?key=screener%3Axlsx%3Aother",
+      xlsxUrl: "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Aother",
       xlsxStatus: "failed",
       xlsxError: "boom",
     });
     const canonical = base({
       reportId: "rep-1",
       xlsxKey: "screener:xlsx:1",
-      xlsxUrl: "/api/screener/report.xlsx?key=screener%3Axlsx%3A1",
+      xlsxUrl: "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3A1",
     });
     const [merged] = mergeRunSummaries([[detail], [canonical]], 10);
     expect(merged.xlsxKey).toBe("screener:xlsx:1");

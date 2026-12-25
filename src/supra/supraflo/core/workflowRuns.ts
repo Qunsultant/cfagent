@@ -1108,7 +1108,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.pdf"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.pdf"
-          : "/api/v2/screener/report.pdf";
+          : "/api/v2/screener/reports.pdf";
     artifacts.push({ kind: "pdf", label: "PDF report", url: `${base}?key=${encodeURIComponent(pdfKey)}` });
   }
   const xlsxKey = str(outcome.xlsxKey);
@@ -1118,7 +1118,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.xlsx"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.xlsx"
-          : "/api/v2/screener/report.xlsx";
+          : "/api/v2/screener/reports.xlsx";
     artifacts.push({ kind: "xlsx", label: "XLSX workbook", url: `${base}?key=${encodeURIComponent(xlsxKey)}` });
   }
   const csvKey = str(outcome.csvKey);
@@ -1128,7 +1128,7 @@ function artifactsForOutcome(outcome: WorkflowRunOutcomeRow): WorkflowRunArtifac
         ? "/api/options/report.csv"
         : outcome.kind === "goal"
           ? "/api/screening/goal-screen/report.csv"
-          : "/api/v2/screener/report.csv";
+          : "/api/v2/screener/reports.csv";
     artifacts.push({ kind: "csv", label: "CSV export", url: `${base}?key=${encodeURIComponent(csvKey)}` });
   }
   return artifacts;
