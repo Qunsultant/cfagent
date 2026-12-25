@@ -158,3 +158,21 @@ provenance/outcome helpers live once in `adapters/adapterEnvelope.ts`
 `src/services/etrade/types.ts`; imports/barrel only, behavior unchanged.
 Remainder sub-issues name broker facade/handlers, OAuth/session, and
 client/platform internals with full paths.
+
+## Tastytrade/IBKR/provider-port move-in design (issue 8042)
+
+Strategy/Adapter behind the provider ports: `adapterKind` seed rows
+name the adapter; port contracts in `ports/`, D1/inMemory adapters
+and composition roots in `adapters/`, externalized config defaults
+in `seeds/`. The broker platform file moved whole/as-is into
+`adapters/brokers/tastytrade/` (imports/barrel only); the mixed
+credentials file split method-by-method — broker binding
+(paper/live, base URL) stays with the broker home, credential
+storage/OAuth/verify go to the existing SupraSec identity home
+beside the other broker OAuth modules. Server-only adapter graph
+exports from `ports/index.ts`/`adapters/index.ts`, never the
+client-safe root barrel. Legacy `src/data`, `src/config`, and
+`src/trading/tastytrade` paths are delegate-only until importers
+repoint and shims archive (Qunsultant/cfagent#8050). One
+implementation per source, proven by the derived census in
+`tests/supratap_provider_homes_8042.test.ts`.

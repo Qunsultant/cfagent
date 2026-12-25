@@ -1032,7 +1032,7 @@ def evaluate_policy(
             capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=True,
         ).stdout
-        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
+        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/", "src/supra/supratap/adapters/", "src/supra/supratap/ports/", "src/supra/suprasec/core/identity/")  # registered SupraTap adapter/port + SupraSec identity homes (#8042)
         current_path = None
         removed_path = None
         # Net counting (#8142): a pure rename/cutover deletes the old

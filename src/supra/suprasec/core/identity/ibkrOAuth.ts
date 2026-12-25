@@ -10,7 +10,7 @@
  *   refused fail-closed at the Copilot/allowlist layer.
  */
 import type { Env } from "../../../../types";
-import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../../../../config/ibkr";
+import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../../../supratap/seeds/ibkrConfig";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";

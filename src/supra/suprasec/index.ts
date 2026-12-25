@@ -50,6 +50,7 @@ export * from "./core/identity/providers";
 export * from "./core/identity/publicOAuth";
 export * from "./core/identity/serviceIdentity";
 export * from "./core/identity/serviceTokens";
+export * from "./core/identity/tastytradeOAuth";
 export * from "./core/membership/bootstrapProposals";
 export * from "./core/membership/grantProposals";
 export * from "./core/membership/grantRules";

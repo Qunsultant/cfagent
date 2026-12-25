@@ -748,6 +748,16 @@
     "src/supra/suprares/adapters/",
     "src/supra/supraexe/adapters/"
    ]
+  },
+  {
+   "test": "tests/supratap_provider_homes_8042.test.ts",
+   "kind": "census",
+   "triggers": [
+    "src/supra/supratap/adapters/",
+    "src/supra/supratap/ports/",
+    "src/supra/supratap/seeds/",
+    "src/supra/suprasec/core/identity/tastytradeOAuth.ts"
+   ]
   }
  ]
 }

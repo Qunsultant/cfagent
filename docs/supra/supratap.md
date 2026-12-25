@@ -206,3 +206,25 @@ Data reads only; broker/orders remainder (`src/services/etrade.ts`,
 `etradeBroker*.ts`) is SupraExe-bound, OAuth/session/credentials are
 SupraSec/SupraWho-bound — references, never values. Deterministic only;
 nothing for agents or Durable Objects.
+
+## Tastytrade broker home, IBKR config, provider ports (issue 8042)
+
+Tastytrade lives in `src/supra/supratap/adapters/brokers/tastytrade/`
+(`binding.ts` paper/live + base-URL selection, `platform.ts` moved
+whole-file as-is, imports only) — a broker, never a provider; the
+providers folder is a codeless placeholder, archived mirrored.
+Credential storage, OAuth session, and account verification split
+method-by-method from the mixed credentials file into SupraSec
+identity (`src/supra/suprasec/core/identity/tastytradeOAuth.ts`),
+beside the existing broker OAuth homes; no secret lives in SupraTap.
+Tastytrade/IBKR externalized config defaults live in
+`src/supra/supratap/seeds/` (`tastytradeConfig.ts`, `ibkrConfig.ts`);
+the provider-config/capture port contracts live in
+`src/supra/supratap/ports/` and their D1/inMemory adapters plus
+composition roots in `src/supra/supratap/adapters/` — the one
+provider port home. Legacy paths are delegate-only re-exports;
+importer repoint and shim archive are Qunsultant/cfagent#8050.
+IBKR OAuth stays in SupraSec. Deterministic only; nothing for
+agents or Durable Objects. Census:
+`tests/supratap_provider_homes_8042.test.ts` (derived from the
+adapter/seed/port trees, not a hand pin).

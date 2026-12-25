@@ -80,3 +80,13 @@ D1 profile adapter ensures the `tenants` parent before profile /
 identity-index child writes (same batch on IdP refresh), shared
 with commercial and onboarding adapters via
 `src/data/ensureTenantParent.ts`.
+
+
+## Broker credential seam design (issue 8042)
+
+Identity owns credential storage, token session, and verification;
+the data capability owns broker binding and config defaults. The
+mixed source file split along that seam with bodies unchanged, so
+the one credential implementation is consumed through the identity
+barrel and the legacy delegate shim. No new mechanism, no agent or
+Durable Object involvement.

@@ -24,7 +24,7 @@
  */
 import type {
   ProviderConfigInput,
-} from "../../../data/providerConfigPorts";
+} from "../ports/providerConfigPorts";
 
 /** Every provider identity with a folder home, selectable or descriptor. */
 export type ProviderSeedId =

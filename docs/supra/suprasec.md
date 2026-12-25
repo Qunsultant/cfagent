@@ -228,3 +228,15 @@ Research DO exit (#8468): research execution is the SupraRes Worker executor; th
 Profile writes ensure the `tenants` parent row first
 (`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
 login-derived tenant never FK-fails first-run; FK never relaxed.
+
+
+## Broker credential seam home (issue 8042)
+
+The Tastytrade credential store, OAuth session, and account
+verification live in `src/supra/suprasec/core/identity/tastytradeOAuth.ts`,
+beside the existing broker OAuth identity modules, split
+method-by-method from the mixed trading credentials file. Broker
+binding (paper/live side, base URL) and config defaults stay in
+SupraTap; secrets are encrypted at rest here and only references
+leave this capability. Behaviour unchanged; legacy path is a
+delegate-only re-export.
