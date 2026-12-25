@@ -18,6 +18,7 @@ import { handleSlackA2A } from "../agents/slackA2aDispatch";
 import { handleSandboxA2A } from "../agents/sandboxA2aDispatch";
 import { handleAiSearchA2A } from "../agents/aiSearchDispatch";
 import { handlePaymentsA2A } from "../agents/payments/workerExecutor";
+import { handleTradingA2A } from "../agents/trading-agent";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
@@ -192,6 +193,8 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       outcome = await handleSandboxA2A(env, body);
     } else if (resolution.workerHandler === "aisearch") {
       outcome = await handleAiSearchA2A(env, body);
+    } else if (resolution.workerHandler === "trading") {
+      outcome = await handleTradingA2A(env, getServiceUserLogin(env) ?? undefined, body);
     } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {

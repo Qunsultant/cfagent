@@ -13,7 +13,6 @@ export {
   OrchestratorAgent,
   ScheduledAgent,
   ResearchAgent,
-  TradingAgent,
   TradingTradeWorkflow,
   PaymentWorkflow,
   CrossDomainSagaWorkflow,

@@ -406,7 +406,7 @@ describe("fleet conformance (#3489)", () => {
     }
     // #8143: five classes retired to Worker executors; their manifest
     // records stay as gate truth for the surfaces, classes are archived.
-    const RETIRED_8143 = ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent"];
+    const RETIRED_8143 = ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent", "TradingAgent"]; // +TradingAgent #8470
     expect([...declared].sort()).toEqual(
       [...PORT_THINK_CLASSES].filter((c) => !RETIRED_8143.includes(c)).sort(),
     );

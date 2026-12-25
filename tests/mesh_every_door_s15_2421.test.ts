@@ -177,9 +177,9 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
       const entry = capabilityDoor(agent.className, "a2a")!;
       const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
-        expect(src, `${agent.className} must wire handleA2A`).toContain(
-          "async handleA2A",
-        );
+        // #8470: TradingAgent retired to Worker free function handleTradingA2A.
+        const needle = agent.className === "TradingAgent" ? "export async function handleTradingA2A" : "async handleA2A";
+        expect(src, `${agent.className} must wire handleA2A`).toContain(needle);
       } else {
         expect(src, `${agent.className} must not grow an unwired door`).not.toContain(
           "async handleA2A",

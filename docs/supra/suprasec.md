@@ -219,3 +219,9 @@ helpers), the same mechanism as @supra/pub/client and
 `tests/client_graph_no_node_8328.test.ts` walks the value-import
 graph from `src/client/main.tsx` and is selected on every `src/`
 change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+## IdP profile config D1 fix (#8471)
+
+`/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
+`resolveSupraSec(env)` (`readIdpProfileConfig`/`writeIdpProfileConfig`,
+same keys/validator). The prior OrchestratorAgent RPC methods did not
+exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.

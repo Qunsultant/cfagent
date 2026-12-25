@@ -27,11 +27,10 @@ import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
 import {
-  tradingAgentName,
+  executeApprovedOrder,
   type TradeApprovalDecision,
   type TradeApprovalParams,
 } from "./trading-agent";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { createStageBoundaryEmitter } from "../supra/supraflo/adapters/stageBoundaryEmitter";
@@ -78,25 +77,8 @@ async function settleThroughApprovalDoor(
   params: TradeApprovalParams,
   decision: TradeApprovalDecision,
 ): Promise<unknown> {
-  const ns = env.TRADING_AGENT;
-  if (!ns) {
-    throw new Error(
-      "Trade approval workflow cannot settle: the TRADING_AGENT binding is not configured, so the approval door that holds the draft store is unreachable.",
-    );
-  }
-  const stub = ns.get(
-    ns.idFromName(tradingAgentName(params.userLogin, getServiceUserLogin(env))),
-  ) as unknown as {
-    executeApprovedOrder(input: {
-      provider?: string;
-      userLogin: string;
-      orderId: string;
-      authorizerDid: string;
-      decision: "approved" | "rejected";
-      expectedTerms?: TradeApprovalDecision["expectedTerms"];
-    }): Promise<unknown>;
-  };
-  return stub.executeApprovedOrder({
+  // #8470: direct Worker executor; drafts D1 mas_trades, audit D1.
+  return executeApprovedOrder(env, {
     provider: params.provider,
     userLogin: params.userLogin,
     orderId: params.orderId,
