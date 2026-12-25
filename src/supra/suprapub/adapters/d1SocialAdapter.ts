@@ -31,20 +31,24 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { agentDb } from "../../../config/agentDb";
 import {
   socialBriefs,
   socialDrafts,
   socialPendingApprovals,
   socialPipelineRuns,
-} from "./drizzleSchema";
-import type { Env } from "../types";
-import { KNOWN_SOCIAL_CHANNELS, isBriefDate, type SocialDraft } from "@supra/pub";
-import { isSocialDraft, type SocialLedger, type PendingApproval, type PendingApprovalStore, SOCIAL_BRIEF_MAX_CHARS, type SocialBriefStore } from "@supra/pub/delivery";
+} from "../../../data/drizzleSchema";
+import type { Env } from "../../../types";
+import { KNOWN_SOCIAL_CHANNELS } from "../core/socialConfig";
+import { isBriefDate, type SocialDraft } from "../core/socialDraft";
+import { isSocialDraft, type SocialLedger } from "./socialLedger";
+import type { PendingApproval, PendingApprovalStore } from "../core/socialApprovals";
+import { SOCIAL_BRIEF_MAX_CHARS, type SocialBriefStore } from "../ports/socialBriefStore";
 import type {
   PipelineLedger,
   PipelineRunRecord,
-} from "../supra/supraflo/core/pipeline";
+} from "../../supraflo/core/pipeline";
 
 /** Drizzle D1 database object carrying the social tables. */
 export type SocialDb = DrizzleD1Database<{
@@ -283,8 +287,9 @@ export function createD1SocialPipelineLedger(db: SocialDb): PipelineLedger {
 export function createSocialStoresFromEnv(
   env: Env,
 ): { ledger: SocialLedger; approvals: PendingApprovalStore } | null {
-  if (!env.AGENT_DB) return null;
-  const db = createD1SocialDb(env.AGENT_DB);
+  const binding = agentDb(env);
+  if (!binding) return null;
+  const db = createD1SocialDb(binding);
   return {
     ledger: createD1SocialLedger(db),
     approvals: createD1PendingApprovalStore(db),
@@ -295,8 +300,9 @@ export function createSocialStoresFromEnv(
 export function createSocialBriefStoreFromEnv(
   env: Env,
 ): SocialBriefStore | null {
-  if (!env.AGENT_DB) return null;
-  return createD1SocialBriefStore(createD1SocialDb(env.AGENT_DB));
+  const binding = agentDb(env);
+  if (!binding) return null;
+  return createD1SocialBriefStore(createD1SocialDb(binding));
 }
 
 /** Resolve all durable social pipeline stores from env; null when AGENT_DB is unbound. */
@@ -306,8 +312,9 @@ export function createSocialPipelineStoresFromEnv(env: Env): {
   briefStore: SocialBriefStore;
   ledger: PipelineLedger;
 } | null {
-  if (!env.AGENT_DB) return null;
-  const db = createD1SocialDb(env.AGENT_DB);
+  const binding = agentDb(env);
+  if (!binding) return null;
+  const db = createD1SocialDb(binding);
   return {
     store: createD1SocialLedger(db),
     approvals: createD1PendingApprovalStore(db),

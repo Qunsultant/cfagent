@@ -57,7 +57,7 @@ const AGENT_CLASS_MODULES = new Set([
   "src/agents/orchestrator.ts",
   "src/agents/payments-agent.ts",
   "archive/src/agents/report-asset-agent.deprecated.ts",
-  "src/agents/research-agent.ts",
+  "src/supra/suprares/core/researchExecutor.ts",
   "src/agents/sandbox-agent.ts",
   "src/agents/scheduled-agent.ts",
   "src/agents/screener-agent.ts",
@@ -76,7 +76,7 @@ interface AllowEntry {
  */
 const ALLOWED_CALLS: Record<string, AllowEntry> = {
   "src/server/routes/platform.ts:actorGateway": {
-    reason: "Enrichment-status read + telemetry track-record read: data lives only in DO tables (mas_enrichment_runs, ResearchAgent ideas); no D1 home.",
+    reason: "Enrichment-status read + telemetry track-record read: data lives only in DO tables (mas_enrichment_runs, ResearchExecutor ideas); no D1 home.",
     owner: "#6928 follow-up (enrichment pipeline / research pipeline)",
   },
   "src/server/routes/trading.ts:actorGateway": {

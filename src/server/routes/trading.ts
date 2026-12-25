@@ -33,7 +33,7 @@ import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
-import { handleSlackTradingIngress } from "../../agents/slackA2aDispatch";
+import { handleSlackTradingIngress } from "@supra/pub";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";

@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supraexp/doors/index.ts (@supra/exp/doors) — SupraExp owns experience, SupraSec has no client entry (#8514, correcting #8517).
 /**
  * Browser-safe public surface of SupraSec — the @supra/sec/client entry.
  * The @supra/sec barrel is the server surface (doors, MCP tools,

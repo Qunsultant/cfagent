@@ -467,7 +467,7 @@ export async function loadResearchConfig(
  * invalid merged config — nothing is written), same per-field
  * serialization, same fail-closed load. The sync save stays for the
  * DO store's remaining readers; this is the D1 write path the
- * SupraSet research door and the ResearchAgent use.
+ * SupraSet research door and the ResearchExecutor use.
  */
 export async function saveResearchConfig(
   settings: import("../data/researchStoreD1Ports").ResearchSettingsPortAsync,

@@ -404,3 +404,7 @@ Orchestrator slice (binding stays, Think chat #7456): IdP config
 route regression (#8471) rewired from missing Orchestrator RPCs to
 D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
 SDK alarms are the only live clock (#7605).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

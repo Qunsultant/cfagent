@@ -23,10 +23,10 @@
  * delivered (this family's "rows").
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "./d1ValueSize";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "../../../data/d1ValueSize";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { and, desc, eq, ne } from "drizzle-orm";
-import { jobDeliveryDatasets } from "./drizzleSchema";
+import { jobDeliveryDatasets } from "../../../data/drizzleSchema";
 import {
   deliveredChannelCount,
   isUsableDeliveryArtifact,
@@ -34,7 +34,7 @@ import {
   type DeliveryDatasetStore,
   type DeliveryDatasetStoreInput,
   type DeliveryDatasetStoreOptions,
-} from "./deliveryDatasetPorts";
+} from "../../../data/deliveryDatasetPorts";
 
 /** Drizzle D1 database object carrying the delivery-dataset schema. */
 export type DeliveryDatasetDb = DrizzleD1Database<{

@@ -176,3 +176,11 @@ mesh-door commands for it. Approval state is never caller-asserted;
 delivery targets are env configuration only. Correction (Mars,
 2026-12-23): snap/capture/scrape are SupraRSI Browser doors, never
 SupraPub doors; approval ticket is SupraExe.
+
+
+## Conformance way (#8446)
+
+One root barrel; compositions in doors/core/ports/client.
+Research orchestration is SupraRes's way — never import it
+through SupraPub, never call an agent/DO from the home.
+Prove alone: `npm run proof:suprapub`.

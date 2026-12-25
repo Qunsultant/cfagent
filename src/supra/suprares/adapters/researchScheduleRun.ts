@@ -9,8 +9,8 @@
  * function; `ScheduledAgent` calls it directly with its own deps.
  *
  * The deps are the REAL research deps, not the fail-closed defaults
- * the old ScheduledAgent comment warned about: `getResearchAgent`
- * stubs the ResearchAgent DO (the same code the orchestrator uses —
+ * the old ScheduledAgent comment warned about: `getResearchExecutor`
+ * stubs the ResearchExecutor DO (the same code the orchestrator uses —
  * a null for a missing/blank/"default" login), and
  * `runResearchAndPublish` is the host's bound publish entry. The
  * engine dispatch runs the job on the workflow residency (R2) via
@@ -29,8 +29,9 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
-import type { ResearchAgent } from "../../../agents/research-agent";
+import type { ResearchExecutor } from "../../suprares/core/researchExecutor";
 import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
+import { agentDb } from "../../../config/agentDb";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
@@ -53,7 +54,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface ResearchScheduleRunDeps {
   env: Env;
   /** Same stub rule as the orchestrator: null for a missing/blank/"default" login. */
-  getResearchAgent: (login: string) => ResearchAgent | null;
+  getResearchExecutor: (login: string) => ResearchExecutor | null;
   getOrm: () => DatabaseORM;
   readSettingRaw: (key: string) => Promise<string | null>;
   writeSetting: (key: string, value: string) => Promise<void> | Promise<void>;
@@ -105,7 +106,7 @@ export async function executeResearchScheduleRun(
     // win over the deployment carriers for this dispatch, same rule
     // as the manual route.
     const researchConfigSource = {
-      getResearchAgent: (login: string) => deps.getResearchAgent(login),
+      getResearchExecutor: (login: string) => deps.getResearchExecutor(login),
     };
     const storedStageModes = await storedStageModesFor(researchConfigSource, userLogin);
     const storedLimits = await storedResearchLimitsFor(researchConfigSource, userLogin);
@@ -114,13 +115,13 @@ export async function executeResearchScheduleRun(
       trigger: "scheduled",
       ...(storedStageModes ? { stageModes: storedStageModes } : {}),
       ...(storedLimits ?? {}),
-      d1: deps.env.AGENT_DB,
+      d1: agentDb(deps.env),
       env: deps.env as unknown as Record<string, string | undefined>,
       // Issue #6035 (b) — the full env, so a deployment hosting the
       // job-pipeline workflow executes the run durably, one step per stage.
       durableEnv: deps.env as unknown as Env,
       researchDeps: createAgentResearchStepDeps({
-        getResearchAgent: (login) => deps.getResearchAgent(login),
+        getResearchExecutor: (login) => deps.getResearchExecutor(login),
         runResearchAndPublish: publish,
         trigger: "scheduled",
       }),
@@ -164,7 +165,7 @@ export async function executeResearchScheduleRun(
     try {
       await runScheduledScreeningSteps({
         userLogin,
-        agent: deps.getResearchAgent(userLogin),
+        agent: deps.getResearchExecutor(userLogin),
         orm: deps.getOrm(),
         readSetting: (key) => deps.readSettingRaw(key),
         writeSetting: (key, value) => deps.writeSetting(key, value),

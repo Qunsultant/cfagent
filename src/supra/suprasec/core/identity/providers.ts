@@ -53,7 +53,7 @@ import type { Env } from "../../../../types";
 import { resolveEnvironmentConfig } from "../../../../config/environment";
 import type { AuditStore } from "../audit/iaaaAudit";
 import { mintAppleClientSecret } from "./appleClientSecret";
-import { authOutcomeLoginUrl } from "./authOutcome";
+import { authOutcomeLoginUrl } from "@supra/exp/doors";
 import { createOidcProvider } from "./oidcProvider";
 
 /**

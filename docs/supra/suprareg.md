@@ -363,3 +363,8 @@ Snap doors (#8388): Browser tools aggregate from
 SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub registry
 operation pub_slack_transaction_snap, approval ticket through
 TRADING_OPERATIONS. No per-operation catalogue list edit.
+
+
+## SupraPub uniform fields (#8446)
+
+SupraPub declares uniform fields in-place on its 13 door operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.

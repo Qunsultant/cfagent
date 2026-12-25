@@ -50,13 +50,8 @@ export { OrchestratorAgent } from "../agents/orchestrator";
 export { ScheduledAgent } from "../agents/scheduled-agent";
 
 
-// Issue #319 — wrangler requires every bound DO class to be exported from
-// the entrypoint, otherwise `wrangler deploy` fails.
-
-export { ResearchAgent } from "../agents/research-agent";
-
 // Issue #8470 — TradingAgent DO retired (v22); no export remains.
-
+// Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor serves research.
 export { TradingTradeWorkflow } from "../agents/trading-trade-workflow";
 
 

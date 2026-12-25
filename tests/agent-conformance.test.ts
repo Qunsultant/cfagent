@@ -8,8 +8,8 @@
  * and what silently regressed before the #542 file existed — is the
  * adoption evidence itself: the framework is pinned, every agent is
  * an Agents SDK actor (no Think agent class remains) — except
- * ResearchAgent since #1953 (think-fleet, shape (a): Think behind
- * the port via PortThink, pinned by the ResearchAgent test below),
+ * ResearchExecutor since #1953 (think-fleet, shape (a): Think behind
+ * the port via PortThink, pinned by the ResearchExecutor test below),
  * each class is exported as a Durable Object, the bindings +
  * SQLite migrations exist, and the orchestrator actually
  * dispatches to the actor.
@@ -82,23 +82,12 @@ describe("Agent conformance (issue #1738)", () => {
     expect(pkg.dependencies["agents"]).toMatch(EXACT_VERSION);
   });
 
-  it("ResearchAgent extends PortThink with the framework overrides (issue #1953, think-fleet)", () => {
-    const src = read("src/agents/research-agent.ts");
-    // Think behind the actor port (tracker #1951, shape (a)): the
-    // class reaches Think only through PortThink, never raw Think
-    // and never the Agents SDK base it used before #1953.
-    expect(src).toMatch(/import\s*\{\s*PortThink\s*\}\s*from\s*"\.\.\/actors\/thinkAdapter"/);
-    expect(src).toMatch(/export\s+class\s+ResearchAgent\s+extends\s+PortThink\b/);
-    expect(src).not.toMatch(/import\s*\{\s*Agent\s*\}\s*from\s*"agents"/);
-    // The three overrides the SDK calls into (same surface Think
-    // 0.19 exposed; verified against the installed agents package).
-    expect(src).toContain("getModel()");
-    expect(src).toContain("getSystemPrompt()");
-    expect(src).toContain("getTools()");
-    // The agent's single tool is the read-only research pipeline.
-    expect(src).toContain("run_options_research");
-    // PortThink translates Think's hook calls into this object.
-    expect(src).toContain("portHooks");
+  it("ResearchExecutor is a plain Worker class, no PortThink/Think (#8468 DO exit)", () => {
+    const src = read("src/supra/suprares/core/researchExecutor.ts");
+    expect(src).toContain("export class ResearchExecutor {");
+    expect(src).not.toContain("PortThink");
+    expect(src).not.toContain("getTools()");
+    expect(src).not.toContain("this.ctx");
   });
 
   it("Agent adopters in src are exactly the designated roles (new adopters update this pin deliberately)", () => {
@@ -171,13 +160,9 @@ describe("Agent conformance (issue #1738)", () => {
     ).toEqual([]);
   });
 
-  it("the Worker exports ResearchAgent as a Durable Object class", () => {
-    // Slice 9 of #2902 moves the exports to src/server/exports.ts;
-    // server.ts re-exports them. The live export surface is both files.
+  it("the Worker does not export a research Durable Object class (#8468)", () => {
     const server = read("src/server.ts") + read("src/server/exports.ts");
-    expect(server).toMatch(
-      /export\s*\{\s*ResearchAgent\s*\}\s*from\s*"\.{1,2}\/agents\/research-agent"/
-    );
+    expect(server).not.toContain("export { ResearchExecutor }");
   });
 
   it("TradingAgent DO retired (#8470): no class/binding/export, v22 deleted, Worker executor successor", () => {
@@ -191,12 +176,10 @@ describe("Agent conformance (issue #1738)", () => {
     expect(wrangler).toContain('{ "tag": "v22", "deleted_classes": ["TradingAgent"] }');
   });
 
-  it("wrangler binds RESEARCH_AGENT to ResearchAgent with a SQLite migration", () => {
+  it("ResearchAgent DO retired (#8468): no binding, v23 deleted_classes", () => {
     const wrangler = read("wrangler.jsonc");
-    expect(wrangler).toMatch(
-      /"name":\s*"RESEARCH_AGENT",\s*"class_name":\s*"ResearchAgent"/
-    );
-    expect(wrangler).toMatch(/"new_sqlite_classes":\s*\[[^\]]*"ResearchAgent"/);
+    expect(wrangler).not.toContain('"name": "RESEARCH_AGENT"');
+    expect(wrangler).toContain('"tag": "v23", "deleted_classes": ["ResearchAgent"]');
   });
 
   it("BrowserAgent DO retired (#8143): no binding, v21 deleted_classes, Worker executor successor", () => {
@@ -209,7 +192,7 @@ describe("Agent conformance (issue #1738)", () => {
     const wrangler = read("wrangler.jsonc");
     expect(wrangler).not.toMatch(/"name":\s*"SLACK_AGENT"/);
     expect(wrangler).toMatch(/"tag":\s*"v21",\s*"deleted_classes":\s*\[[^\]]*"SlackAgent"/);
-    expect(read("src/agents/slackA2aDispatch.ts")).toContain("createSlackWorkerExecutor");
+    expect(read("src/supra/suprapub/doors/slackA2aDispatch.ts")).toContain("createSlackWorkerExecutor");
   });
   it("AiSearchAgent DO retired (#8143): class archived, search runner is the successor", () => {
     expect(fs.existsSync(path.join(ROOT, "src/agents/aiSearchAgent.ts"))).toBe(false);
@@ -307,9 +290,9 @@ describe("Agent conformance (issue #1738)", () => {
     // Tripwire: a silently-empty enumeration must fail here rather
     // than vacuously pass both directions below.
     // #7153: ReportAssetAgent retired; 11 bound agent classes remain.
-    // #8143: 5 classes retired (9->4 bound); remaining PortThink fleet
-    // is Orchestrator/Scheduled/Research/Trading + frozen Screener/Options.
-    expect(agentClasses.size).toBeGreaterThanOrEqual(4);
+    // #8143: 5 classes retired (9->4 bound); #8470 Trading + #8468
+    // Research exits leave Orchestrator/Scheduled bound (+ frozen).
+    expect(agentClasses.size).toBeGreaterThanOrEqual(3);
     // class → binding: an unbound agent class is named in the failure.
     // The transitional alias exception that lived here is retired:
     // during the two-deploy G0 rename's A→B window (#2330, gate record
@@ -356,17 +339,13 @@ describe("Agent conformance (issue #1738)", () => {
     ).toEqual([]);
   });
 
-  it("the orchestrator dispatches research through the Agent actor", () => {
+  it("the orchestrator dispatches research through the SupraRes executor (#8468)", () => {
     const orchestrator = read("src/agents/orchestrator.ts");
-    // The dispatch call itself lives in the extracted researchPublish
-    // module (#992 subset 2); the class wires that module in.
-    const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
-    // Per-tenant instance resolution off the DO binding…
-    expect(orchestrator).toContain("this.env.RESEARCH_AGENT");
-    expect(orchestrator).toContain("research:${login}");
-    // …and the agent-tool dispatch that runs the SDK actor run.
-    expect(researchPublish).toContain("runAgentTool(ResearchAgent");
-  });
+    const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
+    expect(orchestrator).toContain("researchExecutorForLogin(this.env, userLogin)");
+    expect(orchestrator).not.toContain("RESEARCH_AGENT");
+    expect(researchPublish).toContain("agent.runResearch({");
+    expect(researchPublish).not.toContain("deps.runAgentTool");  });
 
   it("the test harness is the in-memory actor adapter plus a test-only Think stub", () => {
     const vite = read("vite.config.ts");

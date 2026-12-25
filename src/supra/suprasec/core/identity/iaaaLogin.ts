@@ -133,8 +133,8 @@ import { invalidatePlatformContextSession } from "../../doors/platformContext";
 import {
   authOutcomeLoginUrl,
   type AuthOutcomeCode,
-} from "./authOutcome";
-import { buildPostLoginRedirect } from "./returnTarget";
+} from "@supra/exp/doors";
+import { buildPostLoginRedirect } from "@supra/exp/doors";
 import {
   parseBootstrapListWithGenesis,
   resolveIaaaTenant,

@@ -4,7 +4,7 @@
  *   1. Checkpoint artifact keys (`research:<runId>:<stageId>`).
  *   2. Engine persisted feed/enrich dataset resolution (via `FeedDatasetPort`).
  *   3. Pinned evaluation artifact & track-record store over the single
- *      `ResearchAgent` SQLite owner (`research_runs` / `research_evaluations`).
+ *      `ResearchExecutor` SQLite owner (`research_runs` / `research_evaluations`).
  *   4. Task-ledger reconciliation re-export (`reconcileResearchTaskWithRunRecord`).
  */
 import type { DataProviderId, IndexId } from "../trading";

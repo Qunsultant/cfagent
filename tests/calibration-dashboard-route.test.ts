@@ -3,7 +3,7 @@
  *
  * - Returns the calibration built from the caller's track record
  *   (per thesis / strategy / regime / month), via the same
- *   x-user-login → ResearchAgent pattern as the track-record route.
+ *   x-user-login → ResearchExecutor pattern as the track-record route.
  * - No agent binding → 503 business error, same as the sibling routes.
  * - A non-matching path returns null (the orchestrator keeps routing).
  */
@@ -20,7 +20,7 @@ function routeCtx(agent: unknown) {
   const ctx = {
     getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-    getResearchAgent: vi.fn(() => agent),
+    getResearchExecutor: vi.fn(() => agent),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),
     getOrm: vi.fn(() => orm),
     readSettingRaw: vi.fn(() => null),

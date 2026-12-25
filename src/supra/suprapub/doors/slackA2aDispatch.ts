@@ -29,7 +29,7 @@
  * SlackAgent-bound, so the class injects its bound methods and the
  * dispatch fails honestly when no executor is configured.
  */
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
+import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type {
   AgentName,
   AuditEvent,
@@ -37,19 +37,17 @@ import type {
   Env,
   PreTradeApprovalDraft,
   TransactionSnapData,
-} from "../types";
-import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
-import { DatabaseORM } from "../orm";
-import { AGENT_DIDS } from "./did";
+} from "../../../types";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
+import { DatabaseORM } from "../../../orm";
+import { AGENT_DIDS } from "../../../agents/did";
 import { gateSlackRequest, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
-import type { TradingIntegrationsRouteDeps } from "../server/routes/handlers/tradingIntegrations";
-import type { NLQSchedulingPort } from "./nlq/types";
+import type { TradingIntegrationsRouteDeps } from "../../../server/routes/handlers/tradingIntegrations";
 import { auditEventPort } from "@supra/aud";
-import { BrowserService } from "../services/browserAgent";
-import { BusinessError } from "../outcomes/outcomeAspects";
-import { scheduledAgentBinding, slackSigningSecret, slackWebhookUrl } from "../config/envBindings";
-import { createLazyScheduledAgentStub } from "../supra/supratik/doors/scheduledAgentDoor";
-import type { ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
+import { BrowserService } from "../../../services/browserAgent";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { scheduledAgentBinding, slackSigningSecret, slackWebhookUrl } from "../../../config/envBindings";
+import { createLazyScheduledAgentStub } from "../../supratik/doors/scheduledAgentDoor";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -404,25 +402,38 @@ function slackWorkerAudit(
 }
 
 /**
- * NLQ scheduling arms through SupraTik (the ScheduledAgent
+ * Structural scheduling port (#8523: NLQ deprecated — SupraPub
+ * imports no NLQ type; Copilot+MCP replaces NLQ, scheduling is
+ * SupraTik's service surface).
+ */
+interface SlackSchedulingPort {
+  schedule(when: Date | string | number, callback: string, payload?: unknown, options?: { idempotent?: boolean }): Promise<never>;
+  scheduleEvery(intervalSeconds: number, callback: string, payload?: unknown): Promise<never>;
+  cancelSchedule(id: string): Promise<boolean>;
+  listSchedules(): Promise<never[]>;
+}
+type SlackScheduleStub = SlackSchedulingPort;
+
+/**
+ * Slack scheduling arms through SupraTik (the ScheduledAgent
  * "default" stub) — the exact stub OrchestratorAgent's
  * nlqPortsContext used, now constructed Worker-side so Slack
  * ingress needs no Orchestrator DO hop. Lazy: a missing
  * SCHEDULED_AGENT binding fails closed at first schedule use,
  * never at ingress construction.
  */
-function slackNlqSchedulingPort(env: Env): NLQSchedulingPort {
-  const schedule = createLazyScheduledAgentStub<ScheduledAgentScheduleStub>(
+function slackSchedulingPort(env: Env): SlackSchedulingPort {
+  const schedule = createLazyScheduledAgentStub<SlackScheduleStub>(
     scheduledAgentBinding(env),
   );
-  const port: NLQSchedulingPort = {
+  const port: SlackSchedulingPort = {
     schedule: (when, callback, payload, options) =>
-      schedule.schedule(when, callback, payload, options) as ReturnType<NLQSchedulingPort["schedule"]>,
+      schedule.schedule(when, callback, payload, options) as ReturnType<SlackSchedulingPort["schedule"]>,
     scheduleEvery: (intervalSeconds, callback, payload) =>
-      schedule.scheduleEvery(intervalSeconds, callback, payload) as ReturnType<NLQSchedulingPort["scheduleEvery"]>,
+      schedule.scheduleEvery(intervalSeconds, callback, payload) as ReturnType<SlackSchedulingPort["scheduleEvery"]>,
     cancelSchedule: (id) => schedule.cancelSchedule(id),
     listSchedules: () =>
-      schedule.listSchedules() as ReturnType<NLQSchedulingPort["listSchedules"]>,
+      schedule.listSchedules() as ReturnType<SlackSchedulingPort["listSchedules"]>,
   };
   return port;
 }
@@ -453,10 +464,10 @@ export async function handleSlackTradingIngress(
     env,
     getOrm: () => slackWorkerOrm(env),
     audit: (type, agent, payload) => slackWorkerAudit(env, type, agent, payload),
-    nlqSchedulingPort: () => slackNlqSchedulingPort(env),
+    nlqSchedulingPort: () => slackSchedulingPort(env),
   };
   const { handleTradingIntegrationsRoutes } = await import(
-    "../server/routes/handlers/tradingIntegrations"
+    "../../../server/routes/handlers/tradingIntegrations"
   );
   const handled = await handleTradingIntegrationsRoutes(
     undefined, undefined, routeContext, delegated,
@@ -470,7 +481,7 @@ export function createSlackWorkerExecutor(env: Env): SlackA2AExecutor {
     async sendPreTradeApprovalTicket(draft, options) {
       // Lazy: the trading barrel is heavy and meshDoors imports this
       // module; a static import closes an import cycle (#8143).
-      const { ETradeSlackTradingService } = await import("../trading");
+      const { ETradeSlackTradingService } = await import("../../../trading");
       const service = new ETradeSlackTradingService(env, slackWorkerOrm(env), SLACK_WORKER_SESSION_KEY);
       return service.sendPreTradeApprovalTicket(draft, options);
     },

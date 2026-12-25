@@ -1,5 +1,5 @@
 /**
- * Issue #2402: the single sign-in outcome channel.
+ * Issue #2402 / #8514: SupraExp owns the sign-in experience vocabulary; SupraSec consumes it through @supra/exp/doors. The single sign-in outcome channel.
  *
  * The sign-in flow previously had no outcome channel at all: the boot
  * redirected to /auth/login/github whenever __USER__ was absent, with

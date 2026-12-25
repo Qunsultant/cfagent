@@ -11,8 +11,8 @@
  */
 import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import { masDeliveryClaims } from "./drizzleSchema";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import { masDeliveryClaims } from "../../../data/drizzleSchema";
 
 export type DeliveryClaimsDb = DrizzleD1Database<{
   masDeliveryClaims: typeof masDeliveryClaims;

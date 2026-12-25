@@ -22,7 +22,7 @@ import type { ReferralsTabProps } from "../src/client/chat/tabs/ReferralsTab";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/socialPostingApi", () => ({
+vi.mock("../src/supra/suprapub/client/socialPostingApi", () => ({
   DAILY_SOCIAL_POST_GOAL_ID: "daily-social-post",
   SOCIAL_BRIEF_MAX_CHARS: 280,
   SOCIAL_CHANNEL_ORDER: ["x", "threads"],

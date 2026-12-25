@@ -108,7 +108,7 @@ import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
-// Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+// Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
 // Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.

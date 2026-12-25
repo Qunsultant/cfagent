@@ -108,7 +108,7 @@ export function triggerScheduledResearch<R>(
  * and the OrchestratorAgent satisfy it.
  */
 export interface ResearchConfigAgentSource {
-  getResearchAgent(userLogin: string): {
+  getResearchExecutor(userLogin: string): {
     getResearchConfig(): Promise<{
       stageModes?: ResearchStageModes;
       stageTimeouts?: ResearchStageTimeouts;
@@ -131,7 +131,7 @@ export async function storedStageModesFor(
   userLogin: string,
 ): Promise<ResearchStageModes | undefined> {
   try {
-    const agent = source.getResearchAgent(userLogin);
+    const agent = source.getResearchExecutor(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     return config.stageModes && Object.keys(config.stageModes).length > 0
@@ -164,7 +164,7 @@ export async function storedResearchLimitsFor(
   | undefined
 > {
   try {
-    const agent = source.getResearchAgent(userLogin);
+    const agent = source.getResearchExecutor(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     const limits: {

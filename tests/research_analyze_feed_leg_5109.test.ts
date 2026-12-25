@@ -5,7 +5,7 @@
  * Before this fix, `runResearchAndPublish` skipped the agent turn when
  * the feed stage had already run (`child = { status: "feed_stage" }`)
  * while the guard required `"completed"`, so analyze ALWAYS returned
- * `research_agent_turn_incomplete` on the normal engine path — even
+ * `research_executor_run_incomplete` on the normal engine path — even
  * after the #6312 turn-incomplete fix. The feed branch now runs the
  * pipeline on the tenant agent with the persisted feed/enrich and the
  * parent reads the leg's report directly (never re-reads `getLatest()`).
@@ -17,9 +17,8 @@
  * suites still pin its no-fallback rule.
  */
 import { describe, it, expect, vi } from "vitest";
-import { runResearchAndPublish, type ResearchPublishDeps } from "@supra/pub/research";
-import type { ResearchAgent } from "../src/agents/research-agent";
-import type { ResearchReport } from "../src/services/researchPipeline";
+import { runResearchAndPublish, type ResearchPublishDeps } from "@supra/res/research-publish";
+import type { ResearchExecutor } from "../src/supra/suprares/core/researchExecutor";import type { ResearchReport } from "../src/services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
 
@@ -98,7 +97,7 @@ function makeCtx(agent: AgentFake) {
     getOrm: () => {
       throw new Error("getOrm must not be called on the analyze leg");
     },
-    getResearchAgent: () => agent as unknown as ResearchAgent,
+    getResearchExecutor: () => agent as unknown as ResearchExecutor,
     runAgentTool,
     getReportDispatchHitl: async () => false,
     createReportConfirmation: () => "confirm-1",
@@ -158,11 +157,11 @@ describe("analyze feed leg executes the pipeline as engine step work (#5109 Fix 
       enrich,
     });
     expect(result.success).toBe(false);
-    expect(result.error).toBe("research_agent_turn_incomplete: boom");
+    expect(result.error).toBe("research_executor_run_incomplete: boom");
     expect(runAgentTool).not.toHaveBeenCalled();
     expect(agent.failResearchTask).toHaveBeenCalledWith(
       "task-1",
-      "research_agent_turn_incomplete: boom",
+      "research_executor_run_incomplete: boom",
       true,
     );
   });

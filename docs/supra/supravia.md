@@ -295,3 +295,5 @@ OrchestratorAgent DO-exit, Slack ingress (#8479): production
 `slack_<teamId>` / verified login preserved, NLQ scheduling armed
 through the SupraTik stub). No OrchestratorAgent DO dispatch on
 Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

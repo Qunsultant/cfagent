@@ -61,12 +61,7 @@ import {
   type SlackPostFn,
   type SlackTextResult,
 } from "@supra/pub";
-// Issue #5083 (S4) — postSlackText + SlackTextResult now live in
-// src/supra/suprapub/adapters/socialDelivery.ts (#7579 slice 4,
-// the one Slack text route); re-exported here
-// so the existing callers (orchestrator, asyncJobs, dlq, routes)
-// keep importing them from this module unchanged.
-export { postSlackText, type SlackTextResult } from "@supra/pub";
+// #8446: postSlackText shim deleted; callers import @supra/pub directly.
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import {
   createAlertingPort,

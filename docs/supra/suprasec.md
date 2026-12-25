@@ -204,24 +204,22 @@ CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`
 Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
 and slack_send_pre_trade_approval mcp:trade declared in
 mcpPermissionPorts for chat authorization and catalogue grouping.
-## Browser-safe client entry (@supra/sec/client)
+## Experience boundary — SupraExp owns sign-in experience (#8514)
 
-The @supra/sec barrel is the server surface (doors, MCP tools,
-adapters) and reaches `node:async_hooks` through the transaction
-aspect; importing it from client code crashes the browser at import
-time (`AsyncLocalStorage is not a constructor`, blank page after
-sign-in — #8328 defect class, regressed via the barrel in #8382).
-Client-reachable code imports pure vocabulary only from
-`@supra/sec/client` (`src/supra/suprasec/client.ts`:
-APPROVED_FREE_QUOTA_FAMILIES, auth-outcome and return-target
-helpers), the same mechanism as @supra/pub/client and
-@supra/set/client (#8335). Mechanical gate:
-`tests/client_graph_no_node_8328.test.ts` walks the value-import
-graph from `src/client/main.tsx` and is selected on every `src/`
-change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+SupraExp owns every experience; SupraSec is server-only and has no
+client entry. Sign-in outcome and return-target vocabulary live in
+SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
+browser code and SupraSec both consume that door. Quota families
+reach the browser through the approved-free-quota API door response,
+never a SupraSec import. The client-graph gate
+(`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
+change) fails by name on any `node:` specifier or `@supra/sec*`
+import reachable from `src/client/main.tsx`. #CAIO-quns
 ## IdP profile config D1 fix (#8471)
 
 `/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
 `resolveSupraSec(env)` (`readIdpProfileConfig`/`writeIdpProfileConfig`,
 same keys/validator). The prior OrchestratorAgent RPC methods did not
 exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.

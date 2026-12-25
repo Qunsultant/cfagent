@@ -73,3 +73,5 @@ name, reader/resolver — pipeline/quota pattern), consumed by the
 SupraPub send door (publish gate) and retry consumer (exhaustion
 gate) per caller scope. Sequence with B1 #7885 deliver-job keys:
 union into the one `pub` family entry on rebase.
+
+Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.

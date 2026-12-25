@@ -486,7 +486,7 @@ describe("formats with no renderer fail by name, never silently", () => {
       userLogin: "tester",
     });
     expect(result.outcomes[0].status).toBe("failed");
-    expect(result.outcomes[0].error).toMatch(/workbook|ResearchAgent/i);
+    expect(result.outcomes[0].error).toMatch(/workbook|ResearchExecutor/i);
   });
 });
 

@@ -37,7 +37,7 @@ function routeCtx() {
   const ctx = {
     getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-    getResearchAgent: vi.fn(() => agent),
+    getResearchExecutor: vi.fn(() => agent),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),
     getOrm: vi.fn(() => orm),
     readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),

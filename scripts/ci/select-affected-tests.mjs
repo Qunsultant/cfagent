@@ -120,6 +120,24 @@ export const selectsClientGraphGate = (changed) =>
       p === CLIENT_GRAPH_GATE,
   );
 
+// Migration registry gate (#8399): journal = files exactly once, no
+// empty/comment-only breakpoint chunk (drizzle-kit/libsql batch
+// rejects it, whole migrate rolls back, Docker fatal). The gate
+// test reads the migrations folder via fs and imports no src
+// module, so import-based selection never picks it — #8489 merged
+// an S6 migration whose header comment was its own chunk and
+// Docker migrate died on every volume. Selected on any migration,
+// drizzle config, or entrypoint change.
+export const MIGRATION_REGISTRY_GATE = "tests/migration_registry.test.ts";
+export const selectsMigrationRegistryGate = (changed) =>
+  changed.some(
+    (p) =>
+      p.startsWith("src/data/migrations/") ||
+      p === "drizzle.config.ts" ||
+      p === "scripts/docker-entrypoint.mjs" ||
+      p === MIGRATION_REGISTRY_GATE,
+  );
+
 function walk(dir, root, out = []) {
   for (const name of readdirSync(join(root, dir))) {
     const rel = `${dir}/${name}`;
@@ -187,6 +205,9 @@ export function selectAffected(changed, root, depthOverride) {
   }
   if (fileSet.has(CLIENT_GRAPH_GATE) && selectsClientGraphGate(changed)) {
     selected.add(CLIENT_GRAPH_GATE);
+  }
+  if (fileSet.has(MIGRATION_REGISTRY_GATE) && selectsMigrationRegistryGate(changed)) {
+    selected.add(MIGRATION_REGISTRY_GATE);
   }
   let frontier = [];
   for (const p of changed) {

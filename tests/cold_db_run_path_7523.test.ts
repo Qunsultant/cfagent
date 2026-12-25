@@ -29,7 +29,7 @@ import { D1FeedDatasetStore, createD1FeedDatasetDb } from "@supra/tap";
 import { D1EnrichedDatasetStore, createD1EnrichedDatasetDb } from "../src/data/d1EnrichedDatasetAdapter";
 import { D1AnalyzedDatasetStore, createD1AnalyzedDatasetDb } from "../src/data/d1AnalyzedDatasetAdapter";
 import { D1GeneratedDatasetStore, createD1GeneratedDatasetDb } from "../src/data/d1GeneratedDatasetAdapter";
-import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../src/data/d1DeliveryDatasetAdapter";
+import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 import { JobPipelineControl } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";

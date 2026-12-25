@@ -133,3 +133,5 @@ free-function trading executor (env, explicit acting login) directly;
 no TradingAgent DO stub, no `tradingAgent` env port. Approval
 start/decide ride the TRADE_WORKFLOW binding; settle stays
 workflow-called only, money fail-closed preserved.
+
+SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.

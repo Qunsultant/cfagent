@@ -12,17 +12,17 @@ export {
   scheduledDeliveryIdentity,
   manualDeliveryIdentity,
   deliveryIdentityIsTenantScoped,
-} from "./core/deliveryIdentity";
+} from "../core/deliveryIdentity";
 export {
   type ResearchPublication,
   publicationFromGenerateStageOutput,
   failedPublication,
-} from "./core/researchPublication";
+} from "../core/researchPublication";
 export {
   type ScreenerEmailTransport,
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
-} from "./core/screenerDeliveryConfig";
+} from "../core/screenerDeliveryConfig";
 export {
   type TenantChannelGate,
   channelGateFromConfig,
@@ -31,7 +31,7 @@ export {
   type TenantChannelGateAdapters,
   resolveTenantChannelGate,
   resolveTenantChannelGateForTenant,
-} from "./core/tenantChannelGate";
+} from "../core/tenantChannelGate";
 export {
   type ScreenerKind,
   screenerKindLabel,
@@ -68,14 +68,14 @@ export {
   type HttpOutcomeAdapter,
   registerHttpOutcomeAdapter,
   screenerOutcomeFromHttpJob,
-} from "./core/screenerFollowups";
+} from "../core/screenerFollowups";
 export {
   type OptionsRunAlertContext,
   optionsRunContextLine,
   ensureCodedOutcome,
   optionsFailureAlertText,
   claimNoticeDelivery,
-} from "./core/optionsRunAlertFormat";
+} from "../core/optionsRunAlertFormat";
 export {
   type PendingApproval,
   type PendingApprovalStore,
@@ -83,31 +83,31 @@ export {
   type ApprovalResult,
   approveDraft,
   rejectDraft,
-} from "./core/socialApprovals";
+} from "../core/socialApprovals";
 export {
   SOCIAL_BRIEF_MAX_CHARS,
   briefKey,
   resolveBriefDate,
   type SocialBriefStore,
-} from "./ports/socialBriefStore";
+} from "../ports/socialBriefStore";
 export {
   type SlackInteractionPayload,
   type ParsedSocialAction,
   parseSocialAction,
   type SocialInteractionResult,
   handleSocialSlackInteraction,
-} from "./doors/socialInteractions";
+} from "./socialInteractions";
 export {
   type ResearchDeliverDeps,
   type ResearchDeliveryOutcome,
   deliverResearchReport,
-} from "./adapters/researchDelivery";
+} from "../adapters/researchDelivery";
 export {
   type FollowupDeliveryDeps,
   type FollowupDeliveryInput,
   followupDeliveryText,
   createFollowupDeliveryPort,
-} from "./adapters/screenerFollowupDelivery";
+} from "../adapters/screenerFollowupDelivery";
 export {
   SCREENING_DRAFT_FOOTER,
   type ScreeningChannel,
@@ -121,7 +121,7 @@ export {
   type DiscoveryDirectResult,
   type DiscoveryDirectPort,
   deliverDiscoveryDirect,
-} from "./adapters/screeningDelivery";
+} from "../adapters/screeningDelivery";
 export {
   type OrderNotificationStatus,
   resetOrderNotificationDedupForTests,
@@ -130,7 +130,7 @@ export {
   type OrderExecutionNotificationInput,
   formatOrderNotificationPayload,
   notifyOrderExecution,
-} from "./adapters/orderExecutionNotifier";
+} from "../adapters/orderExecutionNotifier";
 export {
   type ScreenerPublisherDeps,
   fetchScreenerPdf,
@@ -138,7 +138,7 @@ export {
   generateScreenerDigest,
   publishScreenerCompleted,
   publishScreenerFailed,
-} from "./adapters/screenerPublishers";
+} from "../adapters/screenerPublishers";
 export {
   type VerifiedDeliveryChannel,
   type ChannelVerificationLayer,
@@ -156,7 +156,7 @@ export {
   resolveAndVerifySlackRecipientAtDelivery,
   type TenantWebhookUrlConfigEntry,
   resolveAndVerifyWebhookRecipientAtDelivery,
-} from "./adapters/channelRecipientVerification";
+} from "../adapters/channelRecipientVerification";
 export {
   type FollowupChainSuppressor,
   type FollowupChainPorts,
@@ -164,25 +164,25 @@ export {
   runFollowupReport,
   runFollowupDeliver,
   runFollowupNotify,
-} from "./adapters/followupChainServices";
+} from "../adapters/followupChainServices";
 export {
   type SagaOutcomeNotice,
   type SagaOutcomeNoticeReceipts,
   buildSagaOutcomeNotice,
   postSlackSagaOutcome,
-} from "./adapters/sagaOutcomeNotice";
+} from "../adapters/sagaOutcomeNotice";
 export {
   type ApprovePublishDeps,
   type ApprovePublishResult,
   approveAndPublish,
   rejectSocialDraft,
-} from "./adapters/socialApprovalActions";
+} from "../adapters/socialApprovalActions";
 export {
   type SocialLedger,
   getOrCreateDraft,
   MemorySocialLedger,
   isSocialDraft,
-} from "./adapters/socialLedger";
+} from "../adapters/socialLedger";
 export {
   type SocialGoalDeps,
   type SocialGoalResult,
@@ -190,7 +190,7 @@ export {
   SOCIAL_CATCH_UP_LOOKBACK_DAYS,
   priorDates,
   executeSocialGoal,
-} from "./adapters/socialGoalExecutor";
+} from "../adapters/socialGoalExecutor";
 export {
   SOCIAL_DAILY_PIPELINE_ID,
   SOCIAL_DAILY_PIPELINE_STAGES,
@@ -198,7 +198,7 @@ export {
   type SocialPipelineDeps,
   createSocialPipelineStages,
   runSocialDailyPipeline,
-} from "./adapters/socialPipeline";
+} from "../adapters/socialPipeline";
 export {
   type BuildStatus,
   type ChannelBuildResult,
@@ -208,5 +208,5 @@ export {
   type PublishDueResult,
   publishDueDrafts,
   publishDraft,
-} from "./adapters/socialAgent";
-export { isBriefDate } from "./core/socialDraft";
+} from "../adapters/socialAgent";
+export { isBriefDate } from "../core/socialDraft";

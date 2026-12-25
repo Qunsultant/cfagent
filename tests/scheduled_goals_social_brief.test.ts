@@ -37,7 +37,7 @@ import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
   createSocialBriefStoreFromEnv,
   createSocialStoresFromEnv,
-} from "../src/data/d1SocialAdapter";
+} from "../src/supra/suprapub/adapters/d1SocialAdapter";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z.
 const MON_0900 = "2026-10-26T13:00:00Z";

@@ -92,7 +92,7 @@ function totalCalls(calls: { get: number; put: number; delete: number; sql: numb
 }
 
 /** Fleet-default posture: scheduler + workspace enabled, both require state. */
-class ResearchAgent extends PortThink {
+class ResearchExecutor extends PortThink {
   constructor(ctx: unknown, env: unknown) {
     super(ctx as never, env as never);
   }
@@ -114,7 +114,7 @@ class PaymentsAgent extends PortThink {
 describe("#3923 state-off enforcement — scheduler arming refuses by name", () => {
   it("schedule() and scheduleEvery() throw capability_requires_state:scheduler before delegating", async () => {
     const { ctx, calls } = spyCtx();
-    const agent = new ResearchAgent(ctx, STATE_OFF_ENV);
+    const agent = new ResearchExecutor(STATE_OFF_ENV as any, "alice");
     const baseline = totalCalls(calls);
 
     await expect(
@@ -136,7 +136,7 @@ describe("#3923 state-off enforcement — scheduler arming refuses by name", () 
   it("the ActorSchedulePort facet inherits the refusal (it delegates to agent.schedule)", async () => {
     const { createCfActorSchedule } = await import("../src/actors/cfAgentsAdapter");
     const { ctx } = spyCtx();
-    const agent = new ResearchAgent(ctx, STATE_OFF_ENV);
+    const agent = new ResearchExecutor(STATE_OFF_ENV as any, "alice");
     const port = createCfActorSchedule(
       agent as unknown as Parameters<typeof createCfActorSchedule>[0],
     );
@@ -152,7 +152,7 @@ describe("#3923 state-off enforcement — scheduler arming refuses by name", () 
 describe("#3923 state-off enforcement — workspace refuses by name, zero storage contact", () => {
   it("every workspacePort method refuses before touching storage", async () => {
     const { ctx, calls } = spyCtx();
-    const agent = new ResearchAgent(ctx, STATE_OFF_ENV);
+    const agent = new ResearchExecutor(STATE_OFF_ENV as any, "alice");
     const baseline = totalCalls(calls);
 
     await expect(agent.workspacePort.writeFile("/workspace/a.md", "x")).rejects.toMatchObject({
@@ -172,7 +172,7 @@ describe("#3923 state-off enforcement — workspace refuses by name, zero storag
 
   it("the workspace turn tools still compose, and their executes refuse by name", async () => {
     const { ctx, calls } = spyCtx();
-    const agent = new ResearchAgent(ctx, STATE_OFF_ENV);
+    const agent = new ResearchExecutor(STATE_OFF_ENV as any, "alice");
     const baseline = totalCalls(calls);
     const tools = agent.getPortWorkspaceTools() as Record<string, any>;
     // workspace is ENABLED for the class — composition does not
@@ -194,7 +194,7 @@ describe("#3923 state-off enforcement — workspace refuses by name, zero storag
 
   it("the /workspace HTTP channel refuses 403 naming the refusal", async () => {
     const { ctx, calls } = spyCtx();
-    const agent = new ResearchAgent(ctx, STATE_OFF_ENV);
+    const agent = new ResearchExecutor(STATE_OFF_ENV as any, "alice");
     const baseline = totalCalls(calls);
     const res = await agent.fetch(
       new Request("https://agent.openaimp.com/agents/research-agent/i1/workspace/file", {
@@ -252,7 +252,7 @@ describe("#3923 state-off — stateless work runs fully ephemeral", () => {
     // WEB_SEARCH_PROVIDERS: "" — since #3935 the default chain always
     // includes keyless DuckDuckGo, so an explicitly empty provider list
     // is the not-configured state this test asserts against.
-    const agent = new ResearchAgent(ctx, { ...STATE_OFF_ENV, WEB_SEARCH_PROVIDERS: "" });
+    const agent = new ResearchExecutor({ ...STATE_OFF_ENV, WEB_SEARCH_PROVIDERS: "" } as any, "alice");
     const baseline = totalCalls(calls);
 
     const tools = agent.getPortWebTools() as Record<string, any>;
@@ -270,7 +270,7 @@ describe("#3923 state-off — stateless work runs fully ephemeral", () => {
 describe("#3923 production posture — no refusals, behavior unchanged", () => {
   it("schedule() and scheduleEvery() delegate to the SDK unchanged", async () => {
     const { ctx } = spyCtx();
-    const agent = new ResearchAgent(ctx, PRODUCTION_ENV);
+    const agent = new ResearchExecutor(PRODUCTION_ENV as any, "alice");
 
     await expect(agent.schedule(60, "tick" as never)).resolves.toMatchObject({
       id: "stub-schedule-1",
@@ -288,7 +288,7 @@ describe("#3923 production posture — no refusals, behavior unchanged", () => {
 
   it("workspace round-trips through the channel exactly as before", async () => {
     const { ctx } = spyCtx();
-    const agent = new ResearchAgent(ctx, PRODUCTION_ENV);
+    const agent = new ResearchExecutor(PRODUCTION_ENV as any, "alice");
     const writeRes = await agent.fetch(
       new Request("https://agent.openaimp.com/agents/research-agent/i1/workspace/file", {
         method: "POST",
