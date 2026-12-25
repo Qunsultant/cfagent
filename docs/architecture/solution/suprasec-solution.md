@@ -80,3 +80,13 @@ D1 profile adapter ensures the `tenants` parent before profile /
 identity-index child writes (same batch on IdP refresh), shared
 with commercial and onboarding adapters via
 `src/data/ensureTenantParent.ts`.
+
+## Profile door projection (#8556)
+
+`accountProfileResponseSchema` in
+`src/supra/suprasec/doors/profileSchemas.ts`, derived from
+`agentUserProfiles` via drizzle-zod (#8457), is the one declared
+shape for accountProfile GET/POST, consumed by the commercial
+registry; projection preserves the full view the SupraExp client
+parses. Pins: `tests/profile_drizzle_zod_8456.test.ts`,
+`tests/profile_projection_8556.test.ts`.
