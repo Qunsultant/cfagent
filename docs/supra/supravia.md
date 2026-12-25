@@ -367,3 +367,17 @@ hand-built doors, and archive only after zero callers are proven
 both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
 CISO #8116 generation seam preserved (no hand catalogue added);
 CFO #8529 plan slice 1.
+
+Chat terminus DO-exit (#8480): POST /api/chat, GET
+/api/chat/history, WS /api/chat/ws (legacy
+/agents/orchestrator-agent/<login> Worker-served), NLQ webhook,
+and /clear|/reset are Worker-served over the D1 transcript
+(sessionKey = verified login; DO-id-keyed history orphaned, no
+migration). The turn is the direct AgentChatTurnRunner drive of
+the shared ChatTurnContext hooks extracted from
+OrchestratorAgent — durable Think submission is lost (a turn
+dying with the isolate does not resume), disclosed. The chat tab
+uses history GET + permanent Worker WebSocket, not Agents SDK
+useAgent/useAgentChat. orchestrator-agent email is the Worker
+no-op (was the DO portOnEmail stub). Binding remains for sibling
+caller groups (#8483/#8485; #8481/#8482/#8484 merged).

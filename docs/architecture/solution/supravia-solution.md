@@ -420,3 +420,14 @@ auth/parse/error block deleted from `supratikRoutes.ts`.
 Platform-wide family migration follows in sequenced slices under
 #7677; the SupraReg generator (#8116) can later emit the registry
 this registrar consumes, with no hand catalogue in between.
+
+Chat terminus DO-exit (#8480): `createWorkerChatContext`
+(src/server/routes/handlers/workerChatContext.ts) composes D1
+transcript, shared ChatTurnContext hooks
+(src/agents/orchestrator/chatTurnContext.ts — OrchestratorAgent
+delegates to the same class), AgentChatTurnRunner,
+handleMcpChatNlqRoutes deps, memoryReset deps, and the WS
+accept (wsUpgrade port, marketStream precedent). Scheduling arms
+via the SupraTik Worker runtime; async jobs submit/read via
+SupraFlo/D1. No ORCHESTRATOR_AGENT dispatch in the touched chat
+files; core duplicate POST /api/chat deleted.
