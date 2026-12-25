@@ -1681,4 +1681,22 @@ describe("rewritten wrapper", () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
+
+  it("(p) passes multiline/inline type-only and relative client/SupraExp imports (#8518)", () => {
+    const res = clientFixture(
+      'import type {\n  UnifiedScheduleRecord,\n  ScheduleRunRecord,\n} from "@supra/tik";\nimport { type QuotaFamily } from "@supra/sec";\nimport { AUTH_OUTCOME_PARAM } from "../supra/suprasec/client";\nimport { navConfigData } from "../supra/supraexp/index";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord | ScheduleRunRecord | QuotaFamily;\n'
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  it("(p) rejects relative server-barrel/components and mixed type+value imports (#8518)", () => {
+    const res = clientFixture(
+      'import { x } from "../supra/suprasec/index";\nimport { Panel } from "../supra/suprares/components/ScreenerCriteriaPanel";\nimport { type QuotaFamily, APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = [x, Panel, APPROVED_FREE_QUOTA_FAMILIES];\nexport type Q = QuotaFamily;\n'
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("../supra/suprasec/index");
+    expect(res.stdout).toContain("../supra/suprares/components/ScreenerCriteriaPanel");
+    expect(res.stdout).toContain("'@supra/sec'");
+  });
 });
