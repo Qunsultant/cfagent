@@ -425,3 +425,15 @@ is the CI drift gate for the one generation component
 (`scripts/supraops/run-all.mjs`) includes the generated-tests
 step, so every PR runs it automatically — no lane-local
 generator or manual pin where generation covers.
+
+## Derived zero-DO invariant (#8477)
+
+Policy Gate check (s) ratchets Durable Objects derived from
+`wrangler.jsonc`: binding names and class_names at head must be
+subsets of base, and no new migration tag may add
+`new_sqlite_classes`/`new_classes`. Shrinking always passes; growth
+requires editing the trusted gate itself. The mirrored generated
+contract `tests/supra/supraops/component/do-exit-derived.generated.contract.small.i2.test.ts`
+derives bound classes == migration arithmetic == Env
+`DurableObjectNamespace` fields == registry bindings (all zero after
+#8485). No hand-maintained pin/list.
