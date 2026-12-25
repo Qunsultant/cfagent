@@ -4,16 +4,15 @@
  * The D1 adapters are the production path; the DO adapters are the
  * deprecated drain, superseded by ./d1.ts. Nothing new imports
  * from ./do.ts. The Worker host adapter (./workerHost.ts, #8473)
- * wires the extracted services to the Worker runtime; the
- * deprecated orchestrator delegations live in
- * ./orchestratorDelegation.ts, never deleted.
+ * wires the extracted services to the Worker runtime. The
+ * orchestrator delegations archived (#8628), superseded by src/supra/supratik/core/callbackExecution.ts executeScheduleCallbackDirect:
+ * every leg runs direct on the Worker host.
  */
 export * from "./d1";
 export * from "./do";
 export * from "./serviceRuntime";
 export * from "./workerHost";
 export * from "./budget";
-export * from "./orchestratorDelegation";
 export * from "./d1UnifiedScheduleAdapter";
 export * from "./inMemoryUnifiedScheduleAdapter";
 export * from "./unifiedScheduleIndexSchema";

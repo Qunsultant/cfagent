@@ -15,8 +15,6 @@ export interface SupraSecEnvPort {
   appBaseUrl(env: Env): Env["APP_BASE_URL"];
   /** SESSION_IDLE_TIMEOUT_MS: raw idle-timeout config (parsed by config/sessionLimits). */
   sessionIdleTimeoutMs(env: Env): Env["SESSION_IDLE_TIMEOUT_MS"];
-  /** ORCHESTRATOR_AGENT: shared orchestrator DO namespace binding. */
-  orchestratorAgent(env: Env): Env["ORCHESTRATOR_AGENT"];
   /** AGENT_DB: D1 binding every SupraSec family store lives on; undefined = unbound, fail closed. */
   agentDb(env: Env): Env["AGENT_DB"];
 }

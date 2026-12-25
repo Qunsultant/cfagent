@@ -4,7 +4,7 @@ import path from "node:path";
 import { newAsyncJobId } from "../src/services/executionTreeIds";
 
 const ORCHESTRATOR_SRC = fs.readFileSync(
-  path.resolve(process.cwd(), "src/agents/orchestrator.ts"),
+  path.resolve(process.cwd(), "src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
   "utf8",
 );
 

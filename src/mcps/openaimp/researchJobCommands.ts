@@ -109,12 +109,13 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
 
     const trigger = input.trigger ?? "manual";
     // Issue #6040 — one dispatch, one receipt. The host either already holds
-    // the research handles (in-agent contexts) or has the ORCHESTRATOR_AGENT
-    // binding the door needs; a host with neither refuses by name instead of
-    // reporting a run that never happened.
+    // the research handles (in-agent contexts) or has the AGENT_DB D1
+    // binding the workflow research deps compute over (#6892, #8628
+    // Orchestrator DO exit — no DO binding in this gate); a host with
+    // neither refuses by name instead of reporting a run that never happened.
     const dispatchTarget: ResearchDispatchTarget | undefined =
       context.researchDispatch ??
-      (context.env?.ORCHESTRATOR_AGENT
+      (d1 && context.env
         ? createWorkflowResearchDispatch(context.env, {
             userLogin: actingLogin,
             // Issue #7214 item 9 — the residency dispatch contract is
@@ -126,7 +127,7 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
         : undefined);
     if (!dispatchTarget) {
       throw researchDispatchRefusal(
-        "this host has no research dispatch target (no ORCHESTRATOR_AGENT binding and no in-process research handles); the run was not dispatched.",
+        "this host has no research dispatch target (no AGENT_DB D1 binding and no in-process research handles); the run was not dispatched.",
       );
     }
 

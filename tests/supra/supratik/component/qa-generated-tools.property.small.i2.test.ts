@@ -9,6 +9,7 @@
 import * as fc from "fast-check";
 import { Project } from "ts-morph";
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
 import {
   CHAIN_OPERATION_MATRIX,
   isChainOperationAllowed,
@@ -46,5 +47,24 @@ describe("#8526 codemod/AST check (ts-morph)", () => {
     const imports = source.getImportDeclarations().map((d) => d.getModuleSpecifierValue());
     expect(imports.filter((i) => i.includes("agents/"))).toEqual([]);
     expect(source.getFunction("isChainOperationAllowed")).toBeDefined();
+  });
+
+  it("tick modules import no agent code (#8559 DO exit)", () => {
+    const project = new Project({ useInMemoryFileSystem: false });
+    for (const path of [
+      "src/supra/supratik/core/tick.ts",
+      "src/supra/supratik/core/workerTick.ts",
+    ]) {
+      const source = project.addSourceFileAtPath(path);
+      const imports = source.getImportDeclarations().map((d) => d.getModuleSpecifierValue());
+      expect(imports.filter((i) => i.includes("agents/"))).toEqual([]);
+    }
+  });
+
+  it("delegation adapter archived, live module gone (#8628)", () => {
+    expect(existsSync("src/supra/supratik/adapters/orchestratorDelegation.ts")).toBe(false);
+    expect(
+      existsSync("archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts"),
+    ).toBe(true);
   });
 });

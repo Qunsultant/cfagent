@@ -14,7 +14,7 @@ import type { Env } from "../src/types";
 
 describe("DO MCP removal (#6771)", () => {
   it("removes this.mcp, waitForMcpConnections, ensureMeshMcpDiscovery, and meshMcpClient from OrchestratorAgent", () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(src).not.toContain("waitForMcpConnections");
     expect(src).not.toContain("ensureMeshMcpDiscovery");
     expect(src).not.toContain("meshMcpClient");

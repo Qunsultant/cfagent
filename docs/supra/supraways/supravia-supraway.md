@@ -540,3 +540,25 @@ Chat terminus way (#8480): session gate + origin check at the
 Worker route, then the one shared turn context Worker-side over
 D1 — never a DO forwarder hop for the chat terminus; transcript
 key is the verified login.
+
+Voice/options way (#8483): deterministic channel ingress mounts the
+one shared handler Worker-side over D1-composed deps — never a DO
+forwarder hop; identity is the verified session login, scheduling
+arms through SupraTik D1. Deprecated NLQ surfaces are not re-mounted
+to exit a DO: NLQ stays archived (#8523) and Copilot reaches tools
+over MCP protocol only.
+- #8628: email ingress Worker-terminated over D1; migration routes retired, never data-migrated.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.

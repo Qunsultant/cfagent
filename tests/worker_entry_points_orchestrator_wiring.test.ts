@@ -106,10 +106,8 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { handleTradingIntegrationsRoutes } from "../src/server/routes/handlers/tradingIntegrations";
 import { issueApprovalLink } from "../src/trading/channels/signedLinks";
-import {
-  handleVoiceWebSocketConnection,
-  createOrchestratorVoiceTurnForwarder,
-} from "../src/trading/voice/agent";
+import { handleVoiceWebSocketConnection } from "../src/trading/voice/agent";
+import { createWorkerVoiceTurnForwarder } from "../src/server/routes/workerChannelContext";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import type { Env, AgentScheduleItem } from "../src/types";
@@ -432,7 +430,7 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     DynamicMarketScreener.setTestListingsFixture(null);
   });
 
-  it("a voice NLQ turn reads real data through the per-turn orchestrator forward", async () => {
+  it("a voice turn reads real data through the per-turn Worker voice desk (#8483)", async () => {
     const orm = makeOrm(VOICE_LOGIN);
     const forwarded: ForwardedCall[] = [];
     const env = {
@@ -447,7 +445,7 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     (env as any).ORCHESTRATOR_AGENT = makeOrchestratorNamespace(orm, env, forwarded);
 
     const ws = new MockDuplexWebSocket();
-    const forwardTurn = createOrchestratorVoiceTurnForwarder(env, VOICE_LOGIN);
+    const forwardTurn = createWorkerVoiceTurnForwarder(env, VOICE_LOGIN);
     await handleVoiceWebSocketConnection(ws as any, env, undefined, VOICE_LOGIN, forwardTurn);
 
     await ws.emitClientMessage({ type: "turn", transcript: "What is nvidia trading at?" });
@@ -459,15 +457,12 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     expect(turn.marketQuote?.symbol).toBe("NVDA");
     expect(turn.spokenText).toContain("NVIDIA Corporation");
 
-    // The turn travelled to the session user's own orchestrator instance
-    // with the worker-set identity header.
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/trading/voice/turn");
-    expect(forwarded[0].id).toBe(VOICE_LOGIN);
-    expect(forwarded[0].userLogin).toBe(VOICE_LOGIN);
+    // Issue #8483: the turn ran Worker-side over D1 — zero
+    // OrchestratorAgent forwards.
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("a voice approval turn transitions the seeded preview in the orchestrator's ledger", async () => {
+  it("a voice approval turn transitions the seeded preview in the D1 ledger (#8483)", async () => {
     stubBrokerPlacement();
     const orm = makeOrm(VOICE_LOGIN);
     await seedPreviewedTrade(orm, VOICE_LOGIN, "ord_815_voice_1");
@@ -484,7 +479,7 @@ describe("issue #815: voice WebSocket turns route through the orchestrator DO", 
     (env as any).ORCHESTRATOR_AGENT = makeOrchestratorNamespace(orm, env, forwarded);
 
     const ws = new MockDuplexWebSocket();
-    const forwardTurn = createOrchestratorVoiceTurnForwarder(env, VOICE_LOGIN);
+    const forwardTurn = createWorkerVoiceTurnForwarder(env, VOICE_LOGIN);
     await handleVoiceWebSocketConnection(ws as any, env, undefined, VOICE_LOGIN, forwardTurn);
 
     await ws.emitClientMessage({ type: "turn", transcript: "Confirm execution of order ord_815_voice_1" });
@@ -528,9 +523,10 @@ describe("issue #815: source pins — no ORM-less persistence at worker entry po
   const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
   const readSrc = (rel: string) => readFileSync(path.join(srcRoot, rel), "utf-8");
 
-  it("server.ts wires the voice route with the orchestrator turn forwarder", () => {
+  it("server.ts wires the voice route with the Worker turn forwarder (#8483)", () => {
     const server = readSrc("server.ts");
-    expect(server).toContain("createOrchestratorVoiceTurnForwarder(env, userLogin)");
+    expect(server).toContain("createWorkerVoiceTurnForwarder(env, userLogin)");
+    expect(server).not.toContain("createOrchestratorVoiceTurnForwarder");
     expect(server).not.toMatch(/handleVoiceWebSocketConnection\(serverWs, env, undefined, userLogin\)/);
   });
 

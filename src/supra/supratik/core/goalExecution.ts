@@ -91,7 +91,6 @@ import {
 } from "../core/goals";
 import { createDirectTickFetch } from "../core/tick";
 import { runGoalTick } from "../core/tickEngine";
-import { createDeprecatedOrchestratorLegacyFetch } from "../adapters/orchestratorDelegation";
 
 export const scheduledAgentGoalExecutionService = {
   /**
@@ -116,7 +115,7 @@ export const scheduledAgentGoalExecutionService = {
     if (envOrOpts) {
       if (
         typeof envOrOpts === "object" &&
-        ("ORCHESTRATOR_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
+        ("AGENT_DB" in envOrOpts)
       ) {
         env = envOrOpts as Env;
       } else if (!opts) {
@@ -870,7 +869,19 @@ export const scheduledAgentGoalExecutionService = {
         schedule: (when, callback, payload) =>
           this.host.schedule(when, callback as never, payload),
         cancelSchedule: (id) => this.host.cancelSchedule(id),
-        legacyFetch: createDeprecatedOrchestratorLegacyFetch(this.host.bindings.orchestratorAgent),
+        // #8628 — corpus-sync only: named blocker, same contract as
+        // the Worker tick (#8559); no DO stub fetch remains.
+        legacyFetch: async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path.endsWith("/knowledge/corpus-sync")) {
+            throw new BusinessError("FAILURE_CORPUS_SYNC_NO_WORKER_HOME", {
+              path,
+            });
+          }
+          throw new BusinessError("FAILURE_TICK_RIDER_NO_DIRECT_DOOR", {
+            path,
+          });
+        },
       }),
       createSink: () => createObservabilitySink(env),
       dispatchAndAwait: async (promise) => {
@@ -944,8 +955,8 @@ export const scheduledAgentGoalExecutionService = {
   /**
    * Issue #3121 S3 (S3-P07) — the ONE audit poster call site: every
    * schedule audit event posts through this helper to the one
-   * `mas_events` funnel — Issue #7215: the write is a direct D1
-   * write now (core/audit.ts), no ORCHESTRATOR_AGENT stub hop.
+   * `mas_events` funnel — Issue #7215/#8628: the write is a direct
+   * D1 write (core/audit.ts), no DO stub hop.
    * The goal-lifecycle sink (auditGoalLifecycle below) and the
    * capability executor's audit dep (agentScheduleExecutorDeps)
    * alike, so no second audit system can creep in as a second
@@ -967,7 +978,7 @@ export const scheduledAgentGoalExecutionService = {
   },
 
   /**
-   * Issue #3121 S3 (#3312) — the DO-side goal-lifecycle audit sink.
+   * Issue #3121 S3 (#3312) — the goal-lifecycle audit sink.
    *
    * S1 wired the four `schedule.goal.*` events at the
    * `/api/schedule/goals` route funnel in `src/server/routes/
@@ -982,15 +993,10 @@ export const scheduledAgentGoalExecutionService = {
    * its own event, so each mutation still emits exactly one event
    * with the same shape S1 pins.
    *
-   * The sink is the same `mas_events` funnel S1 used — the
-   * orchestrator's `POST /api/audit/event` via the ORCHESTRATOR_AGENT
-   * stub (the DO-side precedent is the wallet scanner's
-   * `persistAudit`, same channel, same instance). The stub is
-   * built lazily inside the call, so a caller whose env binds no
-   * ORCHESTRATOR_AGENT never touches the binding; the poster never
-   * throws and the whole call is swallowed — the `this.audit`
-   * swallow rule — so an audit failure can never fail the mutation
-   * it records.
+   * The sink writes the same `mas_events` funnel S1 used, direct
+   * to D1 (#7215/#8628, no DO stub); the poster never throws and
+   * the whole call is swallowed, so an audit failure can never
+   * fail the mutation it records.
    */
   async auditGoalLifecycle(this: ScheduledAgentRuntime, 
     event: GoalScheduleAuditEvent,
@@ -1133,7 +1139,7 @@ export const scheduledAgentGoalExecutionService = {
     }
     const origLastRun = goal.lastRun;
     const targetEnv =
-      env && typeof env === "object" && ("ORCHESTRATOR_AGENT" in env || "AGENT_DB" in env)
+      env && typeof env === "object" && "AGENT_DB" in env
         ? env
         : this.host.workerEnv();
 

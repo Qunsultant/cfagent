@@ -1,5 +1,5 @@
 /**
- * Policy Gate check (r) — generated mirrored tests (#8621).
+ * Policy Gate check (r) — generated mirrored tests (#8621, census/pairing #8643).
  * Owner direction 2026-12-25: every PR manual tests retire, generated
  * tests come in, test folders mirror capability folders. Cases are
  * generated from the rule matrix below against an isolated git repo;
@@ -31,16 +31,21 @@ function write(dir: string, rel: string, content: string): void {
 }
 
 const BODY = [
-  "Qunsultant/cfagent#8621",
-  "#COO-spr9",
+  "Qunsultant/cfagent#8643",
+  "#CBO-mlops",
   "Process documentation impact: none — fixture",
   "Out of scope: none",
   "Reuse class: enhancement",
   "Dependencies: none",
+  "Generation: generated — family=supratik/flat-manual-generated; retires tests/flat_manual.test.ts; no new manual pin/census",
+  "Decision documentation: none — fixture body, no decision made",
   "ADD.md conformance: fixture",
 ].join("\n");
 
-function fixture(mutate: (dir: string) => void): { status: number; stdout: string } {
+function fixture(
+  mutate: (dir: string) => void,
+  body: string = BODY,
+): { status: number; stdout: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-ivv-8621-"));
   try {
     git(dir, ["init", "-b", "main"]);
@@ -68,8 +73,8 @@ function fixture(mutate: (dir: string) => void): { status: number; stdout: strin
           ...process.env,
           GITHUB_EVENT_NAME: "pull_request",
           PR_TITLE: "feat: fixture",
-          PR_BODY: BODY,
-          PR_LABELS: "lane:coo-spr9",
+          PR_BODY: body,
+          PR_LABELS: "lane:cbo-mlops",
         },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -99,6 +104,7 @@ const CASES: Array<{
   mutate: (dir: string) => void;
   status: number;
   contains?: string;
+  body?: string;
 }> = [
   {
     name: "rejects a new flat manual test",
@@ -141,6 +147,43 @@ const CASES: Array<{
     contains: "retires no flat manual test",
   },
   {
+    name: "planted net manual growth fails the census (#8643)",
+    mutate: (dir) => {
+      write(dir, "src/supra/supratik/core/x.ts", "export const x = 2;\n");
+      retireFlat(dir);
+      write(
+        dir,
+        "tests/supra/supratik/component/extra-manual.functional.small.i1.test.ts",
+        'import { it, expect } from "vitest";\nit("extra manual", () => { expect(1).toBe(1); });\n',
+      );
+      write(
+        dir,
+        "tests/supra/supratik/component/second-manual.functional.small.i1.test.ts",
+        'import { it, expect } from "vitest";\nit("second manual", () => { expect(1).toBe(1); });\n',
+      );
+    },
+    status: 1,
+    contains: "net manual growth",
+  },
+  {
+    name: "generated family without named retirement fails pairing (#8643)",
+    mutate: (dir) => {
+      write(dir, "src/supra/supratik/core/x.ts", "export const x = 2;\n");
+      retireFlat(dir);
+    },
+    status: 1,
+    contains: "without named equivalent manual retirement",
+    body: BODY.replace("retires tests/flat_manual.test.ts; ", ""),
+  },
+  {
+    name: "scripts-only PR without census decrease fails (#8643)",
+    mutate: (dir) => {
+      write(dir, "scripts/tool.mjs", "export const y = 1;\n");
+    },
+    status: 1,
+    contains: "manual census does not decrease",
+  },
+  {
     name: "capability code with generated delta + retirement passes",
     mutate: (dir) => {
       write(dir, "src/supra/supratik/core/x.ts", "export const x = 2;\n");
@@ -154,7 +197,7 @@ const CASES: Array<{
 describe("Policy Gate check (r) generated mirrored tests (#8621)", () => {
   for (const c of CASES) {
     it(c.name, () => {
-      const res = fixture(c.mutate);
+      const res = fixture(c.mutate, c.body);
       expect(res.status).toBe(c.status);
       if (c.contains) expect(res.stdout).toContain(c.contains);
     });

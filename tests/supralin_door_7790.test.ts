@@ -107,7 +107,7 @@ describe("supralin door (#7790)", () => {
       expect(existsSync(`archive/src/agents/orchestrator/${name}.deprecated.ts`)).toBe(true);
       expect(existsSync(`src/supra/supralin/core/${name}.ts`)).toBe(true);
     }
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(orch).not.toContain("private async recordAudit");
     expect(orch).toContain('from "@supra/lin"');
   });

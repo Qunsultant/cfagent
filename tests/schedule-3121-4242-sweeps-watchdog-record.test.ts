@@ -296,7 +296,7 @@ describe("4242 stored sweep + watchdog records", () => {
   });
 
   it("the stored rows run monthly; the old firing intervals are retired", () => {
-    const orchestrator = source("src/agents/orchestrator.ts");
+    const orchestrator = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orchestrator).not.toContain("STALE_SWEEP_INTERVAL_SECONDS = 6 * 60 * 60");
     expect(orchestrator).not.toContain("STALE_ASYNC_JOB_SWEEP_INTERVAL_SECONDS = 15 * 60");
     expect(orchestrator).not.toContain(
@@ -707,7 +707,7 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
     // The delegation itself runs on the orchestrator behind the
     // item-2 execute RPC — the ScheduledAgent method records, then
     // RPCs; the switch below is where the async-jobs context runs.
-    const orch = source("src/agents/orchestrator.ts");
+    const orch = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     const start = orch.indexOf("async executeScheduleCallback(");
     expect(start).toBeGreaterThanOrEqual(0);
     expect(orch.slice(start)).toContain("sweepStaleAsyncJobs(undefined, undefined, this.asyncJobsContext())");
@@ -720,7 +720,7 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
   });
 
   it("the three duties fire from their stored schedules, not SDK arms", () => {
-    const text = source("src/agents/orchestrator.ts");
+    const text = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     // The methods still exist (as @deprecated shims forwarding to
     // ScheduledAgent, where the #3394 recording now lives — pinned
     // above); the onStart scheduleEvery arms are retired — the

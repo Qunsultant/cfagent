@@ -690,7 +690,7 @@ describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; th
     const management = read("src/services/unifiedScheduleManagement.ts");
     expect(management).toContain("sweepStaleLedgerTasks");
     expect(management).toContain("reconcileSystemScheduleRecords");
-    const orchestrator = read("src/agents/orchestrator.ts");
+    const orchestrator = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orchestrator).not.toContain("STALE_SWEEP_INTERVAL_SECONDS");
     expect(orchestrator).not.toContain("ensureStaleSweepSchedule");
   });
@@ -698,7 +698,7 @@ describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; th
 
 describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under src/", () => {
   it("records that no hungTimeout mechanism exists in the named async homes", () => {
-    for (const rel of ["src/supra/supraflo/core/asyncJobs.ts", "src/agents/orchestrator.ts"]) {
+    for (const rel of ["src/supra/supraflo/core/asyncJobs.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts"]) {
       expect(read(rel)).not.toContain("hungTimeout");
     }
   });

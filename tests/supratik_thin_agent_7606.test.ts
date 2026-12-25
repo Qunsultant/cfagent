@@ -66,8 +66,9 @@ describe("SupraTik thin agent (#7606)", () => {
       "src/supra/supratik/config/host.ts": "ScheduledAgentCronOpts",
       "src/supra/supratik/ports/host.ts": "ScheduledAgentHostPort",
       "src/supra/supratik/adapters/workerHost.ts": "createWorkerScheduledRuntime",
-      "src/supra/supratik/adapters/orchestratorDelegation.ts":
-        "delegateScheduleExecutionToOrchestrator",
+      "src/supra/supratik/core/callbackExecution.ts":
+        "executeScheduleCallbackDirect",
+      "src/supra/supratik/core/ledgerSweep.ts": "sweepStaleLedgerTasksDirect",
     };
     for (const [file, needle] of Object.entries(homes)) {
       expect(read(file), `${file} must carry ${needle}`).toContain(needle);

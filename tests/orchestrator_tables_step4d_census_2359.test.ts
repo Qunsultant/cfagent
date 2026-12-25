@@ -200,7 +200,7 @@ describe("4d family census: surface-1 execution sites", () => {
     // retired to the dedicated settings port's adapter — 4 -> 3.
     // #1776 (#1717 Adapter S2) pin update: the legacy ai-chat
     // lift's SQL moved to SqlLegacyChatStore — 3 -> 0.
-    expect(count(read("src/agents/orchestrator.ts"), STORAGE_EXEC_PATTERN)).toBe(0);
+    expect(count(read("src/supra/supravia/adapters/orchestratorWorkerHost.ts"), STORAGE_EXEC_PATTERN)).toBe(0);
     // reportDispatch.ts remainder at 4d: the G-7 mas_settings
     // pair (one read + delete/insert), untouched by 4d.
     // #2390 (step 4g) pin update: the pair delegates to the
@@ -216,7 +216,7 @@ describe("4d family census: surface-1 execution sites", () => {
       ["src/data/d1PolicyVerdictAdapter.ts", 0],
       ["src/data/d1ReportConfirmationAdapter.ts", 0],
       ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts", 0],
-      ["src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts", 0],
+      ["src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts", 0],
       ["src/supra/supralin/adapters/d1UsageEventAdapter.ts", 0],
     ]);
     for (const [f, n] of layer) {
@@ -273,7 +273,7 @@ describe("4d family census: writer sets", () => {
       "src/data/migrations/0000_initial_schema.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
-      "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts",
+      "src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",

@@ -134,7 +134,6 @@ import type { ResearchExecutor } from "../../suprares/core/researchExecutor";
  */
 export interface ScheduledAgentBindings {
   readonly agentDb: D1Database;
-  readonly orchestratorAgent: DurableObjectNamespace;
 }
 
 /** The DO/Think surfaces the extracted services may touch, and nothing else. */
@@ -1016,7 +1015,6 @@ export interface ScheduledAgentServiceSurface {
  */
 export interface ScheduledAgentInternalSurface {
   unifiedScheduleStore(): Promise<ScheduleStore>;
-  ledgerPost(): ((req: Request) => Promise<Response>) | null;
   getGoals(): Promise<ScheduledGoal[]>;
   loadGoalRecords(): Promise<{
     goals: ScheduledGoal[];
@@ -1053,9 +1051,6 @@ export interface ScheduledAgentInternalSurface {
   scheduledTasksObserveContext(): ScheduledTasksObserveDeps;
   scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps;
   executeCopilotCycleDirect(
-    args: CopilotCycleExecutionArgs,
-  ): Promise<ScheduledCallbackOutcome>;
-  executeCopilotCycleOnOrchestrator(
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome>;
   asyncJobsContext(): AsyncJobsDeps;
@@ -1114,11 +1109,11 @@ export interface ScheduledAgentInternalSurface {
   getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   removeUnownedBaselineSchedules(): Promise<void>;
   scheduleBindingGuardDeps(): ScheduleBindingGuardDeps;
-  executeScheduleCallbackOnOrchestrator(
+  /** #8628 — non-recording direct callback execution on this host. */
+  executeScheduleCallbackDirect(
     callback: string,
     payload?: unknown,
   ): Promise<ScheduleCallbackExecutionResult>;
-  delegateScheduleExecutionToOrchestrator(request: Request): Promise<Response>;
   runAlarmTickWork(userLogin: string): Promise<void>;
   postScheduleAuditEvent(event: {
     type: string;

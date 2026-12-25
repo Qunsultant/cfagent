@@ -18,7 +18,7 @@ describe("#1776 S2 — legacy chat lift retired (#7530)", () => {
   });
 
   it("orchestrator.ts carries zero inline sql.exec sites (acceptance)", () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(src).not.toMatch(/\.exec\(/);
     expect(src).not.toContain("SqlLegacyChatStore");
     expect(src).not.toContain("liftLegacyChatMessages");

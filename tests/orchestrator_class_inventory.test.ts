@@ -1,6 +1,6 @@
 /**
  * Issue #992: the OrchestratorAgent class-body inventory — standing
- * gate for the #992 decomposition of src/agents/orchestrator.ts.
+ * gate for the #992 decomposition of src/supra/supravia/adapters/orchestratorWorkerHost.ts.
  *
  * #359's breakup closed at 2,802 lines; two days of feature work
  * regrew the file to 3,427 lines / 148,783 B (tip 57fedf37) because
@@ -559,7 +559,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
       expect(count(text, marker), marker).toBe(0);
     }
     // Deliberate retention: autonomousOptionsAnalysis only (see header).
-    expect(count(text, "new ScheduledTasksService(")).toBe(1);
+    expect(count(text, "new ScheduledTasksService(")).toBe(0); // #8628: options core moved to scheduledCallbacks module
   });
 
   it("keeps the deleted #6101 run-ledger projection RPCs deleted", () => {
@@ -671,10 +671,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // (the publish leg owns the canonical-row write for its reports)
     // is unchanged; the store form moved behind the stage (same
     // pattern as the #2337 update above).
-    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
+    expect(src("services/researchWorkflowStageServices.ts")).toContain(
       "registerSupraDocGenerateStep(",
     );
-    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
+    expect(src("services/researchWorkflowStageServices.ts")).toContain(
       "GENERATE_APPLY_STEP",
     );
     expect(src("supra/supradoc/adapters/writer.ts")).toContain(

@@ -270,7 +270,7 @@ describe("scheduled wiring pins", () => {
     // #2942: the wiring split across the class (1) and the moved dispatcher (3);
     // the total is unchanged at 4.
     const occurrences =
-      readFileSync("src/agents/orchestrator.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
+      readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
       readFileSync("src/supra/supravia/routeDispatch.ts", "utf8").split("scheduleScreenerFollowups:").length - 1;
     expect(occurrences).toBeGreaterThanOrEqual(4);
   });

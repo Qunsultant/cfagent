@@ -26,7 +26,6 @@ import {
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   handleSchedulesRoutes,
-  isDelegatedScheduleExecutionPath,
   makeRunScheduleCallback,
   type SchedulesRouteDeps,
 } from "./schedulesHandler";
@@ -74,9 +73,8 @@ export const scheduledAgentRequestService = {
 
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === "POST" && isDelegatedScheduleExecutionPath(path)) {
-      return this.delegateScheduleExecutionToOrchestrator(request);
-    }
+    // #8628 — trigger-retention is served by the schedules handler
+    // on this host (D1 retention legs); no DO delegation remains.
     const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, path, this.sessionKey());
     if (response) return response;
     return new Response("Not found", { status: 404 });

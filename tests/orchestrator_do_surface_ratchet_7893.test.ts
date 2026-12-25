@@ -70,7 +70,7 @@ function countIn(files: string[], pattern: RegExp): number {
 }
 
 const orchestratorFiles = [
-  path.join(ROOT, "src/agents/orchestrator.ts"),
+  path.join(ROOT, "src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
   ...readdirSync(path.join(ROOT, "src/agents/orchestrator"))
     .filter((f) => f.endsWith(".ts"))
     .map((f) => path.join(ROOT, "src/agents/orchestrator", f)),
@@ -108,7 +108,7 @@ describe("dual-write elimination (#7893)", () => {
         readFileSync(f, "utf8").includes("createSqlDeliverySuppressionStore("),
     );
     expect(hits).toEqual([]);
-    expect(read("src/agents/orchestrator.ts")).toContain(
+    expect(read("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain(
       "createLazySupraPubSuppressor",
     );
   });

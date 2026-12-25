@@ -127,7 +127,6 @@ import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface
 // The DDL's one home stays the usage port's ensureSchema (#2359);
 // this call never throws (it logs and continues on ensure failure).
 import { ensureUsageEventsTable } from "../../../services/scheduledReports";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -1115,39 +1114,61 @@ export async function handlePaymentsRoutes(
         body?.draftId;
 
       if (draftId) {
-        // Issue #932: settlement must execute in the instance that OWNS
-        // the draft. Webhooks land on the shared system_webhook_receiver
-        // instance (src/server.ts interception), but drafts live in
-        // per-user instances — the previous code ran the UPDATE against
-        // this instance's store, matched 0 rows for every real draft,
-        // and still returned { received: true }. Resolution order:
-        //   1. a settlement hop (SETTLEMENT_OWNER_HEADER, set only by
-        //      the forwarding instance below) settles here only when it
-        //      names THIS instance; anything else is a misroute and is
-        //      refused loud — an instance never settles on another
-        //      tenant's behalf;
-        //   2. a draft row owned by THIS instance (row session_id ===
-        //      this session) settles here — ownership by possession.
-        //      #7530: mas_transactions lives in shared D1, so mere row
-        //      visibility is NOT possession; another session's row
-        //      must still route to its owner, or the settlement audit
-        //      lands under the receiver's session instead of the owner's;
-        //   3. otherwise the draft-owner registry (written by every
-        //      create path — src/payments/draftOwners.ts) names the
-        //      owner (falling back to the row's own session_id, the
-        //      same identity the registry records), and the verified
-        //      webhook is forwarded to it.
-        // A settlement that matches no draft is LOUD (error response +
-        // payment.settled_webhook_unmatched audit + console.error),
-        // never a silent { received: true }.
-        const auditUnmatched = (reason: string, status: number): Response => {
+        // Issue #932 / #8559: settlement executes against the
+        // shared D1 ledger where the verified webhook lands —
+        // no forwarding hop. Resolution order:
+        //   1. a settlement hop header (SETTLEMENT_OWNER_HEADER)
+        //      naming another session is a misroute and is
+        //      refused loud (the header is legacy routing; no
+        //      production caller sets it after #8559, and a
+        //      forged one must not redirect settlement);
+        //   2. otherwise the draft-owner registry (written by
+        //      every create path — src/payments/draftOwners.ts)
+        //      names the owner session (falling back to the
+        //      row's own session_id, the same identity the
+        //      registry records); the row settles here and the
+        //      audit lands under that owner session.
+        // A settlement that matches no draft is LOUD (error
+        // response + payment.settled_webhook_unmatched audit +
+        // structured error), never a silent { received: true }.
+        // #8559: audit rows land under the session the forwarded
+        // hop would have recorded them in — the draft owner when
+        // one is resolved, else this receiver session.
+        const auditAs = async (
+          targetSessionId: string | undefined,
+          type: string,
+          payload: Record<string, unknown>,
+        ): Promise<void> => {
+          if (!targetSessionId || targetSessionId === sessionId) {
+            deps.audit(type, "payments", payload);
+            return;
+          }
+          try {
+            const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
+            await port?.create({
+              id: crypto.randomUUID(),
+              sessionId: targetSessionId,
+              type,
+              agent: "payments" as never,
+              payload,
+              createdAt: new Date().toISOString(),
+            });
+          } catch {
+            // Best-effort, like every audit funnel write.
+          }
+        };
+        const auditUnmatched = (
+          reason: string,
+          status: number,
+          ownerSessionId?: string,
+        ): Response => {
           structuredLog.error("payments.webhook_settlement_unmatched", {
             message: `[payments] webhook settlement unmatched: draft=${draftId} provider=${provider} reason=${reason}`,
             draftId,
             provider,
             reason,
           });
-          deps.audit("payment.settled_webhook_unmatched", "payments", {
+          void auditAs(ownerSessionId, "payment.settled_webhook_unmatched", {
             draftId,
             provider,
             reason,
@@ -1161,16 +1182,25 @@ export async function handlePaymentsRoutes(
               draftId,
               error: `Settlement matched no draft (${reason})`,
             },
-            { status }
+            { status },
           );
         };
-        const settleHere = async (): Promise<Response> => {
+        const settleHere = async (ownerSessionId?: string): Promise<Response> => {
           // #2360: existence probe + settle completion via
           // the ledger port (findById / completeById — the
           // same row, the same unguarded UPDATE).
-          if (!(await ledger().findById(draftId))) return auditUnmatched("owner_row_missing", 404);
+          if (!(await ledger().findById(draftId)))
+            return auditUnmatched("owner_row_missing", 404, ownerSessionId);
           await ledger().completeById(draftId, now);
-          deps.audit("payment.settled_webhook", "payments", { draftId, provider, raw: body?.type || body?.event_type });
+          // Issue #8559: settlement executes where the webhook
+          // lands (the ledger is shared D1); the audit row lands
+          // under the draft owner's session, exactly as the
+          // forwarded hop recorded it in the owning instance.
+          await auditAs(ownerSessionId, "payment.settled_webhook", {
+            draftId,
+            provider,
+            raw: body?.type || body?.event_type,
+          });
           return Response.json({ received: true, settled: true, draftId });
         };
 
@@ -1276,42 +1306,14 @@ export async function handlePaymentsRoutes(
         }
 
         const routedOwner = request.headers.get(SETTLEMENT_OWNER_HEADER);
-        if (routedOwner) {
-          if (routedOwner !== sessionId) return auditUnmatched("misrouted", 502);
-          return await settleHere();
+        if (routedOwner && routedOwner !== sessionId) {
+          return auditUnmatched("misrouted", 502);
         }
 
         const localRow = await ledger().findById(draftId);
-        if (localRow && localRow.sessionId === sessionId) return await settleHere();
-
         const owner = (await resolveDraftOwner(deps.env, draftId)) ?? localRow?.sessionId ?? null;
         if (!owner) return auditUnmatched("unknown_draft", 404);
-        if (owner === sessionId) return await settleHere();
-
-        // Forward the verified webhook to the owning instance, which
-        // re-verifies the signature and settles against its own store —
-        // so the settlement and its audit event land in the owning
-        // instance. The owner's response (settled, or loud-unmatched)
-        // is propagated to the gateway unchanged.
-        try {
-          const headers = new Headers(request.headers);
-          headers.set(SETTLEMENT_OWNER_HEADER, owner);
-          headers.delete("content-length");
-          const targetUrl = new URL("/payments/webhook" + url.search, "https://agent.internal");
-          return await actorGateway.dispatchFromId(
-            deps.env.ORCHESTRATOR_AGENT,
-            owner,
-            new Request(targetUrl, { method: "POST", headers, body: rawBody })
-          );
-        } catch (err) {
-          structuredLog.error("payments.webhook_settlement_routing_failed", {
-            message: `[payments] webhook settlement routing failed: draft=${draftId} owner=${owner}:`,
-            draftId,
-            owner,
-            error: err instanceof Error ? err.message : String(err),
-          });
-          return auditUnmatched("routing_unavailable", 502);
-        }
+        return await settleHere(owner);
       }
 
       return Response.json({ received: true });

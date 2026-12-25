@@ -9,7 +9,7 @@ const CORE_SRC = fs.readFileSync(
   "utf8",
 );
 const ORCH_SRC = fs.readFileSync(
-  path.resolve(process.cwd(), "src/agents/orchestrator.ts"),
+  path.resolve(process.cwd(), "src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
   "utf8",
 );
 

@@ -6,14 +6,12 @@
  * shared Orchestrator stub. This factory builds the SAME direct
  * fetch door the alarm tick already uses (`createDirectTickFetch`,
  * core/tick.ts — no second dispatch list, no re-implementation)
- * from Worker-available legs, so reflection, reports-index-
- * backfill, the lifecycle digest, and the outcome recorder run
- * in process on the Worker. Only adaptation and corpus-sync fall
- * through to `legacyFetch` (the Orchestrator stub), named residue:
- * adaptation weights live in the ResearchExecutor DO store and the
- * corpus-sync meta lives in Orchestrator storage — neither has a
- * Worker door yet (corpus consumes the CLO SupraKno doors when
- * they land; this slice builds no corpus door).
+ * from Worker-available legs, so reflection, adaptation,
+ * reports-index-backfill, the lifecycle digest, and the outcome
+ * recorder run in process on the Worker (#8559). Only
+ * corpus-sync falls through to `legacyFetch`, the named
+ * blocker: its knowledge record store is DO blob KV with no
+ * D1 record-store adapter (see core/tick.ts).
  *
  * Residue named plainly: the reflection handler's ORM leg has no
  * Worker home yet — `runReflection` is synchronous over DO
@@ -46,19 +44,14 @@ import { createDirectTickFetch, type TickFetch } from "./tick";
 
 /**
  * Build the Worker tick's rider fetch. `legacyFetch` is the
- * Orchestrator stub fetch, superseded by createDirectTickFetch — the named fallthrough for
- * adaptation and corpus-sync only.
+ * named fallthrough for corpus-sync only (#8559 blocker).
  */
 export function createWorkerTickFetch(
   env: Env,
   userLogin: string,
   legacyFetch: (request: Request) => Promise<unknown>,
 ): TickFetch {
-  const audit = (
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>,
-  ): void => {
+  const audit = (type: string, agent: string, payload: Record<string, unknown>): void => {
     // Best-effort D1 audit write (core/audit.ts); the writing
     // boundary's own key is the service identity this tick runs as.
     void postScheduleAuditEventDirect(
@@ -84,17 +77,11 @@ export function createWorkerTickFetch(
     audit,
     getScreenerDoors: (login) =>
       createScreenerDoors(env as never, { userLogin: login ?? userLogin }),
-    persistScreenerReportCanonical: (result) =>
-      persistScreenerReportCanonicalFromEnv(env, result),
+    persistScreenerReportCanonical: (result) => persistScreenerReportCanonicalFromEnv(env, result),
     getAutopilotState: () =>
       getAutopilotState(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     incrementAutopilotOrdersToday: () =>
-      incrementAutopilotOrdersToday(
-        undefined,
-        undefined,
-        autopilotDeps,
-        AUTOPILOT_STATE_KEY,
-      ),
+      incrementAutopilotOrdersToday(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: async () => {
       throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
         detail:

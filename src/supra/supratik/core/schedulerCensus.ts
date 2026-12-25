@@ -277,14 +277,6 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The one direct SDK arm outside the unified creators; stamped in #6861 slice 1 so its row carries a source.",
   },
   {
-    file: "src/server/routes/handlers/orchestratorMigration.ts",
-    kind: "sdk-schedule",
-    count: 3,
-    disposition: "supratik-path",
-    what: "Migration re-arm: re-arms exported schedules on the target instance from the migration payload (cron/interval/scheduled).",
-    supratikPath: "Re-arm, not creation: the exported payload (with its original provenance) rides along unchanged.",
-  },
-  {
     file: "src/supra/supratik/doors/schedulesHandler.ts",
     kind: "sdk-schedule",
     count: 3,

@@ -113,3 +113,53 @@ standard/verdict, CTO owns generation, SupraOps owns CI execution;
 check (q) (#8610) carries the `Generation:` declaration, check (r)
 proves the delta. Manual tests retire only on generated equivalence —
 the IVV verdict, never the builder's assertion.
+
+## Generated operation-contract tests (#8612)
+
+The one generation component for tests lives in the SupraOps
+generation pipeline home `src/supra/supraops/generation/`
+(pipeline #8163, CTO-mbshr single owner #8116, CDO-mha7
+pipeline collaborator): one `Generator` contract, one
+`GeneratorRegistry`, one `GenerationRunner`; `gen:all`
+regenerates, `gen:check` is the CI drift gate, and the
+SupraOps QA runner executes it automatically for every lane.
+From the one operation definition (#8578: operation, field-level
+zod schema, permission, service) it generates deterministic
+seeded contract cases (valid/invalid), definition invariants,
+REST/MCP alias parity, catalogue parity, and the permission
+matrix (anonymous/wrong-scope/exact-scope/wrong-tenant/
+expired-credential, default deny). No second test schema, no
+hand list, no manual pins where generation covers; generated
+artifacts are never hand-edited (drift fails CI); manual tests
+retire only on equivalence proof. Every lane consumes and
+optimizes/enhances this same component in place — a second
+generator is drift even when it works. First consumer:
+SupraTap on the gateway registrar (#8599, PR #8601).
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for the #8578 definition
+fields; `missingSecurityMetadata` names them and strict mode
+fails closed until they land.
+
+## Manual census ratchet (#8643)
+
+Owner direction 2026-12-25, documented and mechanically
+implemented in the same PR: a generated family retires its
+equivalent manual test in the same PR, the manual census goes
+down, and net manual growth fails. Census definition: a manual
+test is a live test file whose name carries no `generated`
+marker and which does not live under a `generated/` directory;
+generated suites/artifacts are reproducible from the one
+definition and drift-checked in SupraOps QA; authored inputs
+are neither. The census is derived from the tree at base and
+head by Policy Gate check (r) — no stored baseline or hand pin
+(the stated 2779 flat manual tests at #8621 is history, not a
+constant). Per-family manual counts never increase; total must
+strictly decrease on code/generated PRs while manual tests
+remain; docs-only PRs are exempt. Equivalence bar: per-test
+mapping (operation/invariant/generated IDs, titles preserved),
+assertion superset across principals/doors/verdicts/side
+effects, permission matrix, HITL and audit where the definition
+carries those fields, API/MCP parity; missing definition fields
+(#8578) are named exceptions, never silently claimed. Rename
+to a mirrored manual suite is not retirement; deletion/archive
+on generated equivalence is.

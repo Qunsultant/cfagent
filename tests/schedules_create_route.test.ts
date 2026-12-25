@@ -53,7 +53,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockSqlStorage } from "./mock-sql";
@@ -408,12 +408,12 @@ describe("POST /api/schedules/create (#111)", () => {
   });
 
   it("pins the source: no fabricated sched_mock_ id remains anywhere in src/", () => {
-    const source = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const source = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(source).not.toContain("sched_mock_");
   });
 
   it("pins the source: scheduling call sites use the typed SDK API (#108)", () => {
-    const source = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const source = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     // No (this as any) receiver casts on scheduling calls (the first
     // pattern also covers scheduleEvery) or on waitUntilStable.
     expect(source).not.toContain("(this as any).schedule");

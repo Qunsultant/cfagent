@@ -1,25 +1,31 @@
 /**
  * Issue #6920 — broker order routes as explicit Worker routes.
- *
- * POST /api/broker/order/preview|execute|cancel 404'd in production:
- * the handler lives in the Orchestrator DO route chain
- * (src/server/routes/handlers/brokerOrders.ts) and zero-API-in-DO routing
- * (#6858) fails unmatched /api/* closed in the Worker.
- *
- * Order drafts are DO-resident execution state (mas_trades via the
- * sync ORM trades port, ADR D-0) and no D1 trades adapter exists, so
- * the handler cannot execute statelessly in the Worker today. The
- * Worker therefore declares these three routes explicitly (#6924 —
- * no catch-all, no wildcard) and dispatches the authenticated
- * request to the existing handler unchanged: routing only, every
- * money-path gate (session identity, account binding, HITL execute
- * gate, autopilot envelope) preserved exactly. Moving draft state
- * to D1 is the #6609 estate's work; when it lands, this dispatch is
- * replaced by in-Worker execution behind the same explicit routes.
+ * Issue #8559 — executed in the Worker: order drafts live in D1
+ * (mas_trades via the D1 trades port, #7221 — the same handler
+ * already serves /api/broker/orders in the Worker), so the stub
+ * dispatch is retired. Every money-path gate is preserved
+ * exactly (session identity, account binding, HITL execute
+ * gate, autopilot envelope): the deps below are the Worker's
+ * real legs — D1 audit, D1 settings (MCP map + SupraSet
+ * broker-environment reader, the tradingBrokerApi construction),
+ * the autopilot policy service over env+audit, and the SupraTik
+ * Worker runtime's D1 schedule/cancel for the draft-expiry arm.
+ * Session scope is the verified login (the brokerScreener
+ * Worker precedent); the execute gate's scope set includes the
+ * login, so drafts previewed here execute here.
  */
 import type { Env } from "../../types";
-import { actorGateway } from "../../services/cloudflareActorGateway";
-import { authenticateWorkerApiRequest } from "./workerApiDispatch";
+import { readLoginSetting, resolveSupraSetSettings } from "@supra/set";
+import {
+  AUTOPILOT_STATE_KEY,
+  evaluateAndRecordAutopilotVerdict,
+  getAutopilotState,
+  incrementAutopilotOrdersToday,
+} from "../../services/autopilotPolicy";
+import { createWorkerScheduledRuntime } from "../../supra/supratik/adapters/workerHost";
+import { handleBrokerOrderRoutes } from "./handlers/brokerOrders";
+import { loadWorkerSettingsMap } from "./tradingBrokerApi";
+import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 
 /**
  * Explicit routes only (#6924): this module answers exactly these
@@ -37,9 +43,7 @@ function matchBrokerOrderRoute(
   path: string,
 ): (typeof BROKER_ORDER_ROUTES)[number] | null {
   return (
-    BROKER_ORDER_ROUTES.find(
-      (route) => route.method === method && route.path === path,
-    ) ?? null
+    BROKER_ORDER_ROUTES.find((route) => route.method === method && route.path === path) ?? null
   );
 }
 
@@ -55,12 +59,39 @@ export async function handleBrokerOrderWorkerRoutes(
   const auth = await authenticateWorkerApiRequest(request, env, url, path);
   if (!auth.ok) return auth.response;
 
-  // The normalized request carries the server-set session identity
-  // (x-user-login / x-principal-kind); the DO handler reads identity
-  // from those headers exactly as it did behind the old forwarder.
-  return actorGateway.dispatch(
-    env.ORCHESTRATOR_AGENT,
-    auth.userLogin,
-    auth.normalizedRequest,
+  const { userLogin, subPath, normalizedRequest } = auth;
+  const audit = createWorkerAuditFn(env, userLogin);
+  const settingsMap = await loadWorkerSettingsMap(env, userLogin);
+  const d1Settings = resolveSupraSetSettings(env);
+  const autopilotDeps = { env, audit };
+  const runtime = createWorkerScheduledRuntime(env);
+  return handleBrokerOrderRoutes(
+    normalizedRequest,
+    new URL(normalizedRequest.url),
+    subPath,
+    userLogin,
+    {
+      env,
+      audit,
+      readSettingRaw: (key: string) => settingsMap.get(key) ?? null,
+      readSettingRawD1: d1Settings
+        ? (key: string) => readLoginSetting(d1Settings, userLogin, key)
+        : undefined,
+      evaluateAndRecordAutopilotVerdict: (params: never) =>
+        evaluateAndRecordAutopilotVerdict(
+          undefined,
+          undefined,
+          autopilotDeps,
+          AUTOPILOT_STATE_KEY,
+          params,
+        ),
+      getAutopilotState: () =>
+        getAutopilotState(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      incrementAutopilotOrdersToday: () =>
+        incrementAutopilotOrdersToday(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      schedule: (when: number, callback: string, payload: unknown) =>
+        runtime.schedule(when, callback, payload),
+      cancelSchedule: (id: string) => runtime.cancelSchedule(id),
+    } as never,
   );
 }

@@ -1564,7 +1564,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlq/types.ts", "etrade", 1],
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
-  ["src/agents/orchestrator.ts", "etrade", 20],
+  ["src/supra/supravia/adapters/orchestratorWorkerHost.ts", "etrade", 20],
   ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
   // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
@@ -2510,7 +2510,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/product/copilot-broker-capability.md", "alpaca", 10],
   ["docs/architecture/product/copilot-broker-capability.md", "etrade", 4],
   ["docs/architecture/product/copilot-broker-capability.md", "yahoo", 1],
-  ["src/agents/orchestrator.ts", "alpaca", 1],
+  ["src/supra/supravia/adapters/orchestratorWorkerHost.ts", "alpaca", 1],
   ["src/supra/supraflo/core/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
   ["docs/agents/options-report-inventory.md", "etrade", 4],

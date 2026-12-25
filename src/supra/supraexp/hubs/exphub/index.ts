@@ -1,2 +1,2 @@
-/** ExpHub surfaces (#7800): capability UIs composed in the one Reports surface. */
-export * from "./supradoc";
+/** ExpHub surfaces: SupraDoc surface lives in its capability home (src/supra/supradoc/client, #7800 residency). */
+export {};

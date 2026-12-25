@@ -153,13 +153,10 @@ export interface Env {
   // #6720 unread (kept for reference): FEATURE_PAYMENTS?: string;
   // #6720 unread (kept for reference): FEATURE_SCHEDULES?: string;
   FEATURE_FLAGS?: string;
-  // The OrchestratorAgent Durable Object binding. Issue #2570
-  // finished the G0 rename on the binding side: this is the one
-  // binding every orchestrator dispatch reads (env.ORCHESTRATOR_AGENT).
-  // Sub-agent root resolution (issue #1387) goes through ctx.exports
-  // by constructor.name, not through env; the stale optional
-  // declaration for the never-rebound v9 root namespace is removed.
-  ORCHESTRATOR_AGENT: DurableObjectNamespace;
+  // Issue #8485 — OrchestratorAgent DO retired (wrangler v25
+  // deleted_classes); no ORCHESTRATOR_AGENT binding: the Worker host
+  // composition (src/supra/supravia/adapters/orchestratorWorkerHost.ts)
+  // serves over D1/R2. Zero Durable Object bindings remain.
   // Issue #8143 — TickerAgent DO retired (wrangler v20 deleted_classes);
   // no TICKER_AGENT binding: quotes WS is a Worker accept, record is D1.
   // Issue #8143 — PaymentsAgent DO retired (v21); Worker executor

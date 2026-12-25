@@ -339,37 +339,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   string,
   Partial<Record<CapabilityId, CapabilityEntry>>
 > = {
-  OrchestratorAgent: {
-    chat: entry(
-      "enabled",
-      "The fleet's chat terminus: the chat tab and websocket turns run on per-login instances of this class (ORCHESTRATOR_AGENT binding).",
-    ),
-    slack: entry(
-      "enabled",
-      "Production Slack ingress terminates on per-team instances of this class (slack_<teamId>), running the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — the #1262 trading/NLQ pipeline. The uniform any-copilot invocation surface is S5.",
-    ),
-    voice: entry(
-      "enabled",
-      "The production voice channel terminates on per-login instances of this class: voice WebSocket ingress forwards each turn to the instance's POST /trading/voice/turn desk (src/trading/voice/agent.ts, #3418; per-turn forwarder #815), which runs the channel NLQ pipeline against the instance's real ORM with HITL order confirmation. Activated for the Stock Copilot as S3 (#3720).",
-    ),
-    mcpClient: entry(
-      "enabled",
-      "Wired: servers are registered on the SDK client manager (this.mcp) through src/agents/orchestrator/meshMcpClient.ts (#2496), and this.mcp.getAITools() merges into every turn's tool set. Activated for the Stock Copilot as S4 (#3721): the stock registration declares mcpClient (src/client/chat/copilotRegistry.ts), and while this entry resolves enabled a stock turn is steered to the copilot's own discovered commands (tool_openaimp_stock_copilot_*); the externalized override withdraws that activation.",
-    ),
-    webFetch: entry(
-      "enabled",
-      "The web_fetch command (src/mcps/openaimp/webFetchCommands.ts over src/services/webFetch.ts, #2760) is served on this class's tool surface.",
-    ),
-    webSearch: entry(
-      "enabled",
-      "The web_search command (src/mcps/openaimp/webSearchCommands.ts over src/services/webSearch.ts, #2731/#3935) runs a named-provider chain, free/keyless first: SearXNG (SEARXNG_BASE_URL) → DuckDuckGo (keyless) → Brave (BRAVE_SEARCH_API_KEY), with order/subset from WEB_SEARCH_PROVIDERS. The result names the provider that served; an exhausted chain fails web_search_all_providers_failed carrying each attempt's reason.",
-    ),
-    payments: entry(
-      "enabled",
-      "Priced capabilities on this class's surface (draft_payment / confirm_payment_draft, the agentic-payment commands) run through the CBO price-catalogue gate (src/data/priceCataloguePorts.ts, #2547-#2551): an unapproved price refuses fail-closed. Approving a price is the owner/CPO step — no agent approves prices.",
-      { requires: ["state"] },
-    ),
-  },
+  OrchestratorAgent: {},
   ResearchAgent: {},
   TradingAgent: {},
   PaymentsAgent: {

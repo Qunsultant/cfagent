@@ -19,15 +19,13 @@
  *   Zero resolved logins fails closed (409); partial mappings proceed
  *   on resolved logins only, with the unmapped members disclosed in
  *   every response and in the audit record. Nothing is guessed.
- * - Fan-out: the admin's instance forwards to each target instance's
- *   EXISTING own-instance routes (GET /schedules, POST
- *   /schedules/cancel-all, POST /maintenance/clear-table) via
- *   ORCHESTRATOR_AGENT stub fetch (#2516): the per-login instances live in
- *   the ORCHESTRATOR_AGENT namespace — the same addressing src/server.ts
- *   and the chat client use — and that is where the target handlers'
- *   state (schedules, maintenance tables) lives. Target handlers
- *   operate on instance-local state, so scope is the instance, not
- *   the header — the forward cannot leak scope across instances.
+ * - Fan-out: per resolved login to the EXISTING own-instance
+ *   routes (GET /schedules, POST /schedules/cancel-all, POST
+ *   /maintenance/clear-table), dispatched in the Worker
+ *   (workerInstanceDispatch.ts, #8559): the target state
+ *   (schedules, maintenance tables) is D1, and the login is the
+ *   session scope for the one session-scoped leg
+ *   (mas_async_jobs).
  * - Delegation headers (x-admin-actor, x-admin-tenant) are set ONLY
  *   by this module and annotate the target's audit payload; they
  *   never change scope or authorization. The target handlers read
@@ -56,9 +54,10 @@ import type { Env } from "../../../types";
 import { isTenantIdShaped, listTenantIds, resolveTenantLogins, tenantMemberIds } from "@supra/sec/membership/tenantQueueMapping";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { workerInstanceStub } from "./workerInstanceDispatch";
 
 export interface AdminTenantQueueDeps {
-  /** Worker env (carries the AGENT_DB + ORCHESTRATOR_AGENT bindings). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(
@@ -159,18 +158,9 @@ function instanceStub(
   login: string,
 ): InstanceStub | null {
   if (deps.fetchInstance) return deps.fetchInstance(login);
-  const ns = (
-    deps.env as unknown as {
-      ORCHESTRATOR_AGENT?: {
-        idFromName(name: string): unknown;
-        get(id: unknown): InstanceStub;
-      };
-    }
-  ).ORCHESTRATOR_AGENT;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    return null;
-  }
-  return ns.get(ns.idFromName(login));
+  // #8559: production dispatch is in-Worker (D1 state); the
+  // stub shape stays so the fan-out aggregation is unchanged.
+  return workerInstanceStub(deps.env, login);
 }
 
 interface ForwardResult {
@@ -190,15 +180,14 @@ async function forwardToInstance(
   const headers = new Headers(init.headers as HeadersInit | undefined);
   headers.set("Content-Type", "application/json");
   // Issue #6503 step 8c — the forwarded identity is the VERIFIED
-  // admin's login, not the target's: the instance routes (cancel-all
+  // admin's login, not the target's: the target routes (cancel-all
   // via step 8, clear-table via step 8b) authorize through the
   // step-8 seam, which re-verifies the login's platform-admin
   // binding against the membership store — a target login would
-  // 403 every non-admin instance. No scoping is lost: the target
-  // IS the instance (per-login DO, chosen by the caller), and the
-  // dump read (GET /schedules) never consults the header — it
-  // returns the instance's own list. x-admin-actor/x-admin-tenant
-  // stay the audit annotation of who delegated, unchanged.
+  // 403 every non-admin target. Session scope rides the dispatch
+  // login (workerInstanceDispatch), never this header.
+  // x-admin-actor/x-admin-tenant stay the audit annotation of
+  // who delegated, unchanged.
   headers.set("x-user-login", adminLogin);
   headers.set("x-admin-actor", adminLogin);
   headers.set("x-admin-tenant", tenantId);

@@ -93,6 +93,27 @@ messages are not fallback context.
     remain — manual count never increases. CISO SupraIVV owns the
     verdict (#7770/#7772); check (q) (#8610) carries the
     Generation: declaration, (r) proves the delta mechanically.
+    Extension (#8643, owner direction 2026-12-25): derived manual
+    census (tree-derived base vs head, no stored baseline/pin) —
+    net manual growth fails named with counts, per-family manual
+    counts never increase, and a code/generated PR must move the
+    total census strictly down while manual tests remain. A new
+    generated family pairs same-PR with named retired equivalent
+    manual test(s) in the Generation: line; the gate verifies the
+    named retirements are in the actual deleted set and that the
+    (q) declaration matches the delta. Rename flat->mirrored
+    manual is not census retirement; deletion/archive on
+    generated equivalence (titles preserved, check (i)) is.
+    Census definition: a manual test is a live test file whose
+    name carries no `generated` marker and which does not live
+    under a `generated/` directory; generated suites/artifacts
+    are reproducible from the one definition and drift-checked
+    (SupraOps QA), authored inputs are neither.
+(s) Durable Object growth ratchet (#8477): derived from wrangler.jsonc
+    at base and head — binding names and class_names at head must be
+    subsets of base, and no new migration tag may add
+    new_sqlite_classes/new_classes. Shrinking always passes; growth
+    requires editing this trusted gate itself. No hand pin/list.
 """
 
 import argparse
@@ -283,8 +304,102 @@ def _generated_capability(path: str, head: str) -> Optional[str]:
     return None
 
 
+def _wrangler_do_surface(ref: str) -> Optional[Dict[str, Any]]:
+    """Parse wrangler.jsonc at ref: DO bindings + migration classes."""
+    try:
+        text = subprocess.run(
+            ["git", "show", f"{ref}:wrangler.jsonc"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+    except Exception:
+        return None
+    # Strip JSONC comments (line + block), preserving strings.
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"(?m)^\s*//.*$", "", text)
+    text = re.sub(r"(?m)([\[\{\,])\s*//.*$", r"\1", text)
+    try:
+        config = json.loads(re.sub(r",\s*([\]\}])", r"\1", text))
+    except Exception:
+        return None
+    bindings = (config.get("durable_objects") or {}).get("bindings") or []
+    migrations = config.get("migrations") or []
+    return {
+        "names": {b.get("name") for b in bindings if isinstance(b, dict)},
+        "classes": {b.get("class_name") for b in bindings if isinstance(b, dict)},
+        "tags": {m.get("tag") for m in migrations if isinstance(m, dict)},
+        "new_classes": {
+            cls
+            for m in migrations if isinstance(m, dict)
+            for cls in (m.get("new_sqlite_classes") or []) + (m.get("new_classes") or [])
+        },
+        "migrations": migrations,
+    }
+
+
+def _do_growth_failures(merge_base: str, head: str) -> List[str]:
+    """Check (s): DO bindings/classes only ever shrink (#8477)."""
+    base = _wrangler_do_surface(merge_base)
+    current = _wrangler_do_surface(head)
+    if base is None or current is None:
+        return []  # wrangler absent/unparseable: other checks own it
+    failures: List[str] = []
+    for name in sorted(current["names"] - base["names"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object binding {name} "
+            "— DO bindings only shrink (#8477); use Worker/D1/R2"
+        )
+    for cls in sorted(current["classes"] - base["classes"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object class {cls} "
+            "bound in wrangler.jsonc — DO classes only shrink (#8477)"
+        )
+    for migration in current["migrations"]:
+        if not isinstance(migration, dict):
+            continue
+        if migration.get("tag") in base["tags"]:
+            continue
+        added = (migration.get("new_sqlite_classes") or []) + (
+            migration.get("new_classes") or []
+        )
+        for cls in added:
+            failures.append(
+                f"(s) DO growth ratchet: migration {migration.get('tag')} "
+                f"adds new DO class {cls} — new_sqlite_classes/new_classes "
+                "are closed (#8477)"
+            )
+    return failures
+
+
+def _is_generated_test(path: str) -> bool:
+    return _is_test_file(path) and (
+        "generated" in path.rsplit("/", 1)[-1] or "/generated/" in path
+    )
+
+
+def _manual_census(ref: str) -> Dict[str, int]:
+    """Derived manual-test census at a ref (#8643): total + per-family.
+
+    Family is the mirrored capability, or ``flat`` for tests outside
+    tests/supra/<capability>/. Tree-derived only; no stored baseline.
+    """
+    paths = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", ref, "tests"],
+        capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=True,
+    ).stdout.splitlines()
+    census: Dict[str, int] = {"total": 0}
+    for path in paths:
+        if not _is_test_file(path) or _is_generated_test(path):
+            continue
+        family = _mirrored_capability(path) or "flat"
+        census[family] = census.get(family, 0) + 1
+        census["total"] += 1
+    return census
+
+
 def _test_structure_failures(
-    merge_base: str, head: str, touched: List[str]
+    merge_base: str, head: str, touched: List[str], body: str = ""
 ) -> List[str]:
     """Check (r): generated mirrored tests + manual retirement (#8621)."""
     failures: List[str] = []
@@ -304,8 +419,8 @@ def _test_structure_failures(
         code = fields[0]
         if code.startswith("R") and len(fields) >= 3:
             renamed.append((fields[1], fields[2]))
-        elif code == "A":
-            added.append(fields[1])
+        elif code in ("A", "C", "T"):
+            added.append(fields[-1])
         elif code == "D":
             deleted.append(fields[1])
         elif code == "M":
@@ -364,6 +479,85 @@ def _test_structure_failures(
             and not path.endswith(".md")
         ):
             touched_caps.add(parts[2])
+    # (4) Derived census (#8643): net manual growth fails, always.
+    base_census = _manual_census(merge_base)
+    head_census = _manual_census(head)
+    if head_census["total"] > base_census["total"]:
+        failures.append(
+            "(r) generated mirrored tests: net manual growth "
+            f"{base_census['total']}->{head_census['total']} manual "
+            "test file(s) — manual census never increases; retire "
+            "the equivalent manual test in the same PR on generated "
+            "equivalence (#8643, owner direction 2026-12-25)"
+        )
+    for family in sorted(set(base_census) | set(head_census)):
+        if family == "total":
+            continue
+        if head_census.get(family, 0) > base_census.get(family, 0):
+            failures.append(
+                "(r) generated mirrored tests: manual census growth "
+                f"in family {family} "
+                f"{base_census.get(family, 0)}->{head_census.get(family, 0)} "
+                "— per-family manual counts never increase (#8643)"
+            )
+    generated_added = [
+        path for path in added if _is_generated_test(path)
+    ] + [
+        new for _old, new in renamed if _is_generated_test(new)
+    ]
+    code_touched = any(
+        (path.startswith("src/") or path.startswith("scripts/"))
+        and not path.endswith(".md")
+        for path in touched
+    )
+    if (
+        (code_touched or generated_added)
+        and base_census["total"] > 0
+        and head_census["total"] >= base_census["total"]
+    ):
+        failures.append(
+            "(r) generated mirrored tests: manual census does not "
+            f"decrease {base_census['total']}->{head_census['total']} "
+            "— a code/generated PR retires at least one equivalent "
+            "manual test in the same PR until none remain; rename "
+            "to a mirrored manual suite is not retirement (#8643)"
+        )
+    # (5) Family pairing + (q) cross-check (#8643). Skipped when the
+    # body is unavailable (diff-only aggregate); per-PR evaluation
+    # carries the body and enforces it.
+    if body and generated_added:
+        gen_line = re.search(
+            r"(?im)^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?"
+            r"generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$",
+            body,
+        )
+        if gen_line and gen_line.group(1).lower() != "generated":
+            failures.append(
+                "(r) generated mirrored tests: generated test delta "
+                "with Generation: "
+                f"{gen_line.group(1).lower()} declaration — check (q) "
+                "declaration must match the delta (#8643)"
+            )
+        named_retired = set(
+            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)", gen_line.group(2) if gen_line else "")
+        )
+        actual_retired = {
+            path for path in deleted
+            if _is_test_file(path) and not _is_generated_test(path)
+        } | {
+            old for old, new in renamed
+            if _is_test_file(old) and not _is_generated_test(old)
+            and _is_generated_test(new)
+        }
+        if len(named_retired & actual_retired) < len(generated_added):
+            failures.append(
+                "(r) generated mirrored tests: new generated family "
+                f"({', '.join(sorted(generated_added))}) without named "
+                "equivalent manual retirement in the Generation: line "
+                "— name each retired manual test path; it must be "
+                "deleted/archived in this same PR on generated "
+                "equivalence (#8643)"
+            )
     if not touched_caps:
         return failures
 
@@ -1607,10 +1801,17 @@ def evaluate_policy(
     if not is_pure_docs:
         try:
             failures.extend(
-                _test_structure_failures(merge_base, head, touched_files)
+                _test_structure_failures(merge_base, head, touched_files, body)
             )
         except Exception as e:
             failures.append(f"(r) generated mirrored tests verification error: {e}")
+
+    # (s) Durable Object growth ratchet (#8477).
+    if not is_pure_docs:
+        try:
+            failures.extend(_do_growth_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(s) DO growth ratchet verification error: {e}")
 
     return failures
 

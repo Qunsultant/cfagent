@@ -161,14 +161,14 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "OrchestratorAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["ORCHESTRATOR_AGENT"],
-    sourceFile: "src/agents/orchestrator.ts",
+    bindings: [],
+    sourceFile: "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
     role: "Primary conversational agent: chat turns, the MAS tool surface, NLQ and goal/chain execution; owns the mas_* SQL ledger the fleet reads from.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on ORCHESTRATOR_AGENT (class OrchestratorAgent since migration v15, #2523) and routed for every chat turn; no recorded degradation.",
+      "Retired in #8485 (binding removed; wrangler v25 deleted_classes; no data migration — DO rows abandoned). Successor: OrchestratorWorkerHost plain Worker composition (src/supra/supravia/adapters/orchestratorWorkerHost.ts) over D1/R2, SupraTik scheduling. Zero Durable Object bindings remain.",
     notes:
-      "Exported from src/server.ts under its own name, OrchestratorAgent (the ORCHESTRATOR_AGENT binding's class_name since migration v15). Service and A2A addressing uses the shared orchestrator instance. The G0 rename (Agent Mesh S2 two-deploy rename, gate record #2326) is complete: migration v14 (#2330, Deploy A) tombstoned the colliding v9 own-name namespace — the registration created for #1387 sub-agent root resolution — and migration v15 (#2523, Deploy B) renamed this namespace (then bound as SEARCH_AGENT) onto OrchestratorAgent via renamed_classes, so the class's own-name namespace is the renamed namespace, instance names (logins) and stored state carried over, the SearchAgent export alias is retired, and ctx.exports[\"OrchestratorAgent\"] root resolution is restored. Issue #2570 finished the rename on the binding side: the binding itself is now named ORCHESTRATOR_AGENT (namespaces are per class, not per binding name, so no migration accompanied the binding rename).",
+      "No instance is resolved and no binding names this class. Chat/A2A/schedule surfaces execute in the Worker (routes, orchestratorWorkerExecutor, SupraTik runtime); deterministic state lives on D1/R2, never a Durable Object.",
   },
   {
     className: "ResearchAgent",
@@ -551,17 +551,17 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     id: "email",
     name: "Email",
     ingress:
-      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound forwards to the same DO route",
+      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound runs the same shared handler in the Worker (#8628)",
     terminatesAt:
-      "OrchestratorAgent (shared inbound-email instance; DO route /trading/email/inbound)",
+      "Worker (handleTradingIntegrationsRoutes over D1 ORM/audit; session key inbound-email)",
     posture: "FORWARDER",
     identity:
       "Sender → login via CHANNEL_EMAIL_PRINCIPALS, gated by Authentication-Results (DKIM/SPF) — the parsed sender address is never used for routing; the session-authenticated simulator asserts the verified session login. An unmapped sender still constructs the service so it receives an explicit refusal; it runs nothing.",
-    gate: "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check inside the DO); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
+    gate: "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check in the Worker handler); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
     parity:
       "Full: shared NLQ pipeline + shared approval engine (#1262), with the social-brief port withheld from untrusted-origin NLQ.",
     adapter:
-      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
+      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; shared Worker handler in src/server/routes/handlers/tradingIntegrations.ts.",
     notes:
       "Trading actions over email are identity-hardened (#1262): sender-to-login mapping plus signed approval links.",
   },
@@ -570,7 +570,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     name: "Voice",
     ingress:
       "WebSocket GET /voice/trade and /api/trading/voice/ws in src/server.ts — the socket terminates at the worker and each turn is forwarded per-turn",
-    terminatesAt: "OrchestratorAgent (per-login instance, POST /trading/voice/turn)",
+    terminatesAt: "Worker voice desk (POST /trading/voice/turn handler over D1, #8483)",
     posture: "FORWARDER",
     identity:
       "App session: identity is the verified session login end-to-end; the turn forwarder sets the identity header from the session, never from caller input.",
@@ -578,7 +578,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: same channel services and shared approval engine (#1262); voice adopted the ChannelIntake principal contract in Phase 1.",
     adapter:
-      "src/trading/voice/agent.ts — createOrchestratorVoiceTurnForwarder + ETradeVoiceTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
+      "src/trading/voice/agent.ts — ETradeVoiceTradingService; Worker forwarder createWorkerVoiceTurnForwarder (src/server/routes/workerChannelContext.ts) over the shared route in src/server/routes/handlers/tradingIntegrations.ts.",
   },
   {
     id: "webhook",

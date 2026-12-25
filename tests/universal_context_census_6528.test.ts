@@ -87,7 +87,7 @@
  *
  * Phase 4 (#6714) lowers the baseline 214 → 211:
  * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
- * (`src/agents/orchestrator.ts`, `src/server/routes/handlers/screenerResearch.ts`,
+ * (`src/supra/supravia/adapters/orchestratorWorkerHost.ts`, `src/server/routes/handlers/screenerResearch.ts`,
  * `src/supra/supratik/doors/schedulesHandler.ts`, `src/server/routes/handlers/copilotChannels.ts`,
  * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
  * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
@@ -492,7 +492,7 @@ const PLATFORM_PROVIDED: Array<[string, string, string]> = [
   ["src/server.ts", "Workers ExecutionContext", "async email("],
   ["src/agents/aiSearchAgent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/supra/suprares/core/researchExecutor.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
-  ["src/agents/orchestrator.ts", "Agents-SDK AgentContext", 'from "agents"'],
+  ["src/supra/supravia/adapters/orchestratorWorkerHost.ts", "Agents-SDK AgentContext", 'from "agents"'],
 ];
 
 /**

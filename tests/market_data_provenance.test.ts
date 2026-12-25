@@ -51,7 +51,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 

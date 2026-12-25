@@ -45,6 +45,18 @@ import {
 export type OptionsOperationId = "screen_run" | "screen_read";
 
 export interface OptionsOperation {
+  // Uniform operation-definition fields (#7793): declared once here
+  // in the capability door home so scripts/generate-operations.mjs
+  // reads this definition directly and generates API/MCP/OpenAPI/
+  // client/SupraReg registration with parity — a new operation is
+  // never indexed into the shrink-only legacy census.
+  capability: string;
+  slug: string;
+  source: string;
+  operation: string;
+  description: string;
+  inputSchema: z.ZodTypeAny;
+  outputSchema: z.ZodTypeAny;
   id: OptionsOperationId;
   name: OptionsOperationName;
   resource: ResourceDecl;
@@ -64,6 +76,13 @@ const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
 export const OPTIONS_OPERATIONS: readonly OptionsOperation[] = [
   {
+    capability: "suprares",
+    slug: "options",
+    source: "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS",
+    operation: "screen_run",
+    description: "Run an options contract screen",
+    inputSchema: asSchema(OptionsScreenBodySchema.partial()),
+    outputSchema: asSchema(OptionsScreenResponseSchema),
     id: "screen_run",
     name: "options_screen_run",
     resource: OPTIONS_OPERATION_RESOURCES["options_screen_run"],
@@ -78,6 +97,13 @@ export const OPTIONS_OPERATIONS: readonly OptionsOperation[] = [
     responseSchema: asSchema(OptionsScreenResponseSchema),
   },
   {
+    capability: "suprares",
+    slug: "options",
+    source: "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS",
+    operation: "screen_read",
+    description: "Screen option contracts by query",
+    inputSchema: asSchema(OptionsScreenQuerySchema),
+    outputSchema: asSchema(OptionsScreenResponseSchema),
     id: "screen_read",
     name: "options_screen_read",
     resource: OPTIONS_OPERATION_RESOURCES["options_screen_read"],

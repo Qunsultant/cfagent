@@ -1,0 +1,3 @@
+### Changed
+
+- **Residual OrchestratorAgent derefs exit to Worker/D1 (Qunsultant/cfagent#8628):** `run_research_job` gates on AGENT_DB; trading email ingress terminates in the Worker over D1 ORM/audit; SupraTik schedule dispatch, copilot cycle, options analysis, expiry/reminder/async-job/ledger-sweep legs execute direct on the Worker runtime (async job outside host session scope refuses `FAILURE_ASYNC_JOB_NOT_ON_HOST`); orchestrator-migration routes retired and archived (no data migration); delegation adapter archived on successor proof; `orchestratorAgentBinding` and the SupraSec envPort orchestrator accessor deleted. Binding/class deletion remains #8485. Deploy held — merged is not live-proven.

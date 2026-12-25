@@ -109,7 +109,6 @@ import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilo
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
 import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
 import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
-import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
@@ -1433,31 +1432,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   );
   if (dataLifecycleResponse) return dataLifecycleResponse;
 
-  // Issue #2681: orchestrator-migration routes run after kvWipe,
-  // before schedules; the route logic itself lives in
-  // routes/orchestratorMigration.ts, the class gains no logic.
-  const migrationResponse = await handleOrchestratorMigrationRoutes(
-    execution,
-    universal,
-    {
-      env: deps.env,
-      audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      storage: deps.ctx.storage as never,
-      listSchedules: () =>
-        deps.listSchedules() as unknown as Promise<
-          import("../../server/routes/handlers/orchestratorMigration").MigrationSchedule[]
-        >,
-      schedule: (when, callback, payload, options) =>
-        deps.schedule(when, callback as string, payload, options),
-      scheduleEvery: (intervalSeconds, callback, payload) =>
-        deps.scheduleEvery(intervalSeconds, callback as string, payload),
-    },
-    request,
-    url,
-    path,
-    sessionId,
-  );
-  if (migrationResponse) return migrationResponse;
+  // #8628 — orchestrator-migration routes retired (DO-to-DO copy;
+  // data migration never happens, old DO rows abandoned).
 
   // Issue #359-16: schedules task-scheduling routes (list/create/cancel/
   // trigger-*) are handled by src/supra/supratik/doors/schedulesHandler.ts

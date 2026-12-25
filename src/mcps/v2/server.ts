@@ -81,7 +81,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA, ...OPTIONS_MCP_TOOL_METADATA,
   // SupraRes Options Copilot tools direct-registered from the
   // capability home (#8127 — never platform commands).
   ...OPTIONS_COPILOT_MCP_TOOL_METADATA,
@@ -633,10 +633,9 @@ export async function registerLegacyMcpToolsOnV2Server(
  * ACTUAL registered server — an in-process MCP client lists what
  * `createV2McpServer` + legacy registration really serve — so the
  * Explorer catalogue can never advertise an endpoint that does not
- * perform, and never hide one that does. One registry truth; the
- * Explorer shape ({server, tools, resources, prompts}) and the
- * unified fields (endpoints/v2Tools/platformTools/scannerTools/
- * totalTools) are two views of that one list. Legacy registration
+ * perform, and never hide one that does. One registry truth, one
+ * shape ({server, tools, resources, prompts}); legacy per-surface
+ * fields are retired (#7800). Legacy registration
  * failure is surfaced as `legacyRegistrationError` and its tools
  * are simply absent — never advertised-but-uncallable.
  */
@@ -701,7 +700,18 @@ export async function buildUnifiedV2McpCatalog(env?: Env, caller?: V2CallerState
         required: arg.required ?? false,
       })),
     }));
-    const nativeNames = new Set(V2_MCP_TOOL_METADATA.map((t) => t.name));
+    // Issue #7800: ONE catalogue shape — server/tools/resources/
+    // prompts (+ legacyRegistrationError). Legacy per-surface fields
+    // (endpoints/v2Tools/platformTools/scannerTools/totalTools) are
+    // retired, no dual shape/alias; scanner tools fold into tools.
+    const scannerTools = SCANNER_MCP_TOOL_METADATA.filter(
+      (t) => !tools.some((tool) => tool.name === t.name),
+    ).map((t) => ({
+      name: t.name,
+      description: t.description,
+      inputSchema: { type: "object" as const, properties: {} },
+      scope: null,
+    }));
     return {
       server: {
         name: cfg.mcpServerName,
@@ -709,17 +719,9 @@ export async function buildUnifiedV2McpCatalog(env?: Env, caller?: V2CallerState
         version: cfg.mcpServerVersion,
         protocolVersion: cfg.mcpProtocolVersion,
       },
-      tools,
+      tools: [...tools, ...scannerTools],
       resources,
       prompts,
-      endpoints: [
-        { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
-        { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
-      ],
-      v2Tools: V2_MCP_TOOL_METADATA,
-      platformTools: tools.filter((tool) => !nativeNames.has(tool.name)),
-      scannerTools: SCANNER_MCP_TOOL_METADATA,
-      totalTools: tools.length + SCANNER_MCP_TOOL_METADATA.length,
       legacyRegistrationError,
     };
   } finally {

@@ -403,7 +403,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/chatErrorFallback.ts",
   "src/agents/mas.ts",
   "src/agents/nlq/execution.ts",
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/supra/supraflo/core/asyncJobs.ts",
   "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",

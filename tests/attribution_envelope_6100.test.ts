@@ -17,7 +17,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "@supra/aud";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import type { Env } from "../src/types";
 import { linkAuditRow } from "@supra/sec/audit/auditChain";
 import { ensureAttributionEnvelopeColumns } from "../src/data/ormSchema";

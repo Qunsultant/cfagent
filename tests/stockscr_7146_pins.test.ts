@@ -182,7 +182,7 @@ describe("stockscr #7146 pins", () => {
     const dispatch = read("src/supra/suprapub/adapters/reportDispatch.ts");
     expect(dispatch).toContain("async function createReportConfirmation(");
     expect(dispatch).toContain("reportConfirmationStore");
-    expect(read("src/agents/orchestrator.ts")).toContain("createReportConfirmationAdapter");
+    expect(read("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain("createReportConfirmationAdapter");
   });
 
   it("no DO dependency — the screener path files make zero DO calls", () => {

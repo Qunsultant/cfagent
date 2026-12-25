@@ -419,3 +419,42 @@ uses history GET + permanent Worker WebSocket, not Agents SDK
 useAgent/useAgentChat. orchestrator-agent email is the Worker
 no-op (was the DO portOnEmail stub). Binding remains for sibling
 caller groups (#8483/#8485; #8481/#8482/#8484 merged).
+
+OrchestratorAgent DO-exit, voice/options (#8483): voice turn/greeting
+(`/api/trading/voice/*`), the voice WebSocket per-turn forwarder and
+the options blanket (`/api/trading/options/*`, `/trading/options/*`)
+are Worker-served over D1 deps composed in
+`src/server/routes/workerChannelContext.ts` (getOrm D1, per-login
+SupraSet reader, channel scheduling port from the D1 worker schedules
+context + `createScreenerDoors`, screener follow-ups bridge). No
+OrchestratorAgent dispatch on these paths. Voice/options only: no NLQ
+webhook leg is preserved here — NLQ is deprecated/archived (#8523),
+Copilot reaches tools over MCP protocol only, and the webhook DO exit
+rides the chat terminus (#8480). The binding remains for chat/clear/
+reset (#8480), remaining stub callers (#8559) and final deletion
+(#8485).
+## Residual Orchestrator derefs exit (#8628)
+
+Trading email ingress terminates in the Worker: the Cloudflare
+`email()` handler and `POST /api/trading/email/inbound` run the shared
+trading-integrations handler over D1 ORM/audit (session key
+`inbound-email`), fail-loud on missing AGENT_DB or service identity —
+no OrchestratorAgent forward. The orchestrator-migration routes are
+retired (DO-to-DO copy; data migration never happens, old DO rows
+abandoned) and archived. `run_research_job` gates on AGENT_DB, the
+store its D1 workflow dispatch actually reads. Binding/class deletion
+stays #8485. Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.

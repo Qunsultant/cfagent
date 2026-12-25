@@ -25,7 +25,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-// src/agents/orchestrator.ts pulls in `cloudflare:`-adjacent SDK entry
+// src/supra/supravia/adapters/orchestratorWorkerHost.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/payment_webhook_default_deny.test.ts).
 vi.mock("@cloudflare/ai-chat", () => {
@@ -71,7 +71,7 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import {

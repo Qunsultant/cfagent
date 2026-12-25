@@ -19,6 +19,7 @@ import {
   recordScheduleCallbackRun,
 } from "./scheduleCallbackRunRecords";
 import type {
+  ScheduleCallbackExecutionResult,
   ScheduledCallbackBroker,
   ScheduledCallbackOutcome,
 } from "./scheduleCallbackTypes";
@@ -53,11 +54,15 @@ import { structuredLog } from "../config/host";
 import {
   autonomousGoalScreen as autonomousGoalScreenModule,
   autonomousMarketScreen as autonomousMarketScreenModule,
+  autonomousOptionsAnalysis as autonomousOptionsAnalysisModule,
   autonomousStrategyDiscovery as autonomousStrategyDiscoveryModule,
   autoRenewETradeTokens as autoRenewETradeTokensModule,
   collectIvHistory as collectIvHistoryModule,
+  expireStaleOrderDraft as expireStaleOrderDraftModule,
   runWorkflowStage as runWorkflowStageModule,
+  sendScheduledReminder as sendScheduledReminderModule,
 } from "../core/callbacks";
+import { sweepStaleLedgerTasksDirect } from "../core/ledgerSweep";
 import {
   executeAsyncJobOnHost,
   isAsyncJobLocal,
@@ -463,12 +468,14 @@ export const scheduledAgentCallbackExecutionService = {
         }
         await this.host.storage.put(key, { slot });
       }
-      const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousOptionsAnalysis", {
-        ...payload,
-        userLogin,
-        environment,
-      });
-      return (outcome = executed.outcome ?? { outcome: "skipped", detail: "callback did not run" });
+      // #8628 — direct module call on this host (D1 ORM/ports), no RPC.
+      const executed = await autonomousOptionsAnalysisModule(
+        undefined,
+        undefined,
+        this.directScheduledCallbacksDeps(),
+        { ...payload, userLogin, environment },
+      );
+      return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
 
     // Issue #2964: record the run, then return void as before. A
@@ -537,7 +544,8 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("expireStaleOrderDraft", payload);
+        // #8628 — direct module call (mas_trades is D1), no RPC.
+        await expireStaleOrderDraftModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "stale order draft expired" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -557,7 +565,8 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("sendScheduledReminder", payload);
+        // #8628 — direct module call (mas_messages is D1), no RPC.
+        await sendScheduledReminderModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "reminder dispatched" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -592,7 +601,15 @@ export const scheduledAgentCallbackExecutionService = {
         if (await isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
           await executeAsyncJobOnHost(this.asyncJobsContext(), payload);
         } else {
-          await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
+          // #8628 — mas_async_jobs is one D1 store (#7505); a row
+          // absent under this host's session is not executable here
+          // and no DO RPC remains to reach another session's row.
+          // Refuse by name (recorded as a failure), never fabricate.
+          throw new BusinessError("FAILURE_ASYNC_JOB_NOT_ON_HOST", {
+            jobId: payload.jobId,
+            detail:
+              "async job row is not in this host's D1 session scope; the Orchestrator DO execution leg is retired (#8628)",
+          });
         }
         return { outcome: "success", descriptor: "async job executed" };
       },
@@ -622,21 +639,9 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
       async () => {
-        // Issue #7215 — the local leg runs through the core seam
-        // (core/jobs.ts); the remote leg stays on the deprecated
-        // RPC (same R2-dispatch blocker as executeAsyncJob).
-        const local = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleAsyncJobs", payload);
-        const remote = (executed.result ?? { examined: 0, alerted: 0, reaped: 0 }) as {
-          examined: number;
-          alerted: number;
-          reaped: number;
-        };
-        result = {
-          examined: local.examined + remote.examined,
-          alerted: local.alerted + remote.alerted,
-          reaped: local.reaped + remote.reaped,
-        };
+        // #8628 — one D1 mas_async_jobs store (#7505): the host
+        // sweep is the whole sweep; the remote DO leg is retired.
+        result = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
         return staleAsyncJobSweepOutcome(result);
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -657,14 +662,190 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
       async () => {
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleLedgerTasks", payload);
-        if (executed.result) {
-          result = executed.result as { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number };
-        }
+        // #8628 — direct sweep on this host (core/ledgerSweep.ts).
+        const context = await this.getScreenerExecutionContext();
+        result = await sweepStaleLedgerTasksDirect(
+          {
+            env: this.host.workerEnv(),
+            contextUserLogin: context?.userLogin,
+            sessionKey: () => this.sessionKey(),
+          },
+          payload,
+        );
         return staleLedgerSweepOutcome(result);
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
     return result;
+  },
+
+  /**
+   * Issue #8628 (Orchestrator DO exit) — the one non-recording
+   * direct execution entry for schedule callbacks, replacing
+   * OrchestratorAgent.executeScheduleCallback. The firer
+   * (dispatchScheduleCallbackFromWorker) and the Worker schedules
+   * context dispatch here; recording stays with the recorded
+   * wrappers / firer claim, exactly as the DO entry behaved.
+   * Every leg is a direct module call on this host over D1.
+   */
+  async executeScheduleCallbackDirect(this: ScheduledAgentRuntime,
+    callback: string,
+    payload?: unknown,
+  ): Promise<ScheduleCallbackExecutionResult> {
+    const p = (payload ?? {}) as Record<string, unknown>;
+    const deps = () => this.directScheduledCallbacksDeps();
+    switch (callback) {
+      case "runResearchSchedule": {
+        const savedContext = await this.getScreenerExecutionContext();
+        const userLogin =
+          resolveScheduledLogin(
+            typeof p.userLogin === "string" ? p.userLogin : undefined,
+            savedContext?.userLogin,
+          ) || "";
+        if (!userLogin) {
+          return {
+            outcome: {
+              outcome: "skipped",
+              detail: "unowned scheduled research run",
+            },
+          };
+        }
+        return {
+          outcome: await executeResearchScheduleRun(
+            undefined,
+            undefined,
+            this.directResearchRunDeps(),
+            { ...p, userLogin } as {
+              userLogin?: string;
+              jobId?: string;
+              trigger?: string;
+            },
+          ),
+        };
+      }
+      case "autonomousOptionsAnalysis": {
+        const savedContext = await this.getScreenerExecutionContext();
+        const userLogin =
+          resolveScheduledLogin(
+            typeof p.userLogin === "string" ? p.userLogin : undefined,
+            savedContext?.userLogin,
+          ) || "";
+        return {
+          outcome: await autonomousOptionsAnalysisModule(
+            undefined,
+            undefined,
+            deps(),
+            {
+              ...(p as AutonomousOptionsAnalysisOptions),
+              userLogin,
+              environment:
+                (p.environment as AutonomousOptionsAnalysisOptions["environment"]) ??
+                savedContext?.environment,
+            } as Parameters<typeof autonomousOptionsAnalysisModule>[3],
+          ),
+        };
+      }
+      case "autonomousMarketScreen":
+        return {
+          outcome: await autonomousMarketScreenModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousMarketScreenModule>[3],
+          ),
+        };
+      case "autonomousGoalScreen":
+        return {
+          outcome: await autonomousGoalScreenModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousGoalScreenModule>[3],
+          ),
+        };
+      case "autonomousStrategyDiscovery":
+        return {
+          outcome: await autonomousStrategyDiscoveryModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousStrategyDiscoveryModule>[3],
+          ),
+        };
+      case "autoRenewETradeTokens":
+        await autoRenewETradeTokensModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof autoRenewETradeTokensModule>[3],
+        );
+        return { outcome: undefined };
+      case "collectIvHistory":
+        await collectIvHistoryModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof collectIvHistoryModule>[3],
+        );
+        return { outcome: undefined };
+      case "expireStaleOrderDraft":
+        await expireStaleOrderDraftModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof expireStaleOrderDraftModule>[3],
+        );
+        return { outcome: undefined };
+      case "sendScheduledReminder":
+        await sendScheduledReminderModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof sendScheduledReminderModule>[3],
+        );
+        return { outcome: undefined };
+      case "runWorkflowStage":
+        return {
+          outcome: await runWorkflowStageModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof runWorkflowStageModule>[3],
+            undefined,
+          ),
+        };
+      case "executeAsyncJob": {
+        const jobId = (p as { jobId: string }).jobId;
+        if (!(await isAsyncJobLocal(this.asyncJobsContext(), jobId))) {
+          throw new BusinessError("FAILURE_ASYNC_JOB_NOT_ON_HOST", {
+            jobId,
+            detail:
+              "async job row is not in this host's D1 session scope; the Orchestrator DO execution leg is retired (#8628)",
+          });
+        }
+        await executeAsyncJobOnHost(this.asyncJobsContext(), { jobId });
+        return { outcome: undefined };
+      }
+      case "sweepStaleLedgerTasks": {
+        const context = await this.getScreenerExecutionContext();
+        const result = await sweepStaleLedgerTasksDirect(
+          {
+            env: this.host.workerEnv(),
+            contextUserLogin: context?.userLogin,
+            sessionKey: () => this.sessionKey(),
+          },
+          p as { userLogin?: string },
+        );
+        return { outcome: staleLedgerSweepOutcome(result), result };
+      }
+      case "sweepStaleAsyncJobs": {
+        const result = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
+        return { outcome: staleAsyncJobSweepOutcome(result), result };
+      }
+      default:
+        throw new Error(
+          `Schedule callback '${callback}' is not executable on the SupraTik Worker runtime.`,
+        );
+    }
   },
 };
