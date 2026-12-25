@@ -1,0 +1,3 @@
+### Changed
+
+- **Knowledge-corpus seed manifest residency (#8550):** manifest moved verbatim from `docs/architecture/domains/data/knowledge-corpus-seed-manifest.json` to its owning capability home `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`; handler import updated, `.dockerignore` docs carve-out and Dockerfile runtime `COPY /app/docs` removed (`src/**` already enters the build context). Policy Gate check (q) now rejects added code imports (`src/**`, `scripts/**`) resolving into `docs/`, so a documentation move can never break the build again (#8405/#8442 regression class). No corpus entries or sync/integrity behavior change.

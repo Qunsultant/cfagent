@@ -116,7 +116,7 @@ No document sits loose at the `docs/` root (only this index) or at the
 | Threat model | [architecture/security/threat-model.md](architecture/security/threat-model.md) |
 | Asynchronous capability execution | [architecture/platform/async-capabilities.md](architecture/platform/async-capabilities.md) |
 | Autopilot policy enforcement | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md) |
-| Knowledge-corpus seed manifest | [architecture/data/knowledge-corpus-seed-manifest.json](architecture/data/knowledge-corpus-seed-manifest.json) |
+| Knowledge-corpus seed manifest (SupraKno seed data, #8550) | [../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json](../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json) |
 | Selective testing strategy | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md) |
 | Feed-run residency and scheduled silence | [architecture/solution/supratik-solution.md](architecture/solution/supratik-solution.md) |
 | One-Way Register | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md) |
