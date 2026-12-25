@@ -64,3 +64,4 @@ researchPublish calls `runResearch` directly (feed/enrich when the
 engine supplied them); executionPath records `executor`. A2A
 research is a workerHandler surface. Registry records ResearchAgent
 retired with this successor; agent-as-a-tool door not-exposed.
+Paid-screen submission resolves tenant from the stored commercial account (resolveTickTenant) for every caller; door projection preserves error-only refusal bodies instead of stripping to {}.

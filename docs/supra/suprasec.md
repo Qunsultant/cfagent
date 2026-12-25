@@ -228,3 +228,12 @@ Research DO exit (#8468): research execution is the SupraRes Worker executor; th
 Profile writes ensure the `tenants` parent row first
 (`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
 login-derived tenant never FK-fails first-run; FK never relaxed.
+## Profile door projection (#8556)
+
+The `accountProfile` GET/POST response schema
+(`src/supra/suprasec/doors/profileSchemas.ts`, drizzle-zod-derived
+from `agentUserProfiles`, #8457) declares the full profile view
+(userLogin, nullable fields, tenant, IdP fields, diverged,
+provenance); door projection strips undeclared fields, so an
+incomplete schema removed userLogin and the client rendered the
+generic could-not-load fallback on a 200.

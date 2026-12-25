@@ -39,7 +39,7 @@ describe("removed standalone agent classes (F5)", () => {
     // #5828: ScreenerAgent export retired with the DO class.
     expect(server).not.toMatch(/export \{[^}]*ScreenerAgent/);
     // #8143: five DO exports retired with their classes (Worker executors).
-    for (const retired of ["BrowserAgent", "SlackAgent", "PaymentsAgent", "AiSearchAgent", "SandboxAgent"]) {
+    for (const retired of ["BrowserAgent", "SlackAgent", "PaymentsAgent", "AiSearchAgent", "SandboxAgent", "ScheduledAgent"]) {
       expect(server).not.toMatch(new RegExp(`export \\{[^}]*${retired}`));
     }
     for (const name of [
@@ -47,7 +47,6 @@ describe("removed standalone agent classes (F5)", () => {
       // (src/server/exports.ts), so the relative path is now ../ —
       // the module is the same; the pattern accepts either spelling.
       /export \{ OrchestratorAgent \} from "\.{1,2}\/agents\/orchestrator"/,
-      "ScheduledAgent",
       "ResearchExecutor",
       "SessionQuota",
     ]) {

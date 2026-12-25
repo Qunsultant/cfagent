@@ -678,7 +678,7 @@ export async function remediatePlatformGaps(params: {
   // built here — just stop reporting success for work not done.
   let pipelineStatus = "not_run";
   try {
-    if (params.env && typeof (params.env as any).SCHEDULED_AGENT?.get === "function") {
+    if (params.env?.AGENT_DB) {
       const { runPipelineChainViaDoor } = await import("../agents/orchestrator/meshDoors");
       const chainResult = await runPipelineChainViaDoor(
         params.env,
@@ -713,7 +713,7 @@ export async function remediatePlatformGaps(params: {
         action: "run_pipeline_chain",
         target: pipelineSource,
         status: "skipped",
-        details: `Pipeline chain "${pipelineSource}" was not run: no ScheduledAgent binding is available in this context (SCHEDULED_AGENT.get is not a function), so no chain was started and nothing was validated.`,
+        details: `Pipeline chain "${pipelineSource}" was not run: no AGENT_DB binding is available in this context, so no chain was started and nothing was validated.`,
       });
     }
   } catch (err) {

@@ -13,3 +13,6 @@ SupraSoc owns no capability-specific way yet; the governing ways above are its c
 BizCopilot administration follows the governing ways above: one executor
 per activity, consumed through its MCP tool (issue 7466); no
 deterministic branch or parser in the agent turn.
+
+Referral doors (#8569): declare every handler response field in the one
+commercial schema registry; projection stripping is pinned by test.

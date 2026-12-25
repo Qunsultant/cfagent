@@ -37,7 +37,8 @@ export const SEED_AREAS: readonly SeedArea[] = [
   },
   {
     // #7654: the whole catalogue (specs + feed/family/chain +
-    // maintenance + seeding + migration), one definitions area.
+    // maintenance + seeding + clean-reseed #8436; migration job
+    // removed #8439), one definitions area.
     name: "feedJobs",
     seedFile: "src/supra/supraflo/seeds/catalogueDefinitions.ts",
     table: "job_pipeline_definitions",

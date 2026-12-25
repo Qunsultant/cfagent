@@ -1,4 +1,15 @@
 /**
+ * superseded-by: src/supra/supratik/adapters/workerHost.ts (createWorkerScheduledRuntime)
+ *
+ * DEPRECATED — ScheduledAgent DO retired under #8494 (2026-12-25, #COO-spr9).
+ * Successor is the Worker SupraTik runtime over D1/D1 alarms (#8473,
+ * PR #8566); zero binding reads in src. Wrangler binding removed;
+ * migration v24 deleted_classes. No data migration — DO rows abandoned.
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by the Worker successor named above.
+ */
+/**
  * SupraTik ScheduledAgent door (#7506, slice 2c rebuild on fresh main).
  *
  * Single responsibility: the lazy proxy to the ScheduledAgent
