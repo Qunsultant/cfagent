@@ -347,11 +347,7 @@ function isImportLine(line: string): boolean {
 
 function isCommentLeading(line: string): boolean {
   const trimmed = line.trimStart();
-  return (
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("*") ||
-    trimmed.startsWith("/*")
-  );
+  return trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*");
 }
 
 /** Code before any trailing `//` comment on the line. */
@@ -425,7 +421,6 @@ describe("typed-client migration #7390 — untyped call-site ceilings", () => {
     expect(direct + aliased + wrapper).toBeLessThanOrEqual(CEILING_TOTAL);
   });
 
-
   it("#7523: untyped call-site counts ratchet down (direct 102 -> 100, total 203 -> 201)", () => {
     const files = walkClient(clientDir);
     const direct = countDirectApiFetch(files);
@@ -459,8 +454,7 @@ describe("typed-client migration #7390 — untyped call-site ceilings", () => {
 });
 
 describe("typed-client migration #7390 — slice 2 feeds", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   it("slice 2: fully-migrated direct callers no longer use apiFetch", () => {
     for (const file of [
@@ -575,8 +569,7 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
 });
 
 describe("typed-client migration #7390 — slice 3 privacy + commercial", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   it("slice 3: fully-migrated direct callers no longer use apiFetch", () => {
     for (const file of [
@@ -600,84 +593,83 @@ describe("typed-client migration #7390 — slice 3 privacy + commercial", () => 
     }
   });
 
-describe("typed-client migration #7390 — slice 4 agentsChat", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  describe("typed-client migration #7390 — slice 4 agentsChat", () => {
+    const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
-  it("slice 4: fully-migrated direct callers no longer use apiFetch", () => {
-    for (const file of [
-      join("search", "tabs", "SearchAgentTab.tsx"),
-      join("search", "tabs", "KnowledgeTab.tsx"),
-      join("search", "tabs", "AiSearchAgentTab.tsx"),
-      "EnrichmentDashboard.tsx",
-    ]) {
-      const src = read(file);
-      expect(src).not.toContain("apiFetch(");
+    it("slice 4: fully-migrated direct callers no longer use apiFetch", () => {
+      for (const file of [
+        join("search", "tabs", "SearchAgentTab.tsx"),
+        join("search", "tabs", "KnowledgeTab.tsx"),
+        join("search", "tabs", "AiSearchAgentTab.tsx"),
+        "EnrichmentDashboard.tsx",
+      ]) {
+        const src = read(file);
+        expect(src).not.toContain("apiFetch(");
+        expect(src).toContain("platformApiClient");
+      }
+    });
+
+    it("slice 3: Chat in-spec commercial calls go through the typed client (sub-paths + DELETEs stay: not in the v2 spec)", () => {
+      const src = read("Chat.tsx");
+      for (const call of [
+        'fetch("/api/referrals")',
+        'fetch("/api/ads")',
+        'fetch("/api/categories")',
+        'fetch("/api/external-ads")',
+        'fetch("/api/revenue")',
+      ]) {
+        expect(src).not.toContain(call);
+      }
+      expect(src).not.toMatch(/fetch\("\/api\/referrals",\s*\{\s*method: "POST"/);
+      expect(src).not.toMatch(/fetch\("\/api\/ads",\s*\{\s*method: "POST"/);
+      expect(src).not.toMatch(/fetch\("\/api\/categories",\s*\{\s*method: "POST"/);
+      expect(src).not.toMatch(/fetch\("\/api\/external-ads",\s*\{\s*method: "POST"/);
+      // Not in the v2 spec: the click/impression sub-paths and the
+      // ?id= DELETEs stay on apiFetch. The pin's aliased ceiling (80)
+      // counts these 7 sites.
+      expect(src).toContain('fetch("/api/ads/banner-config")');
+      expect(src).toContain('fetch("/api/ads/click"');
+      expect(src).toContain('fetch("/api/referrals/click"');
+      expect(src).toContain('fetch("/api/external-ads/impression"');
+      expect(src).toContain('fetch("/api/external-ads/click"');
+      expect(src).toContain("fetch(`/api/referrals?id=");
+      expect(src).toContain("fetch(`/api/categories?id=");
       expect(src).toContain("platformApiClient");
-    }
-  });
+    });
 
-  it("slice 3: Chat in-spec commercial calls go through the typed client (sub-paths + DELETEs stay: not in the v2 spec)", () => {
-    const src = read("Chat.tsx");
-    for (const call of [
-      'fetch("/api/referrals")',
-      'fetch("/api/ads")',
-      'fetch("/api/categories")',
-      'fetch("/api/external-ads")',
-      'fetch("/api/revenue")',
-    ]) {
-      expect(src).not.toContain(call);
-    }
-    expect(src).not.toMatch(/fetch\("\/api\/referrals",\s*\{\s*method: "POST"/);
-    expect(src).not.toMatch(/fetch\("\/api\/ads",\s*\{\s*method: "POST"/);
-    expect(src).not.toMatch(/fetch\("\/api\/categories",\s*\{\s*method: "POST"/);
-    expect(src).not.toMatch(/fetch\("\/api\/external-ads",\s*\{\s*method: "POST"/);
-    // Not in the v2 spec: the click/impression sub-paths and the
-    // ?id= DELETEs stay on apiFetch. The pin's aliased ceiling (80)
-    // counts these 7 sites.
-    expect(src).toContain('fetch("/api/ads/banner-config")');
-    expect(src).toContain('fetch("/api/ads/click"');
-    expect(src).toContain('fetch("/api/referrals/click"');
-    expect(src).toContain('fetch("/api/external-ads/impression"');
-    expect(src).toContain('fetch("/api/external-ads/click"');
-    expect(src).toContain("fetch(`/api/referrals?id=");
-    expect(src).toContain("fetch(`/api/categories?id=");
-    expect(src).toContain("platformApiClient");
-  });
-
-  it("slice 3: GoalScreenPanel commercial pricing call goes through the typed client", () => {
-    const src = read("GoalScreenPanel.tsx");
-    expect(src).not.toContain('fetch(commercialPath("pricing")');
-    expect(src).toContain("platformApiClient");
-  });
-
-  it("slice 3: literal global-fetch calls go through the typed client (outside the census)", () => {
-    // commercialApi.ts getFeatures (/api/features) — the only literal
-    // in-spec site in that file; the dynamic call<T> helper stays.
-    const commercial = read("commercialApi.ts");
-    expect(commercial).not.toContain('fetch("/api/features")');
-    expect(commercial).toContain("platformApiClient");
-    // AuditVaultPage /api/memory GET (its DELETE stays: not in spec).
-    const audit = read("AuditVaultPage.tsx");
-    expect(audit).not.toContain('fetch("/api/memory")');
-    expect(audit).toContain("platformApiClient");
-    // ProductCatalogPanel + ProductHub /api/products/catalog.
-    for (const file of ["ProductCatalogPanel.tsx", "ProductHub.tsx"]) {
-      const src = read(file);
-      expect(src).not.toContain('fetch("/api/products/catalog")');
+    it("slice 3: GoalScreenPanel commercial pricing call goes through the typed client", () => {
+      const src = read("GoalScreenPanel.tsx");
+      expect(src).not.toContain('fetch(commercialPath("pricing")');
       expect(src).toContain("platformApiClient");
-    }
+    });
+
+    it("slice 3: literal global-fetch calls go through the typed client (outside the census)", () => {
+      // commercialApi.ts getFeatures (/api/features) — the only literal
+      // in-spec site in that file; the dynamic call<T> helper stays.
+      const commercial = read("commercialApi.ts");
+      expect(commercial).not.toContain('fetch("/api/features")');
+      expect(commercial).toContain("platformApiClient");
+      // AuditVaultPage /api/memory GET (its DELETE stays: not in spec).
+      const audit = read("AuditVaultPage.tsx");
+      expect(audit).not.toContain('fetch("/api/memory")');
+      expect(audit).toContain("platformApiClient");
+      // ProductCatalogPanel + ProductHub /api/products/catalog.
+      for (const file of ["ProductCatalogPanel.tsx", "ProductHub.tsx"]) {
+        const src = read(file);
+        expect(src).not.toContain('fetch("/api/products/catalog")');
+        expect(src).toContain("platformApiClient");
+      }
+    });
+
+    it("slice 3: PaymentWorkflowAssurance status call goes through the typed client (pricing/prices + start/event/check-payment stay)", () => {
+      const src = read("PaymentWorkflowAssurance.tsx");
+      expect(src).not.toContain("liveCall(`/api/assurance/payment-workflow/status");
+      expect(src).toContain("platformApiClient");
+    });
   });
 
-  it("slice 3: PaymentWorkflowAssurance status call goes through the typed client (pricing/prices + start/event/check-payment stay)", () => {
-    const src = read("PaymentWorkflowAssurance.tsx");
-    expect(src).not.toContain("liveCall(`/api/assurance/payment-workflow/status");
-    expect(src).toContain("platformApiClient");
-  });
-});
-
-// The five slice-4 tests below sit inside the slice-3 describe (not the
-// slice-4 describe, which closes just above) — the slice-4 layout on main.
+  // The five slice-4 tests below sit inside the slice-3 describe (not the
+  // slice-4 describe, which closes just above) — the slice-4 layout on main.
   it("slice 4: search tabs call the typed client for their routes", () => {
     expect(read(join("search", "tabs", "SearchAgentTab.tsx"))).toContain(
       'platformApiClient.POST("/api/search/agent"',
@@ -734,15 +726,10 @@ describe("typed-client migration #7390 — slice 4 agentsChat", () => {
 });
 
 describe("typed-client migration #7390 — slice 5 ops + trading", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   it("slice 5: fully-migrated direct callers no longer use apiFetch (otelConfig DELETE stays: not in spec)", () => {
-    for (const file of [
-      "otelArchiveApi.ts",
-      "otelSloApi.ts",
-      "voiceDeskClient.ts",
-    ]) {
+    for (const file of ["otelArchiveApi.ts", "otelSloApi.ts", "voiceDeskClient.ts"]) {
       const src = read(file);
       expect(src).not.toContain("apiFetch(");
       expect(src).toContain("platformApiClient");
@@ -780,7 +767,7 @@ describe("typed-client migration #7390 — slice 5 ops + trading", () => {
       'fetch("/api/broker/orders")',
       'fetch("/api/broker/order/preview"',
       'fetch("/api/broker/order/execute"',
-      'fetch(`/api/broker/connect/alpaca?environment=',
+      "fetch(`/api/broker/connect/alpaca?environment=",
     ]) {
       expect(src).not.toContain(call);
     }
@@ -838,19 +825,11 @@ describe("typed-client migration #7390 — slice 5 ops + trading", () => {
 
   it("slice 5: helper-wrapped in-spec calls go through the typed client (helpers stay for out-of-spec legs)", () => {
     // #8602 resident home (SupraExp security folder).
-    const apiKeys = read(
-      "..",
-      "supra",
-      "supraexp",
-      "hubs",
-      "exphub",
-      "security",
-      "apiKeysApi.ts",
-    );
+    const apiKeys = read("..", "supra", "supraexp", "hubs", "exphub", "security", "apiKeysApi.ts");
     // fetchApiKeys GET + mintApiKey POST no longer go through the
     // send() helper; revokeApiKey DELETE stays on it (path not declared).
     expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/v2\/sec\/api-keys"/);
-    expect(apiKeys).toContain('`/api/v2/sec/api-keys/${encodeURIComponent(id)}`');
+    expect(apiKeys).toContain("`/api/v2/sec/api-keys/${encodeURIComponent(id)}`");
     expect(apiKeys).toContain("platformApiClient");
     const adminQueue = read("adminQueueApi.ts");
     expect(adminQueue).not.toContain('postJson("/api/maintenance/kv-wipe"');
@@ -861,8 +840,7 @@ describe("typed-client migration #7390 — slice 5 ops + trading", () => {
   });
 });
 describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   // Rebase onto slice 5: slice 5 moved listAllRuns (/api/ledger/runs)
   // from api<...> to the typed client, so only the research run
@@ -876,11 +854,7 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
       // lines (//, *, /*) do not count — the apiTyped doc comment
       // names `api<T>` in prose.
       const trimmed = line.trimStart();
-      if (
-        trimmed.startsWith("//") ||
-        trimmed.startsWith("*") ||
-        trimmed.startsWith("/*")
-      ) {
+      if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
         return false;
       }
       return line.includes("api<");
@@ -988,10 +962,8 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
   });
 });
 
-
 describe("typed-client migration #7390 — slice 7 iaaa", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   it("slice 7: fully-migrated direct callers no longer use apiFetch", () => {
     for (const file of [
@@ -1063,9 +1035,7 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
     // The config GET spans two lines (path on its own line), so the
     // pin checks the call and the path separately.
     expect(read("idpProfileAdminApi.ts")).toContain("platformApiClient.GET(");
-    expect(read("idpProfileAdminApi.ts")).toContain(
-      '"/api/v2/sec/iaaa/identity-profile/config"',
-    );
+    expect(read("idpProfileAdminApi.ts")).toContain('"/api/v2/sec/iaaa/identity-profile/config"');
     expect(read("idpProfileAdminApi.ts")).toContain(
       'platformApiClient.GET("/api/v2/sec/iaaa/identity/lookup"',
     );
@@ -1089,24 +1059,16 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
     );
     expect(
       read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
-    ).toContain(
-      'platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"',
-    );
+    ).toContain('platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"');
     expect(
       read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
-    ).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"',
-    );
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"');
     expect(
       read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
-    ).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"',
-    );
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"');
     expect(
       read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
-    ).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"',
-    );
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"');
   });
 
   it("slice 7: SecurityHubHome access-request goes through the typed client (outside the census)", () => {
@@ -1126,19 +1088,14 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
     // returns any 2xx body as data, so the typed client surfaces
     // the pending receipt identically. The provision 202 is dead:
     // provisionServiceUser never answers 202 anywhere in its chain.
-    for (const file of [
-      "iaaaAdminApi.ts",
-      "roleGrantsApi.ts",
-      "serviceUserApi.ts",
-    ]) {
+    for (const file of ["iaaaAdminApi.ts", "roleGrantsApi.ts", "serviceUserApi.ts"]) {
       expect(read(file)).not.toContain("apiFetch(");
     }
   });
 });
 
 describe("typed-client migration #7390 — #7523 data providers (#7523)", () => {
-  const read = (...segments: string[]) =>
-    readFileSync(join(clientDir, ...segments), "utf8");
+  const read = (...segments: string[]) => readFileSync(join(clientDir, ...segments), "utf8");
 
   it("#7523: the four bridged data-providers calls go through the typed client (send() stays for the unbridged routes)", () => {
     const src = read("dataProvidersApi.ts");
@@ -1149,13 +1106,13 @@ describe("typed-client migration #7390 — #7523 data providers (#7523)", () => 
     // (100) counts this site.
     expect(src.match(/apiFetch\(/g)?.length ?? 0).toBe(1);
     expect(src).toContain('platformApiClient.POST("/api/data-providers/{id}/feed-run"');
-    expect(src).toContain('platformApiClient.POST(');
+    expect(src).toContain("platformApiClient.POST(");
     expect(src).toContain('"/api/data-providers/{id}/feed-jobs/{jobId}/{action}"');
     expect(src).toContain('platformApiClient.GET("/api/data-providers/{id}/feed-artifact"');
     expect(src).toContain('platformApiClient.GET("/api/data-providers"');
     expect(src).toContain("platformApiClient");
     // The unbridged routes still go through send().
-    expect(src).toContain('send<FeedJobScheduleResult>');
+    expect(src).toContain("send<FeedJobScheduleResult>");
     expect(src).toContain("/enrich-jobs/");
   });
 

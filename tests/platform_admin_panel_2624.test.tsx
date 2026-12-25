@@ -96,7 +96,13 @@ describe("platform admin config (#2624)", () => {
   it("takes the panel title from the config", () => {
     expect(platformAdminTitle()).toBe("Platform Admin");
     const custom: PlatformAdminConfig = {
-      sections: [{ id: "x", title: "Operations Admin", items: DEFAULT_PLATFORM_ADMIN_CONFIG.sections[0].items }],
+      sections: [
+        {
+          id: "x",
+          title: "Operations Admin",
+          items: DEFAULT_PLATFORM_ADMIN_CONFIG.sections[0].items,
+        },
+      ],
     };
     expect(platformAdminTitle(custom)).toBe("Operations Admin");
   });
@@ -114,7 +120,9 @@ describe("platform admin config (#2624)", () => {
 });
 
 describe("platform admin in the left navigation (#2624)", () => {
-  const adminSection = DEFAULT_LEFT_NAV_CONFIG.sections.find((section) => section.id === "section-platform");
+  const adminSection = DEFAULT_LEFT_NAV_CONFIG.sections.find(
+    (section) => section.id === "section-platform",
+  );
 
   it("is a left-nav item with its own nine-item sub-menu", () => {
     expect(adminSection).toBeTruthy();
@@ -158,7 +166,9 @@ describe("platform admin panel (#2624)", () => {
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).toBeTruthy();
     expect(document.querySelector(".ui-drawer-title")?.textContent).toBe("Platform Admin");
-    expect(dialog!.getAttribute("aria-labelledby")).toBe(document.querySelector(".ui-drawer-title")?.id);
+    expect(dialog!.getAttribute("aria-labelledby")).toBe(
+      document.querySelector(".ui-drawer-title")?.id,
+    );
 
     const menuItems = document.querySelectorAll('[role="tab"]');
     expect(menuItems).toHaveLength(9);
@@ -203,7 +213,9 @@ describe("platform admin panel (#2624)", () => {
     };
     await render(panel({ config: custom }));
     expect(document.querySelector(".ui-drawer-title")?.textContent).toBe("Operations Admin");
-    const labels = Array.from(document.querySelectorAll('[role="tab"]')).map((el) => el.textContent);
+    const labels = Array.from(document.querySelectorAll('[role="tab"]')).map(
+      (el) => el.textContent,
+    );
     expect(labels).toEqual(["Keys", "IAAA"]);
     expect(document.querySelector('[data-testid="api-keys-panel"]')).toBeTruthy();
   });
@@ -234,8 +246,14 @@ describe("platform admin panel (#2624)", () => {
 });
 
 describe("nav shell owns the drawer; settings keeps the user card (#2624)", () => {
-  const nav = readFileSync(join(process.cwd(), "src", "client", "components", "NavigationMenu.tsx"), "utf8");
-  const settings = readFileSync(join(process.cwd(), "src", "client", "BrokerDynamicMenu.tsx"), "utf8");
+  const nav = readFileSync(
+    join(process.cwd(), "src", "client", "components", "NavigationMenu.tsx"),
+    "utf8",
+  );
+  const settings = readFileSync(
+    join(process.cwd(), "src", "client", "BrokerDynamicMenu.tsx"),
+    "utf8",
+  );
 
   it("mounts the panel in the navigation shell and routes nav ids to it", () => {
     expect(nav).toContain("<PlatformAdminPanel");

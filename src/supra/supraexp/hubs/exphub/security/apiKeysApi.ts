@@ -32,7 +32,9 @@ export async function fetchApiKeys(): Promise<ApiKeyInfo[]> {
   const { data, error, response } = await platformApiClient.GET("/api/v2/sec/api-keys");
   if (!response.ok) {
     const message =
-      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
+      typeof error === "object" &&
+      error !== null &&
+      typeof (error as { error?: unknown }).error === "string"
         ? (error as { error: string }).error
         : `Request failed (${response.status})`;
     throw new Error(message);
@@ -47,7 +49,9 @@ export async function mintApiKey(label: string): Promise<{ key: ApiKeyInfo; secr
   });
   if (!response.ok) {
     const message =
-      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
+      typeof error === "object" &&
+      error !== null &&
+      typeof (error as { error?: unknown }).error === "string"
         ? (error as { error: string }).error
         : `Request failed (${response.status})`;
     throw new Error(message);
@@ -56,7 +60,9 @@ export async function mintApiKey(label: string): Promise<{ key: ApiKeyInfo; secr
 }
 
 export async function revokeApiKey(id: string): Promise<void> {
-  await send<{ ok: boolean }>(`/api/v2/sec/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
+  await send<{ ok: boolean }>(`/api/v2/sec/api-keys/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 /** "2026-10-20 · 14:32" style timestamp for the key list; "Never" for unused keys. */

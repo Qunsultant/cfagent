@@ -68,10 +68,7 @@ async function click(label: string) {
 }
 
 function setInput(id: string, value: string) {
-  const el = document.body.querySelector(`#${id}`) as
-    | HTMLInputElement
-    | HTMLSelectElement
-    | null;
+  const el = document.body.querySelector(`#${id}`) as HTMLInputElement | HTMLSelectElement | null;
   if (!el) throw new Error(`No input #${id}`);
   // React controlled inputs ignore plain .value assignment in jsdom;
   // drive the native setter so React's onChange fires.

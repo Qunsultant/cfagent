@@ -178,9 +178,9 @@ export function ServiceTokensPanel() {
     <Stack gap="3">
       <p className="ui-meta">
         Service tokens let non-interactive callers act as the service identity. Send a token as{" "}
-        <code className="ui-mono">Authorization: Bearer svc_…</code>. A platform token works platform-wide; a tenant
-        token works only inside its tenant. Treat a token like a password — anyone holding it
-        can use it until it expires or you revoke it.
+        <code className="ui-mono">Authorization: Bearer svc_…</code>. A platform token works
+        platform-wide; a tenant token works only inside its tenant. Treat a token like a password —
+        anyone holding it can use it until it expires or you revoke it.
       </p>
 
       {error && (
@@ -204,7 +204,8 @@ export function ServiceTokensPanel() {
             </Flex>
             <span className="ui-meta">
               You won&apos;t see this token again. The server stores only a hash of it, so a lost
-              token can only be revoked and replaced. Rotation invalidates the old token immediately.
+              token can only be revoked and replaced. Rotation invalidates the old token
+              immediately.
             </span>
           </Stack>
         </Notice>
@@ -262,8 +263,8 @@ export function ServiceTokensPanel() {
             ))}
           </Flex>
           <span className="ui-footnote">
-            Roles you cannot grant are refused by the server. Workspace-admin is not available
-            on tokens (no workspace binding exists for them).
+            Roles you cannot grant are refused by the server. Workspace-admin is not available on
+            tokens (no workspace binding exists for them).
           </span>
         </Stack>
         <Button variant="primary" onClick={handleMint} loading={minting} disabled={minting}>
@@ -296,7 +297,8 @@ export function ServiceTokensPanel() {
                   </span>
                   {/* #6164 (F7) — the token's service identity and its minter. */}
                   <span className="ui-meta-sm">
-                    Service: <Identity login={token.serviceLogin} id={token.serviceInternalUserId} />
+                    Service:{" "}
+                    <Identity login={token.serviceLogin} id={token.serviceInternalUserId} />
                     {" · Minted by "}
                     {formatIdentityText(token.createdByLogin, token.createdBy)}
                   </span>
@@ -320,7 +322,11 @@ export function ServiceTokensPanel() {
                       >
                         Confirm revoke
                       </Button>
-                      <Button size="sm" variant="secondary" onClick={() => setConfirmingRevokeId(null)}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setConfirmingRevokeId(null)}
+                      >
                         Cancel
                       </Button>
                     </Flex>
