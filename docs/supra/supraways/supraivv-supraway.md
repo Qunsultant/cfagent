@@ -44,3 +44,7 @@ Enhance the registered generator in place when it does not
 meet a need, so one solution evolves. Generated artifacts are
 regenerated with `gen:all`, never hand-edited; `gen:check`
 drift failure is a defect in the change, not a pin to flip.
+
+Manual census way (#8643): generate the family, retire the
+equivalent manual test in the same PR, census down — never
+add-only. The gate derives the census; nobody maintains a count.
