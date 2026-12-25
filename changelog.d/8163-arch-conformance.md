@@ -1,0 +1,1 @@
+Architectural conformance automated in CI: eslint-plugin-boundaries, eslint-plugin-import-x, jscpd, Spectral, syncpack, size-limit, axe-playwright; dependency-cruiser data-dialect-seam rule; ast-grep no-raw-prepare rule in SupraOps QA.

@@ -1,0 +1,11 @@
+{
+  "threshold": 100,
+  "minLines": 20,
+  "reporters": [
+    "console"
+  ],
+  "ignore": [
+    "**/*.generated.*",
+    "**/archive/**"
+  ]
+}

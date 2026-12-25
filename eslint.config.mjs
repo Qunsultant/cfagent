@@ -18,6 +18,8 @@
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import drizzlePlugin from "eslint-plugin-drizzle";
+import boundariesPlugin from "eslint-plugin-boundaries";
+import importXPlugin from "eslint-plugin-import-x";
 
 /** Defect-class rules only. A rule belongs here if a finding is a bug. */
 const DEFECT_RULES = {
@@ -506,6 +508,27 @@ export default [
           ],
         },
       ],
+    },
+  },
+  {
+    // Architectural conformance (#8163): boundaries + import-x own
+    // layer/import rules; dependency-cruiser owns graph rules.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    plugins: { boundaries: boundariesPlugin, "import-x": importXPlugin },
+    settings: {
+      "boundaries/elements": [
+        { type: "capability", pattern: "src/supra/*" },
+        { type: "data", pattern: "src/data" },
+        { type: "server", pattern: "src/server" },
+        { type: "client", pattern: "src/client" },
+      ],
+    },
+    rules: {
+      "boundaries/element-types": [
+        "warn",
+        { default: "allow", rules: [{ from: "client", disallow: ["data", "server"] }] },
+      ],
+      "import-x/no-cycle": ["warn", { maxDepth: 1 }],
     },
   },
 ];
