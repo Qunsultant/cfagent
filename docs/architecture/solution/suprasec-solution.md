@@ -80,3 +80,10 @@ D1 profile adapter ensures the `tenants` parent before profile /
 identity-index child writes (same batch on IdP refresh), shared
 with commercial and onboarding adapters via
 `src/data/ensureTenantParent.ts`.
+
+## Profile door projection (#8556)
+
+`profileResponse` in `src/api/commercialSchemas.ts` is the one
+declared shape for accountProfile GET/POST; projection preserves
+the full view the SupraExp client parses. Pin:
+`tests/profile_projection_8556.test.ts`.
