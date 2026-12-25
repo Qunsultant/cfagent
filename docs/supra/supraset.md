@@ -355,3 +355,7 @@ Env binding port (#8479): `scheduledAgentBinding` in
 `src/config/envBindings.ts` resolves the SupraTik scheduler host
 binding for Worker-side Slack ingress NLQ arming; no direct env
 reads outside the port.
+
+## SupraPub conformance (#8446)
+
+Email domain allowlist binding read lives in src/config/emailAllowedDomains.ts (config port, Policy Gate m4); adapters consume it, never env directly.

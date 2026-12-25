@@ -51,7 +51,8 @@ import { SERVER_PALETTE } from "../../theme/serverPalette";
 import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../data/createBreakerStateStorePorts";
 import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
 import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
-import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
+import { resourceSlackPost } from "../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
