@@ -183,7 +183,14 @@ export async function submitPaidStockScreenOrNull(
       family: "stock",
       trigger: "manual",
       userId: args.userLogin,
-      tenant: { kind: "fixed", tenantId: workflowTenantId(args.env) },
+      tenant: {
+        kind: "account",
+        env: args.env,
+        onEnvDefaultFallback: (tenantId) =>
+          args.audit(args.auditType, args.auditAgent, {
+            tenantId, userId: args.userLogin, reason: "no stored account row; env-default tenant",
+          }),
+      },
       pricing: { kind: "none" },
       budgetCheck: { kind: "none" },
       // Issue #2373 (S1b, gate-before-email): the gate decides
@@ -332,16 +339,14 @@ export async function submitPaidStockScreenOrNull(
         );
       }
       return Response.json(
-        outcome.code === "checkout_email_required"
-          ? { error: outcome.message, code: outcome.code }
-          : { error: outcome.message },
+        { error: outcome.message, code: outcome.code },
         { status: outcome.status ?? 503 },
       );
     }
     const startedCommand = paidCommandHolder.current;
     if (outcome.kind !== "started" || !startedCommand) {
       return Response.json(
-        { error: "Payment workflow could not start; no screener started." },
+        { error: "Payment workflow could not start; no screener started.", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE" },
         { status: 503 },
       );
     }
@@ -374,14 +379,14 @@ export async function submitPaidStockScreenOrNull(
     const message = err instanceof Error ? err.message : String(err);
     if (/Tenant mismatch/.test(message)) {
       const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../../services/paidScreenSubmission");
-      return Response.json({ error: message }, { status: TENANT_MISMATCH_HTTP_STATUS });
+      return Response.json({ error: message, code: "FAILURE_COMMERCIAL_FORBIDDEN" }, { status: TENANT_MISMATCH_HTTP_STATUS });
     }
     structuredLog.warn("paidStockScreenSeam.paid_start_failed", {
       message: `[paid-stock-screen-seam] Paid start failed: ${message}`,
       error: message,
     });
     return Response.json(
-      { error: "Payment workflow could not start; no screener started." },
+      { error: "Payment workflow could not start; no screener started.", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE" },
       { status: 503 },
     );
   }

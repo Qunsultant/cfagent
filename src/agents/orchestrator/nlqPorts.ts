@@ -717,7 +717,11 @@ async function runChatPaidScreen(
     family: "stock",
     trigger: "manual",
     userId: req.userLogin,
-    tenant: { kind: "fixed", tenantId },
+    tenant: {
+      kind: "account",
+      env: deps.env,
+      onEnvDefaultFallback: () => {},
+    },
     pricing: {
       kind: "catalogue",
       resolve: () =>
