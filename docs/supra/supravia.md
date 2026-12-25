@@ -419,3 +419,17 @@ uses history GET + permanent Worker WebSocket, not Agents SDK
 useAgent/useAgentChat. orchestrator-agent email is the Worker
 no-op (was the DO portOnEmail stub). Binding remains for sibling
 caller groups (#8483/#8485; #8481/#8482/#8484 merged).
+
+OrchestratorAgent DO-exit, voice/options (#8483): voice turn/greeting
+(`/api/trading/voice/*`), the voice WebSocket per-turn forwarder and
+the options blanket (`/api/trading/options/*`, `/trading/options/*`)
+are Worker-served over D1 deps composed in
+`src/server/routes/workerChannelContext.ts` (getOrm D1, per-login
+SupraSet reader, channel scheduling port from the D1 worker schedules
+context + `createScreenerDoors`, screener follow-ups bridge). No
+OrchestratorAgent dispatch on these paths. Voice/options only: no NLQ
+webhook leg is preserved here — NLQ is deprecated/archived (#8523),
+Copilot reaches tools over MCP protocol only, and the webhook DO exit
+rides the chat terminus (#8480). The binding remains for chat/clear/
+reset (#8480), remaining stub callers (#8559) and final deletion
+(#8485).

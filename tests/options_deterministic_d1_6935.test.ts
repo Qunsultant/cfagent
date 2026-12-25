@@ -2,11 +2,10 @@
  * Issue #6935 slice 5 (D2): the deterministic options endpoints —
  * catalog GET + config GET — are served Worker-side through
  * handleEtradeOptionsRoutes, with NO OrchestratorAgent forward in the
- * path. Config POST and the other options legs (llm-ideas, compare,
- * recommend, strategies, screen, unified) still forward to the agent
- * entry: config POST because the runtime overrides live in the agent
- * isolate with the screening engines, the rest because their DO state
- * has no D1 home yet (§6.1 fallback / §6.2).
+ * path. Issue #8483 deleted the blanket forward: config POST and the
+ * other options legs (llm-ideas, compare, recommend, strategies,
+ * screen, unified) are Worker-mounted too — config overrides live in
+ * the Worker isolate with the engines that read them.
  *
  * Pinned here (worker.fetch harness, same pattern as the session-gate
  * test): the env binds AGENT_DB (MockD1Database) and NO
@@ -151,32 +150,28 @@ describe("deterministic options endpoints, Worker-side (#6935 slice 5)", () => {
     }
   });
 
-  it("config POST still forwards to the agent entry (runtime overrides live in the agent isolate)", async () => {
+  it("config POST is Worker-served (#8483): overrides apply in the Worker isolate, zero forwards", async () => {
     const base = await makeEnv();
     const { seen, namespace } = makeForwardingEnv();
     const env = { ...base, ORCHESTRATOR_AGENT: namespace } as unknown as Env;
     const res = await worker.fetch(
-      req("POST", "/api/trading/options/config", { set: { screener: { maxCandidates: 5 } } }, SESSION_ID),
+      req("POST", "/api/trading/options/config", { reset: true }, SESSION_ID),
       env,
     );
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { forwarded?: boolean };
-    expect(body.forwarded).toBe(true);
-    expect(seen).toHaveLength(1);
-    // The forward strips /api before dispatching to the agent entry.
-    expect(seen[0].url).toContain("/trading/options/config");
+    const body = (await res.json()) as { success?: boolean; forwarded?: boolean };
+    expect(body.success).toBe(true);
+    expect(body.forwarded).toBeUndefined();
+    expect(seen).toHaveLength(0);
   });
 
-  it("llm-ideas is NOT Worker-served: it still forwards to the agent entry", async () => {
+  it("llm-ideas is Worker-served (#8483): zero OrchestratorAgent forwards", async () => {
     const base = await makeEnv();
     const { seen, namespace } = makeForwardingEnv();
     const env = { ...base, ORCHESTRATOR_AGENT: namespace } as unknown as Env;
     const res = await worker.fetch(req("GET", "/api/trading/options/llm-ideas", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { forwarded?: boolean };
-    expect(body.forwarded).toBe(true);
-    expect(seen).toHaveLength(1);
-    // The forward strips /api before dispatching to the agent entry.
-    expect(seen[0].url).toContain("/trading/options/llm-ideas");
+    const body = (await res.json().catch(() => ({}))) as { forwarded?: boolean };
+    expect(body.forwarded).toBeUndefined();
+    expect(seen).toHaveLength(0);
   });
 });
