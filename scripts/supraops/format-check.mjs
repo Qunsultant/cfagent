@@ -23,6 +23,7 @@ try {
         /\.(ts|tsx|js|mjs|json)$/.test(f) &&
         f !== "package-lock.json" &&
         !f.includes("/generated/") &&
+        !f.includes(".generated.") &&
         !ignored.has(f),
     );
 } catch {}

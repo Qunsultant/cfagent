@@ -23,6 +23,8 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   GenerationRunner,
+  OPERATION_CONTRACT_OPTIONS,
+  operationContractDefinitions,
   catalogueParityViolations,
   defaultGeneratorRegistry,
   generateOperationContractCases,
@@ -36,23 +38,10 @@ import {
   SUPRATAP_DOOR_OPERATIONS,
 } from "../../../../src/supra/supratap/doors/indexListDoors";
 
-const definitions: OperationDefinition[] = SUPRATAP_DOOR_OPERATIONS.map((op) => ({
-  method: op.method,
-  path: op.path,
-  description: op.description,
-  inputSchema: op.inputSchema,
-  outputSchema: op.outputSchema,
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  scope: op.scope,
-}));
-
-const options = {
-  seed: 8612,
-  validCasesPerOperation: 8,
-  strictSecurityMetadata: false,
-};
+// One context (#8645): the same definitions + options the
+// gen:all/gen:check generator script consumes.
+const definitions: OperationDefinition[] = operationContractDefinitions(SUPRATAP_DOOR_OPERATIONS);
+const options = OPERATION_CONTRACT_OPTIONS;
 
 describe("generated operation-contract component (#8612)", () => {
   it("generated valid cases parse and invalid cases refuse, for every seed", () => {
