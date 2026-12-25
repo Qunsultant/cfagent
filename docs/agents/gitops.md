@@ -838,6 +838,9 @@ Live verification: <non-cloud browser production-surface evidence with expected-
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>
 
+## Relevant documents
+Relevant documents: <every relevant document beyond the minimum four (capability + SupraWay + plan + solution) updated in this PR, docs/…md paths | none beyond minimum — reason>
+
 ## Out of scope
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
@@ -1886,11 +1889,17 @@ implement.
 
 Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
-**Doc-sync (owner direction 2026-12-20):** every code change updates its
-relevant documentation in the same PR. Policy Gate check (o) enforces
-`config/doc-sync-map.json` (code patterns → owning docs; supra capability
-rule derived by `{cap}` template): mapped code without a mapped doc in the
-diff fails named, unless the PR body declares
+**Doc-sync (owner direction 2026-12-20; minimum broadened 2026-12-25,
+#8685):** every code change updates its relevant documentation in the
+same PR. For a capability slice the capability doc, SupraWay doc, plan,
+and solution doc are the minimum — never a cap; every other relevant
+document is identified on the PR `Relevant documents:` line and updated
+in the same PR (one SupraWay home:
+`docs/agents/documentation-promotion.md` §6). Policy Gate check (o)
+enforces `config/doc-sync-map.json` (code patterns → owning docs; supra
+capability rule derived by `{cap}` template): mapped code without a
+mapped/minimum doc in the diff, or a named relevant document outside
+the diff, fails named, unless the PR body declares
 `Process documentation impact: none — <reason>`. The map is read from the
 base tree so a PR cannot weaken its own gate.
 CI and release changes are mapped code: workflow, CI script, and CI

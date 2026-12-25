@@ -46,7 +46,7 @@ document in the same PR fails named, unless the PR body declares
 
 | Trigger (PR touches) | Required document(s) in same PR |
 |---|---|
-| `src/supra/<cap>/**` capability code | `docs/supra/<cap>.md` **and** solution/design doc `docs/architecture/solution/<cap>-design.md` — missing solution fails named |
+| `src/supra/<cap>/**` capability code | Minimum four: `docs/supra/<cap>.md`, `docs/supra/supraways/<cap>-supraway.md`, capability plan under `docs/plans/`, `docs/architecture/solution/<cap>-solution.md` — each missing one fails named; plus every other relevant document named on the PR `Relevant documents:` line, verified in-diff (documentation-promotion §6, #8685) |
 | `.github/workflows/**`, `scripts/ci/**` | CI/CD architecture or gitops rulebook |
 | `src/config/**`, `config/**` | SupraSet capability/design, gitops, or CI/CD doc |
 | `scripts/**` | gitops, process index, or CI/CD doc |

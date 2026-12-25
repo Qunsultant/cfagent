@@ -116,15 +116,16 @@ deployment improvement is a slice of each capability program.
   GitHub the same day — filed as an issue or riding the next code PR as a
   committed file (`docs/agents/documentation-promotion.md`). A local-only
   document older than a day is the failure class "unpromoted document".
-- **Three-document sync:** every capability slice updates its capability doc
-  (`docs/supra/<capability>.md`), design doc
-  (`docs/architecture/solution/<capability>-design.md`), and SupraWays
-  (`docs/supra/supraways/<capability>-supraway.md`) in the same PR
+- **Doc-sync SupraWay (owner direction 2026-12-25, #8685):** capability
+  doc, SupraWay doc, plan, and solution doc are the **minimum** for a
+  capability slice — never a cap. Every other relevant document is also
+  identified and updated in the same PR
   (`docs/agents/documentation-promotion.md` §6).
 - **Doc-sync (owner direction 2026-12-20):** every code change updates its
   relevant documentation in the same PR. Enforced by Policy Gate check (o)
   against `config/doc-sync-map.json` (code patterns → owning docs): mapped
-  code without a mapped doc in the diff fails named, unless the PR body
+  code without a mapped/minimum doc in the diff, or a `Relevant documents:`
+  line naming a document outside the diff, fails named, unless the PR body
   declares `Process documentation impact: none — <reason>`.
 - Role operating mechanisms: `docs/agentic-org/agentic-roles.md` and each
   role document. Delivery policy: `docs/agents/gitops.md` governs on any
