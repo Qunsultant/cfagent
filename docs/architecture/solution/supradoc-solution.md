@@ -157,3 +157,6 @@ Framework imported via `@supra/via/doors` (#8421).
 
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+## Screener old-naming/door removal (#7949)
+
+Screener report PDF rendering consumes the conforming screener door ids/paths from the one SupraRes definition (#7949 old-naming/door removal); no old dispatch path is referenced.

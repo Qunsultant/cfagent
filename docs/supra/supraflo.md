@@ -345,6 +345,9 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
 **DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
+
+**Screener legacy exit (#7949):** Startup-gate paths are reconformed to the conforming screener doors (#7949 legacy exit); retired screener spellings are no longer gated because they no longer exist.
+
 ## Login OOM bounding, minimal (#7916)
 
 Startup gate switch reads one setting key (`getSetting`), never load-all; seeding definitions count is COUNT(*) via `countDefinitions`.
@@ -420,14 +423,6 @@ SDK alarms are the only live clock (#7605).
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
-Payments ledger/audit/meter/saga leg (#8482, partial): saga audit
-writes through the SupraLin audit door in-process over D1, blocking
-(awaited, throws on failure — never fire-and-forget); cfpay ledger
-and PaymentsAgent ledger clients dispatch in-process to the existing
-agentic-payments handler over D1 under the service identity (ledger
-gate unchanged); meter usage invokes the meter handler in-process.
-Zero OrchestratorAgent stub references in the touched files. Binding
-stays: privacy/queue/platform/payments.ts stub legs of #8482 remain.
 
 ## #8436 Clean+reseed chain execution (2026-12-24)
 
