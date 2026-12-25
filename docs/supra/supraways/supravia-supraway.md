@@ -500,6 +500,42 @@ Combines: SupraVia, SupraSec (caller identity), SupraTik (first
 consumer), SupraReg (#8116 generation seam).
 Owned by: TekHub (SupraVia); CBO builds the proving slice.
 
+Gateway registrar way, second consumer (#8599): SupraTap
+registers its REST/OpenAPI surface through the one SupraVia
+gateway registrar exactly as SupraTik does — registry plus
+ports, no hand-repeated block, registrar unchanged. A family
+whose shape is not identical does not grow a registrar feature
+or a hand block; it waits for the one-definition extensions
+(#8578) and migrates in its sequenced slice. Enforcement:
+`tests/supravia_gateway_registrar_8575.test.ts` SupraTap
+consumer parity (exact 401/invalid_json bodies, parsed
+dispatch envelope, derived invariant that the consumer module
+hand-rolls nothing).
+
+The one-schema rule (owner direction 2026-12-25, recorded
+#8599): the field-level Zod schema in the capability core is
+the ONE schema for an operation — never two schemas. Where the
+operation touches a table, drizzle-zod CREATES/derives that
+schema from the Drizzle table (the table is the single source
+of truth), using pick/omit/extend when the operation shape
+differs from the DB row; raw row fields never go on the wire.
+`@hono/zod-openapi` (hono-zod) CONSUMES that same schema object
+at the gateway for request validation and OpenAPI generation,
+and the MCP tool derives from the same object, so API and MCP
+cannot drift. Non-table operations use a plain strict zod
+schema in the capability core, consumed the same way. Honest
+current state: drizzle-zod is adopted in only 3 modules today
+(#8578 census, CTO-owned one-definition work) and generated
+catalogue/census CI (#8116, CISO) is not yet proven — families
+migrating onto the registrar consume their existing registry
+shape until that generation lands; no parallel definition or
+hand catalogue is added in between.
+
+Implements: #8599 under SupraVia #7677.
+Combines: SupraVia, SupraSec (caller identity), SupraTap
+(second consumer), SupraReg (#8116 generation seam).
+Owned by: TekHub (SupraVia); CBO builds the slice.
+
 Chat terminus way (#8480): session gate + origin check at the
 Worker route, then the one shared turn context Worker-side over
 D1 — never a DO forwarder hop for the chat terminus; transcript
