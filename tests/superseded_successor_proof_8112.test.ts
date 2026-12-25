@@ -41,7 +41,10 @@ type BundleScenario = {
   blobs?: Record<string, string>;
   contents?: Record<string, string>;
   trees?: Record<string, [string, string][]>;
-  compare?: { files: { filename: string; patch?: string }[] };
+  compare?: {
+    files: { filename: string; patch?: string }[];
+    merge_base_commit?: { sha: string };
+  };
   comments?: { author: string; body: string }[];
   mainSha?: string;
 };
@@ -115,7 +118,8 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
   else console.log(JSON.stringify({ default_branch: "main" }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
-  console.log(JSON.stringify(scenario.compare));
+  if (jq.includes("merge_base_commit")) console.log(scenario.compare.merge_base_commit?.sha || "");
+  else console.log(JSON.stringify(scenario.compare));
 } else {
   console.error("stub gh: unhandled " + endpoint);
   process.exit(1);
@@ -596,6 +600,47 @@ describe("successor-proof verifier (#8112)", () => {
     expect(unmerged.successor_merge_commit).toBe("");
     expect(unmerged.absorption).toEqual([]);
   });
+
+  it("bundle builder derives old base from compare merge-base, not current base tip (#8478)", () => {
+    // base.sha is the CURRENT main tip; main moved after the old PR
+    // branched, so old-delta hunks must be judged vs the merge-base.
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "currenttip" },
+            title: "Old (#8478)",
+            body: "Refs #8478",
+            labels: [],
+          },
+          files: ["src/a.ts"],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            base: { ref: "main" },
+            title: "New (#8478)",
+            body: "Fixes #8478\nSupersedes #1",
+          },
+          files: ["src/a.ts"],
+        },
+      },
+      blobs: {
+        "src/a.ts@oldhead": "blobA",
+        "src/a.ts@mergesha": "blobA",
+        "src/a.ts@main": "blobA",
+        "src/a.ts@mergebase": "blobBase",
+      },
+      compare: {
+        files: [{ filename: "src/a.ts", patch: "@@ -1 +1 @@\n-old\n+new" }],
+        merge_base_commit: { sha: "mergebase" },
+      },
+    });
+    expect(bundle.old_base_sha).toBe("mergebase");
+  });
+
 
   it("parses successor references from old PR text, ignoring unpublished successors", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "successor-refs-"));

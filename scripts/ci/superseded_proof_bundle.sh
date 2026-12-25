@@ -82,7 +82,16 @@ gh api --paginate "repos/$REPO/issues/$OLD_PR/comments?per_page=100" \
   --jq '.[] | {author: (.user.login // ""), author_association: (.author_association // ""), body: (.body // "")}' 2>/dev/null | jq -s . > "$workdir/old-comments.json" || echo '[]' > "$workdir/old-comments.json"
 
 old_head_sha=$(jq -r '.head.sha' "$workdir/old.json")
-old_base_sha=$(jq -r '.base.sha' "$workdir/old.json")
+# base.sha is the CURRENT base-branch tip, not where the old PR
+# branched: when main moved after branching, judging old-delta hunks
+# vs the tip makes successor-evolved fail on main-side evolution the
+# old PR never made. Derive the true merge-base via the compare API
+# (#8478). Fallback to the tip only if compare is unavailable, which
+# preserves prior behaviour and still fails closed on uncovered hunks.
+old_base_tip=$(jq -r '.base.sha' "$workdir/old.json")
+old_base_sha=$(gh api "repos/$REPO/compare/$old_base_tip...$old_head_sha" \
+  --jq '.merge_base_commit.sha // ""' 2>/dev/null) || old_base_sha=""
+case "$old_base_sha" in *[!0-9a-zA-Z-]*|"") old_base_sha="$old_base_tip" ;; esac
 
 # Successor set: one entry per named PR. Fail closed as a set: any
 # unmerged / merge-commit-less member voids all absorption evidence.
