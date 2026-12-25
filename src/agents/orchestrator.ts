@@ -120,8 +120,7 @@ import {
   supersededDeclaredTaskAlarmIds,
 } from "../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../services/scheduledScreeningSteps";
-import { nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps } from "./orchestrator/nlqPorts";
-import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
+import { nlqSchedulingPort, nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps, type ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
 import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
@@ -2186,7 +2185,7 @@ export class OrchestratorAgent extends PortThink {
     await this.scheduledAgentCallbacks().sendScheduledReminder(payload, schedule);
   }
 
-  // #7406 slice B: nlqSchedulingPort lives in SupraTik ports behind the @supra/tik Facade barrel;
+  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
   private nlqSchedulingPort(): NLQSchedulingPort {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   }

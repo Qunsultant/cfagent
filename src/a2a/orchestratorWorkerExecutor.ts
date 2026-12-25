@@ -52,11 +52,12 @@ import {
 } from "../agents/orchestrator/a2aDispatch";
 import { planNLQ, executeNLQQueryAsync } from "../agents/nlq";
 import {
+  nlqSchedulingPort,
   nlqSocialBriefPort,
   nlqStockScreenPort,
   type NlqPortsDeps,
+  type ScheduledAgentScheduleStub,
 } from "../agents/orchestrator/nlqPorts";
-import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import type { ScheduledAgentScheduleCallbackStub } from "../supra/supratik/core/scheduleCallbackTypes";
 import { createScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/core/agentScheduleExecutor";

@@ -17,10 +17,10 @@ import type {
 } from "../../../agents/nlq";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../core/agentScheduleExecutor";
 import {
+  nlqSchedulingPort,
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../../../agents/orchestrator/nlqPorts";
-import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../suprapub/adapters/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
@@ -73,7 +73,7 @@ export const scheduledAgentNlqService = {
     };
   },
 
-  // #7406 slice B: nlqSchedulingPort lives in ../ports/nlqScheduling.ts (Adapter);
+  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
   nlqSchedulingPort(this: ScheduledAgentRuntime): NLQSchedulingPort {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   },
