@@ -26,7 +26,7 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { agentSubscriptionPlans, agentSubscriptions, productVersions } from "./drizzleSchema";
+import { agentSubscriptionPlanFeatures, agentSubscriptionPlans, agentSubscriptions, productVersions } from "./drizzleSchema";
 import {
   assertApproverId,
   assertPlan,
@@ -43,6 +43,7 @@ import { resolveEffectiveVersion, subscriptionProductIdForName } from "./product
 export type SubscriptionDb = DrizzleD1Database<{
   agentSubscriptions: typeof agentSubscriptions;
   agentSubscriptionPlans: typeof agentSubscriptionPlans;
+  agentSubscriptionPlanFeatures: typeof agentSubscriptionPlanFeatures;
   // S1 (#6115, §9) — the unified version master; createPlan writes
   // the plan's version row here in the same batch as the plan row.
   productVersions: typeof productVersions;
@@ -54,6 +55,7 @@ export function createD1SubscriptionDb(d1: D1Database, env?: ForeignKeysEnv): Su
     schema: {
       agentSubscriptions,
       agentSubscriptionPlans,
+      agentSubscriptionPlanFeatures,
       productVersions,
     },
   }, { env });
@@ -72,7 +74,7 @@ export async function ensureSubscriptionSchema(db: SubscriptionDb): Promise<numb
   return []; // D1 DDL runs pre-deployment (#7331)
 }
 
-function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPlanRecord {
+function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect, features: string[] = []): SubscriptionPlanRecord {
   return {
     id: raw.id,
     name: raw.name,
@@ -101,7 +103,7 @@ function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPl
     effectiveFromMs: typeof raw.effectiveFromMs === "number" && raw.effectiveFromMs > 0 ? raw.effectiveFromMs : raw.createdAtMs,
     effectiveToMs: raw.effectiveToMs ?? null,
     billingPeriod: raw.billingPeriod === "annual" ? "annual" : "monthly",
-    featuresJson: raw.featuresJson ?? null,
+    featuresJson: features.length > 0 ? JSON.stringify(features) : null,
     stripePriceId: raw.stripePriceId ?? null,
   };
 }
@@ -199,7 +201,6 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           effectiveFromMs: record.effectiveFromMs,
           effectiveToMs: record.effectiveToMs,
           billingPeriod: record.billingPeriod,
-          featuresJson: record.featuresJson,
           stripePriceId: record.stripePriceId,
         }),
         this.db.insert(productVersions).values({
@@ -216,6 +217,12 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           active: 1,
           createdAt: new Date(record.createdAtMs).toISOString(),
         }),
+        // ENEO S8 (#6128): features as structured rows, same batch.
+        ...(record.featuresJson
+          ? (JSON.parse(record.featuresJson) as string[]).map((feature, position) =>
+              this.db.insert(agentSubscriptionPlanFeatures).values({ planId: record.id, position, feature }),
+            )
+          : []),
       ]);
     } catch {
       const existing = await this.getPlan(id);
@@ -223,6 +230,15 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       throw new BusinessError("FAILURE_UNEXPECTED_ERROR"); // #5606 (G-3)
     }
     return record;
+  }
+
+  private async withFeatures(rows: Array<typeof agentSubscriptionPlans.$inferSelect>): Promise<SubscriptionPlanRecord[]> {
+    if (rows.length === 0) return [];
+    const feats = await this.db.select().from(agentSubscriptionPlanFeatures)
+      .orderBy(asc(agentSubscriptionPlanFeatures.position));
+    const byPlan = new Map<string, string[]>();
+    for (const f of feats) byPlan.set(f.planId, [...(byPlan.get(f.planId) ?? []), f.feature]);
+    return rows.map((r) => toPlan(r, byPlan.get(r.id) ?? []));
   }
 
   async listVersions(productId: string, segment?: string): Promise<SubscriptionPlanRecord[]> {
@@ -242,7 +258,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           .from(agentSubscriptionPlans)
           .where(eq(agentSubscriptionPlans.productId, productId))
           .orderBy(asc(agentSubscriptionPlans.effectiveFromMs), asc(agentSubscriptionPlans.version), asc(agentSubscriptionPlans.id));
-    return rows.map(toPlan);
+    return this.withFeatures(rows);
   }
 
   async getEffectiveVersion(
@@ -300,7 +316,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       .from(agentSubscriptionPlans)
       .where(eq(agentSubscriptionPlans.id, planId))
       .limit(1);
-    return rows.length === 0 ? null : toPlan(rows[0]);
+    return rows.length === 0 ? null : (await this.withFeatures(rows))[0];
   }
 
   async listPlans(activeOnly: boolean): Promise<SubscriptionPlanRecord[]> {
@@ -314,7 +330,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           .select()
           .from(agentSubscriptionPlans)
           .orderBy(asc(agentSubscriptionPlans.createdAtMs), asc(agentSubscriptionPlans.id));
-    return rows.map(toPlan);
+    return this.withFeatures(rows);
   }
 
   async deactivatePlan(planId: string): Promise<SubscriptionPlanRecord> {
