@@ -368,3 +368,34 @@ TRADING_OPERATIONS. No per-operation catalogue list edit.
 ## SupraPub uniform fields (#8446)
 
 SupraPub declares uniform fields in-place on its 13 door operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.
+## #8436 Clean+reseed chain job (2026-12-24)
+
+`suprareg-clean-reseed` is the one full clean+reseed job on
+SupraFlo (R2): `clean.run -> seed.run -> verify.run`, schedule disabled — manual Run Now only, never
+SupraTik-scheduled, never startup-triggered, health/readiness
+never triggers it. The run door gates it platform-admin only
+plus explicit `confirmation="CLEAN_AND_RESEED"`, refused by
+name (`CLEAN_RESEED_PLATFORM_ADMIN_ONLY` /
+`CLEAN_RESEED_CONFIRMATION_REQUIRED`) before dispatch; the
+clean step re-evaluates the guard from the run's real trigger
+and door-stamped params (`CLEAN_RESEED_MANUAL_ONLY` for any
+non-manual trigger) before any table drops — zero tables
+dropped on refusal.
+
+Clean semantics are CDO-owned (confirmed 2026-12-24 via
+CDO-mha7) behind the named `CleanReseedCleanPort` in
+`src/supra/suprareg/core/cleanReseed.ts`, so CDO can replace
+or claim the implementation without touching the wiring:
+drop all application tables including `__drizzle_migrations`,
+no row carried over, recreate schema via CDO `cleanDatabase`
+(#8489, Drizzle Kit migration SQL in journal order, FK check
+zero) — consumed by the clean port, no parallel drop code;
+seeding is the existing `seed.run` mechanism unchanged. Verify compares
+expected-vs-actual: tables (pre-clean census), 
+`__drizzle_migrations` vs journal, providers 5, routes 5,
+definitions as generated (53), foreign_key_check 0; mismatch
+fails `CLEAN_RESEED_VERIFY_COUNT_MISMATCH` naming each field.
+Definitions seed area is 53 (51 catalogue + seeding +
+clean-reseed; migration job removed #8439). `postdeploy-seed.mjs` stays until
+smart-seeding equivalence (#7827). Merged is not delivered:
+owner Docker delete-and-rerun proof is owed after merge.
