@@ -21,10 +21,7 @@ import { readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import {
-  registerGatewayOperations,
-  type GatewayOperation,
-} from "@supra/via/doors";
+import { registerGatewayOperations, type GatewayOperation } from "@supra/via/doors";
 import { readDoorInput } from "../src/api/v2/routes/doorInput";
 import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
 import { registerV2SupraTikRoutes } from "../src/api/v2/routes/supratikRoutes";
@@ -172,10 +169,7 @@ describe("SupraTik consumer parity (#8575)", () => {
   function tikApp() {
     const app = new OpenAPIHono<V2HonoEnv>();
     app.use("*", async (c, next) => {
-      c.set(
-        "caller",
-        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
-      );
+      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
       await next();
     });
     registerV2SupraTikRoutes(app);
@@ -226,10 +220,7 @@ describe("SupraTap consumer parity (#8599)", () => {
   function tapApp() {
     const app = new OpenAPIHono<V2HonoEnv>();
     app.use("*", async (c, next) => {
-      c.set(
-        "caller",
-        c.req.header("x-caller") ? ({ login: "operator" } as never) : null,
-      );
+      c.set("caller", c.req.header("x-caller") ? ({ login: "operator" } as never) : null);
       await next();
     });
     registerV2SupraTapRoutes(app);
