@@ -1737,7 +1737,7 @@ export class ScheduledTasksService {
             trigger: "scheduled",
             userId: userLogin,
             tenant: {
-              kind: "tick",
+              kind: "account",
               env: this.env,
               onEnvDefaultFallback: (tenantId) =>
                 this.audit("schedule.tick_tenant_env_fallback", {
@@ -2435,7 +2435,7 @@ export class ScheduledTasksService {
           trigger: "scheduled",
           userId: userLogin,
           tenant: {
-            kind: "tick",
+            kind: "account",
             env: this.env,
             onEnvDefaultFallback: (tenantId) =>
               this.audit("schedule.tick_tenant_env_fallback", {
