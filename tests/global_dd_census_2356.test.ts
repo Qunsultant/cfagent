@@ -643,7 +643,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_screener_presets: { layer: ["src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
   usage_events: { layer: ["src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
   research_settings: { layer: [] },
-  research_task_store: { layer: [] },
+  research_task_store: { layer: ["src/data/doSqliteResearchTaskStore.deprecated.ts"] }, // #7895: frozen history; live ledger is D1 research_tasks
   research_runs: { layer: [] },
   research_evaluations: { layer: [] },
   screen_run_locks: { layer: ["src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"] },

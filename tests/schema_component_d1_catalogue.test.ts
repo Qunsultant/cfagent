@@ -106,11 +106,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -161,7 +161,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       if (
         migration.tag === "0006_key_atomization_6117" ||

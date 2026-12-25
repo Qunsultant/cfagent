@@ -517,7 +517,7 @@ for (const residency of ["do-sqlite", "in-memory", "d1"] as const) {
 }
 
 describe("marketplace revenue: identical across residencies", () => {
-  it("the computed summary matches the facade's sync summary and each residency agrees", async () => {
+  it("the computed summary matches the facade summary and each residency agrees", async () => {
     const summaries: Record<string, unknown> = {};
     for (const residency of ["do-sqlite", "in-memory", "d1"] as const) {
       const { mp, orm } = await freshMarketplace(residency);
@@ -541,7 +541,7 @@ describe("marketplace revenue: identical across residencies", () => {
         orm!.transactions.create({ ...txBase, id: "tx_seed", action: "charge", amount: 200, status: "completed" } as any);
         orm!.transactions.create({ ...txBase, id: "tx_seed2", action: "charge", amount: 100, status: "authorized" } as any);
         orm!.transactions.create({ ...txBase, id: "tx_seed3", action: "charge", amount: 999, status: "draft" } as any);
-        summaries["facade-sync"] = orm!.getRevenueSummary();
+        summaries["facade"] = await orm!.getRevenueSummary();
       }
       summaries[residency] = await computeMarketplaceRevenueSummary(mp, txSource as any);
     }
@@ -629,7 +629,7 @@ describe("migration 0021 (marketplace to D1)", () => {
   it("is registered exactly once and all versions are unique", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]); // CTO ruling: main journal idx 0-17 as-is, research_tasks appends as version 19; preset_scope not journaled. // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
   });
 
   const parityCases = [
@@ -682,7 +682,10 @@ describe("R-7 composition pin", () => {
   });
 
   it("the unbound-but-exported classes carry no schema initializer", () => {
-    const slack = readFileSync("src/agents/slackAgent.ts", "utf8");
+    // #8143: SlackAgent DO retired; its Worker successor is the
+    // dispatch home (deleted class not resurrected at the old path).
+    expect(existsSync("src/agents/slackAgent.ts")).toBe(false);
+    const slack = readFileSync("src/agents/slackA2aDispatch.ts", "utf8");
     const research = readFileSync("src/agents/research-agent.ts", "utf8");
     expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
     const screener =

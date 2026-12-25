@@ -11,132 +11,137 @@
       1
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/broker-parity-matrix.md",
+      "docs/architecture/domains/business/broker-parity-matrix.md",
       "tastytrade",
       5
     ],
     [
-      "docs/architecture/design/supralin-aop-next-slices.md",
+      "docs/architecture/solution/supralin-aop-next-slices.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/design/supralin-aop-trace-design.md",
+      "docs/architecture/solution/supralin-aop-trace-solution.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/design/supraset-6528-pin-design.md",
+      "docs/architecture/solution/supraset-6528-pin-solution.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/design/supraset-6528-pin-design.md",
+      "docs/architecture/solution/supraset-6528-pin-solution.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/design/supraset-6528-pin-design.md",
+      "docs/architecture/solution/supraset-6528-pin-solution.md",
       "fidelity",
       2
     ],
     [
-      "docs/architecture/design/supraset-6528-pin-design.md",
+      "docs/architecture/solution/supraset-6528-pin-solution.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/feed-run-residency-and-scheduled-silence-3992.md",
+      "docs/architecture/solution/supratik-solution.md",
       "yahoo",
       1
     ],
     [
-      "docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md",
+      "docs/architecture/domains/business/analysis-and-execution-workflows.md",
       "alpaca",
       8
     ],
     [
-      "docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md",
+      "docs/architecture/domains/business/analysis-and-execution-workflows.md",
       "etrade",
       19
     ],
     [
-      "docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md",
+      "docs/architecture/domains/business/analysis-and-execution-workflows.md",
       "yahoo",
       5
     ],
     [
-      "docs/COMPLIANCE.md",
+      "docs/compliance/compliance.md",
       "alpaca",
       9
     ],
     [
-      "docs/COMPLIANCE.md",
+      "docs/compliance/compliance.md",
       "etrade",
       14
     ],
     [
-      "docs/COMPLIANCE.md",
+      "docs/compliance/compliance.md",
       "yahoo",
       1
     ],
     [
-      "docs/DISCLAIMER.md",
+      "docs/compliance/disclaimer.md",
       "etrade",
       2
     ],
     [
-      "docs/KV_QUOTA_PLAN.md",
+      "docs/plans/KV_QUOTA_PLAN.md",
       "etrade",
       9
     ],
     [
-      "docs/OBSERVABILITY.md",
+      "docs/architecture/domains/observability/observability.md",
       "etrade",
       3
     ],
     [
-      "docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md",
+      "docs/architecture/technical/system-config-tiers-and-models.md",
       "etrade",
       10
     ],
     [
-      "docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md",
+      "docs/architecture/technical/system-config-tiers-and-models.md",
       "yahoo",
       2
     ],
     [
-      "docs/THREAT_MODEL.md",
+      "docs/architecture/domains/security/threat-model.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/agentic/think-conformance.md",
+      "docs/supra/hubs/README.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/domains/agentic/think-conformance.md",
       "etrade",
       1
     ],
@@ -146,172 +151,147 @@
       1
     ],
     [
-      "docs/architecture/UX/consolidated-design-system.md",
+      "docs/architecture/domains/UX/consolidated-design-system.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/supraflo-pipeline-aop-fitgap.md",
-      "etrade",
-      20
-    ],
-    [
-      "docs/architecture/survey/supraflo-pipeline-aop-fitgap.md",
-      "nasdaq",
-      5
-    ],
-    [
-      "docs/architecture/survey/supraflo-pipeline-aop-fitgap.md",
-      "yahoo",
-      7
-    ],
-    [
-      "docs/architecture/survey/suprapub-rca.md",
+      "docs/architecture/survey/application/suprapub-rca.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/suprares-7047-diagnosis.md",
+      "docs/architecture/survey/application/suprares-7047-diagnosis.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/survey/suprares-5828-inventory.md",
+      "docs/architecture/survey/deprecations/suprares-5828-inventory.md",
       "etrade",
       13
     ],
     [
-      "docs/architecture/survey/suprasec-2280-do-rows-read-rca.md",
+      "docs/architecture/survey/security/suprasec-2280-do-rows-read-rca.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/supraset-6528-recount.md",
+      "docs/architecture/survey/platform/supraset-6528-recount.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/supraset-phase5-survey-synthesis.md",
+      "docs/architecture/survey/platform/supraset-phase5-survey-synthesis.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/supratik-3121-s0-inventory-p2.md",
-      "etrade",
-      9
-    ],
-    [
-      "docs/architecture/survey/supratik-3121-s0-inventory.md",
-      "etrade",
-      9
-    ],
-    [
-      "docs/architecture/agentic/agents-sdk-conformance-matrix.md",
+      "docs/architecture/domains/agentic/agents-sdk-conformance-matrix.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/agentic/doors-and-layers.md",
+      "docs/architecture/domains/agentic/doors-and-layers.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/agentic/doors-and-layers.md",
+      "docs/architecture/domains/agentic/doors-and-layers.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/agentic/doors-and-layers.md",
+      "docs/architecture/domains/agentic/doors-and-layers.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/agentic/doors-and-layers.md",
+      "docs/architecture/domains/agentic/doors-and-layers.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/application/api-mcp.md",
+      "docs/architecture/domains/application/api-mcp.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/application/api-mcp.md",
+      "docs/architecture/domains/application/api-mcp.md",
       "etrade",
       18
     ],
     [
-      "docs/architecture/application/api-mcp.md",
+      "docs/architecture/domains/application/api-mcp.md",
       "public.com",
       6
     ],
     [
-      "docs/architecture/application/api-mcp.md",
+      "docs/architecture/domains/application/api-mcp.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/application/screener.md",
+      "docs/architecture/domains/application/screener.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/application/screener.md",
+      "docs/architecture/domains/application/screener.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/blueprint/abok-target-blueprint.md",
+      "docs/architecture/foundations/blueprints/abok-target-blueprint.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/blueprint/abok-target-blueprint.md",
+      "docs/architecture/foundations/blueprints/abok-target-blueprint.md",
       "yahoo",
       5
     ],
     [
-      "docs/architecture/blueprint/blueprint-01.md",
+      "docs/architecture/foundations/blueprints/blueprint-01.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/business/current-state-rules.md",
+      "docs/architecture/domains/business/current-state-rules.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/business/fit-gap-with-amuse.md",
+      "docs/architecture/domains/business/fit-gap-with-amuse.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/business/fit-gap-with-amuse.md",
+      "docs/architecture/domains/business/fit-gap-with-amuse.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/business/fit-gap-with-amuse.md",
+      "docs/architecture/domains/business/fit-gap-with-amuse.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/business/platform-capabilities.md",
+      "docs/architecture/domains/business/platform-capabilities.md",
       "alpaca",
       5
     ],
     [
-      "docs/architecture/business/platform-capabilities.md",
+      "docs/architecture/domains/business/platform-capabilities.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/business/platform-capabilities.md",
+      "docs/architecture/domains/business/platform-capabilities.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/business/platform-entity-capability-map.md",
+      "docs/architecture/domains/business/platform-entity-capability-map.md",
       "etrade",
       7
     ],
@@ -326,92 +306,92 @@
       1
     ],
     [
-      "docs/architecture/business/screener-workflow.md",
+      "docs/architecture/domains/business/screener-workflow.md",
       "etrade",
       21
     ],
     [
-      "docs/architecture/business/screener-workflow.md",
+      "docs/architecture/domains/business/screener-workflow.md",
       "yahoo",
       15
     ],
     [
-      "docs/architecture/business/system-overview.md",
+      "docs/architecture/domains/business/system-overview.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/business/system-overview.md",
+      "docs/architecture/domains/business/system-overview.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/code/aop-fit-gap-analysis.md",
+      "docs/architecture/domains/code/aop-fit-gap-analysis.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/code/aop-fit-gap-analysis.md",
+      "docs/architecture/domains/code/aop-fit-gap-analysis.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/code/aop-fit-gap-analysis.md",
+      "docs/architecture/domains/code/aop-fit-gap-analysis.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/code/component-taxonomy-01.md",
+      "docs/architecture/domains/code/component-taxonomy-01.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/code/component-taxonomy-01.md",
+      "docs/architecture/domains/code/component-taxonomy-01.md",
       "etrade",
       26
     ],
     [
-      "docs/architecture/code/component-taxonomy-01.md",
+      "docs/architecture/domains/code/component-taxonomy-01.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/code/overall-01.md",
+      "docs/architecture/domains/code/overall-01.md",
       "alpaca",
       7
     ],
     [
-      "docs/architecture/code/overall-01.md",
+      "docs/architecture/domains/code/overall-01.md",
       "etrade",
       30
     ],
     [
-      "docs/architecture/code/screener-01.md",
+      "docs/architecture/domains/code/screener-01.md",
       "alpaca",
       9
     ],
     [
-      "docs/architecture/code/screener-01.md",
+      "docs/architecture/domains/code/screener-01.md",
       "etrade",
       15
     ],
     [
-      "docs/architecture/code/screener-01.md",
+      "docs/architecture/domains/code/screener-01.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/design/design-analysis.md",
+      "docs/architecture/solution/design-analysis.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/design/design-analysis.md",
+      "docs/architecture/solution/design-analysis.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/design/design-analysis.md",
+      "docs/architecture/solution/design-analysis.md",
       "yahoo",
       1
     ],
@@ -431,17 +411,17 @@
       3
     ],
     [
-      "docs/architecture/infrastructure/infrastructure.md",
+      "docs/architecture/domains/infrastructure/infrastructure.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/infrastructure/infrastructure.md",
+      "docs/architecture/domains/infrastructure/infrastructure.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/infrastructure/infrastructure.md",
+      "docs/architecture/domains/infrastructure/infrastructure.md",
       "yahoo",
       1
     ],
@@ -451,17 +431,17 @@
       1
     ],
     [
-      "docs/architecture/plan/plan-01.md",
+      "docs/architecture/planning/plan/plan-01.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/privacy/privacy-dsar-1765.md",
+      "docs/architecture/domains/privacy/privacy-dsar-1765.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/business/recommendation-engine-rationalization.md",
+      "docs/architecture/domains/business/recommendation-engine-rationalization.md",
       "etrade",
       5
     ],
@@ -476,7 +456,62 @@
       1
     ],
     [
-      "docs/architecture/server-refactor-contract.md",
+      "docs/architecture/security/sechub-architecture.md",
+      "etrade",
+      37
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/audit-store-bounded-backend-1760.md",
+      "etrade",
+      1
+    ],
+    [
+      "archive/docs/architecture/security/do-rows-read-rca-2280.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/solution/sechub-solution.md",
+      "etrade",
+      69
+    ],
+    [
+      "docs/architecture/domains/security/todo/other-lane/per-user-email-destination-488.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/rsi-infosec-764-p0-verification.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/rsi-infosec-764-p0-verification.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/measurements/sessionstore-resource-measurement-1819.md",
+      "etrade",
+      6
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
+      "etrade",
+      10
+    ],
+    [
+      "docs/architecture/domains/security/todo/other-lane/unenabled-orchestrations-1771.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/other-lane/unenabled-orchestrations-1771.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/domains/application/server-refactor-contract.md",
       "etrade",
       9
     ],
@@ -501,7 +536,7 @@
       1
     ],
     [
-      "docs/architecture/strategy/strategy-01.md",
+      "docs/architecture/foundations/strategy/strategy-01.md",
       "etrade",
       2
     ],
@@ -521,12 +556,12 @@
       1
     ],
     [
-      "docs/async-capabilities.md",
+      "docs/architecture/domains/platform/async-capabilities.md",
       "etrade",
       1
     ],
     [
-      "docs/autopilot-policy-enforcement.md",
+      "docs/architecture/domains/agentic/autopilot-policy-enforcement.md",
       "etrade",
       4
     ],
@@ -541,7 +576,7 @@
       5
     ],
     [
-      "docs/knowledge-corpus-seed-manifest.json",
+      "docs/architecture/domains/data/knowledge-corpus-seed-manifest.json",
       "etrade",
       1
     ],
@@ -708,11 +743,6 @@
     [
       "src/client/StockCriteriaPanel.tsx",
       "etrade",
-      1
-    ],
-    [
-      "src/client/StockHub.tsx",
-      "yahoo",
       1
     ],
     [
@@ -986,39 +1016,49 @@
       2
     ],
     [
-      "src/agents/orchestrator/schedulerCensus.ts",
+      "src/supra/supratik/core/schedulerCensus.ts",
       "etrade",
       2
     ],
     [
-      "src/agents/orchestrator/schedulerCensus.ts",
+      "src/supra/supratik/core/schedulerCensus.ts",
       "nasdaq",
       2
     ],
     [
-      "docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md",
+      "docs/architecture/technical/scheduling-and-engine-tuning.md",
       "etrade",
       12
     ],
     [
-      "docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md",
+      "docs/architecture/technical/scheduling-and-engine-tuning.md",
       "yahoo",
       1
     ],
     [
-      "docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md",
+      "docs/architecture/domains/integration/external-apis-and-endpoints-directory.md",
       "alpaca",
       3
     ],
     [
-      "docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md",
+      "docs/architecture/domains/integration/external-apis-and-endpoints-directory.md",
       "etrade",
       10
     ],
     [
-      "docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md",
+      "docs/architecture/domains/integration/external-apis-and-endpoints-directory.md",
       "yahoo",
       5
+    ],
+    [
+      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+      "alpaca",
+      17
+    ],
+    [
+      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
+      "yahoo",
+      18
     ],
     [
       "docs/architecture/adr/data/0033-cross-store-consistency-contract.md",
@@ -1026,52 +1066,57 @@
       1
     ],
     [
-      "docs/architecture/agentic/agent-capabilities.md",
+      "docs/architecture/domains/agentic/agent-capabilities.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/agentic/job-system.md",
+      "docs/architecture/domains/agentic/job-system.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/agentic/job-system.md",
+      "docs/architecture/domains/agentic/job-system.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/agentic/job-system.md",
+      "docs/architecture/domains/agentic/job-system.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/agentic/mcp-server-inventory.md",
+      "docs/architecture/domains/agentic/mcp-server-inventory.md",
       "alpaca",
       4
     ],
     [
-      "docs/architecture/agentic/mcp-server-inventory.md",
+      "docs/architecture/domains/agentic/mcp-server-inventory.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/agentic/mcp-server-inventory.md",
+      "docs/architecture/domains/agentic/mcp-server-inventory.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/code/10-mcp-standards.md",
+      "docs/architecture/domains/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/code/13-structure-and-file-organization.md",
-      "etrade",
-      6
+      "docs/architecture/domains/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
+      "yahoo",
+      1
     ],
     [
-      "docs/architecture/UX/token-mapping-order-options-autopilot.md",
+      "docs/architecture/domains/UX/token-mapping-order-options-autopilot.md",
       "etrade",
       7
     ],
@@ -1139,11 +1184,6 @@
       "src/agentic/chainExecutor.ts",
       "yahoo",
       2
-    ],
-    [
-      "src/agents/browserAgent.ts",
-      "etrade",
-      4
     ],
     [
       "src/agents/chatPrompt.ts",
@@ -1271,8 +1311,23 @@
       2
     ],
     [
+      "src/services/autopilotPolicy.ts",
+      "etrade",
+      7
+    ],
+    [
       "src/supra/suprapub/doors/goalScreenDispatch.ts",
       "yahoo",
+      1
+    ],
+    [
+      "src/supra/suprapub/doors/operations.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/suprapub/doors/slackOps.ts",
+      "etrade",
       1
     ],
     [
@@ -1283,7 +1338,7 @@
     [
       "src/agents/orchestrator/meshDoors.ts",
       "etrade",
-      30
+      26
     ],
     [
       "src/agents/orchestrator/meshDoors.ts",
@@ -1294,6 +1349,21 @@
       "src/agents/orchestrator/meshDoors.ts",
       "yahoo",
       12
+    ],
+    [
+      "src/supra/suprares/doors/optionsStageControlDoor.ts",
+      "etrade",
+      9
+    ],
+    [
+      "src/supra/suprares/doors/optionsStrategyDoor.ts",
+      "alpaca",
+      2
+    ],
+    [
+      "src/supra/suprares/doors/optionsStrategyDoor.ts",
+      "etrade",
+      28
     ],
     [
       "src/agents/orchestrator/nlqPorts.ts",
@@ -1316,7 +1386,12 @@
       2
     ],
     [
-      "src/agents/orchestrator/scheduleCallbacks.ts",
+      "src/supra/supratik/core/scheduleCallbacks.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supratik/core/scheduleCallbackTypes.ts",
       "etrade",
       1
     ],
@@ -1358,7 +1433,7 @@
     [
       "src/agents/registry.ts",
       "etrade",
-      30
+      25
     ],
     [
       "src/agents/registry.ts",
@@ -1411,7 +1486,7 @@
       1
     ],
     [
-      "src/agents/orchestrator/settingsWebhook.deprecated.ts",
+      "archive/src/agents/orchestrator/settingsWebhook.deprecated.ts",
       "alpaca",
       1
     ],
@@ -1681,7 +1756,7 @@
       1
     ],
     [
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "etrade",
       21
     ],
@@ -1711,17 +1786,12 @@
       29
     ],
     [
-      "src/agents/sandbox-agent.ts",
-      "etrade",
-      7
-    ],
-    [
       "src/agents/sandboxA2aDispatch.ts",
       "etrade",
       1
     ],
     [
-      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
+      "src/supra/supratik/adapters/orchestratorDelegation.ts",
       "etrade",
       1
     ],
@@ -1746,17 +1816,17 @@
       2
     ],
     [
-      "src/agents/scheduledTasksPipeline.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
       "alpaca",
       1
     ],
     [
-      "src/agents/scheduledTasksPipeline.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
       "etrade",
       1
     ],
     [
-      "src/agents/scheduledTasksPipeline.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
       "yahoo",
       2
     ],
@@ -1773,25 +1843,15 @@
     [
       "src/agents/slackA2aDispatch.ts",
       "etrade",
-      11
+      16
     ],
     [
-      "src/agents/slackAgent.ts",
+      "docs/architecture/survey/README.md",
       "etrade",
-      13
-    ],
-    [
-      "src/agents/social/README.md",
-      "etrade",
-      1
+      2
     ],
     [
       "src/supra/suprapub/ports/socialBriefStore.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/agents/social/durableStores.ts",
       "etrade",
       1
     ],
@@ -2021,6 +2081,11 @@
       2
     ],
     [
+      "src/supra/supradoc/client/runExport.ts",
+      "etrade",
+      9
+    ],
+    [
       "src/client/scannerApi.ts",
       "etrade",
       2
@@ -2056,17 +2121,17 @@
       1
     ],
     [
-      "src/client/styles.deprecated.css",
+      "src/client/styles.css",
       "alpaca",
       8
     ],
     [
-      "src/client/styles.deprecated.css",
+      "src/client/styles.css",
       "etrade",
       79
     ],
     [
-      "src/client/styles.deprecated.css",
+      "src/client/styles.css",
       "yahoo",
       4
     ],
@@ -2111,7 +2176,7 @@
       1
     ],
     [
-      "src/config/asyncJobModes.ts",
+      "src/supra/supraflo/core/asyncJobModes.ts",
       "etrade",
       5
     ],
@@ -2226,6 +2291,16 @@
       1
     ],
     [
+      "src/supra/supradoc/config/reportGeneratorModes.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supradoc/config/reportGeneratorModes.ts",
+      "yahoo",
+      3
+    ],
+    [
       "src/config/restTwinsModes.ts",
       "alpaca",
       1
@@ -2271,17 +2346,12 @@
       7
     ],
     [
-      "src/data/createBucketPorts.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/data/createTokenPorts.ts",
+      "src/supra/suprasec/adapters/createTokenPorts.ts",
       "etrade",
       13
     ],
     [
-      "src/data/createTokenPorts.ts",
+      "src/supra/suprasec/adapters/createTokenPorts.ts",
       "interactive brokers / ibkr",
       3
     ],
@@ -2291,12 +2361,12 @@
       6
     ],
     [
-      "src/data/d1CredentialAdapter.ts",
+      "src/supra/suprasec/adapters/d1CredentialAdapter.ts",
       "etrade",
       5
     ],
     [
-      "src/data/d1CredentialAdapter.ts",
+      "src/supra/suprasec/adapters/d1CredentialAdapter.ts",
       "interactive brokers / ibkr",
       3
     ],
@@ -2336,51 +2406,6 @@
       7
     ],
     [
-      "src/data/doSqliteIvHistoryAdapter.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
-      "etrade",
-      9
-    ],
-    [
-      "src/data/doTokenFamilyAdapter.ts",
-      "etrade",
-      5
-    ],
-    [
-      "src/data/schema/invhub/suprares.ts",
-      "etrade",
-      2
-    ],
-    [
-      "src/data/schema/sechub/suprasec.ts",
-      "etrade",
-      3
-    ],
-    [
-      "src/data/schema/sechub/suprasec.ts",
-      "interactive brokers / ibkr",
-      3
-    ],
-    [
-      "src/data/schema/tekhub/supraset.ts",
-      "etrade",
-      2
-    ],
-    [
-      "src/data/schema/tekhub/supraset.ts",
-      "alpaca",
-      2
-    ],
-    [
-      "src/data/schema/wishub/supratap.ts",
-      "etrade",
-      2
-    ],
-    [
       "src/data/drizzleSchema.ts",
       "etrade",
       9
@@ -2394,11 +2419,6 @@
       "src/data/drizzleSchema.ts",
       "alpaca",
       2
-    ],
-    [
-      "src/data/durableKv.ts",
-      "etrade",
-      1
     ],
     [
       "src/supra/supratap/feed/ports/feedDatasetPorts.ts",
@@ -2411,7 +2431,7 @@
       6
     ],
     [
-      "src/data/inMemoryTokenFamilyAdapter.ts",
+      "src/supra/suprasec/adapters/inMemoryTokenFamilyAdapter.ts",
       "etrade",
       6
     ],
@@ -2506,12 +2526,12 @@
       1
     ],
     [
-      "src/data/tokenFamilyKvImpl.ts",
+      "src/supra/suprasec/adapters/tokenFamilyKvImpl.ts",
       "etrade",
       48
     ],
     [
-      "src/data/tokenPorts.ts",
+      "src/supra/suprasec/ports/tokenPorts.ts",
       "etrade",
       49
     ],
@@ -2546,12 +2566,12 @@
       13
     ],
     [
-      "src/errors/errorCatalog.deprecated.json",
+      "archive/src/errors/errorCatalog.deprecated.json",
       "etrade",
       10
     ],
     [
-      "src/errors/errorCatalog.deprecated.json",
+      "archive/src/errors/errorCatalog.deprecated.json",
       "yahoo",
       1
     ],
@@ -2648,7 +2668,7 @@
     [
       "src/mcps/openaimp/commands.ts",
       "etrade",
-      28
+      25
     ],
     [
       "src/mcps/openaimp/deliverJobCommands.ts",
@@ -2777,13 +2797,8 @@
     ],
     [
       "src/mcps/openaimp/meshDoorCommands.ts",
-      "alpaca",
-      6
-    ],
-    [
-      "src/mcps/openaimp/meshDoorCommands.ts",
       "etrade",
-      17
+      11
     ],
     [
       "src/mcps/public/publicMcp.ts",
@@ -2898,7 +2913,7 @@
     [
       "src/supra/suprasec/index.ts",
       "etrade",
-      2
+      4
     ],
     [
       "src/supra/suprasec/index.ts",
@@ -2954,11 +2969,6 @@
       "src/supra/suprasec/core/identity/serviceTokens.ts",
       "etrade",
       1
-    ],
-    [
-      "src/supra/suprasec/core/sessions/sessionQuota.ts",
-      "etrade",
-      5
     ],
     [
       "archive/src/security/storeMetrics.ts",
@@ -3036,12 +3046,12 @@
       6
     ],
     [
-      "src/services/analyzePipelineJobs.ts",
+      "src/supra/supraflo/adapters/analyzePipelineJobs.ts",
       "alpaca",
       1
     ],
     [
-      "src/services/analyzePipelineJobs.ts",
+      "src/supra/supraflo/adapters/analyzePipelineJobs.ts",
       "yahoo",
       4
     ],
@@ -3061,12 +3071,12 @@
       1
     ],
     [
-      "src/services/chainPipelineJobs.ts",
+      "src/supra/supraflo/adapters/chainPipelineJobs.ts",
       "alpaca",
       1
     ],
     [
-      "src/services/chainPipelineJobs.ts",
+      "src/supra/supraflo/adapters/chainPipelineJobs.ts",
       "yahoo",
       1
     ],
@@ -3141,17 +3151,17 @@
       4
     ],
     [
-      "src/services/enrichPipelineJobs.ts",
+      "src/supra/supraflo/adapters/enrichPipelineJobs.ts",
       "alpaca",
       2
     ],
     [
-      "src/services/enrichPipelineJobs.ts",
+      "src/supra/supraflo/adapters/enrichPipelineJobs.ts",
       "nasdaq",
       1
     ],
     [
-      "src/services/enrichPipelineJobs.ts",
+      "src/supra/supraflo/adapters/enrichPipelineJobs.ts",
       "yahoo",
       2
     ],
@@ -3161,7 +3171,7 @@
       119
     ],
     [
-      "src/services/etrade/types.ts",
+      "src/supra/supratap/adapters/brokers/etrade/types.ts",
       "etrade",
       16
     ],
@@ -3271,12 +3281,12 @@
       1
     ],
     [
-      "src/services/generatePipelineJobs.ts",
+      "src/supra/supraflo/adapters/generatePipelineJobs.ts",
       "alpaca",
       2
     ],
     [
-      "src/services/generatePipelineJobs.ts",
+      "src/supra/supraflo/adapters/generatePipelineJobs.ts",
       "yahoo",
       3
     ],
@@ -3299,6 +3309,11 @@
       "src/services/goalGather.ts",
       "yahoo",
       19
+    ],
+    [
+      "src/supra/supradoc/core/renderers/goalScreenReports.ts",
+      "yahoo",
+      2
     ],
     [
       "src/services/goalScreenWorkflowSubmission.ts",
@@ -3361,9 +3376,14 @@
       1
     ],
     [
-      "src/services/nasdaqListings.ts",
+      "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
       "nasdaq",
-      3
+      13
     ],
     [
       "src/services/oasfRecords.ts",
@@ -3406,7 +3426,7 @@
       1
     ],
     [
-      "src/services/pipelineChains.ts",
+      "src/supra/supraflo/core/pipelineChains.ts",
       "yahoo",
       3
     ],
@@ -3439,16 +3459,6 @@
       "src/services/providerConnections.ts",
       "etrade",
       4
-    ],
-    [
-      "src/services/publicData.ts",
-      "etrade",
-      15
-    ],
-    [
-      "src/services/publicData.ts",
-      "public.com",
-      2
     ],
     [
       "src/services/quoteCache.ts",
@@ -3536,22 +3546,22 @@
       1
     ],
     [
-      "src/services/screenerPipelineJobs.ts",
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
       "alpaca",
       3
     ],
     [
-      "src/services/screenerPipelineJobs.ts",
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
       "etrade",
       4
     ],
     [
-      "src/services/screenerPipelineJobs.ts",
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
       "nasdaq",
       2
     ],
     [
-      "src/services/screenerPipelineJobs.ts",
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
       "yahoo",
       12
     ],
@@ -3581,12 +3591,12 @@
       9
     ],
     [
-      "src/services/shardJobs.ts",
+      "src/supra/supraflo/core/shardJobs.ts",
       "etrade",
       9
     ],
     [
-      "src/services/shardJobs.ts",
+      "src/supra/supraflo/core/shardJobs.ts",
       "yahoo",
       7
     ],
@@ -3681,12 +3691,12 @@
       2
     ],
     [
-      "src/services/workflowLifecycle.ts",
+      "src/supra/supraflo/core/workflowLifecycle.ts",
       "etrade",
       1
     ],
     [
-      "src/services/workflowRuns.ts",
+      "src/supra/supraflo/core/workflowRuns.ts",
       "etrade",
       1
     ],
@@ -3739,6 +3749,41 @@
       "src/trading/alpaca/fillLots.ts",
       "alpaca",
       4
+    ],
+    [
+      "docs/architecture/solution/supratap-solution.md",
+      "alpaca",
+      6
+    ],
+    [
+      "docs/supra/supratap.md",
+      "alpaca",
+      11
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/alpaca/index.ts",
+      "alpaca",
+      3
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/alpaca/occSymbol.ts",
+      "alpaca",
+      8
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/alpaca/optionsData.ts",
+      "alpaca",
+      28
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/alpaca/optionsData.ts",
+      "etrade",
+      5
+    ],
+    [
+      "src/trading/alpaca/platform.ts",
+      "alpaca",
+      116
     ],
     [
       "src/trading/alpaca/platform.ts",
@@ -3888,7 +3933,7 @@
     [
       "src/trading/etrade/client.ts",
       "etrade",
-      357
+      358
     ],
     [
       "src/trading/etrade/optionOrders.ts",
@@ -3901,12 +3946,12 @@
       98
     ],
     [
-      "src/trading/etrade/quoteConfig.ts",
+      "src/supra/supratap/adapters/brokers/etrade/quoteConfig.ts",
       "etrade",
       2
     ],
     [
-      "src/trading/etrade/quoteTrace.ts",
+      "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
       "etrade",
       2
     ],
@@ -4031,6 +4076,16 @@
       40
     ],
     [
+      "src/supra/supradoc/core/renderers/optionsReportPdf.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/supra/supradoc/core/renderers/optionsReportXlsx.ts",
+      "etrade",
+      1
+    ],
+    [
       "src/trading/optionsScreener.ts",
       "etrade",
       17
@@ -4099,6 +4154,41 @@
       "src/trading/screenerPipeline.ts",
       "yahoo",
       83
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportCsv.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
+      "alpaca",
+      3
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
+      "etrade",
+      7
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
+      "yahoo",
+      13
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportTemplate.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
+      "etrade",
+      6
+    ],
+    [
+      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
+      "yahoo",
+      7
     ],
     [
       "src/trading/screeningIndicators.ts",
@@ -4256,11 +4346,6 @@
       3
     ],
     [
-      "src/agents/orchestrator/meshMcpClient.ts",
-      "interactive brokers / ibkr",
-      36
-    ],
-    [
       "src/config/ibkr.ts",
       "interactive brokers / ibkr",
       10
@@ -4286,7 +4371,7 @@
       2
     ],
     [
-      "src/workflows/jobPipelineWorkflow.ts",
+      "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
       "yahoo",
       1
     ],
@@ -4326,7 +4411,7 @@
       3
     ],
     [
-      "src/workflows/optionsStageControl.ts",
+      "src/supra/supraflo/core/optionsStageControl.ts",
       "etrade",
       5
     ],
@@ -4351,7 +4436,7 @@
       7
     ],
     [
-      "src/workflows/sagaWorkflow.ts",
+      "src/supra/supraflo/adapters/sagaWorkflow.ts",
       "etrade",
       3
     ],
@@ -4376,7 +4461,7 @@
       2
     ],
     [
-      "src/workflows/stageRuntimeIds.ts",
+      "src/supra/supraflo/core/stageRuntimeIds.ts",
       "etrade",
       4
     ],
@@ -4431,17 +4516,17 @@
       2
     ],
     [
-      "src/workflows/workflowCatalog.ts",
+      "src/supra/supraflo/core/workflowCatalog.ts",
       "etrade",
       2
     ],
     [
-      "src/workflows/workflowPorts.ts",
+      "src/supra/supraflo/ports/workflowPorts.ts",
       "etrade",
       2
     ],
     [
-      "src/workflows/workflowPorts.ts",
+      "src/supra/supraflo/ports/workflowPorts.ts",
       "yahoo",
       5
     ],
@@ -4476,7 +4561,7 @@
       2
     ],
     [
-      "docs/architecture/application/client-assets.md",
+      "docs/architecture/domains/application/client-assets.md",
       "etrade",
       1
     ],
@@ -4488,16 +4573,6 @@
     [
       "src/client/AdminQueueWipePanel.tsx",
       "alpaca",
-      1
-    ],
-    [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
-      "alpaca",
-      1
-    ],
-    [
-      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
-      "etrade",
       1
     ],
     [
@@ -4581,12 +4656,12 @@
       4
     ],
     [
-      "docs/architecture/survey/rca-aapl-bracket-order-3812.md",
+      "docs/architecture/survey/application/rca-aapl-bracket-order-3812.md",
       "alpaca",
       20
     ],
     [
-      "docs/architecture/survey/rca-aapl-bracket-order-3812.md",
+      "docs/architecture/survey/application/rca-aapl-bracket-order-3812.md",
       "etrade",
       11
     ],
@@ -4601,17 +4676,17 @@
       2
     ],
     [
-      "docs/architecture/product/copilot-broker-capability.md",
+      "docs/architecture/domains/product/copilot-broker-capability.md",
       "alpaca",
       10
     ],
     [
-      "docs/architecture/product/copilot-broker-capability.md",
+      "docs/architecture/domains/product/copilot-broker-capability.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/product/copilot-broker-capability.md",
+      "docs/architecture/domains/product/copilot-broker-capability.md",
       "yahoo",
       1
     ],
@@ -4621,99 +4696,94 @@
       1
     ],
     [
-      "src/config/asyncJobModes.ts",
+      "src/supra/supraflo/core/asyncJobModes.ts",
       "alpaca",
       1
     ],
     [
-      "docs/Assessment.md",
+      "docs/architecture/domains/product/options-report-inventory.md",
       "etrade",
-      6
+      4
     ],
     [
-      "docs/Assessment.md",
+      "docs/architecture/domains/product/options-report-inventory.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/adr/security/0001-derived-stable-identity.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/adr/application/0004-screener-workflows.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "alpaca",
+      4
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "etrade",
+      5
+    ],
+    [
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
+      "yahoo",
+      7
+    ],
+    [
+      "docs/architecture/adr/README.md",
+      "alpaca",
+      3
+    ],
+    [
+      "docs/architecture/adr/README.md",
       "yahoo",
       2
     ],
     [
-      "docs/agents/options-report-inventory.md",
-      "etrade",
-      4
-    ],
-    [
-      "docs/agents/options-report-inventory.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/product/options-report-inventory.md",
-      "etrade",
-      4
-    ],
-    [
-      "docs/architecture/product/options-report-inventory.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/archive/assessment-01.md",
-      "etrade",
-      3
-    ],
-    [
-      "docs/architecture/agentic/stockcopilot-evoluation.md",
+      "docs/architecture/domains/agentic/stockcopilot-evoluation.md",
       "alpaca",
       20
     ],
     [
-      "docs/architecture/agentic/stockcopilot-evoluation.md",
+      "docs/architecture/domains/agentic/stockcopilot-evoluation.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/agentic/stockcopilot-evoluation.md",
+      "docs/architecture/domains/agentic/stockcopilot-evoluation.md",
       "nasdaq",
       3
     ],
     [
-      "docs/architecture/agentic/stockcopilot-evoluation.md",
+      "docs/architecture/domains/agentic/stockcopilot-evoluation.md",
       "thinkorswim",
       1
     ],
     [
-      "docs/architecture/agentic/stockcopilot-evoluation.md",
+      "docs/architecture/domains/agentic/stockcopilot-evoluation.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/business/assessment/assessment-01.md",
+      "docs/architecture/domains/business/assessment/assessment-01.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/data/assessment/assessment-01.md",
+      "docs/architecture/domains/data/assessment/assessment-01.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/data/assessment/assessment-01.md",
+      "docs/architecture/domains/data/assessment/assessment-01.md",
       "yahoo",
       5
-    ],
-    [
-      "docs/architecture/design/assessment-02.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/design/assessment-02.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/architecture/design/assessment-02.md",
-      "yahoo",
-      1
     ],
     [
       "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
@@ -4761,44 +4831,69 @@
       14
     ],
     [
-      "docs/architecture/infrastructure/assessment-01.md",
+      "docs/architecture/domains/infrastructure/assessment-01.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/integration/assessment-01.md",
+      "docs/architecture/domains/integration/assessment-01.md",
       "etrade",
       29
     ],
     [
-      "docs/architecture/network/assessment-01.md",
+      "docs/architecture/domains/network/assessment-01.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/performance/assessment-02.md",
+      "docs/architecture/domains/performance/assessment-02.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/privacy/assessment/assessment-01.md",
+      "docs/architecture/domains/privacy/assessment/assessment-01.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/privacy/assessment/assessment-01.md",
+      "docs/architecture/domains/privacy/assessment/assessment-01.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/product/assessment/assessment-01.md",
+      "docs/architecture/domains/product/assessment/assessment-01.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/scheduling/3121-s0-inventory.md",
+      "docs/architecture/solution/supratik-solution.md",
       "etrade",
       9
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/assessment-02.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/assessment-01.md",
+      "etrade",
+      5
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/assessment-01.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/gate-coverage-inventory-1754.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/records/gate-coverage-inventory-1754.md",
+      "etrade",
+      11
     ],
     [
       "docs/architecture/standards/assessment/assessment-01.md",
@@ -4806,132 +4901,132 @@
       2
     ],
     [
-      "docs/architecture/survey/1976-data-foundation-survey.md",
+      "docs/architecture/survey/data/1976-data-foundation-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/1976-step5-sessionstore-audit.md",
+      "docs/architecture/survey/data/1976-step5-sessionstore-audit.md",
       "etrade",
       30
     ],
     [
-      "docs/architecture/survey/1976-step5-sessionstore-audit.md",
+      "docs/architecture/survey/data/1976-step5-sessionstore-audit.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/2380-survey-draft.md",
+      "docs/architecture/survey/UX/2380-survey-draft.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/2380-survey-draft.md",
+      "docs/architecture/survey/UX/2380-survey-draft.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/3238-param-survey.md",
+      "docs/architecture/survey/UX/3238-param-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey-part1.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey-part1.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey-part2.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey-part2.md",
       "etrade",
       10
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey-part2.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey-part2.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey-part2.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey-part2.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/2494-agntcy-workstream-survey.md",
+      "docs/architecture/survey/agentic/2494-agntcy-workstream-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/2494-agntcy-workstream-survey.md",
+      "docs/architecture/survey/agentic/2494-agntcy-workstream-survey.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/2494-think-adoption-trading-survey.md",
+      "docs/architecture/survey/agentic/2494-think-adoption-trading-survey.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/2494-think-adoption-trading-survey.md",
+      "docs/architecture/survey/agentic/2494-think-adoption-trading-survey.md",
       "public.com",
       3
     ],
     [
-      "docs/architecture/survey/ai-search-activation-survey.md",
+      "docs/architecture/survey/agentic/ai-search-activation-survey.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/assessment-scope-audit.md",
+      "docs/architecture/survey/quality/assessment-scope-audit.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/assessment-scope-audit.md",
+      "docs/architecture/survey/quality/assessment-scope-audit.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/native-payments-survey-design.md",
+      "docs/architecture/survey/business/native-payments-survey-design.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/search-hub-survey-design.md",
+      "docs/architecture/survey/UX/search-hub-survey-design.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/slice4-label-survey.md",
+      "docs/architecture/survey/UX/slice4-label-survey.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/3122-s0-dedup-report.md",
+      "docs/architecture/survey/deprecations/3122-s0-dedup-report.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/phase2-survey.md",
+      "docs/architecture/survey/scheduling/phase2-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/phase2-survey.md",
+      "docs/architecture/survey/scheduling/phase2-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/UX/ux-actions.md",
+      "docs/architecture/domains/UX/ux-actions.md",
       "etrade",
       24
     ],
     [
-      "docs/architecture/survey/routes.md",
+      "docs/architecture/survey/integration/routes.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/compliance.md",
+      "docs/architecture/survey/business/compliance.md",
       "etrade",
       2
     ],
@@ -5171,12 +5266,17 @@
       1
     ],
     [
+      "docs/plans/sechub-plans.md",
+      "etrade",
+      3
+    ],
+    [
       "docs/plans/UX/baseline/token-coverage.json",
       "etrade",
       2
     ],
     [
-      "docs/architecture/UX/ux-token-architecture-plan.md",
+      "docs/architecture/domains/UX/ux-token-architecture-plan.md",
       "etrade",
       2
     ],
@@ -5194,111 +5294,6 @@
       "docs/plans/architecture-audit-1.md",
       "yahoo",
       2
-    ],
-    [
-      "docs/plans/completion_report_3401.md",
-      "alpaca",
-      5
-    ],
-    [
-      "docs/plans/completion_report_3401.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/plans/completion_report_3411.md",
-      "alpaca",
-      3
-    ],
-    [
-      "docs/plans/completion_report_3411.md",
-      "etrade",
-      7
-    ],
-    [
-      "docs/plans/completion_report_3417.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/plans/completion_report_3417.md",
-      "etrade",
-      4
-    ],
-    [
-      "docs/plans/completion_report_3418.md",
-      "alpaca",
-      3
-    ],
-    [
-      "docs/plans/completion_report_3418.md",
-      "etrade",
-      6
-    ],
-    [
-      "docs/plans/completion_report_3430.md",
-      "alpaca",
-      5
-    ],
-    [
-      "docs/plans/completion_report_3430.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/plans/completion_report_3508.md",
-      "alpaca",
-      5
-    ],
-    [
-      "docs/plans/completion_report_3513.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/plans/completion_report_3519.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/plans/completion_report_3541.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/plans/completion_report_3557.md",
-      "alpaca",
-      5
-    ],
-    [
-      "docs/plans/completion_report_3588.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/plans/completion_report_3658.md",
-      "alpaca",
-      4
-    ],
-    [
-      "docs/plans/completion_report_3668.md",
-      "alpaca",
-      7
-    ],
-    [
-      "docs/plans/completion_report_3668.md",
-      "etrade",
-      4
-    ],
-    [
-      "docs/plans/completion_report_3673.md",
-      "alpaca",
-      2
-    ],
-    [
-      "docs/plans/completion_report_3673.md",
-      "thinkorswim",
-      1
     ],
     [
       "docs/plans/dimension-registry.json",
@@ -5321,7 +5316,7 @@
       1
     ],
     [
-      "docs/architecture/UX/issue_goal_1_stock_copilot_uniform_ux.md",
+      "docs/architecture/domains/UX/issue_goal_1_stock_copilot_uniform_ux.md",
       "alpaca",
       10
     ],
@@ -5381,372 +5376,367 @@
       6
     ],
     [
-      "docs/architecture/survey/2528-options-report-scope-inventory-survey.md",
+      "docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/2528-options-report-scope-inventory-survey.md",
+      "docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/2528-options-screening-inventory-survey.md",
+      "docs/architecture/survey/application/2528-options-screening-inventory-survey.md",
       "etrade",
       7
     ],
     [
-      "docs/architecture/survey/2528-options-screening-inventory-survey.md",
+      "docs/architecture/survey/application/2528-options-screening-inventory-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/3460-broker-provider-neutrality-inventory-survey.md",
+      "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
       "etrade",
       67
     ],
     [
-      "docs/architecture/survey/3460-broker-provider-neutrality-inventory-survey.md",
+      "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
       "alpaca",
       10
     ],
     [
-      "docs/architecture/survey/3460-broker-provider-neutrality-inventory-survey.md",
+      "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/3550-jstack-fit-gap-inventory-survey.md",
+      "docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md",
       "etrade",
       21
     ],
     [
-      "docs/architecture/survey/3550-jstack-fit-gap-inventory-survey.md",
+      "docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md",
       "alpaca",
       10
     ],
     [
-      "docs/architecture/survey/3550-jstack-fit-gap-inventory-survey.md",
+      "docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md",
       "yahoo",
       7
     ],
     [
-      "docs/architecture/survey/3550-jstack-fit-gap-inventory-survey.md",
+      "docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/3550-options-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/3550-options-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
       "alpaca",
       4
     ],
     [
-      "docs/architecture/survey/3550-options-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/3550-options-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/3550-stock-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/3550-stock-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/3550-stock-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
       "yahoo",
       8
     ],
     [
-      "docs/architecture/survey/3550-stock-screener-jstack-inventory-survey.md",
+      "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/stock-screen-gap-issue-map-2026-11-13-survey.md",
+      "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
       "etrade",
       24
     ],
     [
-      "docs/architecture/survey/stock-screen-gap-issue-map-2026-11-13-survey.md",
+      "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
       "alpaca",
       4
     ],
     [
-      "docs/architecture/survey/stock-screen-gap-issue-map-2026-11-13-survey.md",
+      "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
       "yahoo",
       18
     ],
     [
-      "docs/architecture/survey/stock-screen-gap-issue-map-2026-11-13-survey.md",
+      "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/6528-census-seed.md",
+      "docs/architecture/survey/platform/6528-census-seed.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/context-survey-rca-plan.md",
+      "docs/architecture/survey/platform/context-survey-rca-plan.md",
       "etrade",
       19
     ],
     [
-      "docs/architecture/survey/context-survey-rca-plan.md",
+      "docs/architecture/survey/platform/context-survey-rca-plan.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/survey/context-survey-rca-plan.md",
+      "docs/architecture/survey/platform/context-survey-rca-plan.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/copies-and-overlaps.md",
+      "docs/architecture/survey/deprecations/copies-and-overlaps.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/domain-attribution.md",
+      "docs/architecture/survey/platform/domain-attribution.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/domain-attribution.md",
+      "docs/architecture/survey/platform/domain-attribution.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/domain-attribution.md",
+      "docs/architecture/survey/platform/domain-attribution.md",
       "tastytrade",
       2
     ],
     [
-      "docs/architecture/survey/domain-attribution.md",
+      "docs/architecture/survey/platform/domain-attribution.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/survey/per-domain-end-state.md",
+      "docs/architecture/survey/platform/per-domain-end-state.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/per-domain-end-state.md",
+      "docs/architecture/survey/platform/per-domain-end-state.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/resolvers-and-issues-survey.md",
+      "docs/architecture/survey/platform/resolvers-and-issues-survey.md",
       "etrade",
       23
     ],
     [
-      "docs/architecture/survey/resolvers-and-issues-survey.md",
+      "docs/architecture/survey/platform/resolvers-and-issues-survey.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/resolvers-and-issues-survey.md",
+      "docs/architecture/survey/platform/resolvers-and-issues-survey.md",
       "interactive brokers / ibkr",
       1
     ],
     [
-      "docs/architecture/survey/resolvers-and-issues-survey.md",
+      "docs/architecture/survey/platform/resolvers-and-issues-survey.md",
       "tastytrade",
       3
     ],
     [
-      "docs/architecture/survey/target-state-counts.md",
+      "docs/architecture/survey/platform/target-state-counts.md",
       "etrade",
       20
     ],
     [
-      "docs/architecture/survey/target-state-counts.md",
+      "docs/architecture/survey/platform/target-state-counts.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/survey/target-state-counts.md",
+      "docs/architecture/survey/platform/target-state-counts.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/ids-inventory.md",
+      "docs/architecture/survey/observability/ids-inventory.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/ids-inventory.md",
+      "docs/architecture/survey/observability/ids-inventory.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-a-report.md",
       "alpaca",
       29
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-a-report.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-a-report.md",
       "nasdaq",
       8
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-a-report.md",
       "public.com",
       2
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-a-report.md",
       "yahoo",
       6
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "alpaca",
       55
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "etrade",
       23
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "nasdaq",
       4
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "public.com",
       6
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "tastytrade",
       8
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-b-report.md",
       "yahoo",
       7
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-c-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-c-report.md",
       "alpaca",
       7
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-c-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-c-report.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-c-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-c-report.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-d-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-d-report.md",
       "alpaca",
       11
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-d-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-d-report.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-d-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-d-report.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/ooda-end-to-end-leg-d-report.md",
+      "docs/architecture/survey/application/ooda-end-to-end-leg-d-report.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-a-report.md",
       "alpaca",
       10
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-a-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-a-report.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-b-report.md",
       "alpaca",
       12
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-b-report.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-b-report.md",
       "nasdaq",
       5
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-b-report.md",
+      "docs/architecture/survey/application/ooda-followups-leg-b-report.md",
       "yahoo",
       7
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-c-report.md",
+      "docs/architecture/survey/observability/ooda-followups-leg-c-report.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/ooda-followups-leg-c-report.md",
+      "docs/architecture/survey/observability/ooda-followups-leg-c-report.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/ooda-suprahub-conformance.md",
+      "docs/architecture/survey/application/ooda-suprahub-conformance.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/ooda-suprahub-conformance.md",
+      "docs/architecture/survey/application/ooda-suprahub-conformance.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/ooda-suprahub-conformance.md",
+      "docs/architecture/survey/application/ooda-suprahub-conformance.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/platform-improvements-prioritized.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/survey/stockscr-reference.md",
+      "docs/architecture/survey/application/stockscr-reference.md",
       "yahoo",
       1
     ],
@@ -5756,52 +5746,57 @@
       5
     ],
     [
-      "docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md",
+      "docs/architecture/domains/business/analysis-and-execution-workflows.md",
       "nasdaq",
       4
     ],
     [
-      "docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md",
+      "docs/architecture/technical/scheduling-and-engine-tuning.md",
       "nasdaq",
       1
     ],
     [
-      "docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md",
+      "docs/architecture/domains/integration/external-apis-and-endpoints-directory.md",
       "nasdaq",
       6
     ],
     [
-      "docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md",
+      "docs/architecture/technical/system-config-tiers-and-models.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/application/screener.md",
-      "nasdaq",
-      6
-    ],
-    [
-      "docs/architecture/blueprint/abok-target-blueprint.md",
-      "nasdaq",
-      4
-    ],
-    [
-      "docs/architecture/business/platform-capabilities.md",
-      "nasdaq",
-      4
-    ],
-    [
-      "docs/architecture/business/screener-workflow.md",
-      "nasdaq",
-      5
-    ],
-    [
-      "docs/architecture/code/component-taxonomy-01.md",
+      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/code/screener-01.md",
+      "docs/architecture/domains/application/screener.md",
+      "nasdaq",
+      6
+    ],
+    [
+      "docs/architecture/foundations/blueprints/abok-target-blueprint.md",
+      "nasdaq",
+      4
+    ],
+    [
+      "docs/architecture/domains/business/platform-capabilities.md",
+      "nasdaq",
+      4
+    ],
+    [
+      "docs/architecture/domains/business/screener-workflow.md",
+      "nasdaq",
+      5
+    ],
+    [
+      "docs/architecture/domains/code/component-taxonomy-01.md",
+      "nasdaq",
+      2
+    ],
+    [
+      "docs/architecture/domains/code/screener-01.md",
       "nasdaq",
       1
     ],
@@ -5826,17 +5821,17 @@
       3
     ],
     [
-      "docs/architecture/infrastructure/infrastructure.md",
+      "docs/architecture/domains/infrastructure/infrastructure.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/architecture/domains/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
       "nasdaq",
       1
     ],
     [
       "docs/business/valueprop/goal-screener-01.md",
-      "nasdaq",
-      1
-    ],
-    [
-      "docs/collaboration.md",
       "nasdaq",
       1
     ],
@@ -5921,11 +5916,6 @@
       1
     ],
     [
-      "src/client/StockHub.tsx",
-      "nasdaq",
-      2
-    ],
-    [
       "src/client/EquityHub.tsx",
       "nasdaq",
       2
@@ -5996,11 +5986,6 @@
       4
     ],
     [
-      "src/mcps/openaimp/meshDoorCommands.ts",
-      "nasdaq",
-      2
-    ],
-    [
       "src/orchestrate.ts",
       "nasdaq",
       1
@@ -6046,7 +6031,7 @@
       15
     ],
     [
-      "src/services/shardJobs.ts",
+      "src/supra/supraflo/core/shardJobs.ts",
       "nasdaq",
       10
     ],
@@ -6056,7 +6041,7 @@
       1
     ],
     [
-      "src/trading/etrade/quoteTrace.ts",
+      "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
       "nasdaq",
       2
     ],
@@ -6086,6 +6071,11 @@
       32
     ],
     [
+      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
+      "nasdaq",
+      3
+    ],
+    [
       "src/trading/screeningProvider.ts",
       "nasdaq",
       1
@@ -6111,17 +6101,22 @@
       1
     ],
     [
+      "docs/architecture/adr/agentic/0005-actor-port.md",
+      "fidelity",
+      1
+    ],
+    [
       "docs/architecture/adr/data/0022-data-foundation.md",
       "fidelity",
       1
     ],
     [
-      "docs/architecture/agentic/think-or-DO.md",
+      "docs/architecture/domains/agentic/think-or-DO.md",
       "fidelity",
       3
     ],
     [
-      "docs/architecture/code/component-taxonomy-01.md",
+      "docs/architecture/domains/code/component-taxonomy-01.md",
       "fidelity",
       1
     ],
@@ -6132,11 +6127,6 @@
     ],
     [
       "src/actors/actorTurnRunner.ts",
-      "fidelity",
-      1
-    ],
-    [
-      "src/agents/browserAgent.ts",
       "fidelity",
       1
     ],
@@ -6166,7 +6156,7 @@
       2
     ],
     [
-      "src/client/options/strategyDiscovery.deprecated.css",
+      "src/client/options/strategyDiscovery.css",
       "fidelity",
       1
     ],
@@ -6264,31 +6254,6 @@
       "src/client/CancelAllControl.tsx",
       "alpaca",
       8
-    ],
-    [
-      "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-      "public.com",
-      1
-    ],
-    [
-      "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
-      "nasdaq",
-      1
     ],
     [
       "src/trading/advancedOrders.ts",
@@ -6391,7 +6356,7 @@
       3
     ],
     [
-      "docs/architecture/agentic/mcp-server-inventory.md",
+      "docs/architecture/domains/agentic/mcp-server-inventory.md",
       "public.com",
       2
     ],
@@ -6491,12 +6456,12 @@
       1
     ],
     [
-      "docs/architecture/agentic/autopilot-capabilities.md",
+      "docs/architecture/domains/agentic/autopilot-capabilities.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/agentic/autopilot-capabilities.md",
+      "docs/architecture/domains/agentic/autopilot-capabilities.md",
       "alpaca",
       1
     ],
@@ -6516,432 +6481,402 @@
       1
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "etrade",
       81
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "public.com",
       14
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "alpaca",
       59
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "schwab",
       3
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "fidelity",
       2
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "robinhood",
       1
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "webull",
       1
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "thinkorswim",
       1
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "interactive brokers / ibkr",
       15
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "tradier",
       2
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "tastytrade",
       12
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "yahoo",
       9
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "nasdaq",
       7
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "polygon",
       2
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "finnhub",
       6
     ],
     [
-      "docs/architecture/business/brokerage-data-matrix.md",
+      "docs/architecture/domains/business/brokerage-data-matrix.md",
       "twelvedata",
       2
     ],
     [
-      "docs/architecture/survey/1116-alpaca-provider-survey.md",
+      "docs/architecture/survey/data/1116-alpaca-provider-survey.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/1116-alpaca-provider-survey.md",
+      "docs/architecture/survey/data/1116-alpaca-provider-survey.md",
       "alpaca",
       35
     ],
     [
-      "docs/architecture/survey/1116-alpaca-provider-survey.md",
+      "docs/architecture/survey/data/1116-alpaca-provider-survey.md",
       "yahoo",
       12
     ],
     [
-      "docs/architecture/survey/1116-alpaca-provider-survey.md",
+      "docs/architecture/survey/data/1116-alpaca-provider-survey.md",
       "nasdaq",
       11
     ],
     [
-      "docs/architecture/survey/1116-data-provider-storage-survey.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/architecture/survey/1116-data-provider-storage-survey.md",
-      "alpaca",
-      2
-    ],
-    [
-      "docs/architecture/survey/1116-data-provider-storage-survey.md",
-      "yahoo",
-      4
-    ],
-    [
-      "docs/architecture/survey/1116-e2-screening-cutover-survey.md",
+      "docs/architecture/survey/data/1116-e2-screening-cutover-survey.md",
       "etrade",
       29
     ],
     [
-      "docs/architecture/survey/1116-e2-screening-cutover-survey.md",
+      "docs/architecture/survey/data/1116-e2-screening-cutover-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/1116-e2-screening-cutover-survey.md",
+      "docs/architecture/survey/data/1116-e2-screening-cutover-survey.md",
       "yahoo",
       10
     ],
     [
-      "docs/architecture/survey/1116-e2-screening-cutover-survey.md",
+      "docs/architecture/survey/data/1116-e2-screening-cutover-survey.md",
       "nasdaq",
       6
     ],
     [
-      "docs/architecture/survey/1116-e3-provisioning-lifecycle-survey.md",
+      "docs/architecture/survey/integration/1116-e3-provisioning-lifecycle-survey.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/1169-r2-agent-search-survey.md",
+      "docs/architecture/survey/agentic/1169-r2-agent-search-survey.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/1169-s4-remainder-survey.md",
+      "docs/architecture/survey/agentic/1169-s4-remainder-survey.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/1356-stock-screener-etrade-quote-cutover-survey.md",
+      "docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md",
       "etrade",
       83
     ],
     [
-      "docs/architecture/survey/1356-stock-screener-etrade-quote-cutover-survey.md",
+      "docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md",
       "yahoo",
       33
     ],
     [
-      "docs/architecture/survey/1356-stock-screener-etrade-quote-cutover-survey.md",
+      "docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md",
       "nasdaq",
       11
     ],
     [
-      "docs/architecture/survey/1378-nasdaq-residuals-survey.md",
+      "docs/architecture/survey/data/1378-nasdaq-residuals-survey.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/1378-nasdaq-residuals-survey.md",
+      "docs/architecture/survey/data/1378-nasdaq-residuals-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/1378-nasdaq-residuals-survey.md",
+      "docs/architecture/survey/data/1378-nasdaq-residuals-survey.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/1661-storage-handle-survey.md",
+      "docs/architecture/survey/data/1661-storage-handle-survey.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/1661-storage-handle-survey.md",
+      "docs/architecture/survey/data/1661-storage-handle-survey.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/1686-nlq-mcp-storage-plumbing-survey.md",
+      "docs/architecture/survey/data/1686-nlq-mcp-storage-plumbing-survey.md",
       "etrade",
       31
     ],
     [
-      "docs/architecture/survey/1686-nlq-mcp-storage-plumbing-survey.md",
+      "docs/architecture/survey/data/1686-nlq-mcp-storage-plumbing-survey.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/2223-a2a-agent-reachability-survey.md",
+      "docs/architecture/survey/agentic/2223-a2a-agent-reachability-survey.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey.md",
       "etrade",
       21
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/2225-agent-mesh-survey.md",
+      "docs/architecture/survey/agentic/2225-agent-mesh-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/3527-publish-stage-survey.md",
+      "docs/architecture/survey/application/3527-publish-stage-survey.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/3530-remainders-survey.md",
+      "docs/architecture/survey/scheduling/3530-remainders-survey.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/3530-remainders-survey.md",
+      "docs/architecture/survey/scheduling/3530-remainders-survey.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/survey/3530-remainders-survey.md",
+      "docs/architecture/survey/scheduling/3530-remainders-survey.md",
       "yahoo",
       4
     ],
     [
-      "docs/architecture/survey/3530-remainders-survey.md",
+      "docs/architecture/survey/scheduling/3530-remainders-survey.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/3667-universe-integration-survey.md",
+      "docs/architecture/survey/data/3667-universe-integration-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/3667-universe-integration-survey.md",
+      "docs/architecture/survey/data/3667-universe-integration-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/3667-universe-integration-survey.md",
+      "docs/architecture/survey/data/3667-universe-integration-survey.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/survey/3751-provider-identity-survey.md",
+      "docs/architecture/survey/data/3751-provider-identity-survey.md",
       "etrade",
       46
     ],
     [
-      "docs/architecture/survey/3751-provider-identity-survey.md",
+      "docs/architecture/survey/data/3751-provider-identity-survey.md",
       "public.com",
       5
     ],
     [
-      "docs/architecture/survey/3751-provider-identity-survey.md",
+      "docs/architecture/survey/data/3751-provider-identity-survey.md",
       "alpaca",
       27
     ],
     [
-      "docs/architecture/survey/3751-provider-identity-survey.md",
+      "docs/architecture/survey/data/3751-provider-identity-survey.md",
       "yahoo",
       10
     ],
     [
-      "docs/architecture/survey/3751-provider-identity-survey.md",
+      "docs/architecture/survey/data/3751-provider-identity-survey.md",
       "nasdaq",
       9
     ],
     [
-      "docs/architecture/survey/3786-code-standards-survey-2.md",
+      "docs/architecture/survey/quality/3786-code-standards-survey-2.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/survey/4306-feed-job-schedules-monthly-survey.md",
+      "docs/architecture/survey/scheduling/4306-feed-job-schedules-monthly-survey.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/4306-feed-job-schedules-monthly-survey.md",
+      "docs/architecture/survey/scheduling/4306-feed-job-schedules-monthly-survey.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/4306-feed-job-schedules-monthly-survey.md",
+      "docs/architecture/survey/scheduling/4306-feed-job-schedules-monthly-survey.md",
       "yahoo",
       20
     ],
     [
-      "docs/architecture/survey/4306-feed-job-schedules-monthly-survey.md",
+      "docs/architecture/survey/scheduling/4306-feed-job-schedules-monthly-survey.md",
       "nasdaq",
       8
     ],
     [
-      "docs/architecture/survey/4766-4767-pipeline-run-fidelity-survey.md",
+      "docs/architecture/survey/application/4766-4767-pipeline-run-fidelity-survey.md",
       "fidelity",
       3
     ],
     [
-      "docs/architecture/survey/4766-4767-pipeline-run-fidelity-survey.md",
+      "docs/architecture/survey/application/4766-4767-pipeline-run-fidelity-survey.md",
       "yahoo",
       4
     ],
     [
-      "docs/architecture/survey/4770-dispatch-modes-research-notes-addendum.md",
+      "docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes-addendum.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/4770-dispatch-modes-research-notes.md",
+      "docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/4770-dispatch-modes-research-notes.md",
+      "docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/survey/958-screening-consolidation-survey.md",
-      "etrade",
-      21
-    ],
-    [
-      "docs/architecture/survey/958-screening-consolidation-survey.md",
-      "yahoo",
-      3
-    ],
-    [
-      "docs/architecture/survey/958-screening-consolidation-survey.md",
-      "nasdaq",
-      1
-    ],
-    [
-      "docs/architecture/survey/982-screening-s2-verify-first-survey.md",
+      "docs/architecture/survey/application/982-screening-s2-verify-first-survey.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/2012-2405-dedup-audit-survey.md",
+      "docs/architecture/survey/deprecations/2012-2405-dedup-audit-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/2373-single-payment-path-design-note.md",
+      "docs/architecture/survey/business/2373-single-payment-path-design-note.md",
       "etrade",
       8
     ],
     [
-      "docs/architecture/survey/2373-single-payment-path-design-note.md",
+      "docs/architecture/survey/business/2373-single-payment-path-design-note.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/2373-single-payment-path-design-note.md",
+      "docs/architecture/survey/business/2373-single-payment-path-design-note.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/3551-options-onboarding-survey.md",
+      "docs/architecture/survey/application/3551-options-onboarding-survey.md",
       "etrade",
       21
     ],
     [
-      "docs/architecture/survey/3551-options-onboarding-survey.md",
+      "docs/architecture/survey/application/3551-options-onboarding-survey.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/survey/3551-options-onboarding-survey.md",
+      "docs/architecture/survey/application/3551-options-onboarding-survey.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey-correction.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md",
       "public.com",
       2
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey-correction.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey-correction.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md",
       "etrade",
       16
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md",
       "public.com",
       5
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md",
       "alpaca",
       24
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md",
       "yahoo",
       19
     ],
     [
-      "docs/architecture/survey/3990-data-provider-taxonomy-survey.md",
+      "docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md",
       "nasdaq",
       3
     ],
@@ -6966,17 +6901,17 @@
       1
     ],
     [
-      "docs/architecture/data/data-model.md",
+      "docs/architecture/domains/data/data-model.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/data/data-model.md",
+      "docs/architecture/domains/data/data-model.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/data/data-model.md",
+      "docs/architecture/domains/data/data-model.md",
       "alpaca",
       2
     ],
@@ -6991,52 +6926,22 @@
       3
     ],
     [
-      "docs/architecture/transition/deprecations.md",
+      "docs/architecture/planning/transition/deprecations.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/transition/deprecations.md",
+      "docs/architecture/planning/transition/deprecations.md",
       "alpaca",
-      1
+      5
     ],
     [
-      "docs/architecture/transition/deprecations.md",
+      "docs/architecture/planning/transition/deprecations.md",
       "tastytrade",
       1
     ],
     [
-      "docs/plans/completion_report_6167.md",
-      "yahoo",
-      5
-    ],
-    [
-      "docs/plans/completion_report_6238.md",
-      "etrade",
-      3
-    ],
-    [
-      "docs/plans/completion_report_7296.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/plans/completion_report_7316.md",
-      "alpaca",
-      4
-    ],
-    [
       "src/data/migrations/meta/20261213172223_snapshot.json",
-      "etrade",
-      5
-    ],
-    [
-      "src/data/migrations/meta/20261217144600_snapshot.json",
-      "etrade",
-      5
-    ],
-    [
-      "src/data/migrations/meta/20261218001338_snapshot.json",
       "etrade",
       5
     ],
@@ -7051,52 +6956,52 @@
       1
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "etrade",
       5
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "public.com",
       3
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "alpaca",
       7
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "yahoo",
       4
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "nasdaq",
       2
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "schwab",
       2
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "interactive brokers / ibkr",
       5
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "polygon",
       2
     ],
     [
-      "docs/technology/tech-stack.md",
+      "docs/architecture/foundations/technology/tech-stack.md",
       "finnhub",
       2
     ],
     [
-      "docs/architecture/data/schema-management-lifecycle.md",
+      "docs/architecture/domains/data/schema-management-lifecycle.md",
       "nasdaq",
       1
     ],
@@ -7136,117 +7041,112 @@
       1
     ],
     [
-      "src/config/yahooDataMode.ts",
-      "yahoo",
-      3
-    ],
-    [
-      "src/config/runLedgerModes.ts",
+      "src/supra/supratik/config/runLedgerModes.ts",
       "etrade",
       1
     ],
     [
-      "docs/architecture/data/adr-0035-verification.md",
+      "docs/architecture/domains/data/adr-0035-verification.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/data/adr-0035-verification.md",
+      "docs/architecture/domains/data/adr-0035-verification.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/data/adr-0035-verification.md",
+      "docs/architecture/domains/data/adr-0035-verification.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/data/ciso-review.md",
+      "docs/architecture/domains/data/ciso-review.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/data/ciso-review.md",
+      "docs/architecture/domains/data/ciso-review.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/data/ciso-review.md",
+      "docs/architecture/domains/data/ciso-review.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/data/ciso-review.md",
+      "docs/architecture/domains/data/ciso-review.md",
       "nasdaq",
       3
     ],
     [
-      "docs/architecture/data/data-provider-platform-survey.md",
+      "docs/architecture/domains/data/data-provider-platform-survey.md",
       "etrade",
       5
     ],
     [
-      "docs/architecture/data/data-provider-platform-survey.md",
+      "docs/architecture/domains/data/data-provider-platform-survey.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/data/data-provider-platform-survey.md",
+      "docs/architecture/domains/data/data-provider-platform-survey.md",
       "yahoo",
       4
     ],
     [
-      "docs/architecture/data/identity-json-research.md",
+      "docs/architecture/domains/data/identity-json-research.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/data/identity-json-research.md",
+      "docs/architecture/domains/data/identity-json-research.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/data/identity-json-research.md",
+      "docs/architecture/domains/data/identity-json-research.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/data/normalization-survey.md",
+      "docs/architecture/domains/data/normalization-survey.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/data/normalization-survey.md",
+      "docs/architecture/domains/data/normalization-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/data/screening-consolidation-survey.md",
+      "docs/architecture/domains/data/screening-consolidation-survey.md",
       "etrade",
       21
     ],
     [
-      "docs/architecture/data/screening-consolidation-survey.md",
+      "docs/architecture/domains/data/screening-consolidation-survey.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/data/screening-consolidation-survey.md",
+      "docs/architecture/domains/data/screening-consolidation-survey.md",
       "nasdaq",
       1
     ],
     [
-      "src/client/mcpEndpointsData.deprecated.ts",
+      "archive/src/client/mcpEndpointsData.deprecated.ts",
       "alpaca",
       14
     ],
     [
-      "src/client/mcpEndpointsData.deprecated.ts",
+      "archive/src/client/mcpEndpointsData.deprecated.ts",
       "etrade",
       53
     ],
     [
-      "src/client/mcpEndpointsData.deprecated.ts",
+      "archive/src/client/mcpEndpointsData.deprecated.ts",
       "yahoo",
       5
     ],
@@ -7276,52 +7176,52 @@
       10
     ],
     [
-      "docs/architecture/design/strategy-catalog.md",
+      "docs/architecture/solution/strategy-catalog.md",
       "etrade",
       4
     ],
     [
-      "docs/architecture/design/strategy-catalog.md",
+      "docs/architecture/solution/strategy-catalog.md",
       "alpaca",
       11
     ],
     [
-      "docs/architecture/design/strategy-catalog.md",
+      "docs/architecture/solution/strategy-catalog.md",
       "thinkorswim",
       2
     ],
     [
-      "docs/architecture/design/strategy-catalog.md",
+      "docs/architecture/solution/strategy-catalog.md",
       "yahoo",
       11
     ],
     [
-      "docs/architecture/design/strategy-catalog.md",
+      "docs/architecture/solution/strategy-catalog.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/6593-strategy-catalog-survey.md",
+      "docs/architecture/survey/application/6593-strategy-catalog-survey.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/6593-strategy-catalog-survey.md",
+      "docs/architecture/survey/application/6593-strategy-catalog-survey.md",
       "alpaca",
       8
     ],
     [
-      "docs/architecture/survey/6593-strategy-catalog-survey.md",
+      "docs/architecture/survey/application/6593-strategy-catalog-survey.md",
       "thinkorswim",
       2
     ],
     [
-      "docs/architecture/survey/6593-strategy-catalog-survey.md",
+      "docs/architecture/survey/application/6593-strategy-catalog-survey.md",
       "yahoo",
       10
     ],
     [
-      "docs/architecture/survey/6593-strategy-catalog-survey.md",
+      "docs/architecture/survey/application/6593-strategy-catalog-survey.md",
       "nasdaq",
       2
     ],
@@ -7411,37 +7311,42 @@
       15
     ],
     [
-      "docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
+      "docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/domains/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
       "etrade",
       12
     ],
     [
-      "docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
+      "docs/architecture/domains/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/design/supratik-d1-parameter-scheme.md",
+      "docs/architecture/solution/supratik-d1-parameter-scheme.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/3121-phase2-retriage-2026-11-29.md",
+      "docs/architecture/survey/scheduling/3121-phase2-retriage-2026-11-29.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/6593-competitive-evaluation-sweep.md",
+      "docs/architecture/survey/business/6593-competitive-evaluation-sweep.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/6593-competitive-evaluation-sweep.md",
+      "docs/architecture/survey/business/6593-competitive-evaluation-sweep.md",
       "thinkorswim",
       1
     ],
     [
-      "docs/architecture/survey/6593-competitive-evaluation-sweep.md",
+      "docs/architecture/survey/business/6593-competitive-evaluation-sweep.md",
       "yahoo",
       1
     ],
@@ -7466,337 +7371,337 @@
       2
     ],
     [
-      "docs/architecture/survey/capability-survey.md",
+      "docs/architecture/survey/platform/capability-survey.md",
       "etrade",
       20
     ],
     [
-      "docs/architecture/survey/capability-survey.md",
+      "docs/architecture/survey/platform/capability-survey.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/survey/capability-survey.md",
+      "docs/architecture/survey/platform/capability-survey.md",
       "interactive brokers / ibkr",
       1
     ],
     [
-      "docs/architecture/survey/capability-survey.md",
+      "docs/architecture/survey/platform/capability-survey.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/survey/capability-survey.md",
+      "docs/architecture/survey/platform/capability-survey.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/survey/platform-capabilities-inventory.md",
+      "docs/architecture/survey/platform/platform-capabilities-inventory.md",
       "etrade",
       12
     ],
     [
-      "docs/architecture/survey/platform-capabilities-inventory.md",
+      "docs/architecture/survey/platform/platform-capabilities-inventory.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/survey/platform-capabilities-inventory.md",
+      "docs/architecture/survey/platform/platform-capabilities-inventory.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/survey/platform-capabilities-inventory.md",
+      "docs/architecture/survey/platform/platform-capabilities-inventory.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/survey/platform-capabilities-inventory.md",
+      "docs/architecture/survey/platform/platform-capabilities-inventory.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/do-residency-survey.md",
+      "docs/architecture/survey/platform/do-residency-survey.md",
       "etrade",
       28
     ],
     [
-      "docs/architecture/survey/do-residency-survey.md",
+      "docs/architecture/survey/platform/do-residency-survey.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/do-residency-survey.md",
+      "docs/architecture/survey/platform/do-residency-survey.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/survey/breaker-platform-wide-survey.md",
+      "docs/architecture/survey/integration/breaker-platform-wide-survey.md",
       "etrade",
       6
     ],
     [
-      "docs/architecture/survey/breaker-platform-wide-survey.md",
+      "docs/architecture/survey/integration/breaker-platform-wide-survey.md",
       "alpaca",
       3
     ],
     [
-      "docs/architecture/survey/breaker-platform-wide-survey.md",
+      "docs/architecture/survey/integration/breaker-platform-wide-survey.md",
       "yahoo",
       3
     ],
     [
-      "docs/architecture/survey/breaker-platform-wide-survey.md",
+      "docs/architecture/survey/integration/breaker-platform-wide-survey.md",
       "nasdaq",
       3
     ],
     [
-      "docs/architecture/survey/separation-audit.md",
+      "docs/architecture/survey/quality/separation-audit.md",
       "alpaca",
       4
     ],
     [
-      "docs/architecture/survey/rca-feed-stage.md",
+      "docs/architecture/survey/application/rca-feed-stage.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/rca-feed-stage.md",
+      "docs/architecture/survey/application/rca-feed-stage.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/survey/rca-feed-stage.md",
+      "docs/architecture/survey/application/rca-feed-stage.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/rca-enrich-stage.md",
+      "docs/architecture/survey/application/rca-enrich-stage.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/rca-enrich-stage.md",
+      "docs/architecture/survey/application/rca-enrich-stage.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/rca-enrich-stage.md",
+      "docs/architecture/survey/application/rca-enrich-stage.md",
       "yahoo",
       7
     ],
     [
-      "docs/architecture/survey/rca-analyze-stage.md",
+      "docs/architecture/survey/application/rca-analyze-stage.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/survey/rca-deliver-stage.md",
+      "docs/architecture/survey/application/rca-deliver-stage.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/two-databases.md",
+      "docs/architecture/survey/data/two-databases.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/unused-capabilities.md",
+      "docs/architecture/survey/deprecations/unused-capabilities.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/unused-capabilities.md",
+      "docs/architecture/survey/deprecations/unused-capabilities.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/one-way-thinkworkflow.md",
+      "docs/architecture/survey/agentic/one-way-thinkworkflow.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/orchestration-multiuser.md",
+      "docs/architecture/survey/agentic/orchestration-multiuser.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/survey/6926-cross-request-promise-trace.md",
+      "docs/architecture/survey/data/6926-cross-request-promise-trace.md",
       "etrade",
       24
     ],
     [
-      "docs/architecture/survey/stock-phase2-verification.md",
+      "docs/architecture/survey/application/stock-phase2-verification.md",
       "etrade",
       23
     ],
     [
-      "docs/architecture/survey/stock-phase2-verification.md",
+      "docs/architecture/survey/application/stock-phase2-verification.md",
       "yahoo",
       11
     ],
     [
-      "docs/architecture/survey/stock-phase2-verification.md",
+      "docs/architecture/survey/application/stock-phase2-verification.md",
       "nasdaq",
       4
     ],
     [
-      "docs/architecture/survey/survey-data-layer.md",
+      "docs/architecture/survey/data/survey-data-layer.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/survey/survey-hosts-surfaces.md",
+      "docs/architecture/survey/platform/survey-hosts-surfaces.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/survey-hosts-surfaces.md",
+      "docs/architecture/survey/platform/survey-hosts-surfaces.md",
       "public.com",
       2
     ],
     [
-      "docs/architecture/survey/survey-hosts-surfaces.md",
+      "docs/architecture/survey/platform/survey-hosts-surfaces.md",
       "alpaca",
       2
     ],
     [
-      "docs/architecture/survey/survey-hosts-surfaces.md",
+      "docs/architecture/survey/platform/survey-hosts-surfaces.md",
       "yahoo",
       2
     ],
     [
-      "docs/architecture/survey/survey-hosts-surfaces.md",
+      "docs/architecture/survey/platform/survey-hosts-surfaces.md",
       "nasdaq",
       2
     ],
     [
-      "docs/architecture/survey/followups-1711-vars-inventory.md",
+      "docs/architecture/survey/platform/followups-1711-vars-inventory.md",
       "etrade",
       11
     ],
     [
-      "docs/architecture/survey/followups-1711-vars-inventory.md",
+      "docs/architecture/survey/platform/followups-1711-vars-inventory.md",
       "alpaca",
       19
     ],
     [
-      "docs/architecture/survey/followups-1711-vars-inventory.md",
+      "docs/architecture/survey/platform/followups-1711-vars-inventory.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/survey/followups-1711-vars-inventory.md",
+      "docs/architecture/survey/platform/followups-1711-vars-inventory.md",
       "yahoo",
       4
     ],
     [
-      "docs/architecture/survey/followups-1711-vars-inventory.md",
+      "docs/architecture/survey/platform/followups-1711-vars-inventory.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/leg-answers.md",
+      "docs/architecture/survey/platform/leg-answers.md",
       "etrade",
       9
     ],
     [
-      "docs/architecture/survey/leg-answers.md",
+      "docs/architecture/survey/platform/leg-answers.md",
       "alpaca",
       15
     ],
     [
-      "docs/architecture/survey/leg-answers.md",
+      "docs/architecture/survey/platform/leg-answers.md",
       "yahoo",
       5
     ],
     [
-      "docs/architecture/survey/leg-answers.md",
+      "docs/architecture/survey/platform/leg-answers.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/leg-existing.md",
+      "docs/architecture/survey/platform/leg-existing.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/survey/leg-existing.md",
+      "docs/architecture/survey/platform/leg-existing.md",
       "public.com",
       1
     ],
     [
-      "docs/architecture/survey/leg-existing.md",
+      "docs/architecture/survey/platform/leg-existing.md",
       "alpaca",
       6
     ],
     [
-      "docs/architecture/survey/leg-a-report.md",
+      "docs/architecture/survey/data/leg-a-report.md",
       "etrade",
       26
     ],
     [
-      "docs/architecture/survey/leg-a-report.md",
+      "docs/architecture/survey/data/leg-a-report.md",
       "alpaca",
       46
     ],
     [
-      "docs/architecture/survey/leg-b-report.md",
+      "docs/architecture/survey/scheduling/leg-b-report.md",
       "etrade",
       22
     ],
     [
-      "docs/architecture/survey/leg-b-report.md",
+      "docs/architecture/survey/scheduling/leg-b-report.md",
       "alpaca",
       41
     ],
     [
-      "docs/architecture/survey/leg-b-report.md",
+      "docs/architecture/survey/scheduling/leg-b-report.md",
       "yahoo",
       5
     ],
     [
-      "docs/architecture/survey/leg-b-report.md",
+      "docs/architecture/survey/scheduling/leg-b-report.md",
       "nasdaq",
       3
     ],
     [
-      "docs/architecture/survey/leg-c-report.md",
+      "docs/architecture/survey/scheduling/leg-c-report.md",
       "etrade",
       26
     ],
     [
-      "docs/architecture/survey/leg-c-report.md",
+      "docs/architecture/survey/scheduling/leg-c-report.md",
       "public.com",
       2
     ],
     [
-      "docs/architecture/survey/leg-c-report.md",
+      "docs/architecture/survey/scheduling/leg-c-report.md",
       "alpaca",
       31
     ],
     [
-      "docs/architecture/survey/copilot-door-rca.md",
+      "docs/architecture/survey/application/copilot-door-rca.md",
       "etrade",
       2
     ],
     [
-      "docs/architecture/survey/copilot-door-rca.md",
+      "docs/architecture/survey/application/copilot-door-rca.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/survey/stock-programme-alignment-audit.md",
+      "docs/architecture/survey/quality/stock-programme-alignment-audit.md",
       "etrade",
       9
     ],
     [
-      "docs/architecture/survey/stock-programme-alignment-audit.md",
+      "docs/architecture/survey/quality/stock-programme-alignment-audit.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/survey/README.md",
+      "docs/architecture/survey/security/README.md",
       "etrade",
       2
     ],
@@ -7831,12 +7736,22 @@
       3
     ],
     [
-      "docs/architecture/application/api-domains.md",
+      "docs/architecture/domains/application/api-domains.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/application/api-model-stack.md",
+      "docs/supra/hubs/tekhub.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/supra/hubs/tekhub.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/architecture/domains/application/api-model-stack.md",
       "etrade",
       1
     ],
@@ -7996,17 +7911,17 @@
       66
     ],
     [
-      "docs/architecture/data/job-definition-seeds.md",
+      "docs/architecture/domains/data/job-definition-seeds.md",
       "etrade",
       9
     ],
     [
-      "docs/architecture/data/job-definition-seeds.md",
+      "docs/architecture/domains/data/job-definition-seeds.md",
       "alpaca",
       10
     ],
     [
-      "docs/architecture/data/job-definition-seeds.md",
+      "docs/architecture/domains/data/job-definition-seeds.md",
       "yahoo",
       32
     ],
@@ -8291,7 +8206,7 @@
       1
     ],
     [
-      "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
+      "archive/src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
       "etrade",
       1
     ],
@@ -8456,7 +8371,7 @@
       1
     ],
     [
-      "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
+      "archive/src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
       "etrade",
       1
     ],
@@ -8516,7 +8431,7 @@
       1
     ],
     [
-      "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
+      "archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
       "etrade",
       1
     ],
@@ -8606,23 +8521,8 @@
       2
     ],
     [
-      "docs/architecture/data/seeding-inventory.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/data/seeding-inventory.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/data/seeding-inventory.md",
+      "docs/architecture/adr/data/0047-one-seeding-place.md",
       "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/data/seeding-inventory.md",
-      "nasdaq",
       1
     ],
     [
@@ -8644,26 +8544,11 @@
       "docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md",
       "nasdaq",
       2
-    ],
-    [
-      "src/supra/supratap/adapters/providers/alpaca/README.md",
-      "alpaca",
-      9
-    ],
-    [
-      "src/supra/supratap/adapters/providers/etrade/README.md",
-      "etrade",
-      9
     ],
     [
       "src/supra/supratap/adapters/providers/nasdaq/README.md",
       "nasdaq",
       6
-    ],
-    [
-      "src/supra/supratap/adapters/providers/public/README.md",
-      "public.com",
-      1
     ],
     [
       "src/supra/supratap/adapters/providers/yahoo/README.md",
@@ -8691,27 +8576,22 @@
       28
     ],
     [
-      "docs/architecture/UX/assessment-01.md",
+      "docs/architecture/domains/UX/assessment-01.md",
       "etrade",
       3
     ],
     [
-      "docs/architecture/UX/design-system-01.md",
+      "docs/architecture/domains/UX/design-system-01.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/UX/exceptions-01.md",
+      "docs/architecture/domains/UX/exceptions-01.md",
       "etrade",
       3
     ],
     [
       "src/data/d1ProviderConfigAdapter.ts",
-      "alpaca",
-      2
-    ],
-    [
-      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
       "alpaca",
       2
     ],
@@ -8871,6 +8751,36 @@
       1
     ],
     [
+      "docs/architecture/solution/supratap-solution.md",
+      "nasdaq",
+      4
+    ],
+    [
+      "docs/architecture/planning/transition/deprecations.md",
+      "nasdaq",
+      3
+    ],
+    [
+      "docs/supra/supratap.md",
+      "nasdaq",
+      6
+    ],
+    [
+      "src/supra/supratap/adapters/index.ts",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/supra/supratap/index.ts",
+      "nasdaq",
+      3
+    ],
+    [
+      "src/supra/supratap/ports/indexListStrategy.ts",
+      "nasdaq",
+      2
+    ],
+    [
       "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
       "yahoo",
       15
@@ -8881,219 +8791,19 @@
       3
     ],
     [
-      "archive/docs/architecture/security/do-rows-read-rca-2280.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/design/sechub-design.md",
-      "etrade",
-      69
-    ],
-    [
-      "docs/architecture/security/sechub-architecture.md",
-      "alpaca",
-      7
-    ],
-    [
-      "docs/architecture/security/sechub-architecture.md",
-      "etrade",
-      37
-    ],
-    [
-      "docs/architecture/security/sechub-architecture.md",
-      "public.com",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md",
-      "etrade",
-      6
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/per-user-email-destination-488.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
-      "nasdaq",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/assessment-01.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/architecture/security/todo/records/assessment-01.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/assessment-02.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/audit-store-bounded-backend-1760.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/gate-coverage-inventory-1754.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/gate-coverage-inventory-1754.md",
-      "etrade",
-      11
-    ],
-    [
-      "docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md",
-      "alpaca",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/architecture/security/todo/records/tool-attribution-audit-1763.md",
-      "etrade",
-      10
-    ],
-    [
-      "docs/architecture/transition/deprecations.md",
-      "nasdaq",
-      1
-    ],
-    [
-      "docs/plans/sechub-plans.md",
-      "etrade",
-      3
-    ],
-    [
-      "src/services/autopilotPolicy.ts",
-      "etrade",
-      7
-    ],
-    [
-      "src/supra/supradoc/client/runExport.ts",
-      "etrade",
-      9
-    ],
-    [
-      "src/supra/supradoc/config/reportGeneratorModes.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/supra/supradoc/config/reportGeneratorModes.ts",
-      "yahoo",
-      3
-    ],
-    [
-      "src/supra/supradoc/core/renderers/goalScreenReports.ts",
-      "yahoo",
-      2
-    ],
-    [
-      "src/supra/supradoc/core/renderers/optionsReportPdf.ts",
-      "etrade",
-      2
-    ],
-    [
-      "src/supra/supradoc/core/renderers/optionsReportXlsx.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportCsv.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
-      "alpaca",
-      3
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
-      "etrade",
-      7
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
-      "yahoo",
-      13
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportTemplate.ts",
-      "etrade",
-      1
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
-      "etrade",
-      6
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
-      "nasdaq",
-      3
-    ],
-    [
-      "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
-      "yahoo",
-      7
-    ],
-    [
       "src/supra/suprareg/catalogue/modes.ts",
       "yahoo",
       6
     ],
     [
       "src/supra/suprareg/catalogue/vocabulary.ts",
-      "alpaca",
-      2
-    ],
-    [
-      "src/supra/suprareg/catalogue/vocabulary.ts",
       "etrade",
       2
     ],
     [
       "src/supra/suprareg/catalogue/vocabulary.ts",
-      "nasdaq",
-      5
+      "alpaca",
+      2
     ],
     [
       "src/supra/suprareg/catalogue/vocabulary.ts",
@@ -9101,53 +8811,33 @@
       4
     ],
     [
-      "src/supra/supratap/adapters/index.ts",
+      "src/supra/suprareg/catalogue/vocabulary.ts",
       "nasdaq",
+      5
+    ],
+    [
+      "src/supra/supraexe/core/tradingDoorSchemas.ts",
+      "etrade",
       1
     ],
     [
-      "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
+      "src/supra/supraexe/doors/tradingDoor.ts",
       "etrade",
-      2
+      6
     ],
     [
-      "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
-      "nasdaq",
-      13
-    ],
-    [
-      "src/supra/supratap/index.ts",
-      "nasdaq",
-      1
-    ],
-    [
-      "src/supra/supratap/ports/indexListStrategy.ts",
-      "nasdaq",
-      2
-    ],
-    [
-      "src/supra/suprares/doors/optionsStageControlDoor.ts",
+      "src/supra/supraexe/doors/tradingMcpTools.ts",
       "etrade",
-      9
-    ],
-    [
-      "src/supra/suprares/doors/optionsStrategyDoor.ts",
-      "alpaca",
-      2
-    ],
-    [
-      "src/supra/suprares/doors/optionsStrategyDoor.ts",
-      "etrade",
-      28
-    ],
-    [
-      "docs/supra/supraexe.md",
-      "alpaca",
-      1
+      4
     ],
     [
       "docs/supra/supraexe.md",
       "etrade",
+      1
+    ],
+    [
+      "docs/supra/supraexe.md",
+      "alpaca",
       1
     ],
     [
@@ -9192,13 +8882,13 @@
     ],
     [
       "src/supra/supraexe/seeds/brokers.ts",
-      "alpaca",
-      4
+      "etrade",
+      12
     ],
     [
       "src/supra/supraexe/seeds/brokers.ts",
-      "etrade",
-      12
+      "alpaca",
+      4
     ],
     [
       "src/supra/supraexe/seeds/brokers.ts",
@@ -9231,9 +8921,9 @@
       8
     ],
     [
-      "docs/architecture/design/supratap-design.md",
+      "docs/architecture/solution/supratap-solution.md",
       "yahoo",
-      1
+      2
     ],
     [
       "src/supra/suprares/adapters/brokers/alpaca/README.md",
@@ -9272,22 +8962,22 @@
     ],
     [
       "src/supra/suprares/adapters/providers/nasdaq/README.md",
+      "yahoo",
+      1
+    ],
+    [
+      "src/supra/suprares/adapters/providers/nasdaq/README.md",
       "nasdaq",
       4
     ],
     [
-      "src/supra/suprares/adapters/providers/nasdaq/README.md",
+      "src/supra/suprares/adapters/providers/public/README.md",
       "yahoo",
       1
     ],
     [
       "src/supra/suprares/adapters/providers/public/README.md",
       "nasdaq",
-      1
-    ],
-    [
-      "src/supra/suprares/adapters/providers/public/README.md",
-      "yahoo",
       1
     ],
     [
@@ -9303,12 +8993,12 @@
     [
       "src/supra/supratap/adapters/brokers/alpaca/README.md",
       "alpaca",
-      3
+      4
     ],
     [
       "src/supra/supratap/adapters/brokers/etrade/README.md",
       "etrade",
-      3
+      9
     ],
     [
       "src/supra/supratap/adapters/brokers/ibkr/README.md",
@@ -9326,139 +9016,14 @@
       1
     ],
     [
-      "src/supra/supratap/adapters/providers/public/README.md",
+      "src/supra/supratap/adapters/brokers/etrade/README.md",
+      "yahoo",
+      1
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/etrade/README.md",
       "nasdaq",
       1
-    ],
-    [
-      "src/supra/supratap/adapters/providers/public/README.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/supra/hubs/README.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
-      "alpaca",
-      17
-    ],
-    [
-      "docs/architecture/adr/data/0019-enrichment-yahoo-alpaca.md",
-      "yahoo",
-      18
-    ],
-    [
-      "docs/architecture/design/supratap-design.md",
-      "alpaca",
-      4
-    ],
-    [
-      "docs/supra/supratap.md",
-      "alpaca",
-      7
-    ],
-    [
-      "src/supra/supratap/adapters/providers/alpaca/index.ts",
-      "alpaca",
-      3
-    ],
-    [
-      "src/supra/supratap/adapters/providers/alpaca/occSymbol.ts",
-      "alpaca",
-      8
-    ],
-    [
-      "src/supra/supratap/adapters/providers/alpaca/optionsData.ts",
-      "alpaca",
-      28
-    ],
-    [
-      "src/supra/supratap/adapters/providers/alpaca/optionsData.ts",
-      "etrade",
-      5
-    ],
-    [
-      "src/trading/alpaca/platform.ts",
-      "alpaca",
-      116
-    ],
-    [
-      "docs/architecture/adr/security/0001-derived-stable-identity.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/architecture/adr/application/0004-screener-workflows.md",
-      "etrade",
-      2
-    ],
-    [
-      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
-      "alpaca",
-      4
-    ],
-    [
-      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
-      "etrade",
-      5
-    ],
-    [
-      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
-      "yahoo",
-      7
-    ],
-    [
-      "docs/architecture/adr/README.md",
-      "alpaca",
-      3
-    ],
-    [
-      "docs/architecture/adr/README.md",
-      "yahoo",
-      2
-    ],
-    [
-      "docs/architecture/adr/integration/0008-market-data-circuit-breakers.md",
-      "nasdaq",
-      2
-    ],
-    [
-      "docs/architecture/adr/agentic/0005-actor-port.md",
-      "fidelity",
-      1
-    ],
-    [
-      "docs/architecture/adr/scheduling/0042-supratik-one-scheduler.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/supra/hubs/tekhub.md",
-      "etrade",
-      1
-    ],
-    [
-      "docs/supra/hubs/tekhub.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/adr/data/0047-one-seeding-place.md",
-      "yahoo",
-      1
-    ],
-    [
-      "docs/architecture/design/supratap-design.md",
-      "nasdaq",
-      3
-    ],
-    [
-      "docs/supra/supratap.md",
-      "nasdaq",
-      2
     ],
     [
       "src/supra/suprares/components/screenerFilterFields.ts",
@@ -9466,47 +9031,47 @@
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "etrade",
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "alpaca",
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "interactive brokers / ibkr",
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "tastytrade",
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "yahoo",
       1
     ],
     [
-      "docs/architecture/business/investment-research-and-strategy-selection.md",
+      "docs/architecture/domains/business/investment-research-and-strategy-selection.md",
       "nasdaq",
       1
     ],
     [
-      "docs/architecture/design/supratap-design.md",
+      "docs/architecture/solution/supratap-solution.md",
       "etrade",
-      1
+      6
     ],
     [
-      "docs/architecture/design/supratap-design.md",
+      "docs/architecture/solution/supratap-solution.md",
       "interactive brokers / ibkr",
       1
     ],
     [
-      "docs/architecture/design/supratap-design.md",
+      "docs/architecture/solution/supratap-solution.md",
       "tastytrade",
       1
     ],
@@ -9573,17 +9138,232 @@
     [
       "docs/supra/supratap.md",
       "etrade",
-      1
+      9
     ],
     [
       "docs/supra/supratap.md",
       "yahoo",
+      6
+    ],
+    [
+      "docs/architecture/planning/transition/deprecations.md",
+      "yahoo",
+      2
+    ],
+    [
+      "src/supra/supratap/adapters/providers/providerStrategies.ts",
+      "yahoo",
       1
+    ],
+    [
+      "src/supra/supratap/adapters/providers/providerStrategies.ts",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/public/publicData.ts",
+      "etrade",
+      15
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/public/publicData.ts",
+      "public.com",
+      2
+    ],
+    [
+      "src/supra/supratap/adapters/providers/yahoo/yahooDataMode.ts",
+      "yahoo",
+      2
+    ],
+    [
+      "src/supra/supratap/index.ts",
+      "yahoo",
+      2
     ],
     [
       "src/supra/suprares/doors/optionsRoutes.ts",
       "etrade",
       2
+    ],
+    [
+      "docs/architecture/adr/data/index.md",
+      "public.com",
+      1
+    ],
+    [
+      "docs/architecture/adr/data/index.md",
+      "alpaca",
+      2
+    ],
+    [
+      "docs/architecture/adr/data/index.md",
+      "yahoo",
+      1
+    ],
+    [
+      "docs/compliance/index.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/survey/application/index.md",
+      "fidelity",
+      1
+    ],
+    [
+      "docs/architecture/survey/data/index.md",
+      "etrade",
+      2
+    ],
+    [
+      "docs/architecture/survey/data/index.md",
+      "public.com",
+      1
+    ],
+    [
+      "docs/architecture/survey/data/index.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/survey/data/index.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/architecture/survey/mapping.md",
+      "etrade",
+      1
+    ],
+    [
+      "docs/architecture/survey/mapping.md",
+      "alpaca",
+      1
+    ],
+    [
+      "docs/architecture/survey/mapping.md",
+      "fidelity",
+      1
+    ],
+    [
+      "docs/architecture/survey/mapping.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/data/schema/invhub/suprares.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/data/schema/sechub/suprasec.ts",
+      "etrade",
+      3
+    ],
+    [
+      "src/data/schema/sechub/suprasec.ts",
+      "interactive brokers / ibkr",
+      3
+    ],
+    [
+      "src/data/schema/tekhub/supraset.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/data/schema/tekhub/supraset.ts",
+      "alpaca",
+      2
+    ],
+    [
+      "src/data/schema/wishub/supratap.ts",
+      "etrade",
+      2
+    ],
+    [
+      "src/data/migrations/meta/20261217144600_snapshot.json",
+      "etrade",
+      5
+    ],
+    [
+      "src/data/migrations/meta/20261218001338_snapshot.json",
+      "etrade",
+      5
+    ],
+    [
+      "docs/architecture/domains/infrastructure/cicd.md",
+      "public.com",
+      1
+    ],
+    [
+      "docs/supra/supraways/supratap-supraway.md",
+      "nasdaq",
+      1
+    ],
+    [
+      "docs/supra/supraways/supratap-supraway.md",
+      "yahoo",
+      1
+    ],
+    [
+      "src/supra/supratap/adapters/adapterEnvelope.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supratap/adapters/brokers/etrade/etradeDataProvider.ts",
+      "etrade",
+      73
+    ],
+    [
+      "src/supra/supratap/index.ts",
+      "etrade",
+      10
+    ],
+    [
+      "src/supra/supratik/config/job-catalogue.json",
+      "etrade",
+      1
+    ],
+    [
+      "src/supra/supratik/config/job-catalogue.json",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/supra/supratik/config/system-schedules.json",
+      "etrade",
+      1
+    ],
+    [
+      "src/trading/indexMembershipConfig.ts",
+      "nasdaq",
+      3
+    ],
+    [
+      "src/trading/options/flows/flowDisplay.ts",
+      "etrade",
+      1
+    ],
+    [
+      "src/trading/options/flows/flowDisplay.ts",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/trading/screeningDescriptors.ts",
+      "etrade",
+      6
+    ],
+    [
+      "src/trading/screeningDescriptors.ts",
+      "nasdaq",
+      1
+    ],
+    [
+      "src/trading/screeningDescriptors.ts",
+      "yahoo",
+      4
     ]
   ]
 }
