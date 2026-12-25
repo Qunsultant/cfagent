@@ -918,3 +918,8 @@ never up. Live moves create no archive copy (git rename is the
 record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
+Security residency slice 8 (#8602) first sub-slice: `ApiKeysPanel` +
+`ServiceTokensPanel` + `apiKeysApi` + `serviceTokensApi` ->
+hubs/exphub/security, consumed via `@supra/exp`, consuming SupraSec
+doors over the typed HTTP client only (zero `@supra/sec` imports);
+remainder of the 50-file census sequenced on #8602.

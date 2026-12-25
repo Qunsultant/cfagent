@@ -107,7 +107,7 @@ const ZERO_PRIMITIVE_27 = [
 
 /** The 16 partial exceptions (doc Category 2). */
 const PARTIAL_16 = [
-  "src/client/ApiKeysPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
   "src/client/Chat.tsx",
   "src/client/DataProvidersPanel.tsx",
   "src/client/BrokerDynamicMenu.tsx",

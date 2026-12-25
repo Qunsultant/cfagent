@@ -3,27 +3,24 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { ServiceTokensPanel } from "../src/client/ServiceTokensPanel";
-import {
-  fetchServiceTokens,
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-} from "../src/client/serviceTokensApi";
+import { ServiceTokensPanel } from "@supra/exp";
+import { platformApiClient } from "../src/client/v2/apiClient";
 
-vi.mock("../src/client/serviceTokensApi", () => ({
-  fetchServiceTokens: vi.fn(),
-  mintServiceToken: vi.fn(),
-  rotateServiceToken: vi.fn(),
-  revokeServiceToken: vi.fn(),
-  fmtServiceTokenTime: (ms: number | null) => (ms === null ? "Never" : `t${ms}`),
-  SERVICE_TOKEN_ROLE_OPTIONS: ["platform-admin", "tenant-admin", "member", "approver", "auditor"],
+// #8602 residency: the panel + serviceTokensApi live in SupraExp
+// (hubs/exphub/security) behind the @supra/exp barrel, so the mock seam
+// is the typed platform client the resident API consumes — the real
+// serviceTokensApi functions run against these stubs.
+vi.mock("../src/client/v2/apiClient", () => ({
+  platformApiClient: { GET: vi.fn(), POST: vi.fn() },
 }));
 
-const mockedFetch = vi.mocked(fetchServiceTokens);
-const mockedMint = vi.mocked(mintServiceToken);
-const mockedRotate = vi.mocked(rotateServiceToken);
-const mockedRevoke = vi.mocked(revokeServiceToken);
+const mockedFetch = vi.fn();
+const mockedMint = vi.fn();
+const mockedRotate = vi.fn();
+const mockedRevoke = vi.fn();
+const mockedGet = platformApiClient.GET as unknown as ReturnType<typeof vi.fn>;
+const mockedPost = platformApiClient.POST as unknown as ReturnType<typeof vi.fn>;
+const ok = (data: unknown) => ({ data, error: undefined, response: { ok: true, status: 200 } });
 
 let container: HTMLDivElement;
 let root: Root;
@@ -71,10 +68,7 @@ async function click(label: string) {
 }
 
 function setInput(id: string, value: string) {
-  const el = document.body.querySelector(`#${id}`) as
-    | HTMLInputElement
-    | HTMLSelectElement
-    | null;
+  const el = document.body.querySelector(`#${id}`) as HTMLInputElement | HTMLSelectElement | null;
   if (!el) throw new Error(`No input #${id}`);
   // React controlled inputs ignore plain .value assignment in jsdom;
   // drive the native setter so React's onChange fires.
@@ -93,6 +87,17 @@ function setInput(id: string, value: string) {
 beforeEach(() => {
   document.body.innerHTML = "";
   vi.clearAllMocks();
+  mockedGet.mockImplementation(async () => ok({ tokens: await mockedFetch() }));
+  mockedPost.mockImplementation(async (path: string, opts?: { body?: Record<string, unknown> }) => {
+    if (path.endsWith("/tokens/rotate")) {
+      return ok(await mockedRotate(opts?.body?.tokenId, opts?.body?.expiresAtMs));
+    }
+    if (path.endsWith("/tokens/revoke")) {
+      await mockedRevoke(opts?.body?.tokenId);
+      return ok({ ok: true });
+    }
+    return ok(await mockedMint(opts?.body));
+  });
 });
 
 afterEach(() => {

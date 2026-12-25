@@ -2,7 +2,7 @@
   "baseline": [
     "src/client/AccountPanels.tsx",
     "src/client/AgenticWalletPanel.tsx",
-    "src/client/ApiKeysPanel.tsx",
+    "src/supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
     "src/client/AsyncJobsPanel.tsx",
     "src/client/Chat.tsx",
     "src/client/DataProvidersPanel.tsx",

@@ -25,7 +25,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-vi.mock("../src/client/ApiKeysPanel", () => ({
+vi.mock("@supra/exp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/exp")>()),
   ApiKeysPanel: () => <div data-testid="api-keys-panel">api keys content</div>,
 }));
 vi.mock("../src/client/DataProvidersPanel", () => ({
@@ -69,7 +70,7 @@ describe("PlatformAdminPage component", () => {
     await render(
       <PlatformAdminPage
         user={{ login: "operator", name: "Operator One", providerName: "GitHub" }}
-      />
+      />,
     );
 
     const title = container.querySelector(".ui-page-shell-title");
@@ -91,12 +92,7 @@ describe("PlatformAdminPage component", () => {
   });
 
   it("renders specific section when initialSection is passed", async () => {
-    await render(
-      <PlatformAdminPage
-        initialSection="api-keys"
-        user={{ login: "operator" }}
-      />
-    );
+    await render(<PlatformAdminPage initialSection="api-keys" user={{ login: "operator" }} />);
 
     const tabs = container.querySelectorAll('[role="tab"]');
     const apiKeysTab = Array.from(tabs).find((t) => t.textContent?.includes("API Keys"));
@@ -109,9 +105,7 @@ describe("PlatformAdminPage component", () => {
     // one home, so an old ?tab=platform-admin&view=free-runs address resolves
     // to the default section here — legacyProductRedirect sends the live
     // address to the hub before this page mounts.
-    await render(
-      <PlatformAdminPage initialSection="free-runs" user={{ login: "operator" }} />
-    );
+    await render(<PlatformAdminPage initialSection="free-runs" user={{ login: "operator" }} />);
 
     const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
     expect(tabs.map((t) => t.textContent ?? "").join(" ")).not.toContain("Free Runs");
@@ -124,16 +118,15 @@ describe("PlatformAdminPage component", () => {
   it("switches tabs and displays the matching panel on click", async () => {
     const onSelectSection = vi.fn();
     await render(
-      <PlatformAdminPage
-        user={{ login: "operator" }}
-        onSelectSection={onSelectSection}
-      />
+      <PlatformAdminPage user={{ login: "operator" }} onSelectSection={onSelectSection} />,
     );
 
     const tabs = container.querySelectorAll('[role="tab"]');
 
     // 1. Switch to Diagnostics & Provenance
-    const provTab = Array.from(tabs).find((t) => t.textContent?.includes("Diagnostics & Provenance")) as HTMLElement;
+    const provTab = Array.from(tabs).find((t) =>
+      t.textContent?.includes("Diagnostics & Provenance"),
+    ) as HTMLElement;
     await act(async () => {
       provTab.click();
     });
@@ -176,7 +169,9 @@ describe("PlatformAdminPage component", () => {
 
     // 6. Switch to Engine Tuning (#4585: Admin Access moved to the
     // SecurityHub home, so this step now exercises a remaining tab).
-    const tuningTab = Array.from(tabs).find((t) => t.textContent === "Engine Tuning") as HTMLElement;
+    const tuningTab = Array.from(tabs).find(
+      (t) => t.textContent === "Engine Tuning",
+    ) as HTMLElement;
     await act(async () => {
       tuningTab.click();
     });

@@ -12,7 +12,7 @@
  * generated OpenAPI spec.
  */
 
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 
 export type ServiceTokenTier = "platform" | "tenant";
 
