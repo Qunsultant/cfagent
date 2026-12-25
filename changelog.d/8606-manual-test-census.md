@@ -1,3 +1,3 @@
-### Added
+### Changed
 
-- **Derived manual-vs-generated test census (Qunsultant/cfagent#8606):** `scripts/ci/manual_test_census.py` maps every test file to generated/manual and capability-mapped/unmapped from the tree, no hand list; generated contract proves partition; supraops solution documents definition -> generation -> equivalence proof -> manual archive same PR, shrink-required per touched capability.
+- **Manual-test elimination integrated in pipeline (Qunsultant/cfagent#8606):** supraops solution documents definition -> generation -> equivalence proof -> manual archive same PR, consumed by Policy Gate check (r) derived `_manual_census` and SupraOps QA generated-tests step. No lane-local census script — duplicate removed, one pipeline.
