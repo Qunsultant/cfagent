@@ -41,11 +41,15 @@ type BundleScenario = {
   blobs?: Record<string, string>;
   contents?: Record<string, string>;
   trees?: Record<string, [string, string][]>;
-  compare?: { files: { filename: string; patch?: string; previous_filename?: string }[] };
+  compare?: {
+    files: { filename: string; patch?: string; previous_filename?: string }[];
+    merge_base_commit?: { sha: string };
+  };
   comments?: { author: string; body: string }[];
   renames?: Record<string, { from: string; to: string }[]>;
   failBlobs?: string[];
   emptyBlobs?: string[];
+  mainSha?: string;
 };
 
 // Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
@@ -104,15 +108,28 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
 } else if ((m = endpoint.match(/\\/git\\/blobs\\/(.+)$/))) {
   if ((scenario.failBlobs || []).includes(m[1])) { console.error("stub gh: blob fetch failed"); process.exit(1); }
   const entry = Object.entries(scenario.blobs || {}).find(([, sha]) => sha === m[1]);
-  const key = entry ? entry[0] : "";
+  let key = entry ? entry[0] : "";
+  if (!key) {
+    for (const [ref, entries] of Object.entries(scenario.trees || {})) {
+      const hit = entries.find(([sha]) => sha === m[1]);
+      if (hit) { key = hit[1] + "@" + ref; break; }
+    }
+  }
   const text = (scenario.contents || {})[key] || "";
   if ((scenario.emptyBlobs || []).includes(m[1]))
     console.log(JSON.stringify({ content: "", size: text.length || 10 }));
   else
     console.log(JSON.stringify({ content: Buffer.from(text).toString("base64"), size: text.length }));
+} else if (/\\/branches\\/[^/]+$/.test(endpoint)) {
+  if (jq.includes("commit.sha")) console.log(scenario.mainSha || "main");
+  else console.log(JSON.stringify({ commit: { sha: scenario.mainSha || "main" } }));
+} else if (/^repos\\/[^/]+\\/[^/]+$/.test(endpoint)) {
+  if (jq.includes("default_branch")) console.log("main");
+  else console.log(JSON.stringify({ default_branch: "main" }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
-  console.log(JSON.stringify(scenario.compare));
+  if (jq.includes("merge_base_commit")) console.log(scenario.compare.merge_base_commit?.sha || "");
+  else console.log(JSON.stringify(scenario.compare));
 } else {
   console.error("stub gh: unhandled " + endpoint);
   process.exit(1);
@@ -232,6 +249,21 @@ describe("successor-proof verifier (#8112)", () => {
     const result = JSON.parse(stdout);
     expect(result.safe_to_close).toBe(false);
     expect(result.message).toContain("issue mismatch");
+  });
+
+  it("same issue via Related: line and title slice suffix (#8193/#8276 shape)", () => {
+    // Both PRs wrote "Related: Qunsultant/cfagent#8128" and a title
+    // "(#8128 6c-0)"; neither parsed, so same-issue failed closed on a
+    // genuinely same-issue successor pair and the old PR reopened.
+    const { status, stdout } = runProof({
+      ...base,
+      old_text:
+        "archive legacy set (#8128 6c-0)\nRelated: Qunsultant/cfagent#8128 (slice 6c-0)",
+      successor_text:
+        "archive legacy set (#8128 6c-0)\nRelated: Qunsultant/cfagent#8128\nSupersedes #8210",
+    });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout).shared_issues).toContain(8128);
   });
 
   it("allows old-only docs/changelog files and names them", () => {
@@ -579,16 +611,61 @@ describe("successor-proof verifier (#8112)", () => {
         successor_pr: 2,
       },
     ]);
-    // Inverse: identical on current main but NOT absorbed at merge
-    // (reached main later) must yield no evidence -> verifier FAIL.
+    // Inverse (#8478 supersedes the old pin): identical on current
+    // main but not absorbed at successor merge is main-absorbed
+    // evidence naming main — closing loses nothing, and the verifier
+    // still requires successor merged + declared + same issue. It is
+    // never mislabelled as successor absorption.
     const late = runBundle({ merged: true, mergeBlob: "blobC", mainBlob: "blobA" });
-    expect(late.absorption).toEqual([]);
+    expect(late.absorption.map((a: any) => a.kind)).toEqual(["main-absorbed"]);
+    expect(late.absorption[0].evidence).toContain("current main");
     // Unmerged successor fails closed: no merge commit, no evidence.
     const unmerged = runBundle({ merged: false, mergeBlob: "blobA", mainBlob: "blobA" });
     expect(unmerged.successor_merged).toBe(false);
     expect(unmerged.successor_merge_commit).toBe("");
     expect(unmerged.absorption).toEqual([]);
   });
+
+  it("bundle builder derives old base from compare merge-base, not current base tip (#8478)", () => {
+    // base.sha is the CURRENT main tip; main moved after the old PR
+    // branched, so old-delta hunks must be judged vs the merge-base.
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "currenttip" },
+            title: "Old (#8478)",
+            body: "Refs #8478",
+            labels: [],
+          },
+          files: ["src/a.ts"],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            base: { ref: "main" },
+            title: "New (#8478)",
+            body: "Fixes #8478\nSupersedes #1",
+          },
+          files: ["src/a.ts"],
+        },
+      },
+      blobs: {
+        "src/a.ts@oldhead": "blobA",
+        "src/a.ts@mergesha": "blobA",
+        "src/a.ts@main": "blobA",
+        "src/a.ts@mergebase": "blobBase",
+      },
+      compare: {
+        files: [{ filename: "src/a.ts", patch: "@@ -1 +1 @@\n-old\n+new" }],
+        merge_base_commit: { sha: "mergebase" },
+      },
+    });
+    expect(bundle.old_base_sha).toBe("mergebase");
+  });
+
 
   it("parses successor references from old PR text, ignoring unpublished successors", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "successor-refs-"));
@@ -947,7 +1024,8 @@ describe("successor-proof verifier (#8112)", () => {
     // And the verifier accepts the bundle the builder produced.
     expect(runProof(bundle).status).toBe(0);
 
-    // One hunk dropped by the successor: no evidence, verifier FAIL.
+    // One hunk dropped by the successor and not on main: only a
+    // generated obsolete record (approval-gated), verifier FAIL.
     const dropped = runBundle({
       merged: true,
       mergeBlob: "blobEvolved",
@@ -955,7 +1033,9 @@ describe("successor-proof verifier (#8112)", () => {
       mergeContent: "context();\nexport const evolved = true;\nkeep();\n",
       patch,
     });
-    expect(dropped.absorption).toEqual([]);
+    expect(dropped.absorption.map((a: any) => a.kind)).toEqual([
+      "obsolete-generated",
+    ]);
     expect(runProof(dropped).status).toBe(1);
   });
 
@@ -1249,7 +1329,262 @@ describe("CAIO objection negatives (#8112)", () => {
     const absorbed = scenario("const a = 1;\nconst feature = 2;\nconst later = 3;\n");
     expect(absorbed.absorption.map((a: any) => a.kind)).toContain("successor-evolved");
     const genuine = scenario("const a = 1;\n");
-    expect(genuine.absorption).toEqual([]);
+    // Genuine delta: no absorption proof, only an approval-gated
+    // generated obsolete record; verifier still fails closed.
+    expect(genuine.absorption.map((a: any) => a.kind)).toEqual([
+      "obsolete-generated",
+    ]);
+    expect(runProof(genuine).status).toBe(1);
+  });
+});
+
+describe("permanent mechanical classification (#8478)", () => {
+  const scenarioFor = (opts: {
+    path: string;
+    patch: string;
+    mergeFiles: string[];
+    mergeTree: [string, string][];
+    mergeContents?: Record<string, string>;
+    mainTree?: [string, string][];
+    mainContents?: Record<string, string>;
+    oldBaseBlob?: string;
+    oldAuthor?: string;
+    comments?: { author: string; body: string }[];
+  }) =>
+    runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "oldbase" },
+            title: "Old (#8112)",
+            body: "Refs #8112",
+            labels: [],
+            user: { login: opts.oldAuthor ?? "alice" },
+          },
+          files: [opts.path],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            base: { ref: "main" },
+            title: "New (#8112)",
+            body: "Fixes #8112\nSupersedes #1",
+          },
+          files: opts.mergeFiles,
+        },
+      },
+      blobs: {
+        [`${opts.path}@oldhead`]: "blobOld",
+        ...(opts.oldBaseBlob
+          ? { [`${opts.path}@oldbase`]: opts.oldBaseBlob }
+          : {}),
+      },
+      contents: { ...(opts.mergeContents ?? {}), ...(opts.mainContents ?? {}) },
+      trees: {
+        mergesha: opts.mergeTree,
+        mainsha: opts.mainTree ?? [],
+        oldhead: [["blobOld", opts.path]],
+        oldbase: opts.oldBaseBlob ? [[opts.oldBaseBlob, opts.path]] : [],
+      },
+      mainSha: "mainsha",
+      comments: opts.comments,
+      compare: { files: [{ filename: opts.path, patch: opts.patch }] },
+    });
+
+  it("census baseline superseded by newer main closes mechanically (main-absorbed)", () => {
+    const path = "tests/census.test.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -1 +1 @@\n-expect(count).toBe(44);\n+expect(count).toBe(45);",
+      mergeFiles: [path],
+      mergeTree: [["blobM", path]],
+      // Successor merge tree does not carry the census site at all;
+      // only newer main does, with a superseding value.
+      mergeContents: { [`${path}@mergesha`]: "export const unrelated = 1;\n" },
+      mainTree: [["blobMain", path]],
+      mainContents: { [`${path}@mainsha`]: "expect(count).toBe(47);\n" },
+      oldBaseBlob: "blobBase",
+    });
+    const entry = bundle.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("main-absorbed");
+    expect(entry?.evidence).toContain("mainsha");
+    expect(runProof(bundle).status).toBe(0);
+  });
+
+  it("already archived with successor (evolved) closes mechanically (archived)", () => {
+    const path = "src/old-adapter.ts";
+    const archivedPath = "archive/src/old-adapter.deprecated.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -0,0 +1 @@\n+export const adapter = 2;",
+      mergeFiles: [archivedPath],
+      mergeTree: [["blobArch", archivedPath]],
+      mergeContents: {
+        [`${archivedPath}@mergesha`]:
+          "// superseded-by: successor\n export const adapter = 2;\n".replace(" export", "export"),
+      },
+    });
+    const entry = bundle.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("archived");
+    expect(entry?.moved_to).toBe(archivedPath);
+    expect(runProof(bundle).status).toBe(0);
+  });
+
+  it("moved with evolution closes mechanically (moved-evolved)", () => {
+    const path = "src/old-home/widget.ts";
+    const movedPath = "src/new-home/widget.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -0,0 +1 @@\n+export const widget = 2;",
+      mergeFiles: [movedPath],
+      mergeTree: [["blobMoved", movedPath]],
+      mergeContents: {
+        [`${movedPath}@mergesha`]: "export const widget = 2;\nexport const extra = 1;\n",
+      },
+    });
+    const entry = bundle.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("moved-evolved");
+    expect(entry?.moved_to).toBe(movedPath);
+    expect(runProof(bundle).status).toBe(0);
+  });
+
+  it("generated obsolete record: sensitive path routes approval, approver != proposer", () => {
+    const path = "tests/template_token_tiers.test.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -0,0 +1 @@\n+export const tierLimit = 3;",
+      mergeFiles: [path],
+      mergeTree: [["blobM", path]],
+      mergeContents: { [`${path}@mergesha`]: "export const other = 1;\n" },
+      mainTree: [["blobMain", path]],
+      mainContents: { [`${path}@mainsha`]: "export const other = 1;\n" },
+    });
+    const record = (bundle.generated_obsolete || []).find(
+      (r: any) => r.path === path,
+    );
+    expect(record?.record_id).toBeTruthy();
+    expect(record?.sensitive).toBe(true);
+    // No approval: fail closed, named, harvest path in proof.
+    const held = runProof(bundle);
+    expect(held.status).toBe(1);
+    expect(JSON.parse(held.stdout).unabsorbed_functional).toContain(path);
+    const md = runProof(bundle, ["--proof-markdown"]);
+    expect(md.stdout).toContain(`Obsolete-Approval: record=${record.record_id}`);
+    expect(md.stdout).toContain("approver != proposer");
+    // Self-approval by old PR author: still fails (sensitive rule intact).
+    const selfApproved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "alice", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(selfApproved.status).toBe(1);
+    // Approval by someone else: passes, no hand per-file claim needed.
+    const approved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "bob", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(approved.status).toBe(0);
+  });
+
+  it("genuine unabsorbed delta fails closed with generated record, never force-closes", () => {
+    const path = "src/feature.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -0,0 +1 @@\n+export const featureOnlyHere = 1;",
+      mergeFiles: [path],
+      mergeTree: [["blobM", path]],
+      mergeContents: { [`${path}@mergesha`]: "export const other = 1;\n" },
+      mainTree: [["blobMain", path]],
+      mainContents: { [`${path}@mainsha`]: "export const other = 1;\n" },
+    });
+    const held = runProof(bundle);
+    expect(held.status).toBe(1);
+    const result = JSON.parse(held.stdout);
+    expect(result.unabsorbed_functional).toEqual([path]);
+    expect(result.message).toContain(path);
+    expect((bundle.generated_obsolete || []).length).toBe(1);
+  });
+
+  it("sensitive obsolete-import on main routes to generated approval, never main-absorbed bypass", () => {
+    const path = "src/checkout/flow.ts";
+    const bundle = scenarioFor({
+      path,
+      patch: "@@ -1,2 +1,3 @@\n ctx\n+import { GoneSymbol } from './gone';",
+      mergeFiles: ["src/other.ts"],
+      mergeTree: [["blobOther", "src/other.ts"]],
+      mergeContents: { "src/other.ts@mergesha": "export const other = 1;\n" },
+      mainTree: [["blobMain", path]],
+      mainContents: { [`${path}@mainsha`]: "export const checkout = 1;\n" },
+    });
+    // Symbol absent on main is obsolescence, not equivalence: on a
+    // sensitive path it must not close as main-absorbed without an
+    // approver != proposer. It routes to the generated record.
+    const entry = bundle.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("obsolete-generated");
+    const record = (bundle.generated_obsolete || []).find(
+      (r: any) => r.path === path,
+    );
+    expect(record?.sensitive).toBe(true);
+    expect(runProof(bundle).status).toBe(1);
+    const selfApproved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "alice", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(selfApproved.status).toBe(1);
+    const approved = runProof({
+      ...bundle,
+      old_comments: [
+        { author: "bob", body: `Obsolete-Approval: record=${record.record_id}` },
+      ],
+    });
+    expect(approved.status).toBe(0);
+  });
+
+  it("approved generated record rescues a sensitive claim path (approval precedence)", () => {
+    const path = "src/checkout/flow.ts";
+    const claim =
+      "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@carol equivalence=restructured survivor";
+    const mk = (comments: { author: string; body: string }[]) =>
+      scenarioFor({
+        path,
+        patch: "@@ -0,0 +1 @@\n+export const checkoutOnlyHere = 1;",
+        mergeFiles: [path],
+        mergeTree: [["blobM", path]],
+        mergeContents: { [`${path}@mergesha`]: "export const other = 1;\n" },
+        mainTree: [["blobMain", path]],
+        mainContents: { [`${path}@mainsha`]: "export const other = 1;\n" },
+        comments,
+      });
+    // Claim alone on a sensitive path, no authenticated proposal: held.
+    const claimOnly = mk([{ author: "bob", body: claim }]);
+    const record = (claimOnly.generated_obsolete || []).find(
+      (r: any) => r.path === path,
+    );
+    expect(record?.record_id).toBeTruthy();
+    expect(runProof(claimOnly).status).toBe(1);
+    // Same claim plus an approval of the generated record by someone
+    // other than the old author: the generated entry must be emitted
+    // (not suppressed by the claim) and the proof passes.
+    const approved = mk([
+      { author: "bob", body: claim },
+      { author: "bob", body: `Obsolete-Approval: record=${record.record_id}` },
+    ]);
+    const entry = approved.absorption.find((a: any) => a.path === path);
+    expect(entry?.kind).toBe("obsolete-generated");
+    expect(runProof(approved).status).toBe(0);
+    // Self-approval still fails: approver != proposer on every path.
+    const selfApproved = mk([
+      { author: "bob", body: claim },
+      { author: "alice", body: `Obsolete-Approval: record=${record.record_id}` },
+    ]);
+    expect(runProof(selfApproved).status).toBe(1);
   });
 });
 
@@ -1270,7 +1605,7 @@ describe("CAIO second-review negatives (#8112)", () => {
     const entry = { path: "src/payment/flow.ts", kind: "successor-evolved",
       successor_prs: [8248], hunks_total: 1, hunks_covered: 1,
       delta_lines_total: 2, delta_lines_covered: 2, absent_symbols: ["Gone"],
-      evidence: "successor-evolved: covered in successor merge tree union" };
+      evidence: "successor-evolved: all 1 old-delta hunk(s) covered in successor merge tree union" };
     const bundle = { ...base, old_files: ["src/payment/flow.ts"],
       successor_files: ["src/payment/flow.ts"], absorption: [entry] };
     expect(runProof(bundle).status).toBe(1);
@@ -1394,5 +1729,70 @@ describe("multiline census/import evolved (#8112)", () => {
       compare: { files: [{ filename: "src/a.ts", patch: undefined }] },
     } as any);
     expect(bundle.absorption).toEqual([]);
+  });
+});
+
+// Consolidated verbatim from tests/pr_closure_watchdog_workflow.test.ts
+// (retired flat manual suite, #8478 census retirement; archive copy at
+// archive/tests/pr_closure_watchdog_workflow.test.deprecated.ts).
+const workflowPath = path.resolve(
+  __dirname,
+  "../.github/workflows/pr-closed.yml",
+);
+
+describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
+  it("exists in .github/workflows", () => {
+    expect(fs.existsSync(workflowPath)).toBe(true);
+  });
+
+  const content = fs.readFileSync(workflowPath, "utf-8");
+
+  it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
+    expect(content).toMatch(
+      /pull_request_target:\s*\n\s*types:\s*\[opened, reopened, edited, closed\]/,
+    );
+  });
+
+  it("labels declared superseded PRs and auto-closes on successor merge (#8112)", () => {
+    expect(content).toContain("label-superseded:");
+    expect(content).toContain("close-superseded:");
+    expect(content).toContain("--parse-supersedes");
+    expect(content).toContain("--successor-proof");
+    expect(content).toContain("superseded_proof_bundle.sh");
+    expect(content).toContain('gh pr edit "$OLD" --add-label "superseded"');
+    expect(content).toContain('gh pr close "$OLD"');
+  });
+
+  it("watchdog builds and verifies successor proof itself (#8112)", () => {
+    expect(content).toContain("superseded-proof: old=$PR_NUMBER successor=");
+    expect(content).toContain("--parse-successor-refs");
+    expect(content).toContain("Successor proof verified by watchdog");
+    expect(content).toContain("is not merged; superseded closure cannot stand yet");
+    expect(content).toContain('gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md');
+    expect(content).toContain(
+      "github.event.action == 'closed' && github.event.pull_request.merged == false",
+    );
+  });
+
+  it("pins runner to ubuntu-24.04", () => {
+    expect(content).toMatch(/runs-on:\s*ubuntu-24\.04/);
+    expect(content).not.toMatch(/runs-on:\s*ubuntu-latest/);
+  });
+
+  it("requires pull-requests: write and issues: write permissions", () => {
+    expect(content).toMatch(/pull-requests:\s*write/);
+    expect(content).toMatch(/issues:\s*write/);
+  });
+
+  it("executes verify_pr_closure.py with ignore-changelog and json flags", () => {
+    expect(content).toContain("python3 scripts/ci/verify_pr_closure.py");
+    expect(content).toContain("--ignore-changelog");
+    expect(content).toContain("--json");
+  });
+
+  it("attempts to reopen the PR and falls back to filing an incident issue", () => {
+    expect(content).toContain("gh pr reopen");
+    expect(content).toContain("unmerged-work-detected");
+    expect(content).toContain("repos/$GITHUB_REPOSITORY/issues");
   });
 });
