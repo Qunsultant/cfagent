@@ -24,7 +24,7 @@ import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
 import { doRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
-import type { ResearchAgent } from "../../agents/research-agent";
+import type { ResearchExecutor } from "../suprares/core/researchExecutor";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
 import type { AsyncJobsDeps } from "../supraflo/index";
@@ -143,7 +143,7 @@ export interface RouteRequestDeps {
   auditPolicyPort(): Promise<import("@supra/aud").AuditPolicyPort | null>;
   nlqSchedulingPort: NonNullable<McpChatNlqRouteDeps["nlqSchedulingPort"]>;
   nlqSocialBriefPort: NonNullable<McpChatNlqRouteDeps["nlqSocialBriefPort"]>;
-  getResearchAgent(userLogin?: string): ResearchAgent | null;
+  getResearchExecutor(userLogin?: string): ResearchExecutor | null;
   runResearchAndPublish(
     trigger: "manual" | "scheduled",
     userLogin?: string,
@@ -907,7 +907,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getResearchAgent: (userLogin?: string) => deps.getResearchAgent(userLogin),
+    getResearchExecutor: (userLogin?: string) => deps.getResearchExecutor(userLogin),
     runResearchAndPublish: (trigger, userLogin, selection) =>
       deps.runResearchAndPublish(trigger, userLogin, selection),
     getOrm: () => deps.getOrm(),

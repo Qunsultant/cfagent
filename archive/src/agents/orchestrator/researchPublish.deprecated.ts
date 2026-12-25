@@ -1,5 +1,5 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/researchPublish.ts (SupraPub slice 5, #7579).
+ * @deprecated Superseded by src/supra/suprares/adapters/researchPublish.ts (SupraPub slice 5, #7579).
  * Archived path-mirrored per gitops §22; zero callers.
  */
 /**

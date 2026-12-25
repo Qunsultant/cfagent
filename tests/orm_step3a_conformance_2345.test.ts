@@ -683,7 +683,7 @@ describe("R-7 composition pin", () => {
 
   it("the unbound-but-exported classes carry no schema initializer", () => {
     const slack = readFileSync("src/agents/slackAgent.ts", "utf8");
-    const research = readFileSync("src/agents/research-agent.ts", "utf8");
+    const research = readFileSync("src/supra/suprares/core/researchExecutor.ts", "utf8");
     expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
     const screener =
       readFileSync("src/services/screenerStageServices.ts", "utf8") +

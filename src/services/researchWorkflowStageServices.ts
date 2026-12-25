@@ -1,7 +1,7 @@
 /**
  * Issue #6892 — workflow-resident research stage services: the six
  * stage bodies (feed / enrich / analyze / generate / deliver /
- * evaluate) computed through D1 ports, with no ResearchAgent /
+ * evaluate) computed through D1 ports, with no ResearchExecutor /
  * Orchestrator DO stub anywhere in the path.
  *
  * This is the D1 twin of `createAgentResearchStepDeps`

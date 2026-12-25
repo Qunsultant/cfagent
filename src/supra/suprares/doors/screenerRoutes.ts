@@ -376,8 +376,7 @@ export function projectScreenerResponse(id: ScreenerOperationId, body: unknown):
   // otherwise swallow {error, code} and strip the code.
   if (
     body !== null && typeof body === "object" && !Array.isArray(body) &&
-    typeof (body as Record<string, unknown>).error === "string" &&
-    typeof (body as Record<string, unknown>).code === "string"
+    typeof (body as Record<string, unknown>).error === "string"
   ) {
     const error = ScreenerErrorResponseSchema.safeParse(body);
     if (error.success) return error.data;

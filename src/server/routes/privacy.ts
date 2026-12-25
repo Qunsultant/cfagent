@@ -182,7 +182,7 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
                 {
                   source: "research_runs",
                   status: "not_wired",
-                  note: "rows live in ResearchAgent DO SQLite; no per-subject server read path on current main (#1765 follow-up)",
+                  note: "rows live in ResearchExecutor DO SQLite; no per-subject server read path on current main (#1765 follow-up)",
                 },
                 {
                   source: "screener_runs",
@@ -202,7 +202,7 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
       // Issue #3185 (bridge slice): usage_events is the first
       // table with a per-subject delete RPC on the DOs
       // (OrchestratorAgent.eraseUsageEventsData fans out to the
-      // login's ResearchAgent instance and the D1 mirror), so it
+      // login's ResearchExecutor instance and the D1 mirror), so it
       // gets a live leg below. The other DO legs stay deferred
       // — no per-subject delete RPC exists for those stores on
       // current main (#1765 follow-up) — and the report stays
@@ -244,7 +244,7 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
         },
         {
           name: "research",
-          deferred: "no per-subject delete RPC on ResearchAgent on current main (#1765 follow-up)",
+          deferred: "no per-subject delete RPC on ResearchExecutor on current main (#1765 follow-up)",
         },
         {
           name: "screener",

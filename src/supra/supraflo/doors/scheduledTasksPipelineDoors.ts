@@ -1,159 +1,61 @@
 /**
- * Issue #6928 (redesign S8) — DO door constructors split out of
- * `scheduledTasksPipeline.ts` so Worker/MCP/service callers that import the
- * pipeline dispatcher or pure pipeline helpers never transitively pull in
- * `cloudflareActorGateway.ts` or DO namespace `.idFromName(...)` calls.
+ * Issue #8484 (Orchestrator DO exit) — pipeline store/deliver
+ * doors, Worker-resident. GoF Facade: `createPipelineDoDoors`
+ * composes the ONE env-only SupraPub services behind the
+ * `PipelineDoDoors` port; GoF Adapter: each port member adapts
+ * an existing env-only service, never a Durable Object stub.
  *
- * Only Agent DO entry points (`ScheduledAgent`, `OrchestratorAgent`) and
- * explicitly allowlisted DO-coupled route shims import this module.
+ * The six former Orchestrator stub RPCs map onto services that
+ * already run in workflow residency (#6699), so no second
+ * implementation and no hand-built door/gateway is added:
+ * - recordWorkflowScreenReport / recordWorkflowGoalScreenReport
+ *   -> buildWorkflowStoreService (SupraPub workflowScreenDelivery
+ *   store service over D1/R2 canonical persists)
+ * - deliverWorkflowScreenOutcome / deliverWorkflowGoalScreenOutcome
+ *   -> buildWorkflowDeliverService (inline followup chain, D1
+ *   claims, R2 artifacts; goal stage-chain outcome construction
+ *   lives there, once)
+ * - recordPipelineGenerateReport -> recordPipelineGenerateReportFromEnv
+ * - recordOptionsServeSummary -> persistOptionsServeReportFromEnv
+ * - options-chain deliverWorkflowScreenOutcome
+ *   -> createWorkflowScreenDeliverService(env).deliverOutcome
+ *
+ * SOLID: this module has one responsibility — composition.
+ * Store/deliver behaviour stays in SupraPub, pipeline stage
+ * wiring stays in SupraFlo adapters, and callers depend only on
+ * the `PipelineDoDoors` port (DIP). No DO namespace is read, so
+ * Worker, workflow, and ScheduledAgent hosts all run the same
+ * D1/R2 path.
  */
-import type { AsyncJobChannel, Env } from "../../../types";
-import type { OrchestratorAgent } from "../../../agents/orchestrator";
-import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
-import { type ScreenerRunOutcome } from "@supra/pub/delivery";
-import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
-
+import type { Env } from "../../../types";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
+import { createWorkflowScreenDeliverService } from "@supra/pub/screen";
 import {
-  buildScreenerMarketOutcome,
-  overlayEngineDelivery,
-  type ScreenerStepDeps,
+  persistOptionsServeReportFromEnv,
+  recordPipelineGenerateReportFromEnv,
+} from "@supra/pub/research";
+import {
+  buildWorkflowDeliverService,
+  buildWorkflowStoreService,
 } from "../adapters/screenerPipelineJobs";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { createScreenerStageServices } from "../../../services/screenerStageServices";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { PipelineDoDoors } from "../core/scheduledTasksPipeline";
 
-type ScreenerStagePort = ReturnType<NonNullable<ScreenerStepDeps["agentFor"]>>;
-
-function screenerOrchestratorDoor(env: Env): OrchestratorAgent {
-  if (!env.ORCHESTRATOR_AGENT) {
-    throw new Error(
-      "SCREENER_ORCHESTRATOR_UNBOUND: the screener store/deliver doors need the ORCHESTRATOR_AGENT binding — refusing an unwired door.",
-    );
-  }
-  return actorGateway.stub<OrchestratorAgent>(
-    env.ORCHESTRATOR_AGENT,
-    SHARED_ORCHESTRATOR_INSTANCE,
-  ) as unknown as OrchestratorAgent;
-}
-
-function buildStoreDoor(env: Env): ScreenerStepDeps["storeReport"] {
-  return async (payload, userLogin, opts) => {
-    const orchestrator = screenerOrchestratorDoor(env);
-    if (opts?.goalScreen) {
-      return orchestrator.recordWorkflowGoalScreenReport(
-        payload as WorkflowGoalScreenEnvelope,
-        userLogin,
-      );
-    }
-    await orchestrator.recordWorkflowScreenReport(payload as ScreenerRunResult);
-  };
-}
-
-export function buildDeliverDoor(env: Env): ScreenerStepDeps["deliverOutcome"] {
-  return async (payload, userLogin, opts) => {
-    const orchestrator = screenerOrchestratorDoor(env);
-    if (opts?.goalScreen) {
-      if (opts.goalScreen.stageChain) {
-        const envelope = payload as WorkflowGoalScreenEnvelope;
-        const result = envelope.result;
-        const goalOutcome: ScreenerRunOutcome = {
-          kind: "goal",
-          trigger: envelope.trigger === "scheduled" ? "scheduled" : "manual",
-          success: true,
-          pdfKeys: [],
-          thesis: `Goal screen — ${result.goalKind}`,
-          matchedCount: result.counts.hits,
-          totalScanned:
-            (result.counts.stocksScanned ?? 0) + (result.counts.optionsUnderlyingsScanned ?? 0),
-          deliverViaChain: true,
-          ...(opts.canonicalReportId ? { canonicalReportId: opts.canonicalReportId } : {}),
-          ...(opts.goalScreen.emailTo ? { emailTo: opts.goalScreen.emailTo } : {}),
-          ...(opts.goalScreen.slackChannel ? { slackChannel: opts.goalScreen.slackChannel } : {}),
-          ...(opts.goalScreen.deliver && opts.goalScreen.deliver.length > 0
-            ? {
-                deliveryChannels: opts.goalScreen.deliver.filter(
-                  (c): c is AsyncJobChannel => c === "slack" || c === "email" || c === "webhook",
-                ),
-              }
-            : {}),
-          stageChain: opts.goalScreen.stageChain,
-          ...(opts.goalScreen.yahooDataMode
-            ? { yahooDataMode: opts.goalScreen.yahooDataMode }
-            : {}),
-        };
-        await orchestrator.deliverWorkflowScreenOutcome(
-          goalOutcome,
-          userLogin,
-          opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
-          opts?.chainId,
-        );
-        return;
-      }
-      await orchestrator.deliverWorkflowGoalScreenOutcome(
-        payload as WorkflowGoalScreenEnvelope,
-        userLogin,
-        opts.goalScreen.deliver ?? [],
-        opts.goalScreen.emailTo,
-      );
-      return;
-    }
-    const outcome = overlayEngineDelivery(
-      buildScreenerMarketOutcome(payload as Record<string, unknown>, env.APP_BASE_URL),
-      opts?.delivery,
-      opts?.stageChain,
-    );
-    await orchestrator.deliverWorkflowScreenOutcome(
-      outcome,
-      userLogin,
-      opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
-      opts?.chainId,
-    );
-  };
-}
-
-function optionsChainOrchestratorDoor(env: Env): {
-  recordPipelineGenerateReport: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
-  recordOptionsServeSummary: (outcome: ScreenerRunOutcome & { userLogin?: string }) => Promise<boolean>;
-  deliverWorkflowScreenOutcome: (
-    payload: unknown,
-    userLogin: string,
-    deliveryId: string,
-    chainId?: string,
-  ) => Promise<void>;
-} {
-  if (!env.ORCHESTRATOR_AGENT) {
-    throw new Error(
-      "OPTIONS_CHAIN_ORCHESTRATOR_UNBOUND: the options-chain store/deliver doors need the ORCHESTRATOR_AGENT binding — refusing an unwired door.",
-    );
-  }
-  return actorGateway.stub<{
-    recordPipelineGenerateReport: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
-    recordOptionsServeSummary: (outcome: ScreenerRunOutcome & { userLogin?: string }) => Promise<boolean>;
-    deliverWorkflowScreenOutcome: (
-      payload: unknown,
-      userLogin: string,
-      deliveryId: string,
-      chainId?: string,
-    ) => Promise<void>;
-  }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
-}
-
-/** Construct DO-resident doors injected by Agent DO hosts (`ScheduledAgent`). */
+/**
+ * Construct the pipeline doors from Worker env alone (#8484).
+ * Name retained for the existing `PipelineDoDoors` port and its
+ * one caller; the doors are no longer DO-resident.
+ */
 export function createPipelineDoDoors(env: Env): PipelineDoDoors {
   return {
     screenerAgentFor: createScreenerStageServices(env),
-    storeReport: buildStoreDoor(env),
-    deliverOutcome: buildDeliverDoor(env),
-    optionsChainStoreReport: (input) =>
-      optionsChainOrchestratorDoor(env).recordPipelineGenerateReport(input),
-    optionsChainRecordServeReport: (outcome) =>
-      optionsChainOrchestratorDoor(env).recordOptionsServeSummary(outcome),
+    storeReport: buildWorkflowStoreService(env),
+    deliverOutcome: buildWorkflowDeliverService(env),
+    optionsChainStoreReport: (input) => recordPipelineGenerateReportFromEnv(env, input),
+    optionsChainRecordServeReport: (outcome) => persistOptionsServeReportFromEnv(env, outcome),
     optionsChainDeliverOutcome: (payload, userLogin, deliveryId, chainId) =>
-      optionsChainOrchestratorDoor(env).deliverWorkflowScreenOutcome(
-        payload,
+      createWorkflowScreenDeliverService(env).deliverOutcome(
+        payload as ScreenerRunOutcome,
         userLogin,
         deliveryId,
         chainId,

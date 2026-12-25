@@ -98,7 +98,7 @@ describe("PortThink web tools (#3494/#3495)", () => {
   });
 
   it("the manifest reports both web tools enabled for a plain fleet class — no key is required", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent", { env: {} });
+    const m = resolveAgentCapabilityManifest("ResearchExecutor", { env: {} });
     expect(m.tools.webFetch.state).toBe("enabled");
     // #3935: the chain's keyless provider means web_search needs no
     // provider secret, so the entry carries no prerequisite and

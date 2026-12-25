@@ -27,7 +27,7 @@
  * S3 adds the compensation deps (issueCredit, getRefundPorts,
  * monetizationEnabled) — see sagaCompensation.ts. The credit dep
  * mirrors the payment workflow's issueFailureCredit exactly
- * (endpoint-mediated DO ledger row, fail-loud, + best-effort D1
+ * (in-process Worker/D1 ledger row, fail-loud, + best-effort D1
  * claim); like S1's audit forwarder it carries the same live-proof
  * caveat (unit-pinned; live proof is owner-side). The S4 deps
  * carry the same caveat: the proposeTrade RPC shape mirrors the
@@ -45,19 +45,17 @@
  * saga imposes no network restriction and never overrides the
  * payment leg's network; the payment leg's network policy governs.
  *
- * Audit: the recordAudit dep posts saga rows to POST /api/audit/event
- * through the ORCHESTRATOR_AGENT stub (the same endpoint the payment
- * workflow's recordEvent uses), with agent "saga" for provenance.
- * It is the saga's OWN forwarder — recordCfpayAuditEvent is NOT
- * reused: it hardcodes agent "payments" and the cfpay payload
- * shape. The forwarder THROWS on any non-2xx response, on a
- * missing ORCHESTRATOR_AGENT binding, or on a missing service identity,
- * so a failed audit write fails the step (durably retried) instead
- * of letting the saga complete with an unrecorded transition.
- * That is the Q7 S2 blocking shape as far as it is reachable
- * from a workflow step — see the reachability note in
- * sagaWorkflowFlow.ts for what is NOT reachable (direct ORM
- * access from the workflow runtime).
+ * Audit: the recordAudit dep writes saga rows through the
+ * SupraLin audit door (recordSupraLinAudit, #8482) in-process
+ * over D1, with agent "saga" for provenance. It is the saga's
+ * OWN forwarder — recordCfpayAuditEvent is NOT reused: it
+ * hardcodes agent "payments", the cfpay payload shape, and
+ * best-effort semantics. This forwarder is BLOCKING: it awaits
+ * the door and THROWS on any failure (unbound AGENT_DB, missing
+ * service identity, store error), so a failed audit write fails
+ * the step (durably retried) instead of letting the saga
+ * complete with an unrecorded transition. That is the Q7 S2
+ * blocking shape.
  *
  * Params carry ids + caller-supplied identity + the caller-built
  * screener command — never credentials, never secrets, never a
@@ -70,7 +68,8 @@ import type { PlatformStepContext } from "../core/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../../../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import { recordSupraLinAudit } from "@supra/lin";
 import { recordCfpayLedgerRow } from "../../../services/cfpayLedger";
 import {
   createCommercialAdapter,
@@ -93,7 +92,7 @@ import {
   type JourneyPromptReceipts,
 } from "../../../workflows/sagaJourneyGate";
 import { postSlackSagaOutcome, type SagaOutcomeNotice } from "@supra/pub/delivery";
-import { tradingAgentName } from "../../../agents/tradingAgentName";
+import { executeTradingServiceForUser } from "../../../agents/trading-agent";
 import type { SagaTradeIntent } from "../../../workflows/sagaTradeLeg";
 import {
   runSagaWorkflowFlow,
@@ -112,87 +111,57 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** Wrangler binding name for the saga workflow (wrangler.jsonc). */
 export const SAGA_WORKFLOW_BINDING = "SAGA_WORKFLOW";
 
-interface SagaAuditStub {
-  fetch: (req: Request) => Promise<Response>;
-}
-
-function sagaAuditStub(env: Env): SagaAuditStub {
-  const ns = (env as unknown as Record<string, unknown>)?.ORCHESTRATOR_AGENT as
-    | { idFromName: (name: string) => unknown; get: (id: unknown) => SagaAuditStub }
-    | undefined;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    throw new Error(
-      "saga audit unavailable: ORCHESTRATOR_AGENT (the mas_events audit owner) is not bound",
-    );
-  }
-  return ns.get(ns.idFromName(SHARED_ORCHESTRATOR_INSTANCE));
-}
-
 /**
- * Blocking saga audit forwarder: POSTs one saga row and throws
- * unless the endpoint stored it. The endpoint funnels through
- * the single owner recordAudit() into the chained mas_events
- * repo, so a row that lands is hash-linked.
+ * Blocking saga audit forwarder (#8482): awaits the SupraLin
+ * audit door and throws unless the row stored. The door funnels
+ * through the chained D1 event-log port, so a row that lands is
+ * hash-linked. Never fire-and-forget.
  */
 async function recordSagaAudit(env: Env, event: SagaAuditEvent): Promise<void> {
-  const stub = sagaAuditStub(env);
-  // Issue #1185: the forward's identity is the configured service
-  // identity — the instance constant above is only the address.
+  // Issue #1185: the audit identity is the configured service
+  // identity — session and principal, never an instance address.
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
     throw new Error(
       "saga audit unavailable: no service identity configured (SERVICE_USER_LOGIN) to forward under",
     );
   }
-  let res: Response;
   try {
-    res = await stub.fetch(
-      new Request(new URL("/api/audit/event", "https://agent.internal"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-login": serviceLogin,
-        },
-        body: JSON.stringify({
-          type: event.type,
-          agent: "saga",
-          payload: {
-            sagaId: event.sagaId,
-            runRequestId: event.runRequestId,
-            tenantId: event.tenantId,
-            userLogin: event.userLogin,
-            family: event.family,
-            ...(event.rail ? { rail: event.rail } : {}),
-            ...(event.leg ? { leg: event.leg } : {}),
-            ...(event.outcomeCode ? { outcomeCode: event.outcomeCode } : {}),
-            ...(event.screenerWorkflowId ? { screenerWorkflowId: event.screenerWorkflowId } : {}),
-            ...(event.reason ? { reason: event.reason } : {}),
-            ...(event.refusalReason ? { refusalReason: event.refusalReason } : {}),
-            ...(event.existing !== undefined ? { existing: event.existing } : {}),
-            ...(event.compensationForm ? { compensationForm: event.compensationForm } : {}),
-            ...(event.refundId ? { refundId: event.refundId } : {}),
-            ...(event.creditRunId ? { creditRunId: event.creditRunId } : {}),
-            ...(event.fallbackReason ? { fallbackReason: event.fallbackReason } : {}),
-            ...(event.paidAtMsSource ? { paidAtMsSource: event.paidAtMsSource } : {}),
-            ...(event.decidingSurface ? { decidingSurface: event.decidingSurface } : {}),
-            ...(event.decision ? { decision: event.decision } : {}),
-            ...(event.withdraw ? { withdraw: event.withdraw } : {}),
-            ...(event.orderId ? { orderId: event.orderId } : {}),
-            ...(event.tradeWorkflowId ? { tradeWorkflowId: event.tradeWorkflowId } : {}),
-            ...(event.disclosure ? { disclosure: event.disclosure } : {}),
-            ...(event.notice ? { notice: event.notice } : {}),
-          },
-        }),
-      }),
+    await recordSupraLinAudit(
+      env,
+      { sessionId: serviceLogin, principalId: serviceLogin },
+      event.type,
+      "saga",
+      {
+        sagaId: event.sagaId,
+        runRequestId: event.runRequestId,
+        tenantId: event.tenantId,
+        userLogin: event.userLogin,
+        family: event.family,
+        ...(event.rail ? { rail: event.rail } : {}),
+        ...(event.leg ? { leg: event.leg } : {}),
+        ...(event.outcomeCode ? { outcomeCode: event.outcomeCode } : {}),
+        ...(event.screenerWorkflowId ? { screenerWorkflowId: event.screenerWorkflowId } : {}),
+        ...(event.reason ? { reason: event.reason } : {}),
+        ...(event.refusalReason ? { refusalReason: event.refusalReason } : {}),
+        ...(event.existing !== undefined ? { existing: event.existing } : {}),
+        ...(event.compensationForm ? { compensationForm: event.compensationForm } : {}),
+        ...(event.refundId ? { refundId: event.refundId } : {}),
+        ...(event.creditRunId ? { creditRunId: event.creditRunId } : {}),
+        ...(event.fallbackReason ? { fallbackReason: event.fallbackReason } : {}),
+        ...(event.paidAtMsSource ? { paidAtMsSource: event.paidAtMsSource } : {}),
+        ...(event.decidingSurface ? { decidingSurface: event.decidingSurface } : {}),
+        ...(event.decision ? { decision: event.decision } : {}),
+        ...(event.withdraw ? { withdraw: event.withdraw } : {}),
+        ...(event.orderId ? { orderId: event.orderId } : {}),
+        ...(event.tradeWorkflowId ? { tradeWorkflowId: event.tradeWorkflowId } : {}),
+        ...(event.disclosure ? { disclosure: event.disclosure } : {}),
+        ...(event.notice ? { notice: event.notice } : {}),
+      },
     );
   } catch (err) {
     throw new Error(
-      `saga audit unavailable: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
-  if (!res.ok) {
-    throw new Error(
-      `saga audit write rejected by /api/audit/event (HTTP ${res.status}); refusing to continue unrecorded`,
+      `saga audit unavailable: ${err instanceof Error ? err.message : String(err)}; refusing to continue unrecorded`,
     );
   }
 }
@@ -292,8 +261,8 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
         ),
       // S3 compensation deps (see sagaCompensation.ts). issueCredit
       // mirrors the payment workflow's issueFailureCredit exactly:
-      // durable DO credit row first (fail-loud, endpoint-mediated
-      // like the audit forwarder above), then the D1 redeemable
+      // durable D1 credit row first (fail-loud, in-process like
+      // the audit forwarder above), then the D1 redeemable
       // claim best-effort with loud logging. No cash moves.
       issueCredit: async (runRequestId: string, priceUSD: number) => {
         if (!Number.isFinite(priceUSD) || priceUSD <= 0) {
@@ -355,23 +324,6 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
       // trade_options return {status: "pending_approval",
       // proposal: draft} and NEVER place an order.
       proposeTrade: async (intent: SagaTradeIntent) => {
-        const ns = (this.env as Env).TRADING_AGENT;
-        if (!ns) {
-          throw new Error(
-            "Saga trade proposal unavailable: TRADING_AGENT binding is not bound.",
-          );
-        }
-        const stub = ns.get(
-          ns.idFromName(
-            tradingAgentName(params.userLogin, getServiceUserLogin(this.env as Env)),
-          ),
-        ) as unknown as {
-          executeService: (call: {
-            serviceId: string;
-            userLogin: string;
-            input: Record<string, unknown>;
-          }) => Promise<unknown>;
-        };
         const orderTypeMap: Record<string, string> = {
           market: "MARKET",
           limit: "LIMIT",
@@ -379,7 +331,7 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
           stop_limit: "STOP_LIMIT",
         };
         try {
-          const result = (await stub.executeService({
+          const result = (await executeTradingServiceForUser(this.env as Env, params.userLogin, {
             serviceId:
               intent.kind === "options" ? "options_trading" : "stock_trading",
             userLogin: params.userLogin,

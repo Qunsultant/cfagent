@@ -153,7 +153,7 @@ describe("issue #3720 — the Stock Copilot's voice declaration", () => {
   });
 
   it("the activation is class-scoped: other PortThink classes keep the fleet default", () => {
-    for (const className of ["ResearchAgent", "TradingAgent", "ScheduledAgent"]) {
+    for (const className of ["ResearchExecutor", "TradingAgent", "ScheduledAgent"]) {
       const m = resolveAgentCapabilityManifest(className);
       expect(m.channels.voice.state, className).toBe("not-implemented");
     }

@@ -11,11 +11,14 @@
  *   TRADING_AGENT, instance "trading" (the service identity's
  *   instance, #1185).
  * - The orchestrator's five surface names (orchestrator, search,
- *   tasks, memory, nlq) all resolve to ONE instance of
- *   OrchestratorAgent (ORCHESTRATOR_AGENT binding): the shared
- *   orchestrator address. Five names on five instances would
- *   fragment the mas_memory / mas_transactions / mas_reports
- *   stores those operations share (SURVEY §6.4).
+ *   tasks, memory, nlq) originally all resolved to ONE instance of
+ *   OrchestratorAgent: the shared orchestrator address. Five names
+ *   on five instances would fragment the mas_memory /
+ *   mas_transactions / mas_reports stores those operations share
+ *   (SURVEY §6.4). Since #8481 they are Worker dispatch surfaces:
+ *   the executor (./orchestratorWorkerExecutor.ts) keeps the shared
+ *   address as its session identity, so state stays unified with
+ *   no DO instance resolved.
  * - scheduled resolves to the live "default" instance: the bare
  *   name would start a virgin instance that seeds default
  *   schedules on first read and serves plausible-looking wrong
@@ -46,7 +49,6 @@
  * there changes planner behavior (SURVEY §2). This map is A2A's
  * own; the anti-drift pins tie the cards to what is served.
  */
-import { SHARED_ORCHESTRATOR_INSTANCE, getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../types";
 
 export interface A2AResolution {
@@ -62,7 +64,7 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments";
+  workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "trading" | "research" | "scheduled" | "orchestrator";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -74,25 +76,19 @@ export interface A2AResolution {
 }
 
 export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
-  trading: { binding: "TRADING_AGENT", instanceName: "trading" },
-  orchestrator: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
-  search: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
-  tasks: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
-  memory: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
-  nlq: { binding: "ORCHESTRATOR_AGENT", instanceName: SHARED_ORCHESTRATOR_INSTANCE },
+  trading: { workerHandler: "trading" }, // #8470 Worker dispatch, no DO; service identity login, fail-closed
+  orchestrator: { workerHandler: "orchestrator" }, // #8481 Worker dispatch, no DO; shared session identity in the executor
+  search: { workerHandler: "orchestrator" }, // #8481 Worker dispatch, no DO; shared session identity in the executor
+  tasks: { workerHandler: "orchestrator" }, // #8481 Worker dispatch, no DO; shared session identity in the executor
+  memory: { workerHandler: "orchestrator" }, // #8481 Worker dispatch, no DO; shared session identity in the executor
+  nlq: { workerHandler: "orchestrator" }, // #8481 Worker dispatch, no DO; shared session identity in the executor
   payments: { workerHandler: "payments" }, // #8143 Worker dispatch, no DO
-  scheduled: { binding: "SCHEDULED_AGENT", instanceName: "default" },
+  scheduled: { workerHandler: "scheduled" }, // #8473 Worker SupraTik runtime, no DO
   aisearch: { workerHandler: "aisearch" }, // #8143 Worker dispatch, no DO
   // #5828 thin shell: no binding, no instance — Worker dispatch to
   // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
   screener: { workerHandler: "screener" },
-  research: {
-    binding: "RESEARCH_AGENT",
-    instanceName: (env) => {
-      const login = getServiceUserLogin(env);
-      return login ? `research:${login}` : null;
-    },
-  },
+  research: { workerHandler: "research" }, // #8468 SupraRes Worker executor, no DO
   // @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:
   // no new operations, no new callers. Successor is the SupraDoc engine
   // (generate) + the one SupraDoc fetch (reads); repointed only when a

@@ -22,6 +22,7 @@ import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA, registerSupraRsiBrowserMcpTools } from "../../supra/suprarsi/doors/browserToolMcpTools";
 import {
   SupraSetDoorRefusal,
   SupraSetSettingsFamilySchema,
@@ -47,7 +48,7 @@ import {
   STOCK_COPILOT_MCP_TOOL_METADATA,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
-import { registerOptionsMcpTools } from "../../supra/suprares/doors/optionsRoutes";
+import { registerOptionsMcpTools, OPTIONS_MCP_TOOL_METADATA } from "../../supra/suprares/doors/optionsRoutes";
 import {
   registerTradingMcpTools,
   TRADING_MCP_TOOL_METADATA,
@@ -89,10 +90,12 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...STOCK_COPILOT_MCP_TOOL_METADATA,
   ...TRADING_MCP_TOOL_METADATA,
   ...SUPRADOC_MCP_TOOL_METADATA,
+  ...SUPRARSI_BROWSER_MCP_TOOL_METADATA,
   // SupraSoc BizCopilot manage_accounts/manage_channels metadata
   // derived from its operations registry (#7466; mcp:admin gate in
   // SupraSec, metadata scope is the v2 read/write axis).
   ...SUPRASOC_MCP_TOOL_METADATA,
+  ...OPTIONS_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -430,6 +433,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerStockCopilotMcpTools(server, env, caller);
   registerTradingMcpTools(server, env, caller);
   registerSupraDocMcpTools(server, env, caller);
+  registerSupraRsiBrowserMcpTools(server, env, caller);
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);
@@ -501,6 +505,54 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../../supra/supraflo/doors/supraFloJobs"),
     import("../../supra/supraflo/core/asyncJobModes"),
   ]);
+
+  // Resources/prompts: same definitions + reader the legacy server
+  // serves (src/mcps/openaimp/handler.ts) — registered on the v2
+  // server so every catalogued resource/prompt performs on /mcp/v2
+  // (#8534). Dynamic import keeps the heavy legacy graph out of the
+  // native v2 module load, exactly like the tool registration below.
+  const { MCP_RESOURCES, MCP_PROMPTS, readMCPResource } = await import("../openaimp/index");
+  for (const resource of MCP_RESOURCES) {
+    server.registerResource(
+      resource.name,
+      resource.uri,
+      { description: resource.description, mimeType: resource.mimeType },
+      async (uri) => {
+        const read = await readMCPResource(uri.href, { env, sessionId: caller.userLogin });
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: read.mimeType ?? resource.mimeType ?? "application/json",
+              text: read.text,
+            },
+          ],
+        };
+      },
+    );
+  }
+  for (const prompt of MCP_PROMPTS) {
+    const argsSchema: Record<string, z.ZodTypeAny> = {};
+    for (const arg of prompt.arguments ?? []) {
+      argsSchema[arg.name] = arg.required ? z.string() : z.string().optional();
+    }
+    server.registerPrompt(
+      prompt.name,
+      { description: prompt.description, argsSchema },
+      async () => ({
+        description: prompt.description,
+        messages: [
+          {
+            role: "user" as const,
+            content: {
+              type: "text" as const,
+              text: `Execute workflow for prompt template: ${prompt.name}.`,
+            },
+          },
+        ],
+      }),
+    );
+  }
 
   let count = 0;
   for (const cmd of McpToolFactory.getAllTools()) {
@@ -575,33 +627,105 @@ export async function registerLegacyMcpToolsOnV2Server(
   return count;
 }
 
-/** Unified discovery catalog spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`. */
-export async function buildUnifiedV2McpCatalog() {
-  let platformTools: Array<{ name: string; description: string; inputSchema: unknown; scope: string | null }> = [];
-  let resources: unknown[] = [];
-  let prompts: unknown[] = [];
+/**
+ * Unified discovery catalog spanning `/mcp/v2` and `/mcp/scanner`
+ * (#8534). The tool/resource/prompt lists are derived from the
+ * ACTUAL registered server — an in-process MCP client lists what
+ * `createV2McpServer` + legacy registration really serve — so the
+ * Explorer catalogue can never advertise an endpoint that does not
+ * perform, and never hide one that does. One registry truth; the
+ * Explorer shape ({server, tools, resources, prompts}) and the
+ * unified fields (endpoints/v2Tools/platformTools/scannerTools/
+ * totalTools) are two views of that one list. Legacy registration
+ * failure is surfaced as `legacyRegistrationError` and its tools
+ * are simply absent — never advertised-but-uncallable.
+ */
+export async function buildUnifiedV2McpCatalog(env?: Env, caller?: V2CallerState) {
+  const cfg = getV2FoundationConfig();
+  const effectiveCaller: V2CallerState =
+    caller ?? ({ userLogin: "catalog", principalKind: "session" } as V2CallerState);
+  const server = createV2McpServer(env as Env, effectiveCaller);
+  let legacyRegistrationError: string | null = null;
   try {
-    const { buildMcpCatalog } = await import("../openaimp/catalog");
-    const cat = buildMcpCatalog();
-    platformTools = cat.tools;
-    resources = cat.resources;
-    prompts = cat.prompts;
-  } catch {
-    // Pure Node environment without Worker runtime dependencies returns core v2 + scanner tools.
+    await registerLegacyMcpToolsOnV2Server(server, env as Env, effectiveCaller);
+  } catch (err) {
+    legacyRegistrationError = err instanceof Error ? err.message : String(err);
   }
 
-  return {
-    endpoints: [
-      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
-      { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
-    ],
-    v2Tools: V2_MCP_TOOL_METADATA,
-    platformTools,
-    scannerTools: SCANNER_MCP_TOOL_METADATA,
-    resources,
-    prompts,
-    totalTools: V2_MCP_TOOL_METADATA.length + platformTools.length + SCANNER_MCP_TOOL_METADATA.length,
-  };
+  const [{ Client }, { InMemoryTransport }] = await Promise.all([
+    import("@modelcontextprotocol/sdk/client/index.js"),
+    import("@modelcontextprotocol/sdk/inMemory.js"),
+  ]);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "cfagent-catalog", version: cfg.mcpServerVersion });
+  await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+  try {
+    const [toolsResult, resourcesResult, promptsResult] = await Promise.all([
+      client.listTools(),
+      client.listResources().catch(() => ({ resources: [] })),
+      client.listPrompts().catch(() => ({ prompts: [] })),
+    ]);
+    const scopeByName = new Map<string, string>(
+      V2_MCP_TOOL_METADATA.map((t) => [t.name, t.scope]),
+    );
+    try {
+      const { buildMcpCatalog } = await import("../openaimp/catalog");
+      for (const tool of buildMcpCatalog().tools) {
+        if (tool.scope && !scopeByName.has(tool.name)) scopeByName.set(tool.name, tool.scope);
+      }
+    } catch {
+      // Scope is catalogue grouping only; absence never hides a tool.
+    }
+    const tools = toolsResult.tools.map((tool) => ({
+      name: tool.name,
+      description: tool.description ?? "",
+      inputSchema: {
+        type: "object" as const,
+        properties: (tool.inputSchema?.properties ?? {}) as Record<string, unknown>,
+        ...(tool.inputSchema?.required ? { required: tool.inputSchema.required } : {}),
+      },
+      scope: scopeByName.get(tool.name) ?? null,
+    }));
+    const resources = resourcesResult.resources.map((resource) => ({
+      uri: resource.uri,
+      name: resource.name,
+      description: resource.description ?? "",
+      mimeType: resource.mimeType ?? "application/json",
+    }));
+    const prompts = promptsResult.prompts.map((prompt) => ({
+      name: prompt.name,
+      description: prompt.description ?? "",
+      arguments: (prompt.arguments ?? []).map((arg) => ({
+        name: arg.name,
+        description: arg.description ?? "",
+        required: arg.required ?? false,
+      })),
+    }));
+    const nativeNames = new Set(V2_MCP_TOOL_METADATA.map((t) => t.name));
+    return {
+      server: {
+        name: cfg.mcpServerName,
+        title: cfg.mcpServerName,
+        version: cfg.mcpServerVersion,
+        protocolVersion: cfg.mcpProtocolVersion,
+      },
+      tools,
+      resources,
+      prompts,
+      endpoints: [
+        { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
+        { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
+      ],
+      v2Tools: V2_MCP_TOOL_METADATA,
+      platformTools: tools.filter((tool) => !nativeNames.has(tool.name)),
+      scannerTools: SCANNER_MCP_TOOL_METADATA,
+      totalTools: tools.length + SCANNER_MCP_TOOL_METADATA.length,
+      legacyRegistrationError,
+    };
+  } finally {
+    await client.close().catch(() => {});
+    await server.close().catch(() => {});
+  }
 }
 
 /** Handle `/mcp/v2` Streamable HTTP requests inside Hono via `@hono/mcp`. */
@@ -616,8 +740,11 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
   const server = createV2McpServer(c.env, caller);
   try {
     await registerLegacyMcpToolsOnV2Server(server, c.env, caller);
-  } catch {
-    // Pure Node runtimes without Cloudflare Workers bindings serve native v2_* tools only.
+  } catch (err) {
+    // Native v2 tools still serve; the catalog derives from the
+    // registered server and surfaces this error instead of
+    // advertising uncallable legacy tools (#8534).
+    console.error("mcp/v2 legacy registration failed", err);
   }
   const response = await serveMcpOnHonoContext(server, c, { enableJsonResponse: true });
   return response ?? c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405);

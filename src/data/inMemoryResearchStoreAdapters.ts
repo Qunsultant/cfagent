@@ -1,6 +1,6 @@
 /**
  * Issue #2361 (#1976 step 4e) — the in-memory implementations
- * of the ResearchAgent-private store ports (test doubles for
+ * of the ResearchExecutor-private store ports (test doubles for
  * the conformance suite; the inMemoryOrchestratorTableAdapters.ts
  * grouping precedent). Semantics mirror the DO adapters exactly:
  * fail-soft KV reads, DELETE+INSERT overwrite (a rewritten key

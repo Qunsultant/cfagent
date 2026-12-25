@@ -133,8 +133,8 @@ import { invalidatePlatformContextSession } from "../../doors/platformContext";
 import {
   authOutcomeLoginUrl,
   type AuthOutcomeCode,
-} from "./authOutcome";
-import { buildPostLoginRedirect } from "./returnTarget";
+} from "@supra/exp/doors";
+import { buildPostLoginRedirect } from "@supra/exp/doors";
 import {
   parseBootstrapListWithGenesis,
   resolveIaaaTenant,
@@ -928,6 +928,13 @@ export async function completeWiredLogin(
       );
     }
   }
+  // #8466: named success event (no session id / cookie
+  // internals) so docker logs prove a fresh login created and
+  // read back a session — failures alone logging made the
+  // localhost session_not_found loop undiagnosable.
+  structuredLog.info("iaaaLogin.session_created", {
+    message: "[auth] session created and read back; redirecting signed_in",
+  });
   // #6837 / #6812: record one login in the D1 per-user
   // login/session counts (total_logins +1, total_sessions
   // +1). Best-effort and never changes the login outcome —

@@ -75,7 +75,7 @@ import {
   resolveStaleAsyncJobReapPolicy,
 } from "@supra/tik/config";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";
-import { postSlackText } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import {
   fetchSlackPost,
   type SlackDeliveryEnv,

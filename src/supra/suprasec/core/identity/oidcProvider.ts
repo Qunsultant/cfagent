@@ -92,7 +92,8 @@
  *   secret can silently expire.
  */
 import type { Env } from "../../../../types";
-import { authOutcomeLoginUrl } from "./authOutcome";
+import { configuredAppBaseUrl } from "../../../../config/envBindings";
+import { authOutcomeLoginUrl } from "@supra/exp/doors";
 import type { LoginCallbackOptions, LoginProvider } from "./providers";
 import { completeWiredLogin, type NormalizedLoginProfile } from "./iaaaLogin";
 import { createState, verifyState, createStateWithReturnTarget, extractStateReturnTarget } from "../sessions/session";
@@ -233,8 +234,19 @@ function decodeIdTokenPayload(idToken: string): Record<string, unknown> | null {
   }
 }
 
-function redirectUri(env: Env, options: OidcProviderOptions): string {
-  const base = env.APP_BASE_URL || "https://agent.openaimp.com";
+/**
+ * #8466: the callback base is configuration, never a silent
+ * production fallback. Sign-in started on localhost Docker with
+ * APP_BASE_URL unset callbacked to production, so the session
+ * landed in production D1 and localhost kept its stale cookie
+ * (session_not_found). Missing APP_BASE_URL returns null and
+ * login fails named; compose defaults it to localhost, prod
+ * sets it explicitly. Never derived from the Host header
+ * (spoofable; the provider-registered URI must match anyway).
+ */
+function redirectUri(env: Env, options: OidcProviderOptions): string | null {
+  const base = configuredAppBaseUrl(env)?.trim().replace(/\/$/, "");
+  if (!base) return null;
   return `${base}/auth/callback/${options.providerId}`;
 }
 
@@ -395,8 +407,16 @@ export function createOidcProvider(options: OidcProviderOptions): LoginProvider 
     }
     // With the credentials gate off (GitHub), a missing client id
     // serializes exactly as the legacy flow serialized it.
+    const callbackUri = redirectUri(env, options);
+    if (!callbackUri) {
+      return errorPage(
+        `${options.displayName} login is not configured (APP_BASE_URL is not set)`,
+        500,
+        structuredLog
+      );
+    }
     params.set("client_id", String(clientId));
-    params.set("redirect_uri", redirectUri(env, options));
+    params.set("redirect_uri", callbackUri);
     if (options.includeResponseType ?? true) params.set("response_type", "code");
     params.set("scope", options.scope);
     params.set("state", state);
@@ -454,12 +474,20 @@ export function createOidcProvider(options: OidcProviderOptions): LoginProvider 
           structuredLog
         );
       }
+      const callbackUri = redirectUri(env, options);
+      if (!callbackUri) {
+        return errorPage(
+          `${options.displayName} login is not configured (APP_BASE_URL is not set)`,
+          500,
+          structuredLog
+        );
+      }
       let tokenSet: Awaited<ReturnType<typeof exchangeAuthorizationCodeConfidential>>;
       try {
         tokenSet = await exchangeAuthorizationCodeConfidential({
           tokenEndpoint: options.tokenEndpoint,
           code,
-          redirectUri: redirectUri(env, options),
+          redirectUri: callbackUri,
           clientId: clientId ?? "",
           clientSecret,
         });

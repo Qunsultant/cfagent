@@ -40,6 +40,7 @@
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { SUPRARSI_BROWSER_OPERATIONS } from "../../suprarsi/doors/browserToolMcpTools";
 import {
   SUPRASEC_DOOR_OPERATIONS,
   deriveSupraSecApiName,
@@ -110,18 +111,18 @@ const tapOperations = (): OperationDeclaration[] =>
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "suprapub",
-      slug: "pub",
-      operation: op.name.replace(/^pub_/, ""),
-      apiName: op.name,
-      mcpName: op.name,
-      scope: op.scope === "mcp:write" ? "write" : "read",
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope === "mcp:read" ? "read" : "write",
       method: op.method,
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+      source: op.source,
     }),
   );
 
@@ -278,6 +279,21 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
   ...tapOperations(),
   ...pubOperations(),
+  ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprarsi",
+      slug: "rsi",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:read" ? "read" : "write",
+      method: "post",
+      path: `/api/v2/rsi/browser/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprarsi/doors/browserToolMcpTools.ts:SUPRARSI_BROWSER_OPERATIONS",
+    }),
+  ),
   ...secOperations(),
   ...screenerOperations(),
   ...SUPRASET_DOOR_OPERATIONS,

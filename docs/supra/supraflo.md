@@ -1,5 +1,17 @@
 # SupraFlo — the workflow execution capability
 
+Pipeline doors Worker-resident (#8484): `createPipelineDoDoors`
+(`src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts`) is a
+Facade composing the one env-only SupraPub store/deliver services
+(workflowScreenDelivery over D1/R2) and env-only report persists
+behind the `PipelineDoDoors` port. The six former Orchestrator
+stub RPCs (workflow/goal screen store + deliver, pipeline
+generate report, options serve summary) no longer read any DO
+namespace in this file; Worker, workflow, and ScheduledAgent
+hosts run the same D1/R2 path. OrchestratorAgent binding itself
+stays for Think chat (#7456) — this slice exits only the
+pipeline-door callers.
+
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
 twenty-nine capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
@@ -385,3 +397,49 @@ D1 research_runs store, user_login-keyed (one home, duplicate
 retired); census pin tests/research_latest_history_d1_8389.test.ts.
 Remainder per class is tracked on #8389 sub-issues; batch removal
 to zero only with live successors proven (SupraOne §10).
+
+Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
+tool set (approval ticket executes inline, never queued); dispatch
+pub_slack_transaction_snap remains synchronous.
+DO exit batch (#8470, 2026-12-24): bound DO classes 4 -> 3
+(OrchestratorAgent, ScheduledAgent, ResearchAgent; wrangler v22
+deleted_classes ["TradingAgent"] only). TradingAgent full exit:
+Worker free-function executor (env, explicit login), drafts D1
+mas_trades, audit D1 mas_events (blocking before decide/settle),
+approval start/decide via TRADE_WORKFLOW binding through
+workflowInstanceSeam, tradingDoor/saga/workflow/A2A direct calls.
+Named non-equivalence: SDK host-door origin stamp/tracking/retry
+not reproduced; in-flight approval + CAS claim window remainder
+#8472. ResearchAgent excluded: COO owns Research full exit
+(#8468 / PR #8492); no Research files in this slice.
+Orchestrator slice (binding stays, Think chat #7456): IdP config
+route regression (#8471) rewired from missing Orchestrator RPCs to
+D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
+SDK alarms are the only live clock (#7605).
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Payments ledger/audit/meter/saga leg (#8482, partial): saga audit
+writes through the SupraLin audit door in-process over D1, blocking
+(awaited, throws on failure — never fire-and-forget); cfpay ledger
+and PaymentsAgent ledger clients dispatch in-process to the existing
+agentic-payments handler over D1 under the service identity (ledger
+gate unchanged); meter usage invokes the meter handler in-process.
+Zero OrchestratorAgent stub references in the touched files. Binding
+stays: privacy/queue/platform/payments.ts stub legs of #8482 remain.
+
+## #8436 Clean+reseed chain execution (2026-12-24)
+
+SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
+(R2) through the one step registry: `clean.run` and
+`verify.run` register beside the existing `seed.run` in
+`registerSeedingStep` (`migrate.run` removed #8439/#8440); the definition is seeded
+in the catalogue (53 definitions) and ensured on both host
+ensure paths like migration/seeding, schedule disabled.
+Door-stamped run params (confirmation + role, stamped by the
+run door after its platform-admin check) ride the existing
+runInputs.params carrier through dispatch and the workflow
+payload into each step's ctx.params; the pre-clean census
+rides the step hand-off to verify. No new engine, scheduler,
+or residency: SupraTik never fires it.

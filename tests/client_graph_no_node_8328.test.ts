@@ -381,7 +381,7 @@ describe("extractSpecifiers (#8328)", () => {
 });
 
 describe("client graph contains no server-only modules (#8328)", () => {
-  it("no node: specifier is reachable by value imports from src/client/main.tsx", () => {
+  it("no node: specifier or SupraSec barrel/client entry is reachable by value imports from src/client/main.tsx", () => {
     const start = path.join(SRC, "client/main.tsx");
     const parent = new Map<string, string | null>([[start, null]]);
     const queue = [start];
@@ -390,7 +390,7 @@ describe("client graph contains no server-only modules (#8328)", () => {
       const file = queue.shift()!;
       const specs = extractSpecifiers(fs.readFileSync(file, "utf8"));
       for (const spec of specs) {
-        if (spec.startsWith("node:") || NODE_BUILTINS.has(spec)) {
+        if (spec.startsWith("node:") || NODE_BUILTINS.has(spec) || spec === "@supra/sec" || spec === "@supra/sec/client") {
           const chain: string[] = [];
           let cur: string | null = file;
           while (cur) {

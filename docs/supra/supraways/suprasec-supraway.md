@@ -63,3 +63,16 @@ the created session before redirecting `signed_in`.
 `tests/signin_session_unreadable_8463.test.ts` (standalone verdict
 mapping, fail-closed codes, authority-side local resolution,
 reason classes, read-back failure).
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+**Client boundary way:** a capability consumed by the browser
+exposes a `/client` entry carrying pure vocabulary only; the server
+barrel is never client-imported. Evidence:
+`tests/client_graph_no_node_8328.test.ts` selected on every `src/`
+change. #CAIO-quns
+
+- #8556: a door response schema declares every field the client
+  parses; projection stripping is the enforcement, an incomplete
+  declaration is a named defect class (identity #8261, profile
+  #8556). Evidence: `tests/profile_drizzle_zod_8456.test.ts`,
+  `tests/profile_projection_8556.test.ts`.

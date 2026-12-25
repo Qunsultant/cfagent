@@ -140,6 +140,7 @@ import {
 } from "@supra/tap";
 import {
   buildSeedingJobDefinition,
+  ensureCleanReseedJobDefinition,
   ensureSeedingJobDefinition,
   seedingStepDepsForHost,
 } from "@supra/flo";
@@ -1084,12 +1085,15 @@ export async function ensureScheduledAgentPipelineJobs(
     control,
     resolveSeedingCadenceMinutes(envStrings(deps.env)),
   );
+  // #8436 — clean+reseed chain ensured like seeding (schedule
+  // disabled; the run door platform-admin + confirmation gates it).
+  const cleanReseed = await ensureCleanReseedJobDefinition(control);
   const enrich = await ensureScheduledAgentEnrichJobs(execution, universal, deps, control);
   const analyze = await ensureScheduledAgentAnalyzeJobs(execution, universal, deps, control);
   const generate = await ensureScheduledAgentGenerateJobs(execution, universal, deps, control);
   const deliver = await ensureScheduledAgentDeliverJobs(execution, universal, deps, control);
   const chains = await ensureScheduledAgentChainJobs(execution, universal, deps, control);
-  return [seeding, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
+  return [seeding, cleanReseed, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
 }
 
 /**
@@ -1370,6 +1374,8 @@ export async function startPipelineJobWorkflow(
     replayRunId?: string;
     /** Issue #6584 — the run's facts, when the caller resolved them. */
     provenance?: JobRunProvenance | null;
+    /** #8436 — door-stamped run params for the workflow payload. */
+    runParams?: Record<string, string>;
   } = {},
 ): Promise<{ instanceId: string }> {
   void execution;
@@ -1391,6 +1397,7 @@ export async function startPipelineJobWorkflow(
       ...(opts.nodePath ? { nodePath: opts.nodePath } : {}),
       ...(opts.replayRunId ? { replayRunId: opts.replayRunId } : {}),
       ...(provenance ? { provenance } : {}),
+      ...(opts.runParams ? { runParams: opts.runParams } : {}),
     });
   }
   const workflow = deps.env.JOB_PIPELINE_WORKFLOW;
@@ -1438,6 +1445,7 @@ export async function startPipelineJobWorkflow(
         ...(opts.nodePath ? { nodePath: opts.nodePath } : {}),
         ...(opts.replayRunId ? { replayRunId: opts.replayRunId } : {}),
         ...(provenance ? { provenance } : {}),
+        ...(opts.runParams ? { runParams: opts.runParams } : {}),
       },
     },
   );
@@ -1552,6 +1560,8 @@ export interface FeedWorkflowDispatchOptions {
   nodePath?: string;
   replayRunId?: string;
   provenance?: JobRunProvenance | null;
+  /** #8436 — door-stamped run params (see JobPipelineWorkflowPayload.runParams). */
+  runParams?: Record<string, string>;
 }
 
 function dispatchBoundFor(
@@ -1627,6 +1637,7 @@ async function startJobWorkflowFor(
       ...(opts.nodePath ? { nodePath: opts.nodePath } : {}),
       ...(opts.replayRunId ? { replayRunId: opts.replayRunId } : {}),
       ...(opts.provenance ? { provenance: opts.provenance } : {}),
+      ...(opts.runParams ? { runParams: opts.runParams } : {}),
     }),
   );
 }
@@ -1808,6 +1819,7 @@ async function dispatchOperationOnControlFor(
         ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
         ...(opts.scheduleId ? { scheduleId: opts.scheduleId } : {}),
         ...(opts.provenance ? { provenance: opts.provenance } : {}),
+        ...(opts.runParams ? { runInputs: { params: opts.runParams } } : {}),
       });
   }
 }
@@ -2224,6 +2236,8 @@ export async function runPipelineJob(
      * Absent ⇒ the job's own definition runs, as before.
      */
     runInputs?: Record<string, unknown>;
+    /** #8436 — door-stamped run params for a non-feed plain run. */
+    runParams?: Record<string, string>;
   },
 ): Promise<PipelineRunOutcome> {
   void execution;
@@ -2297,6 +2311,7 @@ export async function runPipelineJob(
       trigger,
       ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
       ...(opts?.provenance ? { provenance: opts.provenance } : {}),
+      ...(opts?.runParams ? { runParams: opts.runParams } : {}),
       operation: "run",
     });
     return {

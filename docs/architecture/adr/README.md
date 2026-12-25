@@ -71,6 +71,8 @@ This listing is generated from the ADR folder tree; regenerate it in the same PR
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [2026-12-20-do-inmemory-screener-preset-adapters-8015](deprecations/2026-12-20-do-inmemory-screener-preset-adapters-8015.md) | ADR deprecation — DO/in-memory screener preset adapters (#8015) | Deprecated |
+| [2026-12-20-hand-defined-criteria-panels-8015](deprecations/2026-12-20-hand-defined-criteria-panels-8015.md) | ADR deprecation — hand-defined screener criteria panels (#8015) | Deprecated |
 | [deprecations/8016](deprecations/8016-vocabulary-duplicates.md) | Deprecation ADR — vocabulary duplicate definitions retired (#8016) | Deprecated |
 | [cto-hand-built-criteria-panels](deprecations/cto-hand-built-criteria-panels.md) | Deprecation: hand-built screener criteria panels | Deprecated |
 | [cto-preset-adapters](deprecations/cto-preset-adapters.md) | Deprecation: DO-SQLite and in-memory screener preset adapters | Deprecated |

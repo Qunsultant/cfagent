@@ -8,7 +8,7 @@
  *
  * Pins, by area:
  *
- *  ResearchAgent tables (research_settings / research_runs /
+ *  ResearchExecutor tables (research_settings / research_runs /
  *  research_evaluations / research_task_store):
  *   - ensureTables creates exactly the four agent-private tables,
  *     idempotently, and NEVER any shared-schema (mas_*) table — the
@@ -104,9 +104,9 @@ vi.mock("../src/actors/thinkAdapter", () => {
 });
 
 import {
-  ResearchAgent,
+  ResearchExecutor,
   RESEARCH_DISCOVERY_LAST_RUN_KEY,
-} from "../src/agents/research-agent";
+} from "../src/supra/suprares/core/researchExecutor";
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { SCREENER_A2A_OPERATIONS } from "../src/agents/screenerA2aDispatch";
@@ -158,11 +158,11 @@ function makeCtx(sql: SqliteTestStorage): any {
   };
 }
 
-function makeResearchAgent(
+function makeResearchExecutor(
   sql = new SqliteTestStorage(),
   env: Record<string, unknown> = {},
-): ResearchAgent {
-  return new ResearchAgent(makeCtx(sql), env as any);
+): ResearchExecutor {
+  return new ResearchExecutor(env as any, "alice");
 }
 
 /** The lock module's callback shape, bound to a storage double. */
@@ -208,10 +208,10 @@ function reportFixture(over: Record<string, unknown> = {}): any {
   };
 }
 
-describe("characterization 4e: ResearchAgent's private tables", () => {
+describe("characterization 4e: ResearchExecutor's private tables", () => {
   it("ensureTables creates exactly the four agent-private tables, idempotently, and no shared-schema tables", () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     (agent as any).ensureTables();
     (agent as any).ensureTables();
     const names = sql.tableNames();
@@ -229,7 +229,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
   });
 
   it("discovery-marker and task stores are fail-soft before any ensure (missing table reads as empty)", () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     expect((agent as any).discoveryMarkerStore().get("anything")).toBeNull();
     expect((agent as any).taskStore().get("anything")).toBeNull();
     expect((agent as any).taskStore().list("research:task:")).toEqual([]);
@@ -237,7 +237,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("discovery-marker writes are single-row overwrites carrying an updated_at stamp", () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     (agent as any).ensureTables();
     const store = (agent as any).discoveryMarkerStore();
     store.set("k1", "v1");
@@ -254,7 +254,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("config service round-trips through the public methods; an invalid patch is rejected atomically", async () => {
     // #7577: research config is D1-owned (SupraSet); the agent delegates.
-    const agent = makeResearchAgent(new SqliteTestStorage(), {
+    const agent = makeResearchExecutor(new SqliteTestStorage(), {
       AGENT_DB: new MockD1Database(),
     });
     (agent as any).ensureTables();
@@ -269,7 +269,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
   });
 
   it("task lifecycle over the agent's own store: create (idempotent), begin, heartbeat, complete", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     (agent as any).ensureTables();
     const first = await agent.createResearchTask({
       kind: "goal_discovery",
@@ -311,7 +311,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
   });
 
   it("fail escalates, and the stale sweep closes an abandoned active task as escalated", async () => {
-    const agent = makeResearchAgent();
+    const agent = makeResearchExecutor();
     (agent as any).ensureTables();
     const a = await agent.createResearchTask({
       kind: "goal_discovery",
@@ -342,7 +342,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("persistRun upserts by run_id with status from the idea count; the KV history appends per persist", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     (agent as any).ensureTables();
     await (agent as any).persistRun(reportFixture());
     let rows = sql.exec(
@@ -369,7 +369,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("getTrackRecord: newest run first, and the LATEST evaluation per run wins the join", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     (agent as any).ensureTables();
     await (agent as any).persistRun(
       reportFixture({ runId: "run-old", createdAt: "2026-10-19T21:05:00.000Z" })
@@ -420,7 +420,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("evaluateDueRuns selects exactly the old un-evaluated runs; an identity-less report fails without provider contact", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     (agent as any).ensureTables();
     const now = Date.parse("2026-10-25T12:00:00.000Z");
     const seedRun = (runId: string, createdAt: string, report: unknown) =>
@@ -469,7 +469,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
 
   it("runDiscoveryIfDue no-fire paths read the marker from the discovery-marker store", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeResearchAgent(sql);
+    const agent = makeResearchExecutor(sql);
     // Fresh store, no tables yet: the marker read must not throw.
     const weekend = await agent.runDiscoveryIfDue(
       new Date("2026-10-31T22:00:00.000Z"),

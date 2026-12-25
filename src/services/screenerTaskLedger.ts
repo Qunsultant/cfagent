@@ -4,7 +4,7 @@
  * §5/§7). Mirrors the research task ledger (#577) for the screener's
  * storage world: ScreenerAgent persists via the Durable Object
  * storage API (ctx.storage get/put/list) — not Cloudflare KV, and not
- * the DO SQLite API ResearchAgent uses — so this store interface is async.
+ * the DO SQLite API ResearchExecutor uses — so this store interface is async.
  *
  * One record per runScreen execution — manual, scheduled, and every
  * runShardedRetired5828 shard (shards call runScreen) — tracking the run
@@ -26,7 +26,7 @@
  * artifacts it identifies (screener:latest / screener:history /
  * screener:pdf:*). It is the logical mirror of the research task
  * ledger (#577), which keeps the same key/value idiom inside
- * ResearchAgent's DO SQLite because that agent's storage world is
+ * ResearchExecutor's DO SQLite because that agent's storage world is
  * SQL; the screener's storage world is ctx.storage, so the ledger
  * sits natively here. The agent's own DO SQLite (its ORM) would buy
  * nothing this store needs — access is single-record get/put plus

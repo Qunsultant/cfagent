@@ -207,3 +207,23 @@ in the query, never by keeping both homes; bound-class census is
 pinned exactly (4, v21) until every class has a live successor —
 the pin ratchets to 0 only in the batch that proves zero callers
 both ways and appends v22 deleted_classes.
+
+SupraWay (#8470 DO exit): exit a DO only when drafts/audit/approval
+already live in D1/workflow and every caller cuts to the Worker
+executor in the same PR; name transport non-equivalence (SDK
+origin/tracking/retry) as a tracked remainder, never fake it.
+Capture blobs belong in R2, tenant reads take explicit login, and
+a route RPC to a nonexistent class method is a regression fixed
+first by rewiring to the D1 service that already owns the data.
+
+SupraWay (#8484 pipeline doors): when a DO stub RPC already has
+an env-only D1/R2 successor running in another residency, cut
+the remaining callers to that one service in the same PR and
+delete the stub wiring — never build a second door or gateway
+beside it; name any binding that stays (Think chat) separately.
+
+SupraWay (#8482 payments leg): when a handler already runs in the
+Worker over D1, stub clients cut over to in-process dispatch of that
+same handler — never a parallel gateway or hand door; preserve the
+gate by presenting the same identity header, fail loud on unbound
+D1, and keep blocking audit blocking through the one audit door.

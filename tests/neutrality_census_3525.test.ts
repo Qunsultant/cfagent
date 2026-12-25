@@ -111,7 +111,8 @@ const SCOPE_FILES: string[] = [];
 function walk(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name).replace(/\\/g, "/");
-    if (entry.isDirectory()) walk(path); // entry: the directory entry being classified
+    if (entry.isDirectory())
+      walk(path); // entry: the directory entry being classified
     else SCOPE_FILES.push(path);
   }
 }
@@ -1362,7 +1363,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/security/todo/other-lane/per-user-email-destination-488.md", "etrade", 1],
   ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "alpaca", 1],
   ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "etrade", 1],
-  ["docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md", "etrade", 6],
+  [
+    "docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md",
+    "etrade",
+    6,
+  ],
   ["docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "etrade", 10],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "alpaca", 1],
   ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "etrade", 1],
@@ -1409,7 +1414,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/PortfolioRiskPanel.tsx", "alpaca", 1],
   ["src/client/PortfolioRiskPanel.tsx", "etrade", 14],
   ["src/client/SchedulesHome.tsx", "etrade", 1],
-  ["src/client/ScreenerResultsView.tsx", "yahoo", 11],
+  ["src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx", "yahoo", 11],
   ["src/client/SettingsMenu.tsx", "etrade", 1],
   ["src/client/StockCopilotPanel.tsx", "alpaca", 3],
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],
@@ -1588,7 +1593,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
-  ["src/supra/suprapub/adapters/researchPublish.ts", "etrade", 2],
+  ["src/supra/suprares/adapters/researchPublish.ts", "etrade", 2],
   ["src/supra/supratik/core/scheduleCallbacks.ts", "etrade", 1],
   // #8303 slice C: callback contract types extracted to scheduleCallbackTypes.ts;
   // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
@@ -1725,7 +1730,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
-  ["src/agents/slackA2aDispatch.ts", "etrade", 11],
+  ["src/supra/suprapub/doors/slackA2aDispatch.ts", "etrade", 11],
   ["src/agents/slackAgent.ts", "etrade", 13],
   ["src/agents/social/README.md", "etrade", 1],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],
@@ -2525,12 +2530,36 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/assessment/assessment-01.md", "etrade", 2],
   ["docs/architecture/data/assessment/assessment-01.md", "etrade", 11],
   ["docs/architecture/data/assessment/assessment-01.md", "yahoo", 5],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "etrade", 8],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "interactive brokers / ibkr", 1],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "polygon", 1],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "thinkorswim", 1],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "yahoo", 6],
-  ["docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md", "etrade", 2],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "etrade",
+    8,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "interactive brokers / ibkr",
+    1,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "polygon",
+    1,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "thinkorswim",
+    1,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "yahoo",
+    6,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md",
+    "etrade",
+    2,
+  ],
   ["docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md", "yahoo", 2],
   ["docs/architecture/enterprise/assessment/screener.md", "etrade", 15],
   ["docs/architecture/enterprise/assessment/screener.md", "yahoo", 14],
@@ -2593,14 +2622,26 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/compliance/system-duplicates-scan-1717-appendix-e-market-data-quotes.md", "yahoo", 34],
   ["docs/compliance/system-duplicates-scan-1717-appendix-f-etrade-mcp-rest.md", "etrade", 18],
   ["docs/compliance/system-duplicates-scan-1717-appendix-g-foss-mcp-rest.md", "alpaca", 8],
-  ["docs/compliance/system-duplicates-scan-1717-appendix-h-agentic-payments-premium.md", "etrade", 2],
-  ["docs/compliance/system-duplicates-scan-1717-appendix-j-discovery-ranking-weights-promotion.md", "etrade", 2],
+  [
+    "docs/compliance/system-duplicates-scan-1717-appendix-h-agentic-payments-premium.md",
+    "etrade",
+    2,
+  ],
+  [
+    "docs/compliance/system-duplicates-scan-1717-appendix-j-discovery-ranking-weights-promotion.md",
+    "etrade",
+    2,
+  ],
   ["docs/compliance/system-duplicates-scan-1717-appendix-k-report-generators.md", "etrade", 1],
   ["docs/compliance/system-duplicates-scan-1717-appendix-k-report-generators.md", "yahoo", 2],
   ["docs/compliance/system-duplicates-scan-1717-appendix-l-portfolio-repair.md", "etrade", 7],
   ["docs/compliance/system-duplicates-scan-1717-appendix-m-rest-rest-twins.md", "alpaca", 8],
   ["docs/compliance/system-duplicates-scan-1717-appendix-m-rest-rest-twins.md", "etrade", 6],
-  ["docs/compliance/system-duplicates-scan-1717-appendix-n-cloudflare-browser-misc.md", "etrade", 4],
+  [
+    "docs/compliance/system-duplicates-scan-1717-appendix-n-cloudflare-browser-misc.md",
+    "etrade",
+    4,
+  ],
   ["docs/compliance/system-duplicates-scan-1717-appendix-p-docs-architecture.md", "alpaca", 3],
   ["docs/compliance/system-duplicates-scan-1717-appendix-p-docs-architecture.md", "etrade", 10],
   ["docs/compliance/system-duplicates-scan-1717-appendix-p-docs-architecture.md", "yahoo", 1],
@@ -2654,29 +2695,97 @@ const BASELINE: Array<[string, string, number]> = [
   // (#3460), options-screening + report-scope inventories (#2528),
   // and the stock-screen gap->issue map. Verbatim copies;
   // neutralizing the names would falsify the dated record.
-  ["docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md", "etrade", 1],
-  ["docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md", "yahoo", 1],
+  [
+    "docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md",
+    "etrade",
+    1,
+  ],
+  [
+    "docs/architecture/survey/application/2528-options-report-scope-inventory-survey.md",
+    "yahoo",
+    1,
+  ],
   ["docs/architecture/survey/application/2528-options-screening-inventory-survey.md", "etrade", 7],
   ["docs/architecture/survey/application/2528-options-screening-inventory-survey.md", "yahoo", 1],
-  ["docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md", "etrade", 67],
-  ["docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md", "alpaca", 10],
-  ["docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md", "nasdaq", 1],
+  [
+    "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
+    "etrade",
+    67,
+  ],
+  [
+    "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
+    "alpaca",
+    10,
+  ],
+  [
+    "docs/architecture/survey/integration/3460-broker-provider-neutrality-inventory-survey.md",
+    "nasdaq",
+    1,
+  ],
   ["docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md", "etrade", 21],
   ["docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md", "alpaca", 10],
   ["docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md", "yahoo", 7],
   ["docs/architecture/survey/application/3550-jstack-fit-gap-inventory-survey.md", "nasdaq", 1],
-  ["docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md", "etrade", 11],
-  ["docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md", "alpaca", 4],
-  ["docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md", "yahoo", 1],
-  ["docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md", "nasdaq", 1],
-  ["docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md", "etrade", 4],
-  ["docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md", "alpaca", 1],
-  ["docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md", "yahoo", 8],
-  ["docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md", "nasdaq", 1],
-  ["docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md", "etrade", 24],
-  ["docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md", "alpaca", 4],
-  ["docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md", "yahoo", 18],
-  ["docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md", "nasdaq", 2],
+  [
+    "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
+    "etrade",
+    11,
+  ],
+  [
+    "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
+    "alpaca",
+    4,
+  ],
+  [
+    "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
+    "yahoo",
+    1,
+  ],
+  [
+    "docs/architecture/survey/application/3550-options-screener-jstack-inventory-survey.md",
+    "nasdaq",
+    1,
+  ],
+  [
+    "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
+    "etrade",
+    4,
+  ],
+  [
+    "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
+    "alpaca",
+    1,
+  ],
+  [
+    "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
+    "yahoo",
+    8,
+  ],
+  [
+    "docs/architecture/survey/application/3550-stock-screener-jstack-inventory-survey.md",
+    "nasdaq",
+    1,
+  ],
+  [
+    "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
+    "etrade",
+    24,
+  ],
+  [
+    "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
+    "alpaca",
+    4,
+  ],
+  [
+    "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
+    "yahoo",
+    18,
+  ],
+  [
+    "docs/architecture/survey/application/stock-screen-gap-issue-map-2026-11-13-survey.md",
+    "nasdaq",
+    2,
+  ],
   // #6528 HISTORICAL: the Phase 1 Config census lands six universal-
   // context survey snapshots plus the census seed record under
   // docs/architecture/survey/. The surveys name the providers they
@@ -2696,7 +2805,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/platform/per-domain-end-state.md", "yahoo", 1],
   ["docs/architecture/survey/platform/resolvers-and-issues-survey.md", "etrade", 23],
   ["docs/architecture/survey/platform/resolvers-and-issues-survey.md", "alpaca", 2],
-  ["docs/architecture/survey/platform/resolvers-and-issues-survey.md", "interactive brokers / ibkr", 1],
+  [
+    "docs/architecture/survey/platform/resolvers-and-issues-survey.md",
+    "interactive brokers / ibkr",
+    1,
+  ],
   ["docs/architecture/survey/platform/resolvers-and-issues-survey.md", "tastytrade", 3],
   ["docs/architecture/survey/platform/target-state-counts.md", "etrade", 20],
   ["docs/architecture/survey/platform/target-state-counts.md", "tastytrade", 1],
@@ -2749,8 +2862,16 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/screener-workflow.md", "nasdaq", 5],
   ["docs/architecture/code/component-taxonomy-01.md", "nasdaq", 2],
   ["docs/architecture/code/screener-01.md", "nasdaq", 1],
-  ["docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md", "nasdaq", 4],
-  ["docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md", "nasdaq", 1],
+  [
+    "docs/architecture/enterprise/assessment/comprehensive-enterprise-strategy-and-capabilities-assessment.md",
+    "nasdaq",
+    4,
+  ],
+  [
+    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md",
+    "nasdaq",
+    1,
+  ],
   ["docs/architecture/enterprise/assessment/screener.md", "nasdaq", 11],
   ["docs/architecture/enterprise/iros-system-analysis.md", "nasdaq", 3],
   ["docs/architecture/infrastructure/infrastructure.md", "nasdaq", 1],
@@ -2853,11 +2974,31 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/cancelOrderCommands.ts", "etrade", 6],
   ["src/client/CancelAllControl.tsx", "alpaca", 8],
   // #3866 INTEGRATION: the lifecycle table names the brokers it covers.
-  ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "etrade", 1],
-  ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "public.com", 1],
-  ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "alpaca", 1],
-  ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "yahoo", 1],
-  ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "nasdaq", 1],
+  [
+    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "etrade",
+    1,
+  ],
+  [
+    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "public.com",
+    1,
+  ],
+  [
+    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "alpaca",
+    1,
+  ],
+  [
+    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "yahoo",
+    1,
+  ],
+  [
+    "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
+    "nasdaq",
+    1,
+  ],
   // #3892 INTEGRATION: the registry names the providers whose support it
   // declares (native/emulated/none is a per-provider fact), and its
   // trailing-stop notes quote the provider's field names.
@@ -3014,9 +3155,17 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/integration/1116-e3-provisioning-lifecycle-survey.md", "etrade", 2],
   ["docs/architecture/survey/agentic/1169-r2-agent-search-survey.md", "etrade", 8],
   ["docs/architecture/survey/agentic/1169-s4-remainder-survey.md", "etrade", 2],
-  ["docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md", "etrade", 83],
+  [
+    "docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md",
+    "etrade",
+    83,
+  ],
   ["docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md", "yahoo", 33],
-  ["docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md", "nasdaq", 11],
+  [
+    "docs/architecture/survey/data/1356-stock-screener-etrade-quote-cutover-survey.md",
+    "nasdaq",
+    11,
+  ],
   ["docs/architecture/survey/data/1378-nasdaq-residuals-survey.md", "etrade", 8],
   ["docs/architecture/survey/data/1378-nasdaq-residuals-survey.md", "yahoo", 1],
   ["docs/architecture/survey/data/1378-nasdaq-residuals-survey.md", "nasdaq", 2],
@@ -3048,7 +3197,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/scheduling/4306-feed-job-schedules-monthly-survey.md", "nasdaq", 8],
   ["docs/architecture/survey/application/4766-4767-pipeline-run-fidelity-survey.md", "fidelity", 3],
   ["docs/architecture/survey/application/4766-4767-pipeline-run-fidelity-survey.md", "yahoo", 4],
-  ["docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes-addendum.md", "etrade", 1],
+  [
+    "docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes-addendum.md",
+    "etrade",
+    1,
+  ],
   ["docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes.md", "etrade", 1],
   ["docs/architecture/survey/scheduling/4770-dispatch-modes-research-notes.md", "yahoo", 2],
   ["docs/architecture/survey/application/982-screening-s2-verify-first-survey.md", "etrade", 6],
@@ -3060,7 +3213,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/application/3551-options-onboarding-survey.md", "etrade", 21],
   ["docs/architecture/survey/application/3551-options-onboarding-survey.md", "alpaca", 3],
   ["docs/architecture/survey/application/3551-options-onboarding-survey.md", "yahoo", 3],
-  ["docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md", "public.com", 2],
+  [
+    "docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md",
+    "public.com",
+    2,
+  ],
   ["docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md", "alpaca", 2],
   ["docs/architecture/survey/data/3990-data-provider-taxonomy-survey-correction.md", "yahoo", 1],
   ["docs/architecture/survey/data/3990-data-provider-taxonomy-survey.md", "etrade", 16],
@@ -3681,7 +3838,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/assets/options/strategies/synthetic_short_stock.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_butterfly.json", "etrade", 1],
   ["src/supra/suprares/assets/options/strategies/unbalanced_condor.json", "etrade", 1],
-  ["archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts", "etrade", 1],
+  [
+    "archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
+    "etrade",
+    1,
+  ],
   // Baseline update (#7523, 2026-12-10): one seeding place. 15 new rows
   // + 5 raises, all dispositioned INTEGRATION — naming the provider is
   // the file's job. The seed files ARE the provider/job registry (the
@@ -3903,7 +4064,11 @@ const BASELINE: Array<[string, string, number]> = [
   // this baseline, leaving the census red on main.
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "etrade", 1],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "alpaca", 1],
-  ["docs/architecture/business/investment-research-and-strategy-selection.md", "interactive brokers / ibkr", 1],
+  [
+    "docs/architecture/business/investment-research-and-strategy-selection.md",
+    "interactive brokers / ibkr",
+    1,
+  ],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "tastytrade", 1],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "yahoo", 1],
   ["docs/architecture/business/investment-research-and-strategy-selection.md", "nasdaq", 1],
@@ -3965,12 +4130,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/mapping.md", "nasdaq", 1],
 ];
 
-
-
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
-const PLATFORM_KEYS = new Set(
-  BASELINE.slice(0, 188).map(([f, t]) => `${f}\t${t}`),
-);
+const PLATFORM_KEYS = new Set(BASELINE.slice(0, 188).map(([f, t]) => `${f}\t${t}`));
 // #3917: derived, not a hand-maintained literal — the platform slice is the
 // first 188 rows, so its total follows from them.
 const PLATFORM_BASELINE_TOTAL = BASELINE.slice(0, 188).reduce((sum, [, , count]) => sum + count, 0);
@@ -3997,7 +4158,8 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     const offenders: string[] = [];
     for (const [key, n] of measured) {
       const base = BASELINE_MAP.get(key);
-      if (base !== undefined && n > base) offenders.push(`${key.replaceAll("\t", " / ")}: ${base} -> ${n}`);
+      if (base !== undefined && n > base)
+        offenders.push(`${key.replaceAll("\t", " / ")}: ${base} -> ${n}`);
     }
     expect(
       offenders,

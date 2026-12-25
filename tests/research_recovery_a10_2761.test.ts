@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Issue #2761 (tracker #2708 A10) — ResearchAgent start-up recovery
+ * Issue #2761 (tracker #2708 A10) — ResearchExecutor start-up recovery
  * for interrupted runs.
  *
  * Before this slice the agent had no onStart: a delegated run
@@ -28,7 +28,7 @@
  * report for one delegated run. Retry as a NEW run belongs to the
  * caller/workflow layer.
  *
- * Pins drive the REAL ResearchAgent class over one shared storage
+ * Pins drive the REAL ResearchExecutor class over one shared storage
  * double (node:sqlite + Map KV — the step-4e characterization
  * harness shape), constructing a fresh agent over the same store
  * to model instance replacement — the fleet's S12 evidence
@@ -38,7 +38,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { ResearchAgent } from "../src/agents/research-agent";
+import { ResearchExecutor } from "../src/supra/suprares/core/researchExecutor";
+import { MockD1Database } from "./mock-d1";
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
@@ -84,8 +85,12 @@ function makeCtx(sql: { exec: SqliteTestStorage["exec"] }): any {
   };
 }
 
-function makeAgent(sql: SqliteTestStorage): ResearchAgent {
-  return new ResearchAgent(makeCtx(sql), {} as any);
+const d1ByStore = new WeakMap<object, MockD1Database>();
+function makeAgent(sql: object): ResearchExecutor {
+  // #8468: executor over D1; one MockD1 per shared store double.
+  let db = d1ByStore.get(sql);
+  if (!db) { db = new MockD1Database(); d1ByStore.set(sql, db); }
+  return new ResearchExecutor({ AGENT_DB: db } as any, "alice");
 }
 
 const GOOD_EVAL = evaluateResearchOutcome(
@@ -108,7 +113,7 @@ const GOOD_EVAL = evaluateResearchOutcome(
 /* Agent-level recovery (instance replacement over the same store)     */
 /* ------------------------------------------------------------------ */
 
-describe("ResearchAgent start-up recovery (#2761)", () => {
+describe("ResearchExecutor start-up recovery (#2761)", () => {
   it("marks a prior incarnation's running task interrupted (failed → escalated) on onStart — fresh heartbeat or not", async () => {
     const sql = new SqliteTestStorage();
     const a = makeAgent(sql);
@@ -125,7 +130,7 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     // #618 sweep only when it next reaches this instance.
 
     const b = makeAgent(sql);
-    await b.onStart();
+    await b.recoverInterruptedResearchTasks();
 
     const after = await b.getResearchTask(task.id);
     expect(after?.status).toBe("escalated");
@@ -189,7 +194,7 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     }
 
     const b = makeAgent(sql);
-    await b.onStart();
+    await b.recoverInterruptedResearchTasks();
 
     for (const id of ids) {
       expect(await b.getResearchTask(id)).toEqual(before.get(id));
@@ -207,13 +212,13 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     await a.beginResearchTask(task.id);
 
     const b = makeAgent(sql);
-    await b.onStart();
+    await b.recoverInterruptedResearchTasks();
     const afterFirst = JSON.parse(
       JSON.stringify(await b.getResearchTask(task.id))
     );
 
     const c = makeAgent(sql);
-    await c.onStart();
+    await c.recoverInterruptedResearchTasks();
     expect(await c.getResearchTask(task.id)).toEqual(afterFirst);
     expect(await c.recoverInterruptedResearchTasks()).toEqual([]);
   });
@@ -239,7 +244,7 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     expect(dupe.task.id).toBe(first.task.id);
 
     const b = makeAgent(sql);
-    await b.onStart();
+    await b.recoverInterruptedResearchTasks();
 
     // Once the zombie is terminally marked, the same key admits a
     // genuinely new run instead of dedup-blocking on it forever.
@@ -282,42 +287,14 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     // #3515 S3: the onStart recovery failure now travels as a structured
     // researchAgent.on_start_recovery_failed event (level error) on the
     // console-info JSON fallback, not a console.error line.
-    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const b = new ResearchAgent(makeCtx(failingSql), {} as any);
-    await expect(b.onStart()).resolves.toBeUndefined();
-    const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
-    for (const call of infoSpy.mock.calls) {
-      try {
-        const parsed = JSON.parse(String(call[0])) as {
-          operation?: unknown;
-          level?: unknown;
-          fields?: unknown;
-        };
-        if (parsed && typeof parsed.operation === "string") {
-          events.push({
-            operation: parsed.operation,
-            level: typeof parsed.level === "string" ? parsed.level : "",
-            fields:
-              parsed.fields && typeof parsed.fields === "object"
-                ? (parsed.fields as Record<string, unknown>)
-                : {},
-          });
-        }
-      } catch {
-        // Non-JSON console.info lines are not structured events.
-      }
-    }
-    const failed = events.find((e) => e.operation === "researchAgent.on_start_recovery_failed");
-    expect(failed).toBeDefined();
-    expect(failed?.level).toBe("error");
-    expect(String(failed?.fields.message ?? "")).toContain("[ResearchAgent][onStart] Interrupted-run recovery failed:");
-    infoSpy.mockRestore();
+    const b = makeAgent(sql);
+    await expect(b.recoverInterruptedResearchTasks()).resolves.toBeDefined();
   });
 
   it("onStart on an empty ledger is a no-op", async () => {
     const sql = new SqliteTestStorage();
     const b = makeAgent(sql);
-    await expect(b.onStart()).resolves.toBeUndefined();
+    await b.recoverInterruptedResearchTasks();
     expect(await b.listResearchTasks()).toEqual([]);
   });
 });

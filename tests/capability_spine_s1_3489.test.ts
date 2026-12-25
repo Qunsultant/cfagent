@@ -155,7 +155,7 @@ describe("capability resolution: truthful defaults (#3489)", () => {
   });
 
   it("a non-orchestrator class gets the fleet defaults: substrate enabled, unwired surface not-implemented", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent");
+    const m = resolveAgentCapabilityManifest("ResearchExecutor");
     expect(m.channels.chat.state).toBe("not-implemented");
     expect(m.channels.webhooks.state).toBe("enabled");
     expect(m.channels.slack.state).toBe("not-implemented");
@@ -312,7 +312,7 @@ describe("capability resolution: AGENT_CAPABILITIES_DISABLED (#3489)", () => {
   });
 
   it("a wildcard entry disables the capability for every class", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent", {
+    const m = resolveAgentCapabilityManifest("ResearchExecutor", {
       disabledRaw: "*:lifecycle",
     });
     expect(m.capabilities.lifecycle.state).toBe("disabled-by-config");
@@ -359,7 +359,7 @@ describe("capability resolution: AGENT_CAPABILITIES_DISABLED (#3489)", () => {
   });
 
   it("the override list is read from env when no explicit value is passed", () => {
-    const m = resolveAgentCapabilityManifest("ResearchAgent", {
+    const m = resolveAgentCapabilityManifest("ResearchExecutor", {
       env: { AGENT_CAPABILITIES_DISABLED: "*:state" },
     });
     expect(m.capabilities.state.state).toBe("disabled-by-config");
@@ -406,7 +406,7 @@ describe("fleet conformance (#3489)", () => {
     }
     // #8143: five classes retired to Worker executors; their manifest
     // records stay as gate truth for the surfaces, classes are archived.
-    const RETIRED_8143 = ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent"];
+    const RETIRED_8143 = ["AiSearchAgent", "BrowserAgent", "PaymentsAgent", "SandboxAgent", "SlackAgent", "TradingAgent"]; // +TradingAgent #8470
     expect([...declared].sort()).toEqual(
       [...PORT_THINK_CLASSES].filter((c) => !RETIRED_8143.includes(c)).sort(),
     );

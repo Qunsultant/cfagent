@@ -3,7 +3,7 @@
  * stage's output — it no longer generates.
  *
  * The old generateAndStoreResearchReport (PDF via generateReportStage,
- * workbook/CSV via the ResearchAgent seam, row via
+ * workbook/CSV via the ResearchExecutor seam, row via
  * storeReportAtGeneration) was removed; the generate.apply stage body
  * owns generation + the canonical row, and runResearchAndPublish
  * consumes its publication. The canonical-row pins moved to
@@ -30,7 +30,7 @@ import { describe, expect, it } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listScheduledReports } from "../src/services/scheduledReports";
-import { runResearchAndPublish } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
 
 function report() {
   return {
@@ -62,7 +62,7 @@ function depsFor(sql: MockSqlStorage) {
     env,
     ensureTables: () => sql as any,
     getOrm: () => ({}) as any,
-    getResearchAgent: () => ({}) as any,
+    getResearchExecutor: () => ({}) as any,
   } as any;
 }
 
@@ -154,7 +154,7 @@ describe("runResearchAndPublish generate stage consumes the stage's publication 
       },
       ensureTables: () => sql as any,
       getOrm: () => ({}) as any,
-      getResearchAgent: () => ({}) as any,
+      getResearchExecutor: () => ({}) as any,
     } as any;
 
     await expect(

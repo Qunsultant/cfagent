@@ -1,10 +1,9 @@
 /**
  * Issue #2019 — unit tests for the durable cfpay ledger module.
  *
- * Builders, row predicates, reconciliation, and the ORCHESTRATOR_AGENT client
- * against a fake stub. No worker runtime, no D1, no network, no key.
- * The orchestrator endpoint handler itself (agenticPayments.ts) is
- * covered by repo CI; its row construction is exactly these builders.
+ * Builders, row predicates, reconciliation, and the in-process
+ * Worker/D1 client (#8482) against a MockD1 AGENT_DB with the
+ * ledger gate's service binding seeded. No network, no key.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -19,6 +18,8 @@ import {
   reconcileCfpayRun,
 } from "../src/services/cfpayLedger";
 import type { Env, TransactionRecord } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 
 const chargeInput = {
   runRequestId: "run-1",
@@ -116,64 +117,39 @@ describe("cfpay reconciliation (#2019)", () => {
   });
 });
 
-describe("cfpay ledger client (#2019)", () => {
-  function fakeEnv(seen: Map<string, TransactionRecord>, auditBodies: Array<Record<string, unknown>> = []): Env {
-    const stub = {
-      fetch: async (req: Request) => {
-        const url = new URL(req.url);
-        const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-        if (url.pathname.endsWith("/record-cfpay") && req.method === "POST") {
-          const kind = body["kind"] as string;
-          const runRequestId = body["runRequestId"] as string;
-          const key = `${runRequestId}:${kind}`;
-          const existing = seen.get(key);
-          if (existing) return Response.json({ duplicate: true, record: existing }, { status: 409 });
-          const tx = (
-            kind === "charge"
-              ? buildCfpayChargeTransaction(body as unknown as typeof chargeInput)
-              : buildCfpayCreditTransaction(body as unknown as typeof chargeInput)
-          ) as TransactionRecord;
-          seen.set(key, tx);
-          return Response.json({ duplicate: false, record: tx });
-        }
-        if (url.pathname.endsWith("/ledger/cfpay") && req.method === "GET") {
-          const runRequestId = url.searchParams.get("runRequestId") ?? "";
-          const rows = [...seen.values()].filter(
-            (t) => t.sessionId === cfpayLedgerSessionId(runRequestId),
-          );
-          return Response.json({ runRequestId, count: rows.length, rows });
-        }
-        if (url.pathname.endsWith("/audit/event") && req.method === "POST") {
-          auditBodies.push(body as Record<string, unknown>);
-          return Response.json({ id: "evt-1" }, { status: 201 });
-        }
-        return Response.json({ error: "not found" }, { status: 404 });
-      },
-    };
+describe("cfpay ledger client (#2019, in-process D1 #8482)", () => {
+  function fakeEnv(): { env: Env; db: MockD1Database } {
+    const db = new MockD1Database();
+    seedLedgerGateMembership(db, "svc-test");
     return {
-      SERVICE_USER_LOGIN: "svc-test",
-      ORCHESTRATOR_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => stub,
-      },
-    } as unknown as Env;
+      db,
+      env: {
+        SERVICE_USER_LOGIN: "svc-test",
+        AGENT_DB: db,
+      } as unknown as Env,
+    };
+  }
+
+  function auditPayloads(db: MockD1Database, type: string): Array<Record<string, unknown>> {
+    const rows = db.sqlite
+      .prepare("SELECT payload FROM mas_events WHERE type = ? ORDER BY created_at")
+      .all(type) as Array<{ payload: string }>;
+    return rows.map((r) => JSON.parse(r.payload) as Record<string, unknown>);
   }
 
   it("records a charge, then dedupes a replayed write", async () => {
-    const seen = new Map<string, TransactionRecord>();
-    const env = fakeEnv(seen);
+    const { env } = fakeEnv();
     const first = await recordCfpayLedgerRow(env, "charge", chargeInput);
     expect(first.duplicate).toBe(false);
     expect(first.record.sessionId).toBe("screener-payment:run-1");
     const replay = await recordCfpayLedgerRow(env, "charge", chargeInput);
     expect(replay.duplicate).toBe(true);
     expect(replay.record.id).toBe(first.record.id);
-    expect(seen.size).toBe(1);
+    expect(await listCfpayLedgerRows(env, "run-1")).toHaveLength(1);
   });
 
   it("records one credit per run and lists rows for reconciliation", async () => {
-    const seen = new Map<string, TransactionRecord>();
-    const env = fakeEnv(seen);
+    const { env } = fakeEnv();
     await recordCfpayLedgerRow(env, "charge", chargeInput);
     const credit = await recordCfpayLedgerRow(env, "credit", { ...chargeInput });
     expect(credit.duplicate).toBe(false);
@@ -185,9 +161,8 @@ describe("cfpay ledger client (#2019)", () => {
     expect(reconcileCfpayRun(rows, "run-1", "fulfilled").matched).toBe(true);
   });
 
-  it("audit write returns true on success and false when the ledger is unreachable", async () => {
-    const seen = new Map<string, TransactionRecord>();
-    const env = fakeEnv(seen);
+  it("audit write returns true on success and false when the store is unreachable", async () => {
+    const { env, db } = fakeEnv();
     const ok = await recordCfpayAuditEvent(env, {
       type: "payment.confirmed",
       runRequestId: "run-1",
@@ -195,6 +170,7 @@ describe("cfpay ledger client (#2019)", () => {
       priceUSD: 0.1,
     });
     expect(ok).toBe(true);
+    expect(auditPayloads(db, "payment.confirmed")).toHaveLength(1);
     const noBinding = await recordCfpayAuditEvent({} as Env, {
       type: "payment.confirmed",
       runRequestId: "run-1",
@@ -204,9 +180,7 @@ describe("cfpay ledger client (#2019)", () => {
   });
 
   it("audit payload carries family and paidVia for the revenue report (#2022)", async () => {
-    const seen = new Map<string, TransactionRecord>();
-    const auditBodies: Array<Record<string, unknown>> = [];
-    const env = fakeEnv(seen, auditBodies);
+    const { env, db } = fakeEnv();
     await recordCfpayAuditEvent(env, {
       type: "payment.covered",
       runRequestId: "run-1",
@@ -215,18 +189,18 @@ describe("cfpay ledger client (#2019)", () => {
       family: "goal",
       paidVia: "subscription_included",
     });
-    expect(auditBodies).toHaveLength(1);
-    const payload = auditBodies[0]["payload"] as Record<string, unknown>;
-    expect(payload["family"]).toBe("goal");
-    expect(payload["paidVia"]).toBe("subscription_included");
-    expect(payload["runRequestId"]).toBe("run-1");
+    const payloads = auditPayloads(db, "payment.covered");
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]["family"]).toBe("goal");
+    expect(payloads[0]["paidVia"]).toBe("subscription_included");
+    expect(payloads[0]["runRequestId"]).toBe("run-1");
   });
 
-  it("ledger writes throw loud when the binding or identity is missing", async () => {
+  it("ledger writes throw loud when AGENT_DB or the identity is missing", async () => {
     await expect(recordCfpayLedgerRow({} as Env, "charge", chargeInput)).rejects.toThrow(
       /not bound/,
     );
-    const noIdentity = fakeEnv(new Map());
+    const { env: noIdentity } = fakeEnv();
     // Phase 3 (#6550): deleting the login no longer means "no
     // identity" — SERVICE_USER_LOGIN resolves "svc-background" from
     // environment.config.json. The malformed login fails the shape

@@ -108,12 +108,10 @@ class PaymentsAgent {
 }
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
 import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
-import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import { MockD1Database } from "./mock-d1";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -121,24 +119,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -255,17 +235,15 @@ const edgePost = (path: string, token?: string) =>
   });
 
 describe("mesh credentials — the A2A edge (#2426)", () => {
-  it("dispatches with the surface's per-agent credential and passes two-part attribution to the stub", async () => {
+  it("dispatches with the surface's per-agent credential in the Worker (#8470)", async () => {
     const calls: unknown[] = [];
     const env = edgeEnv({ A2A_TOKEN_TRADING: "s16-fake-trading-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-trading-token"), env);
     expect(res.status).toBe(200);
-    expect(calls).toHaveLength(1);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:trading",
-      credential: "per-agent",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-trading-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:trading", credential: "per-agent" },
     });
   });
 
@@ -288,11 +266,10 @@ describe("mesh credentials — the A2A edge (#2426)", () => {
     const env = edgeEnv({ A2A_API_TOKEN: "s16-fake-shared-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-shared-token"), env);
     expect(res.status).toBe(200);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:shared-transitional",
-      credential: "shared-transitional",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-shared-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:shared-transitional", credential: "shared-transitional" },
     });
   });
 
@@ -511,32 +488,14 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
   });
 
   it("a payments.process call records BOTH parts in the audit record it already writes", async () => {
-    // The S3 harness pattern: a real ledger owner (DatabaseORM over
-    // FakeD1Database) behind the real agentic-payments route
-    // handler, bound as ORCHESTRATOR_AGENT; the audit port captures.
-    const auditCalls: any[] = [];
+    // #8482: in-process Worker/D1 dispatch — AGENT_DB bound, gate
+    // binding seeded; audit rows land in mas_events on the same D1.
     const sql = new FakeD1Database();
-    const orm = new DatabaseORM(sql as never);
-    const routeCtx = {
-      env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
-      getOrm: () => orm,
-      audit: (type: string, agent: string, payload: any) =>
-        auditCalls.push({ type, agent, payload }),
-      executionContextMembershipStore: provisionedGateStore(),
-    };
+    seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
     const env: any = {
       CF_WALLET_FACILITATOR: "https://facilitator.test",
       SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
-      ORCHESTRATOR_AGENT: {
-        idFromName: (name: string) => name,
-        get: (_id: unknown) => ({
-          fetch: async (req: Request) => {
-            const url = new URL(req.url);
-            const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-            return res ?? Response.json({ error: "no such route" }, { status: 404 });
-          },
-        }),
-      },
+      AGENT_DB: sql,
     };
     vi.stubGlobal(
       "fetch",
@@ -577,7 +536,16 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
       },
     );
     expect(outcome.data.ok).toBe(true);
-    const recorded = auditCalls.filter((c) => c.type === "payments_agent.recorded");
+    // Handler audit is the Worker audit fn (best-effort D1 write);
+    // flush it, then read the row back from mas_events.
+    await new Promise((r) => setTimeout(r, 50));
+    const auditRows = sql.sqlite
+      .prepare("SELECT agent, payload FROM mas_events WHERE type = ?")
+      .all("payments_agent.recorded") as Array<{ agent: string; payload: string }>;
+    const recorded = auditRows.map((row) => ({
+      agent: row.agent,
+      payload: JSON.parse(row.payload) as Record<string, unknown>,
+    }));
     expect(recorded).toHaveLength(1);
     // Part 1: the spending agent the caller named (S3's discipline).
     expect(recorded[0].payload.agentId).toBe("orchestrator");

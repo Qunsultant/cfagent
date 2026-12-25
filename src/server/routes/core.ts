@@ -17,7 +17,7 @@ import type { Env } from "../../types";
 import { getAllFeatureFlags } from "../../config/featureFlags";
 import { requireAuth, authenticateRequestWithDiagnostic } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
-import { renewSession, setSessionCookie } from "@supra/sec";
+import { clearSessionCookie, renewSession, setSessionCookie } from "@supra/sec";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
@@ -38,8 +38,8 @@ import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
-import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
-import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/exp/doors";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { getProviderByIssuer } from "@supra/sec/identity/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";
@@ -51,7 +51,8 @@ import { SERVER_PALETTE } from "../../theme/serverPalette";
 import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../data/createBreakerStateStorePorts";
 import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
 import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
-import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
+import { resourceSlackPost } from "../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -508,11 +509,19 @@ export async function handleCoreLateRoutes(
             reason: authDiagnostic.reason,
             resolution: authDiagnostic.resolution,
           });
+          // #8466: a session_not_found candidate is dead (e.g.
+          // pristine reset wiped local D1, browser cookie
+          // survived) — clear it so retry does not loop on the
+          // same stale id. Other reasons keep the cookie.
+          const unreadableHeaders = new Headers({
+            Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
+          });
+          if (authDiagnostic.reason === "session_not_found") {
+            unreadableHeaders.append("Set-Cookie", clearSessionCookie());
+          }
           return new Response(null, {
             status: 302,
-            headers: {
-              Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
-            },
+            headers: unreadableHeaders,
           });
         }
         // #3015: a signed-out deep-link visit is served this page,

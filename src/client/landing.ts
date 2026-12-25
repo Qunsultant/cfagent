@@ -2,7 +2,7 @@ import { generatedThemeTokens } from "./designTokens";
 import { BRAND } from "./branding";
 import { TAPE_SYMBOLS } from "./quotes/symbolSets";
 import { resolvePollingConfig, type PollingConfig } from "./pollingConfig";
-import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { injectAdsenseScript } from "./adsense";
 
 export function renderLandingPage(

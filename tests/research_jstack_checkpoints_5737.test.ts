@@ -34,7 +34,7 @@ describe("Issue #5737 / #5597 — OODA research runs on J-stack with durable SQL
         // production route always has. A null agent fails loudly at feed
         // with research_stage_unavailable instead of silently completing
         // the stages as not_configured.
-        getResearchAgent: () =>
+        getResearchExecutor: () =>
           ({
             runFeedStage: async (input: { runId?: string }) => ({
               runId: input.runId ?? "r1",

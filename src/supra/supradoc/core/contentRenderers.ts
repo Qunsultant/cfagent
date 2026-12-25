@@ -16,7 +16,7 @@
  * Formats with no renderer yet fail BY NAME with the reason (the
  * engine records them as failed outcomes, never silent):
  * - research xlsx/csv: the workbook seam is DO-resident in the
- *   ResearchAgent (#2167) — the OODA slice owns moving it to Workers.
+ *   ResearchExecutor (#2167) — the OODA slice owns moving it to Workers.
  *   No clean import exists; restructuring the agent's files to fake
  *   one is out of this slice.
  * - opportunity-hunt/discovery xlsx/csv/markdown, goal-screen/options
@@ -555,7 +555,7 @@ const xlsxRenderer: SupraDocFormatRenderer = async (content, request) => {
     return unsupportedFormat(
       request.type,
       "xlsx",
-      `the research workbook seam is DO-resident in the ResearchAgent (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
+      `the research workbook seam is DO-resident in the ResearchExecutor (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
     );
   }
   return unsupportedFormat(
@@ -575,7 +575,7 @@ const csvRenderer: SupraDocFormatRenderer = async (content, request) => {
     return unsupportedFormat(
       request.type,
       "csv",
-      `the research workbook seam is DO-resident in the ResearchAgent (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
+      `the research workbook seam is DO-resident in the ResearchExecutor (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
     );
   }
   return unsupportedFormat(

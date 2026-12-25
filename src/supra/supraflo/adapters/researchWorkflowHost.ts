@@ -5,7 +5,7 @@
  * The residency already exists and already composes the research stage deps
  * (`createWorkflowResearchStepDeps`, #5237). Since #6892 those deps compute
  * all six stages through the D1 research ports in workflow residency — no
- * ResearchAgent / Orchestrator DO stub is wired in the path (#6699).
+ * ResearchExecutor / Orchestrator DO stub is wired in the path (#6699).
  * What was missing is the start seam: `dispatchResearchEngineRun`
  * built a control with `invocation: "sync"` and ran the whole job in the
  * request's own invocation, so nothing checkpointed.

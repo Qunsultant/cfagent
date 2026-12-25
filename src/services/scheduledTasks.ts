@@ -172,7 +172,7 @@ import { ScreenerEventBus } from "../events/screenerEvents";
 import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
-import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
+import { createD1DeliveryClaims } from "@supra/pub";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
@@ -1737,7 +1737,7 @@ export class ScheduledTasksService {
             trigger: "scheduled",
             userId: userLogin,
             tenant: {
-              kind: "tick",
+              kind: "account",
               env: this.env,
               onEnvDefaultFallback: (tenantId) =>
                 this.audit("schedule.tick_tenant_env_fallback", {
@@ -2435,7 +2435,7 @@ export class ScheduledTasksService {
           trigger: "scheduled",
           userId: userLogin,
           tenant: {
-            kind: "tick",
+            kind: "account",
             env: this.env,
             onEnvDefaultFallback: (tenantId) =>
               this.audit("schedule.tick_tenant_env_fallback", {

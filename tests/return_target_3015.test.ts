@@ -24,7 +24,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { createState, verifyState, createStateWithReturnTarget, extractStateReturnTarget } from "@supra/sec";
-import { validateReturnTarget, buildPostLoginRedirect } from "@supra/sec/identity/returnTarget";
+import { validateReturnTarget, buildPostLoginRedirect } from "@supra/exp/doors";
 import { isDefaultLandingUrl, bootReturnTarget } from "../src/client/authOutcome";
 import { renderLoginPage } from "@supra/sec";
 import { renderLandingPage } from "../src/client/landing";
