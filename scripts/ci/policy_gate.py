@@ -77,6 +77,15 @@ messages are not fallback context.
     generated constants/types via /client entries (Adapter/Facade,
     DIP), never the server barrel that drags node: modules into
     the browser graph.
+(q) No code imports from docs/ (#8550): diff-scoped like (p); an
+    added value import in src/** or scripts/** whose specifier
+    resolves into docs/ fails. Documentation is not a runtime
+    home: seed/reference data lives in its owning capability
+    (e.g. src/supra/<capability>/seeds/), so a docs move can never
+    break the build or the Docker context again (the #8405 ->
+    #8442 manifest regression). Type-only imports are erased and
+    pass, mirroring (p); comments naming a docs path are not
+    imports and pass.
 """
 
 import argparse
@@ -1201,7 +1210,8 @@ def evaluate_policy(
     except Exception as e:
         failures.append(f"(n) pin discipline verification error: {e}")
 
-    # (p) Client bundle boundary (#8518): see module docstring.
+    # (p) Client bundle boundary (#8518) and (q) no code imports
+    # from docs/ (#8550): one diff pass, see module docstring.
     try:
         diff_text = subprocess.run(
             ["git", "diff", f"{merge_base}...{head}"],
@@ -1271,14 +1281,38 @@ def evaluate_policy(
         current_path = None
         added_buffer: List[str] = []
 
+        def docs_breach(path: str, spec: str) -> bool:
+            if spec.startswith("./") or spec.startswith("../"):
+                resolved = posixpath.normpath(
+                    posixpath.join(posixpath.dirname(path), spec)
+                )
+                return resolved == "docs" or resolved.startswith("docs/")
+            return spec == "docs" or spec.startswith("docs/")
+
         def flush_added() -> None:
             if current_path is None or not added_buffer:
                 return
-            if not (
-                current_path.startswith("src/client/")
-                or current_path.startswith("src/supra/supraexp/")
-            ):
+            is_client = current_path.startswith(
+                "src/client/"
+            ) or current_path.startswith("src/supra/supraexp/")
+            is_code = (
+                current_path.startswith("src/")
+                or current_path.startswith("scripts/")
+            ) and current_path.rsplit(".", 1)[-1] in (
+                "ts", "tsx", "js", "jsx", "mjs", "cjs",
+            )
+            if not is_client and not is_code:
                 return
+            def report_docs(spec: str) -> None:
+                failures.append(
+                    f"(q) no code imports from docs/: {current_path} "
+                    f"value-imports '{spec}' — documentation is not a "
+                    "runtime home (#8550); move the data into its "
+                    "owning capability (e.g. "
+                    "src/supra/<capability>/seeds/) and import it "
+                    "from there"
+                )
+
             def report(spec: str) -> None:
                 failures.append(
                     f"(p) client bundle boundary: {current_path} "
@@ -1301,8 +1335,10 @@ def evaluate_policy(
                 )
                 if spec is None or type_only(match):
                     continue
-                if boundary_breach(current_path, spec):
+                if is_client and boundary_breach(current_path, spec):
                     report(spec)
+                if is_code and docs_breach(current_path, spec):
+                    report_docs(spec)
             # Orphan `} from "spec"` added line (specifier edited in
             # an existing statement whose keyword is context): the
             # clause type-ness is unknown unless every added
@@ -1322,8 +1358,10 @@ def evaluate_policy(
                 ):
                     continue
                 spec = match.group(1)
-                if boundary_breach(current_path, spec):
+                if is_client and boundary_breach(current_path, spec):
                     report(spec)
+                if is_code and docs_breach(current_path, spec):
+                    report_docs(spec)
 
         for line in diff_text.splitlines():
             if line.startswith("+++ "):
@@ -1341,7 +1379,7 @@ def evaluate_policy(
             added_buffer = []
         flush_added()
     except Exception as e:
-        failures.append(f"(p) client bundle boundary verification error: {e}")
+        failures.append(f"(p)/(q) import boundary verification error: {e}")
 
     return failures
 

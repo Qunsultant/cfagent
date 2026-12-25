@@ -28,3 +28,7 @@ memory-reset purge. Retention prunes the same table from D1
 (d1RetentionAdapters). Named remaining DO message surface:
 ScheduledTasksService `orm.messages` writers and the legacy
 `cf_ai_chat_agent_messages` lift (#7897 zero-inventory).
+
+## Knowledge-corpus seed manifest residency (#8550)
+
+The seed manifest (`entries`: title, source URL, category, SHA-256 of the genuine bytes) is SupraKno seed data, resident at `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json` — moved verbatim from `docs/architecture/domains/data/` where a taxonomy move (#8405) broke the Docker build context and needed the #8442 `.dockerignore` carve-out. The handler (`src/server/routes/handlers/knowledgeCorpus.ts`) imports it from the capability home; `src/**` already enters the Docker context, so the docs carve-out and the runtime `COPY /app/docs` are removed. Policy Gate check (q) rejects added code imports resolving into `docs/` so the class cannot recur. Seed-set registration in the generated SupraReg index remains #7951; corpus entries and sync/integrity semantics are unchanged.

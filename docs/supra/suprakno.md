@@ -52,6 +52,7 @@ unified knowledge graph is incomplete.
 **Landed on main:**
 
 - Reports + search live (retrieval services, AI Search, `AiSearchAgent`).
+- Knowledge-corpus seed manifest resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json` (#8550): seed data lives in the owning capability, never in `docs/`; Policy Gate check (q) rejects code imports from `docs/`.
 
 **Open:**
 

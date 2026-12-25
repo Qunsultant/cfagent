@@ -1699,4 +1699,55 @@ describe("rewritten wrapper", () => {
     expect(res.stdout).toContain("../supra/suprares/components/ScreenerCriteriaPanel");
     expect(res.stdout).toContain("'@supra/sec'");
   });
+
+  // (q) No code imports from docs/ (#8550): same fixture shape as (p),
+  // server-side path. The manifest regression (#8405 -> #8442) is the
+  // class: seed data imported from the documentation tree.
+  function docsFixture(content: string): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-docs-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "src", "server"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(path.join(dir, "src", "server", "main.ts"), "export const a = 1;\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-docs"]);
+      fs.writeFileSync(path.join(dir, "src", "server", "main.ts"), content);
+      fs.writeFileSync(path.join(dir, "changelog.d", "8550-docs.md"), "### Added\n\n- docs import fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "feat: docs fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "feat(server): fixture",
+          PR_BODY: "Qunsultant/cfagent#8550\n#CISO-bhdm\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_LABELS: "lane:ciso-bhdm",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(q) rejects code value import resolving into docs/ (#8550)", () => {
+    const res = docsFixture(
+      'import seedManifest from "../../docs/architecture/domains/data/knowledge-corpus-seed-manifest.json";\nexport const a = seedManifest;\n'
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) no code imports from docs/");
+    expect(res.stdout).toContain("knowledge-corpus-seed-manifest.json");
+  });
+
+  it("(q) passes capability seeds import, docs comment, and type-only docs import (#8550)", () => {
+    const res = docsFixture(
+      '// see docs/operations/data/knowledge-corpus.md\nimport seedManifest from "../supra/suprakno/seeds/knowledge-corpus-seed-manifest.json";\nimport type { Fixture } from "../../docs/fixture";\nexport const a = seedManifest;\nexport type F = Fixture;\n'
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
 });

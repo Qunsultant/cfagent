@@ -19,3 +19,4 @@ export { D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilot
 export { deleteWorkspaceSqlFile, listWorkspaceSqlFiles, readWorkspaceSqlFile  } from "./adapters/d1WorkspaceStoreAdapter";
 
 export { writeWorkspaceSqlFile } from "./adapters/d1WorkspaceStoreAdapter";
+export { knowledgeCorpusSeedManifest } from "./seeds/knowledgeCorpusSeedManifest";
