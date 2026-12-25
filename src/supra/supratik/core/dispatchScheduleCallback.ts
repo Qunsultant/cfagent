@@ -82,7 +82,27 @@ export async function dispatchScheduleCallbackFromWorker(
         ? (payload as Record<string, unknown>).taskId
         : undefined;
     if (taskId === "stock-copilot-paper-cycle") {
-      await runtime.executeCopilotCycleDirect({});
+      const p = (payload ?? {}) as Record<string, unknown>;
+      const scheduledFor =
+        typeof p.scheduledFor === "number" ? p.scheduledFor : Date.now();
+      await runtime.executeCopilotCycleDirect({
+        userLogin:
+          typeof p.userLogin === "string"
+            ? p.userLogin
+            : typeof p.ownerLogin === "string"
+              ? p.ownerLogin
+              : "",
+        taskId,
+        scheduledFor,
+        occurrenceKey:
+          typeof p.occurrenceKey === "string"
+            ? p.occurrenceKey
+            : `${taskId}:${scheduledFor}`,
+        idempotencyKey:
+          typeof p.idempotencyKey === "string"
+            ? p.idempotencyKey
+            : `${taskId}:${scheduledFor}`,
+      });
       return;
     }
     throw new BusinessError(
