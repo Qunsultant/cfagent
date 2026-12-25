@@ -210,7 +210,7 @@ const MATRIX: MatrixRow[] = [
         "No scheduling role of its own: its daily run is fired by the worker cron through the orchestrator's scheduled-tick route (identity-gated post-S3), and the file contains no schedule calls.",
       ),
       recovery: IMPL(
-        "No onStart (#7895): the research task ledger lives in D1 (`research_tasks` + `research_task_history`, SupraRec run-ledger contract, suprarec-SW-3) and interrupted-run recovery is a bounded, heartbeat-gated service sweep — runResearchTaskRecoverySweep (src/services/researchTaskRecoverySweep.ts) over ResearchTaskLedger.sweepStale, dispatched from the orchestrator's sweepStaleLedgerTasks maintenance callback, never wake-triggered. A stale active record (queued / claimed / running past the 30-minute stale bound) is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — and never auto-rerun (the #615 doctrine; a human reviews the escalation); an active record with a fresh heartbeat is untouched. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run. Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over MockD1Database — a fresh incarnation performs no recovery, the sweep escalates a stale orphaned run, fresh-heartbeat and terminal records are untouched, the sweep is bounded and replay-safe, and the idempotency slot is freed for a genuinely new run. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the service-level mechanism, landed by #7895 superseding the #2761 onStart pass.",
+        "onStart (research-agent.ts:303) runs start-up recovery over the class's own task ledger: a fresh incarnation has executed nothing, so every active record (queued / claimed / running) it finds belongs to a dead incarnation and is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — by recoverInterruptedResearchTasks (:405) over ResearchTaskLedger.markInterrupted / recoverInterrupted (researchTaskLedger.ts:369 / :386). The disposition is the #615 doctrine (never auto-rerun; a human reviews the escalation); the #618 orchestrator stale sweep remains the backstop for records that go stale inside a live incarnation. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run (this agent has no concurrent-run lock; the idempotency slot is its dedupe surface). Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over one durable store with instance replacement — a prior incarnation's running task (fresh heartbeat: incarnation-keyed, not heartbeat-keyed) is escalated on start, queued records recover, terminal records are byte-identical, a second pass is a no-op, the idempotency slot is freed for a genuinely new run, and onStart never throws when the recovery write fails. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the agent-level mechanism, landed by #2761 (tracker #2708 A10) on the A9 pattern (#2733).",
         "Simulation scope: instance replacement at the module seam over the surviving store, not live workerd eviction (the fleet-wide S12 residual). Recovery is terminal marking, not resume: the ledger carries lifecycle state only (no request payload beyond trigger + login, no checkpoint, no partial results), and persistRun publishes the report before the orchestrator completes the task, so an interrupted run is never resumed or re-dispatched at the agent level — retry as a NEW run belongs to the caller/workflow layer.",
       ),
       "sdk-state": SDK_STATE_DIVERGENT,
@@ -230,13 +230,13 @@ const MATRIX: MatrixRow[] = [
     className: "TradingAgent",
     cells: {
       identity: IMPL(
-        "Name-derived acting identity: instanceUserLogin() (trading-agent.ts:1042) inverts tradingAgentName (:1254); the workflow door refuses a payload without userLogin (trading-trade-workflow.ts) and decideTradeApproval requires an authorizer DID. The fleet's fail-closed precedent (#1185/#291) that G8/G14 generalize from.",
+        "#8470 Worker executor: explicit login argument on every free function (executeTradingServiceForUser/handleTradingA2A/executeApprovedOrder); anonymous settle refused, workflow payload requires userLogin, decideTradeApproval requires an authorizer DID. No instance-name identity remains.",
       ),
       state: IMPL(
-        "ctx.storage KV facade plus SQLite ORM over ctx.storage.sql in-instance; config resolved per call from env.",
+        "#8470: drafts D1 mas_trades, audit D1 mas_events via resolveAgentDbBinding(env) ORM; capture blobs R2. No ctx.storage; config resolved per call from env.",
       ),
       connections: NA(
-        "No client connects and no connection surface exists; reachable via A2A dispatch and via stub RPC — since #2349 the orchestrator's chat turn is a production stub caller through the G1 door (proposals + reads, src/agents/orchestrator/meshDoors.ts), and since #2375 also through the approval door's workflow operations (start/decide).",
+        "No client connects and no connection surface exists; #8470 reachable via A2A Worker dispatch and direct door calls (proposals + reads + approval start/decide); no DO stub.",
       ),
       scheduling: NA(
         "None in the agent: its durable timing lives in TradingTradeWorkflow's 24h waitForEvent, not in any schedule of its own.",
@@ -245,13 +245,14 @@ const MATRIX: MatrixRow[] = [
         "No onStart; the recovery story is the workflow's, and S12 (#2409) pinned it against the REAL agent (tests/mesh_g6_workflow_conformance_2409.test.ts): a proposal drafts into the agent's own storage through the door; the TradingTradeWorkflow approval wait survives instance replacement (abandoned-wait model — the incarnation is discarded parked, the decision is journaled, a fresh incarnation's wait returns it) and the resumed incarnation settles through the agent's executeApprovedOrder exactly once; a commit-window replay of the settle step (execution landed, step memo lost) is refused by the shared settle core's claim-then-execute against the already-executed draft — one execution, an honest errored terminal state read back through the status door.",
         "Simulation scope: eviction is modeled at the flow/step seam (journaling step fake: instance restart + step-journal replay), not live workerd eviction. The settle refusal's error surface is genericized by the core's error classification.",
       ),
-      "sdk-state": SDK_STATE_DIVERGENT,
-      sessions: GAP(
-        "Programme backlog (re-dispositioned by #2375 — S9 landed the door caller, not a turn)",
-        "The mechanism is wired: portHooks are set lazily via tradingTurnHooks(). #2375 (S9/G4) made the chat turn the first production caller of this class's door surface — proposal → approval-workflow start → decision → settle — but that path is typed RPC from the orchestrator's turn and drives no turn ON this class, so no transcript has ever accumulated and claiming IMPLEMENTED would overclaim; NOT-APPLICABLE is barred because the hooks are set (the portHooks coherence pin below). Re-dispositioned by #2375: the GAP stays; conversion needs a slice that drives a real turn on this class.",
+      "sdk-state": NA(
+        "#8470: no agent class, no SDK state API; durable state is D1 mas_trades/mas_events + R2 captures.",
+      ),
+      sessions: NA(
+        "#8470: class retired, no portHooks, no turn, no transcript; chat reaches trading through the orchestrator door only.",
       ),
       routing: IMPL(
-        "Binding TRADING_AGENT; A2A surface trading — handleA2A at :1236 dispatching to dispatchTradingA2A, pinned by tests/trading_agent.test.ts. The orchestrator's G1 chat door (#2349, src/agents/orchestrator/meshDoors.ts) is the first production stub caller: proposals and reads, addressed per-user via tradingAgentName. Since #2375 (S9/G4) the door also carries the approval door's workflow operations — startTradeApproval starts TradingTradeWorkflow, decideTradeApproval delivers the decision with the authorizer derived server-side — while executeApprovedOrder stays workflow-called only (the settle step), never door-called.",
+        "#8470: no binding (wrangler v22 deleted_classes); A2A surface trading is a Worker handler (handleTradingA2A, explicit service login); chat door calls free functions directly with acting login; approval start/decide via TRADE_WORKFLOW binding; executeApprovedOrder workflow-called only, never door-called.",
       ),
       websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
@@ -385,7 +386,7 @@ const MATRIX: MatrixRow[] = [
         "S13 (#2412) retired the synthetic fallback this cell cited: sessionKey() throws when ctx.id is absent instead of returning the retired master literal, and getSlackService no longer re-asserts it (absence pinned below; behavioral pin in tests/mesh_channels_s13_2412.test.ts). S16 (#2426) closed the G14 remainder: the class holds a registry identity record (MESH_IDENTITIES in src/agents/registry.ts — DID did:agent:openaimp:slack, identity source, attribution shape) and its A2A surface carries a per-agent mesh credential (A2A_TOKEN_SLACK, verified timing-safely at the edge; the shared token is its transitional fallback). Channel ingress keeps its own gate — the app-level Slack signing secret — which is the channel's credential, recorded as such in the registry's channel and identity records. Pins: tests/mesh_identity_s16_2426.test.ts.",
       ),
       state: IMPL(
-        "D1 via slackWorkerOrm(resolveAgentDbBinding(env)) in the #8143 Worker successor (src/agents/slackA2aDispatch.ts; #7530 DO exit, schema pre-deploy, no runtime initializer); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress.",
+        "D1 via getOrm() over env.AGENT_DB (#7530 DO exit; schema pre-deploy, no runtime initializer in this class); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
       ),
       connections: NA(
         "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
@@ -518,11 +519,6 @@ const agentSource = (className: string): string => {
       read("src/supra/supratik/core/synthesized.ts"),
       read("src/supra/supratik/adapters/doHost.ts"),
     ].join("\n");
-  }
-  if (className === "SlackAgent") {
-    // #8143: SlackAgent DO retired (archived); state facts are
-    // pinned against its Worker successor dispatch home.
-    return read("src/agents/slackA2aDispatch.ts");
   }
   return read(entry.sourceFile);
 };
@@ -695,11 +691,11 @@ describe("identity pins — round 1 (#2339)", () => {
     );
   });
 
-  it("TradingAgent derives its acting identity from the instance name", () => {
+  it("TradingAgent retired (#8470): explicit-login Worker executor, no instance identity", () => {
     const src = agentSource("TradingAgent");
-    expect(src).toContain("instanceUserLogin()");
-    expect(src).toContain("tradingAgentName");
-    expect(src).toContain("async handleA2A(");
+    expect(src).not.toContain("instanceUserLogin");
+    expect(src).toContain("export async function handleTradingA2A(env: Env, userLogin: string | undefined");
+    expect(src).not.toContain("class TradingAgent");
   });
 
   it("ScreenerAgent fails closed on owner identity; the tenantId residual is retired (S16): zero 'default' literals, the owner login threaded at both gather sites", () => {
@@ -758,8 +754,7 @@ describe("state pins — round 1 (#2339)", () => {
         agentSource(row.className).includes("ctx.storage") ||
         // #7606: ScheduledAgent state arrives through the host port.
         agentSource(row.className).includes("agent.ctx?.storage") ||
-        // #7530: DO-exit state lives in D1 via env.AGENT_DB
-        // (directly, or through the binding resolver).
+        // #7530: DO-exit state lives in D1 via env.AGENT_DB.
         agentSource(row.className).includes("env.AGENT_DB") ||
         agentSource(row.className).includes("resolveAgentDbBinding(env)");
       if (row.cells.state.state === "IMPLEMENTED") {
@@ -858,9 +853,10 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent and ScreenerAgent (#7895 removed ResearchAgent; #8143 removed TickerAgent)", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent and ScreenerAgent (#8143)", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
+      "ResearchAgent",
       "ScreenerAgent",
     ]);
   });

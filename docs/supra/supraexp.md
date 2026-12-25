@@ -326,7 +326,7 @@ PortThink's products are the shared platform products the fleet stands on (#3700
 
 | Class | What it is | Enabled beyond the fleet defaults |
 |---|---|---|
-| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (price-catalogue gate). |
+| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (CBO price-catalogue gate). |
 | **ResearchAgent** | Research. | Fleet defaults. |
 | **TradingAgent** | Trading execution. | Fleet defaults. |
 | **PaymentsAgent** | Payments. | payments (DID-attested drafts, x402/MPP premium legs, BudgetGuard, price-catalogue gate). |
@@ -831,7 +831,7 @@ their own issue/PR, not a docs PR.**
   a named risk refusal was found in `src/client` (closest: a coded 409 message in the
   checkout panel). The contract stands; the rendering is an open verification item.
 - **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
-  survey is not yet published (issue open, part of #3046); zero in code.
+  survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
   A2A exists server-side only (`src/a2a/`) with no UI surface.
 - **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
   `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
@@ -899,3 +899,5 @@ refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
 silently redirected. Server doors enforce the same minimum
 persona (`personaDoorRefusal` / screener doors,
 `SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+
+NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP server over MCP protocol only, never in-process, through the Hono gateway.

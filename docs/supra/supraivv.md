@@ -1,6 +1,7 @@
 # SupraIVV — independent verification & validation
 
-**Status:** Capability document, 2026-12-15. Program: #7770 under Composable Platform Program
+**Status:** Capability document, 2026-12-15. Hub: **SecHub** (quality/assurance).
+Owner: **CISO-bhdm**. Program: #7770 under Composable Platform Program
 parent #7665; extension capability composing on SupraPod base #7697
 (base-17 unchanged). Design: [`docs/architecture/solution/supraivv-solution.md`](../architecture/solution/supraivv-solution.md).
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
@@ -66,3 +67,5 @@ consumer exists.
 
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+
+No manual pins (#8523): generated QA and generated contract tests from operation definitions replace hand-maintained pins.

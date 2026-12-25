@@ -106,16 +106,17 @@ declared. Threat detection and containment are incomplete.
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
   `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
-  platform-wide naming mechanism is #7843 / SupraVia #7845
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
-  served alone by a dedicated service entry (own D1 with the security
-  tables, zero DO bindings, profile-gated compose service). SupraHub
-  consumes it behind a mode switch (`in-process` default; `standalone`
-  proxies security paths via the client port, fail-closed 503, plus
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
@@ -128,7 +129,8 @@ declared. Threat detection and containment are incomplete.
   with candidate count + reason class, and login verifies read-back
   of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (execution context, MCP, PDP checks).
+  in-process (execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
 
 **Open:**
 
@@ -217,3 +219,9 @@ helpers), the same mechanism as @supra/pub/client and
 `tests/client_graph_no_node_8328.test.ts` walks the value-import
 graph from `src/client/main.tsx` and is selected on every `src/`
 change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+## IdP profile config D1 fix (#8471)
+
+`/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
+`resolveSupraSec(env)` (`readIdpProfileConfig`/`writeIdpProfileConfig`,
+same keys/validator). The prior OrchestratorAgent RPC methods did not
+exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.

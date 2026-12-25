@@ -299,9 +299,12 @@ parameterized by `HUB_CONFIG` (the hub wrangler config) and
 bundle the entry, and the runtime image carries only `bundle/` +
 the generated `wrangler.hub.jsonc` + production deps — never the
 whole platform source/docs/dist tree the suprahub `Dockerfile`
-copies. Per-hub bundle budgets live in `config/hub-image.json`; runtime
-contents are pinned by `tests/hub_image_packaging.test.ts`. Measured
-hub bundle: 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+copies. Compose `tekhub` builds it with
+`HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
+the platform image. Per-hub bundle budgets live in
+`config/hub-image.json`; runtime contents are pinned by
+`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
+5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
 ## onStart evacuation (#7893)
 
@@ -386,3 +389,18 @@ to zero only with live successors proven (SupraOne §10).
 Snap doors (#8388): slack_send_pre_trade_approval joins the synchronous
 tool set (approval ticket executes inline, never queued); dispatch
 pub_slack_transaction_snap remains synchronous.
+DO exit batch (#8470, 2026-12-24): bound DO classes 4 -> 3
+(OrchestratorAgent, ScheduledAgent, ResearchAgent; wrangler v22
+deleted_classes ["TradingAgent"] only). TradingAgent full exit:
+Worker free-function executor (env, explicit login), drafts D1
+mas_trades, audit D1 mas_events (blocking before decide/settle),
+approval start/decide via TRADE_WORKFLOW binding through
+workflowInstanceSeam, tradingDoor/saga/workflow/A2A direct calls.
+Named non-equivalence: SDK host-door origin stamp/tracking/retry
+not reproduced; in-flight approval + CAS claim window remainder
+#8472. ResearchAgent excluded: COO owns Research full exit
+(#8468 / PR #8492); no Research files in this slice.
+Orchestrator slice (binding stays, Think chat #7456): IdP config
+route regression (#8471) rewired from missing Orchestrator RPCs to
+D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
+SDK alarms are the only live clock (#7605).
