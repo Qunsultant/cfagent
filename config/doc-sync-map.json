@@ -37,7 +37,8 @@
     "docs/supra/supraset.md",
     "docs/architecture/solution/supraset-solution.md",
     "docs/agents/gitops.md",
-    "docs/architecture/domains/infrastructure/cicd.md"
+    "docs/architecture/domains/infrastructure/cicd.md",
+    "docs/supra/supraone.md"
    ],
    "id": "config",
    "owner": "SupraSet configuration capability"
