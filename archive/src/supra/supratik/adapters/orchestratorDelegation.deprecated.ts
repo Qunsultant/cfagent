@@ -1,12 +1,12 @@
-/* @deprecated superseded-by: src/supra/supratik/adapters/orchestratorDelegation.ts (#8142 batch cutover evidence; archived 2026-12-23) */
+/* @deprecated superseded-by: src/supra/supratik/core/callbackExecution.ts executeScheduleCallbackDirect + direct module legs, src/supra/supratik/core/ledgerSweep.ts, src/supra/supratik/doors/request.ts trigger-retention handler (#8628 Orchestrator DO exit; zero callers both ways verified by grep) */
 /**
- * SupraTik adapters — Deprecated orchestrator delegations, moved out of the agent file in place (never deleted). Each names its successor; the remaining callers are the named open decisions in #7215/#7614/#7615.
- *
- * Extracted verbatim from src/agents/scheduled-agent.ts in the
- * #7606 one-PR thin-agent extraction: the agent file is a thin
- * wrapper delegating to this service through the host port
- * (../ports/host.ts). Behaviour, records, and provenance are
- * unchanged; only the code home moved.
+ * Canonical live home (#8142 batch cutover, SupraTik 1 (#8370)): this file is
+ * the live implementation formerly at src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts;
+ * body, selectors/exports and behaviour are unchanged (parity by
+ * construction); every importer was rewired to this path in the
+ * same PR and the deprecated copy is archived path-mirrored at
+ * archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts with a superseded-by marker
+ * naming src/supra/supratik/adapters/orchestratorDelegation.ts. Future migration of these rules/
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type {

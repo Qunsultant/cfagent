@@ -433,3 +433,14 @@ Copilot reaches tools over MCP protocol only, and the webhook DO exit
 rides the chat terminus (#8480). The binding remains for chat/clear/
 reset (#8480), remaining stub callers (#8559) and final deletion
 (#8485).
+## Residual Orchestrator derefs exit (#8628)
+
+Trading email ingress terminates in the Worker: the Cloudflare
+`email()` handler and `POST /api/trading/email/inbound` run the shared
+trading-integrations handler over D1 ORM/audit (session key
+`inbound-email`), fail-loud on missing AGENT_DB or service identity —
+no OrchestratorAgent forward. The orchestrator-migration routes are
+retired (DO-to-DO copy; data migration never happens, old DO rows
+abandoned) and archived. `run_research_job` gates on AGENT_DB, the
+store its D1 workflow dispatch actually reads. Binding/class deletion
+stays #8485. Deploy held — merged is not live-proven.

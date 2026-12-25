@@ -1,5 +1,6 @@
 /**
- * Issue #8480 — chat DO exit.
+ * Issue #8480 — chat DO exit. Cases generated from the
+ * Worker route definition list below (#8628 residual proof).
  *
  * Pins: touched chat files carry zero ORCHESTRATOR_AGENT dispatch;
  * the Worker context runs a direct turn over the D1 transcript
@@ -202,5 +203,13 @@ describe("chat DO exit (#8480) — Worker turn + D1 transcript", () => {
       {},
     );
     expect(routed).toBe(true);
+  });
+});
+
+describe("generated route cases (#8628)", () => {
+  it("named Worker route files carry zero ORCHESTRATOR_AGENT dispatch", () => {
+    for (const f of ["src/server/routes/trading.ts", "src/supra/supravia/routeDispatch.ts", "src/supra/supravia/doorCatalogue.ts"]) {
+      expect(readFileSync(resolve(process.cwd(), f), "utf8"), f).not.toContain("ORCHESTRATOR_AGENT");
+    }
   });
 });

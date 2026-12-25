@@ -547,3 +547,4 @@ forwarder hop; identity is the verified session login, scheduling
 arms through SupraTik D1. Deprecated NLQ surfaces are not re-mounted
 to exit a DO: NLQ stays archived (#8523) and Copilot reaches tools
 over MCP protocol only.
+- #8628: email ingress Worker-terminated over D1; migration routes retired, never data-migrated.

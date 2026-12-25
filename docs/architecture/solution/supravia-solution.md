@@ -481,3 +481,8 @@ scoped by run id; blob capture is outcome-only (#1661). No NLQ webhook
 mount is composed here: NLQ is deprecated/archived (#8523), Copilot
 uses MCP client -> MCP server over MCP protocol only, and the webhook
 DO exit rides #8480.
+
+Residual Orchestrator derefs (#8628): orchestrator-migration
+routes retired/archived, research gate is AGENT_DB, trading email
+Worker-terminated over D1. Binding/class deletion stays #8485.
+Deploy held — merged is not live-proven.

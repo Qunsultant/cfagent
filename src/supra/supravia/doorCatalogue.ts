@@ -57,7 +57,6 @@ export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = [
   "handleAdminTenantQueueRoutes",
   "handleKvWipeRoutes",
   "handleDataLifecycleRoutes",
-  "handleOrchestratorMigrationRoutes",
   "handleSchedulesRoutes",
   "handleStockCopilotRoutes",
   "handleCopilotChannelsRoutes"
