@@ -457,3 +457,14 @@ catalogue/census CI (#8116, CISO) is not yet proven — families
 migrating onto the registrar consume their existing registry
 shape until that generation lands; no parallel definition or
 hand catalogue is added in between.
+
+Chat terminus DO-exit (#8480): `createWorkerChatContext`
+(src/server/routes/handlers/workerChatContext.ts) composes D1
+transcript, shared ChatTurnContext hooks
+(src/agents/orchestrator/chatTurnContext.ts — OrchestratorAgent
+delegates to the same class), AgentChatTurnRunner,
+handleMcpChatNlqRoutes deps, memoryReset deps, and the WS
+accept (wsUpgrade port, marketStream precedent). Scheduling arms
+via the SupraTik Worker runtime; async jobs submit/read via
+SupraFlo/D1. No ORCHESTRATOR_AGENT dispatch in the touched chat
+files; core duplicate POST /api/chat deleted.

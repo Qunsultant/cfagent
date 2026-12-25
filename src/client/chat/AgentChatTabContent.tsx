@@ -1,8 +1,7 @@
 import React from "react";
 import { resolveErrorAspect } from "../../aspects/errorCodes";
 import { logAspectEvent } from "../../aspects/loggingAspect";
-import { useAgentChat } from "@cloudflare/ai-chat/react";
-import { useAgent } from "agents/react";
+import { useWorkerChat } from "./workerChatClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { extractText } from "./types";
 import { useUrlSyncedTabs } from "../useUrlSyncedTabs";
@@ -220,21 +219,11 @@ export function AgentChatTabContentInner({
     [channelsProjection, activeView],
   );
 
-  // Issue #2568: Agents SDK routeAgentRequest routes by BINDING name
-  // kebabbed, not class name. The binding was SEARCH_AGENT (class
-  // OrchestratorAgent since migration v15, #2523), so this tab passed
-  // "SearchAgent" — /agents/search-agent/ — as the interim fix.
-  // Issue #2570 finished the rename on the binding side: the binding
-  // is now ORCHESTRATOR_AGENT, "OrchestratorAgent" kebabs to
-  // /agents/orchestrator-agent/, a real binding route, and the class
-  // name is the correct address again. Instance name (login) and DO
-  // state are unchanged by the binding rename: namespaces are per
-  // class, not per binding name — same namespace, same
-  // idFromName(login). (Pinned in
-  // tests/orchestrator_binding_rename_2570.test.ts and
-  // tests/agent_chat_routing_2568.test.ts.)
-  const agent = useAgent({ agent: "OrchestratorAgent", name: user.login });
-  const { messages, sendMessage, status, error, connectionError } = useAgentChat({ agent });
+  // Issue #8480: permanent Worker WebSocket chat (history GET +
+  // WS /api/chat/ws, D1 transcript keyed by login) — no Agents
+  // SDK useAgent/useAgentChat Durable Object connection.
+  const { messages, sendMessage, status, error, connectionError, reconnect, readyState } =
+    useWorkerChat(user.login);
 
   const activeError = error || connectionError;
   const errorAspect = useMemo(() => {
@@ -266,12 +255,10 @@ export function AgentChatTabContentInner({
   useEffect(() => {
     if (pendingPrompt && status !== "streaming" && status !== "submitted" && !isResetting) {
       sendMessage({
-        text: pendingPrompt.prompt,
-        content: pendingPrompt.prompt,
         role: "user",
-        parts: [{ type: "text", text: pendingPrompt.prompt }],
+        text: pendingPrompt.prompt,
         metadata: { sourceTab: pendingPrompt.sourceTab, userLogin: user.login },
-      } as any);
+      });
       onClearPendingPrompt?.();
     }
   }, [pendingPrompt, status, isResetting, sendMessage, user.login, onClearPendingPrompt]);
@@ -308,9 +295,9 @@ export function AgentChatTabContentInner({
     const text = raw.trim();
     if (!text || isBusy || isResetting) return false;
 
-    if (typeof (agent as any).reconnect === "function" && (agent as any).readyState !== 1) {
+    if (readyState !== 1) {
       try {
-        (agent as any).reconnect();
+        reconnect();
       } catch {
         // ignore
       }
@@ -331,13 +318,7 @@ export function AgentChatTabContentInner({
       }
     }
     try {
-      sendMessage({
-        text,
-        content: text,
-        role: "user",
-        parts: [{ type: "text", text }],
-        metadata: { sourceTab, userLogin: user.login },
-      } as any);
+      sendMessage({ role: "user", text, metadata: { sourceTab, userLogin: user.login } });
       return true;
     } catch (err) {
       log.error("agentChatTabContent.send_chat_message_failed", {
@@ -387,13 +368,7 @@ export function AgentChatTabContentInner({
       }
     }
     try {
-      sendMessage({
-        text: prompt,
-        content: prompt,
-        role: "user",
-        parts: [{ type: "text", text: prompt }],
-        metadata: { sourceTab: effectiveSource, userLogin: user.login },
-      } as any);
+      sendMessage({ role: "user", text: prompt, metadata: { sourceTab: effectiveSource, userLogin: user.login } });
     } catch (err) {
       log.error("agentChatTabContent.send_chip_action_failed", {
         message: "Failed to send chip action",

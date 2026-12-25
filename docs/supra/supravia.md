@@ -405,3 +405,17 @@ catalogue/census CI (#8116, CISO) is not yet proven — families
 migrating onto the registrar consume their existing registry
 shape until that generation lands; no parallel definition or
 hand catalogue is added in between.
+
+Chat terminus DO-exit (#8480): POST /api/chat, GET
+/api/chat/history, WS /api/chat/ws (legacy
+/agents/orchestrator-agent/<login> Worker-served), NLQ webhook,
+and /clear|/reset are Worker-served over the D1 transcript
+(sessionKey = verified login; DO-id-keyed history orphaned, no
+migration). The turn is the direct AgentChatTurnRunner drive of
+the shared ChatTurnContext hooks extracted from
+OrchestratorAgent — durable Think submission is lost (a turn
+dying with the isolate does not resume), disclosed. The chat tab
+uses history GET + permanent Worker WebSocket, not Agents SDK
+useAgent/useAgentChat. orchestrator-agent email is the Worker
+no-op (was the DO portOnEmail stub). Binding remains for sibling
+caller groups (#8483/#8485; #8481/#8482/#8484 merged).

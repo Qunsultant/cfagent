@@ -151,6 +151,7 @@ import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
+import { ChatTurnContext, type PendingChatTurn } from "./orchestrator/chatTurnContext";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
 import { executeResearchScheduleRun } from "@supra/res/research-schedule";
@@ -1117,25 +1118,7 @@ export class OrchestratorAgent extends PortThink {
    * rather than fabricating an ingress.
    */
   private turnTraceparent(): string | undefined {
-    const turn = this.pendingTurn;
-    if (!turn) return undefined;
-    if (!turn.traceparent) {
-      const trace = newTraceContext();
-      turn.traceparent = formatTraceparent(trace);
-      if (!turn.traceHopRecorded) {
-        turn.traceHopRecorded = true;
-        void recordTraceHopBestEffort(this.env, {
-          traceId: trace.traceId,
-          spanId: trace.spanId,
-          kind: "turn",
-          operation: "chat.turn",
-          timestampMs: Date.now(),
-          caller: turn.userLogin,
-          agent: "OrchestratorAgent",
-        });
-      }
-    }
-    return turn.traceparent;
+    return this.chatContext().turnTraceparent();
   }
 
   /**
@@ -2667,40 +2650,39 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Issue #686 (Think migration step 4 — CUTOVER): the turn stash.
-   * portBeforeTurn creates it for every turn — for facet turns from
-   * the port hooks' context, for direct and submitted turns by
-   * deriving it from the session (deriveTurn). portOnChatResponse
-   * consumes it. One in-flight chat turn per DO instance is the
-   * live semantic — the AIChatAgent base serialized turns the same
-   * way. Issue #1738: the stash is in-memory only; there is no
-   * durable turn sealing on eviction (see ADR 0005). Issue #2566:
-   * the SUBMISSION is now durable even though the stash is not —
-   * a persisted submission that outlives the instance re-executes
-   * on a fresh one and re-derives the stash then (ADR 0024).
+   * Issue #8480: the turn stash + hooks live in ChatTurnContext
+   * (./orchestrator/chatTurnContext.ts), shared with the Worker
+   * chat terminus — one implementation. This host binds its
+   * instance members; pendingTurn delegates to the context so
+   * existing readers (audit principal, turn tools) are unchanged.
    */
-  private pendingTurn?: {
-    userText: string;
-    userLogin: string;
-    sourceTab?: string;
-    isAutoOptionsResearchRequest: boolean;
-    recentTurns: Array<{ role?: string; content: string }>;
-    /** HTTP re-send of the history tail: the user mas_messages
-     * record already exists, so beforeTurn must not write it again. */
-    suppressUserRecord?: boolean;
-    route?: RouteDecision;
-    requestId: string;
-    /**
-     * Issue #2428 (Agent Mesh S17): the turn's mesh traceparent,
-     * minted lazily by turnTraceparent() on first read so every
-     * consumer of the turn (tools, doors, the NLQ screen port)
-     * shares ONE trace. Absent until first read — a turn nobody
-     * traces mints nothing.
-     */
-    traceparent?: string;
-    /** Issue #2428: the turn hop for this trace has been recorded. */
-    traceHopRecorded?: boolean;
-  };
+  private chatTurnContext?: ChatTurnContext;
+
+  private chatContext(): ChatTurnContext {
+    return (this.chatTurnContext ??= new ChatTurnContext({
+      env: this.env,
+      maxSteps: this.maxSteps ?? resolveShadowMaxSteps(this.env),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+      recordMessage: (role, content, agent) => this.recordMessage(role, content, agent),
+      submitAsyncJob: (job) => this.submitAsyncJob(job as never),
+      getMessages: () => this.getPortMessages(),
+      deleteMessages: (ids) => this.getActorSession().deleteMessages(ids),
+      deriveTurn: (ctx) => this.deriveTurn(ctx),
+      assembleGrounding: (userText) => this.assembleGrounding(userText),
+      readSettingRawD1: (key, login) => this.readSettingRawD1(key, login),
+      getTools: () => this.getTools(),
+      ensureTables: () => { this.ensureTables(); },
+      submittedTurnRoutes: this.submittedTurnRoutes,
+    }));
+  }
+
+  private get pendingTurn(): PendingChatTurn | undefined {
+    return this.chatTurnContext?.pendingTurn;
+  }
+
+  private set pendingTurn(turn: PendingChatTurn | undefined) {
+    this.chatContext().pendingTurn = turn;
+  }
 
   /**
    * Issue #2566: route outcomes of driver-submitted turns, keyed by
@@ -2720,22 +2702,12 @@ export class OrchestratorAgent extends PortThink {
 
   /** Actor configuration: the constructed model arm (step-2 decision). */
   getModel() {
-    return getWorkersAIModel(this.env);
+    return this.chatContext().getModel();
   }
 
-  /**
-   * Actor configuration: the fallback system prompt for turns that
-   * reach inference without beforeTurn instructions — the shared
-   * builder with a neutral route, mirroring the live prompt's shape.
-   */
+  /** Actor configuration: fallback system prompt (ChatTurnContext). */
   getSystemPrompt(): string {
-    return withFinalReplyContract(buildOrchestratorSystemPrompt({
-      route: { agent: "orchestrator", confidence: 1, reason: "Direct chat turn" },
-      memoryContext: "",
-      vectorContext: "",
-      optionsResearchContext: "",
-      isAutoOptionsResearchRequest: false,
-    }));
+    return this.chatContext().getSystemPrompt();
   }
 
   /** Actor configuration: the live per-turn tool factory (#312 single owner). */
@@ -2790,377 +2762,17 @@ export class OrchestratorAgent extends PortThink {
     return assembleGrounding(undefined, undefined, this.chatTurnHelpersContext(), userText);
   }
 
-  /**
-   * Issue #686: actor turn lifecycle — runs before every chat turn,
-   * whatever entry point drove it. Carries the duties the
-   * AIChatAgent-era onChatMessage + runAgenticChatTurn split between
-   * them: Judge routing (+ route.decided audit), the session-hygiene
-   * purge of empty assistant messages, the user mas_messages record
-   * (single writer for both entry points; suppressed only for an
-   * HTTP re-send whose record already exists), the auto-research
-   * NLQ pre-dispatch, grounding, and the per-turn TurnConfig (shared
-   * prompt builder; tools suppressed on auto-research turns via
-   * activeTools: [] — TurnConfig.tools is additive-only).
-   * Issue #1952: port* name — PortThink owns the Think-signature
-   * beforeTurn; this domain method is what the port hooks call.
-   */
+  /** Issue #8480: hooks delegate to the shared ChatTurnContext. */
   async portBeforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
-    this.ensureTables();
-    // Issue #2566: a driver-submitted turn arrives with no stash —
-    // the stash is derived from the session, and the correlation
-    // the driver stamped into the user message's metadata (its
-    // turnRequestId, and the re-send record suppression) is adopted
-    // so the driver can collect this turn's route outcome after
-    // the submission settles.
-    const derivedHere = !this.pendingTurn;
-    const turn: NonNullable<typeof this.pendingTurn> = this.pendingTurn ?? {
-      ...(await this.deriveTurn(ctx)),
-      requestId: crypto.randomUUID(),
-    };
-    this.pendingTurn = turn;
-    let submittedTurn = false;
-    if (derivedHere) {
-      try {
-        const session = await this.getPortMessages();
-        const lastUser = [...session].reverse().find((m: any) => m?.role === "user");
-        const meta = ((lastUser as any)?.metadata ?? {}) as {
-          turnRequestId?: unknown;
-          suppressUserRecord?: unknown;
-          recentTurns?: unknown;
-          autoOptionsResearch?: unknown;
-        };
-        if (typeof meta.turnRequestId === "string" && meta.turnRequestId) {
-          turn.requestId = meta.turnRequestId;
-          submittedTurn = true;
-          if (meta.suppressUserRecord === true) turn.suppressUserRecord = true;
-          // Caller-carried turn inputs the facet drive received
-          // directly (issue #2566): the Judge's recent-turns
-          // context and the caller's auto-research determination,
-          // adopted over the session derivation when present.
-          if (Array.isArray(meta.recentTurns)) {
-            turn.recentTurns = meta.recentTurns as Array<{ role?: string; content: string }>;
-          }
-          if (meta.autoOptionsResearch === true) turn.isAutoOptionsResearchRequest = true;
-        }
-      } catch {
-        // Best-effort correlation only; the turn proceeds unadopted.
-      }
-    }
-    const { userText, userLogin, isAutoOptionsResearchRequest, sourceTab } = turn;
-
-    // Session hygiene: delete empty assistant messages left behind
-    // by interrupted turns (the messages the live turn used to
-    // filter out of its model input); activity entries are kept.
-    try {
-      const uiMessages = await this.getPortMessages();
-      const staleIds = uiMessages
-        .filter((m: any) => {
-          if (!m || m.role !== "assistant" || m.metadata?.activity) return false;
-          const parts = Array.isArray(m.parts) ? m.parts : [];
-          const hasText = parts.some((p: any) => p && p.type === "text" && typeof p.text === "string" && p.text.trim());
-          const hasTool = parts.some((p: any) => p && p.type !== "text");
-          return !hasText && !hasTool;
-        })
-        .map((m: any) => m.id as string);
-      if (staleIds.length > 0) await this.getActorSession().deleteMessages(staleIds);
-    } catch {
-      // Best-effort hygiene; never break the turn.
-    }
-
-    const judge = new LLMJudge(this.env);
-    const route = isAutoOptionsResearchRequest
-      ? {
-        agent: "trading" as const,
-        confidence: 1,
-        reason: "Source-tagged Auto Options Research request; executing its options NLQ workflow directly",
-        needsConfirmation: false,
-      }
-      : await judge.route(userText, turn.recentTurns);
-    turn.route = route;
-    this.audit("route.decided", "judge", {
-      route: route.agent,
-      confidence: route.confidence,
-      reason: route.reason,
-      needsConfirmation: route.needsConfirmation,
-    });
-    if (submittedTurn) {
-      // Issue #2566: record the route for the waiting driver (the
-      // submission settles independently of this hook). FIFO-bound
-      // at 64: a driver that never collects (instance replaced
-      // mid-wait) must not grow the map without limit.
-      this.submittedTurnRoutes.set(turn.requestId, route);
-      while (this.submittedTurnRoutes.size > 64) {
-        const oldest = this.submittedTurnRoutes.keys().next().value;
-        if (oldest === undefined) break;
-        this.submittedTurnRoutes.delete(oldest);
-      }
-    }
-
-    if (userText && !turn.suppressUserRecord) {
-      this.recordMessage("user", userText, "orchestrator");
-    }
-
-    let optionsResearchContext = "";
-    if (isAutoOptionsResearchRequest) {
-      try {
-        const job = await this.submitAsyncJob({
-          capability: "nlq.execute",
-          payload: { query: userText, userLogin },
-        });
-        optionsResearchContext = [
-          "AUTO_OPTIONS_RESEARCH_JOB_SUBMITTED:",
-          JSON.stringify({
-            query: userText,
-            ...job,
-          }),
-        ].join("\n");
-        this.audit("options_research.chat_query_executed", "nlq", {
-          query: userText,
-          sourceTab: sourceTab,
-          jobId: job.jobId,
-          status: job.status,
-        });
-      } catch (error) {
-        optionsResearchContext = [
-          "AUTO_OPTIONS_RESEARCH_EXECUTION_ERROR:",
-          error instanceof Error ? error.message : "The Auto Options Research workflow failed.",
-        ].join("\n");
-        this.audit("options_research.chat_query_failed", "nlq", {
-          query: userText,
-          sourceTab: sourceTab,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
-
-    // Issue #7466: BizCopilot tenant/account/channel administration
-    // runs only through the manage_tenants / manage_accounts /
-    // manage_channels MCP tools — no deterministic branch in the turn.
-
-    const { memoryContext, vectorContext } = await this.assembleGrounding(userText);
-    // #2488/#2496: the CHAT_NLQ_MODE gate at the Think layer. The
-    // discovered catalog arrives through Think's auto-merge and
-    // TurnConfig.tools is additive-only, so while the switch
-    // resolves off the gate restricts the turn via activeTools
-    // (every merged tool except tool_openaimp_execute_nlq). The
-    // auto-research suppression below still wins outright.
-    const nlqGate: Partial<ChatNlqTurnGateResult> = isAutoOptionsResearchRequest
-      ? {}
-      : chatNlqTurnGate({
-          toolNames: Object.keys(ctx.tools ?? {}),
-          context: {
-            env: this.env,
-            // Issue #3741: the turn's identity + this instance's
-            // settings reader, so the chat/NLQ choice resolves
-            // per agent class and copilot registration through
-            // the one resolver (stored layer included). With
-            // nothing stored — production today — the resolution
-            // is the pre-#3741 env chain exactly.
-            // The settings reader is D1-backed and async (#7530);
-            // this gate's reader slot is sync, so it resolves
-            // env-only until the slot is asyncified.
-            className: "OrchestratorAgent",
-            registrationId: copilotRegistrationForSourceTab(sourceTab),
-          },
-          audit: (type, payload) => this.audit(type, "orchestrator", payload),
-        });
-    // Issue #3721 (Capability S4): the Stock Copilot's mcp-client
-    // activation. The discovered set is in the turn by #2496's
-    // merge (nothing to include or exclude here); the activation —
-    // the stock registration's declaration, read through the #3489
-    // class manifest against this deployment's env — is what
-    // steers a stock turn to the copilot's own discovered
-    // commands. A stock turn whose activation is withdrawn (the
-    // manifest's externalized override) is audited, never
-    // silently unsteered.
-    const stockMcpActivation = computeStockCopilotMcpActivation({
-      sourceTab,
-      env: this.env as unknown as Record<string, unknown>,
-    });
-    if (sourceTab === STOCK_COPILOT_SOURCE_TAB && !stockMcpActivation.active) {
-      this.audit("stock_copilot.mcp_client_inactive", "orchestrator", {
-        state: stockMcpActivation.state,
-      });
-    }
-    const chatExecSetting = await this.readSettingRawD1("stock_copilot:chat_execution_mode", userLogin);
-    const apState = await getAutopilotState(undefined, undefined, { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) }, AUTOPILOT_STATE_KEY);
-    const copilotExecutionMode: "autonomous" | "hitl" =
-      chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
-        ? "autonomous"
-        : "hitl";
-    // Issue #3839: the copilot's steering follows the ACTIVE broker/mode
-    // from the tenant selection, not a hardcoded broker. An unresolved or
-    // unsupported selection leaves the capability absent; the default
-    // Alpaca steering and the cycle's own refusal handle it.
-    // Issue #5100 (F3 of #5094): the turn's bound account, resolved for
-    // the stock AND options copilot registrations — this hook is the
-    // single turn entry, whatever drove the turn. The selection resolves
-    // once here and feeds both the stock capability (stock turns only)
-    // and the prompt's activeBinding (both paths — the stock builder
-    // and the generic builder render the same binding line from the
-    // one input field). General and BizCopilot turns carry no binding:
-    // activeBinding stays undefined and the prompt is byte-identical.
-    // The resolution is audited once per turn (copilot.turn_binding_
-    // resolved); a coded refusal audits the minimal unset context +
-    // the code, so the turn still answers read-only but never issues
-    // an order tool call. A store failure leaves activeBinding null
-    // (the order guards in §5.2 refuse independently) and audits
-    // nothing — the turn itself must never break on a binding read.
-    const copilotRegistration = copilotRegistrationForSourceTab(sourceTab);
-    let stockCopilotCapability: StockCopilotPromptCapability | undefined;
-    let activeBinding: AccountBindingTuple | null | undefined;
-    if (copilotRegistration === "stock" || copilotRegistration === "options") {
-      const copilotSelection = await resolveCopilotTradingSelection({
-        env: this.env,
-        readSettingRaw: (key) => this.readSettingRawD1(key, userLogin),
-      });
-      if (
-        stockMcpActivation.active &&
-        copilotSelection.resolved &&
-        isCopilotBroker(copilotSelection.selection.brokerId)
-      ) {
-        const capability = brokerCopilotCapability(copilotSelection.selection.brokerId);
-        stockCopilotCapability = {
-          brokerId: copilotSelection.selection.brokerId,
-          brokerLabel: BROKER_CATALOG[copilotSelection.selection.brokerId].label,
-          mode: copilotSelection.selection.mode,
-          environment: copilotSelection.selection.environment,
-          tools: capability.tools,
-          bracketOrders: capability.bracketOrders,
-          percentBrackets: capability.percentBrackets,
-        };
-      }
-      if (copilotSelection.resolved) {
-        const accountType = copilotRegistration === "options" ? "options" : "stock";
-        try {
-          const bindingRes = await resolveValidatedExecutionAccountContext(this.env, userLogin, {
-            broker: copilotSelection.selection.brokerId,
-            mode: copilotSelection.selection.mode,
-            accountType,
-            scope: "copilot",
-          });
-          if (bindingRes.ok) {
-            activeBinding = bindingRes.context.tuple;
-            this.audit("copilot.turn_binding_resolved", "orchestrator", {
-              ...accountBindingAuditFields(bindingRes.context),
-              accountId: bindingRes.context.accountId ? maskAccountId(bindingRes.context.accountId) : null,
-            });
-          } else {
-            activeBinding = null;
-            this.audit("copilot.turn_binding_resolved", "orchestrator", {
-              ...accountBindingAuditFields({
-                broker: copilotSelection.selection.brokerId,
-                mode: copilotSelection.selection.mode,
-                accountType,
-                scope: "copilot",
-                resolvedFromScope: null,
-                source: "unset",
-                tuple: {
-                  broker: copilotSelection.selection.brokerId,
-                  mode: copilotSelection.selection.mode,
-                  accountType,
-                  accountId: "",
-                },
-              }),
-              code: bindingRes.code,
-            });
-          }
-        } catch {
-          activeBinding = null;
-        }
-      } else {
-        activeBinding = null;
-      }
-    }
-    return {
-      instructions: buildOrchestratorSystemPrompt({
-        route,
-        memoryContext,
-        vectorContext,
-        optionsResearchContext,
-        isAutoOptionsResearchRequest,
-        stockCopilotMcpActive: stockMcpActivation.active,
-        stockCopilotCapability,
-        // Issue #5100 (F3 of #5094): the turn's bound account (stock
-        // and options registrations; undefined elsewhere).
-        activeBinding,
-        // #3727: the steering follows the SAME value the gate
-        // resolved for this turn (nlqGate.mode) — no second read
-        // of CHAT_NLQ_MODE. The auto-research branch never runs
-        // the gate; its steering stays the flagged-off default.
-        chatNlqEnabled: nlqGate.mode === "on",
-        copilotExecutionMode,
-      }),
-      maxSteps: this.maxSteps,
-      ...(isAutoOptionsResearchRequest
-        ? { activeTools: [] as string[] }
-        : nlqGate.activeTools
-          ? { activeTools: nlqGate.activeTools }
-          : {}),
-    };
+    return this.chatContext().beforeTurn(ctx);
   }
 
-  /**
-   * Issue #686: actor turn lifecycle — fires after a chat turn completes
-   * (any entry point) once the assistant message is persisted.
-   * Applies the live streamText onFinish side-effects: the assistant
-   * mas_messages record (route.agent attribution), judge.evaluate →
-   * response.evaluated audit, and best-effort VectorMemory remember.
-   * Consumes the turn stash.
-   * Issue #1952: port* name — PortThink owns the Think-signature
-   * onChatResponse (record-only during facet turns); this domain
-   * method is what the port hooks call after the append.
-   */
   async portOnChatResponse(result: ChatResponseResult): Promise<void> {
-    const turn = this.pendingTurn;
-    this.pendingTurn = undefined;
-    if (!turn || result.status === "error" || !result.message) return;
-    auditReplyCompleteness(result.message, turn, (t, a, p) => this.audit(t, a, p));
-    const text = this.extractMessageText(result.message);
-    if (!text || !turn.route) return;
-    const route = turn.route;
-    this.recordMessage("assistant", text, route.agent);
-    const judge = new LLMJudge(this.env);
-    const quality = await judge.evaluate({ question: turn.userText, answer: text, agent: route.agent });
-    // #5058: the evaluation record + a low score's `judge` learning, one call.
-    await recordTurnEvaluation({
-      env: this.env,
-      quality,
-      agent: route.agent,
-      requestId: turn.requestId,
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
-    });
-    await rememberTurnOutcome(this.env, {
-      requestId: turn.requestId,
-      operation: `chat:${route.agent}`,
-      summary: `Q: ${turn.userText.slice(0, 300)}\nA: ${text.slice(0, 500)}`,
-      success: quality.safe !== false && quality.grounded !== false,
-    });
-
-    // #5060: the daily memory bridge (durable fact → learning → vector recall).
-    await runDailyMemoryConsolidation({ env: this.env, memory: createOrmPorts(resolveAgentDbBinding(this.env)).memory as never });
+    return this.chatContext().onChatResponse(result);
   }
 
-  /**
-   * Issue #686: actor turn lifecycle — a chat turn that fails terminally
-   * surfaces the aspect format the AIChatAgent-era UI stream's
-   * onError produced ([code] title: message + remediation steps),
-   * after logging the same aspect event that handler recorded.
-   * Issue #1952: port* name and synchronous by design — Think calls
-   * its error hook without awaiting it, so only a sync hook controls
-   * the error text; PortThink owns the Think-signature name.
-   */
   portOnChatError(error: unknown): string {
-    const aspect = resolveErrorAspect(error);
-    logAspectEvent({
-      aspect: "ChatStream",
-      operationName: "uiStreamError",
-      code: aspect.code,
-      level: "error",
-      error: aspect.message,
-      audit: (e, _c, p) => this.audit(e, "orchestrator", p),
-    });
-    return `[${aspect.code}] ${aspect.title}: ${aspect.message}\n\nRemediation:\n${aspect.resolutionSteps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+    return this.chatContext().onChatError(error);
   }
 
   /**

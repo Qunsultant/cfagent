@@ -56,12 +56,6 @@ function stripJsonc(src: string): string {
   return out;
 }
 
-function kebab(name: string): string {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/_/g, "-")
-    .toLowerCase();
-}
 
 const wrangler = JSON.parse(
   stripJsonc(readFileSync(resolve(root, "wrangler.jsonc"), "utf8"))
@@ -73,31 +67,31 @@ const chatTab = readFileSync(
   "utf8"
 );
 
-function chatUseAgentName(): string {
-  const m = chatTab.match(/useAgent\(\{\s*agent:\s*"([^"]+)"/);
-  expect(m, "chat tab must call useAgent with a literal agent name").not.toBeNull();
-  return m![1];
-}
 
-describe("Copilot chat agent routing (issue #2568)", () => {
-  it("the chat tab's useAgent agent kebabs to an existing DO binding name", () => {
-    const bindingRoutes = new Set(
-      wrangler.durable_objects.bindings.map((b) => kebab(b.name))
+describe("Copilot chat routing (#2568 history, #8480 Worker WS)", () => {
+  it("the chat tab uses the permanent Worker WebSocket, not useAgent DO routing", () => {
+    expect(chatTab).not.toContain("useAgent({");
+    expect(chatTab).not.toContain("agents/react");
+    expect(chatTab).toContain("useWorkerChat(user.login)");
+    const client = readFileSync(
+      resolve(root, "src/client/chat/workerChatClient.ts"),
+      "utf8"
     );
-    expect(kebab(chatUseAgentName())).toBe("orchestrator-agent");
-    expect(bindingRoutes.has(kebab(chatUseAgentName()))).toBe(true);
-    expect(bindingRoutes.has("search-agent")).toBe(false);
+    expect(client).toContain("/api/chat/ws");
+    expect(client).toContain("/api/chat/history");
   });
 
-  it("ORCHESTRATOR_AGENT is bound to class OrchestratorAgent (migration v15; binding renamed by #2570), so the route and the class agree", () => {
+  it("ORCHESTRATOR_AGENT binding remains for sibling caller groups (chat no longer uses it)", () => {
     const binding = wrangler.durable_objects.bindings.find(
       (b) => b.name === "ORCHESTRATOR_AGENT"
     );
     expect(binding).toBeDefined();
     expect(binding!.class_name).toBe("OrchestratorAgent");
-  });
-
-  it("the chat tab passes OrchestratorAgent to useAgent (the finished #2570 shape)", () => {
-    expect(chatTab).toContain('agent: "OrchestratorAgent"');
+    const messaging = readFileSync(
+      resolve(root, "src/server/routes/messaging.ts"),
+      "utf8"
+    );
+    expect(messaging).toContain('path === "/api/chat/ws"');
+    expect(messaging).not.toContain("ORCHESTRATOR_AGENT");
   });
 });

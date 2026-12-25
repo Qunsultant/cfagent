@@ -31,7 +31,10 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
         );
       }),
     ).toBe(true);
-    expect(core).toContain('new URL("/chat" + url.search, "https://agent.internal")');
+    // #8480: the named /api/chat DO dispatch is deleted; chat is a
+    // Worker route, so core carries no /chat internal URL at all.
+    expect(core).not.toContain('new URL("/chat" + url.search, "https://agent.internal")');
+    expect(core).not.toContain("ORCHESTRATOR_AGENT");
     expect(core).not.toContain('new URL(subPath + url.search, "https://agent.internal")');
   });
 
@@ -101,12 +104,13 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
   });
 
   it(
-    "every /api/* path the client calls is claimed by a Worker router or the named /api/chat dispatch (#7249)",
+    "every /api/* path the client calls is claimed by a Worker router (#7249, #8480)",
     async () => {
       // The inverse of the #6858 gate: that gate pins that no /api/*
       // path forwards to a DO; this pin proves the other direction —
       // every /api/* path the client can request resolves to a Worker
-      // router (or the one named /api/chat dispatch). #7249 is the
+      // router (#8480: /api/chat, /api/chat/history, /api/chat/ws
+      // are Worker routes too). #7249 is the
       // regression that proved the gap: /api/research/* and
       // /api/options/* were client-called and unmounted for five days
       // while the gate stayed green, because the gate only checks the
@@ -334,9 +338,6 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
         "/api/market-data/snapshot",
         // Report detail.
         "/api/reports/test-id",
-        // Screener preset by id (#7838 v2 door: DELETE by id only —
-        // GET/POST by id are not routes; the client DELETE is claimed).
-        "/api/v2/screener/presets/test-id",
         // Screening family (goal screen, controls, outcomes; handler
         // branches exist in screenerResearch.ts, unmounted).
         "/api/screening/activity",
@@ -351,7 +352,6 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
         "/api/screening/outcomes",
         "/api/screening/reselection-proposals",
         // Trading settings/setup catalog.
-        "/api/trading/settings/report-dispatch-hitl",
         "/api/trading/setup-catalog",
         // Legacy schedule/workflow-run routes archived (#7865); client paths are now unmounted.
         "/api/schedules/create",
