@@ -23,6 +23,7 @@ home move (#7771) and mirrored-suite reorganization (#7772) are named
 slices, not claimed done.
 
 ## 1. What SupraIVV owns
+
 - **Test selection** — affected-test classification per PR (import graph,
   textual references, pin registry), fail-safe full fallback for
   cross-cutting diffs, threshold in config.
@@ -38,6 +39,7 @@ slices, not claimed done.
   mechanism, not asserted by the builder.
 
 ## 2. Boundaries
+
 - **vs SupraAud:** SupraAud judges performance/alpha-decay and keeps audit
   verdict records; SupraIVV verifies change correctness before merge.
   IVV verdicts record through SupraRec/SupraAud ports (#7774).
@@ -50,6 +52,7 @@ slices, not claimed done.
   **Not used:** SupraFlo execution, SupraPay, SupraExp surfaces.
 
 ## 3. Slices
+
 Definition/docs/mappings (#7770, this PR) → home move by rename (#7771) →
 mirrored capability suites + routing proof (#7772) → selective-CI
 hardening + metrics (#7773) → evidence doors only with a real consumer
@@ -57,14 +60,14 @@ hardening + metrics (#7773) → evidence doors only with a real consumer
 consumer exists.
 
 ## Platform qualities, products, and features
-| Product | Features | Evidence |
-|---|---|---|
-| Selective CI | Affected classification, pin triggers, full fallback, nightly full | #7761 on main |
-| Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
-| Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
-| IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
-| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md |
 
+| Product                | Features                                                                                                                                                                                                          | Evidence            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Selective CI           | Affected classification, pin triggers, full fallback, nightly full                                                                                                                                                | #7761 on main       |
+| Preflight              | Stale-base, pin-impact, local CI replication                                                                                                                                                                      | #7761 on main       |
+| Capability suites      | Mirrored tests per capability, routing proof                                                                                                                                                                      | Design; #7772       |
+| IVV verdicts           | Nightly/first-attempt metrics in daily duty                                                                                                                                                                       | Design; #7773/#7774 |
+| Rendered-page tracking | Generated route universe, dispositioned profiles, nightly all / PR related+smoke, advisory — including at enrollment: verdict is required-checks-by-name, advisory shards excluded, missing required fails closed | #8168; cicd.md      |
 
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 
@@ -80,3 +83,11 @@ Generated invariants replace manual pins; a missing verdict is
 pending/fail-closed, never a weakened check. SupraIVV owns the QA
 standard/selection/verdict, capabilities own their classified tests,
 SupraOps owns CI execution; this composes with generator #8116.
+
+Formatter (Prettier, changed files), Knip unused-code report artifact, and
+dependency-cruiser architecture rules run mechanically via modular
+`scripts/supraops/` invoked by `.github/workflows/supraops-qa.yml`
+(existing CI untouched). Rules: client-no-server, capability barrel-only,
+agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
+no-legacy-command, no-direct-provider; gate fails on new violations
+above `scripts/supraops/architecture-baseline.json`.
