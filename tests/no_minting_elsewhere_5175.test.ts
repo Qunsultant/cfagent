@@ -412,7 +412,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/a2a/resolution.ts:86 — `research:${login}` (DO namespace)
     // - src/agents/orchestrator.ts:948 — `research:${login}` (DO stub)
     // - src/server/routes/platform.ts:205 — `research:${userLogin}`
-    // - src/supra/suprapub/adapters/researchPublish.ts:196 — idempotency key
+    // - src/supra/suprares/adapters/researchPublish.ts:196 — idempotency key
     // - src/services/recommendationKernel.ts:369 — baseId
     // - src/agents/orchestrator.ts:1102 — `research:${login}` (#3185
     //   bridge: mirror provenance label for the reconcile's research
@@ -423,7 +423,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   the facet hosting the turn has throwaway storage, so the
     //   pipeline must run where getLatest() reads it. Count moves
     //   7 -> 9 with these two sites.)
-    // - src/supra/suprapub/adapters/researchPublish.ts:199 — `research:${report.runId}`
+    // - src/supra/suprares/adapters/researchPublish.ts:199 — `research:${report.runId}`
     //   (SupraDoc #7152: the publish leg names the research engine job
     //   as the SupraDoc step's job id — the SAME job id the run was
     //   dispatched under, not a new mint; the step needs ctx.jobId and

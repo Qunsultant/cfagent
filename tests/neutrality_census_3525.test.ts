@@ -1588,7 +1588,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
-  ["src/supra/suprapub/adapters/researchPublish.ts", "etrade", 2],
+  ["src/supra/suprares/adapters/researchPublish.ts", "etrade", 2],
   ["src/supra/supratik/core/scheduleCallbacks.ts", "etrade", 1],
   // #8303 slice C: callback contract types extracted to scheduleCallbackTypes.ts;
   // the one row is the dispatch-stub method name autoRenewETradeTokens (data-bearing
@@ -1725,7 +1725,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
   ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
-  ["src/agents/slackA2aDispatch.ts", "etrade", 11],
+  ["src/supra/suprapub/doors/slackA2aDispatch.ts", "etrade", 11],
   ["src/agents/slackAgent.ts", "etrade", 13],
   ["src/agents/social/README.md", "etrade", 1],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],

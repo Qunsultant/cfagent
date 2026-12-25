@@ -199,7 +199,7 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
 
 describe("slice wiring (source evidence)", () => {
   const orchestrator = fs.readFileSync(
-    path.resolve(__dirname, "../src/supra/suprapub/adapters/researchPublish.ts"),
+    path.resolve(__dirname, "../src/supra/suprares/adapters/researchPublish.ts"),
     "utf8"
   );
   const researchAgent = fs.readFileSync(
