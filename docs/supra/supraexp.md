@@ -906,3 +906,4 @@ NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP serve
 - #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
 
 - #8534: MCP Explorer catalogue is derived from the actual registered MCP server; every advertised tool/resource/prompt performs (`tests/mcp_explorer_perform_8534.test.ts`). Gateway definitions consumed from SupraVia (#8523), not duplicated here. #COO-spr9
+- #8546: Stock Screener v2 client seam preserves exact raw detail on non-JSON/empty HTTP failures (below-Worker 503) under named FAILURE_SCREEN_RUN_HTTP_<status> / FAILURE_SCREEN_RUNS_HTTP_<status> codes; server coded envelopes (e.g. STARTUP_GATE_NOT_READY) surface first, unchanged. #CAIO-quns
