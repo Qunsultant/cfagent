@@ -357,7 +357,7 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
     const ctx = {
       getScreenerDoors: vi.fn(() => screenerAgent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-      getResearchAgent: vi.fn(() => null),
+      getResearchExecutor: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),
       getOrm: vi.fn(),
       readSettingRaw: vi.fn(),
@@ -447,7 +447,7 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
     const ctx = {
       getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-      getResearchAgent: vi.fn(() => null),
+      getResearchExecutor: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),
       getOrm: vi.fn(() => orm),
       readSettingRaw: vi.fn(() => null),

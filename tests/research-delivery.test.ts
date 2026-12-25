@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-// Issue #1953: ResearchAgent is a PortThink now — mock the
+// Issue #1953: ResearchExecutor is a PortThink now — mock the
 // Think-coupled adapter module with a plain base class (the
 // api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader. The agents
@@ -24,7 +24,7 @@ vi.mock("../src/actors/thinkAdapter", () => {
     },
   };
 });
-import { ResearchAgent } from "../src/agents/research-agent";
+import { ResearchExecutor } from "../src/supra/suprares/core/researchExecutor";
 import type { ResearchReport } from "../src/services/researchPipeline";
 
 /**
@@ -71,8 +71,8 @@ function fixtureReport(): ResearchReport {
   };
 }
 
-function makeAgent(): ResearchAgent {
-  const agent = Object.create(ResearchAgent.prototype) as ResearchAgent;
+function makeAgent(): ResearchExecutor {
+  const agent = Object.create(ResearchExecutor.prototype) as ResearchExecutor;
   (agent as any).env = {};
   (agent as any).ctx = { storage: { get: async () => null, put: async () => {} } };
   return agent;
