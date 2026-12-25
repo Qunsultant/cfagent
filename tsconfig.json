@@ -238,7 +238,7 @@
       "@supra/sec/adapters/d1CredentialAdapter": ["./src/supra/suprasec/adapters/d1CredentialAdapter.ts"],
       "@supra/sec/adapters/d1SlackLinkAdapter": ["./src/supra/suprasec/adapters/d1SlackLinkAdapter.ts"],
       "@supra/sec/ports/slackLinkPorts": ["./src/supra/suprasec/ports/slackLinkPorts.ts"],
-      "@supra/sec/client": ["./src/supra/suprasec/client.ts"],
+      "@supra/exp/doors": ["./src/supra/supraexp/doors/index.ts"],
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],

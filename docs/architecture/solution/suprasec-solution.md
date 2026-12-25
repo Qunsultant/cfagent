@@ -56,17 +56,17 @@ owner Docker retest; merged is not delivered.
 - #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
 Snap doors (#8388): chat scope declarations for the SupraPub dispatch
 and SupraExe approval-ticket doors live in the one MCP_TOOL_SCOPES map.
-## Client bundle boundary (@supra/sec/client)
+## Experience boundary — SupraExp owns sign-in experience (#8514)
 
-SupraSec exposes two entries: the server barrel `@supra/sec` and the
-browser-safe `@supra/sec/client` (pure vocabulary only, no doors /
-adapters / MCP). Client importers (ApprovedFreeQuotaSection,
-authOutcome, landing) use /client exclusively; alias registered in
-tsconfig paths and both vite alias blocks. The client-graph gate
-test fails CI if any `node:` specifier becomes reachable from
-`src/client/main.tsx`, and affected-test selection always selects
-it on `src/` changes (vite build alone only warns when externalizing
-node builtins, so the build is not the gate). #CAIO-quns
+SupraExp owns every experience; SupraSec is server-only and has no
+client entry. Sign-in outcome and return-target vocabulary live in
+SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
+browser code and SupraSec both consume that door. Quota families
+reach the browser through the approved-free-quota API door response,
+never a SupraSec import. The client-graph gate
+(`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
+change) fails by name on any `node:` specifier or `@supra/sec*`
+import reachable from `src/client/main.tsx`. #CAIO-quns
 ## IdP profile config D1 fix (#8471)
 
 Identity-profile config is D1-owned (SupraSec), never DO RPC.

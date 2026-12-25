@@ -217,8 +217,8 @@ const FEED_BOUNDARY_FILES = [
  * changing one registry entry. This is the #7412 enforcement pattern
  * for this boundary; platform-wide enforcement stays open on #7188.
  *
- * Deep imports through the alias (@supra/exp/<directory>/…) are banned
- * the same way — use the barrel, never a directory under the alias.
+ * Deep imports through the alias are banned the same way, except the
+ * declared @supra/exp/doors entry (#8514 sign-in experience door).
  */
 const SUPRAEXP_BOUNDARY_PATTERNS = [
   {
@@ -227,7 +227,7 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
       "SupraExp boundary (#7534): import SupraExp only through the @supra/exp barrel; no deep imports into src/supra/supraexp/.",
   },
   {
-    group: ["@supra/exp/*"],
+    group: ["@supra/exp/*", "!@supra/exp/doors"],
     message:
       "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel.",
   },
