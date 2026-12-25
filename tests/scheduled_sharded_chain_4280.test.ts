@@ -405,7 +405,7 @@ const plainOutcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 const chainConfig = { serveDelaySeconds: 120, deliverDelaySeconds: 3600 };

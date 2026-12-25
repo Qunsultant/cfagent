@@ -48,24 +48,52 @@ describe("persona composition derivation (#7946)", () => {
   });
 
   it("every screener operation audience is its surface derivation", () => {
+    // #7949 shape: id = api_<remainder>, persona/audience/scope
+    // declared once in op.access. The surface each operation
+    // serves is pinned here so the declared persona must still
+    // equal its nav-composition derivation (#7838/#7946):
+    // research/execution consumer, task ledger (schedules:list)
+    // tenant — never widened to consumer.
+    const surfaceByName: Record<string, string> = {
+      screener_screen_run: "stock-screener-v2:screener",
+      screener_screen_read: "stock-screener-v2:screener",
+      screener_presets_list: "stock-hub:presets",
+      screener_presets_create: "stock-hub:presets",
+      screener_presets_delete: "stock-hub:presets",
+      screener_report_regenerate_run: "stock-screener-v2:runs",
+      screener_report_pdf_download: "stock-screener-v2:runs",
+      screener_report_xlsx_download: "stock-screener-v2:runs",
+      screener_report_csv_download: "stock-screener-v2:runs",
+      screener_latest_read: "stock-screener-v2:runs",
+      screener_run_read: "stock-screener-v2:runs",
+      screener_history_list: "stock-screener-v2:runs",
+      screener_tasks_list: "schedules:list",
+    };
+    expect(Object.keys(surfaceByName).sort()).toEqual(
+      SCREENER_OPERATIONS.map((o) => o.name).sort(),
+    );
     for (const op of SCREENER_OPERATIONS) {
-      expect(op.audience, op.id).toBe(minimumPersonaForSurface(op.surface));
+      expect(op.access.persona, op.id).toBe(
+        minimumPersonaForSurface(surfaceByName[op.name]),
+      );
     }
-    const tasks = SCREENER_OPERATIONS.find((o) => o.id === "tasks");
-    expect(tasks?.audience).toBe("tenant");
+    const tasks = SCREENER_OPERATIONS.find(
+      (o) => o.id === "api_screener_tasks_list",
+    );
+    expect(tasks?.access.persona).toBe("tenant");
   });
 
   it("consumer is refused the task ledger by coded 403; tenant passes", async () => {
     const service = {
       tasks: async () => [],
     } as unknown as ScreenerService;
-    const refused = await executeScreenerInput("tasks", {}, env, undefined, caller, {
+    const refused = await executeScreenerInput("api_screener_tasks_list", {}, env, undefined, caller, {
       service,
       classifyCaller: async () => "consumer",
     });
     expect(refused.status).toBe(403);
     expect((await refused.json()).code).toBe(SCREENER_AUDIENCE_FORBIDDEN);
-    const allowed = await executeScreenerInput("tasks", {}, env, undefined, caller, {
+    const allowed = await executeScreenerInput("api_screener_tasks_list", {}, env, undefined, caller, {
       service,
       classifyCaller: async () => "tenant",
     });
@@ -173,12 +201,14 @@ describe("parameterized run lookup (#7838)", () => {
   });
 
   it("door: GET runs/{runId} generated from registry, consumer audience", () => {
-    const op = SCREENER_OPERATIONS.find((o) => o.id === "run_read");
+    const op = SCREENER_OPERATIONS.find(
+      (o) => o.id === "api_screener_run_read",
+    );
+    expect(op?.name).toBe("screener_run_read");
     expect(op?.method).toBe("get");
     expect(op?.path).toBe("/api/v2/screener/runs/{runId}");
-    expect(op?.apiName).toBe("api_screener_run_read");
-    expect(op?.mcpName).toBe("mcp_screener_run_read");
-    expect(op?.audience).toBe("consumer");
+    expect(op?.mcpTool).toBe("mcp_screener_run_read");
+    expect(op?.access.persona).toBe("consumer");
   });
 });
 
