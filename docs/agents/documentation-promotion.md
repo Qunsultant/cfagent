@@ -113,3 +113,40 @@ restated in each one. Read the existing capability doc before claiming a
 documentation gap or drafting a parallel document.
 
 Doc-sync (#8523): every code change updates its relevant documentation in the same PR; minimal docs, no redundancy — one owning doc per rule, capability docs only where they name the changed surface.
+
+## 7. Fleet routines — generation-first + decision documentation (owner 2026-12-25, #8610)
+
+Two routines apply to every lane, CBO and the entire fleet, with no
+parallel private solutions. This section is their one process home;
+the PR template carries the lines, Policy Gate check (q) enforces
+them, and gitops §9 mirrors the template.
+
+1. **Generation-first.** Tests and catalogue/census surfaces are
+   generated or derived from the one definition wherever generation
+   covers the surface; no manual pins or hand-maintained census
+   where generation covers (check (n) blocks the pin itself; the
+   generation pipeline is #8163, catalogue/census generation #8116,
+   one definition #8578 — CTO is the single accountable generation
+   owner, collaborators contribute modules/proof). Every PR body
+   carries `Generation: generated | behavior | not-applicable — …;
+   no new manual pin/census`, naming the generated evidence or the
+   reason generation does not cover the surface. Behavior tests stay
+   where behavior, not enumeration, is the claim.
+2. **Decision documentation.** Every decision is documented the
+   same day in its one home, and the document update rides the same
+   PR as the change it decides. Every PR body carries
+   `Decision documentation: <docs/…md updated in this PR>` or
+   `Decision documentation: none — <reason>` when no decision was
+   made. Check (q) verifies a named document is in the same diff.
+   A decision older than a day without its documentation update is
+   the failure class **"unpromoted decision"** — named and
+   root-caused the day it is found (daily SupraOne proof), mechanism
+   fix made or filed the same day, exactly as §2 governs
+   unpromoted documents. Decision capture across conversations is
+   tracked in #8604; this section is the per-PR enforcement, not a
+   second capture home.
+
+Rollout: the gate evaluator runs from trusted main, so check (q)
+enforces after its PR merges; the template carries both lines for
+new PRs immediately, and already-open PRs add them on their next
+push or body edit.

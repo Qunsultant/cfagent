@@ -37,6 +37,10 @@
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
  *   "None" is a valid Dependencies value)
+ * - (q) fleet routines (owner 2026-12-25, issue #8610: "Generation:"
+ *   line naming generated/behavior/not-applicable + no-new-manual-
+ *   pin/census declaration; "Decision documentation:" line naming a
+ *   document in the same diff or none-with-reason)
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -677,7 +681,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "Related: Qunsultant/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "Related: Qunsultant/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).not.toContain("(a) linked issue");
@@ -687,7 +691,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "Related: OpenAIMP/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "Related: OpenAIMP/cfagent#2511 (not closing: the issue closes only after live proof).\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).not.toContain("(a) linked issue");
@@ -697,7 +701,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate({
       PR_TITLE: "feat: admin provisioning UI",
       PR_BODY:
-        "No linked issue here.\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        "No linked issue here.\n\n## Agent\n#ceo-aimp\n\nProcess documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
       PR_LABELS: "lane:ceo-aimp",
     });
     expect(res.stdout).toContain("(a) linked issue");
@@ -766,7 +770,7 @@ describe("rewritten wrapper", () => {
     const resStale = runPolicyGate(
       {
         PR_TITLE: "feat: stale branch work (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-stale-reversion"]
@@ -794,7 +798,7 @@ describe("rewritten wrapper", () => {
       const resRevert = runPolicyGate(
         {
           PR_TITLE: "feat: revert someone else's file (#1684) #CTO-mbshr",
-          PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          PR_BODY: "Fixes #1684\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
           PR_LABELS: "lane:cto-mbshr",
         },
         ["--base", "fixture-base-3917", "--head", "branch-real-revert-3917"]
@@ -812,7 +816,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -826,7 +830,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: fragment-only change (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-fragment"]
@@ -869,7 +873,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -884,7 +888,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -899,7 +903,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: [Out-of-Scope] rollout runbook — see #4099\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: [Out-of-Scope] rollout runbook — see #4099\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -914,7 +918,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -929,7 +933,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: something\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: something\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-compliant"]
@@ -959,8 +963,112 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: add awesome feature (#1684) #CTO-mbshr",
         PR_BODY:
-          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: new — new watchdog handler\n\nDependencies: #4050 (open) — parent epic\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: new — new watchdog handler\n\nDependencies: #4050 (open) — parent epic\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  const routineBody = (generation: string, decision: string) =>
+    "Fixes #8610\n\n## Agent\n#CBO-mlops\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\n" +
+    generation +
+    "\n\n" +
+    decision +
+    "\n\nADD.md conformance: fixture — Policy Gate check (m)";
+
+  it("rejects a PR missing the generation line (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody("", "Decision documentation: none — no decision made here"),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) generation");
+  });
+
+  it("rejects a generation line without the no-new-manual-pin/census declaration (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: generated — from the one definition",
+          "Decision documentation: none — no decision made here"
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) generation");
+    expect(res.stdout).toContain("no new manual pin/census");
+  });
+
+  it("rejects a PR missing the decision-documentation line (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: behavior — gate fixtures; no new manual pin/census",
+          ""
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(q) decision documentation");
+  });
+
+  it("rejects a decision document named but not in the diff, and bare none (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const named = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: behavior — gate fixtures; no new manual pin/census",
+          "Decision documentation: docs/agents/documentation-promotion.md updated"
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(named.status).toBe(1);
+    expect(named.stdout).toContain("(q) decision documentation");
+    expect(named.stdout).toContain("not in this PR's diff");
+    const bare = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: behavior — gate fixtures; no new manual pin/census",
+          "Decision documentation: none"
+        ),
+        PR_LABELS: "lane:cbo-mlops",
+      },
+      ["--base", "main", "--head", "branch-compliant"]
+    );
+    expect(bare.status).toBe(1);
+    expect(bare.stdout).toContain("(q) decision documentation");
+  });
+
+  it("passes Policy Gate (q) with both routine lines in valid form (issue #8610)", () => {
+    runGit(tempRepoDir, ["checkout", "branch-compliant"]);
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "feat: routines (#8610) #CBO-mlops",
+        PR_BODY: routineBody(
+          "Generation: generated — derived from the one definition; no new manual pin/census",
+          "Decision documentation: none — no decision made in this change"
+        ),
+        PR_LABELS: "lane:cbo-mlops",
       },
       ["--base", "main", "--head", "branch-compliant"]
     );
@@ -986,7 +1094,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: delete src file (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-src-deletion"]
@@ -1000,7 +1108,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive emptied src file (#5828) #ceo-aimp",
-        PR_BODY: "Fixes #5828\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #5828\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-archive-move"]
@@ -1013,7 +1121,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive plans reports (#7808) #ceo-aimp",
-        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-archive-paired"]
@@ -1026,7 +1134,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive edited plans reports (#7808) #ceo-aimp",
-        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-archive-edited"]
@@ -1039,7 +1147,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: archive header plans reports (#7847) #coo-spr9",
-        PR_BODY: "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:coo-spr9",
       },
       ["--base", "main", "--head", "branch-archive-header"]
@@ -1052,7 +1160,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: move reports to domain folder (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-live-successor-paired"]
@@ -1065,7 +1173,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: remove identical duplicate report (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-identical-duplicate"]
@@ -1078,7 +1186,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "docs: remove already-archived stub (#8051) #ceo-aimp",
-        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #8051\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-already-archived"]
@@ -1092,7 +1200,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: deprecate old API (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-deprecation-good"]
@@ -1106,7 +1214,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: deprecate without successor (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", "main", "--head", "branch-deprecation-bad"]
@@ -1120,7 +1228,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: fallback for deprecated endpoint (#3504) #ceo-aimp",
-        PR_BODY: "Fixes #3504\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #3504\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:ceo-aimp",
       },
       ["--base", "main", "--head", "branch-deprecation-prose"]
@@ -1148,7 +1256,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename test file with edits (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-rename-allowed"]
@@ -1163,7 +1271,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename test file dropping one test (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-rename-drops-test"]
@@ -1177,7 +1285,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: delete test file, add unrelated file (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-deletion-unrelated-add"]
@@ -1191,7 +1299,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: rename src file with heavy edits (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-src-rename-heavy-edit"]
@@ -1206,7 +1314,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "refactor: move test file keeping titles (#1917) #CAIO-quns",
-        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-move-exact-titles"]
@@ -1224,14 +1332,14 @@ describe("rewritten wrapper", () => {
       {
         number: 101,
         title: "feat: first PR missing changelog (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-no-changelog",
       },
       {
         number: 102,
         title: "feat: second PR with fragment (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-fragment",
       },
@@ -1251,7 +1359,7 @@ describe("rewritten wrapper", () => {
       {
         number: 102,
         title: "feat: second PR with fragment (#1684)",
-        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cto-mbshr"],
         head: "branch-fragment",
       },
@@ -1275,7 +1383,7 @@ describe("rewritten wrapper", () => {
           {
             number: 103,
             title: "refactor: delete src file (#1684)",
-            body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+            body: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
             labels: ["lane:cto-mbshr"],
             head: "branch-src-deletion",
           },
@@ -1314,7 +1422,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: sim fragment (#1684) #CTO-mbshr",
-        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #1684\n\n## Agent\n#CTO-mbshr\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:cto-mbshr",
       },
       ["--base", mainWithFresh, "--head", mergeHead]
@@ -1382,7 +1490,7 @@ describe("rewritten wrapper", () => {
       {
         number: 200,
         title: "fix: mq false positive regression (#2519) #CFO-qunso",
-        body: "Fixes #2519\n\n## Agent\n#CFO-qunso\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #2519\n\n## Agent\n#CFO-qunso\n\n- [x] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:cfo-qunso"],
         // prHead is cut from main~1, so it lacks fresh.ts.
         // The per-PR merge-base fix should diff it against main~1 only.
@@ -1425,7 +1533,7 @@ describe("rewritten wrapper", () => {
     const res = runPolicyGate(
       {
         PR_TITLE: "feat: branch with merged main (#2546) #COO-spr9",
-        PR_BODY: "Fixes #2546\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_BODY: "Fixes #2546\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:coo-spr9",
       },
       ["--base", "main", "--head", branchHead]
@@ -1535,7 +1643,7 @@ describe("rewritten wrapper", () => {
       {
         number: 2571,
         title: "fix: pr test (#2571) #COO-spr9",
-        body: "Fixes #2571\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        body: "Fixes #2571\n\n## Agent\n#COO-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         labels: ["lane:coo-spr9"],
         head: prHead,
       },
@@ -1577,7 +1685,7 @@ describe("rewritten wrapper", () => {
       return runPolicyGate(
         {
           PR_TITLE: "test(pin): fixture",
-          PR_BODY: "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_BODY: "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:clo-arsi",
         },
         ["--base", "main", "--head", "HEAD"],
@@ -1650,7 +1758,7 @@ describe("rewritten wrapper", () => {
       return runPolicyGate(
         {
           PR_TITLE: "feat(client): fixture",
-          PR_BODY: "Qunsultant/cfagent#8518\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_BODY: "Qunsultant/cfagent#8518\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:coo-spr9",
         },
         ["--base", "main", "--head", "HEAD"],
