@@ -1547,3 +1547,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: Worker executors in the existing dispatch modules (`browserA2aDispatch`, `slackA2aDispatch`, `sandboxA2aDispatch`, `aiSearchDispatch`/`aiSearchPaths`, `payments/workerExecutor`) over the same services; A2A workerHandler surfaces, mesh doors, HTTP intercepts and MCP/search routes consume them.
 - Consumers at deprecation: none on the classes — all stub callers cut over in the same PR; wrangler bindings removed, migration v21 `deleted_classes` names all five, Env/exports removed, registry entries tombstoned retired.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-25 — SupraTap broker/provider-port homes, delegate shims pending archive (#8042)
+
+- Files: `src/trading/tastytrade/{credentials,platform}.ts`, `src/config/{tastytrade,ibkr}.ts`, `src/data/{providerConfigPorts,providerCapturePorts,dataProviderPortsProvider,buildDataProviderPorts,createProviderConfigPorts,createProviderCapturePorts,d1ProviderConfigAdapter,d1ProviderCaptureAdapter,inMemoryProviderConfigAdapter,inMemoryProviderCaptureAdapter}.ts` — now delegate-only re-exports, no logic. Superseded provider placeholder archived mirrored: `archive/src/supra/supratap/adapters/providers/tastytrade/README.deprecated.md`.
+- Reason: implementations moved whole-file as-is into SupraTap homes (adapters/brokers/tastytrade, seeds, ports, adapters); the mixed credentials file split method-by-method, credential/OAuth/verify to SupraSec identity (`src/supra/suprasec/core/identity/tastytradeOAuth.ts`), broker binding to `adapters/brokers/tastytrade/binding.ts`.
+- Replacement: `src/supra/supratap/{ports,adapters,seeds}/` and SupraSec identity barrels.
+- Consumers at deprecation: existing importers via shims; archive path-mirrored after importers repoint (Qunsultant/cfagent#8050), zero-caller proof both ways then.
+- Deletion condition: archive is end state; deletion only via Policy Gate amendment.

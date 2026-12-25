@@ -312,7 +312,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/client/options/OptionsResearchPanel.tsx", "ChainContextValue", "security", "shape of counted ChainContext (OptionsResearchPanel.tsx:503), not a separate definition (recount §1.3)"],
   ["src/client/platformContextStore.ts", "PlatformContextResponse", "security", "underlying type of counted PlatformContext, not a separate definition (recount §1.3)"],
   ["src/supra/supraflo/core/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
-  ["src/data/providerCapturePorts.ts", "ResolvedRunContext", "security", "domain-internal parameter object (provider capture), not a counted context (recount §1.3)"],
+  ["src/supra/supratap/ports/providerCapturePorts.ts", "ResolvedRunContext", "security", "domain-internal parameter object (provider capture), not a counted context (recount §1.3)"],
   ["src/messaging/messagingPorts.ts", "JobContext", "security", "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)"],
   ["src/observability/aspects.ts", "ObservabilityAspectContext", "security", "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)"],
   ["src/observability/observabilityPorts.ts", "TraceContext", "security", "domain-internal parameter object (observability ports), not a counted context (recount §1.3)"],

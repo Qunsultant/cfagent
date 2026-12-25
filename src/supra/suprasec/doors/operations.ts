@@ -42,7 +42,7 @@
  * operations below plus the 65 route operations in
  * doors/routeOperations.ts — with the two deprecated
  * role-grants aliases named-excluded there. Parity pin:
- * tests/suprasec_registry_parity_7877.test.ts.
+ * tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts.
  */
 import { z } from "zod";
 import { BusinessError } from "../../../outcomes/outcomeAspects";

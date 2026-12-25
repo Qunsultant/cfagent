@@ -48,7 +48,7 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
       "src/supra/suprares/taxonomy/index.ts",
       "archive/src/client/catalog/index.deprecated.ts",
       "archive/src/server/routes/handlers/catalog.deprecated.ts",
-      "src/data/providerConfigPorts.ts", // #7654 capability-route registry re-export (not catalog)
+      "src/supra/supratap/ports/providerConfigPorts.ts", // #7654/#8042 capability-route registry re-export (not catalog)
       "src/data/seedRowStores.ts", // #7654 spine seed-row store (not catalog)
     ],
   ],
