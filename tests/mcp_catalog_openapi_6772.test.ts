@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  API_ENDPOINT_CATALOG,
-  IAAA_CATALOG_GAPS,
-} from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG, IAAA_CATALOG_GAPS } from "../src/client/iaaaEndpointCatalog";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { buildMcpServerOasfRecord } from "../src/services/oasfRecords";
 
@@ -29,7 +26,7 @@ describe("#6772 FS-4 API endpoints: Worker MCP catalog & endpoint metadata", () 
 
   it("scanner tool gap rows cite workerScannerHandler.ts instead of cloudflareWalletsScanner.ts", () => {
     const scannerRows = IAAA_CATALOG_GAPS.filter((r) =>
-      ["screen_options", "scanner_status", "get_scan_job", "list_scan_jobs"].includes(r.item)
+      ["screen_options", "scanner_status", "get_scan_job", "list_scan_jobs"].includes(r.item),
     );
     expect(scannerRows).toHaveLength(4);
     for (const row of scannerRows) {

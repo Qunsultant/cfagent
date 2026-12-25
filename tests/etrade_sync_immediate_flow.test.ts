@@ -55,7 +55,10 @@ async function makeEnv() {
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
-  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   // #6989: binding AGENT_DB also binds the commercial/profile D1
   // adapters the setup/profile routes read (pre-#6989 they were
   // null → 503). The fresh MockD1 has no tables, so ensure the
@@ -146,7 +149,8 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
   });
 
   it("orchestrator immediate regex matches interactive broker/trading/options routes, the opportunity-hunt seam (issue 6293), and the catalog seams (issue 6604)", () => {
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
+    const isImmediateEndpoint =
+      /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
 
     expect(isImmediateEndpoint.test("/etrade/status")).toBe(true);
     expect(isImmediateEndpoint.test("/etrade/positions")).toBe(true);

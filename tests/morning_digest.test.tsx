@@ -35,11 +35,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
-import {
-  MorningDigest,
-  overnightWindow,
-  type DigestRun,
-} from "../src/client/MorningDigest";
+import { MorningDigest, overnightWindow, type DigestRun } from "../src/client/MorningDigest";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -94,13 +90,13 @@ function mockPending(items: Array<Record<string, unknown>>) {
         return { ok: true, status: 200, json: async () => ({ pending: items }) } as any;
       }
       return { ok: false, status: 404, json: async () => ({ error: "not found" }) } as any;
-    })
+    }),
   );
 }
 
 function buttonByText(text: string): HTMLButtonElement | null {
   return Array.from(container.querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === text
+    (b) => b.textContent?.trim() === text,
   ) as HTMLButtonElement | null;
 }
 
@@ -152,7 +148,12 @@ describe("Issue #1328 — MorningDigest", () => {
     mockPending([]);
     const p = props([
       run({
-        partial: { quotedCount: 47, requestedCount: 100, failedSymbols: ["AAPL"], failureReasons: { other: 53 } },
+        partial: {
+          quotedCount: 47,
+          requestedCount: 100,
+          failedSymbols: ["AAPL"],
+          failureReasons: { other: 53 },
+        },
       }),
     ]);
     await render(<MorningDigest {...p} />);
@@ -181,12 +182,22 @@ describe("Issue #1328 — MorningDigest", () => {
 
   it("run entries link to run detail and held items link to the queue", async () => {
     mockPending([
-      { confirmationId: "conf-1", kind: "screener", detail: "Screener follow-up", expiresAt: iso(at(25, 11)) },
+      {
+        confirmationId: "conf-1",
+        kind: "screener",
+        detail: "Screener follow-up",
+        expiresAt: iso(at(25, 11)),
+      },
     ]);
     const onSelectRun = vi.fn();
     const onViewQueue = vi.fn();
     await render(
-      <MorningDigest runs={[run()]} nowMs={at(25, 10)} onSelectRun={onSelectRun} onViewQueue={onViewQueue} />
+      <MorningDigest
+        runs={[run()]}
+        nowMs={at(25, 10)}
+        onSelectRun={onSelectRun}
+        onViewQueue={onViewQueue}
+      />,
     );
     await act(async () => {
       buttonByText("View run detail")!.click();

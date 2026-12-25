@@ -92,7 +92,9 @@ vi.mock("../src/trading", async () => {
   const advancedOrders = await vi.importActual<any>("../src/trading/advancedOrders");
   const leaf_trading_limit_keys = await vi.importActual<any>("../src/trading/limits");
   const leaf_routed_broker_ids = await vi.importActual<any>("../src/trading/brokerCatalog");
-  const leaf_optionscreenerfilterfields = await vi.importActual<any>("../src/trading/screeningSchemas");
+  const leaf_optionscreenerfilterfields = await vi.importActual<any>(
+    "../src/trading/screeningSchemas",
+  );
   const leaf_cancel_order_classes = await vi.importActual<any>("../src/trading/cancelFilters");
   const leaf_time_in_force_values = await vi.importActual<any>("../src/trading/timeInForce");
   return {
@@ -205,14 +207,19 @@ const marketDataMocks = (marketDataMod as any).__mockMarketData as {
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (overrides: Partial<MarketDataResearchRouteDeps> = {}): MarketDataResearchRouteDeps =>
+const baseCtx = (
+  overrides: Partial<MarketDataResearchRouteDeps> = {},
+): MarketDataResearchRouteDeps =>
   ({
     // Phase 3 (#6550): monetization is ON via
     // environment.config.json; these screen tests pin the seam, not
     // the paid gate, so it stays off.
     env: { MARKER: "env", MONETIZATION_ENABLED: "false" } as any,
     audit: vi.fn(),
-    getScreenerDoors: () => ({ runScreen: screenerMocks.fns.runScreen, runShardedRetired5828: screenerMocks.fns.runShardedRetired5828 }),
+    getScreenerDoors: () => ({
+      runScreen: screenerMocks.fns.runScreen,
+      runShardedRetired5828: screenerMocks.fns.runShardedRetired5828,
+    }),
     runStockScreenViaEngine: delegateSeamFake(screenerMocks.fns.runScreen),
     persistScreenerReportCanonical: screenerMocks.persist,
     ...overrides,
@@ -224,7 +231,10 @@ const baseCtx = (overrides: Partial<MarketDataResearchRouteDeps> = {}): MarketDa
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
     method,
-    headers: { "x-user-login": "alice", ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+    headers: {
+      "x-user-login": "alice",
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+    },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
@@ -262,16 +272,30 @@ function assertOrdered(srcText: string, markers: string[]) {
 
 describe("market-data research route inventory (extraction #377)", () => {
   it("the quote/research route conditions appear in the module in the original relative order", () => {
-    assertOrdered(src("server/routes/handlers/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[0], QUOTE_MARKERS);
+    assertOrdered(
+      src("server/routes/handlers/marketDataResearch.ts").split(
+        "handleMarketDataCompareScreenRoutes",
+      )[0],
+      QUOTE_MARKERS,
+    );
   });
 
   it("the compare/screen route conditions appear in the module in the original relative order", () => {
-    assertOrdered(src("server/routes/handlers/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[1], SCREEN_MARKERS);
+    assertOrdered(
+      src("server/routes/handlers/marketDataResearch.ts").split(
+        "handleMarketDataCompareScreenRoutes",
+      )[1],
+      SCREEN_MARKERS,
+    );
   });
 
   it("the alpaca-named market-data routes are NOT owned by this module", () => {
     const moduleSrc = src("server/routes/handlers/marketDataResearch.ts");
-    for (const p of ["/market-data/snapshot", "/market-data/alpaca/account", "/market-data/alpaca/order"]) {
+    for (const p of [
+      "/market-data/snapshot",
+      "/market-data/alpaca/account",
+      "/market-data/alpaca/order",
+    ]) {
       expect(moduleSrc).not.toContain(`"${p}"`);
     }
   });
@@ -279,13 +303,13 @@ describe("market-data research route inventory (extraction #377)", () => {
   it("the original inline blocks are gone from orchestrator.ts", () => {
     const orchSrc = src("agents/orchestrator.ts");
     for (const cond of [
-  '(path.endsWith(\"/market-data/quote\") || path.endsWith(\"/foss/quote\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/fundamentals\") || path.endsWith(\"/foss/fundamentals\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/bars\") || path.endsWith(\"/foss/bars\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/research\") || path.endsWith(\"/foss/research\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
-  '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
+      '(path.endsWith(\"/market-data/quote\") || path.endsWith(\"/foss/quote\")) && request.method === \"GET\"',
+      '(path.endsWith(\"/market-data/fundamentals\") || path.endsWith(\"/foss/fundamentals\")) && request.method === \"GET\"',
+      '(path.endsWith(\"/market-data/bars\") || path.endsWith(\"/foss/bars\")) && request.method === \"GET\"',
+      '(path.endsWith(\"/market-data/research\") || path.endsWith(\"/foss/research\")) && request.method === \"GET\"',
+      '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
+      '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
+      '(path.endsWith(\"/market-data/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
     ]) {
       expect(orchSrc, `leftover inline condition: ${cond}`).not.toContain(cond);
     }
@@ -294,9 +318,13 @@ describe("market-data research route inventory (extraction #377)", () => {
   it("both delegations stand at the exact original positions around the alpaca-market-data delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("supra/supravia/routeDispatch.ts");
-    const quoteIdx = dispatchSrc.indexOf("handleMarketDataQuoteResearchRoutes(execution, universal, ");
+    const quoteIdx = dispatchSrc.indexOf(
+      "handleMarketDataQuoteResearchRoutes(execution, universal, ",
+    );
     const alpacaIdx = dispatchSrc.indexOf("handleAlpacaMarketDataRoutes(execution, universal, ");
-    const screenIdx = dispatchSrc.indexOf("handleMarketDataCompareScreenRoutes(execution, universal, ");
+    const screenIdx = dispatchSrc.indexOf(
+      "handleMarketDataCompareScreenRoutes(execution, universal, ",
+    );
     expect(quoteIdx, "quote-research delegation missing").toBeGreaterThan(-1);
     expect(alpacaIdx, "slice-13 alpaca-market-data delegation missing").toBeGreaterThan(-1);
     expect(screenIdx, "market-data-screening delegation missing").toBeGreaterThan(-1);
@@ -307,7 +335,15 @@ describe("market-data research route inventory (extraction #377)", () => {
 
 describe("market-data research handler behavior (extraction #377)", () => {
   it("GET /market-data/quote returns the service result (200)", async () => {
-    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/quote?symbol=NVDA"), urlOf("/api/market-data/quote?symbol=NVDA"), "/api/market-data/quote", "s");
+    const res = await handleMarketDataQuoteResearchRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/market-data/quote?symbol=NVDA"),
+      urlOf("/api/market-data/quote?symbol=NVDA"),
+      "/api/market-data/quote",
+      "s",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(await res!.json()).toMatchObject({ symbol: "NVDA", price: 195.5 });
@@ -317,7 +353,15 @@ describe("market-data research handler behavior (extraction #377)", () => {
   });
 
   it("GET /market-data/bars stamps live provenance and the source label", async () => {
-    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/bars?symbol=NVDA"), urlOf("/api/market-data/bars?symbol=NVDA"), "/api/market-data/bars", "s");
+    const res = await handleMarketDataQuoteResearchRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/market-data/bars?symbol=NVDA"),
+      urlOf("/api/market-data/bars?symbol=NVDA"),
+      "/api/market-data/bars",
+      "s",
+    );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(res!.status).toBe(200);
@@ -329,7 +373,15 @@ describe("market-data research handler behavior (extraction #377)", () => {
 
   it("GET /market-data/bars falls back to generated provenance when bars carry none", async () => {
     marketDataMocks.fns.getHistoricalBars.mockResolvedValueOnce([{ t: 1, c: 100 }]);
-    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/bars?symbol=NVDA"), urlOf("/api/market-data/bars?symbol=NVDA"), "/api/market-data/bars", "s");
+    const res = await handleMarketDataQuoteResearchRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/market-data/bars?symbol=NVDA"),
+      urlOf("/api/market-data/bars?symbol=NVDA"),
+      "/api/market-data/bars",
+      "s",
+    );
     const body = (await res!.json()) as any;
     expect(body.provenance).toBe("generated");
     expect(body.source).toContain("MOCK-GENERATED");
@@ -337,19 +389,40 @@ describe("market-data research handler behavior (extraction #377)", () => {
 
   it("GET /market-data/research returns the report and audits the generation", async () => {
     const ctx = baseCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, req("GET", "/api/market-data/research?symbol=NVDA"), urlOf("/api/market-data/research?symbol=NVDA"), "/api/market-data/research", "s");
+    const res = await handleMarketDataQuoteResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/api/market-data/research?symbol=NVDA"),
+      urlOf("/api/market-data/research?symbol=NVDA"),
+      "/api/market-data/research",
+      "s",
+    );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.analystRating).toBe("buy");
     expect(ctx.audit).toHaveBeenCalledWith(
       "market_data.research_generated",
       "research",
-      expect.objectContaining({ symbol: "NVDA", rating: "buy", did: "did:test:123", provenance: "hybrid" })
+      expect.objectContaining({
+        symbol: "NVDA",
+        rating: "buy",
+        did: "did:test:123",
+        provenance: "hybrid",
+      }),
     );
   });
 
   it("POST /market-data/compare honors the body symbols", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("POST", "/api/market-data/compare", { symbols: ["NVDA", "AMD"] }), urlOf("/api/market-data/compare"), "/api/market-data/compare", "s");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("POST", "/api/market-data/compare", { symbols: ["NVDA", "AMD"] }),
+      urlOf("/api/market-data/compare"),
+      "/api/market-data/compare",
+      "s",
+    );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.count).toBe(2);
@@ -357,7 +430,15 @@ describe("market-data research handler behavior (extraction #377)", () => {
   });
 
   it("GET /market-data/providers returns the provider statuses", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/providers"), urlOf("/api/market-data/providers"), "/api/market-data/providers", "s");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/market-data/providers"),
+      urlOf("/api/market-data/providers"),
+      "/api/market-data/providers",
+      "s",
+    );
     expect(res).not.toBeNull();
     expect(await res!.json()).toEqual({ providers: [{ provider: "yfinance", ok: true }] });
   });
@@ -365,7 +446,11 @@ describe("market-data research handler behavior (extraction #377)", () => {
   it("POST /api/v2/screener/screens runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await legacyScreen(ctx, req("POST", "/api/v2/screener/screens", filters), "/api/v2/screener/screens");
+    const res = await legacyScreen(
+      ctx,
+      req("POST", "/api/v2/screener/screens", filters),
+      "/api/v2/screener/screens",
+    );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -377,37 +462,61 @@ describe("market-data research handler behavior (extraction #377)", () => {
     // canonical copy is stored by the workflow's own store step, not by
     // the route — a SUCCESS run skips the route's persist finalizer.
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: "alpaca", trigger: "manual", filters })
+      expect.objectContaining({ provider: "alpaca", trigger: "manual", filters }),
     );
     expect(screenerMocks.persist).not.toHaveBeenCalled();
     expect(ctx.audit).toHaveBeenCalledWith(
       "market_data.screener.executed",
       "research",
-      expect.objectContaining({ filterSummary: "mocked", count: 1 })
+      expect.objectContaining({ filterSummary: "mocked", count: 1 }),
     );
   });
 
   it("GET /api/v2/screener/screens maps query params to filters", async () => {
-    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/v2/screener/screens");
+    const res = await legacyScreen(
+      baseCtx(),
+      req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"),
+      "/api/v2/screener/screens",
+    );
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({
         provider: "alpaca",
         filters: expect.objectContaining({ sector: "Tech", maxRsi: 70, gainersOnly: true }),
-      })
+      }),
     );
   });
 
   it("non-owned paths return null, never undefined (both handlers)", async () => {
     const ctx = baseCtx();
-    for (const p of ["/api/market-data/snapshot", "/api/market-data/alpaca/account", "/api/audit"]) {
+    for (const p of [
+      "/api/market-data/snapshot",
+      "/api/market-data/alpaca/account",
+      "/api/audit",
+    ]) {
       expect(
-        await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, req("GET", p), urlOf(p), p, "s"),
-        `quote-research handler on ${p}`
+        await handleMarketDataQuoteResearchRoutes(
+          undefined,
+          undefined,
+          ctx,
+          req("GET", p),
+          urlOf(p),
+          p,
+          "s",
+        ),
+        `quote-research handler on ${p}`,
       ).toBeNull();
       expect(
-        await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", p), urlOf(p), p, "s"),
-        `compare-screen handler on ${p}`
+        await handleMarketDataCompareScreenRoutes(
+          undefined,
+          undefined,
+          ctx,
+          req("GET", p),
+          urlOf(p),
+          p,
+          "s",
+        ),
+        `compare-screen handler on ${p}`,
       ).toBeNull();
     }
   });

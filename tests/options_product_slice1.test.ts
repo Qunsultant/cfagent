@@ -108,7 +108,10 @@ describe("options product flags (issue #2596)", () => {
     // would resolve options_screener ON here. This case pins that
     // FEATURE_SCREENER alone does not enable options products, so
     // the options flag is set off explicitly.
-    const screenerOnly = new EnvFeatureFlagAdapter({ FEATURE_SCREENER: "1", FEATURE_OPTIONS_SCREENER: "0" });
+    const screenerOnly = new EnvFeatureFlagAdapter({
+      FEATURE_SCREENER: "1",
+      FEATURE_OPTIONS_SCREENER: "0",
+    });
     expect(await screenerOnly.isEnabled("options_best_trade")).toBe(false);
 
     // Configured environment with FEATURE_OPTIONS_SCREENER ON:
@@ -228,7 +231,9 @@ describe("options screener navigation (issue #2596)", () => {
       // #2954 — the other research subs became view links).
       const link = deepLinkForNavNode("options-screener", sub.id);
       if ("params" in link && link.params?.research) {
-        expect(OPTIONS_RESEARCH_SURFACE_VALUES as readonly string[]).toContain(link.params.research);
+        expect(OPTIONS_RESEARCH_SURFACE_VALUES as readonly string[]).toContain(
+          link.params.research,
+        );
       } else if ("view" in link && link.tab === "options") {
         expect(OPTIONS_HUB_TABS as readonly string[]).toContain(link.view);
       } else {

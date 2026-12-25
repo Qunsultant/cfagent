@@ -43,7 +43,9 @@ function extractGeneratedOperations(sourceText: string): string[] {
       if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeLiteralNode(member.type)) {
         continue;
       }
-      const routePath = ts.isStringLiteral(member.name) ? member.name.text : member.name.getText(sf);
+      const routePath = ts.isStringLiteral(member.name)
+        ? member.name.text
+        : member.name.getText(sf);
       for (const methodMember of member.type.members) {
         if (!ts.isPropertySignature(methodMember) || methodMember.questionToken) continue;
         const methodName = ts.isIdentifier(methodMember.name)
@@ -132,7 +134,10 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
     ];
     for (const entry of expectedPaths) {
       const [method, p] = entry.split(" ");
-      expect(doc.paths[p]?.[method.toLowerCase()], `Missing ${entry} from OpenAPI spec`).toBeDefined();
+      expect(
+        doc.paths[p]?.[method.toLowerCase()],
+        `Missing ${entry} from OpenAPI spec`,
+      ).toBeDefined();
     }
   });
 

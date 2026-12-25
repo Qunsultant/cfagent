@@ -73,13 +73,9 @@ describe("persona composition derivation (#7946)", () => {
       SCREENER_OPERATIONS.map((o) => o.name).sort(),
     );
     for (const op of SCREENER_OPERATIONS) {
-      expect(op.access.persona, op.id).toBe(
-        minimumPersonaForSurface(surfaceByName[op.name]),
-      );
+      expect(op.access.persona, op.id).toBe(minimumPersonaForSurface(surfaceByName[op.name]));
     }
-    const tasks = SCREENER_OPERATIONS.find(
-      (o) => o.id === "api_screener_tasks_list",
-    );
+    const tasks = SCREENER_OPERATIONS.find((o) => o.id === "api_screener_tasks_list");
     expect(tasks?.access.persona).toBe("tenant");
   });
 
@@ -87,16 +83,30 @@ describe("persona composition derivation (#7946)", () => {
     const service = {
       tasks: async () => [],
     } as unknown as ScreenerService;
-    const refused = await executeScreenerInput("api_screener_tasks_list", {}, env, undefined, caller, {
-      service,
-      classifyCaller: async () => "consumer",
-    });
+    const refused = await executeScreenerInput(
+      "api_screener_tasks_list",
+      {},
+      env,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: async () => "consumer",
+      },
+    );
     expect(refused.status).toBe(403);
     expect((await refused.json()).code).toBe(SCREENER_AUDIENCE_FORBIDDEN);
-    const allowed = await executeScreenerInput("api_screener_tasks_list", {}, env, undefined, caller, {
-      service,
-      classifyCaller: async () => "tenant",
-    });
+    const allowed = await executeScreenerInput(
+      "api_screener_tasks_list",
+      {},
+      env,
+      undefined,
+      caller,
+      {
+        service,
+        classifyCaller: async () => "tenant",
+      },
+    );
     expect(allowed.status).toBe(200);
   });
 
@@ -123,8 +133,14 @@ describe("persona composition derivation (#7946)", () => {
     const res = await handleStrategyProfileReads(
       {
         store: {
-          list: async () => { read = true; return []; },
-          get: async () => { read = true; return null; },
+          list: async () => {
+            read = true;
+            return [];
+          },
+          get: async () => {
+            read = true;
+            return null;
+          },
         } as never,
         broker: "alpaca" as never,
         environment: "paper",
@@ -184,10 +200,7 @@ describe("parameterized run lookup (#7838)", () => {
 
   it("canonical screener:<timestamp>: completed with results", async () => {
     const service = serviceWith({ getScreenerTask: async () => null });
-    const out = await service.runRead(
-      { runId: `screener:${run.timestamp}` },
-      "alice",
-    );
+    const out = await service.runRead({ runId: `screener:${run.timestamp}` }, "alice");
     expect(out.status).toBe("completed");
     expect(out.results?.matchedCount).toBe(2);
   });
@@ -201,9 +214,7 @@ describe("parameterized run lookup (#7838)", () => {
   });
 
   it("door: GET runs/{runId} generated from registry, consumer audience", () => {
-    const op = SCREENER_OPERATIONS.find(
-      (o) => o.id === "api_screener_run_read",
-    );
+    const op = SCREENER_OPERATIONS.find((o) => o.id === "api_screener_run_read");
     expect(op?.name).toBe("screener_run_read");
     expect(op?.method).toBe("get");
     expect(op?.path).toBe("/api/v2/screener/runs/{runId}");

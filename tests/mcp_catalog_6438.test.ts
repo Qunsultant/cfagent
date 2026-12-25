@@ -40,10 +40,7 @@ import {
 } from "../src/mcps/openaimp/index";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import {
-  buildMcpCatalog,
-  type ServedMcpCatalog,
-} from "../src/mcps/openaimp/catalog";
+import { buildMcpCatalog, type ServedMcpCatalog } from "../src/mcps/openaimp/catalog";
 import {
   fetchMcpCatalog,
   parseMcpCatalog,
@@ -138,17 +135,19 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
     // commands (#7793 shrink-only).
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
-      sortedNames(catalog.tools.map((t) => t.name).filter(
-        (n) => !factory.some((t) => t.name === n),
-      )),
-    ).toEqual(sortedNames([
-      ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
-      ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
-      ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
-      ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
-      ...GENERATED_TRADING_TOOLS.map((t) => t.name),
-      ...GENERATED_SUPRADOC_TOOLS.map((t) => t.name),
-    ]));
+      sortedNames(
+        catalog.tools.map((t) => t.name).filter((n) => !factory.some((t) => t.name === n)),
+      ),
+    ).toEqual(
+      sortedNames([
+        ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
+        ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
+        ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
+        ...GENERATED_TRADING_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRADOC_TOOLS.map((t) => t.name),
+      ]),
+    );
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
@@ -207,10 +206,7 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       for (const prop of required) {
         expect(tool.sampleArgs).toHaveProperty(prop);
         expect(
-          typeMatches(
-            tool.sampleArgs[prop],
-            served.inputSchema.properties[prop]?.type ?? "string",
-          ),
+          typeMatches(tool.sampleArgs[prop], served.inputSchema.properties[prop]?.type ?? "string"),
         ).toBe(true);
       }
       for (const prop of Object.keys(tool.sampleArgs)) {

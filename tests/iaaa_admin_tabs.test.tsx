@@ -23,7 +23,9 @@ const OVERVIEW = {
       membershipId: "m-1",
       internalUserId: "11111111-1111-4111-8111-111111111111",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: 1792660000000,
     },
@@ -98,11 +100,21 @@ beforeEach(() => {
         return new Response(
           JSON.stringify({
             tools: [
-              { name: "knowledge_search", description: "Search the knowledge base", scope: "mcp:read", inputSchema: { type: "object", properties: {}, required: [] } },
+              {
+                name: "knowledge_search",
+                description: "Search the knowledge base",
+                scope: "mcp:read",
+                inputSchema: { type: "object", properties: {}, required: [] },
+              },
             ],
             resources: [],
             prompts: [],
-            server: { name: "openaimp", title: "Multi-Agent Studio Enterprise MCP Server", version: "1.0.0", protocolVersion: "2024-11-05" },
+            server: {
+              name: "openaimp",
+              title: "Multi-Agent Studio Enterprise MCP Server",
+              version: "1.0.0",
+              protocolVersion: "2024-11-05",
+            },
           }),
           { status: 200 },
         );
@@ -196,21 +208,22 @@ describe("IAAA admin tabs", () => {
   it("#2173: overview with adminCounts renders the counts section and per-tenant breakdown", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            ...OVERVIEW,
-            adminCounts: {
-              platformAdmins: 2,
-              tenantAdminsTotal: 3,
-              tenantAdminsByTenant: [
-                { tenantId: "acme", count: 2 },
-                { tenantId: "primary", count: 1 },
-              ],
-            },
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ...OVERVIEW,
+              adminCounts: {
+                platformAdmins: 2,
+                tenantAdminsTotal: 3,
+                tenantAdminsByTenant: [
+                  { tenantId: "acme", count: 2 },
+                  { tenantId: "primary", count: 1 },
+                ],
+              },
+            }),
+            { status: 200 },
+          ),
       ),
     );
     await renderPanel();

@@ -65,7 +65,7 @@ function mockRegenerate(status: number, body: unknown) {
 
 function regenerateButton(): HTMLButtonElement | null {
   return Array.from(container.querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === "Regenerate"
+    (b) => b.textContent?.trim() === "Regenerate",
   ) as HTMLButtonElement | null;
 }
 
@@ -109,7 +109,9 @@ describe("Issue #1325 — RegeneratePdfButton", () => {
   });
 
   it("404 surfaces a business message, not a crash", async () => {
-    mockRegenerate(404, { error: "FAILURE_REPORT_ARTIFACT_MISSING: no stored screener run to regenerate" });
+    mockRegenerate(404, {
+      error: "FAILURE_REPORT_ARTIFACT_MISSING: no stored screener run to regenerate",
+    });
     const onRegenerated = vi.fn();
     await render(<RegeneratePdfButton onRegenerated={onRegenerated} />);
     await act(async () => {
@@ -127,7 +129,7 @@ describe("Issue #1325 — RegeneratePdfButton", () => {
     });
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => pending as any)
+      vi.fn(() => pending as any),
     );
     const onRegenerated = vi.fn();
     await render(<RegeneratePdfButton onRegenerated={onRegenerated} />);

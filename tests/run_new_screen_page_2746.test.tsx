@@ -92,13 +92,13 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
           activeTab="stock-hub"
           onSelectTab={onSelectTab}
           collapsed={false}
-        />
+        />,
       );
     });
     await flush();
 
     const subItemLabels = Array.from(
-      container.querySelectorAll(".sidebar-submenu-item .submenu-item-label")
+      container.querySelectorAll(".sidebar-submenu-item .submenu-item-label"),
     ).map((el) => el.textContent?.trim());
     expect(subItemLabels).toContain("Run a new screen");
   });
@@ -134,4 +134,3 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
     expect(stocksPanel?.textContent).toContain("Execute a manual stock screen with custom filters");
   });
 });
-

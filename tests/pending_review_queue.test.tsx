@@ -103,7 +103,7 @@ function mockFetchSequence() {
 
 function buttonsNamed(name: string): HTMLButtonElement[] {
   return Array.from(container.querySelectorAll("button")).filter(
-    (b) => b.textContent?.trim() === name
+    (b) => b.textContent?.trim() === name,
   ) as HTMLButtonElement[];
 }
 
@@ -133,14 +133,14 @@ describe("Issue #1324 — PendingReviewQueue", () => {
     // (portaled to document.body) instead of dispatching immediately.
     const modal = document.querySelector(".modal-backdrop") as HTMLElement;
     const send = Array.from(modal.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Approve and send"
+      (b) => b.textContent?.trim() === "Approve and send",
     ) as HTMLButtonElement;
     await act(async () => {
       send.click();
     });
     await flush();
     const confirm = calls.find(
-      (c) => c.url.endsWith("/trading/reports/confirm") && c.method === "POST"
+      (c) => c.url.endsWith("/trading/reports/confirm") && c.method === "POST",
     );
     expect(confirm?.body).toEqual({ confirmationId: "rc_screener1", decision: "approved" });
     expect(container.textContent || "").toContain("No deliveries awaiting review");
@@ -157,14 +157,14 @@ describe("Issue #1324 — PendingReviewQueue", () => {
     // #2283 stream 1: Let expire now opens the shared confirm Modal.
     const modal = document.querySelector(".modal-backdrop") as HTMLElement;
     const expire = Array.from(modal.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Let expire"
+      (b) => b.textContent?.trim() === "Let expire",
     ) as HTMLButtonElement;
     await act(async () => {
       expire.click();
     });
     await flush();
     const confirm = calls.find(
-      (c) => c.url.endsWith("/trading/reports/confirm") && c.method === "POST"
+      (c) => c.url.endsWith("/trading/reports/confirm") && c.method === "POST",
     );
     expect(confirm?.body).toEqual({ confirmationId: "rc_email1", decision: "rejected" });
   });
@@ -172,7 +172,7 @@ describe("Issue #1324 — PendingReviewQueue", () => {
   it("empty queue renders the empty state", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ pending: [] }) }) as any)
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ pending: [] }) }) as any),
     );
     await render(<PendingReviewQueue />);
     expect(container.textContent || "").toContain("No deliveries awaiting review");
@@ -181,11 +181,14 @@ describe("Issue #1324 — PendingReviewQueue", () => {
   it("failed list fetch renders a business error notice", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({
-        ok: false,
-        status: 500,
-        json: async () => ({ error: "Failed to list pending confirmations." }),
-      }) as any)
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 500,
+            json: async () => ({ error: "Failed to list pending confirmations." }),
+          }) as any,
+      ),
     );
     await render(<PendingReviewQueue />);
     expect(container.textContent || "").toContain("Could not load the pending-review queue.");

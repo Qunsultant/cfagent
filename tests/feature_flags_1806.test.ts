@@ -46,10 +46,7 @@ import {
   matchFeatureForRoute,
   type FeatureFlag,
 } from "../src/config/featureFlags";
-import {
-  isTabFeatureEnabled,
-  TAB_TO_FEATURE_MAP,
-} from "../src/client/featureFlags";
+import { isTabFeatureEnabled, TAB_TO_FEATURE_MAP } from "../src/client/featureFlags";
 import worker from "../src/server";
 
 describe("Cloudflare Feature Flags (Issue #1806)", () => {
@@ -94,7 +91,9 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       const envFlags = await getAllFeatureFlags({});
       const flagshipFlags = await getAllFeatureFlags({
         FLAGS: {
-          getBooleanValue: vi.fn().mockImplementation(async (_flag: string, defaultVal: boolean) => defaultVal),
+          getBooleanValue: vi
+            .fn()
+            .mockImplementation(async (_flag: string, defaultVal: boolean) => defaultVal),
         },
       } as any);
 
@@ -119,17 +118,21 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
     });
 
     it("evaluates Cloudflare Flagship native binding via env.FLAGS.getBooleanValue", async () => {
-      const getBooleanValue = vi.fn().mockImplementation(async (flag: string, defaultVal: boolean) => {
-        if (flag === "screener") return true;
-        if (flag === "autopilot") return false;
-        return defaultVal;
-      });
+      const getBooleanValue = vi
+        .fn()
+        .mockImplementation(async (flag: string, defaultVal: boolean) => {
+          if (flag === "screener") return true;
+          if (flag === "autopilot") return false;
+          return defaultVal;
+        });
 
       const env = {
         FLAGS: { getBooleanValue },
       };
 
-      const screenerEnabled = await isFeatureEnabled(env as any, "screener", { userLogin: "analyst1" });
+      const screenerEnabled = await isFeatureEnabled(env as any, "screener", {
+        userLogin: "analyst1",
+      });
       expect(screenerEnabled).toBe(true);
       expect(getBooleanValue).toHaveBeenCalledWith("screener", true, { userLogin: "analyst1" });
 
@@ -152,7 +155,8 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
 
       const result = await isFeatureEnabled(env as any, "screener");
       expect(result).toBe(false);
-      const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
+      const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> =
+        [];
       for (const call of infoSpy.mock.calls) {
         try {
           const parsed = JSON.parse(String(call[0])) as {
@@ -285,7 +289,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       const response = await worker.fetch(request, env as any);
       expect(response.status).toBe(404);
 
-      const json = await response.json() as any;
+      const json = (await response.json()) as any;
       expect(json.code).toBe("FEATURE_DISABLED");
       expect(json.feature).toBe("screener");
     });
@@ -303,7 +307,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       const response = await worker.fetch(request, env as any);
       expect(response.status).toBe(200);
 
-      const json = await response.json() as any;
+      const json = (await response.json()) as any;
       expect(json.features).toBeDefined();
       expect(json.features.screener).toBe(true);
       expect(json.features.autopilot).toBe(false);
@@ -322,7 +326,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       });
       const voiceRes = await worker.fetch(voiceReq, env as any);
       expect(voiceRes.status).toBe(404);
-      const voiceJson = await voiceRes.json() as any;
+      const voiceJson = (await voiceRes.json()) as any;
       expect(voiceJson.code).toBe("FEATURE_DISABLED");
       expect(voiceJson.feature).toBe("voice_trading");
 
@@ -332,7 +336,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       });
       const flowsRes = await worker.fetch(flowsReq, env as any);
       expect(flowsRes.status).toBe(404);
-      const flowsJson = await flowsRes.json() as any;
+      const flowsJson = (await flowsRes.json()) as any;
       expect(flowsJson.code).toBe("FEATURE_DISABLED");
       // Issue #2596: flows is its own product flag now; it is still
       // blocked here because only screener is enabled.

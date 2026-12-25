@@ -98,23 +98,16 @@ describe("sortDocumentRows", () => {
       row({ id: "g", runSource: "goal" }),
       row({ id: "o", runSource: "options" }),
     ];
-    expect(sortDocumentRows(rows, { key: "runSource", dir: "asc" }).map((r) => r.runSource)).toEqual([
-      "goal",
-      "options",
-      "stock",
-    ]);
-    expect(sortDocumentRows(rows, { key: "runSource", dir: "desc" }).map((r) => r.runSource)).toEqual([
-      "stock",
-      "options",
-      "goal",
-    ]);
+    expect(
+      sortDocumentRows(rows, { key: "runSource", dir: "asc" }).map((r) => r.runSource),
+    ).toEqual(["goal", "options", "stock"]);
+    expect(
+      sortDocumentRows(rows, { key: "runSource", dir: "desc" }).map((r) => r.runSource),
+    ).toEqual(["stock", "options", "goal"]);
   });
 
   it("puts artifact-present rows first in descending order and missing rows last ascending", () => {
-    const rows = [
-      row({ id: "missing", pdfUrl: null }),
-      row({ id: "present", pdfUrl: "/pdf" }),
-    ];
+    const rows = [row({ id: "missing", pdfUrl: null }), row({ id: "present", pdfUrl: "/pdf" })];
     expect(sortDocumentRows(rows, { key: "pdf", dir: "desc" }).map((r) => r.id)).toEqual([
       "present",
       "missing",
@@ -148,16 +141,31 @@ describe("sortDocumentRows", () => {
       row({ id: "b", runId: "run-b", createdAt: "2026-10-27T10:00:00.000Z" }),
       row({ id: "a", runId: "run-a", createdAt: "2026-10-27T10:00:00.000Z" }),
     ];
-    expect(sortDocumentRows(rows, { key: "runId", dir: "asc" }).map((r) => r.id)).toEqual(["a", "b"]);
+    expect(sortDocumentRows(rows, { key: "runId", dir: "asc" }).map((r) => r.id)).toEqual([
+      "a",
+      "b",
+    ]);
     // Equal timestamps fall back to the row id, newest-first style (desc).
     expect(sortDocumentRows(rows, DOCUMENT_SORT_DEFAULT).map((r) => r.id)).toEqual(["b", "a"]);
   });
 
   it("maps the default direction of each column sensibly", () => {
-    expect(nextDocumentSort(DOCUMENT_SORT_DEFAULT, "createdAt")).toEqual({ key: "createdAt", dir: "asc" });
-    expect(nextDocumentSort({ key: "runSource", dir: "asc" }, "pdf")).toEqual({ key: "pdf", dir: "desc" });
-    expect(nextDocumentSort({ key: "runSource", dir: "asc" }, "runType")).toEqual({ key: "runType", dir: "asc" });
-    expect(nextDocumentSort({ key: "runId", dir: "desc" }, "runId")).toEqual({ key: "runId", dir: "asc" });
+    expect(nextDocumentSort(DOCUMENT_SORT_DEFAULT, "createdAt")).toEqual({
+      key: "createdAt",
+      dir: "asc",
+    });
+    expect(nextDocumentSort({ key: "runSource", dir: "asc" }, "pdf")).toEqual({
+      key: "pdf",
+      dir: "desc",
+    });
+    expect(nextDocumentSort({ key: "runSource", dir: "asc" }, "runType")).toEqual({
+      key: "runType",
+      dir: "asc",
+    });
+    expect(nextDocumentSort({ key: "runId", dir: "desc" }, "runId")).toEqual({
+      key: "runId",
+      dir: "asc",
+    });
   });
 });
 
@@ -265,7 +273,13 @@ describe("DocsAndReportsPanel scroll + sort", () => {
     payload = {
       count: 3,
       runs: [
-        run({ id: "stock", reportId: "stock", runId: "run-stock", kind: "screener", source: "screener" }),
+        run({
+          id: "stock",
+          reportId: "stock",
+          runId: "run-stock",
+          kind: "screener",
+          source: "screener",
+        }),
         run({
           id: "goal",
           reportId: "goal",

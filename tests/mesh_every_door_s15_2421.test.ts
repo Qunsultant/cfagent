@@ -129,11 +129,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
       // #5828: the screener surface is capability-owned (SupraRes
       // thin shell, no class); its census row stays under the
       // retired ScreenerAgent class name.
-      const ownerClass =
-        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
-      const ownsSurface = MESH_SURFACES.some(
-        (s) => s.ownerClass === ownerClass && s.dispatch,
-      );
+      const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
+      const ownsSurface = MESH_SURFACES.some((s) => s.ownerClass === ownerClass && s.dispatch);
       expect(entry.status === "exposed", agent.className).toBe(ownsSurface);
     }
   });
@@ -159,30 +156,30 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
         // the full set and the other cards are subsets; nlq has no
         // card. The dispatch constant is the union.
         expect(entry.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
-        expect(getAgentCard("orchestrator")!.operations).toEqual([
-          ...ORCHESTRATOR_A2A_OPERATIONS,
-        ]);
+        expect(getAgentCard("orchestrator")!.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
         continue;
       }
-      const ownerClass =
-        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
+      const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
       const surfaces = MESH_SURFACES.filter(
         (s) => s.ownerClass === ownerClass && s.dispatch && s.card,
       );
       expect(surfaces.length, agent.className).toBe(1);
-      expect(entry.operations, agent.className).toEqual(
-        getAgentCard(surfaces[0].name)!.operations,
-      );
+      expect(entry.operations, agent.className).toEqual(getAgentCard(surfaces[0].name)!.operations);
     }
   });
 
   it("every A2A-exposed class implements handleA2A; every not-exposed class does not (the #2178 pin)", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
-      const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
+      const src =
+        read(agent.sourceFile) +
+        (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
         // #8470: TradingAgent retired to Worker free function handleTradingA2A.
-        const needle = agent.className === "TradingAgent" ? "export async function handleTradingA2A" : "async handleA2A";
+        const needle =
+          agent.className === "TradingAgent"
+            ? "export async function handleTradingA2A"
+            : "async handleA2A";
         expect(src, `${agent.className} must wire handleA2A`).toContain(needle);
       } else {
         expect(src, `${agent.className} must not grow an unwired door`).not.toContain(
@@ -246,9 +243,13 @@ function fakeSandboxExecutor(): SandboxA2AExecutor & {
 
 describe("sandbox A2A dispatch (#2421)", () => {
   it("sandbox.status returns the class's status verbatim, degraded posture in the text", async () => {
-    const data = await dispatchSandboxA2A({} as Env, { operation: "sandbox.status" }, {
-      executor: fakeSandboxExecutor(),
-    });
+    const data = await dispatchSandboxA2A(
+      {} as Env,
+      { operation: "sandbox.status" },
+      {
+        executor: fakeSandboxExecutor(),
+      },
+    );
     expect(data.ok).toBe(true);
     expect(data.result).toEqual(DEGRADED_STATUS);
     const outcome = sandboxA2AOutcome(data);
@@ -446,10 +447,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
 
   it("an unknown operation is refused as unknown_operation", async () => {
     const agent = seedAgent();
-    const outcome = await agent.handleA2A(
-      { operation: "bogus.op" },
-      "https://agent.example",
-    );
+    const outcome = await agent.handleA2A({ operation: "bogus.op" }, "https://agent.example");
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("unknown_operation");
   });
@@ -487,9 +485,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
         id: 3,
         params: {
           message: {
-            parts: [
-              { kind: "data", data: { operation: "tasks.create", title: "Env task" } },
-            ],
+            parts: [{ kind: "data", data: { operation: "tasks.create", title: "Env task" } }],
           },
         },
       },
@@ -501,10 +497,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
 
   it("nlq.execute without a query is an input refusal, not a fabricated plan", async () => {
     const agent = seedAgent();
-    const outcome = await agent.handleA2A(
-      { operation: "nlq.execute" },
-      "https://agent.example",
-    );
+    const outcome = await agent.handleA2A({ operation: "nlq.execute" }, "https://agent.example");
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("invalid_input");
   });
@@ -535,9 +528,7 @@ describe("report_asset.list A2A operation (#2421)", () => {
 
   it("is in the dispatch constant and the card, in parity", () => {
     expect(REPORT_ASSET_A2A_OPERATIONS).toContain("report_asset.list");
-    expect(getAgentCard("report-asset")!.operations).toEqual([
-      ...REPORT_ASSET_A2A_OPERATIONS,
-    ]);
+    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_OPERATIONS]);
   });
 
   it("lists the service instance's asset metadata (no bytes ride a listing)", async () => {
@@ -630,11 +621,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "get_trade_approval_status",
     ],
     SupraDoc: ["generate_report_asset", "list_report_assets", "get_report_asset"],
-    BrowserAgent: [
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
-    ],
+    BrowserAgent: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
     SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
@@ -651,9 +638,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // are recorded on the census cell but excluded from the
     // mesh-door family union.
     const union = Object.keys(EXPECTED_CHAT_OPS)
-      .flatMap(
-        (className) => capabilityDoor(className, "chat-turn")!.operations,
-      )
+      .flatMap((className) => capabilityDoor(className, "chat-turn")!.operations)
       .filter((op) => !op.startsWith("pub_slack_"));
     // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
@@ -681,14 +666,16 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "slack_send_pre_trade_approval",
       "pub_slack_transaction_snap",
     ]);
-    expect([
-      ...union.filter((op) => !directDoorOps.has(op)),
-      // #5976: the OODA config door — one command on the OrchestratorAgent
-      // (researchConfigForMcp), no census door class of its own, so it joins
-      // this family as a standalone exactly like #4066's stage-control door.
-      "research_config",
-      "stock_copilot_remediate_gaps",
-    ].sort()).toEqual([...family.commands].sort());
+    expect(
+      [
+        ...union.filter((op) => !directDoorOps.has(op)),
+        // #5976: the OODA config door — one command on the OrchestratorAgent
+        // (researchConfigForMcp), no census door class of its own, so it joins
+        // this family as a standalone exactly like #4066's stage-control door.
+        "research_config",
+        "stock_copilot_remediate_gaps",
+      ].sort(),
+    ).toEqual([...family.commands].sort());
     expect(new Set(union).size).toBe(union.length);
     // AiSearchAgent's chat reach is a catalog command, not a mesh-door
     // command — recorded on its own census entry, outside this family.
