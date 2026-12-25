@@ -2,7 +2,8 @@
  * SupraAud public surface — the ONE capability barrel
  * (one barrel per capability, implementation under src/supra/supraaud/).
  *
- * Owner: SecHub (CISO-bhdm). SupraAud owns the security-audit store,
+ * Owner: GRCHub (CLO) — coordinate before landing adapters. SupraAud:
+ * verdicts on outcomes and track records; owns the security-audit store,
  * hash-chain integrity, gate, tamper alert, and audit reporting doors.
  * Consumers import via the @supra/aud barrel alias only; no deep imports
  * into capability internals (#8125 slice 2).

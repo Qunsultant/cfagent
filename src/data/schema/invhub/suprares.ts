@@ -662,6 +662,11 @@ export const masScreenerPresets = sqliteTable("mas_screener_presets", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
+  // Issue #8015: 'system' = catalogue-seeded default, 'user' = own/clone.
+  // Declared after tenant_id: the preset-scope migration appends them
+  // by ALTER TABLE, so this is their physical column order.
+  scope: text("scope").notNull().default("user"),
+  clonedFrom: text("cloned_from"),
 },
   (table) => [
     foreignKey({
@@ -866,6 +871,11 @@ export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
   detail: text("detail"),
   session: text("session"),
   tenantId: text("tenant_id").references(() => tenants.id),
+  // #7530: dual-mode execution mode + critic verdict, appended by
+  // ALTER TABLE migration 20261223040147_stock_copilot_activity_mode_7530,
+  // so declared after tenant_id (physical column order, #8015 pin fix).
+  mode: text("mode"),
+  criticVerdictJson: text("critic_verdict_json"),
 },
   (table) => [
     foreignKey({
