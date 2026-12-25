@@ -9,19 +9,22 @@
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
-import { agentOnboardingState } from "./drizzleSchema";
+import { agentOnboardingState, tenants } from "./drizzleSchema";
+import { ensureTenantParent } from "./ensureTenantParent";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import type { OnboardingState, OnboardingStateStore } from "./onboardingPorts";
 
 /** Drizzle D1 database object carrying the onboarding state table. */
 export type OnboardingDb = DrizzleD1Database<{
   agentOnboardingState: typeof agentOnboardingState;
+  tenants: typeof tenants;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1OnboardingDb(d1: D1Database): OnboardingDb {
+export function createD1OnboardingDb(d1: D1Database, env?: ForeignKeysEnv): OnboardingDb {
   return createDrizzleD1Db(d1, {
-    schema: { agentOnboardingState },
-  });
+    schema: { agentOnboardingState, tenants },
+  }, { env });
 }
 
 function toState(row: typeof agentOnboardingState.$inferSelect): OnboardingState {
@@ -50,6 +53,8 @@ export class D1OnboardingAdapter implements OnboardingStateStore {
   }
 
   async saveOnboardingState(state: OnboardingState): Promise<OnboardingState> {
+    // Issue #8541: tenant parent before the FK child.
+    await ensureTenantParent(this.db, state.tenantId, state.updatedAtMs);
     await this.db
       .insert(agentOnboardingState)
       .values({

@@ -144,12 +144,32 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
       description: "Unified OpenAPIHono + @hono/mcp + SupraFlo platform API.",
     },
     ...v2Doc,
+    // Scalar Try-It executes same-origin against the serving host.
+    servers: [{ url: "/", description: "Same origin (local Docker / production Worker)" }],
     paths: {
       ...domainPaths,
       ...v2Paths,
     },
     components: {
       ...v2Components,
+      // The two credentials attachV2CallerMiddleware/resolveApiCaller
+      // actually resolve. Without schemes Scalar cannot prompt for or
+      // attach either, so authenticated Try-It calls fail 401.
+      // No global `security`: public operations (login, health,
+      // webhooks) must not claim auth they do not require.
+      securitySchemes: {
+        cookieAuth: {
+          type: "apiKey",
+          in: "cookie",
+          name: "session_id",
+          description: "Browser session cookie from sign-in (same-origin Scalar rides it).",
+        },
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          description: "cfk_ API key, service token, or v2 JWT as Authorization: Bearer <token>.",
+        },
+      },
       schemas: {
         ...(domainComponents.schemas ?? {}),
         ...(v2Components.schemas ?? {}),

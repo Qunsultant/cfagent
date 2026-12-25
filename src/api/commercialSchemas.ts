@@ -38,6 +38,7 @@
  * `validateRequestShape` + documented-shape acceptance checks.
  */
 import { z } from "zod";
+import { accountProfileResponseSchema } from "../supra/suprasec/doors/profileSchemas";
 import {
   accountLookupQuerySchema,
   channelPatchBodySchema,
@@ -1092,26 +1093,9 @@ Object.assign(PLATFORM_SCHEMAS, {
     ),
   },
   accountProfile: {
-    GET: entry(
-      empty,
-      z.object({
-        code,
-        message: z.string(),
-        displayName: z.string().optional(),
-        phone: z.string().optional(),
-        email: z.string().optional(),
-      }),
-    ),
-    POST: entry(
-      profileSaveBodySchema,
-      z.object({
-        code,
-        message: z.string(),
-        displayName: z.string().optional(),
-        phone: z.string().optional(),
-        email: z.string().optional(),
-      }),
-    ),
+    // #8456: SupraSec-owned, drizzle-zod-derived full view.
+    GET: entry(empty, accountProfileResponseSchema),
+    POST: entry(profileSaveBodySchema, accountProfileResponseSchema),
   },
   tenants: {
     GET: entry(empty, z.object({ tenants: unknownArray })),
