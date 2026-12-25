@@ -48,7 +48,7 @@ describe("removed standalone agent classes (F5)", () => {
       // the module is the same; the pattern accepts either spelling.
       /export \{ OrchestratorAgent \} from "\.{1,2}\/agents\/orchestrator"/,
       "ScheduledAgent",
-      "ResearchAgent",
+      "ResearchExecutor",
       "SessionQuota",
     ]) {
       expect(server).toMatch(name);

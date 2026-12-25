@@ -1076,7 +1076,6 @@ export interface Env {
   // Issue #8143 — Browser/Slack/Sandbox DO bindings retired (v21).
   // #6720 unread (kept for reference): TASKS_AGENT?: DurableObjectNamespace;
   // #6720 unread (kept for reference): MEMORY_AGENT?: DurableObjectNamespace;
-  RESEARCH_AGENT?: DurableObjectNamespace;
   REPORT_ASSET_AGENT?: DurableObjectNamespace;
   /** Bearer token required on A2A dispatch POSTs (#291 A5). Unset = dispatch disabled (fail closed). Since S16 (#2426) this is the TRANSITIONAL shared fallback: it authenticates only surfaces whose per-agent credential (below) is unset, and is removed once every surface carries its own. */
   // #6720 unread (kept for reference): A2A_API_TOKEN?: string;

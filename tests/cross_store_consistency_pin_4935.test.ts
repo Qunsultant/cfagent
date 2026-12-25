@@ -309,7 +309,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
     "recordAuditEventBestEffort",
   ],
   "src/workflows/screenerCollation.ts": ["projectLegOutcomes"],
-  "src/agents/research-agent.ts": ["projectEvaluationRealizations"],
+  "src/supra/suprares/core/researchExecutor.ts": ["projectEvaluationRealizations"],
   "src/telemetry/telemetryProjection.ts": ["recordRealizations"],
   "src/telemetry/telemetryRoute.ts": ["recordRealizations"],
   "src/data/createAuditReportPorts.ts": ["recordAuditEvent"],

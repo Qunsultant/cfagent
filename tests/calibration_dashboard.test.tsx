@@ -74,10 +74,10 @@ describe("Issue #654 — CalibrationDashboard", () => {
   it("a failed fetch renders the server error", async () => {
     const { container } = await renderPanel(async () => ({
       ok: false,
-      json: async () => ({ error: "ResearchAgent binding not configured." }),
+      json: async () => ({ error: "ResearchExecutor binding not configured." }),
     }));
     const text = container.textContent ?? "";
     expect(text).toContain("Calibration unavailable");
-    expect(text).toContain("ResearchAgent binding not configured.");
+    expect(text).toContain("ResearchExecutor binding not configured.");
   });
 });

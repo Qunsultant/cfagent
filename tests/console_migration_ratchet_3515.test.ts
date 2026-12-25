@@ -412,7 +412,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/suprares/adapters/researchPublish.ts",
   "src/agents/orchestrator/scheduleMaintenance.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
-  "src/agents/research-agent.ts",
+  "src/supra/suprares/core/researchExecutor.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
   "src/server/routes/handlers/agenticPayments.ts",
   "src/server/routes/handlers/brokerConnect.ts",

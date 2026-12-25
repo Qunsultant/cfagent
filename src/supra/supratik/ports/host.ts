@@ -123,7 +123,7 @@ import type {
 import type { D1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";
 import type { PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import type { ScheduledCallbacksDeps } from "../core/callbacks";
-import type { ResearchAgent } from "../../../agents/research-agent";
+import type { ResearchExecutor } from "../../suprares/core/researchExecutor";
 
 /**
  * Worker bindings the extracted services may read, named and typed
@@ -135,7 +135,6 @@ import type { ResearchAgent } from "../../../agents/research-agent";
 export interface ScheduledAgentBindings {
   readonly agentDb: D1Database;
   readonly orchestratorAgent: DurableObjectNamespace;
-  readonly researchAgent: DurableObjectNamespace | undefined;
 }
 
 /** The DO/Think surfaces the extracted services may touch, and nothing else. */
@@ -180,7 +179,6 @@ export interface ScheduledAgentHostPort {
     status: string;
     [key: string]: unknown;
   }>;
-  runAgentTool(cls: unknown, options?: unknown): Promise<any>;
   keepAliveWhile?: <T>(work: () => Promise<T>) => Promise<T>;
 }
 
@@ -1072,7 +1070,7 @@ export interface ScheduledAgentInternalSurface {
   writeSetting(key: string, value: string): Promise<void>;
   budgetCheckPort(): BudgetCheckPort;
   directScheduledCallbacksDeps(): ScheduledCallbacksDeps;
-  getResearchAgent(userLogin?: string): ResearchAgent | null;
+  getResearchExecutor(userLogin?: string): ResearchExecutor | null;
   reportDispatchContext(): ReportDispatchDeps;
   sendReportEmail(
     recipient: string,

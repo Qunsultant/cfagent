@@ -12,7 +12,7 @@
  *  - R-7 counting pins: composing either family executes ZERO
  *    CREATEs; the research family's ensureSchema creates exactly
  *    its four agent-private tables and ZERO shared-schema tables
- *    (no mas_* name, ever) — ResearchAgent's never-initializes-
+ *    (no mas_* name, ever) — ResearchExecutor's never-initializes-
  *    the-shared-schema invariant in its post-4e form.
  *  - The DO lock adapter's as-found release asymmetry (release
  *    does not ensure; pinned here for the DO set only — the
@@ -312,7 +312,7 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
     // services + doors, which must hold the same zero.
     expect(existsSync(new URL("../src/agents/screener-agent.ts", import.meta.url))).toBe(false);
     for (const rel of [
-      "../src/agents/research-agent.ts",
+      "../src/supra/suprares/core/researchExecutor.ts",
       "../src/services/screenerStageServices.ts",
       "../src/supra/suprares/doors/screenerDoors.ts",
     ]) {
