@@ -93,7 +93,7 @@
  */
 import type { Env } from "../../../../types";
 import { configuredAppBaseUrl } from "../../../../config/envBindings";
-import { authOutcomeLoginUrl } from "./authOutcome";
+import { authOutcomeLoginUrl } from "@supra/exp/doors";
 import type { LoginCallbackOptions, LoginProvider } from "./providers";
 import { completeWiredLogin, type NormalizedLoginProfile } from "./iaaaLogin";
 import { createState, verifyState, createStateWithReturnTarget, extractStateReturnTarget } from "../sessions/session";
