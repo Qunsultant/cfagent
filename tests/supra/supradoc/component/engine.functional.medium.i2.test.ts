@@ -1,38 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { generateReport } from "../src/supra/supradoc/core/engine";
-import { createDefaultSupraDocRegistries } from "../src/supra/supradoc/core/contentRenderers";
+import { generateReport } from "../../../../src/supra/supradoc/core/engine";
+import { createDefaultSupraDocRegistries } from "../../../../src/supra/supradoc/core/contentRenderers";
 import {
   SUPRADOC_UNKNOWN_FORMAT,
   SUPRADOC_UNKNOWN_TYPE,
-} from "../src/supra/supradoc/core/registry";
+} from "../../../../src/supra/supradoc/core/registry";
 import type {
   SupraDocGenerateRequest,
   SupraDocJournal,
-} from "../src/supra/supradoc/core/types";
-import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
-import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
-import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
+} from "../../../../src/supra/supradoc/core/types";
+import { writeSupraDocReport } from "../../../../src/supra/supradoc/adapters/writer";
+import { verifySupraDocServe } from "../../../../src/supra/supradoc/adapters/serve";
+import { fetchSupraDocArtifact } from "../../../../src/supra/supradoc/adapters/fetch";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
   type SupraDocGenerateStepDeps,
-} from "../src/supra/supradoc/core/generateApply";
+} from "../../../../src/supra/supradoc/core/generateApply";
 
 import { GenerateJobRegistry } from "@supra/doc";
 import type { GenerateJobDefinition } from "@supra/doc";
-import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { JobStepRegistry, type JobStepContext } from "../../../../src/supra/supraflo/core/jobPipelineSteps";
 
-import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
-import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
+import { InMemoryAnalyzedDatasetStore } from "../../../../src/data/inMemoryAnalyzedDatasetAdapter";
+import { InMemoryGeneratedDatasetStore } from "../../../../src/data/inMemoryGeneratedDatasetAdapter";
 import type {
   AnalyzedDatasetArtifact,
   AnalyzedDatasetStoreInput,
-} from "../src/data/analyzedDatasetPorts";
-import type { DataProviderId, IndexId } from "../src/trading";
-import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
-import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
-import type { ResearchReport } from "../src/services/researchPipeline";
-import type { DiscoveryReportInput } from "../src/trading/discoveryReportData";
+} from "../../../../src/data/analyzedDatasetPorts";
+import type { DataProviderId, IndexId } from "../../../../src/trading";
+import type { ScreenerRunResult } from "../../../../src/supra/suprares/ports/screenerPorts";
+import type { GoalDrivenScreenResult } from "../../../../src/services/goalDrivenScreen";
+import type { ResearchReport } from "../../../../src/services/researchPipeline";
+import type { DiscoveryReportInput } from "../../../../src/trading/discoveryReportData";
 
 // SupraDoc engine (#7152): generateReport resolves the type's content
 // renderer and each requested format's renderer; a failed format never
@@ -366,7 +366,7 @@ describe("screener generation", () => {
     }
   });
 
-  it("fails the document-only format by name when no document model can be built (json is the stored form, so it still renders)", async () => {
+  it("markdown renders canonically with no document model (#7800 advertised format; json is the stored form)", async () => {
     const result = await generateReport(
       screenerRequest(["json", "markdown"], {
         analyzedArtifact: { not: "an analyzed artifact" },
@@ -377,8 +377,8 @@ describe("screener generation", () => {
     // json is the stored form (the canonical payload envelope) — it
     // renders from title/summary/result with no document model.
     expect(byFormat.get("json")!.status).toBe("generated");
-    expect(byFormat.get("markdown")!.status).toBe("failed");
-    expect(byFormat.get("markdown")!.error).toMatch(/markdown/);
+    expect(byFormat.get("markdown")!.status).toBe("generated");
+    expect(byFormat.get("markdown")!.body as string).toContain("#");
   });
 });
 

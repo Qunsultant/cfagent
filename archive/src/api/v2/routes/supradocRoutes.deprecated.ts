@@ -1,3 +1,4 @@
+/** @deprecated superseded by src/supra/supradoc/doors/v2Routes.ts (#7800 SupraDoc residency); archived path-mirrored, content preserved. */
 import { readDoorInput } from "./doorInput";
 /** SupraDoc V2 door: transport only. One core, one schema home
  * (src/supra/supradoc/doors/schema.ts) shared with the MCP door;

@@ -1,3 +1,4 @@
+/** @deprecated superseded by src/supra/supradoc/doors/a2aDispatch.ts (#7800 SupraDoc residency); archived path-mirrored, content preserved. */
 /**
  * Report-asset A2A dispatch (#7214).
  *

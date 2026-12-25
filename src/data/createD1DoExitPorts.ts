@@ -6,7 +6,8 @@
  * the DO adapters. One D1 handle (AGENT_DB) serves every family.
  */
 import { D1EnrichmentStore } from "../supra/supratap/adapters/d1EnrichmentAdapter";
-import { D1CanonicalReportStore, D1LearningsStore, D1StockCopilotPositionStore, D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilotMemoryStore } from "@supra/kno";
+import { D1LearningsStore, D1StockCopilotPositionStore, D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilotMemoryStore } from "@supra/kno";
+import { D1CanonicalReportStore } from "@supra/doc/storage";
 import { D1AdaptationAuditStore, D1ComparisonLedgerStore, D1OutcomeTrackingStore, D1UsageEventStore } from "@supra/lin";
 import { D1JobOutcomeStore, D1RunRegistryStore, D1ScreenRunLock, D1ScreeningActivityStore } from "@supra/rec";
 import { D1ChallengerStore } from "../supra/suprares/adapters/d1ChallengerAdapter";

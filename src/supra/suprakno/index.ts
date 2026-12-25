@@ -11,7 +11,6 @@
  * no deep imports into capability internals.
  */
 export { SUPRAKNO_IDENTITY } from "./core/identity";
-export { D1CanonicalReportStore } from "./adapters/d1CanonicalReportStoreAdapter";
 export { D1LearningsStore } from "./adapters/d1LearningsAdapter";
 export { D1StockCopilotPositionStore } from "./adapters/d1StockCopilotStoreAdapter";
 export { D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilotMemoryStore } from "./adapters/d1StockCopilotSurfaceAdapter";
@@ -19,3 +18,4 @@ export { D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilot
 export { deleteWorkspaceSqlFile, listWorkspaceSqlFiles, readWorkspaceSqlFile  } from "./adapters/d1WorkspaceStoreAdapter";
 
 export { writeWorkspaceSqlFile } from "./adapters/d1WorkspaceStoreAdapter";
+

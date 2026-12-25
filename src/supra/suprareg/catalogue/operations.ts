@@ -32,7 +32,7 @@
  */
 import type { z } from "zod";
 
-export type OperationScope = "read" | "write";
+export type OperationScope = "read" | "write" | "trade";
 export type OperationMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /** One declared MCP/API operation, as catalogued by SupraReg. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -32,7 +33,7 @@ describe("SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)", () => {
     expect(typeof tap.isYahooDataMode).toBe("function");
     expect(tap.isYahooDataMode("gap-fill")).toBe(true);
     expect(typeof (tap as any).PublicDataError).toBe("function");
-  }, 120_000);
+  }, TEST_TIMEOUTS.supratapProvidersRegistryMs);
 
   it("no src consumer imports the old provider paths", () => {
     const { execSync } = require("node:child_process");
