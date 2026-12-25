@@ -92,3 +92,29 @@ agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
 no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violation tuples against the base ref
 and fails only on violations the change introduces — no count baseline
 pin to go stale or flip.
+
+## Generated operation-contract tests (#8612)
+
+The one generation component for tests lives in the SupraOps
+generation pipeline home `src/supra/supraops/generation/`
+(pipeline #8163, CTO-mbshr single owner #8116, CDO-mha7
+pipeline collaborator): one `Generator` contract, one
+`GeneratorRegistry`, one `GenerationRunner`; `gen:all`
+regenerates, `gen:check` is the CI drift gate, and the
+SupraOps QA runner executes it automatically for every lane.
+From the one operation definition (#8578: operation, field-level
+zod schema, permission, service) it generates deterministic
+seeded contract cases (valid/invalid), definition invariants,
+REST/MCP alias parity, catalogue parity, and the permission
+matrix (anonymous/wrong-scope/exact-scope/wrong-tenant/
+expired-credential, default deny). No second test schema, no
+hand list, no manual pins where generation covers; generated
+artifacts are never hand-edited (drift fails CI); manual tests
+retire only on equivalence proof. Every lane consumes and
+optimizes/enhances this same component in place — a second
+generator is drift even when it works. First consumer:
+SupraTap on the gateway registrar (#8599, PR #8601).
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for the #8578 definition
+fields; `missingSecurityMetadata` names them and strict mode
+fails closed until they land.
