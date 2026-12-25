@@ -20,15 +20,11 @@
  * coded stage-input failure — never a silent re-fetch in the workflow residency.
  */
 import type { Env } from "../../../types";
-import type {
-  ResearchStepDeps,
-} from "./researchPipelineJobs";
+import type { ResearchStepDeps } from "./researchPipelineJobs";
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
-import { createResearchTaskLedgerFromD1 } from "../../../data/createResearchTaskLedger";
+import { createResearchTaskLedgerFromD1 } from "../../../data/d1ResearchTaskLedgerAdapter";
 import { createWorkflowResearchStageServices } from "../../../services/researchWorkflowStageServices";
-import {
-  type ResearchDispatchTarget,
-} from "../../../workflows/researchScreenEngine";
+import { type ResearchDispatchTarget } from "../../../workflows/researchScreenEngine";
 
 function researchD1StoreUnbound(stage: string): Error {
   return new Error(
@@ -136,9 +132,7 @@ export function createWorkflowResearchDispatch(
         ...(owner.mode ? { mode: owner.mode } : {}),
         ...(ctx?.feed ? { feed: ctx.feed } : {}),
         ...(ctx?.enrich ? { enrich: ctx.enrich } : {}),
-        ...(ctx?.deferPublication !== undefined
-          ? { deferPublication: ctx.deferPublication }
-          : {}),
+        ...(ctx?.deferPublication !== undefined ? { deferPublication: ctx.deferPublication } : {}),
       });
       return report as Record<string, unknown>;
     },

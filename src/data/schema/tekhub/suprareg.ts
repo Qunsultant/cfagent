@@ -48,19 +48,21 @@ export const platforms = sqliteTable("platforms", {
  * by a customer holding no version. This schema MAPS the
  * table; DDL authority lives in migration 0058.
  */
-export const agentVersionMoves = sqliteTable("agent_version_moves", {
-  id: text("id").primaryKey(),
-  bulkMoveId: text("bulk_move_id").references(() => agentBulkMoves.id),
-  userId: text("user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  productId: text("product_id").references(() => agentProducts.id),
-  fromVersionId: text("from_version_id").references(() => productVersions.id),
-  toVersionId: text("to_version_id").references(() => productVersions.id),
-  segment: text("segment").notNull(),
-  movedBy: text("moved_by").notNull(),
-  reason: text("reason"),
-  movedAtMs: integer("moved_at_ms").notNull(),
-},
+export const agentVersionMoves = sqliteTable(
+  "agent_version_moves",
+  {
+    id: text("id").primaryKey(),
+    bulkMoveId: text("bulk_move_id").references(() => agentBulkMoves.id),
+    userId: text("user_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    productId: text("product_id").references(() => agentProducts.id),
+    fromVersionId: text("from_version_id").references(() => productVersions.id),
+    toVersionId: text("to_version_id").references(() => productVersions.id),
+    segment: text("segment").notNull(),
+    movedBy: text("moved_by").notNull(),
+    reason: text("reason"),
+    movedAtMs: integer("moved_at_ms").notNull(),
+  },
   (table) => [
     foreignKey({
       name: "fk_agent_version_moves_user",
@@ -69,7 +71,7 @@ export const agentVersionMoves = sqliteTable("agent_version_moves", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     uniqueIndex("agent_version_moves_bulk_user_idx").on(table.bulkMoveId, table.userId),
     index("agent_version_moves_from_version_id_fk_idx").on(table.fromVersionId),
     index("agent_version_moves_to_version_id_fk_idx").on(table.toVersionId),
@@ -84,22 +86,24 @@ export const agentVersionMoves = sqliteTable("agent_version_moves", {
  * action, slice 2). This schema MAPS the table; DDL authority
  * lives in migration 0058.
  */
-export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
-  id: text("id").primaryKey(),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-  segmentScope: text("segment_scope"),
-  movedBy: text("moved_by").notNull(),
-  reason: text("reason"),
-  status: text("status").notNull(),
-  movedCount: integer("moved_count").notNull(),
-  skippedCount: integer("skipped_count").notNull(),
-  failedCount: integer("failed_count").notNull(),
-  startedAtMs: integer("started_at_ms").notNull(),
-  finishedAtMs: integer("finished_at_ms"),
-},
-  (table) => [
-    index("agent_bulk_moves_product_id_fk_idx").on(table.productId),
-  ],
+export const agentBulkMoves = sqliteTable(
+  "agent_bulk_moves",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+    segmentScope: text("segment_scope"),
+    movedBy: text("moved_by").notNull(),
+    reason: text("reason"),
+    status: text("status").notNull(),
+    movedCount: integer("moved_count").notNull(),
+    skippedCount: integer("skipped_count").notNull(),
+    failedCount: integer("failed_count").notNull(),
+    startedAtMs: integer("started_at_ms").notNull(),
+    finishedAtMs: integer("finished_at_ms"),
+  },
+  (table) => [index("agent_bulk_moves_product_id_fk_idx").on(table.productId)],
 );
 
 /**
@@ -111,14 +115,22 @@ export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
  * IS the key (PK `(bulk_move_id, segment)`); the reverse index
  * serves "which moves target this version".
  */
-export const agentBulkMoveTargets = sqliteTable("agent_bulk_move_targets", {
-  bulkMoveId: text("bulk_move_id").notNull().references(() => agentBulkMoves.id),
-  segment: text("segment").notNull(),
-  targetVersionId: text("target_version_id").notNull().references(() => productVersions.id),
-}, (table) => [
-  primaryKey({ columns: [table.bulkMoveId, table.segment] }),
-  index("idx_agent_bulk_move_targets_version_id").on(table.targetVersionId),
-]);
+export const agentBulkMoveTargets = sqliteTable(
+  "agent_bulk_move_targets",
+  {
+    bulkMoveId: text("bulk_move_id")
+      .notNull()
+      .references(() => agentBulkMoves.id),
+    segment: text("segment").notNull(),
+    targetVersionId: text("target_version_id")
+      .notNull()
+      .references(() => productVersions.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bulkMoveId, table.segment] }),
+    index("idx_agent_bulk_move_targets_version_id").on(table.targetVersionId),
+  ],
+);
 
 export const agentFleetRegistry = sqliteTable("agent_fleet_registry", {
   agentKey: text("agent_key").primaryKey(),

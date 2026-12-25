@@ -112,7 +112,8 @@ export const agentUserProfiles = sqliteTable(
     provenance: text("provenance_json"),
     idpUpdatedAtMs: integer("idp_updated_at_ms"),
   },
-  (t) => [primaryKey({ columns: [t.internalUserId, t.tenantId] }),
+  (t) => [
+    primaryKey({ columns: [t.internalUserId, t.tenantId] }),
     uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId),
   ],
 );
@@ -169,27 +170,18 @@ export const accountBindings = sqliteTable(
   },
   (table) => [
     primaryKey({
-      columns: [
-        table.userLogin,
-        table.broker,
-        table.mode,
-        table.accountType,
-        table.scope,
-      ],
+      columns: [table.userLogin, table.broker, table.mode, table.accountType, table.scope],
     }),
   ],
 );
 
 /** Issue #6874 — one row per user: the broker registry document as JSON. */
-export const accountBindingRegistries = sqliteTable(
-  "account_binding_registries",
-  {
-    userLogin: text("user_login").primaryKey(),
-    registryJson: text("registry_json").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-    updatedBy: text("updated_by"),
-  },
-);
+export const accountBindingRegistries = sqliteTable("account_binding_registries", {
+  userLogin: text("user_login").primaryKey(),
+  registryJson: text("registry_json").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+  updatedBy: text("updated_by"),
+});
 
 /**
  * Profile idempotency keys (#3261, standards §7.2 Idempotent

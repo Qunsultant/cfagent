@@ -72,25 +72,35 @@ export const agentReports = sqliteTable(
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
-    index("agent_reports_tenant_report_idx").on(table.tenantId, table.reportId, desc(table.version)),
-    index("agent_reports_tenant_user_idx").on(table.tenantId, table.userLogin, desc(table.createdAtMs)),
+
+    index("agent_reports_tenant_report_idx").on(
+      table.tenantId,
+      table.reportId,
+      desc(table.version),
+    ),
+    index("agent_reports_tenant_user_idx").on(
+      table.tenantId,
+      table.userLogin,
+      desc(table.createdAtMs),
+    ),
   ],
 );
 
-export const masReports = sqliteTable("mas_reports", {
-  id: text("id").primaryKey(),
-  runId: text("run_id").notNull(),
-  title: text("title").notNull(),
-  source: text("source").notNull(),
-  summary: text("summary").notNull(),
-  body: text("body").notNull(),
-  createdAt: text("created_at").notNull(),
-  generationId: text("generation_id"),
-  userLogin: text("user_login"),
-  bodyR2Key: text("body_r2_key"),
-  fanoutOutcome: text("fanout_outcome"),
-},
+export const masReports = sqliteTable(
+  "mas_reports",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id").notNull(),
+    title: text("title").notNull(),
+    source: text("source").notNull(),
+    summary: text("summary").notNull(),
+    body: text("body").notNull(),
+    createdAt: text("created_at").notNull(),
+    generationId: text("generation_id"),
+    userLogin: text("user_login"),
+    bodyR2Key: text("body_r2_key"),
+    fanoutOutcome: text("fanout_outcome"),
+  },
   (table) => [
     index("idx_mas_reports_created").on(desc(table.createdAt)),
     index("idx_mas_reports_user").on(table.userLogin),

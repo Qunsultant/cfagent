@@ -1,16 +1,12 @@
 /** supraset schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
-import {
-  integer,
-  primaryKey,
-  real,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
 
 /** Per-tenant system settings (#2022): the ads flag. Absent = ads enabled. */
 export const agentTenantSettings = sqliteTable("agent_tenant_settings", {
-  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
   adsEnabled: integer("ads_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   /** Issue #2481: per-tenant auto-refresh switch. Absent row = OFF. */
@@ -104,11 +100,13 @@ export const masSettings = sqliteTable("mas_settings", {
 
 /** D1 schema mappings for the tables introduced by migration 0116 (#6116). */
 
-export const kvStore = sqliteTable("kv_store", {
-  ns: text("ns").notNull(),
-  key: text("key").notNull(),
-  value: text("value").notNull(),
-  expiresAt: integer("expires_at"),
-}, (table) => [
-  primaryKey({ columns: [table.ns, table.key] }),
-]);
+export const kvStore = sqliteTable(
+  "kv_store",
+  {
+    ns: text("ns").notNull(),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at"),
+  },
+  (table) => [primaryKey({ columns: [table.ns, table.key] })],
+);

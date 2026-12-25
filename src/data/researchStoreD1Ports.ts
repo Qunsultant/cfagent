@@ -69,10 +69,7 @@ export interface ResearchRunPortAsync {
    *  ResearchExecutor DO KV copy (research:latest/research:history).
    *  Tenant isolation is the user_login predicate, never instance
    *  storage. */
-  listReportJsonValuesForUser(
-    userLogin: string,
-    limit: number,
-  ): Promise<unknown[]>;
+  listReportJsonValuesForUser(userLogin: string, limit: number): Promise<unknown[]>;
   /** The report_json cell for one run, or undefined when absent. */
   getReportJsonValue(runId: string): Promise<unknown>;
   /** Every row's (run_id, created_at), in storage order — the

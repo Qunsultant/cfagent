@@ -56,27 +56,31 @@ export const dataLifecycleRecreateReports = sqliteTable(
  * a conflict target. `tenant_id` is the projection stamp (null on an
  * engine-written row, exactly as job_run_records carries it).
  */
-export const jobStageEvents = sqliteTable("job_stage_events", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  eventKey: text("event_key").notNull().unique(),
-  claimKey: text("claim_key").notNull(),
-  runId: text("run_id").notNull(),
-  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
-  stageId: text("stage_id").notNull(),
-  unitId: text("unit_id"),
-  action: text("action").notNull(),
-  at: text("at").notNull(),
-  startedAt: text("started_at"),
-  endedAt: text("ended_at"),
-  detail: text("detail"),
-  stageStatus: text("stage_status"),
-  durationMs: integer("duration_ms"),
-  unitCount: integer("unit_count"),
-  failedUnitCount: integer("failed_unit_count"),
-  resultRef: text("result_ref"),
-  definitionVersion: integer("definition_version"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const jobStageEvents = sqliteTable(
+  "job_stage_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    eventKey: text("event_key").notNull().unique(),
+    claimKey: text("claim_key").notNull(),
+    runId: text("run_id").notNull(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobPipelineDefinitions.jobId),
+    stageId: text("stage_id").notNull(),
+    unitId: text("unit_id"),
+    action: text("action").notNull(),
+    at: text("at").notNull(),
+    startedAt: text("started_at"),
+    endedAt: text("ended_at"),
+    detail: text("detail"),
+    stageStatus: text("stage_status"),
+    durationMs: integer("duration_ms"),
+    unitCount: integer("unit_count"),
+    failedUnitCount: integer("failed_unit_count"),
+    resultRef: text("result_ref"),
+    definitionVersion: integer("definition_version"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_job_stage_events_def_version",
@@ -90,83 +94,91 @@ export const jobStageEvents = sqliteTable("job_stage_events", {
   ],
 );
 
-export const jobRunRecords = sqliteTable("job_run_records", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  system: text("system").notNull(),
-  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
-  operation: text("operation").notNull(),
-  started: text("started").notNull(),
-  finished: text("finished").notNull(),
-  outcome: text("outcome").notNull(),
-  triggeredBy: text("triggered_by").notNull(),
-  triggerText: text("trigger_text"),
-  scheduleId: text("schedule_id"),
-  asyncJobId: text("async_job_id"),
-  workflowId: text("workflow_id"),
-  kind: text("kind"),
-  originRunId: text("origin_run_id"),
-  /** Issue #5887 — the definition version the run executed (null = pre-retention row). */
-  definitionVersion: integer("definition_version"),
-  /** Issue #6557 — the #3655 provenance fields, now on D1 too (null = no
-   *  firing-payload provenance; the DO table has carried them since #3655). */
-  brokerId: text("broker_id"),
-  dataProviderId: text("data_provider_id"),
-  mode: text("mode"),
-  modeSource: text("mode_source"),
-  /** Issue #6099 — the owning tenant of a projected row (null = engine-written, never projected).
-   *  S1 FK-spine column (#6115): REFERENCES tenants(id); NOT NULL from migration 0109. */
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  /** Issue #6101 — the platform the run executed on (Q7; null =
-   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
-   *  REFERENCES platforms(id); NOT NULL from migration 0109. */
-  platformId: text("platform_id").notNull().references(() => platforms.id),
-  /** Issue #6101 — the user the run executed for (Q7; null =
-   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
-   *  (tenant_id, user_id) REFERENCES users(tenant_id, user_login). */
-  userId: text("user_id"),
-  /** Issue #6101 — the session the run executed in (Q7; null =
-   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
-   *  REFERENCES iaaa_sessions(id) (the session master, migration 0096). */
-  sessionId: text("session_id").references(() => iaaaSessions.id),
-  /** Issue #6101 — the correlation id carried with the run (Q8;
-   *  plain column, stamped nowhere else; null = no correlation). */
-  correlationId: text("correlation_id"),
-  /** Issue #6101 — the trace id carried with the run (Q8; plain
-   *  column, stamped nowhere else; null = no trace). */
-  traceId: text("trace_id"),
-  /** Issue #6099 — when the row landed via the projector (null = engine-written). */
-  projectedAtMs: integer("projected_at_ms"),
-  /** Issue #5102 (F5 of #5094) — the binding tuple the run executed against (null = pre-F5 row, never backfilled). */
-  accountType: text("account_type"),
-  accountId: text("account_id"),
-  bindingScope: text("binding_scope"),
-  bindingSource: text("binding_source"),
-  /** Issue #6006 — the outcome facts a folded mas_job_outcomes row
-   *  carries (null = the row predates the fold or is not an outcome
-   *  fold). coded_error is the coded error, distinct from the
-   *  free-text error_text; origin is the outcome's origin label,
-   *  distinct from origin_run_id (the #4767 retry lineage). */
-  codedError: text("coded_error"),
-  origin: text("origin"),
-  scanned: integer("scanned"),
-  matched: integer("matched"),
-  deliveryStatesJson: text("delivery_states_json"),
-  pdfKey: text("pdf_key"),
-  xlsxKey: text("xlsx_key"),
-  csvKey: text("csv_key"),
-  reportUrl: text("report_url"),
-  /** Issue #6734 — the rule references the run executed (JSON array
-   * of { ruleId, ruleVersion, parameters }; null = the run recorded
-   * before the catalog named its rules) and the bars it read: the
-   * artifact's asOf + whether it was stale at read time. */
-  rulesJson: text("rules_json"),
-  barsAsOf: text("bars_as_of"),
-  barsStale: integer("bars_stale"),
-  errorText: text("error_text"),
-  detail: text("detail"),
-  descriptor: text("descriptor"),
-  artifactRefsJson: text("artifact_refs_json"),
-},
+export const jobRunRecords = sqliteTable(
+  "job_run_records",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    system: text("system").notNull(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobPipelineDefinitions.jobId),
+    operation: text("operation").notNull(),
+    started: text("started").notNull(),
+    finished: text("finished").notNull(),
+    outcome: text("outcome").notNull(),
+    triggeredBy: text("triggered_by").notNull(),
+    triggerText: text("trigger_text"),
+    scheduleId: text("schedule_id"),
+    asyncJobId: text("async_job_id"),
+    workflowId: text("workflow_id"),
+    kind: text("kind"),
+    originRunId: text("origin_run_id"),
+    /** Issue #5887 — the definition version the run executed (null = pre-retention row). */
+    definitionVersion: integer("definition_version"),
+    /** Issue #6557 — the #3655 provenance fields, now on D1 too (null = no
+     *  firing-payload provenance; the DO table has carried them since #3655). */
+    brokerId: text("broker_id"),
+    dataProviderId: text("data_provider_id"),
+    mode: text("mode"),
+    modeSource: text("mode_source"),
+    /** Issue #6099 — the owning tenant of a projected row (null = engine-written, never projected).
+     *  S1 FK-spine column (#6115): REFERENCES tenants(id); NOT NULL from migration 0109. */
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    /** Issue #6101 — the platform the run executed on (Q7; null =
+     *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+     *  REFERENCES platforms(id); NOT NULL from migration 0109. */
+    platformId: text("platform_id")
+      .notNull()
+      .references(() => platforms.id),
+    /** Issue #6101 — the user the run executed for (Q7; null =
+     *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+     *  (tenant_id, user_id) REFERENCES users(tenant_id, user_login). */
+    userId: text("user_id"),
+    /** Issue #6101 — the session the run executed in (Q7; null =
+     *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+     *  REFERENCES iaaa_sessions(id) (the session master, migration 0096). */
+    sessionId: text("session_id").references(() => iaaaSessions.id),
+    /** Issue #6101 — the correlation id carried with the run (Q8;
+     *  plain column, stamped nowhere else; null = no correlation). */
+    correlationId: text("correlation_id"),
+    /** Issue #6101 — the trace id carried with the run (Q8; plain
+     *  column, stamped nowhere else; null = no trace). */
+    traceId: text("trace_id"),
+    /** Issue #6099 — when the row landed via the projector (null = engine-written). */
+    projectedAtMs: integer("projected_at_ms"),
+    /** Issue #5102 (F5 of #5094) — the binding tuple the run executed against (null = pre-F5 row, never backfilled). */
+    accountType: text("account_type"),
+    accountId: text("account_id"),
+    bindingScope: text("binding_scope"),
+    bindingSource: text("binding_source"),
+    /** Issue #6006 — the outcome facts a folded mas_job_outcomes row
+     *  carries (null = the row predates the fold or is not an outcome
+     *  fold). coded_error is the coded error, distinct from the
+     *  free-text error_text; origin is the outcome's origin label,
+     *  distinct from origin_run_id (the #4767 retry lineage). */
+    codedError: text("coded_error"),
+    origin: text("origin"),
+    scanned: integer("scanned"),
+    matched: integer("matched"),
+    deliveryStatesJson: text("delivery_states_json"),
+    pdfKey: text("pdf_key"),
+    xlsxKey: text("xlsx_key"),
+    csvKey: text("csv_key"),
+    reportUrl: text("report_url"),
+    /** Issue #6734 — the rule references the run executed (JSON array
+     * of { ruleId, ruleVersion, parameters }; null = the run recorded
+     * before the catalog named its rules) and the bars it read: the
+     * artifact's asOf + whether it was stale at read time. */
+    rulesJson: text("rules_json"),
+    barsAsOf: text("bars_as_of"),
+    barsStale: integer("bars_stale"),
+    errorText: text("error_text"),
+    detail: text("detail"),
+    descriptor: text("descriptor"),
+    artifactRefsJson: text("artifact_refs_json"),
+  },
   (table) => [
     foreignKey({
       name: "fk_job_run_records_user",
@@ -175,7 +187,7 @@ export const jobRunRecords = sqliteTable("job_run_records", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     index("job_run_records_job_idx").on(table.jobId, desc(table.started), desc(table.id)),
     index("job_run_records_recent_idx").on(desc(table.started), desc(table.id)),
     uniqueIndex("job_run_records_identity_idx").on(table.jobId, table.started, table.finished),
@@ -192,18 +204,20 @@ export const jobRunRecords = sqliteTable("job_run_records", {
  * columns as the DO table). The DO table is frozen and unread;
  * new holds write here natively via the D1 adapter.
  */
-export const agentReportConfirmations = sqliteTable("mas_report_confirmations", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  payloadJson: text("payload_json").notNull(),
-  status: text("status").notNull(),
-  createdAt: text("created_at").notNull(),
-  decidedAt: text("decided_at"),
-  decidedBy: text("decided_by"),
-  reportId: text("report_id"),
-  createdBy: text("created_by"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const agentReportConfirmations = sqliteTable(
+  "mas_report_confirmations",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    status: text("status").notNull(),
+    createdAt: text("created_at").notNull(),
+    decidedAt: text("decided_at"),
+    decidedBy: text("decided_by"),
+    reportId: text("report_id"),
+    createdBy: text("created_by"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_report_confirmations_created_by",
@@ -245,39 +259,47 @@ export const researchTaskStore = sqliteTable("research_task_store", {
  * is no DO→D1 data migration — this table starts empty and the
  * DO rows remain frozen history.
  */
-export const researchTasks = sqliteTable("research_tasks", {
-  id: text("id").primaryKey(),
-  idempotencyKey: text("idempotency_key").notNull(),
-  trigger: text("trigger").notNull(),
-  userLogin: text("user_login").notNull(),
-  status: text("status").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  heartbeatAt: text("heartbeat_at").notNull(),
-  path: text("path"),
-  reportRunId: text("report_run_id"),
-  error: text("error"),
-  evaluationJson: text("evaluation_json"),
-}, (table) => [
-  index("research_tasks_idempotency_idx").on(table.idempotencyKey),
-  index("research_tasks_status_heartbeat_idx").on(table.status, table.heartbeatAt),
-  index("research_tasks_user_created_idx").on(table.userLogin, table.createdAt),
-]);
+export const researchTasks = sqliteTable(
+  "research_tasks",
+  {
+    id: text("id").primaryKey(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    trigger: text("trigger").notNull(),
+    userLogin: text("user_login").notNull(),
+    status: text("status").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    heartbeatAt: text("heartbeat_at").notNull(),
+    path: text("path"),
+    reportRunId: text("report_run_id"),
+    error: text("error"),
+    evaluationJson: text("evaluation_json"),
+  },
+  (table) => [
+    index("research_tasks_idempotency_idx").on(table.idempotencyKey),
+    index("research_tasks_status_heartbeat_idx").on(table.status, table.heartbeatAt),
+    index("research_tasks_user_created_idx").on(table.userLogin, table.createdAt),
+  ],
+);
 
 /**
  * Issue #7895 — one row per ledger transition (the task's history).
  * Child of research_tasks; the adapter assembles the ledger record
  * relationally (db.query with `with: { history }`).
  */
-export const researchTaskHistory = sqliteTable("research_task_history", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  taskId: text("task_id").notNull().references(() => researchTasks.id, { onDelete: "cascade" }),
-  status: text("status").notNull(),
-  at: text("at").notNull(),
-  note: text("note"),
-}, (table) => [
-  index("research_task_history_task_idx").on(table.taskId, table.id),
-]);
+export const researchTaskHistory = sqliteTable(
+  "research_task_history",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => researchTasks.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    at: text("at").notNull(),
+    note: text("note"),
+  },
+  (table) => [index("research_task_history_task_idx").on(table.taskId, table.id)],
+);
 
 export const researchTasksRelations = relations(researchTasks, ({ many, one }) => ({
   history: many(researchTaskHistory),
@@ -311,22 +333,23 @@ export const agentWorkItemEvents = sqliteTable(
     createdAtMs: integer("created_at_ms").notNull(),
     updatedAtMs: integer("updated_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.source, t.externalId] }),
+  (t) => [
+    primaryKey({ columns: [t.source, t.externalId] }),
     index("agent_work_item_events_kind_idx").on(t.kind, desc(t.occurredAtMs)),
   ],
 );
 
-export const masMessages = sqliteTable("mas_messages", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  role: text("role").notNull(),
-  content: text("content").notNull(),
-  agent: text("agent").notNull(),
-  createdAt: text("created_at").notNull(),
-},
-  (table) => [
-    index("idx_mas_messages_created").on(table.createdAt, table.id),
-  ],
+export const masMessages = sqliteTable(
+  "mas_messages",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    agent: text("agent").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("idx_mas_messages_created").on(table.createdAt, table.id)],
 );
 
 export const masDoSchemaMarker = sqliteTable("mas_do_schema_marker", {
@@ -335,11 +358,13 @@ export const masDoSchemaMarker = sqliteTable("mas_do_schema_marker", {
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
 
-export const masSchemaMigrations = sqliteTable("mas_schema_migrations", {
-  store: text("store").notNull(),
-  version: integer("version").notNull(),
-  name: text("name").notNull(),
-  appliedAtMs: integer("applied_at_ms").notNull(),
-}, (table) => [
-  primaryKey({ columns: [table.store, table.version] }),
-]);
+export const masSchemaMigrations = sqliteTable(
+  "mas_schema_migrations",
+  {
+    store: text("store").notNull(),
+    version: integer("version").notNull(),
+    name: text("name").notNull(),
+    appliedAtMs: integer("applied_at_ms").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.store, table.version] })],
+);

@@ -1,11 +1,5 @@
 /** suprasyn schema — rsihub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
-import {
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Issue #7167 (#6935 S6 pre-work, D7 source home) — the D1 home for

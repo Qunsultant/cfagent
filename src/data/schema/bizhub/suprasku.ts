@@ -57,13 +57,21 @@ export const agentProductBundles = sqliteTable("agent_product_bundles", {
  * (a product appears once per bundle); the reverse index serves
  * "which bundles contain this product" (the entitlement read).
  */
-export const agentBundleMembers = sqliteTable("agent_bundle_members", {
-  bundleId: text("bundle_id").notNull().references(() => agentProductBundles.id),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-}, (table) => [
-  primaryKey({ columns: [table.bundleId, table.productId] }),
-  index("idx_agent_bundle_members_product_id").on(table.productId),
-]);
+export const agentBundleMembers = sqliteTable(
+  "agent_bundle_members",
+  {
+    bundleId: text("bundle_id")
+      .notNull()
+      .references(() => agentProductBundles.id),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bundleId, table.productId] }),
+    index("idx_agent_bundle_members_product_id").on(table.productId),
+  ],
+);
 
 /**
  * Store-managed commercial operator list (#2680). One row per
@@ -87,38 +95,40 @@ export const agentStoreOperators = sqliteTable("agent_store_operators", {
  * migration 0011 (src/data/migrationRunner.ts), and a test pins
  * that this mapping and that DDL agree on columns.
  */
-export const agentPriceCatalogue = sqliteTable("agent_price_catalogue", {
-  /**
-   * Issue #3289: the catalogue is versioned (migration 0058
-   * rebuilds the table). The PRIMARY KEY is the composite
-   * (product_id, segment, version) (#6117 key atomization —
-   * the `cat-<family>-<segment>-v<version>` encoded id is
-   * gone; `family` is no longer the key — one family has many
-   * versions across segments).
-   * This schema MAPS the table; it does not create it — DDL
-   * authority lives in migration 0058
-   * (src/data/migrationRunner.ts), and a test pins that this
-   * mapping and that DDL agree on columns.
-   */
-  family: text("family").notNull(),
-  priceUSD: real("price_usd").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-  // Approval state (#2547): migration 0027 adds these columns to
-  // the 0011 table; existing rows default to 'proposed'. Migration
-  // 0058 rebuilds the table and carries them into the new DDL.
-  approvalStatus: text("approval_status").notNull().default("proposed"),
-  approvedBy: text("approved_by"),
-  approvedAtMs: integer("approved_at_ms"),
-  // Version columns (#3289, migration 0058): the product this
-  // version belongs to, the segment it is sellable to, the
-  // per-product per-segment version number, and the effective
-  // window (effectiveToMs null = open-ended).
-  productId: text("product_id").notNull(),
-  segment: text("segment").notNull().default("default"),
-  version: integer("version").notNull(),
-  effectiveFromMs: integer("effective_from_ms").notNull(),
-  effectiveToMs: integer("effective_to_ms"),
-},
+export const agentPriceCatalogue = sqliteTable(
+  "agent_price_catalogue",
+  {
+    /**
+     * Issue #3289: the catalogue is versioned (migration 0058
+     * rebuilds the table). The PRIMARY KEY is the composite
+     * (product_id, segment, version) (#6117 key atomization —
+     * the `cat-<family>-<segment>-v<version>` encoded id is
+     * gone; `family` is no longer the key — one family has many
+     * versions across segments).
+     * This schema MAPS the table; it does not create it — DDL
+     * authority lives in migration 0058
+     * (src/data/migrationRunner.ts), and a test pins that this
+     * mapping and that DDL agree on columns.
+     */
+    family: text("family").notNull(),
+    priceUSD: real("price_usd").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+    // Approval state (#2547): migration 0027 adds these columns to
+    // the 0011 table; existing rows default to 'proposed'. Migration
+    // 0058 rebuilds the table and carries them into the new DDL.
+    approvalStatus: text("approval_status").notNull().default("proposed"),
+    approvedBy: text("approved_by"),
+    approvedAtMs: integer("approved_at_ms"),
+    // Version columns (#3289, migration 0058): the product this
+    // version belongs to, the segment it is sellable to, the
+    // per-product per-segment version number, and the effective
+    // window (effectiveToMs null = open-ended).
+    productId: text("product_id").notNull(),
+    segment: text("segment").notNull().default("default"),
+    version: integer("version").notNull(),
+    effectiveFromMs: integer("effective_from_ms").notNull(),
+    effectiveToMs: integer("effective_to_ms"),
+  },
   (table) => [
     primaryKey({
       columns: [table.productId, table.segment, table.version],

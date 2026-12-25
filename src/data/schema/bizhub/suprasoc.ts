@@ -1,10 +1,5 @@
 /** suprasoc schema — bizhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
-import {
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Issue #7385 (#7383 absorbed, #6803) — the social brief store

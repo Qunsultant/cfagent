@@ -37,15 +37,11 @@ import {
 
 // --- Insert schemas (the shapes the adapters write) ---
 
-export const jobPipelineDefinitionInsertSchema = createInsertSchema(
-  jobPipelineDefinitions,
-);
+export const jobPipelineDefinitionInsertSchema = createInsertSchema(jobPipelineDefinitions);
 export const jobPipelineDefinitionVersionInsertSchema = createInsertSchema(
   jobPipelineDefinitionVersions,
 );
-export const jobPipelineInstanceInsertSchema = createInsertSchema(
-  jobPipelineInstances,
-);
+export const jobPipelineInstanceInsertSchema = createInsertSchema(jobPipelineInstances);
 export const jobRunRecordInsertSchema = createInsertSchema(jobRunRecords);
 export const jobStageEventInsertSchema = createInsertSchema(jobStageEvents);
 export const tenantInsertSchema = createInsertSchema(tenants);
@@ -53,27 +49,19 @@ export const platformInsertSchema = createInsertSchema(platforms);
 
 // --- Select schemas (the shapes the read paths return) ---
 
-export const jobPipelineDefinitionSelectSchema = createSelectSchema(
-  jobPipelineDefinitions,
-);
+export const jobPipelineDefinitionSelectSchema = createSelectSchema(jobPipelineDefinitions);
 export const jobPipelineDefinitionVersionSelectSchema = createSelectSchema(
   jobPipelineDefinitionVersions,
 );
-export const jobPipelineInstanceSelectSchema = createSelectSchema(
-  jobPipelineInstances,
-);
+export const jobPipelineInstanceSelectSchema = createSelectSchema(jobPipelineInstances);
 export const jobRunRecordSelectSchema = createSelectSchema(jobRunRecords);
 export const jobStageEventSelectSchema = createSelectSchema(jobStageEvents);
 
-export type JobPipelineDefinitionInsert = z.infer<
-  typeof jobPipelineDefinitionInsertSchema
->;
+export type JobPipelineDefinitionInsert = z.infer<typeof jobPipelineDefinitionInsertSchema>;
 export type JobPipelineDefinitionVersionInsert = z.infer<
   typeof jobPipelineDefinitionVersionInsertSchema
 >;
-export type JobPipelineInstanceInsert = z.infer<
-  typeof jobPipelineInstanceInsertSchema
->;
+export type JobPipelineInstanceInsert = z.infer<typeof jobPipelineInstanceInsertSchema>;
 export type JobRunRecordInsert = z.infer<typeof jobRunRecordInsertSchema>;
 export type JobStageEventInsert = z.infer<typeof jobStageEventInsertSchema>;
 
@@ -116,14 +104,12 @@ export type ResearchTaskSelect = z.infer<typeof researchTaskSelectSchema>;
  * projection minus its storage keys (id, taskId), with the note
  * column's null normalized away.
  */
-export const researchTaskHistoryInsertSchema = createInsertSchema(
-  researchTaskHistory,
-  { status: researchTaskStatusSchema },
-);
-export const researchTaskHistorySelectSchema = createSelectSchema(
-  researchTaskHistory,
-  { status: researchTaskStatusSchema },
-);
+export const researchTaskHistoryInsertSchema = createInsertSchema(researchTaskHistory, {
+  status: researchTaskStatusSchema,
+});
+export const researchTaskHistorySelectSchema = createSelectSchema(researchTaskHistory, {
+  status: researchTaskStatusSchema,
+});
 
 export const researchTaskTransitionSchema = researchTaskHistorySelectSchema
   .omit({ id: true, taskId: true })

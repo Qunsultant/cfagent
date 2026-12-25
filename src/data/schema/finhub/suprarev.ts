@@ -28,22 +28,26 @@ export const agentJournalAccounts = sqliteTable("agent_journal_accounts", {
   createdAtMs: integer("created_at_ms").notNull(),
 });
 
-export const agentJournalEntries = sqliteTable("agent_journal_entries", {
-  id: text("id").primaryKey(),
-  transactionRef: text("transaction_ref").notNull(),
-  accountCode: text("account_code").notNull().references(() => agentJournalAccounts.code),
-  debitUSD: real("debit_usd").notNull(),
-  creditUSD: real("credit_usd").notNull(),
-  currency: text("currency").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  runRequestId: text("run_request_id").notNull(),
-  family: text("family").notNull(),
-  /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the mapping layer requires them for new per-run events. */
-  productId: text("product_id").references(() => agentProducts.id),
-  versionId: text("version_id").references(() => productVersions.id),
-  priceUSD: real("price_usd"),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentJournalEntries = sqliteTable(
+  "agent_journal_entries",
+  {
+    id: text("id").primaryKey(),
+    transactionRef: text("transaction_ref").notNull(),
+    accountCode: text("account_code")
+      .notNull()
+      .references(() => agentJournalAccounts.code),
+    debitUSD: real("debit_usd").notNull(),
+    creditUSD: real("credit_usd").notNull(),
+    currency: text("currency").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    runRequestId: text("run_request_id").notNull(),
+    family: text("family").notNull(),
+    /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the mapping layer requires them for new per-run events. */
+    productId: text("product_id").references(() => agentProducts.id),
+    versionId: text("version_id").references(() => productVersions.id),
+    priceUSD: real("price_usd"),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     index("agent_journal_entries_tenant_account_idx").on(table.tenantId, table.accountCode),
     index("agent_journal_entries_ref_idx").on(table.transactionRef),
@@ -53,18 +57,20 @@ export const agentJournalEntries = sqliteTable("agent_journal_entries", {
   ],
 );
 
-export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
-  id: text("id").primaryKey(),
-  referrerUserId: text("referrer_user_id").notNull(),
-  referredUserId: text("referred_user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  amountUSD: real("amount_usd").notNull(),
-  redeemedAmountUSD: real("redeemed_amount_usd").notNull(),
-  earnedAtMs: integer("earned_at_ms").notNull(),
-  vestedAtMs: integer("vested_at_ms").notNull(),
-  redeemedByRunId: text("redeemed_by_run_id"),
-  redeemedAtMs: integer("redeemed_at_ms"),
-},
+export const agentReferralEarnings = sqliteTable(
+  "agent_referral_earnings",
+  {
+    id: text("id").primaryKey(),
+    referrerUserId: text("referrer_user_id").notNull(),
+    referredUserId: text("referred_user_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    amountUSD: real("amount_usd").notNull(),
+    redeemedAmountUSD: real("redeemed_amount_usd").notNull(),
+    earnedAtMs: integer("earned_at_ms").notNull(),
+    vestedAtMs: integer("vested_at_ms").notNull(),
+    redeemedByRunId: text("redeemed_by_run_id"),
+    redeemedAtMs: integer("redeemed_at_ms"),
+  },
   (table) => [
     foreignKey({
       name: "fk_agent_referral_earnings_referrer",
@@ -80,10 +86,16 @@ export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     uniqueIndex("agent_referral_earnings_referred_idx").on(table.referredUserId),
     index("agent_referral_earnings_referrer_idx").on(table.referrerUserId, table.earnedAtMs),
-    index("agent_referral_earnings_tenant_id_referrer_user_id_fk_idx").on(table.tenantId, table.referrerUserId),
-    index("agent_referral_earnings_tenant_id_referred_user_id_fk_idx").on(table.tenantId, table.referredUserId),
+    index("agent_referral_earnings_tenant_id_referrer_user_id_fk_idx").on(
+      table.tenantId,
+      table.referrerUserId,
+    ),
+    index("agent_referral_earnings_tenant_id_referred_user_id_fk_idx").on(
+      table.tenantId,
+      table.referredUserId,
+    ),
   ],
 );

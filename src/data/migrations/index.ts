@@ -53,13 +53,15 @@ export interface GeneratedSqlMigration {
 }
 
 export function splitSqlBreakpoints(rawSql: string): string[] {
-  return rawSql
-    .split("--> statement-breakpoint")
-    .map((s) => s.trim())
-    // #7654: DDL-only migrations may be comment-only (seed rows
-    // moved to the seeding job) — a comment chunk is no statement.
-    .filter((s) => s.replace(/--.*$/gm, "").trim().length > 0)
-    .filter((s) => !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim()));
+  return (
+    rawSql
+      .split("--> statement-breakpoint")
+      .map((s) => s.trim())
+      // #7654: DDL-only migrations may be comment-only (seed rows
+      // moved to the seeding job) — a comment chunk is no statement.
+      .filter((s) => s.replace(/--.*$/gm, "").trim().length > 0)
+      .filter((s) => !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim()))
+  );
 }
 
 const SQL_BY_TAG: Record<string, string> = {
@@ -93,22 +95,21 @@ export const DRIZZLE_JOURNAL: {
   entries: DrizzleJournalEntry[];
 } = journal;
 
-export const GENERATED_SQL_MIGRATIONS: GeneratedSqlMigration[] =
-  journal.entries.map((entry) => {
-    const raw = SQL_BY_TAG[entry.tag];
-    if (typeof raw !== "string") {
-      throw new BusinessError(
-        `Missing imported SQL migration asset for journal entry "${entry.tag}"`,
-      );
-    }
-    return {
-      tag: entry.tag,
-      version: entry.idx + 1,
-      when: entry.when,
-      sql: raw,
-      statements: splitSqlBreakpoints(raw),
-    };
-  });
+export const GENERATED_SQL_MIGRATIONS: GeneratedSqlMigration[] = journal.entries.map((entry) => {
+  const raw = SQL_BY_TAG[entry.tag];
+  if (typeof raw !== "string") {
+    throw new BusinessError(
+      `Missing imported SQL migration asset for journal entry "${entry.tag}"`,
+    );
+  }
+  return {
+    tag: entry.tag,
+    version: entry.idx + 1,
+    when: entry.when,
+    sql: raw,
+    statements: splitSqlBreakpoints(raw),
+  };
+});
 
 export const INITIAL_SCHEMA_SQL = m0000;
 export const SEEDS_SQL = m0001;

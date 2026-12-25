@@ -23,7 +23,9 @@ import { tenants, users } from "../sechub/suprawho";
  */
 export const agentCommercialAccounts = sqliteTable("agent_commercial_accounts", {
   id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
   tier: text("tier").notNull(),
   tierSource: text("tier_source"),
   creditsUSD: real("credits_usd").notNull(),
@@ -125,19 +127,25 @@ export const agentApprovedFreeQuotaSettings = sqliteTable("agent_approved_free_q
  * row is the redeemable claim and carries family natively, so
  * redemption never needs an audit-payload family join).
  */
-export const agentCreditClaims = sqliteTable("agent_credit_claims", {
-  creditRunId: text("credit_run_id").primaryKey(),
-  userId: text("user_id").notNull(),
-  family: text("family").notNull(),
-  amountUSD: real("amount_usd").notNull(),
-  /** Issue #3289: the product/version/price of the charge this claim reverses (migration 0058). NULL on legacy claims. */
-  productId: text("product_id").references(() => agentProducts.id),
-  versionId: text("version_id").references(() => productVersions.id),
-  priceUSD: real("price_usd"),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentCreditClaims = sqliteTable(
+  "agent_credit_claims",
+  {
+    creditRunId: text("credit_run_id").primaryKey(),
+    userId: text("user_id").notNull(),
+    family: text("family").notNull(),
+    amountUSD: real("amount_usd").notNull(),
+    /** Issue #3289: the product/version/price of the charge this claim reverses (migration 0058). NULL on legacy claims. */
+    productId: text("product_id").references(() => agentProducts.id),
+    versionId: text("version_id").references(() => productVersions.id),
+    priceUSD: real("price_usd"),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
-    index("agent_credit_claims_user_family_created_idx").on(table.userId, table.family, table.createdAtMs),
+    index("agent_credit_claims_user_family_created_idx").on(
+      table.userId,
+      table.family,
+      table.createdAtMs,
+    ),
     index("agent_credit_claims_product_id_fk_idx").on(table.productId),
     index("agent_credit_claims_version_id_fk_idx").on(table.versionId),
   ],
@@ -160,7 +168,9 @@ export const agentPaidSubmissions = sqliteTable("agent_paid_submissions", {
 
 /** One-time redemption of a credit claim: the PK makes a second redemption impossible. */
 export const agentCreditRedemptions = sqliteTable("agent_credit_redemptions", {
-  creditRunId: text("credit_run_id").primaryKey().references(() => agentCreditClaims.creditRunId),
+  creditRunId: text("credit_run_id")
+    .primaryKey()
+    .references(() => agentCreditClaims.creditRunId),
   redeemedByRunId: text("redeemed_by_run_id").notNull(),
   redeemedAtMs: integer("redeemed_at_ms").notNull(),
 });
@@ -199,29 +209,31 @@ export const agentRefundPolicy = sqliteTable("agent_refund_policy", {
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
 
-export const agentRefunds = sqliteTable("agent_refunds", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  rail: text("rail").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  userId: text("user_id").notNull(),
-  originalPaymentRef: text("original_payment_ref").notNull(),
-  subscriptionId: text("subscription_id").references(() => agentSubscriptions.id),
-  paymentIntentId: text("payment_intent_id"),
-  family: text("family"),
-  originalAmountUSD: real("original_amount_usd").notNull(),
-  amountUSD: real("amount_usd").notNull(),
-  originalPaidAtMs: integer("original_paid_at_ms").notNull(),
-  reason: text("reason").notNull(),
-  status: text("status").notNull(),
-  approverLogin: text("approver_login"),
-  decisionNote: text("decision_note"),
-  gatewayRefundId: text("gateway_refund_id"),
-  executedAtMs: integer("executed_at_ms"),
-  entitlementConsequence: text("entitlement_consequence"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
+export const agentRefunds = sqliteTable(
+  "agent_refunds",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    rail: text("rail").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    userId: text("user_id").notNull(),
+    originalPaymentRef: text("original_payment_ref").notNull(),
+    subscriptionId: text("subscription_id").references(() => agentSubscriptions.id),
+    paymentIntentId: text("payment_intent_id"),
+    family: text("family"),
+    originalAmountUSD: real("original_amount_usd").notNull(),
+    amountUSD: real("amount_usd").notNull(),
+    originalPaidAtMs: integer("original_paid_at_ms").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status").notNull(),
+    approverLogin: text("approver_login"),
+    decisionNote: text("decision_note"),
+    gatewayRefundId: text("gateway_refund_id"),
+    executedAtMs: integer("executed_at_ms"),
+    entitlementConsequence: text("entitlement_consequence"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
   (table) => [
     foreignKey({
       name: "fk_agent_refunds_user",
@@ -230,7 +242,7 @@ export const agentRefunds = sqliteTable("agent_refunds", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     index("agent_refunds_subscription_id_fk_idx").on(table.subscriptionId),
     index("agent_refunds_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
@@ -243,24 +255,28 @@ export const agentRefunds = sqliteTable("agent_refunds", {
  * MAPS the table; it does not create it — DDL authority lives
  * in migration 0053 (src/data/migrationRunner.ts).
  */
-export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
-  id: text("id").primaryKey(),
-  userId: text("user_id").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  bundleId: text("bundle_id").notNull().references(() => agentProductBundles.id),
-  provider: text("provider").notNull(),
-  providerPaymentRef: text("provider_payment_ref").notNull(),
-  stripeSessionId: text("stripe_session_id"),
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
-  providerSubscriptionId: text("provider_subscription_id"),
-  providerStatus: text("provider_status"),
-  status: text("status").notNull(),
-  periodStartMs: integer("period_start_ms").notNull(),
-  periodEndMs: integer("period_end_ms").notNull(),
-  canceledAtMs: integer("canceled_at_ms"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
+export const agentBundlePurchases = sqliteTable(
+  "agent_bundle_purchases",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    bundleId: text("bundle_id")
+      .notNull()
+      .references(() => agentProductBundles.id),
+    provider: text("provider").notNull(),
+    providerPaymentRef: text("provider_payment_ref").notNull(),
+    stripeSessionId: text("stripe_session_id"),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    providerSubscriptionId: text("provider_subscription_id"),
+    providerStatus: text("provider_status"),
+    status: text("status").notNull(),
+    periodStartMs: integer("period_start_ms").notNull(),
+    periodEndMs: integer("period_end_ms").notNull(),
+    canceledAtMs: integer("canceled_at_ms"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
   (table) => [
     foreignKey({
       name: "fk_agent_bundle_purchases_user",
@@ -269,7 +285,7 @@ export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     index("idx_bundle_purchases_user").on(table.userId),
     index("agent_bundle_purchases_bundle_id_fk_idx").on(table.bundleId),
     index("agent_bundle_purchases_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
@@ -296,22 +312,24 @@ export const agentBillingPolicy = sqliteTable("agent_billing_policy", {
  * does not create it — DDL authority lives in migration 0037
  * (src/data/migrationRunner.ts).
  */
-export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purchases", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  email: text("email").notNull(),
-  family: text("family").notNull(),
-  expectedPriceUSD: real("expected_price_usd").notNull(),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  fulfilledAtMs: integer("fulfilled_at_ms"),
-  paymentIntentId: text("payment_intent_id"),
-  fulfilSkippedReason: text("fulfil_skipped_reason"),
-},
-  (table) => [
-    index("idx_cfpay_channel_user").on(table.userLogin),
-  ],
+export const agentCfpayChannelPurchases = sqliteTable(
+  "agent_cfpay_channel_purchases",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    email: text("email").notNull(),
+    family: text("family").notNull(),
+    expectedPriceUSD: real("expected_price_usd").notNull(),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    fulfilledAtMs: integer("fulfilled_at_ms"),
+    paymentIntentId: text("payment_intent_id"),
+    fulfilSkippedReason: text("fulfil_skipped_reason"),
+  },
+  (table) => [index("idx_cfpay_channel_user").on(table.userLogin)],
 );
 
 /**
@@ -319,23 +337,25 @@ export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purch
  * it does not create it — DDL authority lives in migration 0048
  * (src/data/migrationRunner.ts).
  */
-export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  email: text("email").notNull(),
-  amountUSD: real("amount_usd").notNull(),
-  rail: text("rail").notNull(),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  creditedAtMs: integer("credited_at_ms"),
-  paymentIntentId: text("payment_intent_id"),
-  checkoutSessionId: text("checkout_session_id"),
-  challengeNonce: text("challenge_nonce"),
-},
-  (table) => [
-    index("idx_top_up_user").on(table.userLogin),
-  ],
+export const agentTopUpDrafts = sqliteTable(
+  "agent_top_up_drafts",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    email: text("email").notNull(),
+    amountUSD: real("amount_usd").notNull(),
+    rail: text("rail").notNull(),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    creditedAtMs: integer("credited_at_ms"),
+    paymentIntentId: text("payment_intent_id"),
+    checkoutSessionId: text("checkout_session_id"),
+    challengeNonce: text("challenge_nonce"),
+  },
+  (table) => [index("idx_top_up_user").on(table.userLogin)],
 );
 
 /**
@@ -348,7 +368,9 @@ export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
  */
 export const agentBillingCustomers = sqliteTable("agent_billing_customers", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -382,30 +404,32 @@ export const agentPaymentProofRedemptions = sqliteTable("agent_payment_proof_red
   redeemedAtMs: integer("redeemed_at_ms").notNull(),
 });
 
-export const agentNativeLedgerRows = sqliteTable("agent_native_ledger_rows", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  action: text("action").notNull(),
-  amount: real("amount_usd").notNull(),
-  currency: text("currency").notNull(),
-  customer: text("customer").notNull(),
-  gateway: text("gateway").notNull(),
-  gatewayRef: text("gateway_ref").notNull(),
-  status: text("status").notNull(),
-  checkoutUrl: text("checkout_url").notNull(),
-  proposerDid: text("proposer_did").notNull(),
-  proofSignature: text("proof_signature").notNull(),
-  note: text("note").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  family: text("family").notNull(),
-  runRequestId: text("run_request_id").notNull(),
-  /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the price is the charge price. */
-  productId: text("product_id").references(() => agentProducts.id),
-  versionId: text("version_id").references(() => productVersions.id),
-  priceUSD: real("price_usd"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
+export const agentNativeLedgerRows = sqliteTable(
+  "agent_native_ledger_rows",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    action: text("action").notNull(),
+    amount: real("amount_usd").notNull(),
+    currency: text("currency").notNull(),
+    customer: text("customer").notNull(),
+    gateway: text("gateway").notNull(),
+    gatewayRef: text("gateway_ref").notNull(),
+    status: text("status").notNull(),
+    checkoutUrl: text("checkout_url").notNull(),
+    proposerDid: text("proposer_did").notNull(),
+    proofSignature: text("proof_signature").notNull(),
+    note: text("note").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    family: text("family").notNull(),
+    runRequestId: text("run_request_id").notNull(),
+    /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the price is the charge price. */
+    productId: text("product_id").references(() => agentProducts.id),
+    versionId: text("version_id").references(() => productVersions.id),
+    priceUSD: real("price_usd"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
   (table) => [
     uniqueIndex("agent_native_ledger_rows_session_action_idx").on(table.sessionId, table.action),
     index("agent_native_ledger_rows_tenant_idx").on(table.tenantId),
@@ -454,23 +478,29 @@ export const agentRunsPackBalances = sqliteTable("agent_runs_pack_balances", {
  * pack checkout — the mint/confirm binding. This schema MAPS the
  * table; DDL authority lives in migration 0063.
  */
-export const agentRunsPackDrafts = sqliteTable("agent_runs_pack_drafts", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  email: text("email").notNull(),
-  versionId: text("version_id").notNull().references(() => productVersions.id),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-  runs: integer("runs").notNull(),
-  priceUSD: real("price_usd").notNull(),
-  rail: text("rail").notNull(),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  creditedAtMs: integer("credited_at_ms"),
-  paymentIntentId: text("payment_intent_id"),
-  checkoutSessionId: text("checkout_session_id"),
-  challengeNonce: text("challenge_nonce"),
-},
+export const agentRunsPackDrafts = sqliteTable(
+  "agent_runs_pack_drafts",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    email: text("email").notNull(),
+    versionId: text("version_id")
+      .notNull()
+      .references(() => productVersions.id),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+    runs: integer("runs").notNull(),
+    priceUSD: real("price_usd").notNull(),
+    rail: text("rail").notNull(),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    creditedAtMs: integer("credited_at_ms"),
+    paymentIntentId: text("payment_intent_id"),
+    checkoutSessionId: text("checkout_session_id"),
+    challengeNonce: text("challenge_nonce"),
+  },
   (table) => [
     index("agent_runs_pack_drafts_version_id_fk_idx").on(table.versionId),
     index("agent_runs_pack_drafts_product_id_fk_idx").on(table.productId),
@@ -485,19 +515,19 @@ export const agentRunsPackDrafts = sqliteTable("agent_runs_pack_drafts", {
  * carries the tenant from the account row). This schema MAPS
  * the table; DDL authority lives in migration 0064.
  */
-export const agentFreeAccessGrants = sqliteTable("agent_free_access_grants", {
-  id: text("id").primaryKey(),
-  login: text("login").notNull(),
-  kind: text("kind").notNull(),
-  grantedBy: text("granted_by").notNull(),
-  grantedAtMs: integer("granted_at_ms").notNull(),
-  expiresAtMs: integer("expires_at_ms"),
-  revokedAtMs: integer("revoked_at_ms"),
-  reason: text("reason").notNull(),
-},
-  (table) => [
-    index("agent_free_access_grants_login_idx").on(table.login),
-  ],
+export const agentFreeAccessGrants = sqliteTable(
+  "agent_free_access_grants",
+  {
+    id: text("id").primaryKey(),
+    login: text("login").notNull(),
+    kind: text("kind").notNull(),
+    grantedBy: text("granted_by").notNull(),
+    grantedAtMs: integer("granted_at_ms").notNull(),
+    expiresAtMs: integer("expires_at_ms"),
+    revokedAtMs: integer("revoked_at_ms"),
+    reason: text("reason").notNull(),
+  },
+  (table) => [index("agent_free_access_grants_login_idx").on(table.login)],
 );
 
 /**
@@ -506,16 +536,22 @@ export const agentFreeAccessGrants = sqliteTable("agent_free_access_grants", {
  * replay. This schema MAPS the table; DDL authority lives in
  * migration 0066.
  */
-export const agentCodeRedemptions = sqliteTable("agent_code_redemptions", {
-  id: text("id").primaryKey(),
-  codeId: text("code_id").notNull().references(() => agentReferralCodes.id),
-  redeemerLogin: text("redeemer_login").notNull(),
-  redeemerTenantId: text("redeemer_tenant_id").notNull(),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-  runsGranted: integer("runs_granted").notNull(),
-  attributionWritten: integer("attribution_written").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentCodeRedemptions = sqliteTable(
+  "agent_code_redemptions",
+  {
+    id: text("id").primaryKey(),
+    codeId: text("code_id")
+      .notNull()
+      .references(() => agentReferralCodes.id),
+    redeemerLogin: text("redeemer_login").notNull(),
+    redeemerTenantId: text("redeemer_tenant_id").notNull(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+    runsGranted: integer("runs_granted").notNull(),
+    attributionWritten: integer("attribution_written").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     index("agent_code_redemptions_code_login_idx").on(table.codeId, table.redeemerLogin),
     index("agent_code_redemptions_login_idx").on(table.redeemerLogin, table.createdAtMs),

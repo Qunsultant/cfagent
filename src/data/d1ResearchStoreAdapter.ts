@@ -51,9 +51,7 @@ export function createD1ResearchStoreDb(d1: unknown) {
  * Legacy no-op schema hook; superseded by drizzle-kit migrate (drizzle.config.ts).
  * @deprecated (#7331) Superseded by `drizzle-kit migrate (drizzle.config.ts)` (pre-deployment D1 DDL only).
  */
-export async function ensureResearchStoreSchema(
-  db: D1ResearchStoreDb,
-): Promise<number[]> {
+export async function ensureResearchStoreSchema(db: D1ResearchStoreDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
@@ -92,9 +90,7 @@ class D1ResearchSettingsStore implements ResearchSettingsPortAsync {
 
   async set(key: string, value: string): Promise<void> {
     await this.ensure();
-    await this.db
-      .delete(researchSettings)
-      .where(eq(researchSettings.key, key));
+    await this.db.delete(researchSettings).where(eq(researchSettings.key, key));
     await this.db.insert(researchSettings).values({
       key,
       value,
@@ -116,9 +112,7 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
 
   async replaceRun(record: ResearchRunInsert): Promise<void> {
     await this.ensure();
-    await this.db
-      .delete(researchRuns)
-      .where(eq(researchRuns.runId, record.runId));
+    await this.db.delete(researchRuns).where(eq(researchRuns.runId, record.runId));
     await this.db.insert(researchRuns).values({
       runId: record.runId,
       trigger: record.trigger,
@@ -139,10 +133,7 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
     return rows.map((r) => r.reportJson);
   }
 
-  async listReportJsonValuesForUser(
-    userLogin: string,
-    limit: number,
-  ): Promise<unknown[]> {
+  async listReportJsonValuesForUser(userLogin: string, limit: number): Promise<unknown[]> {
     await this.ensure();
     const rows = await this.db
       .select({ reportJson: researchRuns.reportJson })
@@ -243,8 +234,6 @@ export class D1ResearchStorePorts implements ResearchStorePortsAsync {
 }
 
 /** Build the D1 research store family over one D1 database. */
-export function createD1ResearchStorePorts(
-  db: D1ResearchStoreDb,
-): D1ResearchStorePorts {
+export function createD1ResearchStorePorts(db: D1ResearchStoreDb): D1ResearchStorePorts {
   return new D1ResearchStorePorts(db);
 }

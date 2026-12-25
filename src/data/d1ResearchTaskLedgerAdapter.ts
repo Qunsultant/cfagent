@@ -20,7 +20,7 @@
  * only (#7331) — this adapter executes no DDL.
  */
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { drizzle } from "drizzle-orm/d1";
 import {
   researchRuns,
   researchTaskHistory,
@@ -33,17 +33,19 @@ import {
   researchTaskInsertSchema,
   researchTaskRecordSchema,
 } from "./drizzleSchemas";
-import type {
-  ResearchTask,
-  ResearchTaskLedgerStore,
+import {
+  ResearchTaskLedger,
+  type ResearchTask,
+  type ResearchTaskLedgerStore,
 } from "../services/researchTaskLedger";
 
-export type D1ResearchTaskLedgerDb = ReturnType<
-  typeof createD1ResearchTaskLedgerDb
->;
+export type D1ResearchTaskLedgerDb = ReturnType<typeof createD1ResearchTaskLedgerDb>;
 
 export function createD1ResearchTaskLedgerDb(d1: unknown) {
-  return createDrizzleD1Db(d1 as never, {
+  // Direct drizzle(): the shared createDrizzleD1Db wrapper (d1QueryLogger)
+  // closes an import cycle back to this adapter via workflow stage deps
+  // (SupraOps QA architecture gate, no-circular).
+  return drizzle(d1 as never, {
     schema: {
       researchTasks,
       researchTaskHistory,
@@ -52,6 +54,16 @@ export function createD1ResearchTaskLedgerDb(d1: unknown) {
       researchTaskHistoryRelations,
     },
   });
+}
+
+type EnvWithAgentDb = { AGENT_DB?: unknown };
+
+/** Null when AGENT_DB is not bound; never throws. Callers fail closed. */
+export function createResearchTaskLedgerFromD1(env: EnvWithAgentDb): ResearchTaskLedger | null {
+  if (!env.AGENT_DB) return null;
+  return new ResearchTaskLedger(
+    new D1ResearchTaskLedgerStore(createD1ResearchTaskLedgerDb(env.AGENT_DB)),
+  );
 }
 
 const ACTIVE_STATUSES = ["queued", "claimed", "running"] as const;
@@ -73,9 +85,7 @@ function rowToTask(row: TaskRowWithHistory): ResearchTask {
     path: row.path,
     reportRunId: row.reportRunId,
     error: row.error,
-    evaluation: row.evaluationJson
-      ? JSON.parse(row.evaluationJson)
-      : undefined,
+    evaluation: row.evaluationJson ? JSON.parse(row.evaluationJson) : undefined,
     history: row.history.map((h) => ({
       status: h.status,
       at: h.at,
@@ -108,7 +118,7 @@ function historyRows(task: ResearchTask, fromIndex: number) {
       status: h.status,
       at: h.at,
       note: h.note ?? null,
-    })
+    }),
   );
 }
 
@@ -116,9 +126,7 @@ function historyRows(task: ResearchTask, fromIndex: number) {
 export class D1ResearchTaskLedgerStore implements ResearchTaskLedgerStore {
   constructor(readonly db: D1ResearchTaskLedgerDb) {}
 
-  private async findOne(
-    where: ReturnType<typeof eq>
-  ): Promise<ResearchTask | null> {
+  private async findOne(where: ReturnType<typeof eq>): Promise<ResearchTask | null> {
     const row = await this.db.query.researchTasks.findFirst({
       where,
       orderBy: desc(researchTasks.createdAt),
@@ -131,9 +139,7 @@ export class D1ResearchTaskLedgerStore implements ResearchTaskLedgerStore {
     return this.findOne(eq(researchTasks.id, id));
   }
 
-  async findByIdempotencyKey(
-    idempotencyKey: string
-  ): Promise<ResearchTask | null> {
+  async findByIdempotencyKey(idempotencyKey: string): Promise<ResearchTask | null> {
     return this.findOne(eq(researchTasks.idempotencyKey, idempotencyKey));
   }
 
@@ -146,10 +152,7 @@ export class D1ResearchTaskLedgerStore implements ResearchTaskLedgerStore {
   }
 
   async update(task: ResearchTask): Promise<void> {
-    await this.db
-      .update(researchTasks)
-      .set(taskToRow(task))
-      .where(eq(researchTasks.id, task.id));
+    await this.db.update(researchTasks).set(taskToRow(task)).where(eq(researchTasks.id, task.id));
     // History is append-only: persist only the transitions not
     // yet stored (the ledger core only ever appends).
     const stored = await this.db

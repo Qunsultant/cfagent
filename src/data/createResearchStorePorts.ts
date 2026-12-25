@@ -13,10 +13,7 @@
  * (D1 `research_tasks` behind ResearchTaskLedgerStore).
  */
 import { BusinessError } from "../outcomes/outcomeAspects";
-import {
-  createD1ResearchStoreDb,
-  createD1ResearchStorePorts,
-} from "./d1ResearchStoreAdapter";
+import { createD1ResearchStoreDb, createD1ResearchStorePorts } from "./d1ResearchStoreAdapter";
 import {
   InMemoryResearchEvaluationStore,
   InMemoryResearchRunStore,

@@ -44,7 +44,7 @@ export interface ResearchTaskRecoverySweepResult {
 
 export async function runResearchTaskRecoverySweep(
   ledger: ResearchTaskLedger,
-  opts?: { staleAfterMs?: number; limit?: number; at?: string }
+  opts?: { staleAfterMs?: number; limit?: number; at?: string },
 ): Promise<ResearchTaskRecoverySweepResult> {
   const staleAfterMs = opts?.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   const limit = opts?.limit ?? DEFAULT_SWEEP_LIMIT;

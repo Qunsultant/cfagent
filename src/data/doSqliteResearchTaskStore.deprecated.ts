@@ -8,10 +8,7 @@
  * writes them. Phase 3 of the ResearchAgent elimination archives
  * this file with the class.
  */
-import type {
-  ResearchStoreSqlExecutor,
-  ResearchTaskStorePort,
-} from "./researchStorePorts";
+import type { ResearchStoreSqlExecutor, ResearchTaskStorePort } from "./researchStorePorts";
 import { doTableSql } from "./schemaComponent/doCatalogue";
 
 export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
@@ -26,7 +23,7 @@ export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
   get(key: string): string | null {
     try {
       const rows = Array.from(
-        this.sql.exec("SELECT value FROM research_task_store WHERE key = ?", key)
+        this.sql.exec("SELECT value FROM research_task_store WHERE key = ?", key),
       ) as Array<{ value?: unknown }>;
       const v = rows[0]?.value;
       return typeof v === "string" ? v : null;
@@ -43,7 +40,7 @@ export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
       "INSERT INTO research_task_store (key, value, updated_at) VALUES (?, ?, ?)",
       key,
       value,
-      now
+      now,
     );
   }
 
@@ -54,10 +51,7 @@ export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
   list(prefix: string): Array<{ key: string; value: string }> {
     try {
       const rows = Array.from(
-        this.sql.exec(
-          "SELECT key, value FROM research_task_store WHERE key LIKE ?",
-          `${prefix}%`
-        )
+        this.sql.exec("SELECT key, value FROM research_task_store WHERE key LIKE ?", `${prefix}%`),
       ) as Array<{ key?: unknown; value?: unknown }>;
       return rows
         .filter((r) => typeof r.key === "string" && typeof r.value === "string")
@@ -67,7 +61,6 @@ export class DoSqliteResearchTaskStore implements ResearchTaskStorePort {
     }
   }
 }
-
 
 /** In-memory twin of the deprecated DO task store (frozen-history tests only). */
 export class InMemoryResearchTaskStore implements ResearchTaskStorePort {
@@ -91,4 +84,3 @@ export class InMemoryResearchTaskStore implements ResearchTaskStorePort {
     return out;
   }
 }
-

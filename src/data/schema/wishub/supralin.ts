@@ -23,20 +23,22 @@ import { tenants, users } from "../sechub/suprawho";
  * transitions carry their gate as data; the registry/matrix is
  * a read model whose production writer is gate G-6 (unbuilt).
  */
-export const agentTraceRecords = sqliteTable("agent_trace_records", {
-  id: text("id").primaryKey(),
-  correlationId: text("correlation_id").notNull(),
-  causationId: text("causation_id"),
-  actingAgent: text("acting_agent").notNull(),
-  principal: text("principal").notNull(),
-  operation: text("operation").notNull(),
-  outcomeCode: text("outcome_code").notNull(),
-  latencyMs: integer("latency_ms"),
-  costUnits: real("cost_units"),
-  costDetailJson: text("cost_detail_json"),
-  occurredAtMs: integer("occurred_at_ms").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentTraceRecords = sqliteTable(
+  "agent_trace_records",
+  {
+    id: text("id").primaryKey(),
+    correlationId: text("correlation_id").notNull(),
+    causationId: text("causation_id"),
+    actingAgent: text("acting_agent").notNull(),
+    principal: text("principal").notNull(),
+    operation: text("operation").notNull(),
+    outcomeCode: text("outcome_code").notNull(),
+    latencyMs: integer("latency_ms"),
+    costUnits: real("cost_units"),
+    costDetailJson: text("cost_detail_json"),
+    occurredAtMs: integer("occurred_at_ms").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     index("agent_trace_records_correlation_idx").on(table.correlationId, table.occurredAtMs),
     index("agent_trace_records_agent_idx").on(table.actingAgent, desc(table.occurredAtMs)),
@@ -68,7 +70,7 @@ export const agentMeshTraceHops = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.traceId, table.spanId] }),
-  
+
     index("agent_mesh_trace_hops_trace_idx").on(table.traceId, table.timestampMs),
   ],
 );
@@ -82,17 +84,19 @@ export const agentMeshTraceHops = sqliteTable(
  * NULL-tenant stamp (a write-time NULL filled from the paid
  * transaction's login). The DO table stays authoritative.
  */
-export const agentUsageEvents = sqliteTable("agent_usage_events", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  runId: text("run_id").notNull(),
-  category: text("category").notNull(),
-  createdAt: text("created_at").notNull(),
-  detailJson: text("detail_json"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  sourceInstance: text("source_instance"),
-  projectedAt: text("projected_at").notNull(),
-},
+export const agentUsageEvents = sqliteTable(
+  "agent_usage_events",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    runId: text("run_id").notNull(),
+    category: text("category").notNull(),
+    createdAt: text("created_at").notNull(),
+    detailJson: text("detail_json"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    sourceInstance: text("source_instance"),
+    projectedAt: text("projected_at").notNull(),
+  },
   (table) => [
     index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)),
     index("agent_usage_events_user_idx").on(table.userLogin, desc(table.createdAt)),
@@ -132,18 +136,20 @@ export const userRequestQuotaCharges = sqliteTable(
  * overrides on D1: extra runs granted for one (tenant, user,
  * window) scope, optionally expiring.
  */
-export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrides", {
-  id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull(),
-  userLogin: text("user_login").notNull(),
-  windowKind: text("window_kind").notNull(),
-  windowKey: text("window_key").notNull(),
-  extraRuns: integer("extra_runs").notNull(),
-  grantedBy: text("granted_by").notNull(),
-  reason: text("reason").notNull(),
-  createdMs: integer("created_ms").notNull(),
-  expiresMs: integer("expires_ms"),
-},
+export const userRequestQuotaOverrides = sqliteTable(
+  "user_request_quota_overrides",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").notNull(),
+    userLogin: text("user_login").notNull(),
+    windowKind: text("window_kind").notNull(),
+    windowKey: text("window_key").notNull(),
+    extraRuns: integer("extra_runs").notNull(),
+    grantedBy: text("granted_by").notNull(),
+    reason: text("reason").notNull(),
+    createdMs: integer("created_ms").notNull(),
+    expiresMs: integer("expires_ms"),
+  },
   (table) => [
     foreignKey({
       name: "fk_user_request_quota_overrides_user",
@@ -155,20 +161,27 @@ export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrid
       columns: [table.tenantId, table.grantedBy],
       foreignColumns: [users.tenantId, users.userLogin],
     }),
-    index("user_request_quota_overrides_scope_idx").on(table.tenantId, table.userLogin, table.windowKind, table.windowKey),
+    index("user_request_quota_overrides_scope_idx").on(
+      table.tenantId,
+      table.userLogin,
+      table.windowKind,
+      table.windowKey,
+    ),
     index("idx_user_request_quota_overrides_granted_by").on(table.tenantId, table.grantedBy),
   ],
 );
 
-export const usageEvents = sqliteTable("usage_events", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  runId: text("run_id").notNull(),
-  category: text("category").notNull(),
-  createdAt: text("created_at").notNull(),
-  detailJson: text("detail_json"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const usageEvents = sqliteTable(
+  "usage_events",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    runId: text("run_id").notNull(),
+    category: text("category").notNull(),
+    createdAt: text("created_at").notNull(),
+    detailJson: text("detail_json"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     index("idx_usage_events_user").on(table.userLogin, desc(table.createdAt)),
     index("idx_usage_events_tenant").on(table.tenantId, desc(table.createdAt)),

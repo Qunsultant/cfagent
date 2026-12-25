@@ -1,11 +1,5 @@
 /** supraivv schema — grchub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
-import {
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const agentConformanceCells = sqliteTable(
   "agent_conformance_cells",
@@ -48,7 +42,7 @@ export const agentMeshEvalResults = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.runId, table.taskId] }),
-  
+
     index("agent_mesh_eval_results_task_idx").on(table.taskId, table.startedAtMs),
   ],
 );

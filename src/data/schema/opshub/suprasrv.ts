@@ -1,10 +1,5 @@
 /** suprasrv schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
-import {
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
 
 export const resourceSqlOps = sqliteTable("resource_sql_ops", {

@@ -31,10 +31,7 @@
  * records from before the cutover remain frozen history in the
  * DO store superseded by src/data/d1ResearchTaskLedgerAdapter.ts, never merged into this ledger.
  */
-import {
-  researchTaskRecordSchema,
-  type ResearchTaskRecord,
-} from "../data/drizzleSchemas";
+import { researchTaskRecordSchema, type ResearchTaskRecord } from "../data/drizzleSchemas";
 
 export type ResearchTaskStatus = ResearchTaskRecord["status"];
 
@@ -50,11 +47,8 @@ export type ResearchTaskStatus = ResearchTaskRecord["status"];
 export type ResearchExecutionPath = "executor" | "workflow";
 
 export type ResearchTaskTransition = ResearchTaskRecord["history"][number];
-export type ResearchTaskEvaluation = NonNullable<
-  ResearchTaskRecord["evaluation"]
->;
-export type ResearchTaskEvaluationCheck =
-  ResearchTaskEvaluation["checks"][number];
+export type ResearchTaskEvaluation = NonNullable<ResearchTaskRecord["evaluation"]>;
+export type ResearchTaskEvaluationCheck = ResearchTaskEvaluation["checks"][number];
 
 /** The ledger record: the drizzle-zod select projection with its
  * JSON columns parsed (src/data/drizzleSchemas.ts). */
@@ -117,7 +111,7 @@ const ACTIVE: ReadonlySet<ResearchTaskStatus> = new Set(["queued", "claimed", "r
  */
 export function evaluateResearchOutcome(
   facts: ResearchOutcomeFacts,
-  evaluatedAt: string
+  evaluatedAt: string,
 ): ResearchTaskEvaluation {
   const counts = [facts.ideas, facts.watchlist, facts.rejected];
   const checks: ResearchTaskEvaluationCheck[] = [
@@ -171,7 +165,7 @@ export class ResearchTaskLedger {
 
   constructor(
     private readonly store: ResearchTaskLedgerStore,
-    opts?: { now?: () => string; newId?: () => string }
+    opts?: { now?: () => string; newId?: () => string },
   ) {
     this.now = opts?.now ?? (() => new Date().toISOString());
     this.newId =
@@ -219,9 +213,7 @@ export class ResearchTaskLedger {
 
   /** The idempotency slot's current holder (most recent record
    * for the key), or null. */
-  async findByIdempotencyKey(
-    idempotencyKey: string
-  ): Promise<ResearchTask | null> {
+  async findByIdempotencyKey(idempotencyKey: string): Promise<ResearchTask | null> {
     return this.store.findByIdempotencyKey(idempotencyKey);
   }
 
@@ -255,7 +247,7 @@ export class ResearchTaskLedger {
       path: ResearchExecutionPath;
       reportRunId: string;
       evaluation: ResearchTaskEvaluation;
-    }
+    },
   ): Promise<ResearchTask> {
     const task = await this.transition(id, ["running"], "completed");
     task.path = outcome.path;
@@ -291,13 +283,11 @@ export class ResearchTaskLedger {
    */
   async findStale(
     staleAfterMs: number,
-    opts?: { at?: string; limit?: number }
+    opts?: { at?: string; limit?: number },
   ): Promise<ResearchTask[]> {
     const nowMs = Date.parse(opts?.at ?? this.now());
     const active = await this.store.listActive(opts?.limit ?? DEFAULT_SWEEP_LIMIT);
-    return active.filter(
-      (t) => nowMs - Date.parse(t.heartbeatAt) > staleAfterMs
-    );
+    return active.filter((t) => nowMs - Date.parse(t.heartbeatAt) > staleAfterMs);
   }
 
   /**
@@ -316,7 +306,7 @@ export class ResearchTaskLedger {
    */
   async sweepStale(
     staleAfterMs: number,
-    opts?: { at?: string; limit?: number }
+    opts?: { at?: string; limit?: number },
   ): Promise<{ recovered: ResearchTask[]; remaining: number }> {
     const limit = opts?.limit ?? DEFAULT_SWEEP_LIMIT;
     const nowMs = Date.parse(opts?.at ?? this.now());
@@ -332,8 +322,8 @@ export class ResearchTaskLedger {
       recovered.push(
         await this.markInterrupted(
           t.id,
-          `interrupted: no heartbeat for ${ageMs}ms (threshold ${staleAfterMs}ms); recovery sweep`
-        )
+          `interrupted: no heartbeat for ${ageMs}ms (threshold ${staleAfterMs}ms); recovery sweep`,
+        ),
       );
     }
     return { recovered, remaining: stale.length - batch.length };
@@ -347,11 +337,10 @@ export class ResearchTaskLedger {
    */
   async pruneExpired(
     opts?: { retentionMs?: number; escalatedRetentionMs?: number; limit?: number },
-    at?: string
+    at?: string,
   ): Promise<string[]> {
     const retentionMs = opts?.retentionMs ?? DEFAULT_RETENTION_MS;
-    const escalatedRetentionMs =
-      opts?.escalatedRetentionMs ?? DEFAULT_ESCALATED_RETENTION_MS;
+    const escalatedRetentionMs = opts?.escalatedRetentionMs ?? DEFAULT_ESCALATED_RETENTION_MS;
     const limit = opts?.limit ?? DEFAULT_SWEEP_LIMIT;
     const nowMs = Date.parse(at ?? this.now());
     const pruned: string[] = [];
@@ -404,7 +393,7 @@ export class ResearchTaskLedger {
     id: string,
     from: ResearchTaskStatus[],
     to: ResearchTaskStatus,
-    note?: string
+    note?: string,
   ): Promise<ResearchTask> {
     const task = await this.load(id);
     if (!from.includes(task.status)) {

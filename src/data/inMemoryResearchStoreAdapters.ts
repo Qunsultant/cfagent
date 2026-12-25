@@ -47,7 +47,7 @@ export class InMemoryResearchRunStore implements ResearchRunPort {
   listReportJsonValues(): unknown[] {
     return [...this.rows]
       .sort((a, b) =>
-        a.createdAt === b.createdAt ? a.seq - b.seq : a.createdAt < b.createdAt ? 1 : -1
+        a.createdAt === b.createdAt ? a.seq - b.seq : a.createdAt < b.createdAt ? 1 : -1,
       )
       .map((r) => r.reportJson);
   }
@@ -76,11 +76,7 @@ export class InMemoryResearchEvaluationStore implements ResearchEvaluationPort {
   listEvaluationJsonValues(): unknown[] {
     return [...this.rows]
       .sort((a, b) =>
-        a.evaluatedAt === b.evaluatedAt
-          ? a.seq - b.seq
-          : a.evaluatedAt < b.evaluatedAt
-            ? -1
-            : 1
+        a.evaluatedAt === b.evaluatedAt ? a.seq - b.seq : a.evaluatedAt < b.evaluatedAt ? -1 : 1,
       )
       .map((r) => r.evaluationJson);
   }

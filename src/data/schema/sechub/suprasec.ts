@@ -1,35 +1,34 @@
 /** suprasec schema — sechub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
 import { desc } from "drizzle-orm";
-import {
-  index,
-  integer,
-  primaryKey,
-  real,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants, users } from "./suprawho";
 
 /** Mirror of governance transitions (slice 0: halt rows only). */
-export const agentGovernance = sqliteTable("agent_governance", {
-  id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  scope: text("scope").notNull(),
-  scopeId: text("scope_id"),
-  state: text("state").notNull(),
-  setBy: text("set_by").notNull(),
-  setAtMs: integer("set_at_ms").notNull(),
-  reason: text("reason").notNull(),
-  version: integer("version").notNull(),
-  provenance: text("provenance").notNull(),
-}, (table) => [
-  index("agent_governance_tenant_scope_idx").on(
-    table.tenantId,
-    table.scope,
-    table.scopeId,
-    desc(table.setAtMs),
-  ),
-]);
+export const agentGovernance = sqliteTable(
+  "agent_governance",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    scope: text("scope").notNull(),
+    scopeId: text("scope_id"),
+    state: text("state").notNull(),
+    setBy: text("set_by").notNull(),
+    setAtMs: integer("set_at_ms").notNull(),
+    reason: text("reason").notNull(),
+    version: integer("version").notNull(),
+    provenance: text("provenance").notNull(),
+  },
+  (table) => [
+    index("agent_governance_tenant_scope_idx").on(
+      table.tenantId,
+      table.scope,
+      table.scopeId,
+      desc(table.setAtMs),
+    ),
+  ],
+);
 
 /**
  * Issue #6837 (#6803 Sessions family) — the Sessions state family
@@ -49,24 +48,24 @@ export const agentGovernance = sqliteTable("agent_governance", {
  * Phase 0 §3.1 column list is the queryable set, and
  * session_json is the lossless record alongside it.
  */
-export const iaaaSessions = sqliteTable("iaaa_sessions", {
-  id: text("id").primaryKey(),
-  internalUserId: text("internal_user_id"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  providerIssuer: text("provider_issuer"),
-  providerSubject: text("provider_subject"),
-  login: text("login"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  expiresAtMs: integer("expires_at_ms").notNull(),
-  lastActivityAtMs: integer("last_activity_at_ms"),
-  status: text("status").notNull(),
-  revokedAtMs: integer("revoked_at_ms"),
-  revokedReason: text("revoked_reason"),
-  sessionJson: text("session_json").notNull(),
-},
-  (table) => [
-    index("iaaa_sessions_internal_user_id_idx").on(table.internalUserId),
-  ],
+export const iaaaSessions = sqliteTable(
+  "iaaa_sessions",
+  {
+    id: text("id").primaryKey(),
+    internalUserId: text("internal_user_id"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    providerIssuer: text("provider_issuer"),
+    providerSubject: text("provider_subject"),
+    login: text("login"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    expiresAtMs: integer("expires_at_ms").notNull(),
+    lastActivityAtMs: integer("last_activity_at_ms"),
+    status: text("status").notNull(),
+    revokedAtMs: integer("revoked_at_ms"),
+    revokedReason: text("revoked_reason"),
+    sessionJson: text("session_json").notNull(),
+  },
+  (table) => [index("iaaa_sessions_internal_user_id_idx").on(table.internalUserId)],
 );
 
 /**
@@ -84,7 +83,8 @@ export const iaaaIdentityBindings = sqliteTable(
     internalUserId: text("internal_user_id").notNull(),
     createdAtMs: integer("created_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.issuer, t.subject] }),
+  (t) => [
+    primaryKey({ columns: [t.issuer, t.subject] }),
     index("iaaa_identity_bindings_internal_user_id_idx").on(t.internalUserId),
   ],
 );
@@ -97,15 +97,15 @@ export const iaaaIdentityBindings = sqliteTable(
  * not identity — it lets old login-keyed data resolve to the
  * derived v1: id.
  */
-export const iaaaIdentityAliases = sqliteTable("iaaa_identity_aliases", {
-  aliasKey: text("alias_key").primaryKey(),
-  internalUserId: text("internal_user_id").notNull(),
-  kind: text("kind").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
-  (table) => [
-    index("iaaa_identity_aliases_internal_user_id_idx").on(table.internalUserId),
-  ],
+export const iaaaIdentityAliases = sqliteTable(
+  "iaaa_identity_aliases",
+  {
+    aliasKey: text("alias_key").primaryKey(),
+    internalUserId: text("internal_user_id").notNull(),
+    kind: text("kind").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
+  (table) => [index("iaaa_identity_aliases_internal_user_id_idx").on(table.internalUserId)],
 );
 
 /**
@@ -150,19 +150,23 @@ export const iaaaUserLoginCounts = sqliteTable("iaaa_user_login_counts", {
  * #6238 repair problem (index drift) disappears by
  * construction, so there is no index-repair pass on D1.
  */
-export const iaaaMemberships = sqliteTable("iaaa_memberships", {
-  id: text("id").primaryKey(),
-  internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  role: text("role").notNull(),
-  status: text("status").notNull(),
-  grantedBy: text("granted_by"),
-  grantedAtMs: integer("granted_at_ms").notNull(),
-  expiresAtMs: integer("expires_at_ms"),
-  revokedAtMs: integer("revoked_at_ms"),
-  revokedReason: text("revoked_reason"),
-  membershipJson: text("membership_json").notNull(),
-},
+export const iaaaMemberships = sqliteTable(
+  "iaaa_memberships",
+  {
+    id: text("id").primaryKey(),
+    internalUserId: text("internal_user_id").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    role: text("role").notNull(),
+    status: text("status").notNull(),
+    grantedBy: text("granted_by"),
+    grantedAtMs: integer("granted_at_ms").notNull(),
+    expiresAtMs: integer("expires_at_ms"),
+    revokedAtMs: integer("revoked_at_ms"),
+    revokedReason: text("revoked_reason"),
+    membershipJson: text("membership_json").notNull(),
+  },
   (table) => [
     index("iaaa_memberships_internal_user_id_idx").on(table.internalUserId),
     index("iaaa_memberships_tenant_id_idx").on(table.tenantId),
@@ -213,16 +217,20 @@ export const iaaaGenesisMarkers = sqliteTable(
  * the table starts empty; the DO audit history is retained in
  * place, unread by the canonical store.
  */
-export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
-  seq: integer("seq").primaryKey(),
-  eventJson: text("event_json").notNull(),
-  prevHash: text("prev_hash"),
-  eventHash: text("event_hash").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  actorId: text("actor_id").notNull(),
-  action: text("action").notNull(),
-},
+export const iaaaAuditEvents = sqliteTable(
+  "iaaa_audit_events",
+  {
+    seq: integer("seq").primaryKey(),
+    eventJson: text("event_json").notNull(),
+    prevHash: text("prev_hash"),
+    eventHash: text("event_hash").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    actorId: text("actor_id").notNull(),
+    action: text("action").notNull(),
+  },
   (table) => [
     index("iaaa_audit_events_tenant_id_idx").on(table.tenantId),
     index("iaaa_audit_events_actor_id_idx").on(table.actorId),
@@ -251,18 +259,20 @@ export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
  * Zero data migration: the table starts empty; pre-slice
  * tokens are re-issued through the Service Tokens panel.
  */
-export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
-  id: text("id").primaryKey(),
-  tokenHash: text("token_hash").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  serviceLogin: text("service_login").notNull(),
-  serviceInternalUserId: text("service_internal_user_id").notNull(),
-  expiresAtMs: integer("expires_at_ms").notNull(),
-  status: text("status").notNull(),
-  revokedAtMs: integer("revoked_at_ms"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  recordJson: text("record_json").notNull(),
-},
+export const iaaaServiceTokens = sqliteTable(
+  "iaaa_service_tokens",
+  {
+    id: text("id").primaryKey(),
+    tokenHash: text("token_hash").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    serviceLogin: text("service_login").notNull(),
+    serviceInternalUserId: text("service_internal_user_id").notNull(),
+    expiresAtMs: integer("expires_at_ms").notNull(),
+    status: text("status").notNull(),
+    revokedAtMs: integer("revoked_at_ms"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
   (table) => [
     index("iaaa_service_tokens_token_hash_idx").on(table.tokenHash),
     index("iaaa_service_tokens_tenant_id_idx").on(table.tenantId),
@@ -290,16 +300,18 @@ export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
  * data migration: the table starts empty; pre-slice keys are
  * re-issued through the API Keys panel.
  */
-export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
-  id: text("id").primaryKey(),
-  keyHash: text("key_hash").notNull(),
-  internalUserId: text("internal_user_id").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  expiresAtMs: integer("expires_at_ms"),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  recordJson: text("record_json").notNull(),
-},
+export const iaaaApiKeys = sqliteTable(
+  "iaaa_api_keys",
+  {
+    id: text("id").primaryKey(),
+    keyHash: text("key_hash").notNull(),
+    internalUserId: text("internal_user_id").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    expiresAtMs: integer("expires_at_ms"),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
   (table) => [
     index("iaaa_api_keys_key_hash_idx").on(table.keyHash),
     index("iaaa_api_keys_internal_user_id_idx").on(table.internalUserId),
@@ -330,19 +342,19 @@ export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
  * table starts empty; broker accounts are re-authorized
  * through the OAuth flow.
  */
-export const iaaaBrokerTokens = sqliteTable("iaaa_broker_tokens", {
-  id: text("id").primaryKey(),
-  internalUserId: text("internal_user_id"),
-  broker: text("broker").notNull(),
-  tokenSetJson: text("token_set_json").notNull(),
-  expiresAtMs: integer("expires_at_ms"),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
-  (table) => [
-    index("iaaa_broker_tokens_internal_user_id_idx").on(table.internalUserId),
-  ],
+export const iaaaBrokerTokens = sqliteTable(
+  "iaaa_broker_tokens",
+  {
+    id: text("id").primaryKey(),
+    internalUserId: text("internal_user_id"),
+    broker: text("broker").notNull(),
+    tokenSetJson: text("token_set_json").notNull(),
+    expiresAtMs: integer("expires_at_ms"),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (table) => [index("iaaa_broker_tokens_internal_user_id_idx").on(table.internalUserId)],
 );
 
 /**
@@ -390,15 +402,19 @@ export const iaaaAgentAccess = sqliteTable("iaaa_agent_access", {
  * data migration: the table starts empty; pre-slice
  * proposals are re-created through the grant UX.
  */
-export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
-  id: text("id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  status: text("status").notNull(),
-  granteeInternalUserId: text("grantee_internal_user_id").notNull(),
-  proposerInternalUserId: text("proposer_internal_user_id").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  recordJson: text("record_json").notNull(),
-},
+export const iaaaGrantProposals = sqliteTable(
+  "iaaa_grant_proposals",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    status: text("status").notNull(),
+    granteeInternalUserId: text("grantee_internal_user_id").notNull(),
+    proposerInternalUserId: text("proposer_internal_user_id").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
   (table) => [
     index("iaaa_grant_proposals_tenant_id_idx").on(table.tenantId),
     index("iaaa_grant_proposals_status_idx").on(table.status),
@@ -419,14 +435,18 @@ export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
  * Zero data migration: the table starts empty; pre-slice
  * requests are re-created through the access-request UX.
  */
-export const iaaaAccessRequests = sqliteTable("iaaa_access_requests", {
-  id: text("id").primaryKey(),
-  requesterInternalUserId: text("requester_internal_user_id").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  status: text("status").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  recordJson: text("record_json").notNull(),
-},
+export const iaaaAccessRequests = sqliteTable(
+  "iaaa_access_requests",
+  {
+    id: text("id").primaryKey(),
+    requesterInternalUserId: text("requester_internal_user_id").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    status: text("status").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
   (table) => [
     index("iaaa_access_requests_tenant_id_idx").on(table.tenantId),
     index("iaaa_access_requests_status_idx").on(table.status),
@@ -461,9 +481,7 @@ export const iaaaBootstrapProposals = sqliteTable(
     createdAtMs: integer("created_at_ms").notNull(),
     recordJson: text("record_json").notNull(),
   },
-  (table) => [
-    index("iaaa_bootstrap_proposals_status_idx").on(table.status),
-  ],
+  (table) => [index("iaaa_bootstrap_proposals_status_idx").on(table.status)],
 );
 
 /**
@@ -492,16 +510,16 @@ export const iaaaBootstrapProposals = sqliteTable(
  * adoption still goes through the IAAA_PDP_POLICY_SNAPSHOT_JSON
  * operator switch.
  */
-export const iaaaPolicyProposals = sqliteTable("iaaa_policy_proposals", {
-  id: text("id").primaryKey(),
-  status: text("status").notNull(),
-  proposer: text("proposer"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  recordJson: text("record_json").notNull(),
-},
-  (table) => [
-    index("iaaa_policy_proposals_status_idx").on(table.status),
-  ],
+export const iaaaPolicyProposals = sqliteTable(
+  "iaaa_policy_proposals",
+  {
+    id: text("id").primaryKey(),
+    status: text("status").notNull(),
+    proposer: text("proposer"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
+  (table) => [index("iaaa_policy_proposals_status_idx").on(table.status)],
 );
 
 /**
@@ -591,7 +609,8 @@ export const iaaaClaims = sqliteTable(
     value: text("value").notNull(),
     expiresAtMs: integer("expires_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.bucket, t.key] }),
+  (t) => [
+    primaryKey({ columns: [t.bucket, t.key] }),
     index("iaaa_claims_expires_at_ms_idx").on(t.expiresAtMs),
   ],
 );
@@ -604,15 +623,12 @@ export const iaaaClaims = sqliteTable(
  * queryable without parsing JSON. Column names match
  * migration 0113 exactly; the test pins the two together.
  */
-export const iaaaUserEmailDestinations = sqliteTable(
-  "iaaa_user_email_destinations",
-  {
-    userLogin: text("user_login").notNull().primaryKey(),
-    email: text("email").notNull(),
-    updatedAtMs: integer("updated_at_ms").notNull(),
-    updatedBy: text("updated_by").notNull(),
-  },
-);
+export const iaaaUserEmailDestinations = sqliteTable("iaaa_user_email_destinations", {
+  userLogin: text("user_login").notNull().primaryKey(),
+  email: text("email").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
 
 /**
  * Issue #7380 (#7379, #6803) — the mail-suppression flag on D1
@@ -622,14 +638,11 @@ export const iaaaUserEmailDestinations = sqliteTable(
  * parsing JSON. Column names match migration 0116 exactly; the
  * test pins the two together.
  */
-export const iaaaMailSuppressions = sqliteTable(
-  "iaaa_mail_suppressions",
-  {
-    internalUserId: text("internal_user_id").notNull().primaryKey(),
-    suppressedAtMs: integer("suppressed_at_ms").notNull(),
-    reason: text("reason").notNull(),
-  },
-);
+export const iaaaMailSuppressions = sqliteTable("iaaa_mail_suppressions", {
+  internalUserId: text("internal_user_id").notNull().primaryKey(),
+  suppressedAtMs: integer("suppressed_at_ms").notNull(),
+  reason: text("reason").notNull(),
+});
 
 /**
  * Issue #7381 (#7379, #6803) — the privacy preferences on D1
@@ -639,14 +652,11 @@ export const iaaaMailSuppressions = sqliteTable(
  * queryable without parsing JSON. Column names match migration
  * 0117 exactly; the test pins the two together.
  */
-export const iaaaPrivacyPreferences = sqliteTable(
-  "iaaa_privacy_preferences",
-  {
-    internalUserId: text("internal_user_id").notNull().primaryKey(),
-    saleSharingOptOut: integer("sale_sharing_opt_out").notNull(),
-    admtOptOut: integer("admt_opt_out").notNull(),
-  },
-);
+export const iaaaPrivacyPreferences = sqliteTable("iaaa_privacy_preferences", {
+  internalUserId: text("internal_user_id").notNull().primaryKey(),
+  saleSharingOptOut: integer("sale_sharing_opt_out").notNull(),
+  admtOptOut: integer("admt_opt_out").notNull(),
+});
 
 /**
  * Issue #7385 (#7383 absorbed, #6803) — Slack principal links
@@ -668,30 +678,34 @@ export const iaaaSlackPrincipalLinks = sqliteTable(
   (t) => [primaryKey({ columns: [t.teamId, t.userId] })],
 );
 
-export const agentProposals = sqliteTable("agent_proposals", {
-  id: text("id").primaryKey(),
-  title: text("title").notNull(),
-  summary: text("summary").notNull(),
-  proposerAgent: text("proposer_agent").notNull(),
-  principal: text("principal").notNull(),
-  state: text("state").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
-  (table) => [
-    index("agent_proposals_state_idx").on(table.state, desc(table.updatedAtMs)),
-  ],
+export const agentProposals = sqliteTable(
+  "agent_proposals",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    proposerAgent: text("proposer_agent").notNull(),
+    principal: text("principal").notNull(),
+    state: text("state").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (table) => [index("agent_proposals_state_idx").on(table.state, desc(table.updatedAtMs))],
 );
 
-export const agentProposalTransitions = sqliteTable("agent_proposal_transitions", {
-  id: text("id").primaryKey(),
-  proposalId: text("proposal_id").notNull().references(() => agentProposals.id),
-  fromState: text("from_state"),
-  toState: text("to_state").notNull(),
-  actor: text("actor").notNull(),
-  gateRef: text("gate_ref"),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentProposalTransitions = sqliteTable(
+  "agent_proposal_transitions",
+  {
+    id: text("id").primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => agentProposals.id),
+    fromState: text("from_state"),
+    toState: text("to_state").notNull(),
+    actor: text("actor").notNull(),
+    gateRef: text("gate_ref"),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     index("agent_proposal_transitions_proposal_idx").on(table.proposalId, table.createdAtMs),
   ],
@@ -704,37 +718,37 @@ export const agentProposalTransitions = sqliteTable("agent_proposal_transitions"
  * The table starts EMPTY: no backfill — the control center shows no
  * recent verdicts until new evaluations record.
  */
-export const agentPolicyVerdicts = sqliteTable("mas_policy_verdicts", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  symbol: text("symbol").notNull(),
-  action: text("action").notNull(),
-  quantity: real("quantity").notNull(),
-  notional: real("notional"),
-  mode: text("mode").notNull(),
-  dryRun: integer("dry_run").notNull().default(0),
-  passed: integer("passed").notNull(),
-  executionAllowed: integer("execution_allowed").notNull(),
-  requiresApproval: integer("requires_approval").notNull(),
-  bindingRule: text("binding_rule"),
-  detail: text("detail").notNull(),
-  limitsJson: text("limits_json").notNull(),
-  projectionsJson: text("projections_json").notNull(),
-  findingsJson: text("findings_json").notNull(),
-  signature: text("signature").notNull(),
-  signingKeyId: text("signing_key_id").notNull(),
-  proposerDid: text("proposer_did").notNull(),
-  authorizerDid: text("authorizer_did").notNull(),
-  createdAt: text("created_at").notNull(),
-  broker: text("broker"),
-  accountType: text("account_type"),
-  accountId: text("account_id"),
-  bindingScope: text("binding_scope"),
-  bindingSource: text("binding_source"),
-},
-  (table) => [
-    index("idx_mas_policy_verdicts_created").on(desc(table.createdAt)),
-  ],
+export const agentPolicyVerdicts = sqliteTable(
+  "mas_policy_verdicts",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    symbol: text("symbol").notNull(),
+    action: text("action").notNull(),
+    quantity: real("quantity").notNull(),
+    notional: real("notional"),
+    mode: text("mode").notNull(),
+    dryRun: integer("dry_run").notNull().default(0),
+    passed: integer("passed").notNull(),
+    executionAllowed: integer("execution_allowed").notNull(),
+    requiresApproval: integer("requires_approval").notNull(),
+    bindingRule: text("binding_rule"),
+    detail: text("detail").notNull(),
+    limitsJson: text("limits_json").notNull(),
+    projectionsJson: text("projections_json").notNull(),
+    findingsJson: text("findings_json").notNull(),
+    signature: text("signature").notNull(),
+    signingKeyId: text("signing_key_id").notNull(),
+    proposerDid: text("proposer_did").notNull(),
+    authorizerDid: text("authorizer_did").notNull(),
+    createdAt: text("created_at").notNull(),
+    broker: text("broker"),
+    accountType: text("account_type"),
+    accountId: text("account_id"),
+    bindingScope: text("binding_scope"),
+    bindingSource: text("binding_source"),
+  },
+  (table) => [index("idx_mas_policy_verdicts_created").on(desc(table.createdAt))],
 );
 
 export const webhookReplayNonces = sqliteTable("webhook_replay_nonces", {

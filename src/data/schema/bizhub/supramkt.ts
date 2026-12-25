@@ -55,21 +55,28 @@ export const agentReferralRules = sqliteTable("agent_referral_rules", {
  * never pays for a plan, never converts to credits. Column names
  * match migration 0082 exactly; the test pins the two together.
  */
-export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_extensions", {
-  id: text("id").primaryKey(),
-  referrerUserId: text("referrer_user_id").notNull(),
-  referredUserId: text("referred_user_id").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  daysGranted: integer("days_granted").notNull(),
-  status: text("status").notNull(),
-  subscriptionId: text("subscription_id"),
-  grantedAtMs: integer("granted_at_ms").notNull(),
-  expiresAtMs: integer("expires_at_ms"),
-  appliedAtMs: integer("applied_at_ms"),
-  consumedAtMs: integer("consumed_at_ms"),
-},
+export const agentReferralTrialExtensions = sqliteTable(
+  "agent_referral_trial_extensions",
+  {
+    id: text("id").primaryKey(),
+    referrerUserId: text("referrer_user_id").notNull(),
+    referredUserId: text("referred_user_id").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    daysGranted: integer("days_granted").notNull(),
+    status: text("status").notNull(),
+    subscriptionId: text("subscription_id"),
+    grantedAtMs: integer("granted_at_ms").notNull(),
+    expiresAtMs: integer("expires_at_ms"),
+    appliedAtMs: integer("applied_at_ms"),
+    consumedAtMs: integer("consumed_at_ms"),
+  },
   (table) => [
-    index("agent_referral_trial_extensions_referrer_idx").on(table.referrerUserId, table.grantedAtMs),
+    index("agent_referral_trial_extensions_referrer_idx").on(
+      table.referrerUserId,
+      table.grantedAtMs,
+    ),
     index("agent_referral_trial_extensions_referred_idx").on(table.referredUserId),
   ],
 );
@@ -82,13 +89,17 @@ export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_ex
  * SEPARATE from agent_referral_earnings (the link, not the money) and from
  * agent_credit_claims (failure credits) — never joined.
  */
-export const agentReferralAttributions = sqliteTable("agent_referral_attributions", {
-  referredUserId: text("referred_user_id").primaryKey(),
-  referrerUserId: text("referrer_user_id").notNull(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
-  source: text("source").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentReferralAttributions = sqliteTable(
+  "agent_referral_attributions",
+  {
+    referredUserId: text("referred_user_id").primaryKey(),
+    referrerUserId: text("referrer_user_id").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    source: text("source").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     index("agent_referral_attributions_referrer_idx").on(table.referrerUserId, table.createdAtMs),
   ],
@@ -118,25 +129,27 @@ export const agentOfferSuppressions = sqliteTable(
  * issuance/redemption terms. This schema MAPS the table; DDL
  * authority lives in migration 0066.
  */
-export const agentReferralCodeRules = sqliteTable("agent_referral_code_rules", {
-  id: text("id").primaryKey(),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-  issuer: text("issuer").notNull(),
-  runsPerCode: integer("runs_per_code").notNull(),
-  reusable: integer("reusable").notNull(),
-  expiryDays: integer("expiry_days"),
-  attributionMode: text("attribution_mode").notNull(),
-  maxRedemptionsPerCode: integer("max_redemptions_per_code"),
-  maxRedemptionsPerLogin: integer("max_redemptions_per_login"),
-  globalCap: integer("global_cap"),
-  redemptionCount: integer("redemption_count").notNull().default(0),
-  active: integer("active").notNull().default(0),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
-  (table) => [
-    index("agent_referral_code_rules_product_id_fk_idx").on(table.productId),
-  ],
+export const agentReferralCodeRules = sqliteTable(
+  "agent_referral_code_rules",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+    issuer: text("issuer").notNull(),
+    runsPerCode: integer("runs_per_code").notNull(),
+    reusable: integer("reusable").notNull(),
+    expiryDays: integer("expiry_days"),
+    attributionMode: text("attribution_mode").notNull(),
+    maxRedemptionsPerCode: integer("max_redemptions_per_code"),
+    maxRedemptionsPerLogin: integer("max_redemptions_per_login"),
+    globalCap: integer("global_cap"),
+    redemptionCount: integer("redemption_count").notNull().default(0),
+    active: integer("active").notNull().default(0),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (table) => [index("agent_referral_code_rules_product_id_fk_idx").on(table.productId)],
 );
 
 /**
@@ -145,25 +158,31 @@ export const agentReferralCodeRules = sqliteTable("agent_referral_code_rules", {
  * hash + display prefix. Terms are snapshotted at issuance.
  * This schema MAPS the table; DDL authority lives in migration 0066.
  */
-export const agentReferralCodes = sqliteTable("agent_referral_codes", {
-  id: text("id").primaryKey(),
-  codeHash: text("code_hash").notNull().unique(),
-  displayPrefix: text("display_prefix").notNull(),
-  ruleId: text("rule_id").notNull().references(() => agentReferralCodeRules.id),
-  productId: text("product_id").notNull().references(() => agentProducts.id),
-  kind: text("kind").notNull(),
-  issuerLogin: text("issuer_login").notNull(),
-  tenantId: text("tenant_id").notNull(),
-  issuerKind: text("issuer_kind").notNull(),
-  referrerUserId: text("referrer_user_id"),
-  tenantScope: text("tenant_scope"),
-  runs: integer("runs").notNull(),
-  reusable: integer("reusable").notNull(),
-  expiresAtMs: integer("expires_at_ms"),
-  revokedAtMs: integer("revoked_at_ms"),
-  redemptionCount: integer("redemption_count").notNull().default(0),
-  createdAtMs: integer("created_at_ms").notNull(),
-},
+export const agentReferralCodes = sqliteTable(
+  "agent_referral_codes",
+  {
+    id: text("id").primaryKey(),
+    codeHash: text("code_hash").notNull().unique(),
+    displayPrefix: text("display_prefix").notNull(),
+    ruleId: text("rule_id")
+      .notNull()
+      .references(() => agentReferralCodeRules.id),
+    productId: text("product_id")
+      .notNull()
+      .references(() => agentProducts.id),
+    kind: text("kind").notNull(),
+    issuerLogin: text("issuer_login").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    issuerKind: text("issuer_kind").notNull(),
+    referrerUserId: text("referrer_user_id"),
+    tenantScope: text("tenant_scope"),
+    runs: integer("runs").notNull(),
+    reusable: integer("reusable").notNull(),
+    expiresAtMs: integer("expires_at_ms"),
+    revokedAtMs: integer("revoked_at_ms"),
+    redemptionCount: integer("redemption_count").notNull().default(0),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
   (table) => [
     foreignKey({
       name: "fk_agent_referral_codes_issuer",
@@ -179,12 +198,18 @@ export const agentReferralCodes = sqliteTable("agent_referral_codes", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
+
     index("agent_referral_codes_rule_idx").on(table.ruleId),
     index("agent_referral_codes_issuer_idx").on(table.issuerLogin),
     index("agent_referral_codes_product_id_fk_idx").on(table.productId),
-    index("agent_referral_codes_tenant_id_issuer_login_fk_idx").on(table.tenantId, table.issuerLogin),
-    index("agent_referral_codes_tenant_id_referrer_user_id_fk_idx").on(table.tenantId, table.referrerUserId),
+    index("agent_referral_codes_tenant_id_issuer_login_fk_idx").on(
+      table.tenantId,
+      table.issuerLogin,
+    ),
+    index("agent_referral_codes_tenant_id_referrer_user_id_fk_idx").on(
+      table.tenantId,
+      table.referrerUserId,
+    ),
   ],
 );
 
@@ -259,19 +284,21 @@ export const masAds = sqliteTable("mas_ads", {
   createdAt: text("created_at").notNull(),
 });
 
-export const masPromotions = sqliteTable("mas_promotions", {
-  id: text("id").primaryKey(),
-  candidateId: text("candidate_id").notNull(),
-  stage: text("stage").notNull().default("shadow"),
-  stageStartedAt: text("stage_started_at").notNull(),
-  baselineJson: text("baseline_json").notNull().default("{}"),
-  appliedJson: text("applied_json").notNull().default("{}"),
-  lastCheckJson: text("last_check_json"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-},
-  (table) => [
-    index("idx_promotions_candidate").on(table.candidateId, table.createdAt),
-  ],
+export const masPromotions = sqliteTable(
+  "mas_promotions",
+  {
+    id: text("id").primaryKey(),
+    candidateId: text("candidate_id").notNull(),
+    stage: text("stage").notNull().default("shadow"),
+    stageStartedAt: text("stage_started_at").notNull(),
+    baselineJson: text("baseline_json").notNull().default("{}"),
+    appliedJson: text("applied_json").notNull().default("{}"),
+    lastCheckJson: text("last_check_json"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [index("idx_promotions_candidate").on(table.candidateId, table.createdAt)],
 );
 
 export const masExternalAds = sqliteTable("mas_external_ads", {

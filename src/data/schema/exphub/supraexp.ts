@@ -21,14 +21,16 @@ import { tenants, users } from "../sechub/suprawho";
  * them — DDL authority lives in migration 0085
  * (src/data/migrationRunner.ts).
  */
-export const agentNavPresets = sqliteTable("agent_nav_presets", {
-  id: text("id").primaryKey(),
-  userId: text("user_id").notNull(),
-  name: text("name").notNull(),
-  mapJson: text("map_json").notNull(),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
+export const agentNavPresets = sqliteTable(
+  "agent_nav_presets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    name: text("name").notNull(),
+    mapJson: text("map_json").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
   (table) => [
     uniqueIndex("agent_nav_presets_user_name_idx").on(table.userId, table.name),
     index("agent_nav_presets_user_idx").on(table.userId, desc(table.updatedAtMs)),
@@ -61,7 +63,9 @@ export const agentNavPresetState = sqliteTable("agent_nav_preset_state", {
  * (src/data/migrationRunner.ts).
  */
 export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances", {
-  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
   allowedIdsJson: text("allowed_ids_json").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   updatedBy: text("updated_by").notNull(),
@@ -77,17 +81,17 @@ export const agentNavTenantAllowances = sqliteTable("agent_nav_tenant_allowances
  * membership). This schema MAPS the table; DDL authority lives
  * in migration 0087.
  */
-export const agentNavUserAllowlists = sqliteTable("agent_nav_user_allowlists", {
-  userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  allowedIdsJson: text("allowed_ids_json").notNull(),
-  savedPresetsAllowed: integer("saved_presets_allowed").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-  updatedBy: text("updated_by").notNull(),
-},
-  (table) => [
-    index("agent_nav_user_allowlists_tenant_idx").on(table.tenantId),
-  ],
+export const agentNavUserAllowlists = sqliteTable(
+  "agent_nav_user_allowlists",
+  {
+    userId: text("user_id").primaryKey(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    allowedIdsJson: text("allowed_ids_json").notNull(),
+    savedPresetsAllowed: integer("saved_presets_allowed").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+    updatedBy: text("updated_by").notNull(),
+  },
+  (table) => [index("agent_nav_user_allowlists_tenant_idx").on(table.tenantId)],
 );
 
 /**

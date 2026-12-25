@@ -26,34 +26,36 @@ import { platforms } from "../tekhub/suprareg";
  * object field would fail on real SQLite); decode with
  * decodeOrderPriceSource. Tenancy key is `session_id`.
  */
-export const masTrades = sqliteTable("mas_trades", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  symbol: text("symbol").notNull(),
-  action: text("action").notNull(),
-  orderType: text("order_type").notNull(),
-  quantity: real("quantity").notNull(),
-  price: real("price").notNull(),
-  totalValue: real("total_value").notNull(),
-  status: text("status").notNull(),
-  orderRef: text("order_ref"),
-  proposerDid: text("proposer_did").notNull(),
-  authorizerDid: text("authorizer_did"),
-  proofSignature: text("proof_signature").notNull(),
-  previewNotes: text("preview_notes"),
-  expirationScheduleId: text("expiration_schedule_id"),
-  broker: text("broker"),
-  priceSource: text("price_source"),
-  mode: text("mode"),
-  stopPrice: real("stop_price"),
-  timeInForce: text("time_in_force"),
-  accountId: text("account_id"),
-  accountType: text("account_type"),
-  bindingScope: text("binding_scope"),
-  bindingSource: text("binding_source"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-},
+export const masTrades = sqliteTable(
+  "mas_trades",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    symbol: text("symbol").notNull(),
+    action: text("action").notNull(),
+    orderType: text("order_type").notNull(),
+    quantity: real("quantity").notNull(),
+    price: real("price").notNull(),
+    totalValue: real("total_value").notNull(),
+    status: text("status").notNull(),
+    orderRef: text("order_ref"),
+    proposerDid: text("proposer_did").notNull(),
+    authorizerDid: text("authorizer_did"),
+    proofSignature: text("proof_signature").notNull(),
+    previewNotes: text("preview_notes"),
+    expirationScheduleId: text("expiration_schedule_id"),
+    broker: text("broker"),
+    priceSource: text("price_source"),
+    mode: text("mode"),
+    stopPrice: real("stop_price"),
+    timeInForce: text("time_in_force"),
+    accountId: text("account_id"),
+    accountType: text("account_type"),
+    bindingScope: text("binding_scope"),
+    bindingSource: text("binding_source"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
   (table) => [
     index("mas_trades_created_at_idx").on(desc(table.createdAt)),
     index("mas_trades_status_idx").on(table.status, desc(table.createdAt)),
@@ -72,19 +74,26 @@ export const masTrades = sqliteTable("mas_trades", {
  * Column names match migration 0094 exactly; the test pins the two
  * together (slice-1 pattern).
  */
-export const strategies = sqliteTable("strategies", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  name: text("name").notNull(),
-  status: text("status").notNull(),
-  definitionJson: text("definition_json").notNull(),
-  gatesJson: text("gates_json").notNull(),
-  owner: text("owner").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-},
+export const strategies = sqliteTable(
+  "strategies",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    status: text("status").notNull(),
+    definitionJson: text("definition_json").notNull(),
+    gatesJson: text("gates_json").notNull(),
+    owner: text("owner").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
   (table) => [
-    index("strategies_kind_status_idx").on(table.kind, table.status, asc(table.createdAt), asc(table.id)),
+    index("strategies_kind_status_idx").on(
+      table.kind,
+      table.status,
+      asc(table.createdAt),
+      asc(table.id),
+    ),
   ],
 );
 
@@ -134,7 +143,7 @@ export const strategyUsage = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.strategyId, t.strategyVersion, t.runRef] }),
-  
+
     index("strategy_usage_run_ref_idx").on(t.runRef, t.strategyId),
     index("strategy_usage_strategy_used_idx").on(t.strategyId, asc(t.usedAt)),
   ],
@@ -159,7 +168,7 @@ export const agentMarketNodes = sqliteTable(
     primaryKey({
       columns: [table.tenantId, table.nodeType, table.nodeKey],
     }),
-  
+
     index("agent_market_nodes_tenant_type_idx").on(table.tenantId, table.nodeType, table.nodeKey),
   ],
 );
@@ -194,8 +203,13 @@ export const agentMarketEdges = sqliteTable(
         table.toKey,
       ],
     }),
-  
-    index("agent_market_edges_tenant_from_idx").on(table.tenantId, table.fromType, table.fromKey, table.relation),
+
+    index("agent_market_edges_tenant_from_idx").on(
+      table.tenantId,
+      table.fromType,
+      table.fromKey,
+      table.relation,
+    ),
   ],
 );
 
@@ -247,11 +261,17 @@ export const agentThesisRealizations = sqliteTable(
     })
       .onDelete("no action")
       .onUpdate("no action"),
-  
-    index("agent_thesis_realizations_tenant_evaluated_idx").on(table.tenantId, desc(table.evaluatedAtMs)),
+
+    index("agent_thesis_realizations_tenant_evaluated_idx").on(
+      table.tenantId,
+      desc(table.evaluatedAtMs),
+    ),
     index("agent_thesis_realizations_tenant_thesis_idx").on(table.tenantId, table.thesis),
     index("agent_thesis_realizations_tenant_id_chain_id_fk_idx").on(table.tenantId, table.chainId),
-    index("agent_thesis_realizations_tenant_id_report_id_fk_idx").on(table.tenantId, table.reportId),
+    index("agent_thesis_realizations_tenant_id_report_id_fk_idx").on(
+      table.tenantId,
+      table.reportId,
+    ),
   ],
 );
 
@@ -263,19 +283,21 @@ export const agentThesisRealizations = sqliteTable(
  * The table starts EMPTY: no backfill from the DO store — new
  * runs write here natively, old DO rows stay where they are.
  */
-export const opportunityScans = sqliteTable("mas_opportunity_scans", {
-  id: text("id").primaryKey(),
-  generatedAt: text("generated_at").notNull(),
-  mode: text("mode").notNull(),
-  modelVersion: text("model_version").notNull(),
-  userLogin: text("user_login"),
-  scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
-  asyncJobId: text("async_job_id").references(() => agentAsyncJobs.jobId),
-  workflowId: text("workflow_id"),
-  summaryJson: text("summary_json").notNull(),
-  resultJson: text("result_json").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const opportunityScans = sqliteTable(
+  "mas_opportunity_scans",
+  {
+    id: text("id").primaryKey(),
+    generatedAt: text("generated_at").notNull(),
+    mode: text("mode").notNull(),
+    modelVersion: text("model_version").notNull(),
+    userLogin: text("user_login"),
+    scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
+    asyncJobId: text("async_job_id").references(() => agentAsyncJobs.jobId),
+    workflowId: text("workflow_id"),
+    summaryJson: text("summary_json").notNull(),
+    resultJson: text("result_json").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_opportunity_scans_user_login",
@@ -302,15 +324,17 @@ export const opportunityScans = sqliteTable("mas_opportunity_scans", {
  * "Cannot read properties of undefined (reading 'exec')" crash
  * was the DO adapter running with an undefined sql handle.
  */
-export const discoveryRuns = sqliteTable("mas_discovery_runs", {
-  id: text("id").primaryKey(),
-  createdAt: text("created_at").notNull(),
-  status: text("status").notNull(),
-  userLogin: text("user_login"),
-  summaryJson: text("summary_json").notNull(),
-  runJson: text("run_json").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const discoveryRuns = sqliteTable(
+  "mas_discovery_runs",
+  {
+    id: text("id").primaryKey(),
+    createdAt: text("created_at").notNull(),
+    status: text("status").notNull(),
+    userLogin: text("user_login"),
+    summaryJson: text("summary_json").notNull(),
+    runJson: text("run_json").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_discovery_runs_user_login",
@@ -337,18 +361,18 @@ export const agentAutopilotState = sqliteTable("mas_autopilot", {
   updatedAt: text("updated_at").notNull(),
 });
 
-export const masIndexLists = sqliteTable("mas_index_lists", {
-  id: text("id").primaryKey(),
-  createdAt: text("created_at").notNull(),
-  indexId: text("index_id").notNull(),
-  snapshotDate: text("snapshot_date").notNull(),
-  source: text("source").notNull(),
-  sourceLabel: text("source_label").notNull(),
-  derivedFromHoldings: integer("derived_from_holdings").notNull(),
-},
-  (table) => [
-    index("idx_mas_index_lists_lookup").on(table.indexId, desc(table.createdAt)),
-  ],
+export const masIndexLists = sqliteTable(
+  "mas_index_lists",
+  {
+    id: text("id").primaryKey(),
+    createdAt: text("created_at").notNull(),
+    indexId: text("index_id").notNull(),
+    snapshotDate: text("snapshot_date").notNull(),
+    source: text("source").notNull(),
+    sourceLabel: text("source_label").notNull(),
+    derivedFromHoldings: integer("derived_from_holdings").notNull(),
+  },
+  (table) => [index("idx_mas_index_lists_lookup").on(table.indexId, desc(table.createdAt))],
 );
 
 export const masIndexMembers = sqliteTable(
@@ -394,21 +418,23 @@ export const agentScreenerTaskEntries = sqliteTable("agent_screener_task_entries
  * create_table). This schema MAPS the table; it does not
  * create it.
  */
-export const masEvents = sqliteTable("mas_events", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  type: text("type").notNull(),
-  agent: text("agent").notNull(),
-  payload: text("payload").notNull(),
-  createdAt: text("created_at").notNull(),
-  previousEventHash: text("previous_event_hash"),
-  eventHash: text("event_hash"),
-  platformId: text("platform_id").references(() => platforms.id),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  principalId: text("principal_id"),
-  correlationId: text("correlation_id"),
-  traceId: text("trace_id"),
-},
+export const masEvents = sqliteTable(
+  "mas_events",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    type: text("type").notNull(),
+    agent: text("agent").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: text("created_at").notNull(),
+    previousEventHash: text("previous_event_hash"),
+    eventHash: text("event_hash"),
+    platformId: text("platform_id").references(() => platforms.id),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    principalId: text("principal_id"),
+    correlationId: text("correlation_id"),
+    traceId: text("trace_id"),
+  },
   (table) => [
     index("idx_mas_events_created").on(table.createdAt, table.id),
     index("idx_mas_events_session_type").on(table.sessionId, table.type, desc(table.createdAt)),
@@ -421,15 +447,19 @@ export const masEvents = sqliteTable("mas_events", {
   ],
 );
 
-export const masChallengerApprovals = sqliteTable("mas_challenger_approvals", {
-  id: text("id").primaryKey(),
-  challengerId: text("challenger_id").notNull().references(() => masChallengers.id),
-  userLogin: text("user_login").notNull(),
-  approver: text("approver").notNull(),
-  decision: text("decision").notNull(),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masChallengerApprovals = sqliteTable(
+  "mas_challenger_approvals",
+  {
+    id: text("id").primaryKey(),
+    challengerId: text("challenger_id")
+      .notNull()
+      .references(() => masChallengers.id),
+    userLogin: text("user_login").notNull(),
+    approver: text("approver").notNull(),
+    decision: text("decision").notNull(),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_challenger_approvals_user_login",
@@ -442,19 +472,23 @@ export const masChallengerApprovals = sqliteTable("mas_challenger_approvals", {
   ],
 );
 
-export const masChallengerPromotions = sqliteTable("mas_challenger_promotions", {
-  id: text("id").primaryKey(),
-  challengerId: text("challenger_id").notNull().references(() => masChallengers.id),
-  userLogin: text("user_login").notNull(),
-  action: text("action").notNull(),
-  priorJson: text("prior_json").notNull(),
-  appliedJson: text("applied_json").notNull(),
-  weightsVersion: integer("weights_version"),
-  actor: text("actor").notNull(),
-  reason: text("reason"),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masChallengerPromotions = sqliteTable(
+  "mas_challenger_promotions",
+  {
+    id: text("id").primaryKey(),
+    challengerId: text("challenger_id")
+      .notNull()
+      .references(() => masChallengers.id),
+    userLogin: text("user_login").notNull(),
+    action: text("action").notNull(),
+    priorJson: text("prior_json").notNull(),
+    appliedJson: text("applied_json").notNull(),
+    weightsVersion: integer("weights_version"),
+    actor: text("actor").notNull(),
+    reason: text("reason"),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_challenger_promotions_user_login",
@@ -467,23 +501,25 @@ export const masChallengerPromotions = sqliteTable("mas_challenger_promotions", 
   ],
 );
 
-export const masChallengers = sqliteTable("mas_challengers", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  kind: text("kind").notNull(),
-  title: text("title").notNull(),
-  regime: text("regime"),
-  specJson: text("spec_json").notNull(),
-  criteriaJson: text("criteria_json").notNull(),
-  evalSetVersion: text("eval_set_version").notNull(),
-  sourceProposalId: text("source_proposal_id").references(() => masStrategyBankProposals.id),
-  status: text("status").notNull(),
-  evaluationJson: text("evaluation_json"),
-  createdBy: text("created_by").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masChallengers = sqliteTable(
+  "mas_challengers",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    regime: text("regime"),
+    specJson: text("spec_json").notNull(),
+    criteriaJson: text("criteria_json").notNull(),
+    evalSetVersion: text("eval_set_version").notNull(),
+    sourceProposalId: text("source_proposal_id").references(() => masStrategyBankProposals.id),
+    status: text("status").notNull(),
+    evaluationJson: text("evaluation_json"),
+    createdBy: text("created_by").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_challengers_user_login",
@@ -496,18 +532,20 @@ export const masChallengers = sqliteTable("mas_challengers", {
   ],
 );
 
-export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
-  id: text("id").primaryKey(),
-  runId: text("run_id").notNull(),
-  scopeKey: text("scope_key").notNull(),
-  symbol: text("symbol").notNull(),
-  thesis: text("thesis").notNull(),
-  score: real("score").notNull(),
-  day: text("day").notNull(),
-  evidence: text("evidence").notNull(),
-  firedSignals: text("fired_signals").notNull(),
-  createdAt: text("created_at").notNull(),
-},
+export const masDiscoveryAlerts = sqliteTable(
+  "mas_discovery_alerts",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id").notNull(),
+    scopeKey: text("scope_key").notNull(),
+    symbol: text("symbol").notNull(),
+    thesis: text("thesis").notNull(),
+    score: real("score").notNull(),
+    day: text("day").notNull(),
+    evidence: text("evidence").notNull(),
+    firedSignals: text("fired_signals").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
   (table) => [
     unique("mas_discovery_alerts_scope_symbol_thesis_day_uq").on(
       table.scopeKey,
@@ -518,14 +556,16 @@ export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
   ],
 );
 
-export const masDiscoverySetupRuns = sqliteTable("mas_discovery_setup_runs", {
-  id: text("id").primaryKey(),
-  createdAt: text("created_at").notNull(),
-  scopeKey: text("scope_key").notNull(),
-  userLogin: text("user_login"),
-  runJson: text("run_json").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masDiscoverySetupRuns = sqliteTable(
+  "mas_discovery_setup_runs",
+  {
+    id: text("id").primaryKey(),
+    createdAt: text("created_at").notNull(),
+    scopeKey: text("scope_key").notNull(),
+    userLogin: text("user_login"),
+    runJson: text("run_json").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_discovery_setup_runs_user_login",
@@ -538,18 +578,20 @@ export const masDiscoverySetupRuns = sqliteTable("mas_discovery_setup_runs", {
   ],
 );
 
-export const masGoals = sqliteTable("mas_goals", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  kind: text("kind").notNull(),
-  title: text("title").notNull(),
-  status: text("status").notNull(),
-  source: text("source").notNull(),
-  payloadJson: text("payload_json").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masGoals = sqliteTable(
+  "mas_goals",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    status: text("status").notNull(),
+    source: text("source").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_goals_user_login",
@@ -562,25 +604,25 @@ export const masGoals = sqliteTable("mas_goals", {
   ],
 );
 
-export const masJobOutcomes = sqliteTable("mas_job_outcomes", {
-  id: text("id").primaryKey(),
-  kind: text("kind"),
-  trigger: text("trigger"),
-  status: text("status"),
-  scanned: integer("scanned"),
-  matched: integer("matched"),
-  codedError: text("coded_error"),
-  reportUrl: text("report_url"),
-  pdfKey: text("pdf_key"),
-  xlsxKey: text("xlsx_key"),
-  csvKey: text("csv_key"),
-  deliveryJson: text("delivery_json"),
-  origin: text("origin"),
-  createdAt: text("created_at"),
-},
-  (table) => [
-    index("idx_mas_job_outcomes_created").on(desc(table.createdAt)),
-  ],
+export const masJobOutcomes = sqliteTable(
+  "mas_job_outcomes",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind"),
+    trigger: text("trigger"),
+    status: text("status"),
+    scanned: integer("scanned"),
+    matched: integer("matched"),
+    codedError: text("coded_error"),
+    reportUrl: text("report_url"),
+    pdfKey: text("pdf_key"),
+    xlsxKey: text("xlsx_key"),
+    csvKey: text("csv_key"),
+    deliveryJson: text("delivery_json"),
+    origin: text("origin"),
+    createdAt: text("created_at"),
+  },
+  (table) => [index("idx_mas_job_outcomes_created").on(desc(table.createdAt))],
 );
 
 export const masJobOutcomesMeta = sqliteTable("mas_job_outcomes_meta", {
@@ -588,16 +630,18 @@ export const masJobOutcomesMeta = sqliteTable("mas_job_outcomes_meta", {
   v: text("v"),
 });
 
-export const masOutcomeTracking = sqliteTable("mas_outcome_tracking", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  recommendationRef: text("recommendation_ref").notNull(),
-  seq: integer("seq").notNull(),
-  eventKind: text("event_kind").notNull(),
-  eventJson: text("event_json").notNull(),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masOutcomeTracking = sqliteTable(
+  "mas_outcome_tracking",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    recommendationRef: text("recommendation_ref").notNull(),
+    seq: integer("seq").notNull(),
+    eventKind: text("event_kind").notNull(),
+    eventJson: text("event_json").notNull(),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_outcome_tracking_user_login",
@@ -609,18 +653,20 @@ export const masOutcomeTracking = sqliteTable("mas_outcome_tracking", {
   ],
 );
 
-export const masOutcomes = sqliteTable("mas_outcomes", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  goalId: text("goal_id").references(() => masGoals.id),
-  scenarioId: text("scenario_id").references(() => masScenarios.id),
-  recommendationRef: text("recommendation_ref"),
-  screenRunRef: text("screen_run_ref"),
-  kind: text("kind").notNull(),
-  metricsJson: text("metrics_json").notNull(),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masOutcomes = sqliteTable(
+  "mas_outcomes",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    goalId: text("goal_id").references(() => masGoals.id),
+    scenarioId: text("scenario_id").references(() => masScenarios.id),
+    recommendationRef: text("recommendation_ref"),
+    screenRunRef: text("screen_run_ref"),
+    kind: text("kind").notNull(),
+    metricsJson: text("metrics_json").notNull(),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_outcomes_user_login",
@@ -635,14 +681,16 @@ export const masOutcomes = sqliteTable("mas_outcomes", {
   ],
 );
 
-export const masRunAliases = sqliteTable("mas_run_aliases", {
-  alias: text("alias").primaryKey(),
-  runId: text("run_id").notNull(),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-},
-  (table) => [
-    index("idx_mas_run_aliases_run_id").on(table.runId),
-  ],
+export const masRunAliases = sqliteTable(
+  "mas_run_aliases",
+  {
+    alias: text("alias").primaryKey(),
+    runId: text("run_id").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [index("idx_mas_run_aliases_run_id").on(table.runId)],
 );
 
 export const masRuns = sqliteTable("mas_runs", {
@@ -650,24 +698,28 @@ export const masRuns = sqliteTable("mas_runs", {
   family: text("family"),
   jobKind: text("job_kind"),
   trigger: text("trigger"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
 });
 
-export const masScreenerPresets = sqliteTable("mas_screener_presets", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  name: text("name").notNull(),
-  assetClass: text("asset_class").notNull(),
-  criteriaJson: text("criteria_json").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  // Issue #8015: 'system' = catalogue-seeded default, 'user' = own/clone.
-  // Declared after tenant_id: the preset-scope migration appends them
-  // by ALTER TABLE, so this is their physical column order.
-  scope: text("scope").notNull().default("user"),
-  clonedFrom: text("cloned_from"),
-},
+export const masScreenerPresets = sqliteTable(
+  "mas_screener_presets",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    name: text("name").notNull(),
+    assetClass: text("asset_class").notNull(),
+    criteriaJson: text("criteria_json").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    // Issue #8015: 'system' = catalogue-seeded default, 'user' = own/clone.
+    // Declared after tenant_id: the preset-scope migration appends them
+    // by ALTER TABLE, so this is their physical column order.
+    scope: text("scope").notNull().default("user"),
+    clonedFrom: text("cloned_from"),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_screener_presets_user_login",
@@ -679,17 +731,19 @@ export const masScreenerPresets = sqliteTable("mas_screener_presets", {
   ],
 );
 
-export const masScreeningActivity = sqliteTable("mas_screening_activity", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  kind: text("kind").notNull(),
-  summary: text("summary").notNull(),
-  detailJson: text("detail_json"),
-  refId: text("ref_id"),
-  actor: text("actor"),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masScreeningActivity = sqliteTable(
+  "mas_screening_activity",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    kind: text("kind").notNull(),
+    summary: text("summary").notNull(),
+    detailJson: text("detail_json"),
+    refId: text("ref_id"),
+    actor: text("actor"),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_screening_activity_user_login",
@@ -702,15 +756,17 @@ export const masScreeningActivity = sqliteTable("mas_screening_activity", {
   ],
 );
 
-export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  version: integer("version").notNull(),
-  strategiesJson: text("strategies_json").notNull(),
-  challengerId: text("challenger_id").references(() => masChallengers.id),
-  createdAt: text("created_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masStrategyBankActive = sqliteTable(
+  "mas_strategy_bank_active",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    version: integer("version").notNull(),
+    strategiesJson: text("strategies_json").notNull(),
+    challengerId: text("challenger_id").references(() => masChallengers.id),
+    createdAt: text("created_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_strategy_bank_active_user_login",
@@ -723,14 +779,18 @@ export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
   ],
 );
 
-export const masStrategyBankProposals = sqliteTable("mas_strategy_bank_proposals", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  regime: text("regime").notNull(),
-  proposalJson: text("proposal_json").notNull(),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masStrategyBankProposals = sqliteTable(
+  "mas_strategy_bank_proposals",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    regime: text("regime").notNull(),
+    proposalJson: text("proposal_json").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_strategy_bank_proposals_user_login",
@@ -745,21 +805,25 @@ export const masStrategyBankProposals = sqliteTable("mas_strategy_bank_proposals
 export const masStrategyGates = sqliteTable("mas_strategy_gates", {
   strategy: text("strategy").primaryKey(),
   gatedOff: integer("gated_off").notNull().default(0),
-  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
 });
 
-export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  name: text("name").notNull(),
-  version: integer("version").notNull(),
-  specJson: text("spec_json").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0008 (ADD COLUMN appends it last — the physical column order the D-12 pin checks). */
-  broker: text("broker").notNull().default("etrade"),
-},
+export const masStrategyProfiles = sqliteTable(
+  "mas_strategy_profiles",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    name: text("name").notNull(),
+    version: integer("version").notNull(),
+    specJson: text("spec_json").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0008 (ADD COLUMN appends it last — the physical column order the D-12 pin checks). */
+    broker: text("broker").notNull().default("etrade"),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_strategy_profiles_user_login",
@@ -772,18 +836,22 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   ],
 );
 
-export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
-  id: text("id").primaryKey(),
-  symbol: text("symbol").notNull(),
-  candidateId: text("candidate_id").notNull(),
-  label: text("label").notNull(),
-  rank: integer("rank").notNull(),
-  rationale: text("rationale").notNull(),
-  quantStatus: text("quant_status").notNull().default("unverified"),
-  decision: text("decision").notNull().default("pending"),
-  decidedAt: text("decided_at"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-},
+export const masStrategyReviews = sqliteTable(
+  "mas_strategy_reviews",
+  {
+    id: text("id").primaryKey(),
+    symbol: text("symbol").notNull(),
+    candidateId: text("candidate_id").notNull(),
+    label: text("label").notNull(),
+    rank: integer("rank").notNull(),
+    rationale: text("rationale").notNull(),
+    quantStatus: text("quant_status").notNull().default("unverified"),
+    decision: text("decision").notNull().default("pending"),
+    decidedAt: text("decided_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
   (table) => [
     index("idx_strategy_reviews_decision").on(table.decision),
     index("idx_strategy_reviews_symbol").on(table.symbol),
@@ -793,7 +861,9 @@ export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
 export const masStrategyWeightCaps = sqliteTable("mas_strategy_weight_caps", {
   strategy: text("strategy").primaryKey(),
   cap: real("cap").notNull(),
-  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
 });
 
 export const masStrategyWeightVersions = sqliteTable("mas_strategy_weight_versions", {
@@ -812,37 +882,43 @@ export const masStrategyWeightVersions = sqliteTable("mas_strategy_weight_versio
   createdAt: text("created_at").notNull(),
 });
 
-export const masStrategyWeightsV2 = sqliteTable("mas_strategy_weights_v2", {
-  strategy: text("strategy").notNull(),
-  regime: text("regime").notNull(),
-  weight: real("weight").notNull(),
-  version: integer("version").notNull(),
-  updatedAt: text("updated_at").notNull(),
-}, (table) => [
-  primaryKey({ columns: [table.strategy, table.regime] }),
-]);
-
-export const researchEvaluations = sqliteTable("research_evaluations", {
-  id: text("id").primaryKey(),
-  runId: text("run_id").notNull().references(() => researchRuns.runId),
-  evaluatedAt: text("evaluated_at").notNull(),
-  evaluationJson: text("evaluation_json").notNull(),
-},
-  (table) => [
-    index("idx_research_evaluations_run_id").on(table.runId),
-  ],
+export const masStrategyWeightsV2 = sqliteTable(
+  "mas_strategy_weights_v2",
+  {
+    strategy: text("strategy").notNull(),
+    regime: text("regime").notNull(),
+    weight: real("weight").notNull(),
+    version: integer("version").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.strategy, table.regime] })],
 );
 
-export const researchRuns = sqliteTable("research_runs", {
-  runId: text("run_id").primaryKey(),
-  trigger: text("trigger").notNull(),
-  userLogin: text("user_login").notNull(),
-  createdAt: text("created_at").notNull(),
-  rulesVersion: text("rules_version").notNull(),
-  status: text("status").notNull(),
-  reportJson: text("report_json").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const researchEvaluations = sqliteTable(
+  "research_evaluations",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => researchRuns.runId),
+    evaluatedAt: text("evaluated_at").notNull(),
+    evaluationJson: text("evaluation_json").notNull(),
+  },
+  (table) => [index("idx_research_evaluations_run_id").on(table.runId)],
+);
+
+export const researchRuns = sqliteTable(
+  "research_runs",
+  {
+    runId: text("run_id").primaryKey(),
+    trigger: text("trigger").notNull(),
+    userLogin: text("user_login").notNull(),
+    createdAt: text("created_at").notNull(),
+    rulesVersion: text("rules_version").notNull(),
+    status: text("status").notNull(),
+    reportJson: text("report_json").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_research_runs_user_login",
@@ -860,22 +936,24 @@ export const researchSettings = sqliteTable("research_settings", {
   updatedAt: text("updated_at").notNull(),
 });
 
-export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  cycleAt: text("cycle_at").notNull(),
-  outcome: text("outcome").notNull(),
-  entriesJson: text("entries_json").notNull(),
-  exitsJson: text("exits_json").notNull(),
-  detail: text("detail"),
-  session: text("session"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  // #7530: dual-mode execution mode + critic verdict, appended by
-  // ALTER TABLE migration 20261223040147_stock_copilot_activity_mode_7530,
-  // so declared after tenant_id (physical column order, #8015 pin fix).
-  mode: text("mode"),
-  criticVerdictJson: text("critic_verdict_json"),
-},
+export const stockCopilotActivity = sqliteTable(
+  "stock_copilot_activity",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    cycleAt: text("cycle_at").notNull(),
+    outcome: text("outcome").notNull(),
+    entriesJson: text("entries_json").notNull(),
+    exitsJson: text("exits_json").notNull(),
+    detail: text("detail"),
+    session: text("session"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    // #7530: dual-mode execution mode + critic verdict, appended by
+    // ALTER TABLE migration 20261223040147_stock_copilot_activity_mode_7530,
+    // so declared after tenant_id (physical column order, #8015 pin fix).
+    mode: text("mode"),
+    criticVerdictJson: text("critic_verdict_json"),
+  },
   (table) => [
     foreignKey({
       name: "fk_stock_copilot_activity_user_login",
@@ -887,13 +965,15 @@ export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
   ],
 );
 
-export const stockCopilotControl = sqliteTable("stock_copilot_control", {
-  userLogin: text("user_login").primaryKey(),
-  paused: integer("paused").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  updatedBy: text("updated_by").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const stockCopilotControl = sqliteTable(
+  "stock_copilot_control",
+  {
+    userLogin: text("user_login").primaryKey(),
+    paused: integer("paused").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_stock_copilot_control_user_login",
@@ -911,26 +991,28 @@ export const stockCopilotControl = sqliteTable("stock_copilot_control", {
   ],
 );
 
-export const stockCopilotPositions = sqliteTable("stock_copilot_positions", {
-  id: text("id").primaryKey(),
-  userLogin: text("user_login").notNull(),
-  symbol: text("symbol").notNull(),
-  strategy: text("strategy").notNull(),
-  quantity: real("quantity").notNull(),
-  entryPrice: real("entry_price").notNull(),
-  stopPrice: real("stop_price").notNull(),
-  targetPrice: real("target_price").notNull(),
-  brokerOrderRef: text("broker_order_ref").notNull(),
-  status: text("status").notNull(),
-  openedAt: text("opened_at").notNull(),
-  closedAt: text("closed_at"),
-  exitBrokerOrderRef: text("exit_broker_order_ref"),
-  exitPrice: real("exit_price"),
-  exitReason: text("exit_reason"),
-  entrySession: text("entry_session"),
-  entryOrderType: text("entry_order_type"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const stockCopilotPositions = sqliteTable(
+  "stock_copilot_positions",
+  {
+    id: text("id").primaryKey(),
+    userLogin: text("user_login").notNull(),
+    symbol: text("symbol").notNull(),
+    strategy: text("strategy").notNull(),
+    quantity: real("quantity").notNull(),
+    entryPrice: real("entry_price").notNull(),
+    stopPrice: real("stop_price").notNull(),
+    targetPrice: real("target_price").notNull(),
+    brokerOrderRef: text("broker_order_ref").notNull(),
+    status: text("status").notNull(),
+    openedAt: text("opened_at").notNull(),
+    closedAt: text("closed_at"),
+    exitBrokerOrderRef: text("exit_broker_order_ref"),
+    exitPrice: real("exit_price"),
+    exitReason: text("exit_reason"),
+    entrySession: text("entry_session"),
+    entryOrderType: text("entry_order_type"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_stock_copilot_positions_user_login",
@@ -942,17 +1024,19 @@ export const stockCopilotPositions = sqliteTable("stock_copilot_positions", {
   ],
 );
 
-export const masWatchlists = sqliteTable("mas_watchlists", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  userLogin: text("user_login").notNull(),
-  symbolsJson: text("symbols_json").notNull(),
-  itemsJson: text("items_json"),
-  source: text("source").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const masWatchlists = sqliteTable(
+  "mas_watchlists",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    userLogin: text("user_login").notNull(),
+    symbolsJson: text("symbols_json").notNull(),
+    itemsJson: text("items_json"),
+    source: text("source").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_mas_watchlists_user_login",
@@ -964,28 +1048,28 @@ export const masWatchlists = sqliteTable("mas_watchlists", {
   ],
 );
 
-export const masTransactions = sqliteTable("mas_transactions", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id").notNull(),
-  action: text("action").notNull(),
-  amount: real("amount").notNull(),
-  currency: text("currency").notNull(),
-  customer: text("customer").notNull(),
-  gateway: text("gateway").notNull(),
-  gatewayRef: text("gateway_ref"),
-  status: text("status").notNull(),
-  checkoutUrl: text("checkout_url"),
-  proposerDid: text("proposer_did").notNull(),
-  authorizerDid: text("authorizer_did"),
-  proofSignature: text("proof_signature"),
-  note: text("note"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
-  (table) => [
-    index("idx_mas_transactions_tenant_id").on(table.tenantId),
-  ],
+export const masTransactions = sqliteTable(
+  "mas_transactions",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    action: text("action").notNull(),
+    amount: real("amount").notNull(),
+    currency: text("currency").notNull(),
+    customer: text("customer").notNull(),
+    gateway: text("gateway").notNull(),
+    gatewayRef: text("gateway_ref"),
+    status: text("status").notNull(),
+    checkoutUrl: text("checkout_url"),
+    proposerDid: text("proposer_did").notNull(),
+    authorizerDid: text("authorizer_did"),
+    proofSignature: text("proof_signature"),
+    note: text("note"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
+  (table) => [index("idx_mas_transactions_tenant_id").on(table.tenantId)],
 );
 
 export const masCancelPreviews = sqliteTable("mas_cancel_previews", {

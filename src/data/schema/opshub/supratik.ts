@@ -1,13 +1,6 @@
 /** supratik schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
 import { asc, desc } from "drizzle-orm";
-import {
-  foreignKey,
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants, users } from "../sechub/suprawho";
 
 export const agentSynthesizedSchedules = sqliteTable(
@@ -29,7 +22,11 @@ export const agentSynthesizedSchedules = sqliteTable(
     provenanceSourceVersion: text("provenance_source_version").notNull(),
   },
   (table) => [
-    index("agent_synthesized_schedules_tenant_schedule_idx").on(table.tenantId, table.scheduleId, desc(table.version)),
+    index("agent_synthesized_schedules_tenant_schedule_idx").on(
+      table.tenantId,
+      table.scheduleId,
+      desc(table.version),
+    ),
   ],
 );
 
@@ -46,23 +43,29 @@ export const agentSynthesizedSchedules = sqliteTable(
  * tombstone for the consolidation's delete path.
  */
 /** Schedule settings (#7894 decision b): D1 unified_schedule_settings, no-copy — starts empty. */
-export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", { key: text("key").primaryKey(), value: text("value").notNull(), updatedAt: text("updated_at").notNull(), });
-
-export const unifiedSchedules = sqliteTable("unified_schedules", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  state: text("state").notNull(),
-  callback: text("callback"),
-  operation: text("operation"),
-  definitionJson: text("definition_json").notNull(),
-  ownerLogin: text("owner_login"),
-  provenanceJson: text("provenance_json"),
-  alarmId: text("alarm_id"),
-  pausedAt: text("paused_at"),
-  createdAt: text("created_at").notNull(),
+export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
   updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+});
+
+export const unifiedSchedules = sqliteTable(
+  "unified_schedules",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    state: text("state").notNull(),
+    callback: text("callback"),
+    operation: text("operation"),
+    definitionJson: text("definition_json").notNull(),
+    ownerLogin: text("owner_login"),
+    provenanceJson: text("provenance_json"),
+    alarmId: text("alarm_id"),
+    pausedAt: text("paused_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_unified_schedules_owner_login",
@@ -91,14 +94,11 @@ export const unifiedSchedules = sqliteTable("unified_schedules", {
  * code defaults: absent, malformed, or unreadable settings fail
  * closed, exactly as the DO home behaved.
  */
-export const agentScheduleLoopSettings = sqliteTable(
-  "agent_schedule_loop_settings",
-  {
-    login: text("login").primaryKey(),
-    value: text("value").notNull(),
-    updatedAt: text("updated_at").notNull(),
-  },
-);
+export const agentScheduleLoopSettings = sqliteTable("agent_schedule_loop_settings", {
+  login: text("login").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
 
 export const pausedSchedules = sqliteTable("paused_schedules", {
   id: text("id").primaryKey(),
@@ -112,19 +112,21 @@ export const pausedSchedules = sqliteTable("paused_schedules", {
   pausedAt: text("paused_at").notNull(),
 });
 
-export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  requestedBy: text("requested_by").notNull(),
-  agentId: text("agent_id").notNull(),
-  requestedAt: text("requested_at").notNull(),
-  definitionJson: text("definition_json").notNull(),
-  approvalReasonsJson: text("approval_reasons_json").notNull(),
-  status: text("status").notNull(),
-  decidedBy: text("decided_by"),
-  decidedAt: text("decided_at"),
-  tenantId: text("tenant_id").references(() => tenants.id),
-},
+export const pendingScheduleApprovals = sqliteTable(
+  "pending_schedule_approvals",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    agentId: text("agent_id").notNull(),
+    requestedAt: text("requested_at").notNull(),
+    definitionJson: text("definition_json").notNull(),
+    approvalReasonsJson: text("approval_reasons_json").notNull(),
+    status: text("status").notNull(),
+    decidedBy: text("decided_by"),
+    decidedAt: text("decided_at"),
+    tenantId: text("tenant_id").references(() => tenants.id),
+  },
   (table) => [
     foreignKey({
       name: "fk_pending_schedule_approvals_requested_by",
@@ -137,7 +139,10 @@ export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals"
       foreignColumns: [users.tenantId, users.userLogin],
     }),
     index("idx_pending_schedule_approvals_tenant_id").on(table.tenantId),
-    index("idx_pending_schedule_approvals_tenant_requested_by").on(table.tenantId, table.requestedBy),
+    index("idx_pending_schedule_approvals_tenant_requested_by").on(
+      table.tenantId,
+      table.requestedBy,
+    ),
     index("idx_pending_schedule_approvals_tenant_decided_by").on(table.tenantId, table.decidedBy),
   ],
 );
@@ -153,17 +158,17 @@ export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals"
  * D1 starts empty (NO-COPY, owner direction): no rows are copied
  * from the DO list.
  */
-export const scheduleTickHistory = sqliteTable("schedule_tick_history", {
-  id: text("id").primaryKey(),
-  recordedAt: text("recorded_at").notNull(),
-  goalsEvaluated: integer("goals_evaluated").notNull(),
-  jobsCreated: integer("jobs_created").notNull(),
-  jobsSkipped: integer("jobs_skipped").notNull(),
-  errorsJson: text("errors_json").notNull(),
-},
-  (table) => [
-    index("idx_schedule_tick_history_recorded_at").on(desc(table.recordedAt)),
-  ],
+export const scheduleTickHistory = sqliteTable(
+  "schedule_tick_history",
+  {
+    id: text("id").primaryKey(),
+    recordedAt: text("recorded_at").notNull(),
+    goalsEvaluated: integer("goals_evaluated").notNull(),
+    jobsCreated: integer("jobs_created").notNull(),
+    jobsSkipped: integer("jobs_skipped").notNull(),
+    errorsJson: text("errors_json").notNull(),
+  },
+  (table) => [index("idx_schedule_tick_history_recorded_at").on(desc(table.recordedAt))],
 );
 
 /**
@@ -208,25 +213,38 @@ export const goalFiringMarkers = sqliteTable("goal_firing_markers", {
  * starts empty and is seeded from the builtin catalogue at cutover.
  * DDL is externalized: drizzle-kit generate derives migrations.
  */
-export const tikGoals = sqliteTable("tik_goals", {
-  id: text("id").primaryKey(),
-  tenantId: text("tenant_id"),
-  ownerLogin: text("owner_login"),
-  scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
-  title: text("title").notNull(),
-  objective: text("objective").notNull(),
-  operation: text("operation").notNull(),
-  budgetCents: integer("budget_cents"),
-  executionMode: text("execution_mode").notNull().default("approval_required"),
-  subDailyOptIn: integer("sub_daily_opt_in", { mode: "boolean" }).notNull().default(false),
-  builtinSeed: integer("builtin_seed", { mode: "boolean" }).notNull().default(false),
-  state: text("state").notNull().default("active"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-}, (t) => [index("tik_goals_owner_idx").on(t.ownerLogin, t.state), index("tik_goals_schedule_idx").on(t.scheduleId)]);
+export const tikGoals = sqliteTable(
+  "tik_goals",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id"),
+    ownerLogin: text("owner_login"),
+    scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
+    title: text("title").notNull(),
+    objective: text("objective").notNull(),
+    operation: text("operation").notNull(),
+    budgetCents: integer("budget_cents"),
+    executionMode: text("execution_mode").notNull().default("approval_required"),
+    subDailyOptIn: integer("sub_daily_opt_in", { mode: "boolean" }).notNull().default(false),
+    builtinSeed: integer("builtin_seed", { mode: "boolean" }).notNull().default(false),
+    state: text("state").notNull().default("active"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    index("tik_goals_owner_idx").on(t.ownerLogin, t.state),
+    index("tik_goals_schedule_idx").on(t.scheduleId),
+  ],
+);
 
-export const tikGoalProvenance = sqliteTable("tik_goal_provenance", {
-  goalId: text("goal_id").notNull().references(() => tikGoals.id),
-  key: text("key").notNull(),
-  valueJson: text("value_json").notNull(),
-}, (t) => [primaryKey({ columns: [t.goalId, t.key] })]);
+export const tikGoalProvenance = sqliteTable(
+  "tik_goal_provenance",
+  {
+    goalId: text("goal_id")
+      .notNull()
+      .references(() => tikGoals.id),
+    key: text("key").notNull(),
+    valueJson: text("value_json").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.goalId, t.key] })],
+);

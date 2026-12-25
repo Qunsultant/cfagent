@@ -6,24 +6,15 @@
  * active listing oldest-heartbeat first.
  */
 import { researchTaskRecordSchema } from "./drizzleSchemas";
-import type {
-  ResearchTask,
-  ResearchTaskLedgerStore,
-} from "../services/researchTaskLedger";
+import type { ResearchTask, ResearchTaskLedgerStore } from "../services/researchTaskLedger";
 
-const ACTIVE: ReadonlySet<ResearchTask["status"]> = new Set([
-  "queued",
-  "claimed",
-  "running",
-]);
+const ACTIVE: ReadonlySet<ResearchTask["status"]> = new Set(["queued", "claimed", "running"]);
 
 function clone(task: ResearchTask): ResearchTask {
   return researchTaskRecordSchema.parse(JSON.parse(JSON.stringify(task)));
 }
 
-export class InMemoryResearchTaskLedgerStore
-  implements ResearchTaskLedgerStore
-{
+export class InMemoryResearchTaskLedgerStore implements ResearchTaskLedgerStore {
   private readonly rows = new Map<string, ResearchTask>();
 
   async get(id: string): Promise<ResearchTask | null> {
@@ -31,14 +22,10 @@ export class InMemoryResearchTaskLedgerStore
     return row ? clone(row) : null;
   }
 
-  async findByIdempotencyKey(
-    idempotencyKey: string
-  ): Promise<ResearchTask | null> {
+  async findByIdempotencyKey(idempotencyKey: string): Promise<ResearchTask | null> {
     const matches = [...this.rows.values()]
       .filter((t) => t.idempotencyKey === idempotencyKey)
-      .sort((a, b) =>
-        a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0
-      );
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
     return matches.length === 0 ? null : clone(matches[0]);
   }
 
@@ -52,9 +39,7 @@ export class InMemoryResearchTaskLedgerStore
 
   async list(limit: number): Promise<ResearchTask[]> {
     return [...this.rows.values()]
-      .sort((a, b) =>
-        a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0
-      )
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
       .slice(0, limit)
       .map(clone);
   }
@@ -62,13 +47,7 @@ export class InMemoryResearchTaskLedgerStore
   async listActive(limit: number): Promise<ResearchTask[]> {
     return [...this.rows.values()]
       .filter((t) => ACTIVE.has(t.status))
-      .sort((a, b) =>
-        a.heartbeatAt < b.heartbeatAt
-          ? -1
-          : a.heartbeatAt > b.heartbeatAt
-            ? 1
-            : 0
-      )
+      .sort((a, b) => (a.heartbeatAt < b.heartbeatAt ? -1 : a.heartbeatAt > b.heartbeatAt ? 1 : 0))
       .slice(0, limit)
       .map(clone);
   }

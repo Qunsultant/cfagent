@@ -1,12 +1,6 @@
 /** suprapub schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
 import { desc } from "drizzle-orm";
-import {
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
 import { jobGeneratedDatasets, jobPipelineDefinitions } from "../tekhub/supraflo";
 import { agentDataProviders } from "../wishub/supratap";
@@ -19,7 +13,9 @@ import { agentDataProviders } from "../wishub/supratap";
  * secret — those stay in worker bindings.
  */
 export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
-  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
   emailEnabled: integer("email_enabled").notNull().default(1),
   slackEnabled: integer("slack_enabled").notNull().default(1),
   webhookEnabled: integer("webhook_enabled").notNull().default(1),
@@ -30,7 +26,9 @@ export const agentTenantChannels = sqliteTable("agent_tenant_channels", {
 
 export const agentNotificationPreferences = sqliteTable("agent_notification_preferences", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
   digestEnabled: integer("digest_enabled").notNull(),
   welcomeEnabled: integer("welcome_enabled").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -49,7 +47,9 @@ export const agentDigestSends = sqliteTable(
 /** Issue #2659: addresses recorded from successful sends (see migration 0035). */
 export const agentDigestSubscriberEmails = sqliteTable("agent_digest_subscriber_emails", {
   userId: text("user_id").primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  tenantId: text("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
   email: text("email").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
@@ -79,20 +79,30 @@ export const agentDigestPassDays = sqliteTable("agent_digest_pass_days", {
  * history index. Timestamps are ISO text — residency parity
  * with the sibling families. DDL authority: migration 0057.
  */
-export const jobDeliveryDatasets = sqliteTable("job_delivery_datasets", {
-  id: text("id").primaryKey(),
-  createdAt: text("created_at").notNull(),
-  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
-  generateJobId: text("generate_job_id").notNull().references(() => jobPipelineDefinitions.jobId),
-  sourceId: text("source_id").notNull().references(() => agentDataProviders.id),
-  dataset: text("dataset").notNull(),
-  runId: text("run_id").notNull(),
-  status: text("status").notNull(),
-  asOf: text("as_of").notNull(),
-  rowsPersisted: integer("rows_persisted").notNull(),
-  inputArtifactId: text("input_artifact_id").notNull().references(() => jobGeneratedDatasets.id),
-  artifactJson: text("artifact_json").notNull(),
-},
+export const jobDeliveryDatasets = sqliteTable(
+  "job_delivery_datasets",
+  {
+    id: text("id").primaryKey(),
+    createdAt: text("created_at").notNull(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobPipelineDefinitions.jobId),
+    generateJobId: text("generate_job_id")
+      .notNull()
+      .references(() => jobPipelineDefinitions.jobId),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => agentDataProviders.id),
+    dataset: text("dataset").notNull(),
+    runId: text("run_id").notNull(),
+    status: text("status").notNull(),
+    asOf: text("as_of").notNull(),
+    rowsPersisted: integer("rows_persisted").notNull(),
+    inputArtifactId: text("input_artifact_id")
+      .notNull()
+      .references(() => jobGeneratedDatasets.id),
+    artifactJson: text("artifact_json").notNull(),
+  },
   (table) => [
     index("idx_job_delivery_datasets_job").on(table.jobId, desc(table.createdAt), desc(table.id)),
     index("idx_job_delivery_datasets_job_id").on(table.jobId),
@@ -110,11 +120,13 @@ export const jobDeliveryDatasets = sqliteTable("job_delivery_datasets", {
  * encoded `<runId>::<destination>` key is gone); claimed_at is
  * the claim instant.
  */
-export const masDeliveryClaims = sqliteTable("mas_delivery_claims", {
-  runId: text("run_id").notNull(),
-  destination: text("destination").notNull(),
-  claimedAt: text("claimed_at").notNull(),
-},
+export const masDeliveryClaims = sqliteTable(
+  "mas_delivery_claims",
+  {
+    runId: text("run_id").notNull(),
+    destination: text("destination").notNull(),
+    claimedAt: text("claimed_at").notNull(),
+  },
   (table) => [
     primaryKey({
       columns: [table.runId, table.destination],

@@ -1,12 +1,6 @@
 /** supravia schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
 import { desc } from "drizzle-orm";
-import {
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
 
 /**
@@ -41,21 +35,23 @@ export const agentMcpSettings = sqliteTable(
  * records (zero historical data migration).
  * DDL authority lives in migration 0095 (`src/data/migrationRunner.ts`).
  */
-export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
-  id: text("id").primaryKey(),
-  ownerLogin: text("owner_login").notNull(),
-  tenantId: text("tenant_id").references(() => tenants.id),
-  receiptHash: text("receipt_hash"),
-  capability: text("capability").notNull(),
-  toolName: text("tool_name").notNull(),
-  status: text("status").notNull(),
-  payloadJson: text("payload_json").notNull(),
-  resultJson: text("result_json"),
-  errorText: text("error_text"),
-  traceparent: text("traceparent"),
-  createdAtMs: integer("created_at_ms").notNull(),
-  updatedAtMs: integer("updated_at_ms").notNull(),
-},
+export const agentMcpJobs = sqliteTable(
+  "agent_mcp_jobs",
+  {
+    id: text("id").primaryKey(),
+    ownerLogin: text("owner_login").notNull(),
+    tenantId: text("tenant_id").references(() => tenants.id),
+    receiptHash: text("receipt_hash"),
+    capability: text("capability").notNull(),
+    toolName: text("tool_name").notNull(),
+    status: text("status").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    resultJson: text("result_json"),
+    errorText: text("error_text"),
+    traceparent: text("traceparent"),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
   (table) => [
     index("agent_mcp_jobs_owner_created_idx").on(table.ownerLogin, desc(table.createdAtMs)),
     index("agent_mcp_jobs_receipt_created_idx").on(table.receiptHash, desc(table.createdAtMs)),

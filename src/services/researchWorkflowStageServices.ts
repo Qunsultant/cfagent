@@ -49,10 +49,7 @@ import {
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
 import { PlatformResearchDataProvider } from "./researchProviders";
-import {
-  resolveYahooHistoryDeps,
-  type YahooHistoryDeps,
-} from "../trading";
+import { resolveYahooHistoryDeps, type YahooHistoryDeps } from "../trading";
 import {
   bindNasdaqUniverseDeps,
   nasdaqUniverseProviderFromRoute,
@@ -74,10 +71,7 @@ import { GenerateJobRegistry } from "@supra/doc";
 
 import { JobStepRegistry, directStepContextFields } from "../supra/supraflo/core/jobPipelineSteps";
 
-import {
-  GENERATE_APPLY_STEP,
-  registerSupraDocGenerateStep,
-} from "@supra/doc";
+import { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } from "@supra/doc";
 import {
   evaluateResearchOutcome,
   type ResearchTask,
@@ -152,7 +146,8 @@ async function buildD1ResearchProvider(
   // id, so captures are attributed to it, not to a fresh uuid.
   let universeDeps: NasdaqUniverseDeps | undefined;
   try {
-    if (!configPort || !capturePort) throw new BusinessError("PROVIDER_PORTS_D1_UNBOUND: AGENT_DB unbound");
+    if (!configPort || !capturePort)
+      throw new BusinessError("PROVIDER_PORTS_D1_UNBOUND: AGENT_DB unbound");
     const bundle = await nasdaqUniverseRouteBundle({
       env,
       userLogin,
@@ -191,11 +186,11 @@ async function refreshIdeaQuotesD1(
   // Issue #2327: the refresh reads under the caller's login or the
   // report's recorded owner — with neither, there is no identity to
   // attribute the provider reads to, so no refresh runs.
-  const login =
-    explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
+  const login = explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
   if (!login) {
     structuredLog.warn("researchWorkflowStageServices.refresh_idea_quotes_skipped", {
-      message: "[researchWorkflowStageServices] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
+      message:
+        "[researchWorkflowStageServices] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
     });
     return flags;
   }
@@ -247,10 +242,7 @@ export function createWorkflowResearchStageServices(
   // the build (bootstrap + route bundle once), and captures are
   // attributed to the run's own id.
   const providerByRun = new Map<string, Promise<ResearchDataProvider>>();
-  const getProvider = (
-    userLogin: string,
-    runId: string,
-  ): Promise<ResearchDataProvider> => {
+  const getProvider = (userLogin: string, runId: string): Promise<ResearchDataProvider> => {
     if (opts.provider) return Promise.resolve(opts.provider);
     const key = `${userLogin}:${runId}`;
     const existing = providerByRun.get(key);
@@ -260,10 +252,7 @@ export function createWorkflowResearchStageServices(
     return built;
   };
 
-  const pipelineDeps = async (
-    userLogin: string,
-    runId: string,
-  ): Promise<PipelineDeps> => ({
+  const pipelineDeps = async (userLogin: string, runId: string): Promise<PipelineDeps> => ({
     provider: await getProvider(userLogin, runId),
   });
 
@@ -276,8 +265,7 @@ export function createWorkflowResearchStageServices(
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
-  }): Promise<{ task: ResearchTask; created: boolean }> =>
-    ledger.create(input);
+  }): Promise<{ task: ResearchTask; created: boolean }> => ledger.create(input);
   const beginTaskRecord = async (id: string): Promise<void> => {
     await ledger.claim(id);
     await ledger.start(id);
@@ -629,10 +617,9 @@ export function createWorkflowResearchStageServices(
       try {
         const task = await findTaskForRun(input);
         if (task) {
-          await failTaskRecord(
-            task.id,
-            err instanceof Error ? err.message : String(err),
-          ).catch(() => undefined);
+          await failTaskRecord(task.id, err instanceof Error ? err.message : String(err)).catch(
+            () => undefined,
+          );
         }
       } catch {
         // Ledger is best-effort; the throw below stands either way.
@@ -660,8 +647,7 @@ export function createWorkflowResearchStageServices(
     // it names one, else to the run's recorded owner — never to a
     // default identity. With neither, decline (null, this method's
     // failure value) before any provider work happens.
-    const login =
-      explicitResearchLogin(input.userLogin) ?? explicitResearchLogin(report.userLogin);
+    const login = explicitResearchLogin(input.userLogin) ?? explicitResearchLogin(report.userLogin);
     if (!login) return null;
     const ideas: StoredIdeaRecord[] = (report.ideas ?? []).map((idea) => ({
       runId: report.runId,
@@ -678,12 +664,7 @@ export function createWorkflowResearchStageServices(
       outlook: (idea as { outlook?: StoredIdeaRecord["outlook"] }).outlook,
     }));
     const provider = await getProvider(login, input.runId);
-    const evaluation = await runResearchEvaluation(
-      { provider },
-      ideas,
-      input.runId,
-      config,
-    );
+    const evaluation = await runResearchEvaluation({ provider }, ideas, input.runId, config);
     const id = `eval_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     await stores.evaluations.insertEvaluation({
       id,
