@@ -322,7 +322,7 @@ export async function handleV2HttpRequest(
     // through to the domain dispatch; a domain miss returns the
     // foundation 404 unchanged. Matched foundation routes (incl.
     // their 400/401/404 handler answers) never fall through.
-    const domainRequest = request.clone();
+    const domainRequest = request.clone() as unknown as Request;
     const res = await v2App.fetch(request, env, ctx);
     if (res.status !== 404) return res;
     const body = (await res.clone().json().catch(() => null)) as {
