@@ -1,100 +1,63 @@
 {
+  "_superseded-by": "config/quality-gates.json",
   "steps": [
     {
       "id": "policy",
-      "command": [
-        "bash",
-        "scripts/ci/verify-tier1.sh"
-      ],
+      "command": ["bash", "scripts/ci/verify-tier1.sh"],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch"
     },
     {
       "id": "format",
-      "command": [
-        "npm",
-        "run",
-        "qa:format"
-      ],
+      "command": ["npm", "run", "qa:format"],
       "required": true,
       "fix": "Run prettier on changed files"
     },
     {
       "id": "typecheck",
-      "command": [
-        "npm",
-        "run",
-        "typecheck"
-      ],
+      "command": ["npm", "run", "typecheck"],
       "required": true,
       "fix": "Fix type errors at definition"
     },
     {
       "id": "related-tests",
-      "command": [
-        "npx",
-        "vitest",
-        "run",
-        "--changed"
-      ],
+      "command": ["npx", "vitest", "run", "--changed"],
       "required": true,
       "fix": "Fix failing related tests"
     },
     {
       "id": "gen-check",
-      "command": [
-        "node",
-        "scripts/ci/gen-check.mjs"
-      ],
+      "command": ["node", "scripts/ci/gen-check.mjs"],
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
     {
       "id": "validator",
-      "command": [
-        "node",
-        "scripts/ci/validate-definitions.mjs"
-      ],
+      "command": ["node", "scripts/ci/validate-definitions.mjs"],
       "required": true,
       "fix": "Fix definition coded DEF_* errors"
     },
     {
       "id": "archive-census",
-      "command": [
-        "node",
-        "scripts/ci/archive-census.mjs"
-      ],
+      "command": ["node", "scripts/ci/archive-census.mjs"],
       "required": true,
       "fix": "Name successor / shrink census"
     },
     {
       "id": "pr-preflight",
-      "command": [
-        "node",
-        "scripts/ci/pr-preflight.mjs"
-      ],
+      "command": ["node", "scripts/ci/pr-preflight.mjs"],
       "required": true,
       "fix": "Update Relevant documents same PR"
     },
     {
       "id": "journeys-dry",
-      "command": [
-        "node",
-        "scripts/ci/live-proof.mjs",
-        "--suite",
-        "journeys",
-        "--dry-run"
-      ],
+      "command": ["node", "scripts/ci/live-proof.mjs", "--suite", "journeys", "--dry-run"],
       "required": true,
       "fix": "Fix journey discovery/classification"
     },
     {
       "id": "enrollment-sim",
-      "command": [
-        "node",
-        "scripts/ci/enrollment-verdict.mjs",
-        "--simulate"
-      ],
+      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }
