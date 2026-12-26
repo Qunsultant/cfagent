@@ -6,9 +6,22 @@
 
 import { UnifiedOptionsService, type OpportunityScanResult } from "../trading";
 import { defaultRegistry } from "../trading";
-import { MAX_SCAN_SYMBOLS, type OpportunityRow, type ScanMatrixRow, type ScanMode, type ScanRequestTemplate, type ScanTypeRollup } from "../trading";
+import {
+  MAX_SCAN_SYMBOLS,
+  type OpportunityRow,
+  type ScanMatrixRow,
+  type ScanMode,
+  type ScanRequestTemplate,
+  type ScanTypeRollup,
+} from "../trading";
 import type { ScanRunStore } from "../trading";
-import { applyProfileFields, profileDisclosure, toProfileRef, type ProfileRef, type StrategyProfile } from "../trading";
+import {
+  applyProfileFields,
+  profileDisclosure,
+  toProfileRef,
+  type ProfileRef,
+  type StrategyProfile,
+} from "../trading";
 import type { StrategyProfileStore } from "../trading";
 import { DynamicOptionsScreener } from "../trading";
 import type {
@@ -41,10 +54,7 @@ import {
   createStrategyScreenPorts,
   panelResultToPipelineResult,
 } from "../workflows/strategyScreenPorts";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromEnv,
   optionsEngineStoresInMemory,
@@ -53,7 +63,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import type { Env } from "../types";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
@@ -69,7 +79,12 @@ import type { PanelDiscoveryResult } from "../services/recommendationKernel";
 export { buildTypeRollup } from "../trading";
 export type { StrategyTypeRollup } from "../trading";
 
-export type OptionsStrategyAction = "options_strategies" | "options_best_trade" | "options_opportunities" | "options_fit_discovery" | "options_comparison";
+export type OptionsStrategyAction =
+  | "options_strategies"
+  | "options_best_trade"
+  | "options_opportunities"
+  | "options_fit_discovery"
+  | "options_comparison";
 
 /**
  * Issue #1162 (epic #1096 Phase 6; deferred from Phase 2): a parsed
@@ -116,9 +131,27 @@ export interface OptionsStrategyIntent {
   };
 }
 
-const WATCHLIST_STOP = new Set(["MY", "THE", "A", "AN", "THIS", "EACH", "ANY", "ALL", "SAVED", "ONE"]);
+const WATCHLIST_STOP = new Set([
+  "MY",
+  "THE",
+  "A",
+  "AN",
+  "THIS",
+  "EACH",
+  "ANY",
+  "ALL",
+  "SAVED",
+  "ONE",
+]);
 
-const PROFILE_NAME_STOPS = new Set(["strategy", "watchlist", "against", "with", "using", "profile"]);
+const PROFILE_NAME_STOPS = new Set([
+  "strategy",
+  "watchlist",
+  "against",
+  "with",
+  "using",
+  "profile",
+]);
 
 /**
  * Saved-profile selection (issue #28): "my <name> profile" — "against
@@ -152,7 +185,16 @@ function detectScope(question: string): OpportunityScope | null {
     const quoted = question.match(/["'`]([^"'`]{1,40})["'`]/);
     const named = question.match(/\bwatch\s?lists?\s+(?:named\s+|called\s+)?([A-Za-z][\w-]*)/i);
     const prefixed = question.match(/\b([A-Za-z][\w-]*)\s+watch\s?lists?\b/i);
-    const candidate = quoted?.[1] ?? [prefixed?.[1], named?.[1]].find((n) => n && !WATCHLIST_STOP.has(n.toUpperCase()) && !/^(for|in|on|from|across|scan|best|top|options?|trade|trades|with|max|bullish|bearish|conservative|aggressive)$/i.test(n));
+    const candidate =
+      quoted?.[1] ??
+      [prefixed?.[1], named?.[1]].find(
+        (n) =>
+          n &&
+          !WATCHLIST_STOP.has(n.toUpperCase()) &&
+          !/^(for|in|on|from|across|scan|best|top|options?|trade|trades|with|max|bullish|bearish|conservative|aggressive)$/i.test(
+            n,
+          ),
+      );
     return { kind: "watchlist", name: candidate?.trim() };
   }
   const list = question.match(/\b[A-Z]{2,5}(?:\s*(?:,|and|&)\s*[A-Z]{2,5})+\b/);
@@ -165,50 +207,109 @@ function detectScope(question: string): OpportunityScope | null {
   if (detectSymbol(question)) {
     return null;
   }
-  if (/\b(?:across|entire|whole|full)\b[^.]*\b(?:stocks?|market|universe|spectrum|listings)\b|\b(?:large|mega)[- ]?cap\b|\bmarket[- ]wide\b|\bacross\s+(?:the\s+)?(?:nasdaq|nyse|amex)\b/i.test(question)) {
+  if (
+    /\b(?:across|entire|whole|full)\b[^.]*\b(?:stocks?|market|universe|spectrum|listings)\b|\b(?:large|mega)[- ]?cap\b|\bmarket[- ]wide\b|\bacross\s+(?:the\s+)?(?:nasdaq|nyse|amex)\b/i.test(
+      question,
+    )
+  ) {
     const filters: Record<string, unknown> = {};
-    const cap = question.match(/market\s*cap(?:italization)?\s*(?:>|over|above|at least)\s*\$?([\d,.]+)\s*(t|b|m)?/i);
+    const cap = question.match(
+      /market\s*cap(?:italization)?\s*(?:>|over|above|at least)\s*\$?([\d,.]+)\s*(t|b|m)?/i,
+    );
     if (cap) {
       const amount = parseNumber(cap[1]);
       const unit = (cap[2] || "b").toLowerCase();
       filters.minMarketCap = unit === "t" ? amount * 1000 : unit === "m" ? amount / 1000 : amount;
     } else if (/\bmega[- ]?cap\b/i.test(question)) filters.minMarketCap = 200;
     else filters.minMarketCap = 50;
-    const price = question.match(/\b(?:price|priced|trading)\s+(?:between|from)\s*\$?([\d,.]+)\s*(?:and|to|-)\s*\$?([\d,.]+)/i);
-    if (price) { filters.minPrice = parseNumber(price[1]); filters.maxPrice = parseNumber(price[2]); }
+    const price = question.match(
+      /\b(?:price|priced|trading)\s+(?:between|from)\s*\$?([\d,.]+)\s*(?:and|to|-)\s*\$?([\d,.]+)/i,
+    );
+    if (price) {
+      filters.minPrice = parseNumber(price[1]);
+      filters.maxPrice = parseNumber(price[2]);
+    }
     const ex = question.match(/\b(nasdaq|nyse|amex)\b/i);
     if (ex) filters.exchange = ex[1].toUpperCase();
     if (/\b(gainers?|momentum)\b/i.test(question)) filters.gainersOnly = true;
     const top = question.match(/\b(?:top|first|up to|max(?:imum)?)\s*(\d+)\b/i);
-    return { kind: "universe", filters, maxSymbols: Math.min(top ? Number(top[1]) : 10, MAX_SCAN_SYMBOLS) };
+    return {
+      kind: "universe",
+      filters,
+      maxSymbols: Math.min(top ? Number(top[1]) : 10, MAX_SCAN_SYMBOLS),
+    };
   }
-  const underlyingsMatch = question.match(/(?:scan|screen|across|up to|max(?:imum)?)\s*(\d+)\s*underlyings\b/i);
+  const underlyingsMatch = question.match(
+    /(?:scan|screen|across|up to|max(?:imum)?)\s*(\d+)\s*underlyings\b/i,
+  );
   if (underlyingsMatch) {
     const filters: Record<string, unknown> = { minMarketCap: 50 };
-    return { kind: "universe", filters, maxSymbols: Math.min(Number(underlyingsMatch[1]), MAX_SCAN_SYMBOLS) };
+    return {
+      kind: "universe",
+      filters,
+      maxSymbols: Math.min(Number(underlyingsMatch[1]), MAX_SCAN_SYMBOLS),
+    };
   }
   return null;
 }
 
 const NOT_TICKERS = new Set([
-  "DTE", "IV", "OI", "ITM", "OTM", "ATM", "ETF", "PUT", "CALL", "NLQ", "USD", "POP", "RSI", "THE", "AND", "FOR",
-  "BEST", "TOP", "PICK", "WITH", "LOSS", "MAX", "MIN", "RR", "A", "I", "IN", "ON", "TO", "OF",
+  "DTE",
+  "IV",
+  "OI",
+  "ITM",
+  "OTM",
+  "ATM",
+  "ETF",
+  "PUT",
+  "CALL",
+  "NLQ",
+  "USD",
+  "POP",
+  "RSI",
+  "THE",
+  "AND",
+  "FOR",
+  "BEST",
+  "TOP",
+  "PICK",
+  "WITH",
+  "LOSS",
+  "MAX",
+  "MIN",
+  "RR",
+  "A",
+  "I",
+  "IN",
+  "ON",
+  "TO",
+  "OF",
 ]);
 
-const OPTIONS_CONTEXT = /\b(options?|calls?|puts?|spreads?|straddles?|strangles?|condors?|debit|credit|iv|dte|delta|strike|strateg(?:y|ies)|max\s*profit|max\s*loss|underlyings?|iron\s*condor|covered\s*call|protective\s*put|collar|butterfly)\b/i;
-const BEST_TRADE = /\b(?:best|top)\s+(?:\w+\s+){0,3}(?:trades?|plays?|strateg(?:y|ies)|spreads?|setups?)\b/i;
-const PICK_TRADE = /\b(?:pick|choose|recommend|suggest|find)\s+(?:me\s+)?(?:the\s+|a\s+|an\s+)?(?:\w+\s+){0,3}(?:trades?|strateg(?:y|ies)|spreads?)\b/i;
-const STRATEGY_SCREEN = /\b(?:(?:find|screen|scan|search|show|get|list)?\s*(?:all\s+)?(?:options?\s+)?strateg(?:y|ies)(?:\s+(?:where|with|that|having|evaluated|ledger|screen|scan|screener))?|(?:all|every)\s+strateg(?:y|ies)|(?:debit|credit|vertical)\s+spreads?|straddles?|strangles?|iron\s+condors?|max\s*profit\s*(?:>|is\s*(?:more|greater|higher)\s*than)\s*max\s*loss)\b/i;
+const OPTIONS_CONTEXT =
+  /\b(options?|calls?|puts?|spreads?|straddles?|strangles?|condors?|debit|credit|iv|dte|delta|strike|strateg(?:y|ies)|max\s*profit|max\s*loss|underlyings?|iron\s*condor|covered\s*call|protective\s*put|collar|butterfly)\b/i;
+const BEST_TRADE =
+  /\b(?:best|top)\s+(?:\w+\s+){0,3}(?:trades?|plays?|strateg(?:y|ies)|spreads?|setups?)\b/i;
+const PICK_TRADE =
+  /\b(?:pick|choose|recommend|suggest|find)\s+(?:me\s+)?(?:the\s+|a\s+|an\s+)?(?:\w+\s+){0,3}(?:trades?|strateg(?:y|ies)|spreads?)\b/i;
+const STRATEGY_SCREEN =
+  /\b(?:(?:find|screen|scan|search|show|get|list)?\s*(?:all\s+)?(?:options?\s+)?strateg(?:y|ies)(?:\s+(?:where|with|that|having|evaluated|ledger|screen|scan|screener))?|(?:all|every)\s+strateg(?:y|ies)|(?:debit|credit|vertical)\s+spreads?|straddles?|strangles?|iron\s+condors?|max\s*profit\s*(?:>|is\s*(?:more|greater|higher)\s*than)\s*max\s*loss)\b/i;
 
 function parseNumber(text: string): number {
   return Number(text.replace(/,/g, ""));
 }
 
 function detectSymbol(question: string): string | undefined {
-  const upper = [...question.matchAll(/\$?\b([A-Z]{1,5})\b/g)].map((m) => m[1]).find((t) => !NOT_TICKERS.has(t));
+  const upper = [...question.matchAll(/\$?\b([A-Z]{1,5})\b/g)]
+    .map((m) => m[1])
+    .find((t) => !NOT_TICKERS.has(t));
   if (upper) return upper;
   const prepositional = question.match(/\b(?:for|on|in)\s+\$?([A-Za-z]{1,5})\b/i);
-  if (prepositional && !NOT_TICKERS.has(prepositional[1].toUpperCase()) && !/^(the|a|an|my|any|all)$/i.test(prepositional[1])) {
+  if (
+    prepositional &&
+    !NOT_TICKERS.has(prepositional[1].toUpperCase()) &&
+    !/^(the|a|an|my|any|all)$/i.test(prepositional[1])
+  ) {
     return prepositional[1].toUpperCase();
   }
   return undefined;
@@ -228,9 +329,13 @@ function registryPhrases(): Array<{ phrase: string; id: string }> {
 function detectStrategies(question: string): OptionStrategyType[] {
   const found = new Set<OptionStrategyType>();
   let q = question.toLowerCase().replace(/[’']/g, "");
-  if (/\b(all|every|each)\s+(?:option\s+)?strateg(?:y|ies)\b|\ball\s+strategy\s+types\b/.test(q)) return ["all"];
+  if (/\b(all|every|each)\s+(?:option\s+)?strateg(?:y|ies)\b|\ball\s+strategy\s+types\b/.test(q))
+    return ["all"];
   for (const { phrase, id } of registryPhrases()) {
-    const re = new RegExp(`(?<![a-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?![a-z])`, "g");
+    const re = new RegExp(
+      `(?<![a-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?![a-z])`,
+      "g",
+    );
     if (re.test(q)) {
       found.add(id);
       q = q.replace(re, " ");
@@ -240,8 +345,14 @@ function detectStrategies(question: string): OptionStrategyType[] {
   if (/put\s+debit\s+spread/.test(q)) found.add("put_debit_spread");
   if (/call\s+credit\s+spread/.test(q)) found.add("call_credit_spread");
   if (/put\s+credit\s+spread/.test(q)) found.add("put_credit_spread");
-  if (/(?<!call |put )debit\s+spread/.test(q)) { found.add("call_debit_spread"); found.add("put_debit_spread"); }
-  if (/(?<!call |put )credit\s+spread/.test(q)) { found.add("call_credit_spread"); found.add("put_credit_spread"); }
+  if (/(?<!call |put )debit\s+spread/.test(q)) {
+    found.add("call_debit_spread");
+    found.add("put_debit_spread");
+  }
+  if (/(?<!call |put )credit\s+spread/.test(q)) {
+    found.add("call_credit_spread");
+    found.add("put_credit_spread");
+  }
   if (/iron\s+condor/.test(q)) found.add("iron_condor");
   if (/straddle/.test(q)) found.add("long_straddle");
   if (/strangle/.test(q)) found.add("long_strangle");
@@ -250,14 +361,39 @@ function detectStrategies(question: string): OptionStrategyType[] {
   return [...found];
 }
 
-function detectThesis(question: string, strategies: OptionStrategyType[]): { thesis: OptionThesis; inferred: boolean } {
-  if (/\b(bearish|downside|decline|drop(?:s|ping)?|fall(?:s|ing)?|sell[- ]?off|short)\b/i.test(question)) return { thesis: "bearish", inferred: false };
-  if (/\b(neutral|range[- ]?bound|sideways|flat|stays?\s+(?:flat|between)|not\s+move|pinned)\b/i.test(question)) return { thesis: "range_bound", inferred: false };
-  if (/\b(big\s+move|large\s+move|volatile|volatility\s+expansion|breakout|earnings\s+move)\b/i.test(question)) return { thesis: "large_move", inferred: false };
-  if (/\b(bullish|upside|rally|rall(?:y|ies)|go(?:es)?\s+up|rises?|climbs?)\b/i.test(question)) return { thesis: "bullish", inferred: false };
+function detectThesis(
+  question: string,
+  strategies: OptionStrategyType[],
+): { thesis: OptionThesis; inferred: boolean } {
+  if (
+    /\b(bearish|downside|decline|drop(?:s|ping)?|fall(?:s|ing)?|sell[- ]?off|short)\b/i.test(
+      question,
+    )
+  )
+    return { thesis: "bearish", inferred: false };
+  if (
+    /\b(neutral|range[- ]?bound|sideways|flat|stays?\s+(?:flat|between)|not\s+move|pinned)\b/i.test(
+      question,
+    )
+  )
+    return { thesis: "range_bound", inferred: false };
+  if (
+    /\b(big\s+move|large\s+move|volatile|volatility\s+expansion|breakout|earnings\s+move)\b/i.test(
+      question,
+    )
+  )
+    return { thesis: "large_move", inferred: false };
+  if (/\b(bullish|upside|rally|rall(?:y|ies)|go(?:es)?\s+up|rises?|climbs?)\b/i.test(question))
+    return { thesis: "bullish", inferred: false };
   if (strategies.includes("iron_condor")) return { thesis: "range_bound", inferred: true };
-  if (strategies.some((s) => s === "long_straddle" || s === "long_strangle")) return { thesis: "large_move", inferred: true };
-  if (strategies.some((s) => s === "long_put" || s === "put_debit_spread" || s === "call_credit_spread")) return { thesis: "bearish", inferred: true };
+  if (strategies.some((s) => s === "long_straddle" || s === "long_strangle"))
+    return { thesis: "large_move", inferred: true };
+  if (
+    strategies.some(
+      (s) => s === "long_put" || s === "put_debit_spread" || s === "call_credit_spread",
+    )
+  )
+    return { thesis: "bearish", inferred: true };
   return { thesis: "bullish", inferred: true };
 }
 
@@ -266,13 +402,25 @@ function detectTargetDate(question: string, maxDte?: number): string {
   if (iso) return iso[1];
   const rel = question.match(/\b(?:in|within|by)\s+(\d+)\s*(day|week|month)s?\b/i);
   const days = rel
-    ? Number(rel[1]) * (rel[2].toLowerCase() === "week" ? 7 : rel[2].toLowerCase() === "month" ? 30 : 1)
-    : maxDte ?? 30;
+    ? Number(rel[1]) *
+      (rel[2].toLowerCase() === "week" ? 7 : rel[2].toLowerCase() === "month" ? 30 : 1)
+    : (maxDte ?? 30);
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 const FIT_SYMBOL_STOP = new Set([
-  "MY", "THE", "A", "AN", "THIS", "THAT", "YOUR", "OUR", "ANY", "ALL", "ME", "IT",
+  "MY",
+  "THE",
+  "A",
+  "AN",
+  "THIS",
+  "THAT",
+  "YOUR",
+  "OUR",
+  "ANY",
+  "ALL",
+  "ME",
+  "IT",
 ]);
 
 function thesisToOutlook(thesis: OptionThesis): Outlook {
@@ -319,7 +467,9 @@ function detectFitDiscovery(question: string): FitDiscoverySpec | null {
   }
 
   const nameMatch =
-    question.match(/\b(?:what|which)\s+(?:strategies|trades)\s+(?:fit|suits?)\s+(?:for\s+)?\$?([A-Za-z]{1,5})\b/i) ??
+    question.match(
+      /\b(?:what|which)\s+(?:strategies|trades)\s+(?:fit|suits?)\s+(?:for\s+)?\$?([A-Za-z]{1,5})\b/i,
+    ) ??
     question.match(/\bstrategies\s+that\s+fit\s+(?:for\s+)?\$?([A-Za-z]{1,5})\b/i) ??
     question.match(/\bwhat\s+fits\s+(?:for\s+)?\$?([A-Za-z]{1,5})\b/i);
   if (nameMatch) {
@@ -339,13 +489,19 @@ function detectFitDiscovery(question: string): FitDiscoverySpec | null {
 
 /** Returns null when the question is not about multi-leg strategies or a best-trade pick. */
 export function parseOptionsStrategyIntent(question: string): OptionsStrategyIntent | null {
-  if (/\b(?:call|put)\s+options?\b/i.test(question) && !/\b(?:strateg\w*|credit\s+spread|debit\s+spread|vertical\s+spread|bull\s+spread|bear\s+spread|condor|straddle|strangle|butterfly|max\s*profit|max\s*loss)\b/i.test(question)) {
+  if (
+    /\b(?:call|put)\s+options?\b/i.test(question) &&
+    !/\b(?:strateg\w*|credit\s+spread|debit\s+spread|vertical\s+spread|bull\s+spread|bear\s+spread|condor|straddle|strangle|butterfly|max\s*profit|max\s*loss)\b/i.test(
+      question,
+    )
+  ) {
     return null;
   }
 
-  const isBest = BEST_TRADE.test(question) && OPTIONS_CONTEXT.test(question)
-    || /\bbest\s+(?:options?\s+)?(?:trade|play)\b/i.test(question)
-    || (PICK_TRADE.test(question) && OPTIONS_CONTEXT.test(question));
+  const isBest =
+    (BEST_TRADE.test(question) && OPTIONS_CONTEXT.test(question)) ||
+    /\bbest\s+(?:options?\s+)?(?:trade|play)\b/i.test(question) ||
+    (PICK_TRADE.test(question) && OPTIONS_CONTEXT.test(question));
   const isStrategies = STRATEGY_SCREEN.test(question);
   let scope = detectScope(question);
 
@@ -403,24 +559,34 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
     };
   }
 
-  const cleanedForStrategy = question.replace(/\b(?:bid[-/ ]?ask\s+spread|spread\s*(?:under|below|<|<=|at most|\d+\s*%))\b/gi, "");
-  const hasStrategyKeywords = /\b(opportunit\w*|(?:option\s+)?trades?|trade\s+ideas?|spreads?|strateg\w*|best\s+trades?|condors?|straddles?|strangles?|butterfl\w*|max\s*profit|max\s*loss)\b/i.test(cleanedForStrategy);
+  const cleanedForStrategy = question.replace(
+    /\b(?:bid[-/ ]?ask\s+spread|spread\s*(?:under|below|<|<=|at most|\d+\s*%))\b/gi,
+    "",
+  );
+  const hasStrategyKeywords =
+    /\b(opportunit\w*|(?:option\s+)?trades?|trade\s+ideas?|spreads?|strateg\w*|best\s+trades?|condors?|straddles?|strangles?|butterfl\w*|max\s*profit|max\s*loss)\b/i.test(
+      cleanedForStrategy,
+    );
 
   if (!isBest && !isStrategies && (!scope || !hasStrategyKeywords)) {
     if (!hasStrategyKeywords) return null;
   }
 
   if (!scope && !detectSymbol(question) && hasStrategyKeywords) {
-    const underlyingsMatch = question.match(/(?:scan|screen|across|up to|max(?:imum)?)\s*(\d+)\s*underlyings\b/i);
+    const underlyingsMatch = question.match(
+      /(?:scan|screen|across|up to|max(?:imum)?)\s*(\d+)\s*underlyings\b/i,
+    );
     const count = underlyingsMatch ? Math.min(Number(underlyingsMatch[1]), MAX_SCAN_SYMBOLS) : 25;
     scope = { kind: "universe", filters: { minMarketCap: 50 }, maxSymbols: count };
   }
 
-  const isScan = scope !== null
-    && hasStrategyKeywords
-    && !/\b(buy|sell)\s+\d+\b/i.test(question);
+  const isScan = scope !== null && hasStrategyKeywords && !/\b(buy|sell)\s+\d+\b/i.test(question);
   if (!isBest && !isStrategies && !isScan) return null;
-  if (/\b(buy|sell)\s+\d+\s+(?:shares?\s+of\s+)?[A-Za-z]{1,5}\b/i.test(question) && !OPTIONS_CONTEXT.test(question)) return null;
+  if (
+    /\b(buy|sell)\s+\d+\s+(?:shares?\s+of\s+)?[A-Za-z]{1,5}\b/i.test(question) &&
+    !OPTIONS_CONTEXT.test(question)
+  )
+    return null;
 
   const detected = detectStrategies(question);
   const { thesis, inferred: thesisInferred } = detectThesis(question, detected);
@@ -428,11 +594,16 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
   const request: Partial<StrategyRequest> = {
     symbol: detectSymbol(question),
     thesis,
-    expectedIvDirection: /\biv\s+(?:crush|fall|drop|decline|contract)|volatility\s+(?:falls?|drops?|crush)/i.test(question)
-      ? "fall"
-      : /\biv\s+(?:rise|rising|expan\w*|increase)|volatility\s+(?:rises?|expands?)/i.test(question)
-        ? "rise"
-        : "unchanged" as ExpectedIvDirection,
+    expectedIvDirection:
+      /\biv\s+(?:crush|fall|drop|decline|contract)|volatility\s+(?:falls?|drops?|crush)/i.test(
+        question,
+      )
+        ? "fall"
+        : /\biv\s+(?:rise|rising|expan\w*|increase)|volatility\s+(?:rises?|expands?)/i.test(
+              question,
+            )
+          ? "rise"
+          : ("unchanged" as ExpectedIvDirection),
     allowedStrategies: detected.length > 0 ? detected : ["all"],
     maxPlannedLoss: 500,
     minRewardRisk: 1.5,
@@ -446,8 +617,10 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
     eventPolicy: "warn",
   };
 
-  const targetMatch = question.match(/(?:target(?:\s+price)?(?:\s+of)?|reach(?:es|ing)?|hits?|(?:rall(?:y|ies)|drops?|falls?|moves?|goes?|climbs?)\s+to|\bto)\s*\$\s*(\d[\d,]*(?:\.\d+)?)/i)
-    || question.match(/\btarget(?:\s+price)?(?:\s+of)?\s*(\d[\d,]*(?:\.\d+)?)/i);
+  const targetMatch =
+    question.match(
+      /(?:target(?:\s+price)?(?:\s+of)?|reach(?:es|ing)?|hits?|(?:rall(?:y|ies)|drops?|falls?|moves?|goes?|climbs?)\s+to|\bto)\s*\$\s*(\d[\d,]*(?:\.\d+)?)/i,
+    ) || question.match(/\btarget(?:\s+price)?(?:\s+of)?\s*(\d[\d,]*(?:\.\d+)?)/i);
   if (targetMatch) request.targetPrice = parseNumber(targetMatch[1]);
 
   const dteRange = question.match(/(\d+)\s*(?:to|-)\s*(\d+)\s*(?:dte|days? to expiration)/i);
@@ -455,20 +628,28 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
     request.minDte = Number(dteRange[1]);
     request.maxDte = Number(dteRange[2]);
   } else {
-    const minDte = question.match(/(?:dte\s*(?:>|over|above)|at least\s*)(\d+)\s*(?:dte|days? to expiration)/i);
-    const maxDte = question.match(/(?:dte\s*(?:<|under|below)|(?:under|below|within|at most)\s*)(\d+)\s*(?:dte|days? to expiration)/i);
+    const minDte = question.match(
+      /(?:dte\s*(?:>|over|above)|at least\s*)(\d+)\s*(?:dte|days? to expiration)/i,
+    );
+    const maxDte = question.match(
+      /(?:dte\s*(?:<|under|below)|(?:under|below|within|at most)\s*)(\d+)\s*(?:dte|days? to expiration)/i,
+    );
     if (minDte) request.minDte = Number(minDte[1]);
     if (maxDte) request.maxDte = Number(maxDte[1]);
   }
   request.targetDate = detectTargetDate(question, request.maxDte);
 
-  const loss = question.match(/(?:max(?:imum)?\s+(?:planned\s+)?loss|risk(?:ing)?|budget|capital)\s*(?:of|under|below|<|at most|up to|:)?\s*\$?\s*(\d[\d,]*)/i);
+  const loss = question.match(
+    /(?:max(?:imum)?\s+(?:planned\s+)?loss|risk(?:ing)?|budget|capital)\s*(?:of|under|below|<|at most|up to|:)?\s*\$?\s*(\d[\d,]*)/i,
+  );
   if (loss) request.maxPlannedLoss = parseNumber(loss[1]);
   // Parse explicit reward/risk or profit-to-loss multiplier/percentage (e.g. 1:2, 1:3, 1:4, 2:1, 3:1, by 50%, by 2x)
   let parsedRewardRisk: number | undefined;
 
   // 1. Ratio patterns like 1:2, 1:3, 1:4, 2:1, 3:1, 1 to 2, 2 to 1
-  const ratioMatch = question.match(/(?:(?:reward\s*(?:\/|to)\s*risk|r\/r|profit\s*(?:\/|to)\s*loss|by|at least|>=|>)\s*)?(\d+(?:\.\d+)?)\s*(?::|to|\/)\s*(\d+(?:\.\d+)?)/i);
+  const ratioMatch = question.match(
+    /(?:(?:reward\s*(?:\/|to)\s*risk|r\/r|profit\s*(?:\/|to)\s*loss|by|at least|>=|>)\s*)?(\d+(?:\.\d+)?)\s*(?::|to|\/)\s*(\d+(?:\.\d+)?)/i,
+  );
   if (ratioMatch) {
     const n1 = Number(ratioMatch[1]);
     const n2 = Number(ratioMatch[2]);
@@ -478,8 +659,9 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
   }
 
   // 2. Multiplier patterns like 2x, 3x, 4x, 1.5x
-  const multMatch = question.match(/(?:by|at least|>=|>)\s*(\d+(?:\.\d+)?)\s*x\b/i) ||
-                    question.match(/(\d+(?:\.\d+)?)\s*x\s*(?:max\s*loss|loss|risk)/i);
+  const multMatch =
+    question.match(/(?:by|at least|>=|>)\s*(\d+(?:\.\d+)?)\s*x\b/i) ||
+    question.match(/(\d+(?:\.\d+)?)\s*x\s*(?:max\s*loss|loss|risk)/i);
   if (multMatch) {
     const m = Number(multMatch[1]);
     if (m > 0) parsedRewardRisk = m;
@@ -495,7 +677,9 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
   }
 
   // 4. Standard reward/risk phrase: reward to risk at least 1.5
-  const rr = question.match(/(?:reward\s*(?:\/|to)\s*risk|r\/r)\s*(?:>=|>|of|over|above|at least)?\s*(\d+(?:\.\d+)?)/i);
+  const rr = question.match(
+    /(?:reward\s*(?:\/|to)\s*risk|r\/r)\s*(?:>=|>|of|over|above|at least)?\s*(\d+(?:\.\d+)?)/i,
+  );
   if (rr && !parsedRewardRisk) {
     parsedRewardRisk = Number(rr[1]);
   }
@@ -516,17 +700,24 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
   const age = question.match(/quote\s*age\s*(?:<|under|below|at most)\s*(\d+)\s*(?:s|seconds?)/i);
   if (age) request.maxQuoteAgeSeconds = Number(age[1]);
 
-  const pop = question.match(/(?:pop|probability\s+of\s+profit|chance\s+of\s+profit)\s*(?:>|over|above|at least|of)?\s*(\d+(?:\.\d+)?)\s*%/i);
+  const pop = question.match(
+    /(?:pop|probability\s+of\s+profit|chance\s+of\s+profit)\s*(?:>|over|above|at least|of)?\s*(\d+(?:\.\d+)?)\s*%/i,
+  );
   if (pop) strategyFilter.minProbabilityOfProfit = Number(pop[1]) / 100;
   const debit = question.match(/(?:net\s+)?debit\s*(?:<|under|below|at most)\s*\$?\s*(\d[\d,]*)/i);
   if (debit) strategyFilter.maxNetDebit = parseNumber(debit[1]);
-  const credit = question.match(/(?:net\s+)?credit\s*(?:>|over|above|at least)\s*\$?\s*(\d[\d,]*)/i);
+  const credit = question.match(
+    /(?:net\s+)?credit\s*(?:>|over|above|at least)\s*\$?\s*(\d[\d,]*)/i,
+  );
   if (credit) strategyFilter.minNetCredit = parseNumber(credit[1]);
-  if (/\bfresh\s+quotes?\s+only\b|\bonly\s+fresh\b/i.test(question)) strategyFilter.requireFresh = true;
+  if (/\bfresh\s+quotes?\s+only\b|\bonly\s+fresh\b/i.test(question))
+    strategyFilter.requireFresh = true;
 
   // Max profit > max loss criteria (sets to 1.0 if not already parsed to an explicit ratio)
   if (
-    /\bmax\s*profit\s*(?:is\s*)?(?:more|greater|higher|>)\s*(?:than)?\s*max\s*loss\b/i.test(question) ||
+    /\bmax\s*profit\s*(?:is\s*)?(?:more|greater|higher|>)\s*(?:than)?\s*max\s*loss\b/i.test(
+      question,
+    ) ||
     /\bprofit\s*(?:is\s*)?(?:more|greater|higher|>)\s*(?:than)?\s*loss\b/i.test(question) ||
     /\breward\s*(?:is\s*)?(?:more|greater|higher|>)\s*(?:than)?\s*risk\b/i.test(question)
   ) {
@@ -568,16 +759,26 @@ export function parseOptionsStrategyIntent(question: string): OptionsStrategyInt
     // question.
     action: scope
       ? "options_opportunities"
-      : !scope && /\bcompare\b/i.test(question) && /\b(llm|quant|hybrid)\b/i.test(question) && hasStrategyKeywords
+      : !scope &&
+          /\bcompare\b/i.test(question) &&
+          /\b(llm|quant|hybrid)\b/i.test(question) &&
+          hasStrategyKeywords
         ? "options_comparison"
         : isBest
           ? "options_best_trade"
           : "options_strategies",
     filters: {
-      request, riskProfile, strategyFilter, targetPriceInferred: false, thesisInferred, scope: scope ?? undefined,
+      request,
+      riskProfile,
+      strategyFilter,
+      targetPriceInferred: false,
+      thesisInferred,
+      scope: scope ?? undefined,
       mode,
       ...(profileName ? { profileName } : {}),
-      showEvaluations: /\b(evaluated|ledger|accept(?:ed|ance)|reject(?:ed|ion)|why)\b/i.test(question) && /strateg/i.test(question),
+      showEvaluations:
+        /\b(evaluated|ledger|accept(?:ed|ance)|reject(?:ed|ion)|why)\b/i.test(question) &&
+        /strateg/i.test(question),
     },
   };
 }
@@ -592,7 +793,8 @@ export const OPTIONS_STRATEGY_EXAMPLES = [
   "Find me income names for an iron condor",
 ];
 
-const money = (n: number | null | undefined) => (n === null || n === undefined ? "Unlimited" : `$${n.toFixed(2)}`);
+const money = (n: number | null | undefined) =>
+  n === null || n === undefined ? "Unlimited" : `$${n.toFixed(2)}`;
 
 interface LedgerEvaluation {
   id: string;
@@ -616,14 +818,23 @@ export function buildStrategyLedgerRows(
   return [...groups.entries()].map(([category, items]) => {
     const passed = items.filter((e) => e.status === "accepted");
     const failed = items.filter((e) => e.status !== "accepted");
-    const scores = items.map((e) => bestScoreByStrategy.get(e.id)).filter((s): s is number => s !== undefined);
+    const scores = items
+      .map((e) => bestScoreByStrategy.get(e.id))
+      .filter((s): s is number => s !== undefined);
     const topReasons = new Map<string, number>();
-    for (const e of failed) for (const r of e.reasons) topReasons.set(r.reason, (topReasons.get(r.reason) ?? 0) + r.count);
-    const reason = passed.length === items.length
-      ? `All ${items.length} ${category} strategies produced passing candidates.`
-      : [...topReasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([text, count]) => `${text} (${count})`).join("; ")
-        || failed[0]?.summary
-        || "No candidates built.";
+    for (const e of failed)
+      for (const r of e.reasons)
+        topReasons.set(r.reason, (topReasons.get(r.reason) ?? 0) + r.count);
+    const reason =
+      passed.length === items.length
+        ? `All ${items.length} ${category} strategies produced passing candidates.`
+        : [...topReasons.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 2)
+            .map(([text, count]) => `${text} (${count})`)
+            .join("; ") ||
+          failed[0]?.summary ||
+          "No candidates built.";
     return {
       category,
       score: scores.length ? Math.max(...scores) : 0,
@@ -634,7 +845,10 @@ export function buildStrategyLedgerRows(
         id: e.id,
         name: e.label,
         status: e.status,
-        why: e.status === "accepted" ? `${e.accepted} of ${e.generated} built candidates passed. ${e.summary}` : e.summary,
+        why:
+          e.status === "accepted"
+            ? `${e.accepted} of ${e.generated} built candidates passed. ${e.summary}`
+            : e.summary,
         description: descriptions.get(e.id) ?? "",
         score: bestScoreByStrategy.get(e.id),
       })),
@@ -742,24 +956,50 @@ async function runComparisonAction(
   },
   filters: OptionsStrategyIntent["filters"] | undefined,
   deps?: OptionsStrategyDeps,
-): Promise<{ count: number; status: string; summary: string; rows: Array<Record<string, unknown>>; validationError?: string; comparison?: ProductionComparisonResult }> {
-  const fail = (message: string) => ({ count: 0, status: "invalid_request", summary: message, validationError: message, rows: [] as Array<Record<string, unknown>> });
+): Promise<{
+  count: number;
+  status: string;
+  summary: string;
+  rows: Array<Record<string, unknown>>;
+  validationError?: string;
+  comparison?: ProductionComparisonResult;
+}> {
+  const fail = (message: string) => ({
+    count: 0,
+    status: "invalid_request",
+    summary: message,
+    validationError: message,
+    rows: [] as Array<Record<string, unknown>>,
+  });
   if (!filters?.request?.symbol) {
-    return fail("Comparison needs a symbol — ask about one name, e.g. \"compare llm vs quant strategies for NVDA\".");
+    return fail(
+      'Comparison needs a symbol — ask about one name, e.g. "compare llm vs quant strategies for NVDA".',
+    );
   }
   if (!deps?.comparisonRunner) {
-    return fail("Three-way comparison is unavailable in this context: no comparison runner is configured.");
+    return fail(
+      "Three-way comparison is unavailable in this context: no comparison runner is configured.",
+    );
   }
   const request = { ...filters.request } as Partial<StrategyRequest>;
   let assumedTarget = false;
   if (request.targetPrice === undefined) {
     try {
       const quote = await etrade.fetchQuoteRemote(request.symbol!);
-      const factor = request.thesis === "bearish" ? 0.95 : request.thesis === "large_move" ? 1.1 : request.thesis === "range_bound" ? 1 : 1.05;
+      const factor =
+        request.thesis === "bearish"
+          ? 0.95
+          : request.thesis === "large_move"
+            ? 1.1
+            : request.thesis === "range_bound"
+              ? 1
+              : 1.05;
       request.targetPrice = Number((quote.lastPrice * factor).toFixed(2));
       assumedTarget = true;
     } catch {
-      return fail(`No target price given and a quote for ${request.symbol} was unavailable. Add one, e.g. "target $260".`);
+      return fail(
+        `No target price given and a quote for ${request.symbol} was unavailable. Add one, e.g. "target $260".`,
+      );
     }
   }
   const validationError = validateStrategyRequest(request);
@@ -774,9 +1014,7 @@ async function runComparisonAction(
     userLogin: deps.userLogin,
     // Issue #4276: a configured engine handle requires D1-backed
     // state so later per-stage control actions address the same run.
-    ...(deps.env?.AGENT_DB
-      ? { engineStores: optionsEngineStoresFromEnv(deps.env) }
-      : {}),
+    ...(deps.env?.AGENT_DB ? { engineStores: optionsEngineStoresFromEnv(deps.env) } : {}),
   });
   if (!outcome.ok || !outcome.result) {
     return fail(outcome.error ?? "Comparison failed.");
@@ -816,13 +1054,41 @@ export async function runOptionsStrategyAction(
     client: ConstructorParameters<typeof DynamicOptionsScreener>[0];
     fetchQuoteRemote(symbol: string): Promise<{ lastPrice: number }>;
     getWatchlists(): Promise<Array<{ name: string; symbols: string[] }>>;
-    screenMarketsAsync(filter?: any): Promise<{ stocks: Array<{ symbol: string; marketCap?: number }> }>;
+    screenMarketsAsync(
+      filter?: any,
+    ): Promise<{ stocks: Array<{ symbol: string; marketCap?: number }> }>;
   },
   action: OptionsStrategyAction,
   filters: OptionsStrategyIntent["filters"] | undefined,
   deps?: OptionsStrategyDeps,
-): Promise<{ count: number; status: string; summary: string; rows: Array<Record<string, unknown>>; validationError?: string; rejections?: unknown[]; quoteQuality?: unknown; bestTrade?: unknown; evaluations?: unknown[]; nameLedger?: unknown[]; skipped?: Array<{ symbol: string; reason: string }>; matrix?: ScanMatrixRow[]; mode?: ScanMode; scanRunId?: string; persisted?: boolean; typeRollup?: StrategyTypeRollup[] | ScanTypeRollup[]; profileRef?: ProfileRef | null; discoveryRunId?: string; comparison?: ProductionComparisonResult }> {
-  const fail = (message: string) => ({ count: 0, status: "invalid_request", summary: message, validationError: message, rows: [] as Array<Record<string, unknown>> });
+): Promise<{
+  count: number;
+  status: string;
+  summary: string;
+  rows: Array<Record<string, unknown>>;
+  validationError?: string;
+  rejections?: unknown[];
+  quoteQuality?: unknown;
+  bestTrade?: unknown;
+  evaluations?: unknown[];
+  nameLedger?: unknown[];
+  skipped?: Array<{ symbol: string; reason: string }>;
+  matrix?: ScanMatrixRow[];
+  mode?: ScanMode;
+  scanRunId?: string;
+  persisted?: boolean;
+  typeRollup?: StrategyTypeRollup[] | ScanTypeRollup[];
+  profileRef?: ProfileRef | null;
+  discoveryRunId?: string;
+  comparison?: ProductionComparisonResult;
+}> {
+  const fail = (message: string) => ({
+    count: 0,
+    status: "invalid_request",
+    summary: message,
+    validationError: message,
+    rows: [] as Array<Record<string, unknown>>,
+  });
   // Issue #1918: one NLQ discovery action. The unified
   // options_fit_discovery action has two explicit legs, chosen by
   // the parsed question shape — never by silent fallback: a parsed
@@ -858,7 +1124,11 @@ export async function runOptionsStrategyAction(
     const resolved = await resolveStrategyProfile(deps, filters.profileName);
     if ("error" in resolved) return fail(resolved.error);
     strategyProfile = resolved.profile;
-    const applied = applyProfileFields(request, strategyProfile, new Set(filters.thesisInferred ? [] : ["thesis"]));
+    const applied = applyProfileFields(
+      request,
+      strategyProfile,
+      new Set(filters.thesisInferred ? [] : ["thesis"]),
+    );
     request = applied.merged;
     profileAppliedFields = applied.appliedFields;
   }
@@ -866,11 +1136,20 @@ export async function runOptionsStrategyAction(
   if (request.targetPrice === undefined) {
     try {
       const quote = await etrade.fetchQuoteRemote(request.symbol!);
-      const factor = request.thesis === "bearish" ? 0.95 : request.thesis === "large_move" ? 1.1 : request.thesis === "range_bound" ? 1 : 1.05;
+      const factor =
+        request.thesis === "bearish"
+          ? 0.95
+          : request.thesis === "large_move"
+            ? 1.1
+            : request.thesis === "range_bound"
+              ? 1
+              : 1.05;
       request.targetPrice = Number((quote.lastPrice * factor).toFixed(2));
       assumedTarget = true;
     } catch {
-      return fail(`No target price given and a quote for ${request.symbol} was unavailable. Add one, e.g. "target $260".`);
+      return fail(
+        `No target price given and a quote for ${request.symbol} was unavailable. Add one, e.g. "target $260".`,
+      );
     }
   }
 
@@ -907,16 +1186,15 @@ export async function runOptionsStrategyAction(
   // leaf minter; the engine job id is opaque
   // (`strategy-screen:run:<body>`).
   const panelRunId = newRunId();
-  const panelEngineStores = deps?.env?.AGENT_DB
-    ? optionsEngineStoresFromEnv(deps.env)
-    : undefined;
+  const panelEngineStores = deps?.env?.AGENT_DB ? optionsEngineStoresFromEnv(deps.env) : undefined;
   const panelStageStorageScope = panelEngineStores ? {} : undefined;
-  const panelStorage = panelEngineStores && panelStageStorageScope
-    ? optionsStageStorageFromArtifactsDeferred(
-        panelEngineStores.stores.artifacts,
-        panelStageStorageScope,
-      )
-    : memoryStageStorage();
+  const panelStorage =
+    panelEngineStores && panelStageStorageScope
+      ? optionsStageStorageFromArtifactsDeferred(
+          panelEngineStores.stores.artifacts,
+          panelStageStorageScope,
+        )
+      : memoryStageStorage();
   // Issue #4271: the panel is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   const panelOutcome = await runStrategyScreenViaEngine(
@@ -951,20 +1229,26 @@ export async function runOptionsStrategyAction(
     },
   );
   if (panelOutcome.outcome !== "completed") {
-    return fail(`Options strategy screen failed at ${panelOutcome.failedStage}: ${panelOutcome.reason}`);
+    return fail(
+      `Options strategy screen failed at ${panelOutcome.failedStage}: ${panelOutcome.reason}`,
+    );
   }
   const panelResult = await panelStorage.get<PanelDiscoveryResult>(
     optionsArtifactKey(panelRunId, "shapeReport"),
   );
   if (!panelResult) {
-    return fail("Options strategy screen completed without a report artifact; refusing to answer from nothing.");
+    return fail(
+      "Options strategy screen completed without a report artifact; refusing to answer from nothing.",
+    );
   }
   const result = panelResultToPipelineResult(panelResult);
 
   const assumptions = [
     assumedTarget ? `target price assumed at $${request.targetPrice} (${request.thesis})` : "",
     filters.thesisInferred ? `thesis assumed ${request.thesis}` : "",
-  ].filter(Boolean).join("; ");
+  ]
+    .filter(Boolean)
+    .join("; ");
   const note = assumptions ? ` Assumptions: ${assumptions}.` : "";
   const freshness = result.snapshot.screen.quoteQuality?.staleContractsReturned
     ? ` ${result.snapshot.screen.quoteQuality.staleContractsReturned} contracts have stale quotes.`
@@ -974,9 +1258,14 @@ export async function runOptionsStrategyAction(
   const rankedRows = result.ranked.map((r) => ({
     rank: r.rank,
     strategy: r.candidate.label,
-    legs: r.candidate.legs.map((l) => `${l.side} ${l.quantity} ${l.symbol} ${l.strike}${l.optionType[0]}`).join(" / "),
+    legs: r.candidate.legs
+      .map((l) => `${l.side} ${l.quantity} ${l.symbol} ${l.strike}${l.optionType[0]}`)
+      .join(" / "),
     expiry: r.candidate.expirationDate,
-    netDebitCredit: r.candidate.netDebit >= 0 ? `${money(r.candidate.netDebit)} debit` : `${money(-r.candidate.netDebit)} credit`,
+    netDebitCredit:
+      r.candidate.netDebit >= 0
+        ? `${money(r.candidate.netDebit)} debit`
+        : `${money(-r.candidate.netDebit)} credit`,
     maxLoss: money(r.candidate.maxLoss),
     maxProfit: r.candidate.maxProfitUnbounded ? "Unlimited" : money(r.candidate.maxProfit),
     breakevens: r.candidate.breakevens.map((b) => `$${b}`).join(", ") || "N/A",
@@ -989,10 +1278,19 @@ export async function runOptionsStrategyAction(
 
   const bestScoreByStrategy = new Map<string, number>();
   for (const r of result.ranked) {
-    bestScoreByStrategy.set(r.candidate.type, Math.max(bestScoreByStrategy.get(r.candidate.type) ?? 0, r.compositeScore));
+    bestScoreByStrategy.set(
+      r.candidate.type,
+      Math.max(bestScoreByStrategy.get(r.candidate.type) ?? 0, r.compositeScore),
+    );
   }
-  const strategyDescriptions = new Map(defaultRegistry.list().map((def) => [def.id, def.description]));
-  const evaluationRows = buildStrategyLedgerRows(result.strategies.evaluations, bestScoreByStrategy, strategyDescriptions);
+  const strategyDescriptions = new Map(
+    defaultRegistry.list().map((def) => [def.id, def.description]),
+  );
+  const evaluationRows = buildStrategyLedgerRows(
+    result.strategies.evaluations,
+    bestScoreByStrategy,
+    strategyDescriptions,
+  );
   // Issue #26: the per-type roll-up rides on BOTH single-name actions —
   // the best-per-type winners next to the overall best (best trade) and
   // next to the ranked candidate list (strategies) — with a compact
@@ -1001,7 +1299,9 @@ export async function runOptionsStrategyAction(
   const byType = bestByTypeClause(typeRollup);
   // Issue #28: the summary names the applied profile and what it
   // contributed, in the same disclosure wording the scanner uses.
-  const profileClause = strategyProfile ? ` ${profileDisclosure(strategyProfile, profileAppliedFields, false)}` : "";
+  const profileClause = strategyProfile
+    ? ` ${profileDisclosure(strategyProfile, profileAppliedFields, false)}`
+    : "";
 
   if (action === "options_strategies") {
     return {
@@ -1066,25 +1366,52 @@ export async function runOptionsStrategyAction(
 async function runFitDiscoveryAction(
   filters: OptionsStrategyIntent["filters"] | undefined,
   deps?: OptionsStrategyDeps,
-): Promise<{ count: number; status: string; summary: string; rows: Array<Record<string, unknown>>; validationError?: string }> {
-  const fail = (message: string) => ({ count: 0, status: "invalid_request", summary: message, validationError: message, rows: [] as Array<Record<string, unknown>> });
+): Promise<{
+  count: number;
+  status: string;
+  summary: string;
+  rows: Array<Record<string, unknown>>;
+  validationError?: string;
+}> {
+  const fail = (message: string) => ({
+    count: 0,
+    status: "invalid_request",
+    summary: message,
+    validationError: message,
+    rows: [] as Array<Record<string, unknown>>,
+  });
   if (!deps?.fitDiscoveryRunner) {
-    return fail("Fit discovery isn't available in this context — the Name↔Strategy discovery runner (Phase 2 of epic #1096) is not wired here.");
+    return fail(
+      "Fit discovery isn't available in this context — the Name↔Strategy discovery runner (Phase 2 of epic #1096) is not wired here.",
+    );
   }
   const spec = filters?.fitDiscovery;
   if (!spec) {
-    return fail("Fit discovery needs a parsed fit question — a ticker (\"what strategies fit NVDA?\") or a strategy (\"find me income names for an iron condor\").");
+    return fail(
+      'Fit discovery needs a parsed fit question — a ticker ("what strategies fit NVDA?") or a strategy ("find me income names for an iron condor").',
+    );
   }
   if (spec.direction === "name_to_strategies" && !spec.symbol) {
-    return fail("Fit discovery needs a ticker: e.g. \"what strategies fit NVDA?\"");
+    return fail('Fit discovery needs a ticker: e.g. "what strategies fit NVDA?"');
   }
   if (spec.direction === "strategy_to_names" && !spec.structure) {
-    return fail("Fit discovery needs a strategy: e.g. \"find me income names for an iron condor\"");
+    return fail('Fit discovery needs a strategy: e.g. "find me income names for an iron condor"');
   }
   const request: DiscoveryModeRequest =
     spec.direction === "name_to_strategies"
-      ? { direction: "name_to_strategies", symbol: spec.symbol!, outlook: spec.outlook, goalKind: spec.goalKind }
-      : { direction: "strategy_to_names", structure: spec.structure!, outlook: spec.outlook, goalKind: spec.goalKind, symbols: spec.symbols };
+      ? {
+          direction: "name_to_strategies",
+          symbol: spec.symbol!,
+          outlook: spec.outlook,
+          goalKind: spec.goalKind,
+        }
+      : {
+          direction: "strategy_to_names",
+          structure: spec.structure!,
+          outlook: spec.outlook,
+          goalKind: spec.goalKind,
+          symbols: spec.symbols,
+        };
   const outcome = await deps.fitDiscoveryRunner.run(request);
   if (!outcome.ok || !outcome.result) {
     return fail(outcome.error ?? "Fit discovery failed.");
@@ -1112,8 +1439,7 @@ async function runFitDiscoveryAction(
       worstScenarioPnl: money(c.scenario.worstPnlTotal),
       meanScenarioPnl: money(c.scenario.meanPnlTotal),
     }));
-    const limitations =
-      r.limitations.length > 0 ? ` Limitations: ${r.limitations.join(" ")}` : "";
+    const limitations = r.limitations.length > 0 ? ` Limitations: ${r.limitations.join(" ")}` : "";
     const rejected =
       r.rejected.length > 0
         ? ` ${r.rejected.length} structure(s) rejected by the gates (${r.rejected.map((x) => x.structure).join(", ")}).`
@@ -1139,8 +1465,7 @@ async function runFitDiscoveryAction(
     missingComponents: f.missingComponents.join(", ") || "none",
     maxLoss: f.economics ? money(f.economics.maxLoss) : "unverified",
   }));
-  const limitations =
-    r.limitations.length > 0 ? ` Limitations: ${r.limitations.join(" ")}` : "";
+  const limitations = r.limitations.length > 0 ? ` Limitations: ${r.limitations.join(" ")}` : "";
   const rejected =
     r.rejected.length > 0
       ? ` ${r.rejected.length} name(s) not scored (${r.rejected.map((x) => x.symbol).join(", ")}).`
@@ -1159,13 +1484,28 @@ async function runDiscoveryAction(
   etrade: Parameters<typeof runOptionsStrategyAction>[0],
   filters: OptionsStrategyIntent["filters"] | undefined,
   deps?: OptionsStrategyDeps,
-): Promise<{ count: number; status: string; summary: string; rows: Array<Record<string, unknown>>; validationError?: string; discoveryRunId?: string }> {
-  const fail = (message: string) => ({ count: 0, status: "invalid_request", summary: message, validationError: message, rows: [] as Array<Record<string, unknown>> });
+): Promise<{
+  count: number;
+  status: string;
+  summary: string;
+  rows: Array<Record<string, unknown>>;
+  validationError?: string;
+  discoveryRunId?: string;
+}> {
+  const fail = (message: string) => ({
+    count: 0,
+    status: "invalid_request",
+    summary: message,
+    validationError: message,
+    rows: [] as Array<Record<string, unknown>>,
+  });
   if (!deps?.discoveryRunner) return fail("Discovery isn't wired in this context.");
   const scope: OpportunityScope = filters?.scope ?? { kind: "watchlist" };
   const resolvedScope = await resolveScopeSymbols(etrade, scope);
   if ("error" in resolvedScope) return fail(resolvedScope.error);
-  const symbols = [...new Set(resolvedScope.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean))];
+  const symbols = [
+    ...new Set(resolvedScope.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)),
+  ];
   if (symbols.length === 0) return fail("The selected scope contained no symbols.");
   // Issue #1185: the discovery scope key is owner-scoped — without the
   // threaded authenticated login there is no owner to scope to.
@@ -1185,9 +1525,7 @@ async function runDiscoveryAction(
     userLogin,
     // Issue #4276: a configured engine handle requires D1-backed
     // state so later per-stage control actions address this run.
-    ...(deps.env?.AGENT_DB
-      ? { engineStores: optionsEngineStoresFromEnv(deps.env) }
-      : {}),
+    ...(deps.env?.AGENT_DB ? { engineStores: optionsEngineStoresFromEnv(deps.env) } : {}),
   });
   return {
     count: outcome.run.counts.setups,
@@ -1220,7 +1558,7 @@ async function resolveScopeSymbols(
       return {
         error: scope.name
           ? `No watchlist matching "${scope.name}". Say "list watchlists" to see yours.`
-          : "You have no saved watchlists. Save one first, e.g. \"save these as watchlist Semis NVDA AMD AVGO\".",
+          : 'You have no saved watchlists. Save one first, e.g. "save these as watchlist Semis NVDA AMD AVGO".',
       };
     }
     return {
@@ -1366,11 +1704,12 @@ export async function runNlqScanViaHost(args: {
     );
   }
   if (view.state !== "completed") {
-    throw new Error(`Options opportunity scan run ${args.runId} ended ${view.state} without a result`);
+    throw new Error(
+      `Options opportunity scan run ${args.runId} ended ${view.state} without a result`,
+    );
   }
   const report = view.shapeReport as
-    | (OpportunityScanResult & { scanRunId?: string; persisted?: boolean })
-    | undefined;
+    (OpportunityScanResult & { scanRunId?: string; persisted?: boolean }) | undefined;
   if (!report) {
     throw new Error(
       "Options opportunity scan completed without a report artifact; refusing to answer from nothing.",
@@ -1397,9 +1736,18 @@ async function runOpportunityScan(
   deps?: OptionsStrategyDeps,
 ) {
   const scanRunStore = deps?.scanRunStore;
-  const fail = (message: string) => ({ count: 0, status: "invalid_request", summary: message, validationError: message, rows: [] as Array<Record<string, unknown>> });
+  const fail = (message: string) => ({
+    count: 0,
+    status: "invalid_request",
+    summary: message,
+    validationError: message,
+    rows: [] as Array<Record<string, unknown>>,
+  });
   const scope = filters?.scope;
-  if (!filters || !scope) return fail("Say where to look, e.g. \"across my Semis watchlist\" or \"across large cap stocks\".");
+  if (!filters || !scope)
+    return fail(
+      'Say where to look, e.g. "across my Semis watchlist" or "across large cap stocks".',
+    );
 
   let symbols: string[] = [];
   let scopeLabel = "";
@@ -1426,7 +1774,11 @@ async function runOpportunityScan(
   const template = {
     ...rest,
     ...(targetPrice !== undefined
-      ? { statedTarget: statedSymbol ? { price: targetPrice, symbol: statedSymbol } : { price: targetPrice } }
+      ? {
+          statedTarget: statedSymbol
+            ? { price: targetPrice, symbol: statedSymbol }
+            : { price: targetPrice },
+        }
       : {}),
   } as ScanRequestTemplate;
   // Issue #959: the assembled template validates through the ONE
@@ -1455,10 +1807,14 @@ async function runOpportunityScan(
     symbols,
     ...(template.thesis !== undefined ? { thesis: template.thesis } : {}),
     ...(template.targetDate !== undefined ? { targetDate: template.targetDate } : {}),
-    ...(template.expectedIvDirection !== undefined ? { expectedIvDirection: template.expectedIvDirection } : {}),
+    ...(template.expectedIvDirection !== undefined
+      ? { expectedIvDirection: template.expectedIvDirection }
+      : {}),
     ...(template.maxPlannedLoss !== undefined ? { maxPlannedLoss: template.maxPlannedLoss } : {}),
     ...(template.minRewardRisk !== undefined ? { minRewardRisk: template.minRewardRisk } : {}),
-    ...(template.allowedStrategies !== undefined ? { allowedStrategies: template.allowedStrategies } : {}),
+    ...(template.allowedStrategies !== undefined
+      ? { allowedStrategies: template.allowedStrategies }
+      : {}),
     ...(template.perSymbol !== undefined ? { perSymbol: template.perSymbol } : {}),
     ...(template.statedTarget !== undefined ? { statedTarget: template.statedTarget } : {}),
     ...(template.minDte !== undefined ? { minDte: template.minDte } : {}),
@@ -1481,16 +1837,15 @@ async function runOpportunityScan(
   const scanUserLogin = deps?.userLogin;
   // Issue #5175 slice 3: same leaf mint as the panel leg above.
   const scanPipelineRunId = newRunId();
-  const scanEngineStores = deps?.env?.AGENT_DB
-    ? optionsEngineStoresFromEnv(deps.env)
-    : undefined;
+  const scanEngineStores = deps?.env?.AGENT_DB ? optionsEngineStoresFromEnv(deps.env) : undefined;
   const scanStageStorageScope = scanEngineStores ? {} : undefined;
-  const scanStorage = scanEngineStores && scanStageStorageScope
-    ? optionsStageStorageFromArtifactsDeferred(
-        scanEngineStores.stores.artifacts,
-        scanStageStorageScope,
-      )
-    : memoryStageStorage();
+  const scanStorage =
+    scanEngineStores && scanStageStorageScope
+      ? optionsStageStorageFromArtifactsDeferred(
+          scanEngineStores.stores.artifacts,
+          scanStageStorageScope,
+        )
+      : memoryStageStorage();
   // Issue #4271: the scan is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   // The envelope is built once: the sync dispatch and the host
@@ -1589,13 +1944,17 @@ async function runOpportunityScan(
       },
     );
     if (scanOutcome.outcome !== "completed") {
-      return fail(`Options opportunity scan failed at ${scanOutcome.failedStage}: ${scanOutcome.reason}`);
+      return fail(
+        `Options opportunity scan failed at ${scanOutcome.failedStage}: ${scanOutcome.reason}`,
+      );
     }
     const stored = await scanStorage.get<
       OpportunityScanResult & { scanRunId?: string; persisted?: boolean }
     >(optionsArtifactKey(scanPipelineRunId, "shapeReport"));
     if (!stored) {
-      return fail("Options opportunity scan completed without a report artifact; refusing to answer from nothing.");
+      return fail(
+        "Options opportunity scan completed without a report artifact; refusing to answer from nothing.",
+      );
     }
     result = stored;
   }
@@ -1611,7 +1970,10 @@ async function runOpportunityScan(
   // expected-move units when the chain yielded an estimate — the EM
   // distance is the cross-name comparison unit, the dollars are what
   // the user trades against.
-  const targetText = (price: number | null | undefined, emUnits: number | null | undefined): string =>
+  const targetText = (
+    price: number | null | undefined,
+    emUnits: number | null | undefined,
+  ): string =>
     price === null || price === undefined
       ? "n/a"
       : `${money(price)}${emUnits !== null && emUnits !== undefined ? ` (${emUnits >= 0 ? "+" : ""}${emUnits.toFixed(2)} EM)` : ""}`;
@@ -1625,7 +1987,8 @@ async function runOpportunityScan(
       strategy: c.label,
       legs: c.legs.map((l) => `${l.side} ${l.quantity} ${l.strike}${l.optionType[0]}`).join(" / "),
       expiry: c.expirationDate,
-      netDebitCredit: c.netDebit >= 0 ? `${money(c.netDebit)} debit` : `${money(-c.netDebit)} credit`,
+      netDebitCredit:
+        c.netDebit >= 0 ? `${money(c.netDebit)} debit` : `${money(-c.netDebit)} credit`,
       maxLoss: money(c.maxLoss),
       maxProfit: c.maxProfitUnbounded ? "Unlimited" : money(c.maxProfit),
       probabilityOfProfit: `${(c.modelImpliedProbabilityOfProfit * 100).toFixed(1)}%`,
@@ -1654,9 +2017,12 @@ async function runOpportunityScan(
       underlyingPrice: "n/a",
       target: targetText(fit.targetPrice, fit.targetEmUnits),
       strategy: best.label,
-      legs: best.legs.map((l) => `${l.side} ${l.quantity} ${l.strike}${l.optionType[0]}`).join(" / "),
+      legs: best.legs
+        .map((l) => `${l.side} ${l.quantity} ${l.strike}${l.optionType[0]}`)
+        .join(" / "),
       expiry: best.expirationDate,
-      netDebitCredit: best.netDebit >= 0 ? `${money(best.netDebit)} debit` : `${money(-best.netDebit)} credit`,
+      netDebitCredit:
+        best.netDebit >= 0 ? `${money(best.netDebit)} debit` : `${money(-best.netDebit)} credit`,
       maxLoss: money(best.maxLoss),
       maxProfit: best.maxProfitUnbounded ? "Unlimited" : money(best.maxProfit),
       probabilityOfProfit: `${(best.probabilityOfProfit * 100).toFixed(1)}%`,
@@ -1667,11 +2033,19 @@ async function runOpportunityScan(
       quoteFreshness: "n/a",
     };
   };
-  const rows = result.mode === "strategy_fit"
-    ? result.fits.map((fit, i) => fitRow(fit, i))
-    : result.opportunities.map((o, i) => opportunityRow(o, i));
-  const skippedNote = result.skipped.length ? ` ${result.skipped.length} skipped (${result.skipped.slice(0, 3).map((s) => `${s.symbol}: ${s.reason}`).join("; ")}${result.skipped.length > 3 ? "; ..." : ""}).` : "";
-  const truncNote = result.truncatedSymbols ? ` Only the first ${MAX_SCAN_SYMBOLS} symbols were scanned (${result.truncatedSymbols} not scanned) to stay within request limits.` : "";
+  const rows =
+    result.mode === "strategy_fit"
+      ? result.fits.map((fit, i) => fitRow(fit, i))
+      : result.opportunities.map((o, i) => opportunityRow(o, i));
+  const skippedNote = result.skipped.length
+    ? ` ${result.skipped.length} skipped (${result.skipped
+        .slice(0, 3)
+        .map((s) => `${s.symbol}: ${s.reason}`)
+        .join("; ")}${result.skipped.length > 3 ? "; ..." : ""}).`
+    : "";
+  const truncNote = result.truncatedSymbols
+    ? ` Only the first ${MAX_SCAN_SYMBOLS} symbols were scanned (${result.truncatedSymbols} not scanned) to stay within request limits.`
+    : "";
   const assumptionNote = result.assumptions.length ? ` ${result.assumptions.join(" ")}` : "";
   // Issue #22: per-type fit counts from the matrix — a name fits a type when
   // its cell for that type has screen-passing candidates and a best pick.
@@ -1713,9 +2087,10 @@ async function runOpportunityScan(
   const typeBestNote = topTypes.length
     ? ` Best by type: ${topTypes.map((t) => `${t.strategyType} ${t.bestOverall!.compositeScore.toFixed(1)} (${t.bestOverall!.symbol})`).join("; ")}.`
     : "";
-  const summary = result.mode === "strategy_fit"
-    ? `Strategy fit scan over ${scopeLabel}: ${result.scanned} names accounted — ${result.fitsTotal} fit, ${result.gate.borderline} borderline, ${result.gate.noFit} no fit, ${matrixSkippedCount} skipped.${fitsNote}${skippedNote}${truncNote} Research only; verify live quotes and approve any order manually.${assumptionNote}${gateNote}${typeBestNote}`
-    : `Opportunity scan over ${scopeLabel}: ${result.scanned} symbols scanned, ${result.withTrades} with a qualifying ${filters.request.thesis} trade (${filters.riskProfile} ranking).${skippedNote}${truncNote} Research only; verify live quotes and approve any order manually.${assumptionNote}${fitsNote} (mode: per-name best)${gateNote}${typeBestNote}`;
+  const summary =
+    result.mode === "strategy_fit"
+      ? `Strategy fit scan over ${scopeLabel}: ${result.scanned} names accounted — ${result.fitsTotal} fit, ${result.gate.borderline} borderline, ${result.gate.noFit} no fit, ${matrixSkippedCount} skipped.${fitsNote}${skippedNote}${truncNote} Research only; verify live quotes and approve any order manually.${assumptionNote}${gateNote}${typeBestNote}`
+      : `Opportunity scan over ${scopeLabel}: ${result.scanned} symbols scanned, ${result.withTrades} with a qualifying ${filters.request.thesis} trade (${filters.riskProfile} ranking).${skippedNote}${truncNote} Research only; verify live quotes and approve any order manually.${assumptionNote}${fitsNote} (mode: per-name best)${gateNote}${typeBestNote}`;
   return {
     count: rows.length,
     status: rows.length > 0 ? "ranked_opportunities" : "no_opportunities",

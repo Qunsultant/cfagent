@@ -20,6 +20,7 @@ import {
   createSupraSetSettingsStore,
   readSupraSetSettings,
   writeSupraSetSettings,
+  supraSetOperation,
 } from "@supra/set";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
@@ -31,8 +32,8 @@ const FamilyParamsSchema = z.object({
 export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/set/settings/{family}",
+      method: supraSetOperation("set_settings_read").method,
+      path: supraSetOperation("set_settings_read").path,
       tags: ["SupraSet"],
       summary: "Read a SupraSet settings family (stored values, recorded defaults, key list)",
       request: { params: FamilyParamsSchema },
@@ -61,7 +62,11 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       }
       if (!c.env.AGENT_DB) {
         return c.json(
-          { ok: false as const, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." },
+          {
+            ok: false as const,
+            code: "settings_unavailable",
+            error: "SupraSet settings unavailable: AGENT_DB is not bound.",
+          },
           503,
         );
       }
@@ -75,10 +80,11 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/set/settings/{family}",
+      method: supraSetOperation("set_settings_write").method,
+      path: supraSetOperation("set_settings_write").path,
       tags: ["SupraSet"],
-      summary: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing)",
+      summary:
+        "Write a SupraSet settings family batch (validated by name; refused batch writes nothing)",
       request: {
         params: FamilyParamsSchema,
         body: {
@@ -114,7 +120,11 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       }
       if (!c.env.AGENT_DB) {
         return c.json(
-          { ok: false as const, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." },
+          {
+            ok: false as const,
+            code: "settings_unavailable",
+            error: "SupraSet settings unavailable: AGENT_DB is not bound.",
+          },
           503,
         );
       }
@@ -131,10 +141,7 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         );
       } catch (err) {
         if (err instanceof SupraSetDoorRefusal) {
-          return c.json(
-            { ok: false as const, code: err.code, error: err.message },
-            400,
-          );
+          return c.json({ ok: false as const, code: err.code, error: err.message }, 400);
         }
         throw err;
       }
