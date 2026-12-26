@@ -134,4 +134,4 @@ run-all executes gates automatically.
   first, rejects new root files/top-level folders outside the
   allowlist, and forces residual root files to move on touch. The
   generated mirrored contract derives the actual root from the
-  registry — no hand pin.
+  registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).

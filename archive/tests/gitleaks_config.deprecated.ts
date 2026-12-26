@@ -1,3 +1,7 @@
+/**
+ * Superseded-by: tests/supra/supraops/component/root-reorganization.generated.contract.small.i2.test.ts
+ * (#8708 generated mirrored contract preserves every title; archived per deprecation lifecycle, zero callers.)
+ */
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";

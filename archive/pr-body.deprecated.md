@@ -1,4 +1,6 @@
-﻿## Agent
+<!-- Superseded-by: Qunsultant/cfagent#3116 implementation (#8698 root residuals; stale PR draft archived from repo root, zero callers) -->
+
+## Agent
 #cfo-qunso
 
 ## Summary

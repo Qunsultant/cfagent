@@ -23,7 +23,7 @@ const cfg = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci.pla
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: "../e2e",
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },
   workers: cfg.workers,
