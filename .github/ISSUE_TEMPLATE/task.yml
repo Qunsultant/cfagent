@@ -25,7 +25,7 @@ body:
         Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 
         SupraHub capability:
-        Product:
+        Product: SupraHub
         Feature:
         Verb:
 
@@ -41,7 +41,7 @@ body:
     id: product
     attributes:
       label: Product
-      description: "Product: validate against SupraReg."
+      description: "Product: SupraHub. cfagent is the repository name only — never Product: cfagent."
     validations:
       required: true
 

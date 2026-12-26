@@ -1554,6 +1554,17 @@ def evaluate_policy(
                 "hashtag (see AGENTS.md hashtag rule)"
             )
 
+        # (x) Product name (owner 2026-12-26): the product is
+        # SupraHub; cfagent is the repository name only and must
+        # never appear as the Product value in title or body.
+        if re.search(r"(?i)\[Product:\s*cf\s*agent\s*\]", title) or re.search(
+            r"(?im)^Product:\s*cf\s*agent\s*$", body
+        ):
+            failures.append(
+                "(x) product name: Product is SupraHub; cfagent is "
+                "the repository name only — never Product: cfagent"
+            )
+
         # (h) Process documentation line (gitops §23). Presence only:
         # the gate checks that the §9 checklist line exists in the PR
         # body, never whether the decision it points at was correctly
