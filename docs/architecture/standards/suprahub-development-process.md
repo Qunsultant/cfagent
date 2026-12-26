@@ -59,6 +59,65 @@ governs it, and no lane invents a parallel mechanism while waiting:
 it claims the unbuilt mechanism, posts in #agentic-org, and builds it
 in serial Merge Queue order coordinated with the mechanism owners.
 
+## Foundational work
+
+The foundation is built in this order, each mechanism proven before
+capabilities expand on it. Proving slices exist only as proof of the
+mechanism; capability migration follows mechanism proof, never the
+reverse.
+
+1. **One definition.** A single operation definition per operation in
+   its capability home, carrying identity, schema, permission,
+   service, execution, audit, UI and test invariants. Every surface
+   derives from it; no second authored shape exists.
+2. **One generation pipeline.** A single registry and runner generate
+   every surface from the definition, with drift detection in
+   continuous integration. No private generator, no hand-edited
+   generated output.
+3. **One Hono middleware gateway.** A single modular middleware chain
+   owns validation, identity, tenant and broker checks, limits, rate
+   limiting, audit and error format, parameterized from the
+   definition, for both API and MCP registration.
+4. **Catalogue generation.** The platform catalogue is generated from
+   definitions: one registry, one identity per selectable thing, one
+   validating reader, one resolution path.
+5. **Naming mechanism.** Names are derived mechanically from slug,
+   entity and operation under the naming standard; hand-carried names,
+   aliases and duplicate spellings are rejected.
+6. **Data foundation.** Capability-owned tables and adapters, schema
+   and validation derived from the data definition, externalized
+   DML/DDL, one owner per table, generated API/MCP as the only
+   cross-capability data path.
+7. **UI generation.** Navigation, routes, forms and sections generated
+   from the definition and consumed through the generated client;
+   custom presentation only where it earns its place.
+8. **Generated tests.** Contract, property and mirrored suites
+   generated from authored invariants, with independent verification
+   of equivalence when manual tests retire.
+9. **Gates and censuses.** Derived censuses for manual surfaces,
+   manual tests, hand registration, legacy routes and residency;
+   ratchets that only shrink; planted bypass and drift cases that
+   must fail in continuous integration before a gate is claimed.
+10. **Security foundation.** Permission, human approval and audit
+    declared in the definition and enforced once at the gateway,
+    default-deny, identical semantics on every surface.
+11. **Residency and deployment.** Deterministic capability code in its
+    home behind its barrel, agents as thin wrappers, no deterministic
+    work in an agent or Durable Object, deployment proven in Docker
+    before any live claim.
+12. **Legacy exit.** Every replaced manual or legacy surface exits by
+    proof: successor generated and consumed, zero callers in both
+    directions, evidence record, deprecation marker, path-mirrored
+    archive. Nothing is deleted outright; nothing legacy is kept
+    alive by alias or bridge.
+
+Proof per mechanism is uniform: generated output committed with the
+definition, planted bypass or drift failing continuous integration,
+derived census delta named, required checks green by name, serial
+Merge Queue, and Docker, Scalar and MCP Explorer live proof after
+merge. Merged is not live-proven, and deployed state is always named
+separately.
+
 ## The sequence
 
 1. **Regression, fleet, existing mechanism first.** Check whether
