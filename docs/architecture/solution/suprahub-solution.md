@@ -728,6 +728,65 @@ live. Runtime surfaces are then proven where they live: APIs through the
 API explorer, MCP tools through the MCP explorer, experience surfaces
 rendered. Proof names exactly what was exercised and what remains owed.
 
+### 12.5 The chain SupraOps executes: definition to proof
+
+Establish the definition, consume it, generate proof journeys, fix what
+is missing — that is the autonomous agent's job, and SupraOps executes
+the chain end to end. Legacy exits with each and every PR through the
+mechanisms, not in one PR. The chain is Definition, Generate, Consume,
+Prove, Merge; no hop is hand-carried across a boundary. A gate that only
+detects manual work is a half mechanism: production mechanisms produce
+the correct thing, and gates verify the produced output.
+
+1. **Definition** — authored once in the capability home (section 5),
+   denominator census and owner decisions as inputs; a second copy
+   beside the definition is a defect.
+2. **Generation** — the one pipeline in CI (section 8) emits registry,
+   API and MCP gateway surfaces, client, form, navigation and Ctrl+K,
+   tests, docs, and the audit matrix; hand-edited generated output is
+   red.
+3. **Consumption** — callers move onto generated client and interface by
+   codemod; the hand seam archives at zero callers in the same change,
+   proven by the derived zero-caller and residency censuses. A surviving
+   hand seam means the census did not fall.
+4. **Proof journeys** — generated from the definition's operations and
+   surfaces, run against the real operation in the Docker container and
+   rendered surface; missing, silent-zero, or generic-error results fail
+   closed by exact coded error. The verdict is independent of the
+   builder (section 12.2).
+5. **Producer gates** — PR title, body, labels, and generation
+   declaration are produced from the issue and diff
+   (`scripts/ci/pr-metadata.mjs`, preflighted by
+   `scripts/ci/pr-preflight.mjs`, composed by
+   `scripts/ci/full-verification.mjs`); the Policy Gate verifies produced
+   metadata. Hand prose written to satisfy the gate is the retired
+   failure mode.
+6. **Merge automation** — enrollment waits on pending checks, never
+   terminal-fails on pending; red fails named; green enrolls serially,
+   merges through the queue, and proof-closes superseded work
+   (section 12.3).
+7. **Ratchet every PR** — every change shrinks a named census or names
+   mechanically-none with a verified reason; the next PR starts from a
+   smaller denominator (sections 14 and 15).
+8. **Security, monetization, audit** — generated into every stage from
+   the definition permission, never bolted on after: persona denial,
+   credit debit, and the audit matrix are produced surfaces.
+9. **Observability and deployment** — Docker only (section 12.4), run
+   record and exact coded errors for every execution; a live claim
+   without Docker and rendered proof is not made.
+
+Wiring order for what is not yet wired, each step one issue, one PR,
+serial queue, census shrink named, done only when its section 15 row
+flips to exists-wired with workflow evidence — describing the wiring is
+not the wiring: named `gen:check` step in CI (#8116); definition
+validator consumable by the generator (#8578); consumption codemod and
+zero-caller census producer (#8157, #8720); proof-journey suite and
+Docker CI leg (#8800, #8549); PR-metadata producer and enrollment
+wait-not-fail audit; archive-marker and SupraOne census gate (#8290).
+Every metric on the chain is derived mechanically from the tree,
+registry, or run record, with target zero or 100 percent; a hand-counted
+metric is residue.
+
 ## 13. Technology matrix
 
 Each definition element, the technologies and capabilities that enable it,
