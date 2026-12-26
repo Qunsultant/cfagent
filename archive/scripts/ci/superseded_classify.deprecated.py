@@ -1,3 +1,4 @@
+# @deprecated superseded-by: scripts/ci/pr_closure/classify.py (#8758 slice 1)
 #!/usr/bin/env python3
 """Classify old-delta absorption clauses 2-5 (#8112, CAIO mapping).
 

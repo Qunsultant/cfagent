@@ -5,7 +5,7 @@ Backstop for the event-driven closure watchdog (pr-closed.yml): if that
 workflow silently does not run (startup_failure, blocked trigger, platform
 policy), closed-unmerged PRs are never verified. This sweep runs on the
 watchdog schedule, rechecks every PR closed unmerged inside the window
-against current main with verify_pr_closure.py, and reopens + labels +
+against current main with the pr_closure package, and reopens + labels +
 comments any with unmerged functional diff. A missed event self-heals
 without human duty.
 
@@ -14,7 +14,7 @@ to a follow-up issue); such PRs are not reopened. No other label bypasses.
 """
 import argparse, json, subprocess, sys
 sys.path.insert(0, "scripts/ci")
-from verify_pr_closure import check_unmerged_diff
+from pr_closure.diff import check_unmerged_diff
 
 def gh(*args):
     r = subprocess.run(["gh", *args], capture_output=True, text=True)
