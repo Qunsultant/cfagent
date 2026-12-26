@@ -1,5 +1,5 @@
 /**
- * superseded-by: src/supra/suprapub/adapters/slackTransport.ts (createSlackWorkerExecutor / handleSlackA2A / handleSlackHttpRequest) over ETradeSlackTradingService + shared channel handler
+ * superseded-by: src/agents/slackA2aDispatch.ts (createSlackWorkerExecutor / handleSlackA2A / handleSlackHttpRequest) over ETradeSlackTradingService + shared channel handler
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
@@ -74,11 +74,21 @@
 
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { PortThink } from "../actors/thinkAdapter";
-import { dispatchSlackA2A, slackA2AOutcome, type SlackA2AOutcome } from "./slackA2aDispatch";
-import type { TransactionSnapData, PreTradeApprovalDraft } from "../types";
+import {
+  dispatchSlackA2A,
+  slackA2AOutcome,
+  type SlackA2AOutcome,
+} from "./slackA2aDispatch";
+import type {
+  TransactionSnapData,
+  PreTradeApprovalDraft,
+} from "../types";
 import { DatabaseORM } from "../orm";
 import { AGENT_DIDS } from "./did";
-import { ETradeSlackTradingService, verifySlackSignature } from "../trading";
+import {
+  ETradeSlackTradingService,
+  verifySlackSignature,
+} from "../trading";
 import { gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { BrowserAgent } from "./browserAgent";
 import {
@@ -106,7 +116,7 @@ export class SlackAgent extends PortThink {
   sessionKey(): string {
     if (!this.ctx?.id) {
       throw new Error(
-        "SlackAgent has no Durable Object instance id — refusing to invent a session identity",
+        "SlackAgent has no Durable Object instance id — refusing to invent a session identity"
       );
     }
     return this.ctx.id.toString();
@@ -114,7 +124,11 @@ export class SlackAgent extends PortThink {
 
   private getSlackService(orm?: DatabaseORM): ETradeSlackTradingService {
     if (!this.slackService) {
-      this.slackService = new ETradeSlackTradingService(this.env, orm, this.sessionKey());
+      this.slackService = new ETradeSlackTradingService(
+        this.env,
+        orm,
+        this.sessionKey()
+      );
     } else if (orm && (this.slackService as any).orm !== orm) {
       (this.slackService as any).orm = orm;
     }
@@ -145,17 +159,15 @@ export class SlackAgent extends PortThink {
    * with the same never-fail-the-request discipline as
    * OrchestratorAgent.audit.
    */
-  private audit(
-    type: string,
-    agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>,
-  ): void {
+  private audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void {
     // #6102: the row writes to D1 now. This host's audit seam is
     // sync and best-effort — the D1 write fire-and-forgets and can
     // never fail or block the request (orchestrator parity).
     void (async () => {
       try {
-        const port = await auditEventPort(this.env as unknown as { AGENT_DB?: unknown });
+        const port = await auditEventPort(
+          this.env as unknown as { AGENT_DB?: unknown },
+        );
         if (!port) return;
         await port.create({
           id: crypto.randomUUID(),
@@ -184,7 +196,7 @@ export class SlackAgent extends PortThink {
   private refusingNlqSchedulingPort(): NLQSchedulingPort {
     const refuse = (): never => {
       throw new Error(
-        "NLQ scheduling is unavailable on the SlackAgent host — schedules are hosted by the orchestrator instance that owns the channel ledger",
+        "NLQ scheduling is unavailable on the SlackAgent host — schedules are hosted by the orchestrator instance that owns the channel ledger"
       );
     };
     return {
@@ -217,7 +229,7 @@ export class SlackAgent extends PortThink {
    */
   async sendPreTradeApprovalTicket(
     draft: PreTradeApprovalDraft,
-    options: { channel?: string; threadTs?: string; webhookUrl?: string } = {},
+    options: { channel?: string; threadTs?: string; webhookUrl?: string } = {}
   ) {
     const service = this.getSlackService(this.getOrm());
     return service.sendPreTradeApprovalTicket(draft, options);
@@ -228,7 +240,7 @@ export class SlackAgent extends PortThink {
    */
   async dispatchTransactionSnap(
     tx: TransactionSnapData,
-    options: { webhookUrl?: string; channel?: string; caption?: string } = {},
+    options: { webhookUrl?: string; channel?: string; caption?: string } = {}
   ) {
     const browser = this.getBrowserAgent();
     return browser.sendTransactionSnapToSlack(tx, {
@@ -254,8 +266,7 @@ export class SlackAgent extends PortThink {
     void origin; // reserved for per-origin policy (cfpay parity); unused in v1
     const data = await dispatchSlackA2A(this.env, body, {
       executor: {
-        sendPreTradeApprovalTicket: (draft, options) =>
-          this.sendPreTradeApprovalTicket(draft, options),
+        sendPreTradeApprovalTicket: (draft, options) => this.sendPreTradeApprovalTicket(draft, options),
         dispatchTransactionSnap: (tx, options) => this.dispatchTransactionSnap(tx, options),
       },
     });
@@ -272,8 +283,7 @@ export class SlackAgent extends PortThink {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers":
-            "Content-Type, Authorization, x-slack-signature, x-slack-request-timestamp",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, x-slack-signature, x-slack-request-timestamp",
         },
       });
     }
@@ -284,12 +294,7 @@ export class SlackAgent extends PortThink {
         agent: "SlackAgent",
         status: "active",
         did: AGENT_DIDS.TRADING || "did:agent:openaimp:trading",
-        capabilities: [
-          "events_api",
-          "slash_commands",
-          "interactive_buttons",
-          "browser_agent_snaps",
-        ],
+        capabilities: ["events_api", "slash_commands", "interactive_buttons", "browser_agent_snaps"],
         timestamp: new Date().toISOString(),
       });
     }
@@ -305,11 +310,9 @@ export class SlackAgent extends PortThink {
     // headers, so unsigned requests were processed in every
     // configuration.
     const isSlackIngress =
-      path.endsWith("/commands") ||
-      path.endsWith("/slash") ||
+      path.endsWith("/commands") || path.endsWith("/slash") ||
       path.endsWith("/interactions") ||
-      path.endsWith("/events") ||
-      path.endsWith("/slack");
+      path.endsWith("/events") || path.endsWith("/slack");
     // Issue #2412: the gate's verified raw body is what the shared
     // handler consumes below — the payload is read exactly once,
     // from the bytes the signature was verified over.
@@ -351,10 +354,7 @@ export class SlackAgent extends PortThink {
       if (rawBody === null) {
         // The gate above ran on the non-ingress branch (defensive:
         // isSlackIngress and the gate branch use the same path set).
-        return Response.json(
-          { error: "Slack ingress gate did not verify a body" },
-          { status: 500 },
-        );
+        return Response.json({ error: "Slack ingress gate did not verify a body" }, { status: 500 });
       }
       let targetPath: string;
       let contentType: string;
@@ -379,15 +379,7 @@ export class SlackAgent extends PortThink {
         headers: { "Content-Type": contentType },
         body,
       });
-      const handled = await handleTradingIntegrationsRoutes(
-        undefined,
-        undefined,
-        this.tradingRouteContext(),
-        delegated,
-        new URL(delegated.url),
-        targetPath,
-        this.sessionKey(),
-      );
+      const handled = await handleTradingIntegrationsRoutes(undefined, undefined, this.tradingRouteContext(), delegated, new URL(delegated.url), targetPath, this.sessionKey());
       if (handled) return handled;
       return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
     }
