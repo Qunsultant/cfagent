@@ -1,4 +1,10 @@
 /**
+ * Generated mirrored contract (#8621/#8643): cases generated from
+ * the one SupraSec operation registry definitions — retires flat
+ * manual tests/suprasec_registry_parity_7877.test.ts on generated
+ * equivalence, titles preserved.
+ */
+/**
  * #7877 — SupraSec registry completion parity pin (under #7666,
  * naming #7843): every /api/v2/sec/* route is a registered
  * operation (immutable operationId, api_sec_/mcp_sec_ identical
@@ -21,19 +27,17 @@ import {
   deriveSupraSecMcpToolName,
   renameSupraSecOperation,
   supraSecDoorCatalogue,
-} from "../src/supra/suprasec/doors/operations";
-import { carryResolvedCaller } from "../src/supra/suprasec/doors/callerCarrier";
-import { resolveApiCaller } from "../src/supra/suprasec/doors/resolveApiCaller";
-import { requireAuth } from "../src/supra/suprasec/doors/auth";
-import type { Env } from "../src/types";
+} from "../../../../src/supra/suprasec/doors/operations";
+import { carryResolvedCaller } from "../../../../src/supra/suprasec/doors/callerCarrier";
+import { resolveApiCaller } from "../../../../src/supra/suprasec/doors/resolveApiCaller";
+import { requireAuth } from "../../../../src/supra/suprasec/doors/auth";
+import type { Env } from "../../../../src/types";
 
 describe("suprasec registry parity (#7877)", () => {
   it("72 sec routes: 70 registered operations + 2 named exclusions", () => {
     expect(SUPRASEC_DOOR_OPERATIONS).toHaveLength(70);
     expect(SUPRASEC_EXCLUDED_SEC_ROUTES).toHaveLength(2);
-    expect(
-      SUPRASEC_DOOR_OPERATIONS.length + SUPRASEC_EXCLUDED_SEC_ROUTES.length,
-    ).toBe(72);
+    expect(SUPRASEC_DOOR_OPERATIONS.length + SUPRASEC_EXCLUDED_SEC_ROUTES.length).toBe(72);
     for (const excluded of SUPRASEC_EXCLUDED_SEC_ROUTES) {
       expect(excluded.path.startsWith("/api/v2/sec/")).toBe(true);
       expect(excluded.reason.length).toBeGreaterThan(40);
@@ -54,9 +58,7 @@ describe("suprasec registry parity (#7877)", () => {
     expect(new Set(SUPRASEC_API_NAMES).size).toBe(70);
     expect(new Set(SUPRASEC_MCP_TOOLS).size).toBe(70);
     expect(new Set(SUPRASEC_API_ENDPOINTS).size).toBe(70);
-    expect(SUPRASEC_MCP_TOOL_METADATA.map((t) => t.name)).toEqual([
-      ...SUPRASEC_MCP_TOOLS,
-    ]);
+    expect(SUPRASEC_MCP_TOOL_METADATA.map((t) => t.name)).toEqual([...SUPRASEC_MCP_TOOLS]);
   });
 
   it("identical remainder on every operation; one schema pair each", () => {
@@ -66,9 +68,7 @@ describe("suprasec registry parity (#7877)", () => {
       expect(apiName.slice("api_".length)).toBe(mcpName.slice("mcp_".length));
       expect(apiName).toMatch(/^api_sec_[a-z0-9_]+$/);
       expect(mcpName).toMatch(/^mcp_sec_[a-z0-9_]+$/);
-      expect(deriveSupraSecApiPath(op.name).startsWith("/api/v2/sec/")).toBe(
-        true,
-      );
+      expect(deriveSupraSecApiPath(op.name).startsWith("/api/v2/sec/")).toBe(true);
       expect(op.inputSchema).toBeDefined();
       expect(op.outputSchema).toBeDefined();
       // Exactly one handler binding: service handler xor door ref.
@@ -84,12 +84,8 @@ describe("suprasec registry parity (#7877)", () => {
     expect(renamed.operationId).toBe(op.operationId);
     expect(renamed.inputSchema).toBe(op.inputSchema);
     expect(renamed.handlerRef).toBe(op.handlerRef);
-    expect(deriveSupraSecApiName(renamed.name)).toBe(
-      "api_sec_iaaa_member_grant",
-    );
-    expect(deriveSupraSecMcpToolName(renamed.name)).toBe(
-      "mcp_sec_iaaa_member_grant",
-    );
+    expect(deriveSupraSecApiName(renamed.name)).toBe("api_sec_iaaa_member_grant");
+    expect(deriveSupraSecMcpToolName(renamed.name)).toBe("mcp_sec_iaaa_member_grant");
   });
 
   it("registrars hand-list no sec route; doors generate from registry", () => {
@@ -104,9 +100,9 @@ describe("suprasec registry parity (#7877)", () => {
       expect(source, file).toContain("SUPRASEC_DOOR_OPERATIONS");
     }
     // MCP never wraps HTTP: no fetch in the MCP door.
-    expect(
-      readFileSync("src/supra/suprasec/mcp/securitySettingsTools.ts", "utf8"),
-    ).not.toContain("fetch(");
+    expect(readFileSync("src/supra/suprasec/mcp/securitySettingsTools.ts", "utf8")).not.toContain(
+      "fetch(",
+    );
   });
 
   it("caller carrier is fail-closed for non-HTTP principal kinds", async () => {
@@ -114,9 +110,7 @@ describe("suprasec registry parity (#7877)", () => {
     const bare = new Request("https://worker.internal/api/v2/sec/iaaa/overview");
     expect(await requireAuth(bare, env)).toBeNull();
 
-    const apiKey = new Request(
-      "https://worker.internal/api/v2/sec/admin/service-user/status",
-    );
+    const apiKey = new Request("https://worker.internal/api/v2/sec/admin/service-user/status");
     carryResolvedCaller(apiKey, {
       userLogin: "someone",
       principalKind: "api-key",
@@ -125,9 +119,7 @@ describe("suprasec registry parity (#7877)", () => {
     expect(await resolveApiCaller(apiKey, env)).toBeNull();
     expect(await requireAuth(apiKey, env)).toBeNull();
 
-    const sessionReq = new Request(
-      "https://worker.internal/api/v2/sec/iaaa/overview",
-    );
+    const sessionReq = new Request("https://worker.internal/api/v2/sec/iaaa/overview");
     const session = { githubLogin: "someone" } as never;
     carryResolvedCaller(sessionReq, {
       userLogin: "someone",

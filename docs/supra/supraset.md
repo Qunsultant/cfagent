@@ -368,3 +368,8 @@ Research DO exit (#8468): research execution is the SupraRes Worker executor; th
 
 Env binding port (#8473): `scheduledAgentBinding` resolver deleted — Slack scheduling arms through the Worker SupraTik runtime; `src/config/envBindings.ts` remains the one place runtime bindings resolve from env (AOP).
 - #8628: `orchestratorAgentBinding` deleted from envBindings (zero consumers after the residual derefs exit); no configuration surface changes.
+
+- #8042: Tastytrade/IBKR config defaults live in SupraTap seeds
+  (`src/supra/supratap/seeds/{tastytradeConfig,ibkrConfig}.ts`);
+  `src/config/{tastytrade,ibkr}.ts` are delegate-only re-exports,
+  externalized defaults and env overrides unchanged.

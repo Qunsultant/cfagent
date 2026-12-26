@@ -65,7 +65,7 @@
     "PlatformStepContext@src/supra/supraflo/core/jobPipelineEngine.ts",
     "PlatformStepContext@src/supra/supraflo/core/stepExecutionPolicy.ts",
     "RankingContext@src/services/recommendationKernel.ts",
-    "ResolvedRunContext@src/data/providerCapturePorts.ts",
+    "ResolvedRunContext@src/supra/supratap/ports/providerCapturePorts.ts",
     "ResolvedRunContext@src/services/scheduledReports.ts",
     "ResolvedRunContext@src/supra/suprapub/adapters/reportDispatch.ts",
     "RunBrokerContext@src/services/runBrokerContext.ts",
