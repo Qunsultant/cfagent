@@ -1,0 +1,35 @@
+name: temp-merge-8870
+on:
+  push:
+    branches: [fix/8399-db-evolution-v2]
+    paths: ['.github/workflows/temp-merge-8870.yml']
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Diagnose merge conflicts
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main fix/8399-db-evolution-v2
+          git checkout -B fix/8399-db-evolution-v2 origin/fix/8399-db-evolution-v2
+          echo "BRANCH_HEAD=$(git rev-parse HEAD)"
+          echo "MAIN_HEAD=$(git rev-parse origin/main)"
+          echo "MERGE_BASE=$(git merge-base HEAD origin/main)"
+          git merge --no-commit --no-ff origin/main || true
+          echo '=== UNMERGED FILES ==='
+          git diff --name-only --diff-filter=U | tee /tmp/conflicts.txt
+          while IFS= read -r f; do
+            echo "===== CONFLICT: $f ====="
+            git diff --cc -- "$f" | head -c 30000
+            echo
+            echo "----- end $f -----"
+          done < /tmp/conflicts.txt
+          echo '=== STATUS ==='
+          git status --short | head -n 100
