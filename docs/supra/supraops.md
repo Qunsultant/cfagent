@@ -78,6 +78,17 @@ dependency is a build failure, never an owner runtime crash-loop.
 CISO #8548 Docker-build CI gate proves the image build in CI when
 its workflow install lands.
 
+## Docker npm install resilience (#8735)
+
+Every `npm ci` in both Dockerfiles runs through one pattern:
+BuildKit cache mount (`id=cfagent-npm`, `sharing=locked`) persisting
+the npm tarball cache across builds, `--prefer-offline` with fetch
+retries/timeout, and a bounded 3-attempt install retry resuming from
+cache. A network reset (owner ECONNRESET after 4015s, 2026-12-25)
+retries the missing tarballs only; it never restarts the download
+from zero, and the runtime stage reuses build-stage downloads
+instead of re-downloading the same tree in parallel.
+
 ## Root layout (#8698)
 
 No files in root (owner direction 2026-12-25): root keeps only
