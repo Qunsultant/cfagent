@@ -8,8 +8,6 @@ and releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **How to cut a release:** open a PR that moves the `## [Unreleased]` entries into a
 
-### SupraHub solution as executable generative SDLC instructions (#8838)
-- `docs/architecture/solution/suprahub-solution.md` optimized in place (CTO-owned, v2.1.0): stage-gate table intent to closure/archive with inputs/outputs, owner/collaborator, commands/proof, fail-closed rules; generation CTO-owned and already existing, collaborators complete named gaps; definition validator fail-closed in CI; all generated surfaces named; owner-not-bottleneck feedback via Slack/Muse Network/issue comments; successor creator closes predecessor himself. Blueprint-consumption-proof lifecycle substance absorbed into the solution document (sections 12.5, 15, 16), SupraOps executes/enforces, source deprecated in place and archives only after absorption merges with zero live references re-proven. No parallel document. #CTO-mbshr
   versioned `## [X.Y.Z] - YYYY-MM-DD` section. CI's *Test & Build* job
   (typecheck + vitest + build) is the required gate on every release PR.
 - **Tagging and publication:** the `tag-release` job in `deploy.yml` tags every
@@ -21,6 +19,9 @@ and releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   capabilities, backward-compatible; PATCH = fixes with no contract change.
 
 ## [Unreleased]
+
+### SupraHub solution as executable generative SDLC instructions (#8838)
+- `docs/architecture/solution/suprahub-solution.md` optimized in place (CTO-owned, v2.1.0): stage-gate table intent to closure/archive with inputs/outputs, owner/collaborator, commands/proof, fail-closed rules; generation CTO-owned and already existing, collaborators complete named gaps; definition validator fail-closed in CI; all generated surfaces named; owner-not-bottleneck feedback via Slack/Muse Network/issue comments; successor creator closes predecessor himself. Blueprint-consumption-proof lifecycle substance absorbed into the solution document (sections 12.5, 15, 16), SupraOps executes/enforces, source archived path-mirrored only after absorption and zero live references proven in the diff. No parallel document. #CTO-mbshr
 
 ### SupraTik schedule-maintenance home (#7406)
 - Generic schedule maintenance (legacy migration sweep, unowned-baseline removal, unified-store adoption/record saving, IV record ensure, blank-broker repair, strategy-scan arm/adopt) moved into `src/supra/supratik/core/scheduleMaintenance.ts` behind the barrel Facade (GoF: Facade, Template Method, Strategy, Adapter, Observer — named in code). Screener execution context and broker binding stay orchestrator-owned (`src/agents/orchestrator/scheduleMaintenance.ts`, 954 to 207 lines), delegating via the product binding Strategy. Behaviour unchanged; host `scheduled-agent.ts` unchanged at 49 lines.
