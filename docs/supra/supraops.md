@@ -255,9 +255,14 @@ parallel enqueue.
    released on merge proof — required checks green on main —
    never on expiry. A diff-only red (for example Dependency
    Review on one PR's diff) is that PR's fix, not a fleet hold.
-5. Finish existing PRs before new work; superseded PRs close
-   only on successor proof PASS. PR count is driven to zero
-   before new slices start.
+5. Finish existing PRs before new work (PR-zero, owner
+   directive 2026-12-25/26): every lane merges or closes its
+   PRs to zero before new work, except a fix/successor PR that
+   closes existing work. Once a successor is built and merged,
+   the owning lane closes its own superseded PRs individually,
+   without relying on any collaborator, approver, or other lane,
+   verifies no genuine loss, and verifies each stays closed.
+   Superseded PRs close only on successor proof PASS.
 
 <!-- consolidated verbatim from docs/agents/supraops/README.md (archived path-mirrored) -->
 ## SupraOps — build, verify, deliver, release, operate, automate
@@ -692,7 +697,7 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ## SupraHub title fields
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 Use-case:
