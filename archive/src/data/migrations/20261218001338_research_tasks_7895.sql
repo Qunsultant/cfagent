@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 CREATE TABLE `research_task_history` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`task_id` text NOT NULL,

@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- Issue #7838 — enrich persistence repair (Docker D1).
 -- Diagnosis: job_enriched_datasets is declared in
 -- 0000_initial_schema with FKs job_id/feed_job_id ->

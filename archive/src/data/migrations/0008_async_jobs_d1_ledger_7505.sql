@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 ALTER TABLE `mas_async_jobs` ADD `parent_job_id` text;--> statement-breakpoint
 ALTER TABLE `mas_async_jobs` ADD `job_kind` text;--> statement-breakpoint
 ALTER TABLE `mas_async_jobs` ADD `channel` text;--> statement-breakpoint

@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 CREATE TABLE `data_lifecycle_recreate_reports` (
 	`scope` text NOT NULL,
 	`tenant_id` text NOT NULL,

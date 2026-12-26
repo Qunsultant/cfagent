@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- S4 (#6118) — join tables for the three JSON FK arrays, and DROP of
 -- the JSON columns. Owner-ruled DROP: no backfill; the join tables
 -- start empty and the JSON data is discarded (existing bundles lose
