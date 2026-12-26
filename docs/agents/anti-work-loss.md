@@ -259,3 +259,12 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 3. **Delta Harvest Protocol**:
    - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.

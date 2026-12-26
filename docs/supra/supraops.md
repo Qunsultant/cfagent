@@ -1478,9 +1478,19 @@ only for absent objects), `gh` reads retry transient rate limits
 names the exact successor/disposition proof failure reason — a reopen
 with no named reason is a mechanism defect, never a silent verdict.
 
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
+=======
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.
+=======
 
 SupraOps enforces vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/observability-native architecture (suprahub-solution §2): ast-grep `no-vendor-sdk-outside-adapter` + dependency-cruiser `vendor-sdk-only-in-adapters` in qa:ast-grep/qa:architecture reject vendor SDK imports outside ports/adapters seams; planted violation must fail, real tree must pass new rules.
 

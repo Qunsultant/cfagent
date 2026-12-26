@@ -119,106 +119,16 @@ def is_allowance_file(path: str) -> bool:
     )
 
 
-# Security/money paths: deleted/obsolete absorption for these needs an
-# equivalence statement approved by someone other than the proposer.
-# Pattern and absorption kinds are policy (config/ci/pr-closure.json).
+
+# Security/money paths: discard exceptions fail closed (zero approval,
+# #8818); pattern/kinds/closure policy are externalized config.
 SENSITIVE_PATH_RE = re.compile(_POLICY["sensitive_path_pattern"], re.IGNORECASE)
-
 ABSORPTION_KINDS = tuple(_POLICY["absorption_kinds"])
-
-# Structured obsolete claim, one per line in an old-PR comment:
-#   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
-# The comment author is the approver. Equivalence runs to end of line.
-OBSOLETE_PROPOSAL_RE = re.compile(
-    r"(?im)^\s*obsolete-proposal:\s*path=(\S+)\s+equivalence=(.+?)\s*$"
-)
-OBSOLETE_CLAIM_RE = re.compile(
-    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
-    r"equivalence=(.+?)\s*$"
-)
-
-
-# Generated obsolete record approval (#8478): the bundle mechanically
-# generates an evidence record (deterministic record id + facts) for an
-# unabsorbed file; one approval line approves that exact record. The
-# comment author is the approver and must differ from the old PR author
-# (the delta proposer) on every path, sensitive or not — the generated
-# record alone never closes anything.
-OBSOLETE_APPROVAL_RE = re.compile(
-    r"(?im)^\s*obsolete-approval:\s*record=([0-9a-f]{16})\b"
-)
-
-
-def parse_obsolete_approvals(comments: object) -> Dict[str, str]:
-    """Generated-record approvals by record id -> approver login."""
-    approvals: Dict[str, str] = {}
-    if isinstance(comments, list):
-        for entry in comments:
-            if isinstance(entry, dict):
-                author = str(entry.get("author") or "")
-                body = str(entry.get("body") or "")
-                if author:
-                    for match in OBSOLETE_APPROVAL_RE.finditer(body):
-                        approvals[match.group(1)] = author
-    return approvals
+CLOSURE_POLICY = dict(_POLICY.get("closure") or {})
 
 
 def is_sensitive_path(path: str) -> bool:
     return bool(SENSITIVE_PATH_RE.search(path))
-
-
-def parse_obsolete_claims(comments: object) -> Dict[str, Dict[str, str]]:
-    """Obsolete claims by path from old-PR comments [{author, body}].
-
-    A plain-string comments value carries no authors, so its claims have
-    no approver and cannot satisfy the security/money rule.
-    """
-    entries: List[Tuple[str, str]] = []
-    if isinstance(comments, str):
-        entries.append(("", comments))
-    elif isinstance(comments, list):
-        for entry in comments:
-            if isinstance(entry, dict):
-                entries.append(
-                    (str(entry.get("author") or ""), str(entry.get("body") or ""))
-                )
-            elif isinstance(entry, str):
-                entries.append(("", entry))
-    # Proposer must be authenticated by their own proposal comment;
-    # free-text proposed-by in the approver's comment proves nothing
-    # (one comment could fake approver != proposer).
-    def normalize(text: str) -> str:
-        return re.sub(r"\s+", " ", text.strip().lower()).rstrip(".")
-
-    # Proposal binds path + proposer + normalized equivalence + order.
-    proposals = []
-    for index, (author, body) in enumerate(entries):
-        if not author:
-            continue
-        for match in OBSOLETE_PROPOSAL_RE.finditer(body):
-            proposals.append(
-                (match.group(1), author, normalize(match.group(2)),
-                 index, match.start())
-            )
-    claims: Dict[str, Dict[str, str]] = {}
-    for index, (author, body) in enumerate(entries):
-        for match in OBSOLETE_CLAIM_RE.finditer(body):
-            authenticated = any(
-                p_path == match.group(1)
-                and p_author == match.group(2)
-                and p_equiv == normalize(match.group(3))
-                and (p_index, p_pos) < (index, match.start())
-                for p_path, p_author, p_equiv, p_index, p_pos in proposals
-            )
-            claims[match.group(1)] = {
-                "path": match.group(1),
-                "proposer": match.group(2),
-                "approver": author,
-                "equivalence": match.group(3).strip(),
-                "proposer_authenticated": str(authenticated),
-            }
-    return claims
-
 
 def comments_text(comments: object) -> str:
     if isinstance(comments, str):

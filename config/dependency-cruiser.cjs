@@ -86,6 +86,7 @@ module.exports = {
       from: { pathNot: "(adapters/|Adapter\\.ts$|adapter[^/]*\\.ts$|Port[^/]*\\.ts$|env\\.d\\.ts$)" },
       to: { path: "(@cloudflare|@aws-sdk|aws-sdk|@azure|@google-cloud|firebase|@supabase)/" },
     },
+    {name:"vendor-seam-only",severity:"warn",from:{path:"^src/(?!.*adapters/|.*WorkerEntry|api/v2/app|sechubWorkerEntry|env\\.d\\.ts|.*Adapter)"},to:{path:"@hono/cloudflare-workers|@cloudflare/"}},
     { name: "no-do-binding", severity: "error", from: {}, to: { path: "cloudflareActorGateway" } },
   ],
   options: {
