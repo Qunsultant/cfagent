@@ -52,10 +52,14 @@ jobs:
           git rm -f --ignore-unmatch .github/workflows/temp-merge-8008.yml
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "Still unmerged"; git status --short; exit 1; fi
           git add -A
-          echo "Generator-related scripts and files:"
-          node -e "const p=require('./package.json'); console.log(Object.entries(p.scripts||{}).filter(([k,v])=>/gen|census|suprasoc|doors/i.test(k+' '+v)).map(([k,v])=>k+' = '+v).join('\\n'))" || true
-          ls scripts | grep -iE 'supra|door|gen|census' || true
-          grep -R -n "gen:check" package.json turbo.json 2>/dev/null || true
+          ls -la | grep -E 'lock|package' || true
+          if [ -f package-lock.json ]; then
+            npm ci --ignore-scripts --no-audit --no-fund || npm install --ignore-scripts --no-audit --no-fund
+          elif [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
+          fi
+          git add -A
           if node -e "process.exit(require('./package.json').scripts?.gen?0:1)"; then
             echo "Running single generator: npm run gen"
             npm run gen
