@@ -44,7 +44,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
-| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/domains/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
+| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/domains/cicd/machinery-reference.md` (machinery reference; gitops.md keeps the rules) |
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md`; cadence in `docs/supra/supraone.md` |
 | How the fleet works | `docs/plans/agentic-fleet-operating-plan.md` |
 | Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/supra/supraone.md`, `docs/documentation/index.md` |
