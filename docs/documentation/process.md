@@ -110,6 +110,19 @@ is promoted to the repository the same day; a local-only document older than a d
 is the governance failure class "unpromoted document": named, root-caused,
 promoted same day.
 
+## Solution documents
+
+A solution document is one professional baseline for its hub or
+capability: lossless in substance from every source it consolidates,
+overlaps combined and refined rather than copied, sections never
+contradicting, current state separated from target state with named
+gaps and owners, and no discussion references. Decisions are recorded
+as ADRs and linked from the solution reference section. Naming
+standards remain separate linked standards. Duplicate normative homes
+archive proof-based with references swept to zero stale pointers. The
+solution template (`templates/design.md`) carries the required
+sections, including delivery automation and mechanical enforcement.
+
 ## Definition of done
 
 A lane/hub's consolidation is done when **all** of the following hold:

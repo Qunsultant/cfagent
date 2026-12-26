@@ -49,7 +49,7 @@ named enforcement, and named evidence.
 | Catalogue (all aspects) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Enterprise architecture and strategy | [architecture/standards/enterprise-architecture-standard.md](architecture/standards/enterprise-architecture-standard.md) |
 | Business and requirements | [architecture/standards/business-requirements-standard.md](architecture/standards/business-requirements-standard.md) |
-| Application and integration | [architecture/standards/application-integration-standard.md](architecture/standards/application-integration-standard.md) |
+| Application and integration | [architecture/solution/suprahub-solution.md](architecture/solution/suprahub-solution.md) |
 | Data | [architecture/standards/data-standard.md](architecture/standards/data-standard.md) |
 | Identity and security | [architecture/standards/identity-security-standard.md](architecture/standards/identity-security-standard.md) |
 | Quality assurance / IV&V | [architecture/standards/quality-assurance-standard.md](architecture/standards/quality-assurance-standard.md) |
@@ -250,7 +250,7 @@ Folders: 120. Documents listed in folder indexes: 816.
 | docs/architecture/adr/deprecations/ | 7 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
 | docs/architecture/adr/integration/ | 4 | [architecture/adr/integration/index.md](architecture/adr/integration/index.md) |
 | docs/architecture/adr/observability/ | 4 | [architecture/adr/observability/index.md](architecture/adr/observability/index.md) |
-| docs/architecture/adr/platform/ | 4 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
+| docs/architecture/adr/platform/ | 5 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
 | docs/architecture/adr/quality/ | 2 | [architecture/adr/quality/index.md](architecture/adr/quality/index.md) |
 | docs/architecture/adr/scheduling/ | 6 | [architecture/adr/scheduling/index.md](architecture/adr/scheduling/index.md) |
 | docs/architecture/adr/security/ | 6 | [architecture/adr/security/index.md](architecture/adr/security/index.md) |
@@ -310,7 +310,7 @@ Folders: 120. Documents listed in folder indexes: 816.
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 42 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 21 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |

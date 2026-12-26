@@ -1,1279 +1,866 @@
-# SupraHub solution — one solution composed from all capabilities
+---
+type: solution
+hub: platform
+owner: CFO-qunso
+status: active
+version: 2.0.0
+standards: [TOGAF-10, C4, DDD, EIP, OpenAPI-3.1, MCP, RFC-9110, AIP, OWASP-ASVS]
+links:
+  master-entry: ../../index.md
+  platform: ../../supra/suprahub.md
+  base-platform: ../../supra/suprapod.md
+  operations: ../../supra/supraops.md
+  standards: ../standards/standards.md
+  adr: ../adr/platform/
+---
 
-Status: complete design, 2026-12-17. Issue #7838 (SupraExp #7672,
-Composable #7665). Governing way: **suprahub-SW-22** (direct full-stack
-generated way) in [`../../supra/supraway.md`](../../supra/supraway.md)
-§2, assembling suprahub-SW-1/3/15/16/17/18, supralab §1,
-supravia-SW-2/3/5/7/8, door naming #7843, and supraexp-SW-2/5/6 by
-reference. This document is the complete composition design those ways
-govern: every capability, the composition manifest, the operation
-model, identity and persona enforcement, execution, timing, records,
-data, reports, payment, errors, migration, surface replacement,
-deployment, and control are each specified here in full. Capability
-definitions live in [`../../supra/`](../../supra), ownership in
-[`../../supra/suprahub.md`](../../supra/suprahub.md), the base platform
-in [`../../supra/suprapod.md`](../../supra/suprapod.md). This document
-restates none of their text; it specifies how they compose into one
-solution.
+# SupraHub Solution
 
-## The one path
+## 1. Purpose, scope, and precedence
 
-```
-composition manifest (data, SupraReg-registered, SupraSet-configured)
-  -> operations defined once (one Zod schema in, one out, field-level,
-     in the owning capability's home)
-  -> generated v2 API door   /api/v2/<slug>/<operation>   api_<slug>_<operation>
-  -> generated MCP door      mcp_<slug>_<operation>
-  -> OpenAPI spec, typed client (platformApiClient), SupraReg
-     registration, generated UX sections
-direct consumption: UX via platformApiClient, agents via MCP,
-capabilities via each other's doors, schedules via SupraTik,
-execution via SupraFlo workflow, records in SupraRec
-```
+This is the single solution document for SupraHub as a whole: how every
+capability composes into one full-stack, fully generated product platform,
+and the one development baseline every change follows. It is a solution
+document, not a standard and not a capability document. Capability
+documents keep their own homes and owners; this document specifies how
+they compose, generate, integrate, deliver, and prove themselves as one
+system.
 
-Rules, without exception in a full-stack solution:
+Scope:
 
-- **DO-free.** No Durable Object binding, class, alarm, or storage
-  anywhere in the solution. SupraFlo is a workflow and workflow
-  execution is correct and required; DO-free does not mean
-  workflow-free. Timing arms in D1 and fires from the Worker cron
-  handler; no DO alarm exists in the design.
-- **No intermediaries.** Caller -> generated door -> service. No hop,
-  bridge, dispatch, mesh, proxy, normalization step, or handler layer
-  between caller and service. The generated door authenticates,
-  authorizes, audits, validates, executes the operation service
-  directly, and projects the response to the declared schema.
-- **No legacy.** No legacy route, handler, endpoint, or command;
-  retired surfaces deprecate -> archive with zero-caller proof in the
-  same PR (see Migration and legacy exit).
-- **No platform commands.** Agents consume `mcp_<slug>_<operation>`
-  directly through the MCP client; there is no command registry in
-  the path.
-- **No fallbacks.** No alias, redirect, or silent downgrade; what is
-  not registered refuses by name.
-- **Machinery is used, not rebuilt.** The generators, registries, data
-  layer, doors, workflow engine, scheduler, and payment leg named
-  below are the platform machinery. A solution composes and
-  registers; it builds no parallel machinery.
-- **Hubs own and compose only.** No hub sits in a call path.
-- **Deterministic first, thin agent.** Every capability is a
-  deterministic core with doors; an agent manages it over the same
-  doors and owns no logic, data, schema, or state
-  (suprahub-SW-15/16/17/18). Anything an agent can do is doable
-  without the agent through its deterministic door.
+- Composition of all hubs and capabilities on the SupraPod base platform.
+- The one capability and operation definition, and every surface generated
+  from it: API, MCP, catalogue, client, user interface, data, security,
+  tests, documentation, and operations.
+- The one Hono middleware gateway through which generated API and MCP
+  surfaces are consumed.
+- SupraOps delivery automation: generation pipeline, quality assurance,
+  gates, merge queue, Docker live proof, and conformance tooling.
+- Migration, deprecation, and archive of manual and legacy surfaces.
+- Ownership, evidence, and the optimization loop that keeps the system
+  singular.
 
-## Composition — all 32 ownable capabilities, and SupraPod
+Precedence, without exception:
 
-Every responsibility in a solution belongs to exactly one capability.
-A solution composes the capabilities its manifest names; a
-responsibility it needs is always the owning capability's, never a
-local copy (suprahub-SW-1). The 32 ownable capabilities
-(suprahub.md §3B) group as substrate, shared, runtime, and domain.
-Grouping is the composition role; ownership is suprahub.md §1/§3B;
-SupraPod membership is stated after the tables. Each capability's
-operations register under its slug in SupraReg; a domain slug (for
-example `screener` under SupraRes, `broker` under SupraTap) is an
-operation namespace whose home capability is named in the manifest.
+1. A governing document wins its own domain. Where this solution and a
+   governing document disagree, the governing document prevails and this
+   solution is corrected in the same change that proves the disagreement.
+2. The machine-readable definition is normative for an operation. No
+   document is a second definition of a definition.
+3. Standards govern their aspect and are linked, never restated here.
+   Naming standards remain separate standards; this solution consumes
+   them as generation inputs.
+4. Decisions are recorded as Architecture Decision Records and linked from
+   the reference section of this document. A decision that exists only in
+   conversation does not exist.
+5. Current state is stated as current state; target state is stated as
+   target state with its named gap and owner. The two are never blended,
+   and unfinished work is never presented as done.
 
-### Substrate — every solution consumes all five; none rebuilds them
+## 2. Principles
 
-| Capability | Owner | Slug | Responsibility in a full-stack solution |
-|---|---|---|---|
-| SupraSec | SecHub | `sec` | Identity resolution, membership, policy decision (PDP), door audit, secrets. The one security boundary: who -> allowed is decided here. |
-| SupraReg | TekHub | `reg` | Registration and canonical pickers: every operation, universe, broker, route, product, and manifest has one registered identity, one validating reader, one resolution path. |
-| SupraSet | TekHub | `set` | Configuration: one canonical definition per configurable value, one resolution path, and the one PlatformContext resolver (stable identity/environment/selections, resolved once, cached and versioned). |
-| SupraRec | WisHub | `rec` | Records: the single run-ledger contract — run records, stage records, results, delivery and payment evidence, latest/history reads. |
-| SupraWho | SecHub | `who` | Identity context only, via port: who is executing, initiated or delegated by whom, for whom, under which tenant/workspace/account scope. SupraSec decides allowed; SupraAud audits. |
+- **One of everything.** One definition, one generator, one gateway, one
+  catalogue, one scheduler, one workflow executor, one record ledger, one
+  delivery path, one solution baseline. Reuse is proven before creation;
+  a parallel, similar, or duplicate capability, mechanism, registry, or
+  document is a defect even when it works.
+- **SupraOne.** Create only on reuse proof; choose the survivor on
+  evidence; deprecate only on proof of a better-or-equivalent successor;
+  archive only on evidence. A label is a claim, never proof.
+- **Mechanisms and processes first.** The gate alone only rejects. Each
+  change conforms when the right path is easier than the wrong path:
+  scaffolding, generation, and derived censuses make conformance the
+  default, and every change shrinks a named manual census or does not
+  merge.
+- **Generation over hand maintenance.** A human authors one definition,
+  the business service, and the capability data adapters. Every other
+  surface is generated and mechanically checked. Generated artifacts are
+  never hand-edited; drift fails closed.
+- **No legacy, no bridges.** No legacy handler, route, endpoint, schema,
+  fallback, alias, bridge, command layer, or dual path. Legacy surfaces
+  exit by the deprecation lifecycle in section 16, with consumers
+  migrated in the same change.
+- **Fully off Durable Objects.** No Durable Object binding, class, alarm,
+  storage, or caller anywhere in the solution. Deterministic work never
+  runs in an agent or a Durable Object. Timing arms in the database and
+  fires from the Worker; execution runs as workflow runs.
+- **Deterministic first, thin agent.** Every capability is a deterministic
+  core behind generated surfaces. An agent is a thin think wrapper that
+  manages a capability over the same surfaces and owns no data, logic,
+  configuration, or doors. Anything an agent can do is doable without
+  the agent.
+- **Hubs own and compose only.** No hub sits in a call path. Capability
+  code lives in its capability home behind one barrel; consumers outside
+  the home use generated API or MCP through the gateway, never deep
+  imports and never another capability's tables.
+- **Broker and provider neutrality.** Broker identity and data-provider
+  identity are independent. No provider is assumed, and no silent
+  fallback to another broker or provider exists.
+- **Externalized configuration.** Every default, constant, and setting is
+  externalized and configurable; nothing operational is hard-coded.
+- **Merged is not live.** Merged, deployed, and live-proven are three
+  separate states, reported separately.
 
-### Shared — consumed through ports and doors by every solution
+Design patterns are applied deliberately, not decoratively: Facade for
+the capability barrel and definition, Adapter for generated surfaces and
+external seams, Strategy for permission and service variants, Decorator
+and Chain of Responsibility for gateway middleware, Observer for events,
+State for lifecycles. SOLID: the definition owns declaration only, surfaces
+extend by generation, consumers depend on generated contracts. GRASP: the
+capability is the information expert for its definition, the pipeline is
+the creator of surfaces, and coupling stays low because no capability
+reaches into another's internals.
 
-| Capability | Owner | Slug | Responsibility |
-|---|---|---|---|
-| SupraPub | TekHub | `pub` | The one delivery/publishing path for completed outputs: channel resolution, send, delivery evidence to SupraRec. |
-| SupraPay | FinHub | `pay` | The one payments path: gate, charge or cover, verify, receipt, compensate, reconcile. The deterministic gate computes in D1; arithmetic and authorization are never agent-decided. |
-| SupraVia | TekHub | `via` | Door generation and consumption: define once, generate API door + MCP door + catalogue + OpenAPI + typed client; named doors, explicit routes, fail-closed unmatched paths. |
-| SupraSku | BizHub | `sku` | Product master: products as managed items, product codes, lifecycle (propose -> build -> optimize -> retire), product <-> capability mapping. ExpHub consumes and renders; it never owns SupraSku. |
-| SupraDoc | TekHub | `doc` | The one report-generation path: parameterized generation of every run's report outputs in every format; SupraPub delivers what SupraDoc generates. |
-| SupraSub | FinHub | `sub` | Subscriptions and entitlements: what a consumer's plan includes, checked the same way for every capability; invoices and refunds as financial records, money moved by SupraPay. |
-| SupraExp | ExpHub | `exp` | Experience: the one shell every surface renders through; persona-composed, schema-generated UX; Fluent through the one seam (sole `@fluentui` importer, pin-enforced; the seam passes through, Fluent renders). |
-| SupraSrv | OpsHub | `srv` | The one serve (pull) path: documents and artifacts are pulled through serve doors by every hub; no hub builds its own pull path. |
+## 3. Composition
 
-### Runtime — execution, timing, transport
+Every responsibility in a solution belongs to exactly one capability. A
+solution composes the capabilities its manifest names; a responsibility it
+needs is always the owning capability's, never a local copy. Ownership,
+hub allocation, and placement are governed by the platform definition
+([`../../supra/suprahub.md`](../../supra/suprahub.md)); counts live there
+and are never restated from memory. SupraOps is allocated to TekHub under
+the CTO as the delivery-automation capability; where platform tables and
+the SupraOps allocation record differ on the total, the allocation record
+governs SupraOps and the platform tables are reconciled by their owning
+update, not by a second allocation statement here. SupraWay is the
+catalogue of operating patterns, stewarded as a catalogue, not an ownable
+capability. SupraPod is the base platform every capability builds on.
 
-| Capability | Owner | Slug | Responsibility |
-|---|---|---|---|
-| SupraFlo | TekHub | `flo` | Execution — the only executor. Work runs as workflow runs: durable, controllable (pause/resume/cancel/retry/replay), one ledger in SupraRec. Background work is submitted, never run inline. |
-| SupraTik | OpsHub | `tik` | Timing: schedules, triggers, cadence — when work starts and nothing else. Arms in D1, fires from the Worker cron handler into SupraFlo; executes nothing itself. TekHub stewards the runtime. |
-| SupraQue | TekHub | `que` | Event-driven transport: queues, stage events, triggers into SupraFlo, delivery events out, retry and dead-letter handling. Carries signals; executes nothing. |
+### 3.1 Substrate — every solution consumes all five; none rebuilds them
 
-### Domain — the work itself, composed per solution
+| Capability | Responsibility |
+|---|---|
+| SupraSec | Identity resolution, membership, policy decision, audit boundary, secrets. Who may do what is decided here. |
+| SupraReg | Registration and canonical pickers: every operation, universe, broker, route, product, and manifest has one registered identity, one validating reader, one resolution path. |
+| SupraSet | Configuration: one canonical definition per configurable value, one resolution path, one effective-value view, and the platform-context resolver. |
+| SupraRec | Records: the single run-ledger contract — run records, stage records, results, delivery and payment evidence, latest and history reads. |
+| SupraWho | Identity context only, through a port: who is executing, initiated or delegated by whom, for whom, under which tenant, workspace, and account scope. |
 
-| Capability | Owner | Slug | Responsibility |
-|---|---|---|---|
-| SupraTap | WisHub | `tap` | Data ingestion and normalization: providers, feeds, universes/index lists, feature inputs, stored copies; the broker-spelled operations (for example `/api/v2/broker/positions`). The one data-ingestion path. |
-| SupraRes | InvHub | `res` (`screener` namespace) | Research and screening definitions: what a screen looks for, universe, criteria, signals, hypotheses, discovery runs. Defines screens; SupraFlo executes runs; SupraRec records them. |
-| SupraCap | InvHub | `cap` | Capital and position allocation: how much, how many positions, whether to allocate within mandate. Sizes; never places an order. |
-| SupraSim | InvHub | `sim` | Strategy evaluation and simulation before capital is risked. |
-| SupraBox | InvHub | `box` | Isolated sandbox compute: bounded execution for research, evaluation, and agent work, separate from production runs. |
-| SupraKno | WisHub | `kno` | Institutional memory: reports, search, stored knowledge. SupraRec records the runs that produced them. |
-| SupraLin | WisHub | `lin` | Lineage, observability, and audit trace over SupraRec records. Traces and observes; never owns the ledger, never executes. |
-| SupraAud | SecHub | `aud` | Judgement: performance evaluation, alpha-decay auditing, coded failures, verdicts over ledger evidence, door audit events. |
-| SupraIVV | SecHub | `ivv` | Independent verification and validation: selective capability suites, pins and censuses, preflight, nightly verdicts (suprahub-SW-21). |
-| SupraPre | GRCHub | `pre` | Deterministic pre-execution and real-time risk: limits, circuit breakers, kill switches. Its product is the refusal, by name. |
-| SupraExe | OpsHub | `exe` | Broker order execution: orders and fills as an authorized step inside a SupraFlo run, never a second engine. InvHub requests; OpsHub performs; SupraPre gates; SupraCap sizes. |
-| SupraSyn | RSIHub | `syn` | Tool and code synthesis: agents writing, testing, and registering new tools, parsers, and indicators through the same doors and registry. |
-| SupraRSI | RSIHub | `rsi` | The agentic capability: agent lifecycle, architecture, tools, runtime, channels, MCP client, and agent skills over the deterministic capabilities. Agents stay thin. |
-| SupraRev | FinHub | `rev` | Revenue reporting: what the platform earned, from which channels, in which amounts. Reports; does not collect (SupraPay), allocate (SupraCap), or judge (SupraAud). |
-| SupraSoc | BizHub | `soc` | Referrals and social: the referral program and the social pipeline; ExpHub renders its surfaces. |
-| SupraMkt | BizHub | `mkt` | Marketing: ads, the curated partner marketplace, developer sponsorships, the deal feed; ExpHub renders its surfaces. |
+### 3.2 Shared — consumed through generated surfaces by every solution
 
-Count: 5 substrate + 8 shared + 3 runtime + 16 domain = 32 ownable
-capabilities, all assigned, none unassigned. SupraWay is the pattern
-catalogue (OrgHub stewardship), not a capability, and is not counted.
-SupraHub itself is the composition, not a capability.
+| Capability | Responsibility |
+|---|---|
+| SupraPub | The one delivery and publishing path for completed outputs, with delivery evidence recorded. |
+| SupraPay | The one payments path: gate, charge or cover, verify, receipt, compensate, reconcile. Arithmetic and authorization are deterministic, never agent-decided. |
+| SupraVia | Integration: the one definition model, generated API and MCP surfaces, and the Hono middleware gateway. |
+| SupraSku | Product master: products as managed items, product codes, lifecycle, and product-to-capability mapping. |
+| SupraDoc | The one report-generation path for every run's outputs in every format; SupraPub delivers what SupraDoc generates. |
+| SupraSub | Subscriptions and entitlements: what a plan includes, checked the same way for every capability; money moves through SupraPay. |
+| SupraExp | Experience: the one shell every surface renders through; persona-composed, schema-generated user interface. |
+| SupraSrv | The one serve path: documents and artifacts are pulled through serve surfaces by every hub. |
 
-### SupraPod — the base platform
+### 3.3 Runtime and delivery — execution, timing, transport, automation
 
-SupraPod is the base platform a consumer uses as-is: a layer and
-product definition, not a hub and not a capability
-([`../../supra/suprapod.md`](../../supra/suprapod.md)). The base is
-17 capabilities: the 5 substrate, 7 shared (SupraPub, SupraPay,
-SupraVia, SupraSku, SupraDoc, SupraSub, SupraExp), and the shared
-runtime core (SupraFlo, SupraTik, SupraQue, SupraTap, SupraRes). The
-remaining 15 ownable capabilities are extensions that stand on the
-base and compose through ports over portable contracts (HTTP, MCP,
-events, resolved in SupraReg): SupraSrv with the shared group above,
-and the 14 domain extensions (SupraCap, SupraSim, SupraBox, SupraKno,
-SupraLin, SupraAud, SupraIVV, SupraPre, SupraExe, SupraSyn, SupraRSI,
-SupraRev, SupraSoc, SupraMkt). 17 base + 15 extensions = 32. No
-extension imports base internals; no base capability depends on an
-extension; the base is versioned and update-safe. Extension
-onboarding is conformance to the base contracts: registration in
-SupraReg, identity and policy through SupraSec/SupraWho, configuration
-through SupraSet, records in SupraRec, execution on SupraFlo, report
-generation through SupraDoc, serve through SupraSrv, delivery through
-SupraPub. A second ledger, registry, config path, identity store,
-delivery path, payment leg, routing discipline, catalogue,
-report-generation path, serve path, subscription/entitlement path,
-experience shell, data-ingestion path, screening path, engine,
-scheduler, or queue is drift, in the base and in every extension.
-Commercial terms are catalogue data: SupraSku owns the listing,
-SupraPay owns the payment leg, SupraSub owns the entitlement.
+| Capability | Responsibility |
+|---|---|
+| SupraFlo | Execution — the only executor. Work runs as durable workflow runs with pause, resume, cancel, retry, and replay; one ledger in SupraRec. |
+| SupraTik | Timing: schedules, triggers, and cadence — when work starts and nothing else. Arms in the database, fires into SupraFlo, executes nothing itself. |
+| SupraQue | Event-driven transport: queues, stage events, triggers, delivery events, retry, and dead-letter handling. Carries signals; executes nothing. |
+| SupraOps | Delivery automation: the one generation pipeline, quality-assurance runner, gates, merge-queue enrollment, Docker live proof, and conformance tooling (section 12). |
 
-## Composition manifest — format
+### 3.4 Domain — the work itself, composed per solution
 
-A solution is declared as one composition manifest: data, registered
-in SupraReg, configured through SupraSet, validated by one Zod schema
-at registration and at load. The manifest is the complete declaration
-of the solution; code holds the operation services and the custom
-sections, the manifest holds the composition. Adding, removing, or
-recomposing a surface, operation, schedule, or section is a manifest
-change validated by the census pins, never a code branch per tenant:
-per-tenant and per-persona variation is data, metadata, or config.
+| Capability | Responsibility |
+|---|---|
+| SupraTap | Data ingestion and normalization: providers, feeds, universes, and stored copies. The one data-ingestion path; no capability calls a provider directly. |
+| SupraRes | Research and screening definitions: universe, criteria, signals, hypotheses, discovery runs. Defines; SupraFlo executes; SupraRec records. |
+| SupraCap | Capital and position allocation within mandate. Sizes; never places an order. |
+| SupraSim | Strategy evaluation and simulation before capital is risked. |
+| SupraBox | Isolated sandbox compute, bounded and separate from production runs. |
+| SupraKno | Institutional memory: reports, search, and stored knowledge over recorded runs. |
+| SupraLin | Lineage, observability, and audit trace over records. Traces and observes; never owns the ledger. |
+| SupraAud | Judgement: performance evaluation, decay auditing, coded failures, and verdicts over ledger evidence. |
+| SupraIVV | Independent verification and validation: the verdict on whether a change is proven correct. Verifies; it is not a second generator. |
+| SupraPre | Deterministic pre-execution and real-time risk: limits, circuit breakers, kill switches. Its product is the refusal, by name. |
+| SupraExe | Broker order execution as an authorized step inside a workflow run, never a second engine. |
+| SupraSyn | Tool and code synthesis through the same generated surfaces and registry. |
+| SupraRSI | The agentic capability: agent lifecycle, tools, runtime, channels, MCP client, and agent skills over the deterministic capabilities. |
+| SupraRev | Revenue reporting: what was earned, from which channels, in which amounts. Reports; does not collect, allocate, or judge. |
+| SupraSoc | Referrals and social pipeline; experience surfaces render through SupraExp. |
+| SupraMkt | Marketing, partner marketplace, and deal feed; experience surfaces render through SupraExp. |
 
-Manifest fields (all required unless marked optional):
+Financial capabilities — SupraPay, SupraRev, and SupraSub — are owned by
+the finance hub. SupraTik is owned by the operations hub and optimized by
+contributors under its owner's direction; ownership and optimization are
+never conflated.
+
+## 4. Composition manifest
+
+A solution is declared as data, registered in SupraReg and configured
+through SupraSet. The manifest is the composition contract; it references
+definitions, it never re-declares them.
 
 | Field | Content |
 |---|---|
-| `id` | Stable solution identity, registered in SupraReg (for example `equityhub.stock-screener`). |
+| `id` | Stable solution identity, registered in SupraReg. |
 | `version` | Manifest version; a composition change increments it; the deployed version is recorded with every run record. |
-| `hub` | Owning hub that composes the solution (composition only; the hub is never in a call path). |
-| `capabilities` | The capabilities composed, each with its role in this solution; every responsibility in the solution maps to exactly one entry. |
-| `operations` | Operation references (`<capability>:op:<operation>`) the solution exposes, each with its audience; the operation definition itself lives once in the capability home. |
-| `surfaces` | UX surfaces: route (distinct URL per view, no exceptions), audience classification, navigation placement (menu/sub-menu/tab/sub-tab, externalized and configurable), and the section list. |
-| `sections` | Ordered section ids per surface, each classified `generated` or `custom` and by audience, each naming the operation(s) it renders. Generated sections derive from the operation schema; custom sections are digest/chart/KPI-class presentation only. |
-| `schedules` | SupraTik schedule declarations: operation reference, cron/cadence, timezone, principal, enabled state. Armed in D1 from this declaration. |
-| `workflows` | SupraFlo workflow definitions the solution submits: stage list, each stage an operation or capability door, retry/cancel policy. |
-| `records` | SupraRec record kinds the solution writes and reads (run, stage, result, delivery, payment evidence). |
-| `reports` | SupraDoc report declarations: format set, source record kind, serve path (SupraSrv), delivery channels (SupraPub). |
-| `payment` | Priced operations with their SupraSku product reference and entitlement; unpriced operations declare `free` explicitly. Every operation declares one or the other. |
-| `data` | Drizzle tables the solution owns, each owned by exactly one capability; non-owners read and write through that capability's doors only. |
-| `migration` (optional) | Legacy surfaces this composition replaces, with their retirement proof reference (see Migration and legacy exit). |
-
-Manifest rules: the manifest validates against the registry — an
-operation, section, schedule, workflow, product, or table named in
-the manifest and not registered fails registration by name. The
-manifest census pin proves the converse: every registered operation
-of the composed capabilities is either in the manifest or explicitly
-classified to another composition. Audience classification is total:
-every surface, section, and operation carries exactly one audience.
-
-## Operation model — slug, audience, scope, PDP
-
-An operation is defined once in its capability home:
-
-| Field | Rule |
-|---|---|
-| `id` | `<capability>:op:<operation>` (for example `suprares:op:screen_run`). |
-| `slug` | The registered namespace (capability slug, or a domain namespace registered to its home capability). |
-| `operation` | Snake-case operation name, stable once registered. |
-| `apiName` / `mcpName` | Generated: `api_<slug>_<operation>` / `mcp_<slug>_<operation>`; path `/api/v2/<slug>/<operation>` (door naming #7843). |
-| `method` | `get` for reads, `post` for writes and submissions, `delete` for removals. |
-| `audience` | Exactly one of `consumer`, `tenant`, `platform`, `admin` (see Identity and persona enforcement). |
-| `scope` | `read` or `write`; declared on the operation, enforced at the door, and declared to the MCP permission ports for the MCP door. |
-| `input` / `output` | One field-level Zod schema each (params, query, body as applicable). No `looseObject`, no untyped row, no document-only schema: schemas enforce at the door, and the response is projected to the declared output schema with undeclared fields stripped. Binary outputs declare `binary` and pass through unprojected. |
-| `successStatus` | `200` default; `201` create; `202` accepted for workflow submission. |
-| `execution` | `sync` (answered by the service at the door) or `workflow` (submitted to SupraFlo, answered `202` with the run reference). |
-| `payment` | SupraSku product reference, or `free` (see Payment). |
-| `record` | SupraRec record kind written, or `none` for pure reads of registered data. |
-
-Generation from the one definition: API door, MCP door, catalogue
-entry, OpenAPI document, typed client surface, SupraReg registration,
-and generated UX sections. Registration is mechanical, part of the
-definition, never a separate hand step. Consumption is direct: UX
-through `platformApiClient` to the API door, agents through the MCP
-door, capabilities through each other's doors, schedules and events
-through their declared operation references. The browser never speaks
-MCP; UX never hand-`fetch`es; identity never comes from a caller
-header.
-
-**PDP at the door.** Every generated door, API and MCP alike, runs
-the same policy decision sequence before the service executes:
-
-1. Resolve the caller (SupraSec): session first, then a tenant-bound
-   service token; MCP callers resolve at the MCP boundary and the
-   resolved caller is carried to the door. No caller resolves ->
-   `401` refusal envelope.
-2. Build the identity context (SupraWho port): principal, initiator/
-   delegator, beneficiary, tenant/workspace/account scope.
-3. Audience check: the principal's mapped audience must include the
-   operation's declared audience (mapping below) -> otherwise `403`
-   refusal by name.
-4. Scope check: the principal's granted scope must cover the
-   operation's `read`/`write` scope -> otherwise `403`.
-5. Tenant check: the operation executes only inside the resolved
-   tenant scope; tenant identity comes from the resolved session or
-   token, never from a request header or body field.
-6. Entitlement and payment gate: SupraSub entitlement for the
-   operation's product, then the SupraPay gate for priced operations
-   (see Payment) -> refusal by name when uncovered.
-7. Domain refusal gates declared in the manifest (for example
-   SupraPre risk limits on execution operations) -> refusal by name.
-8. Validate input against the declared schema -> `400` with the
-   coded envelope on failure.
-9. Execute the service directly (sync) or submit the workflow
-   (SupraFlo); audit at the door (SupraAud event with principal,
-   operation, audience, scope, decision, record reference); project
-   the response to the declared output schema.
-
-The decision is separated from enforcement: SupraSec decides, the
-generated door enforces, SupraAud records. A denied caller is
-indistinguishable from an absent one where the design requires it
-(service tokens), and an audit-store failure never converts a deny
-into an allow. Secrets are never logged or audited.
-
-## Identity and persona enforcement
-
-Audiences classify every surface, section, and operation:
-`consumer`, `tenant`, `platform`, `admin`. A consumer sees research
-and execution only — never schedules, workflows, jobs, or worker
-runs. Machinery surfaces are `platform`/`admin` composition. The UX
-composition filters by audience so a persona is offered only its own
-surfaces, and the door enforces the same classification server-side:
-composition filtering is presentation, the PDP is authority. Add or
-remove is a manifest change; enforcement does not move.
-
-Identity roles map to audiences exactly:
-
-| Identity | Audience | Meaning |
-|---|---|---|
-| `platform-admin` | `admin` | Platform administration: every audience, including machinery and cross-tenant administration. |
-| `tenant-admin` | `tenant` | Administers one tenant: tenant surfaces (schedules, members, settings, billing servicing) inside that tenant only, plus consumer surfaces. |
-| Paid member | `consumer` | Consumer surfaces with the entitlements their SupraSub plan includes. |
-| Non-paid member | `consumer` | Consumer surfaces with free-tier entitlements; priced operations refuse at the entitlement gate by name, with the product named. |
-| `platform` (operator role) | `platform` | The operator role: fleet and runtime operation — machinery surfaces, workflow and schedule operation, diagnostics. It is an operations role, not a customer persona, and carries no consumer entitlement. |
-
-Paid and non-paid are the same audience; the difference is
-entitlement, decided by SupraSub and gated by SupraPay, never by
-audience. `platform` is likewise a role, not a persona class: it
-operates the platform the other audiences consume.
-
-**Service principals** are first-class identities, each resolved by
-SupraSec, carried in the SupraWho context, audience- and
-scope-checked at every door, and audited like any caller:
-
-| Principal | Resolution | Audience and scope |
-|---|---|---|
-| Session principal | Wired session validation (`requireAuth`); identity from the session record. | The member's mapped audience; scopes from membership. |
-| Service-token principal | Tenant-bound service token, verified against its store; usable only when the server-resolved tenant equals the token's tenant; never administers the service identity. | The token's declared audience (at most `tenant`) and scopes, inside its tenant only. |
-| MCP principal | API key or bearer JWT resolved at the MCP boundary; the resolved caller is carried to the operation door; kinds with no HTTP-equivalent resolution stay unauthenticated for route operations. | The credential's declared audience and scopes; tool scope declared per operation. |
-| Agent principal | A SupraRSI agent acting under delegation: the context names the agent, the delegating principal, and the beneficiary; the agent's authority is the delegator's, narrowed by the delegation. | At most the delegator's audience and scopes. |
-| Workflow principal | A SupraFlo run executing its stages: the context names the run, the submitting principal, and the manifest version. | The submitting principal's audience and scopes, for the run's declared operations only. |
-| Cron principal | A SupraTik firing: the context names the schedule, its declared principal, and the fire instant. | The schedule's declared principal's audience and scopes, for the scheduled operation only. |
-
-No principal is implicit: background, scheduled, and agent work all
-execute under a named principal with a resolved context, or refuse.
-
-## First application: EquityHub Stock Screener (#7838)
-
-The Stock Screener composition (`equityhub.stock-screener`) composes
-SupraRes (screen definitions), SupraTap (universes, provider data,
-broker positions), SupraFlo (run execution), SupraTik (schedules),
-SupraRec (run records), SupraDoc (reports), SupraSrv (report serve),
-SupraPub (delivery), SupraExp (EquityHub surface), and the substrate
-and shared capabilities. Its 13 operations are defined once in the
-SupraRes registry (`src/supra/suprares/doors/screenerRoutes.ts`) and
-generate `/api/v2/screener/<operation>`, `api_screener_*`,
-`mcp_screener_*`, catalogue, OpenAPI, client types, SupraReg
-registration, and the generated Fluent form and tables (RJSF + Fluent
-theme behind the SupraExp seam). Every operation is audience
-`consumer`; the page consumes screener, SupraTik schedule, and broker
-position doors directly via `platformApiClient`; the agent consumes
-`mcp_screener_*` directly. Field-level typed rows are the schema
-throughout; the universe picker reads the SupraReg catalogue of door
-universes. Universe membership resolves through the one listings path
-(SupraTap ingestion): bounded retry with backoff per listings page,
-then a labeled last-good universe, then the labeled curated
-index-membership catalogue — every row carries provenance
-(source + as-of + failure reason) and the run summary names it, so a
-listings-feed timeout never hard-fails the generated screen and
-substitution is never silent (owner report 2026-12-18, superseding
-#1554's fail-explicit rule whose premise was the missing provenance
-field).
-
-| Operation | Method and path | Scope | Execution | Record / report |
-|---|---|---|---|---|
-| `screen_run` | `POST /api/v2/screener/screens` (`202`) | write | SupraFlo workflow run | Run record opened at submission; result and report on completion |
-| `screen_read` | `GET /api/v2/screener/screens` | read | Sync read of the latest completed run for the criteria, submitting a run when none is current | Reads run records |
-| `presets_list` | `GET /api/v2/screener/presets` | read | Sync | Reads preset records |
-| `presets_create` | `POST /api/v2/screener/presets` (`201`) | write | Sync | Preset record |
-| `presets_delete` | `DELETE /api/v2/screener/presets/{id}` | write | Sync | Preset record removed, audit event kept |
-| `report_regenerate` | `POST /api/v2/screener/report:regenerate` | write | Sync generation over the latest run record through SupraDoc | Report artifact recorded; served via SupraSrv |
-| `report_pdf` | `GET /api/v2/screener/reports.pdf` | read | Sync, binary | Serves the recorded PDF artifact |
-| `report_xlsx` | `GET /api/v2/screener/reports.xlsx` | read | Sync, binary | Serves the recorded XLSX artifact |
-| `report_csv` | `GET /api/v2/screener/reports.csv` | read | Sync, binary | Serves the recorded CSV artifact |
-| `latest` | `GET /api/v2/screener/runs?view=latest` | read | Sync | Latest run record, the one envelope |
-| `history` | `GET /api/v2/screener/runs` | read | Sync | Run records, newest first, the one envelope |
-| `tasks` | `GET /api/v2/screener/tasks` | read | Sync | Task ledger records for screener runs |
-
-All 114 inventoried screener sections (82 generated, 32 custom) are
-classified in the manifest by kind and audience and composed on the
-EquityHub surface; the composition census (routes, sub-menus,
-deep links, per-audience compositions) is pin-enforced. Schedules
-for screens are SupraTik schedules whose operation reference is
-`suprares:op:screen_run`; positions read through
-`/api/v2/broker/positions` (SupraTap).
-
-## Execution — SupraFlo workflow
-
-Execution is SupraFlo workflow, consumed directly. A `workflow`
-operation submission validates, passes the PDP and payment gate,
-opens the SupraRec run record, submits the workflow run with the
-run reference and idempotency key, and answers `202` with the run
-reference. The workflow executes its declared stages; each stage is
-an operation or capability door call under the workflow principal,
-and each stage writes its stage record (inputs by reference, outcome,
-timing, evidence) to SupraRec. Stage events travel through SupraQue;
-completion publishes through SupraPub and generates reports through
-SupraDoc. Status, pause, resume, cancel, retry, and replay are
-SupraFlo operations on the run reference; replay re-executes from
-recorded inputs under a new run record linked to the original. A
-stage failure is a coded failure in the stage record and the run
-record; retry policy is declared in the manifest workflow definition.
-Deterministic stage bodies never call an agent; an agent-backed stage
-is declared as such, runs under the agent principal, and its output
-enters the record as evidence, never as an unrecorded decision. The
-workflow host carries no solution state: run state is the SupraRec
-record, so any host instance can report, cancel, or replay any run.
-
-## Timing — SupraTik D1 arm, Worker cron fire
-
-Timing is SupraTik, and the mechanism is exactly two parts:
-
-- **Arm in D1.** A schedule is a D1 row in `unified_schedules`:
-  schedule id, tenant, operation reference, input by reference, cron
-  expression or cadence, timezone, next fire instant, declared
-  principal, enabled state, manifest version. Schedule operations
-  (`api_tik_*` / `mcp_tik_*`, one-schema doors) create, update,
-  enable, disable, and list schedules; arming computes and stores
-  the next fire instant deterministically. The D1 row is the arm;
-  there is no DO alarm, no in-memory timer, and no per-schedule
-  process.
-- **Fire from the Worker cron handler.** The Worker's `scheduled`
-  handler, driven by the cron triggers declared in `wrangler.jsonc`,
-  scans `unified_schedules` for due enabled rows, claims each due
-  firing atomically (compare-and-advance of the next fire instant in
-  the same D1 write, so a firing is claimed exactly once), submits
-  the declared operation to SupraFlo under the cron principal, and
-  records the firing in SupraRec. Misfire policy is declared per
-  schedule: fire once for the missed instant and advance to the next
-  future instant (default), or skip to the next future instant; a
-  schedule never bursts catch-up runs. A firing that refuses at the
-  PDP or payment gate records the refusal by name and advances; it
-  does not retry silently.
-
-Run-now is the same path with the fire instant set to now: the
-operation submits to SupraFlo under the requesting principal.
-SupraTik owns when work starts and nothing else; execution, records,
-and delivery belong to SupraFlo, SupraRec, and SupraPub.
-
-## Records and data
-
-SupraRec is the one ledger: run records, stage records, result
-records, delivery evidence, and payment evidence, each with tenant,
-principal, operation, manifest version, and timestamps. Latest and
-history read from records through the capability's doors, in the one
-envelope: the same field-level shape for the latest run and for each
-history entry, so a consumer parses one shape. Stored payloads are
-projected to the declared schema on read; an undeclared field never
-passes through.
-
-Data discipline, without exception: the Drizzle schema is the
-persistence SSOT; records and application data live in D1 through the
-Drizzle layer; migrations are produced by drizzle-kit generate only,
-never hand-written; no direct D1 access outside the data layer; no
-DO storage. One owner per table: the owning capability writes its
-tables, every other capability reads and writes through the owner's
-doors — no shared writable tables, no duplicated tables, no
-projections or read-models as a second home. Tenancy is enforced
-below the application: every record and table row carries its tenant,
-and every door query is tenant-scoped by the resolved context.
-Configuration values resolve through SupraSet; selectable things
-resolve through SupraReg; neither is hardcoded in a solution.
-
-## Reports — generate, serve, deliver
-
-Report generation is SupraDoc, serve is SupraSrv, delivery is
-SupraPub, evidence is SupraRec. A completed run's report set is
-declared in the manifest (formats, source record kind); generation
-renders from the run record deterministically, stores the artifact,
-and records it. `report_regenerate` regenerates the declared set
-from the latest run record through the same SupraDoc path.
-Downloads (`report_pdf`, `report_xlsx`, `report_csv`) serve the
-recorded artifact binary through the serve path; a format with no
-recorded artifact refuses by name in the error envelope, it does not
-generate inline or substitute another format. Delivery of a
-completed output to configured channels is SupraPub resolving the
-channel set, sending, and recording the outcome as evidence. The
-online run-report view is the composed surface over the same record:
-section-for-section the report the consumer reads is the record the
-run wrote.
-
-## Payment — one door-seam
-
-Payment enters a solution at exactly one seam: the generated door.
-An operation declares its SupraSku product or `free` in its
-definition and the manifest; the door's PDP sequence evaluates
-entitlement (SupraSub) and the payment gate (SupraPay) before
-execution, identically for API, MCP, scheduled, and agent callers.
-The gate is deterministic: coverage is checked in D1, a priced action
-is charged or covered, verified, and receipted before work is
-served; when paid work cannot start, compensation runs through the
-same path; reconciliation is against the payments ledger, with the
-receipt and outcome recorded in SupraRec. No capability charges
-outside the seam, no surface collects payment itself, and no agent
-decides arithmetic or authorization. A refusal at the seam names the
-product and the reason (not entitled, uncovered, payment failed) in
-the error envelope. Free operations pass the seam by declaration:
-the evaluation is uniform, the price is zero.
-
-## Error and refusal envelope
-
-Every door answers failures in one envelope, declared as the
-operation's error schema:
-
-```json
-{ "error": "<stable machine name>", "code": "<coded failure>",
-  "message": "<human sentence, composed by the service>",
-  "success": false }
-```
-
-`error` is the stable name, `code` the coded failure (SupraAud
-vocabulary), `message` the service-composed sentence the UX renders
-verbatim (outcome messages are composed by the service, never
-authored by UX), `success` always `false` on failure. Status mapping
-is uniform: `400` schema validation, `401` no caller resolves, `403`
-audience, scope, tenant, entitlement, or domain refusal, `404`
-unregistered operation or absent record, `409` state conflict (for
-example a duplicate claim or a run already terminal), `422`
-semantically refused input, `429` quota, `500` coded internal
-failure. Refusals are by name: an unregistered operation, an
-audience the principal does not hold, a product the plan does not
-include, a risk limit, a kill switch, and a missing artifact each
-refuse naming the thing refused. There is no silent downgrade, no
-empty-state answer for a failed load, and no success-shaped failure:
-a failure is the envelope, a success is the declared output schema.
-
-## Migration and legacy exit
-
-Migration is replacement, not coexistence. For each legacy surface a
-composition replaces — route, handler, command, page, schedule host,
-storage — the same PR carries the complete sequence:
-
-1. **Census.** Every caller of the legacy surface is enumerated by
-   grep over the whole tree (code, tests, config, docs), both
-   directions: who calls it, and what it calls.
-2. **Caller migration.** Every caller moves to the generated door or
-   composed surface in the same change. No caller is left on the
-   legacy surface, and no alias, redirect, or compatibility shim is
-   introduced.
-3. **Zero-caller proof.** The census re-runs and proves zero callers
-   of the legacy surface and zero references from it to live code.
-4. **Deprecate and archive.** The retired code renames to
-   `.deprecated.ts` with a superseded-by marker naming its
-   replacement, then moves in the same PR to repo-root `archive/`
-   with its path mirrored. Zero deletions; the archive move is a
-   pure rename.
-5. **Ledger.** The retirement is recorded in the deprecations ledger
-   (`docs/architecture/planning/transition/deprecations.md`) with its proof.
-6. **Pin.** The direct-consumption and census pins fail if the legacy
-   path, command, or storage reappears in the solution's import graph
-   or runtime config.
-
-Legacy routes outside `/api/v2/`, platform commands, DO bindings and
-storage, hand-written catalogues, and per-surface registries all exit
-by this sequence. The end state has one registry SSOT, indexes
-generated from routes and tools, and no door layer between caller and
-service.
-
-## StockHub -> EquityHub replacement
-
-EquityHub is the composed equity surface; StockHub is the legacy
-surface it replaces. Replacement is section-for-section and
-capability-complete: the manifest classifies all 114 inventoried
-sections (82 generated, 32 custom) by kind and audience, every
-section renders on EquityHub over the generated doors, and the
-census counts (routes, sub-menus, deep links, per-audience
-compositions) are pin-enforced so a section cannot drop silently.
-Routes are distinct URLs per view; navigation (menus, sub-menus,
-tabs, sub-tabs) is externalized configuration in the manifest;
-consumer composition carries research and execution sections only,
-tenant composition carries schedules and settings, platform/admin
-composition carries machinery. Equivalence is proved by the section
-census, the generated/custom classification, and rendered-surface
-verification; on equivalence StockHub exits by the migration
-sequence above — callers move, zero-caller proof, deprecate, archive
-path-mirrored, ledger entry, pin. The name in the tree, the routes,
-and the navigation is EquityHub; `StockHub` remains only in the
-archive and the ledger.
-
-## Deployment — merged is not deployed
-
-Merge and deployment are separate states, stated separately in every
-report. A merged PR is in main; it is live only when the deploy
-pipeline has run and post-deploy verification has read the deployed
-surface. Under a deploy freeze, merged work is merged-and-held and is
-reported as such. Deployment of a full-stack solution carries, in one
-change set: the Worker bundle, D1 migrations (drizzle-kit generated,
-applied by the deploy pipeline), SupraReg registrations and manifest
-version, SupraSet configuration seeds, and the cron triggers in
-`wrangler.jsonc` that drive the SupraTik fire handler. Cron triggers
-are configuration: enabling, disabling, or changing a trigger is a
-declared config change reviewed with the code it drives, and the
-schedule arm in D1 is unaffected by trigger state — a disabled
-trigger holds firings, it does not lose schedules, and re-enabling
-fires by the declared misfire policy. Post-deploy verification reads
-the deployed doors, the manifest version, the schedule arm, and the
-record path, and compares expected with actual counts where counts
-apply. A change is reported deployed only on that evidence.
-
-## Control — gates and verification
-
-The control is in the build, not in review. Each pin ships a planted
-violation proving it bites; a gate that has never failed is not
-evidence.
-
-1. **Registry census pin** — every operation is registered in
-   SupraReg with its schema, audience, and scope; an unregistered
-   operation, a door without registration, or a registration without
-   a generated door fails. The manifest census proves every manifest
-   reference resolves and every composed capability's operations are
-   classified.
-2. **Generation parity pin** — API door, MCP door, catalogue,
-   OpenAPI, client types, and UX sections regenerate from the one
-   schema and diff clean; hand-edited generated output and any name
-   breaking `api_<slug>_<operation>` / `mcp_<slug>_<operation>`
-   fail.
-3. **Typed-schema pin** — no `looseObject`, no untyped row, no
-   document-only schema; schemas enforce at the door and responses
-   project to the declared shape.
-4. **Direct-consumption pin** — the solution's import graph and
-   runtime config fail on a DO binding, class, alarm, or storage
-   reference; a legacy `/api/` path outside `/api/v2/`; a
-   platform-command import or registration; hand `fetch` in UX; an
-   MCP client in the browser; or an intermediary bridge, dispatch,
-   hop, or normalization module. SupraFlo workflow submission and
-   the Worker cron fire handler pass — they are the execution and
-   timing machinery. First instance:
-   `tests/screener_direct_doors_7838.test.ts`.
-5. **Persona pin** — every surface, section, and operation carries
-   exactly one audience; consumer composition contains no machinery
-   section; the role-to-audience mapping and the PDP sequence are
-   test-proved per principal kind, including service, agent,
-   workflow, and cron principals.
-6. **Timing pin** — schedules arm only as D1 rows, fire only from
-   the Worker cron handler, claim exactly once, and advance by the
-   declared misfire policy; a DO alarm reference in the timing path
-   fails.
-7. **Payment seam pin** — every operation declares a product or
-   `free`; the gate evaluates at the door for API, MCP, scheduled,
-   and agent callers alike; a charge path outside the seam fails.
-8. **Envelope pin** — every failure answer matches the one envelope
-   and status mapping; latest and history share the one record
-   shape; a success-shaped failure fails.
-9. **Zero-caller proof** — legacy retirement in the same PR only
-   with grep-proved zero callers, both directions; a remaining
-   caller fails.
-10. **Preflight, Policy Gate, CI** — the pins run in
-    `npm run preflight` before push and in CI required checks
-    (suprahub-SW-21); Tier 1 is the full Policy Gate on the exact PR
-    body, title, and labels; a change that breaks the way cannot
-    merge. Affected-test selection runs the tests the change
-    touches; the nightly full suite and SupraIVV verdicts cover the
-    whole.
-11. **Rendered verification** — surfaces are verified rendered
-    (geometry and screenshots tracked across the platform, recorded
-    for review), in the non-cloud browser where a live surface
-    exists, with expected-versus-actual counts where counts apply.
-    Tests alone never certify a page.
-12. **Completion report (§15)** — names the one home, the registered
-    operations, the generated doors, the manifest version, and what
-    was retired, verified on fresh main, with merged stated split
-    from deployed.
-
-## Three-document sync
-
-Every capability slice updates its capability doc
-(`docs/supra/<capability>.md`), design doc
-(`docs/architecture/solution/<capability>-design.md`), and SupraWays
-(`docs/supra/supraways/<capability>-supraway.md`) in the same PR, and
-points at this composition design where the slice composes into a
-solution. Documentation rides the code PR that implements it; there
-are no documentation-only PRs.
-
-OODA + Opportunity Hunt composition (#7743, 2026-12-20): both
-research consumers compose identity/environment/selections
-through the one SupraSet PlatformContext resolver and SupraReg
-catalogue pickers via `src/supra/suprares/doors/researchPlatformContext.ts`;
-execution stays SupraFlo/job-pipeline, deterministic only,
-no agent/Durable Object surface added.
-
-## Consolidated baseline: development process and generation
-
-This solution document is the one consolidated baseline. Exactly three
-overlapping documents consolidate here: the SupraHub Development
-Process (moved from `docs/agents/`), the full-stack generation
-standard substance, and the Application Integration Standard
-process/generation substance. Standards remain standards, linked and
-applicable below; the Application Integration Standard remains the
-normative standard home. Naming standards are not consolidated.
-Document promotion is still required. Capability and SupraVia/SupraVe
-documents with outdated content are updated in place, not
-consolidated.
-
-## Problem
-
-- One capability was hand-written many times: table schema, validation
-  schema, API route, MCP tool, catalogue entry, client, UI form,
-  tests, docs, permissions. Each copy drifts, renames land in one
-  surface and not the others, and aliases accumulate to paper over it.
-- A lane could build manual work — hand registries, fake "generated"
-  projections, hand `server.registerTool` — and still pass the gates.
-  That is how hand doors bypassed the one definition.
-- The process was spread across AGENTS.md, the process index, the
-  Application Integration Standard, SupraVia, SupraOne, gitops, the QA
-  standard and CI/CD docs, with no one document stating the baseline.
-
-## End state
-
-A builder writes **one definition plus the business service** in the
-owning capability home. Every other surface — API, MCP, OpenAPI/Scalar,
-catalogue, typed client, UI, tests, documentation entries — is
-generated from that definition by the one pipeline, served through the
-one Hono middleware gateway, and mechanically checked. Anything
-hand-written beside the definition fails CI. A surface with no
-definition source or no gate rejecting its manual form is a named gap
-with an owner and an issue, never a silent manual build.
-
-## Mechanisms and processes first
-
-Mechanisms and processes are built first, before capability expansion.
-The sequence for every programme is: (1) this baseline and its gates,
-censuses and generation pipeline land and prove red-on-bypass /
-green-on-conformance; (2) existing manual families migrate under those
-mechanisms, family by family, census strictly down; (3) only then new
-capability build expands, scaffolded from the definition through the
-mechanisms. No capability slice expands ahead of the mechanism that
-governs it, and no lane invents a parallel mechanism while waiting:
-it claims the unbuilt mechanism, posts in #agentic-org, and builds it
-in serial Merge Queue order coordinated with the mechanism owners.
-
-## Foundational work
-
-A gate alone only rejects. A change conforms only when the right path
-is easier than the wrong path, so the foundations below are built
-first, serially, in this order. Each mechanism is proven before
-capabilities expand on it; proving slices exist only as proof of the
-mechanism, and capability migration follows mechanism proof, never
-the reverse. Every change then shrinks a named derived census, or it
-does not merge.
-
-1. **One definition.** A single `defineOperation` definition per
-   operation in its capability home, carrying identity, schema,
-   permission, service, execution, audit, UI and test invariants.
-   The definition exists in partial form today; identity, data, UI
-   and test generation from it are the missing foundation. Every
-   surface derives from it; no second authored shape exists.
-2. **One generator in continuous integration.** A single registry
-   and runner generate every surface from the definition. A drift
-   gate exists; generated outputs are still committed by slices and
-   the merge queue does not regenerate them, so queue-time
-   regeneration is the missing foundation. No private generator, no
-   hand-edited generated output.
-3. **One gateway registrar.** A single modular Hono middleware chain
-   owns validation, identity, tenant and broker checks, limits,
-   rate limiting, audit and error format, parameterized from the
-   definition, registering both surfaces through
-   `registerApiOperations` and `registerMcpOperations`. MCP
-   registration exists today; the REST registrar and full middleware
-   chain are the missing foundation.
-4. **Capability homes and residency census.** Deterministic
-   capability code lives in its home behind its barrel, agents as
-   thin wrappers, no deterministic work in an agent or Durable
-   Object. Homes exist today; the derived residency census ratchet,
-   computed differentially against the base, is the missing
-   foundation.
-5. **Data single source of truth.** Capability-owned tables and
-   adapters, schema in Drizzle as the single source of truth,
-   validation derived through full drizzle-zod derivation,
-   externalized DML/DDL, one owner per table, generated API/MCP as
-   the only cross-capability data path. Derivation is enabled;
-   complete integration across owned tables is the missing
-   foundation.
-6. **Configuration externalized and UX-managed.** Every variable,
-   default and setting is externalized, configurable and manageable
-   through UX in the same slice that adds it, under one configuration
-   capability. Configuration is scattered today; the effective-value
-   view is the missing foundation.
-7. **Generated classified mirrored tests.** Contract, property and
-   mirrored suites generated from authored invariants, classified
-   and capability-mirrored, with independent verification of
-   equivalence when manual tests retire. The gate requiring
-   generated mirrored tests exists; configurable verification
-   selection is the missing foundation.
-8. **Catalogue generation.** The platform catalogue is generated
-   from definitions: one registry, one identity per selectable
-   thing, one validating reader, one resolution path. Registration
-   is marker-only in places today; real registration and consumption
-   are the missing foundation.
-9. **Naming mechanism.** Names are derived mechanically from slug,
-   entity and operation under the naming standard; hand-carried
-   names, aliases and duplicate spellings are rejected.
-10. **Security foundation.** Permission, human approval and audit
-    declared in the definition and enforced once at the gateway,
-    default-deny, identical semantics on every surface.
-11. **UI generation.** Navigation, routes, forms and sections
-    generated from the definition and consumed through the generated
-    client; custom presentation only where it earns its place.
-12. **Deprecation and archive proof.** Every replaced manual or
-    legacy surface exits by proof: successor generated and consumed,
-    zero callers in both directions, evidence record, deprecation
-    marker, path-mirrored archive. The process exists today;
-    automated proof and closure are the missing foundation. Nothing
-    is deleted outright; nothing legacy is kept alive by alias or
-    bridge.
-13. **Documentation synchronization and this baseline.** Code and
-    its documents change in the same change, mechanically checked,
-    and this solution document is the one baseline every programme
-    follows and optimizes.
-
-### Foundations assessment — gaps blocking conformance
-
-| Gap | Owner | Serial position | Census shrink |
+| `hub` | Owning hub that composes the solution. Composition only; the hub is never in a call path. |
+| `capabilities` | Capabilities composed, each with its role; every responsibility maps to exactly one entry. |
+| `operations` | Operation references the solution exposes, each with its audience. The definition lives once in the capability home. |
+| `surfaces` | User-interface surfaces: distinct route per view, audience, navigation placement, and section list. |
+| `sections` | Ordered sections per surface, each classified generated or custom and by audience, each naming the operations it renders. |
+| `schedules` | Timing declarations: operation reference, cadence, timezone, principal, enabled state. |
+| `workflows` | Workflow definitions submitted to the executor: stages, retry, and cancel policy. |
+| `records` | Record kinds written and read. |
+| `reports` | Report declarations: formats, source record kind, serve path, delivery channels. |
+| `payment` | Priced operations with product reference and entitlement; unpriced operations declare free explicitly. Every operation declares one or the other. |
+| `data` | Tables owned, each by exactly one capability; non-owners use generated surfaces only. |
+| `migration` | Legacy surfaces replaced, with retirement proof reference, where applicable. |
+
+## 5. The one definition
+
+Every capability is authored once, in its capability home behind its
+barrel, as one definition. Nothing else re-declares any part of it. The
+definition declares:
+
+- **Identity** — capability slug and name, owning hub, owner lane,
+  product, and SupraOne identification. Identity is registered in
+  SupraReg, never restated: generated surfaces carry it by derivation,
+  and consumers bind by immutable operation identity, so renaming a
+  surface has no consumer effect.
+- **Operations** — one `defineOperation` per operation, evolved from the
+  retired door definition; there is no second definition shape. Each
+  operation declares: immutable identity; slug, entity, and operation
+  naming; method and resource path; field-level input and output schemas
+  with parameter, query, and body direction explicit; permission, scope,
+  audience, and human-approval requirement; the named service that
+  executes it, never an anonymous handler; execution mode, synchronous or
+  workflow-submitted; audit, limits, rate limit, input-size, idempotency,
+  pagination, versioning, and error semantics; tenant and broker
+  requirements; payment or explicit free declaration; record kind written
+  or explicit none; and source traceability to its capability home.
+  Public operations state their reason. Generation never widens a
+  definition: retired spellings and caller-supplied operation identity
+  are refused at load.
+- **Data** — tables owned by the capability, adapters, and ports in the
+  capability folder (section 7).
+- **User-interface surfaces** — audience and persona, route and deep
+  link, Ctrl+K entry, and generated-versus-custom classification,
+  explicit in the definition so navigation, Ctrl+K, routes, and forms
+  generate instead of surviving as hand lists (section 10).
+- **Test invariants** — authored invariants only; contract and property
+  tests generate from the definition, mutation testing verifies their
+  strength, and SupraIVV owns the verdict (section 12).
+
+Normative requirements:
+
+1. One field-level schema per operation is the single definition; the API
+   and MCP surfaces carry the exact same operation string after their
+   prefix and bind consumers by immutable identity.
+2. Consumption across boundaries is through generated surfaces only:
+   versioned API paths, the parallel MCP surface over shared services,
+   generated client and catalogue by operation identity. No deep imports,
+   no reading another capability's tables, no intermediary aliases.
+3. Auth scope, errors, pagination, idempotency, versioning, audit, quota,
+   and tool annotations are part of the definition, not hand-written per
+   surface.
+4. Mutating receivers are idempotent; retries use bounded backoff with
+   jitter; circuit breakers and rate limits protect every external
+   connector.
+5. Events are structured, correlation-identified, and schema-validated;
+   consumers tolerate additive change and reject unknown critical fields
+   by name.
+6. Advertised surfaces are implemented surfaces: a documented operation
+   that does not answer at runtime is a defect, pinned by runtime tests.
+
+Adopted integration disciplines: domain-driven design (bounded contexts,
+aggregates, entities, value objects, domain events), hexagonal
+architecture (core logic decoupled through ports and adapters), enterprise
+integration patterns (content-based routing, idempotent receiver, circuit
+breaker, rate limiting), OpenAPI for the generated machine-readable API
+description, the Model Context Protocol for the tool surface parallel to
+the API over shared services, and resource-oriented HTTP semantics with
+methods carrying verbs and consistent error meaning.
+
+Until a surface's generator lands, that surface is named residue with its
+owner — never claimed generated, and never filled by a new manual file.
+
+## 6. Naming
+
+Naming is governed by the naming standards in the standards catalogue
+([`../standards/standards.md`](../standards/standards.md)) and the code
+naming standard; those documents are the naming home, and this solution
+links them rather than restating them. The generation contract is:
+
+- Operation identity is immutable. Canonical generated names are
+  `api_<slug>_<operation>` and `mcp_<slug>_<operation>`, identical
+  remainder, underscores, short registered slug. Resource paths follow
+  `/api/v2/<slug>/...` with the method carrying the verb.
+- Grandfathered live names are recorded once in the catalogue and are not
+  casually renamed; renaming a live surface is its own slice with a
+  successor listing.
+- Survivor framework names are `defineOperation`,
+  `registerApiOperations`, and `registerMcpOperations`, in the gateway
+  home under SupraVia. Retired door vocabulary does not appear in touched
+  framework code after migration, and no alias preserves it.
+- The SupraReg catalogue is derived from the one definition, never a
+  parallel declaration.
+- Capability, hub, table, column, operation, file, folder, document,
+  configuration, permission, role, endpoint, service, job, schedule,
+  workflow, queue, topic, event, exception, error, message, metric, log,
+  trace, cache, environment, setting, seed, catalogue, report, export,
+  deployment, and infrastructure names all derive from the registered
+  identity through the naming standards, so what can be generated is
+  exactly what can be named.
+- A naming conflict is recorded for ruling in the naming standard home;
+  it is never resolved by a parallel naming home or a silent local
+  exception.
+
+## 7. Data
+
+- Each capability owns its tables, data adapters, and ports inside its
+  folder. Cross-capability access is generated API or MCP through the
+  gateway only. One owner per table; no projections owned by non-owners.
+- Data is normalized to at least third normal form. Data definition and
+  manipulation are externalized; no data-definition or manipulation
+  language lives in code.
+- The Drizzle schema is the data source of truth. Schema files are
+  generated by the schema tool, never hand-written, and are called schema
+  files. Full drizzle-zod derivation is enabled: insert and select shapes
+  derive from the table definition, and an operation schema picks, omits,
+  or extends that derivation inside the one definition — never the raw
+  stored row, and never hand validation duplicating the table.
+- Goal and schedule are separate concepts in separate tables. Loop
+  settings are defined in a file with chat overrides stored in the
+  database. Existing rows are not copied into new tables; new tables
+  start empty, and cutover is a separate decision with the operator halt
+  re-asserted first.
+- Batch writes are the norm. Inline data access lives only in adapters
+  behind ports.
+
+## 8. Generation pipeline and generated surfaces
+
+One pipeline generates every surface from the one definition. The CTO is
+the single accountable owner of generation platform-wide; the pipeline
+collaborator builds registry inputs and data-schema derivation, the
+security collaborator builds security proof, and SupraOps CI executes the
+pipeline (section 12). No lane runs a private generator; a second
+generator is drift even when it works.
+
+The pipeline, end to end:
+
+1. **Author** — the definition, business service, and data adapters are
+   written once in the capability home.
+2. **Validate** — definition conformance, naming, residency, and
+   manual-surface gates reject non-conforming input by name.
+3. **Generate** — `npm run gen:all` regenerates the registered generator
+   set: operations manifest with API and MCP parity, SupraReg catalogue
+   entry, API routes and OpenAPI description, MCP tools, typed client,
+   deep-link and Ctrl+K/navigation catalogues, seed index, database and
+   Zod shapes, user-interface navigation and forms, generated contract
+   and property tests, documentation stubs and indexes, and the
+   operation-contract artifact.
+4. **Check** — `npm run gen:check` drift-checks exactly the same
+   generator set through one end-of-line-normalizing compare; hand-edits
+   of generated artifacts fail by name in continuous integration, before
+   bundling.
+5. **Register** — generated surfaces register once in SupraReg and through
+   the gateway registrars; discovery goes through the registry, never
+   internal imports.
+6. **Consume** — the user interface consumes the typed client, agents and
+   Copilot consume MCP through an MCP client over the protocol only,
+   capabilities consume each other's generated surfaces, schedules fire
+   through SupraTik, and execution submits to SupraFlo.
+7. **Prove** — generated tests, gates, censuses, and live proof close the
+   loop (sections 12 to 15).
+
+### 8.1 Generated layers
+
+| Layer | Definition source | Generated artifact | Manual form retired |
 |---|---|---|---|
-| Gate alone rejects; right path not yet easier than wrong path — scaffolding from the definition is the next mechanism | CFO | First, with the gate | Manual-surface census down |
-| One definition partial; identity, data, UI and test generation missing | CTO | After scaffolding | Hand-definition census down |
-| Generator drift gate exists; merge queue does not regenerate generated outputs | CTO, CDO, CISO | After definition | Manual generated-edit census down |
-| Gateway MCP registration exists; REST registrar and full middleware incomplete | CFO, CBO, CTO | After generator | Hand-door census down |
-| Capability homes exist; residency census ratchet differential | COO, after the gate | After gateway | Manual-outside-home census down |
-| Drizzle single source of truth and drizzle-zod derivation enabled; integration incomplete | CTO | With data foundation | Hand-validation census down |
-| Configuration scattered; effective-value view missing; configuration owner to be named, COO as consumer | Owner unnamed, COO consumer | With configuration foundation | Scattered-config census down |
-| Generated mirrored tests gate exists; configurable verification selection missing | CISO, CTO | With generated tests | Manual-test census down |
-| Catalogue registration marker-only in places; real registration and consumption incomplete | CTO, CDO | With catalogue generation | Marker-only census down |
-| Deprecation and archive process exists; automated proof and closure incomplete | CFO, CLO | With legacy exit | Unproven-archive census down |
-| Documentation synchronization and this baseline | COO, CFO | Continuous, every change | Stale-document census down |
+| Capability, hub, identity | Capability definition | SupraReg registration, catalogue entry | Hand registry, restated identity |
+| Table, column, schema file, seed | Data definition | Drizzle schema, schema files, Zod shapes, seeds | Hand data-definition language, hand validation |
+| Operation, permission, role | Operation definition | API route, MCP tool, scope enforcement | Hand route, hand tool registration |
+| API, OpenAPI, client | Operation schema | Routes, OpenAPI description, typed client | Hand client, copied types |
+| MCP, catalogue, discovery | Operation definition | Tools, catalogue, pickers | Hand catalogue, hand picker data |
+| User interface | Surface declaration | Navigation, routes, deep links, Ctrl+K, forms, sections | Hand navigation and form lists |
+| Security | Permission declaration | Gateway enforcement, audit, default-deny matrix | Per-surface auth wrappers, hand scope lists |
+| Tests | Test invariants | Contract, property, and mirrored suites | Hand tests where generation covers, manual pins |
+| Documentation | Definition and manifest | Documentation stubs, generated indexes | Hand-maintained indexes, duplicate documents |
+| Configuration, setting, environment | Configuration definition | Resolved effective values, settings surfaces | Scattered constants, hard-coded defaults |
+| Job, schedule, workflow, queue, topic, event | Operation and manifest declarations | Registered jobs, schedules, workflow stages, event schemas | Parallel schedulers, hand dispatch tables |
+| Error, exception, message, metric, log, trace | Operation definition | One error envelope, structured telemetry | Per-surface error formats, ad-hoc logging |
+| Report, export, serve | Report declaration | Generated artifacts, serve surfaces | Hand report paths |
+| Deployment, infrastructure, operations | Manifest and SupraOps configuration | Docker services, gate and census evidence | Manual release steps, hand census lists |
 
-COO foundation slices in sequence: residency census ratchet,
-gateway consumer verification and remaining COO-home door families
-after the gateway mechanism, and this foundations section.
-Conformance accelerates when each owner lands their mechanism in
-serial order and every following change shrinks the named census.
+### 8.2 Applicable standards
 
-Proof per mechanism is uniform: generated output committed with the
-definition, planted bypass or drift failing continuous integration,
-derived census delta named and strictly shrinking, required checks
-green by name, serial Merge Queue, and Docker, Scalar and MCP
-Explorer live proof after merge. Merged is not live-proven, and
-deployed state is always named separately.
+Standards are generation inputs, linked from the standards catalogue and
+applied at the pipeline stage that can enforce them: naming and
+organization/layout at authoring; generation and data standards at
+generation; identity and security, privacy and regulatory, and supply
+chain at registration; user experience and accessibility at surface
+generation; quality assurance at test generation; performance,
+deployment and infrastructure, observability, and operations and release
+at delivery; documentation at promotion; enterprise architecture,
+agentic AI, and business and requirements at composition; portable data
+access and technology-agnostic design throughout. A standard with no
+owner capability and no enforcement mechanism is named as a gap in its
+catalogue row, never claimed as conformance.
 
-## The sequence
+## 9. One Hono middleware gateway
 
-1. **Regression, fleet, existing mechanism first.** Check whether
-   code/data/config has regressed; document RCA/fix as first priority.
-   Read the fleet channel and live GitHub record. Search existing
-   issues, PRs, and documents by capability, product, file area, and
-   mechanism concept. Name the one existing home and owning lane for
-   every reusable mechanism before writing code. Claim the slice in
-   #agentic-org before starting; publish the issue/PR on GitHub at the
-   first real boundary. Authorization to fix a gap is not authorization
-   to invent the mechanism that fills it.
+Hand-built doors and natural-language query routes are deprecated and
+archived. Generated definitions generate API and MCP surfaces, registered
+through one Hono middleware gateway, built once, lossless and additive.
+There are no new hand-built doors, no direct service calls from Copilot,
+and no in-process MCP: Copilot uses an MCP client to an MCP server over
+the protocol, through the gateway.
+
+The gateway is modular, externalized, and parameterized from the
+definition — never a monolithic register. `registerApiOperations` and
+`registerMcpOperations` register the same definitions; framework built-in
+middleware is adopted where it fits, and any custom middleware records
+its adopt-or-not-applicable disposition against the built-in.
+
+The middleware chain runs once, in this order, parameterized from the
+definition:
+
+1. Request identity and error format — one envelope, one status mapping,
+   for success and failure alike; a success-shaped failure is a defect.
+2. Audit — exactly once per call, including errors, for allow and deny.
+3. Caller resolution — user, tenant, and broker verified from the caller,
+   never client-supplied; tenant and broker identity stay independent.
+4. Permission and human-approval enforcement — default-deny, scope from
+   the definition, proposer never approver; registration refuses a
+   definition whose scope disagrees with the security capability.
+   Definitions name scopes, never secrets.
+5. Limits — body limit, input size, quota, and rate limit through a
+   durable adapter port.
+6. Validation — JSON well-formedness, then schema validation against the
+   field-level definition; invalid input refuses by name in the one
+   envelope.
+7. Dispatch — the named service executes directly; no hop, bridge,
+   dispatch table, mesh, proxy, or normalization layer sits between
+   caller and service.
+8. Projection — the response is projected to the declared output schema
+   with undeclared fields stripped; binary outputs declare binary and
+   pass through unprojected. MCP carries the same definition, gate,
+   audit, and trace once, with structured output.
+
+Identity and persona enforcement: every operation declares exactly one
+audience — consumer, tenant, platform, or admin — and a read or write
+scope. Session, service-token, MCP, agent-delegation, workflow, and cron
+principals each resolve to a declared audience and scopes, narrowed by
+delegation, tenant binding, or schedule declaration, and never widened by
+generation. Entitlement is checked the same way for every capability;
+priced operations refuse at the entitlement gate by name, with the
+product named.
+
+## 10. Experience
+
+The user interface is a generated surface. Audience and persona, route and
+deep link, Ctrl+K entry, navigation placement, and generated-versus-custom
+classification are explicit in the definition; navigation, routes,
+Ctrl+K, forms, and sections generate from the field schema through the
+generated client. Custom components exist only where presentation earns
+it — digest, chart, and indicator-class presentation — and hand seams
+retire on generated equivalence. The client bundle never imports server
+internals. Surfaces are built only from the shared primitive library with
+token-only styling, verified rendered, not merely tested. Application
+navigation is by tab identifier on the application host; status reporting
+gives experience URLs, never API URLs.
+
+## 11. Runtime composition
+
+- **Execution.** Background work is submitted to SupraFlo as workflow
+  runs, never run inline. Stages are operations or generated surfaces;
+  retry, cancel, pause, resume, and replay are workflow controls; every
+  run writes its ledger record.
+- **Timing.** SupraTik arms schedules in the database and fires from the
+  Worker into SupraFlo. A running schedule keeps the definition version
+  and tenant, broker, and provider it started with. Schedules are defined
+  in one place, enforced mechanically, and show broker and mode at
+  creation.
+- **Records and data.** Latest and history reads share the one record
+  shape and the one envelope. Provenance is recorded with every result;
+  missing provenance fails explicitly.
+- **Reports.** SupraDoc generates every format from the recorded run;
+  SupraSrv serves the artifact; SupraPub delivers it with evidence.
+- **Payment.** One payment seam: gate, charge or cover, verify, receipt,
+  compensate, reconcile. Payer authentication challenges resolve
+  fail-closed before capture. Deferred amounts earn provably over time;
+  usage overage is rated against a spend cap.
+- **Errors.** One refusal envelope: named cause, status mapping,
+  correlation identity, and no silent downgrade. What is not registered
+  refuses by name.
+- **First composition pattern.** A research screen illustrates the whole:
+  submission opens a run record and returns accepted; reads serve the
+  latest completed run or submit when none is current; presets, report
+  regeneration, and binary report downloads are operations like any
+  other; latest, history, and task reads share the record shape. The
+  pattern generalizes to every domain composition.
+
+## 12. SupraOps — delivery automation
+
+SupraOps is the delivery-automation capability, allocated to TekHub under
+the CTO, stewarded on the SupraPod base. It owns build, verify, deliver,
+release, operate, and automate: continuous-integration and delivery
+machinery, the quality-assurance runner, and the one generation pipeline.
+Generation is build-time; the gateway is runtime. One definition is
+registered once and everything else generates from it — catalogue,
+barrels, API, MCP, OpenAPI, tests, documentation. No second hand-written
+copy, no parallel generator, no manual pins where generation covers;
+generated artifacts are never hand-edited and drift fails continuous
+integration.
+
+### 12.1 Homes and mechanism
+
+- Capability document: [`../../supra/supraops.md`](../../supra/supraops.md);
+  design: [`supraops-solution.md`](supraops-solution.md). Documentation
+  lives in exactly those two places; process documents point there instead
+  of restating SupraOps content.
+- Generation module: `src/supra/supraops/generation/` — one generator
+  contract, one registry, one runner. `npm run gen:all` regenerates and
+  `npm run gen:check` checks exactly the same generator set, compared
+  through one end-of-line-normalizing compare so line-ending differences
+  never read as drift and content drift still fails closed. The required
+  fast-gates build runs the drift check before bundling.
+- Quality-assurance runner: `scripts/supraops/`, executed as
+  `npm run qa:supraops` on every change — modular scripts for generated
+  tests, architecture rules, formatting, and unused-code reporting,
+  invoked by continuous integration without touching existing workflows
+  per lane. Conformance tooling includes structural pattern rules,
+  architecture boundary rules, unused-code and duplication reports,
+  dependency and version consistency, bundle-size limits, and
+  accessibility checks, each mechanical in continuous integration rather
+  than optional.
+- Technology stack, introduced mechanically with first real usage:
+  syntax-tree codemods, structural pattern search, property testing,
+  mutation testing, formatter, unused-code reporting, and architecture
+  rules. A tool nobody is forced or enabled to run adds no value.
+
+### 12.2 Quality ownership
+
+Quality assurance is split by name, never by implication:
+
+- **SupraIVV** owns the independent verdict: whether a change is proven
+  correct is its call, not the builder's. It verifies generated output
+  and selects suites configurably; it is not a second generator.
+- **CTO** is the single accountable owner of generation platform-wide;
+  every lane optimizes the one pipeline in place.
+- **CDO** collaborates on data-schema derivation and registry inputs;
+  **CISO** collaborates on security proof. Collaborators plug into the
+  one pipeline; neither is a co-owner and neither builds a parallel one.
+- **SupraOps continuous integration** executes: the quality runner, the
+  Policy Gate, the drift gate, and required checks run on every change —
+  nobody runs the gates by hand as the proof.
+
+Generated tests are the routine: contract and property tests generate
+from definitions, mirrored suites pair with their families, manual tests
+retire title-preserved on generated equivalence, and the manual-test
+census only shrinks. No manual pins, no hand-written tests where
+generation covers, no manual census. Every change uses or regenerates,
+runs SupraOps quality assurance, and fixes violations in code, never in
+the gate.
+
+### 12.3 Delivery and merge queue
+
+Delivery relies on mechanisms, not manual coordination. There are no merge
+windows: no timed holds, no clear or expiry releases, no parallel
+enrollment.
+
+1. Enroll on green. A ready change with required checks green by name is
+   enrolled serially by the one enrollment mechanism; the merge queue
+   validates the merge-group commit against current main and merges. A
+   label alone is not enrollment, and a behind state does not mean not
+   queued.
+2. Conflict or red returns to the owning lane. Fix the root cause in
+   place, re-green, re-enroll. Other lanes are not held while one change
+   is repaired. Fix in place is the rule; a successor vehicle exists only
+   when snapshot history is unmergeable, and superseded vehicles close on
+   successor proof.
+3. Conflicts are prevented by mechanism: one definition generates
+   catalogue, census, barrels, API, MCP, tests, and documentation; the
+   drift gate fails hand-edits; residency keeps slices file-disjoint. A
+   shared-file hand-edit conflict is a generation gap to close, not a
+   coordination event.
+4. Sole exception: stop-the-line. A main-breaking defect pauses merges
+   under a named owner with a corrective change, released on merge proof
+   — required checks green on main — never on expiry. A diff-only red is
+   that change's fix, not a fleet hold.
+5. Existing work finishes before new work; the open-change count is
+   driven to zero before new slices start. Superseded work closes only
+   on proof, never force-closed.
+
+### 12.4 Docker live proof and deployment
+
+Deployment is Docker. Merged is not live: after a merge touching
+delivery, runtime, or a moved or renamed imported file, live proof is a
+Docker build and run of merged main, both images where affected, with
+container checks green by name and the ignore file updated in the same
+change as any move or rename. Both images install with optional
+dependencies included and fail the build if the platform runtime binary
+is absent; package installation runs through one resilient pattern with
+cache mount, offline preference, fetch retries, and bounded install
+retry. Until Docker proof exists the change is reported as merged, not
+live. Runtime surfaces are then proven where they live: APIs through the
+API explorer, MCP tools through the MCP explorer, experience surfaces
+rendered. Proof names exactly what was exercised and what remains owed.
+
+## 13. Technology matrix
+
+Each definition element, the technologies and capabilities that enable it,
+and the mechanical gate that enforces it. Residue means the generator or
+gate is named but not yet landed; it is never claimed done.
+
+| Definition element | Generated surface | Technologies / capabilities | Gate | State |
+|---|---|---|---|---|
+| Identity | Catalogue entry; canonical API and MCP names | SupraReg, SupraOne, platform placement | (u) manual catalogue rejected; (n) no manual pin; (b) lane label; (c) agent attribution | Partial: aggregator derivation completing |
+| Operations | API routes and OpenAPI through the gateway | One schema, Hono gateway, API explorer | (u) manual door rejected; (q) generation declaration; (p) client boundary | Partial: middleware and family migration completing |
+| Operations | MCP tools; Copilot over protocol only | MCP gateway registration | (u); (q); (v) registrar ratchet | Partial: platform-wide generation completing |
+| Data | Schema files, Zod shapes, seeds | Drizzle, schema generation, full drizzle-zod, capability adapters | (s) Durable Object ratchet; (n); (o) doc-sync | Partial: definition joining completing |
+| User interface | Navigation, routes, Ctrl+K, forms | SupraExp consumption, generated navigation, shared primitives | (p); (u); (o) | Partial: screens and forms completing |
+| Test invariants | Generated contract and property tests, mirrored suites | Property testing, test runner, browser tests, mutation testing, SupraIVV verdict | (r) generated delta; (n); (q) | In progress: manual retirement per change |
+| Documentation | Documentation stubs and indexes | Documentation process, doc-sync map | (o); (h) process line; (q) decision line; (d) changelog | Partial: generation from definitions completing |
+| Catalogue | Generated catalogue, REST catalogue, navigation catalogue | SupraReg, one pipeline, SupraOps CI | (u) reject and census; (n) | Partial: hand picker data retiring |
+| Generation itself | All surfaces, regenerated in CI | SupraOps modular scripts and conformance tooling | (q); (r); drift gate | Residue: full pipeline completion owned, consumed, not duplicated |
+| Deprecation and archive | Deprecated marker, then path-mirrored archive | SupraOne proof, caller-rewire codemods | (i) no-deletion and archive naming; (j) completeness; (u) census shrink | Per-surface proof required |
+| Delivery | Merge-queue-only, serial, auto-merge on | SupraOps CI, merge queue, Policy Gate | (a) linked record; (b); (c); (k) out-of-scope; (l) reuse; (t) root layout; (f) stale base; (e) documentation scope; (m) growth | Enforced; stop-the-line takes precedence |
+
+## 14. Mechanical enforcement
+
+Derived censuses compare base and head mechanically. There are no manual
+pins, lists, or baselines: a census is generated from the tree, never
+hand-maintained, and a census shrink caused by an archive or move is a
+generated consequence to verify, not a new pin to maintain. Every change
+shrinks a named census or names mechanically-none with a verified reason.
+
+| Surface | Manual form | Generated successor | Census and gate | Exit proof |
+|---|---|---|---|---|
+| Catalogue and registry | Hand operation registry, fake generated definitions | Catalogue projection of the definition | Manual-surface census; check (u) content scan; (q) | Successor consumed, zero callers both ways, archive path-mirrored |
+| API route | Hand route, handler, or OpenAPI | Gateway registration from definition | Hand-door census; (u), (q), drift check | Same proof; consumers migrate in the same change |
+| MCP tool | Hand tool registration, retired registrar families | Gateway MCP registration | Tool-registration census, shrinking ceiling; (v), (u) | Same proof; no aliases |
+| Client | Hand client or copied types | Typed client from definition | Hand client seam census; (p), drift check | Same proof |
+| User interface | Hand form, fields, navigation | Generated form, section, navigation, Ctrl+K | Manual interface seam census; (u), (q), (o) | Same proof |
+| Data and validation | Hand schema duplicating table, hand data-definition language | Table plus full derivation, generated schema files | Hand-schema census; drift check, (q) | Same proof; no rows copied |
+| Tests | Hand tests, manual pins and lists | Generated contract, property, mirrored suites | Manual-test census strictly down; (r), (n) | Title-preserved retirement on equivalence |
+| Residency | Deterministic code in agent or Durable Object, wrong folder | Capability home behind barrel, gateway consumption | Residency census and ratchet; (s) | Zero callers both ways, archive proof |
+| Natural-language and command layer | Query routes, legacy command handlers | Copilot and MCP through gateway | Layer census; (u), architecture rules | Same proof |
+| Security | Hand scope lists, per-surface auth wrappers | Definition permission enforced by gateway and security capability | Hand security surface census; (u), security proof | Audit allow and deny proven |
+| Documentation | Duplicate or stale documents, hand indexes | One solution baseline, generated indexes | Duplicate-home census; (o), (h), (d) | Source archived proof-based, references swept |
+
+### 14.1 Manual-surface gate
+
+Check (u) rejects added, renamed, or copied files under `src/` in a
+catalogue, catalog, registry, or doors directory, or named with those
+suffixes, and content-scans added lines in `src/**` at any path for
+net-new hand operation registries: hand operation arrays, MCP-scope
+operation entries with input schema and handler, and fake generated
+definition projections. Expanding an existing manual file or renaming it
+outside a doors directory still fails; removing such patterns passes.
+Exemption is proven, never name-only: generated only with a generated
+do-not-edit header, definition only for an exact definition filename or
+directory declaring identity, operations, data, interface, and test
+markers, or the survivor definition functions used in the same file. The
+check is diff-derived with no hand pin or list, derives the existing
+manual-surface census at base and head with no stored baseline, and fails
+any increase; no second hand-door count duplicates it. Adjacent residue
+is named, not duplicated: tool-registration gating, client bundle
+boundary, and residency each have their owning mechanism.
+
+### 14.2 Generation declaration
+
+Every change carries a `Generation:` declaration: generated, behavior, or
+not-applicable, with no new manual pin or census. On capability code,
+behavior or not-applicable also names the residue owner and why generation
+does not cover the surface, or check (q) fails. Generated mirrored-test
+delta is required where check (r) applies. The declaration is a claim the
+gates verify, never a substitute for generation.
+
+### 14.3 Evidence and conformance
+
+- Operation catalogue with operation identity, auth scope, and successor
+  listing for renames.
+- Runtime evidence that every registered route answers; a documented but
+  unreachable operation is a defect.
+- Contract verdicts recorded per release; generated catalogue and client
+  drift-checked in continuous integration; contract tests for every
+  cross-capability surface, both surfaces as consumers.
+- Planted guard proof: bypass cases fail named, conforming cases pass.
+  A mechanism is tested against its own and collaborators' failing cases
+  before it is called done.
+- Waivers require owner, reason, compensating control, and expiry;
+  expired waivers block the affected change. A surface without a
+  definition or gate is a named gap, never conformance.
+
+## 15. Foundations and named gaps
+
+The foundations that make conformance the easy path, their current state,
+and the census each one shrinks. Mechanisms land serially; dependents
+rebase onto the landed mechanism rather than building around it.
+
+| Foundation | State | Owner | Census shrink |
+|---|---|---|---|
+| Gate and right path | Gate rejects; scaffolding makes the conforming path easier | CFO lane | Manual surface down |
+| One definition | Identity, data, interface, and test fields joining | CTO | Hand definition down |
+| One generator in CI | Drift gate landed; queue regeneration completing | CTO with CDO and CISO | Manual generated edits down |
+| One gateway | Registrar and middleware completing; family migration in order | CFO with CBO singularity, CTO review | Hand door down |
+| Capability residency | Homes exist; ratchet differential completing | COO | Code outside home down |
+| Data derivation | Schema truth and full derivation enabled; integration completing | CTO with CDO and CIO | Hand validation down |
+| Configuration | Externalized configuration; effective-value view completing; owner named in catalogue row | SupraSet owner, COO consumer | Scattered configuration down |
+| Verification selection | Generated mirrored tests gated; configurable selection completing | CISO with CTO | Manual test down |
+| Catalogue registration | Marker-only entries retiring; real registration and consumption completing | CTO with CDO | Marker-only entry down |
+| Archive proof | Proof process landed; automated proof and closure completing | CFO with CLO | Unproven archive down |
+| Documentation sync | Baseline and doc-sync landed; generation completing | COO with CFO, every change | Stale and duplicate document down |
+
+## 16. The sequence — every change
+
+1. **Regression, fleet, existing mechanism first.** Check whether code,
+   data, or configuration has regressed; document root cause and fix as
+   first priority. Search existing records and documents by capability,
+   product, file area, and mechanism concept. Name the one existing home
+   and owning lane for every reusable mechanism before writing code.
+   Authorization to fix a gap is not authorization to invent the
+   mechanism that fills it.
 2. **Capability home, one responsibility, frameworks first.** Code lives
-   once in its capability home (`core/`, `ports/`, `adapters/` behind
-   one barrel), consumed through ports only. One single responsibility
-   per class/file; a slice touching an oversized file extracts the
-   responsibility it touches. Gang of Four, SOLID and GRASP patterns
-   name the structure; libraries/frameworks before custom code. Agents
-   are thin think wrappers over deterministic APIs/MCPs and own no
-   data, logic, config, or surfaces. Fully off Durable Objects:
-   nothing calls a DO; DO code exits by deprecation proof.
-3. **Define once.** Every operation is declared once with one
-   `defineOperation` definition in the owning capability (section
-   below). No second authored shape: the SupraReg catalogue entry is a
-   generated projection of the definition, never a parallel
-   declaration.
-4. **Never hand-build what generation owns.** No hand-built registries,
-   catalogues, doors, routes, MCP registration (`server.registerTool`),
-   clients, forms, or tests that generation owns. No fake "generated"
-   projections, no retired `scope`/`inputSchema`/`outputSchema`/
-   `handler` shapes, no renaming a hand registry to `operations.ts` to
-   look generated. A name is not generation; only the one pipeline's
-   output is.
-5. **CI generates every surface.** The one generation pipeline generates
-   REST, MCP, OpenAPI/Scalar, catalogue, typed client, UI, and tests
-   from the definition. Drift between definition and generated output
-   fails the build. Generated output is never hand-edited.
-6. **One gateway.** Generated definitions register through
-   `registerApiOperations` / `registerMcpOperations` and the one Hono
-   middleware gateway. Validation, identity, tenant/broker checks,
-   limits, rate limit, audit, and error format happen once there,
-   parameterized from the definition. Copilot uses MCP client to MCP
-   server over MCP protocol only, never in-process. Hand-built doors
-   (`defineDoor`, `registerDoors`) are deprecated names: the survivor
-   mechanism is the gateway operation definition.
-7. **Data and config.** Drizzle schema is the single source of truth;
-   deterministic state lives in D1/R2, never in a Durable Object or an
-   agent. Every variable/default is externalized, configurable, and
-   manageable through UX in the same slice that adds it. Everything is
-   multi-tenant. No fixed dates anywhere.
-8. **Generated tests, manual retirement, census shrink.** Tests are
-   generated, classified, and capability-mirrored
-   (`tests/supra/<capability>/<level>/`). Every PR retires manual
-   equivalents title-preserved and shrinks a named derived census;
-   manual surfaces/tests/hand doors/NLQ/DO counts never increase. No
-   manual pins, no hand-maintained lists.
-9. **Documentation minimum plus relevant.** Capability doc, SupraWay
-   doc, plan, and solution doc are the minimum for a capability slice,
-   never a cap; every other relevant document is identified and
-   updated in the same PR. Documents ride the code PR; no standalone
-   docs PR, no documentation for work that never landed.
-10. **Proof before merge, live proof after.** Impacted tests and
-    preflight locally first; adversarial bypass cases must fail the
-    Policy Gate; required CI green by name; serial merge queue only,
-    no merge windows. After merge: Docker live proof through Scalar,
-    MCP Explorer, and customer journeys. Merged is not live; production
-    deploy state is named separately, never assumed.
+   once in its capability home behind one barrel, consumed through ports
+   and generated surfaces only. Libraries and frameworks over custom
+   code; patterns and principles named per structure.
+3. **Reuse proof, then definition.** Enhance the existing definition;
+   never duplicate. Edit the definition in the capability home,
+   regenerate, and commit definition and generated output together.
+4. **Gateway consumption.** Register through the one gateway; migrate
+   consumers in the same change; retire hand surfaces on proof.
+5. **Tests generated.** Contract, property, and mirrored suites from the
+   definition; SupraOps quality assurance executed; SupraIVV verdict
+   where required.
+6. **Documentation same change.** Capability document, SupraWay document,
+   plan, and solution document are the minimum — never a cap. Every other
+   relevant document is identified and updated in the same change, or the
+   change declares no process-documentation impact with a reason.
+   Documentation created is promoted to the repository the same day; a
+   local-only document older than a day is the failure class
+   unpromoted document. Decisions land as ADRs in the same change.
+7. **Verify on current base.** Rebase locally onto latest main before
+   publishing and whenever main moves; verify tiers on the exact head;
+   required checks green by name; a green tied to an old base verifies
+   nothing.
+8. **Deliver through the queue.** Publish early as a draft, fix in place,
+   enroll serially on green, merge only through the queue, never over
+   red and never directly.
+9. **Prove live.** Docker parity, API and MCP explorer proof, rendered
+   surfaces, census delta, and completion record naming what was
+   exercised and what remains owed.
 
-## The one definition
+Refactor, move, and split on touch: gate findings in touched code are
+fixed in the code, never by changing the gate or seeking a moved-code
+allowance. Scope is never reduced to make a change mergeable, and filing
+residue never substitutes for completing the slice.
 
-One `defineOperation` per operation, in the owning capability folder,
-carrying everything generation and the gateway need:
+## 17. Migration, deprecation, and archive
 
-- **Identity:** immutable operation identity (consumers bind by it, so
-  a rename has no consumer effect), capability slug, entity, operation
-  verb, owner lane, hub, SupraOne identification.
-- **Schema:** one field-level Zod input/output schema per operation —
-  no JSON schema work, no second validation shape.
-- **Permission:** scope, HITL requirement with proposer ≠ approver,
-  default-deny, exact operation identity on allow and deny.
-- **Service:** named service behind its port; the definition declares,
-  the service executes; deterministic code never calls agentic code.
-- **Execution:** sync or queued, limits, rate limit, idempotency,
-  pagination, error format — enforced once by gateway middleware.
-- **Audit:** SupraAud record on allow and deny, identical API/MCP
-  semantics.
-- **UI:** field labels, form/section fields and route identity for the
-  generated SupraExp surface; custom components only where
-  presentation earns it.
-- **Test invariants:** authored invariants only; contract, property
-  and mirrored suites are generated from them.
+Migration proceeds family by family. Consumers migrate in the same change
+as the rename or replacement; names, paths, scopes, human-approval
+behaviour, and business behaviour are preserved unless the definition
+itself changes them deliberately. Deprecated code is never deleted. The
+standard exit, on proof:
 
-## Naming
+1. Named successor proven better-or-equivalent and consumed.
+2. Zero callers proven both ways.
+3. Evidence record written.
+4. Rename to the deprecated form with a superseded-by marker.
+5. Move to the repository archive, path mirrored.
 
-Naming follows the one naming standard — CDO draft
-`docs/architecture/standards/naming-standard.md` in PR #8772, fleet
-feedback via the document — covering capability, table, operation,
-API, MCP, UI, service, job and event, mapped as slug + entity +
-operation generating every surface name. Settled today and not
-reopened by the draft:
+A deprecated label is a claim, never proof. Agents call capability
+services over protocol surfaces; deterministic work never runs in an
+agent. Overlapping documents follow the same lifecycle: substance
+consolidates into the one successor, references sweep to zero stale
+pointers, and the source archives path-mirrored. The development-process
+document, the full-stack generation standard substance, and the
+application-integration standard substance consolidate into this solution;
+no duplicate normative home remains. Naming standards are not
+consolidated: they remain standards, linked and applicable. Capability
+and SupraWay documents with outdated content are updated in place by
+their owners on touch, never absorbed.
 
-- API and MCP names derive from the one definition:
-  `api_<slug>_<operation>` / `mcp_<slug>_<operation>`, identical
-  remainder, underscore separator, short capability slug (for example
-  `api_tik_*` / `mcp_tik_*`, `api_tap_*` / `mcp_tap_*`).
-- Grandfathered live names (for example SupraPub `pub_*`) are recorded
-  once in the definition, never renamed casually and never aliased.
-- Resource paths follow the SupraVia resource-path grammar
-  (supravia-SW-10): generated from the typed resource declaration
-  under `/api/v2/<slug>/...`, method carries the verb.
-- Code file/type/function/test naming follows
-  `docs/architecture/domains/code/11-coding-and-naming.md`; branch,
-  issue and PR naming follows gitops/deliver rules
-  (`feat/<issue>-<short-description>`).
+## 18. Ownership
 
-Recorded conflicts for CDO/CTO ruling in PR #8772, not silently
-adopted: the draft's full-slug examples (`api_supratap_list_datasets`)
-against settled short slugs (`api_tap_*`); its branch example
-(`feat/supratap-dataset-list`) against the delivery branch rule; its
-kebab file naming against the code naming standard
-(`camelCase.ts` / `PascalCase.tsx`). Until ruled, settled naming
-above governs new work.
+- **CTO** owns generation, definition alignment, gateway design review,
+  and the SupraOps allocation; the pipeline collaborator builds into the
+  one pipeline and collaborators plug components in. No parallel
+  generator, gateway, definition, or gate.
+- **CFO** owns the finance hub capabilities, the gateway mechanism build,
+  and gate conformance for manual surfaces; payment definitions harvest
+  into generated gateway definitions, never hand doors.
+- **CBO** owns gateway singularity coordination and the
+  tool-registration ratchet.
+- **CISO** owns the SupraIVV verdict and security proof: independent
+  verification that a change does what it claims and breaks nothing it
+  should not.
+- **CEO** is the sole maker of Supra catalogue changes and owns the
+  standards index; other lanes link Supra documents, they do not edit
+  them in parallel.
+- **COO** owns SupraTik and consumes and migrates: operations onto the one
+  definition, residency and census ratchets in the one Policy Gate, live
+  proof. COO does not invent another mechanism.
+- **CDO** owns naming-standard content and pipeline collaboration;
+  **CPO** owns generated experience consumption; **CAIO** owns agentic
+  consumption and manual-dispatch retirement; **CIO** owns owned-table
+  schema slices; **CLO** owns proof-based closure and privacy and
+  regulatory standards.
 
-## Data
+Ownership is verified before it is asserted, owner is distinguished from
+optimizer, and a wrong claim is retracted in the same channel at once.
 
-- Drizzle table definition in the owning capability folder is the
-  table truth; one owner per table, no projections or copies, 3NF
-  minimum, DML/DDL externalized, nothing DML/DDL in code.
-- Full drizzle-zod derivation (owner enabled 2026-12-26): validation
-  schemas derive from the canonical table, pick/omit/extend inside
-  the one definition, never the raw stored row; table-less operations
-  use plain Zod. Implemented once in the SupraOps generation pipeline
-  (#8163); capabilities do not import drizzle-zod directly. Generated
-  drift/conformance gate; hand validation exits by deprecation proof.
-- Schema files are generated by drizzle-kit into
-  `src/data/migrations/` — call them schema files, not migrations; no
-  hand-written DDL, no rows copied on a move.
-- Each capability owns its data adapters/ports in its folder; other
-  capabilities consume generated API/MCP through the gateway only.
-  SupraTap is the one data ingress; no direct providers.
-- Broker/provider neutrality: `brokerId` and `dataProviderId` are
-  independent tenant selections; no silent provider fallback.
+## 19. Optimization loop
 
-## Generation pipeline and generated surfaces
+The baseline optimizes itself. Daily, failures are named by class with
+root cause and a mechanism fix made or filed the same day; improvement
+work is filed only for verified gaps under owned capability programs and
+worked only on approval. Mechanically generated proof — gate results,
+census deltas, dispositions, archive-review convergence — replaces
+commentary. When a fix keeps failing, analysis stops and the code is
+traced call by call. Every optimization lands in the one mechanism,
+document, or definition it improves, in the same change as the proving
+code or gate, and this solution is updated wherever the optimization
+changes the baseline. The loop is never forked into a lane-local variant.
 
-One pipeline, one registry/runner (`gen:all` / `gen:check`), owned by
-CTO (#8116 single owner), built by CDO (#8163), catalogue/census/
-barrels module by CISO (#8152–#8155), consumed by every lane. No
-parallel generator, definition, gateway or gate. From the one
-definition it generates:
+## 20. References
 
-| Surface   | Generated artifact                                   |
-| --------- | ---------------------------------------------------- |
-| API       | Hono route + OpenAPI operation, Scalar docs page     |
-| MCP       | MCP tool registration through the gateway registrar  |
-| Catalogue | SupraReg entry derived from the definition           |
-| Client    | Typed client consumed by UI, Copilot, capabilities   |
-| UI        | SupraExp form/section fields from the field schema   |
-| Tests     | Contract, property and capability-mirrored suites    |
-| Docs      | Document index entries; capability/SupraWay sync     |
-| Data      | Schema files and drizzle-zod validation derivation   |
+### 20.1 Architecture Decision Records
 
-`gen:check` in CI fails on drift, stale generated output, or a
-hand-edited generated file. Planted drift must fail before the
-pipeline is claimed proven.
+Decisions governing this solution are recorded as ADRs and linked here.
+A new decision lands as an ADR in its domain folder in the same change
+that implements it, and this section gains its link in that change.
 
-## One Hono middleware gateway
+- [Platform ADR — one SupraHub solution baseline, generated surfaces, and SupraOps delivery](../adr/platform/0048-one-suprahub-solution-baseline.md)
+- [Platform ADR 0043 — portable core, thin platform shell](../adr/platform/0043-portable-core-wasm-target.md)
+- [Platform ADR 0046 — portability, no platform dependency except open kits](../adr/platform/0046-portability-local-first.md)
+- [Data ADR 0044 — database-authoritative deterministic work](../adr/data/0044-d1-authoritative-deterministic-work.md)
+- [Data ADR 0047 — one seeding place](../adr/data/0047-one-seeding-place.md)
+- [Scheduling ADR 0042 — one scheduler](../adr/scheduling/0042-supratik-one-scheduler.md)
+- [Security ADR 0012 — MCP tool permissions](../adr/security/0012-mcp-tool-permissions.md)
+- [ADR index](../adr/index.md) — per-domain filing rule and full listing.
 
-Doors and NLQ are deprecated/archived, replaced by one Hono middleware
-gateway built once, lossless and additive (#8769, under #8167).
-Modular, externalized, parameterized — Gang of Four / SOLID / GRASP,
-never a monolithic register. Middleware owns once, parameterized from
-the definition: validation, user/tenant/broker checks, limits, rate
-limit, audit, error format. Hono built-ins are adopted where they fit
-(CTO #8706 disposition after the mechanism lands); custom middleware
-names why a built-in does not fit. Copilot reaches MCP over protocol
-only. SupraTik and SupraTap are the proving slice; family migration
-order and status live in `docs/supra/supravia.md`.
+### 20.2 Governing documents
 
-## Security, UI, tests
+| Document | Owns |
+|---|---|
+| [`AGENTS.md`](../../../AGENTS.md) | Entry point and orientation; points to the master index |
+| [`process-index.md`](../../agents/process-index.md) | Master index of process documentation |
+| [`suprahub.md`](../../supra/suprahub.md) | Hubs, capabilities, owners, composition, placement |
+| [`suprapod.md`](../../supra/suprapod.md) | Base platform every capability builds on |
+| [`supraops.md`](../../supra/supraops.md) | Delivery automation, generation pipeline, quality ownership, merge queue, Docker proof |
+| [`supravia.md`](../../supra/supravia.md) | Integration capability and gateway consumption |
+| [`supraone.md`](../../supra/supraone.md) | One implementation: reuse proof, survivor, deprecate and archive on evidence |
+| [`supraway.md`](../../supra/supraway.md) | Operating-pattern catalogue and per-capability ways |
+| [`standards.md`](../standards/standards.md) | Aspect standards catalogue, including naming standards |
+| [`gitops.md`](../../agents/gitops.md) | Delivery only: records, branches, changes, continuous integration, Policy Gate, merge queue, superseded proof |
+| [`documentation/index.md`](../../documentation/index.md) | Documentation lifecycle, templates, impact and synchronization |
+| [`documentation-promotion.md`](../../agents/documentation-promotion.md) | Same-day promotion and the documentation minimum |
+| [`deprecation-process.md`](../../agents/deprecation-process.md) | Deprecate and archive only on proven successor, zero callers, evidence |
+| [`quality-assurance-standard.md`](../standards/quality-assurance-standard.md) | Test levels, classification, generated and mirrored tests |
+| [`supraivv-solution.md`](supraivv-solution.md) | Surface testing map and live proof |
+| [`cicd.md`](../domains/infrastructure/cicd.md) | Generation drift, gates, continuous-integration machinery, Docker proof |
+| [`engineering-process.md`](../../agents/engineering-process.md) | Test-driven development, reuse, derived invariants and censuses |
+| [`regression-discipline.md`](../../agents/regression-discipline.md) | Regression check first, root cause and fix as first priority |
+| [`repository-reconnaissance.md`](../../agents/repository-reconnaissance.md) | Verify state across references before claiming absence or completion |
+| [`skills.md`](../../agents/skills.md) | Skill router: which document owns each task |
+| [`document-index.md`](../../agents/document-index.md) | Generated document indexes; unindexed is a governance failure |
+| [`anti-work-loss.md`](../../agents/anti-work-loss.md) | Superseded work closes only on successor proof |
 
-- **Security:** permission, scope and HITL are declared in the
-  definition and enforced by SupraSec/SupraAud through the gateway —
-  default-deny, exact identity, audit allow and deny, credentials as
-  references only, no generated bypass.
-- **UI:** third generated surface. SupraExp renderer consumes the
-  generated client and field schema; surfaces registered once,
-  identity from SupraWho, enforcement by SupraSec, audit by SupraAud.
-  UX URLs are `?tab=<id>` on the app; never API URLs to the user.
-- **Tests:** generated contract/property/mirrored suites (#8714 →
-  #8715), fast-check, Vitest, Playwright, Stryker mutation strength,
-  SupraIVV independent verdict. Manual tests retire title-preserved;
-  the manual-test census only shrinks.
-
-## Gates and censuses
-
-Mechanisms first: a standard without a gate is a named gap. The one
-Policy Gate rejects hand registries/catalogues/doors, fake generated
-definitions, hand `registerTool`, manual pins/lists/baselines, and
-Generation-declaration abuse; derived censuses — manual surfaces,
-manual tests, hand doors, NLQ files/callers, DO bindings/classes/
-callers — are computed base-versus-head, never increase, and shrink
-on touch or the PR names mechanically-none with a verified Ratchet
-declaration. Adversarial bypass fixtures must fail red before the
-gate is claimed green. Waivers require owner, reason, compensating
-control and expiry; expired waivers block.
-
-## Entire generation process and pipeline
-
-The entire generation process is documented here, end to end, in one
-place. The naming standard remains a separate standard and is the
-source that helps define exactly what can be generated: every named
-thing in its categories is a generated layer below, derived from the
-one definition, never hand-carried.
-
-Pipeline stages, in order, for every capability and every change:
-
-1. **Author.** Edit only the definition, the business service behind
-   its port, and capability data adapters. Nothing else is authored.
-2. **Validate definition.** Schema, identity, naming, permission,
-   service, execution, audit, UI and test invariants are checked as
-   one definition; an incomplete definition fails before generation.
-3. **Generate.** The one pipeline registry/runner generates every
-   layer in the table below from the definition and the naming
-   standard categories, in dependency order: identity and catalogue,
-   data and validation, API and MCP, client and UI, tests, docs,
-   observability and operations artifacts.
-4. **Drift check.** Regeneration in continuous integration must
-   reproduce the committed generated output exactly; drift, stale
-   output or a hand-edited generated file fails.
-5. **Gate.** Policy Gate and censuses reject every manual form in the
-   table; touched manual census shrinks strictly or proves
-   mechanically none.
-6. **Register and serve.** Generated API/MCP operations register
-   through the one Hono middleware gateway; catalogue, client and UI
-   consume the same generated identity.
-7. **Prove.** Generated tests, planted bypass/drift failure, required
-   checks green by name, serial Merge Queue, then Docker, Scalar and
-   MCP Explorer live proof. Merged is not live-proven.
-8. **Retire.** Replaced manual forms exit by deprecation proof and
-   path-mirrored archive; censuses record the shrink.
-
-### Generated layers
-
-| Layer | Definition source | Generated artifact | Naming rule | Gate / census | Manual form retired | Owner / gap |
-| ----- | ----------------- | ------------------ | ----------- | ------------- | ------------------- | ----------- |
-| Capability, hub | Capability definition identity | Registry entry, placement, barrel | Naming standard: capability/hub | Residency census, catalogue gate | Hand placement lists | CEO/CTO |
-| Table, column | Data definition | Schema files, validation derivation | Naming: table/column | Drift check, hand-schema census | Hand DDL, hand Zod | CDO/CIO |
-| Operation | Operation definition | API + MCP + catalogue + client | Naming: operation, slug+entity+operation | Manual-surface census | Hand registry | CTO/CFO |
-| File, folder, document | Capability/definition identity | Homes, document indexes, docs stubs | Naming: file/folder/document; code naming standard | Generated index stale check, doc-sync | Hand indexes | CEO/COO |
-| Config, setting, env | Definition/config declaration | Externalized config, UX setting | Naming: config/setting/env | No-hardcoding gate | Hardcoded defaults | Capability owner |
-| Permission, role, identity | Definition permission | Scope, role, principal registry | Naming: permission/role/identity | Security proof, default-deny | Hand scope lists | CISO |
-| API, endpoint | Operation definition | Hono route, OpenAPI, Scalar | Naming: API/endpoint, identical remainder | Hand-door census | Hand routes | CFO/CTO |
-| MCP | Operation definition | MCP tool via gateway registrar | Naming: MCP, identical remainder | registerTool ratchet | Hand registration | CFO/CBO |
-| Client | Operation definition | Typed client | Naming: generated client | Bundle boundary, drift | Hand client/types | CTO/CPO |
-| Test | Test invariants | Contract/property/mirrored suites | Naming: generated test | Manual-test census strictly down | Hand tests/pins | CTO/CISO |
-| Issue, PR, branch | Delivery declaration | Issue/PR/branch identity | Naming: planning/delivery; delivery rule governs branch form | Delivery gates | Ad-hoc naming | Owning lane |
-| Migration, seed | Data definition | Schema files, seed artifacts | Naming: migration/seed | Drift check | Hand schema files | CDO |
-| UI route/component | UI fields in definition | Nav, route, form, section | Naming: UI route/component | Manual UI seam census | Hand forms/nav lists | CPO |
-| Service, job, schedule, workflow | Service/execution declaration | Service binding, job/schedule/workflow registration | Naming: service/job/schedule/workflow | Dispatch registry census | Hand dispatch registries | CAIO/COO |
-| Queue, topic, event | Event declaration | Queue/topic binding, event schema | Naming: queue/topic/event | Schema validation gate | Hand event shapes | CTO |
-| Exception, error, message | Outcome declaration | Error/message catalogue entries | Naming: exception/error/message | Outcome catalogue gate | Raw throws/messages | CISO/CTO |
-| Metric, log, trace, cache | Observability declaration | Metric/log/trace/cache identity | Naming: metric/log/trace/cache | Observability census | Hand observability names | CISO/COO |
-| Catalogue, report, export | Definition identity | Catalogue entry, report/export artifact | Naming: catalogue/report/export | Manual catalogue census | Hand catalogue/report lists | CISO/CDO |
-| Deployment, infrastructure | Deployment declaration | Environment/release/workflow artifacts | Naming: deployment/infrastructure | Deployment gate, Docker proof | Hand deployment config | COO/CDO |
-| Performance | Budget declaration | Budget checks, load artifacts | Naming: performance | Performance gate/census | Unbudgeted surfaces | CDO/COO |
-| Observability, operations | Operations declaration | Alerts, runbooks, incident identity | Naming: observability/operations | Operations census | Hand runbook/alert lists | COO/CISO |
-| Registry | Definition identity | One-Way registry entry, generated index | Naming: identity/registry | Catalogue/registry gate | Hand registries | CTO/CISO |
-| Security | Permission/HITL/audit declaration | Gateway enforcement, audit records | Naming: permission/role | Security proof consumer | Per-surface auth wrappers | CISO |
-| Data | Data definition | Tables, adapters consumed via generated API/MCP | Naming: table/column | Residency/data census | Cross-capability table reads | CDO/CIO |
-
-### Applicable standards in the generation process
-
-Standards remain separate, applicable and part of the process, linked
-not consolidated. Each applies at the pipeline stage named:
-
-| Standard | Layer generated | Pipeline stage | Gate / census | Owner |
-| -------- | --------------- | -------------- | ------------- | ----- |
-| Naming | Every named layer above | Author, generate | Naming conformance, hand-name census | CDO |
-| Organization/layout | Capability/folder/file homes | Author | Residency census | CDO/COO |
-| Generation | All generated surfaces | Generate, drift check | Drift gate, manual-surface census | CDO/CTO |
-| Performance | Budgets, load artifacts | Validate, prove | Performance gate | CDO |
-| Deployment/infrastructure | Deployment artifacts | Register, prove | Docker proof | CDO/COO |
-| Data | Tables, validation, seeds | Generate | Drift, hand-schema census | CDO |
-| Identity/security | Permission, role, audit | Validate, serve | Security proof | CISO |
-| UX/accessibility | UI route/component/form | Generate | UI seam census | CPO |
-| Quality assurance | Generated tests | Generate, prove | Manual-test census | CISO |
-| Observability | Metric/log/trace/alert | Generate, serve | Observability census | CISO |
-| Operations/release | Runbook, release, incident | Prove, retire | Operations census | COO |
-| Documentation | Docs, indexes | Generate, gate | Doc-sync, index stale check | CISO/CEO |
-| Enterprise architecture | Hub/capability placement | Author | Placement census | CEO |
-| Agentic AI | Agent dispatch surfaces | Generate, serve | Dispatch registry census | CAIO |
-| Business/requirements | Capability/product identity | Author | Definition completeness | Owning lane |
-| Privacy/regulatory | Data classification, retention | Validate, serve | Privacy gate | CLO |
-| Supply chain | Dependency artifacts | Generate, gate | Dependency review | COO |
-| Portable SQL | Data access dialect seam | Generate | Dialect-seam rules | CDO |
-| Technology-agnostic | Definition vs technology binding | Author, generate | Standard conformance | CTO |
-| Code standards | File/type/function/test naming, API/MCP/design/structure rules | Author, generate | Code census, architecture rules | CTO |
-
-## Mechanical enforcement, surface by surface
-
-Previously manual work is not retired by instruction; it is retired by
-a generated successor, a derived census that only shrinks, and a gate
-that rejects the manual form. A new capability is scaffolded from its
-definition only — the generator creates the surfaces below, and a
-hand-written surface fails the named check. Every PR touching a manual
-surface shrinks its derived census strictly, or proves mechanically
-none with a verified Ratchet declaration. No manual pin, list or
-baseline anywhere: every census is derived from the tree base-versus-
-head. Waivers require owner, reason, compensating control and expiry;
-an expired waiver blocks the change.
-
-| Surface | Manual form (rejected) | Generated successor | Derived census | Gate rejecting manual form | Deprecate/archive proof | Owner / issue |
-| ------- | ---------------------- | ------------------- | -------------- | --------------------------- | ----------------------- | ------------- |
-| Catalogue / registry | Hand `*_OPERATIONS` registry, fake `*_GENERATED_DEFINITIONS` | SupraReg projection of `defineOperation` | Manual-surface census, content scan `src/**` | Policy Gate (u); (q) generation declaration | Successor consumed, zero callers both ways, `.deprecated.ts`, `archive/` path-mirrored | CTO #8116, CISO #8152–#8153 |
-| API route | Hand route/handler, hand OpenAPI | Gateway `registerApiOperations` from definition | Hand-door census | (u), (q), gen:check drift | Same proof; consumers migrate same PR | CFO #8769, CTO #8578 |
-| MCP tool | Hand `server.registerTool`, `registerDoors` families | Gateway `registerMcpOperations` from definition | registerTool census, shrinking ceiling | (v) approved-registrar ratchet, (u) | Same proof; no aliases | CFO #8769, CBO #8333 |
-| Client | Hand client/types copied from schema | Typed client generated from definition | Hand client seam census | (p) client bundle boundary, gen:check | Same proof | CTO #8157, CEO #8450 |
-| UI | Hand form/fields duplicating schema | SupraExp generated form/section | Manual UI seam census | (u), (q), doc-sync | Same proof | CPO #8720 |
-| Data / validation | Hand Zod duplicating table, hand DDL | Drizzle table + full drizzle-zod derivation, generated schema files | Hand-schema census | gen:check drift, (q) | Same proof; no rows copied | CDO #8163, CIO slices |
-| Tests | Hand tests, manual pins/lists | Generated contract/property/mirrored suites | Manual-test census strictly down | (r) generated delta, (n) no manual pins | Title-preserved retirement on generated equivalence | CTO #8714 → #8715, CISO SupraIVV |
-| Docs | Hand index, stale restatement | Generated document indexes, doc-sync map | Unindexed/stale document census | doc-sync check (o), generated index stale check | Move with references updated; old home removed | CEO index, COO process |
-| Residency | Deterministic code in agent/DO, wrong folder | Capability home behind barrel, gateway consumption | Residency census | Residency ratchet | Zero DO callers both ways, archive proof | COO #8716 |
-| NLQ / command layer | NLQ routes, legacy command handlers | Copilot + MCP through gateway, generated operations | NLQ/command census | (u), dependency-cruiser no-nlq/no-legacy-command | Same proof | CPO #7793, CFO #8769 |
-| Security | Hand scope lists, per-door auth wrappers | Definition permission enforced by gateway/SupraSec | Hand security surface census | (u), SupraSec proof consumer | Same proof; audit allow+deny proven | CISO #8154–#8155 |
-
-Honest gaps where the gate does not yet cover the surface, named not
-hidden: MCP generation platform-wide and the full gateway middleware
-chain are building in #8769; catalogue generation and drift proof in
-#8116/#8152; generated client/UI consumption in #8157/#8720; residency
-ratchet in #8716; conformance evidence in #8450; naming-standard
-conflicts in PR #8772. Until each lands, that surface is a named gap
-with the owner above — new manual work there still shrinks on touch
-and never increases the census.
-
-## Migration, deprecation, archive
-
-Family by family, consumers migrate in the same PR as the rename or
-migration. Deprecated code is never deleted: successor proven
-better-or-equivalent and consumed, zero callers both ways, evidence
-record, rename to `*.deprecated.ts` with a superseded-by marker, then
-repo-root `archive/` path-mirrored. No aliases, bridges, fallbacks or
-legacy routes kept alive. Refactor, move and split on touch; Policy
-Gate findings in touched code are fixed in the code, not in the gate.
-
-## Delivery and live proof
-
-Existing work merged and closed before new work. One issue, one
-branch `feat/<issue>-<short-description>`, draft PR early, lane label
-on every PR, local rebase onto latest main before opening and whenever
-main moves, preflight with the repo Node version, required checks
-green by name, serial Merge Queue only — no merge windows, no parallel
-enqueue, never over red, never direct to main. Slack start/finish in
-#agentic-org naming issue/PR. After merge: Docker parity, Scalar for
-APIs, MCP Explorer for tools, customer journeys. Merged is not
-deployed and not live-proven; deploy state is named separately.
-
-## Ownership, status, gaps
-
-| Slice                                         | Owner / issue                                |
-| --------------------------------------------- | -------------------------------------------- |
-| Generation platform, definition, standard     | CTO — #8116, #8578, #8157, #8714 → #8715     |
-| Hono middleware gateway mechanism             | CFO — #8769 under #8167; CTO review, CBO     |
-| Generation pipeline, naming standard          | CDO — #8163, #8718, PR #8772                 |
-| Catalogue/census/security proof               | CISO — #8152 → #8153 → #8154 → #8155        |
-| Residency ratchet, consumer/Docker proof      | COO — #8716; SupraTik/SupraPub consumers     |
-| Generated UI consumption                      | CPO — #8720 after #8157                      |
-| Manual dispatch registry retirement           | CAIO — #8721                                 |
-| Generated census, registerTool ratchet        | CBO — #8719, #8333                           |
-| Conformance evidence mechanism                | CEO — #8450; standards index owner           |
-| Proof-close, deprecation evidence             | CLO                                          |
-| Owned-table/schema slices                     | CIO with CDO                                 |
-
-Status is verified live on GitHub, never repeated from this document:
-a draft, a filed issue or a merged docs change is not implemented.
-Named gaps today include the gateway middleware chain and MCP
-generation (#8769), definition-schema alignment (#8578), catalogue
-generation (#8152), naming-standard conflicts (PR #8772), and stale
-door terminology in capability documents, each with the owner above.
-
-## Optimization loop
-
-SupraOne is the operating model: Create on reuse proof, Survivor on
-evidence, Deprecate on proof better-or-equivalent, Archive on
-evidence. The daily duty proves SupraOne with mechanically generated
-proof — gate results, census deltas, dispositions — and files
-improvement sub-issues only for verified gaps, discussed before
-working. Every optimization that changes this baseline updates this
-document in the same PR as the proving code/gate, with doc-sync
-owning documents checked against `config/doc-sync-map.json`.
-Documentation is promoted to GitHub the same day; a local-only
-document older than a day is a failure. This document is the baseline
-everybody uses, and the record of how it keeps getting better.
-
-## Consolidation: exactly three documents into one
-
-Exactly three overlapping documents consolidate into this one
-full-stack standard for building a generated application:
-
-| Consolidated document | Disposition |
-| --------------------- | ----------- |
-| `docs/agents/suprahub-development-process.md` | Moved here and expanded; old path removed in #8773 |
-| PR #8774 `docs/architecture/standards/full-stack-generation-standard.md` | Substance folded here; does not land as a separate document |
-| `docs/architecture/standards/application-integration-standard.md` | Normative requirements, capability definition, technology matrix, process/gate, enforcement and gaps folded here; source becomes pointer-only, then proof-based deprecated/archive after successor consumed and references updated (CTO owner) |
-
-Naming documents are **not** consolidated: naming standards remain
-standards in their own home, linked from Naming above. Document
-promotion is still required: documentation created is promoted to
-GitHub the same day, riding the code PR. Every capability document
-and every SupraVia/SupraVe document with outdated content is updated
-in place, not consolidated; capability/design/SupraWays documents
-keep capability-specific facts and link here for the process.
-
-Folded normative requirements from the Application Integration
-Standard: one field-level schema per operation is the single
-definition, exact same operation string after `api_`/`mcp_` prefix,
-consumers bind by immutable identity; consumption across boundaries
-through generated API/MCP/client/catalogue only, no deep imports, no
-reading another capability's tables, no aliases; auth scope, errors,
-pagination, idempotency, versioning, audit, quota and tool annotations
-are in the definition; mutating receivers idempotent, bounded backoff
-with jitter, circuit breakers and rate limits on external connectors;
-events structured, correlation-identified, schema-validated, additive
-change tolerated, unknown critical fields rejected by name; advertised
-surfaces are implemented surfaces, runtime-pinned. Standards adopted:
-DDD, hexagonal ports/adapters, Enterprise Integration Patterns,
-OpenAPI 3.1, MCP, RFC 9110 resource paths. Patterns: Facade, Adapter,
-Strategy, Decorator, Chain of Responsibility; SOLID and GRASP as in
-the sequence. Technology matrix: identity → SupraReg catalogue,
-operations → Hono/`@hono/zod-openapi`/Scalar and `@hono/mcp`, data →
-Drizzle/drizzle-kit/drizzle-zod/D1, UI → SupraExp, tests →
-fast-check/Vitest/Playwright/Stryker/SupraIVV, generation → SupraOps
-modular scripts with ts-morph, ast-grep, Knip, dependency-cruiser,
-Prettier; gates and residue per Mechanical enforcement above.
-
-## Governing documents
-
-Detail lives in these homes; they link back here for the process and
-do not restate it.
-
-| Document                                                                                                  | Owns                                                                                                     |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`AGENTS.md`](../../../AGENTS.md)                                                                         | Entry point and mandatory orientation; points here and to the master index                               |
-| [`process-index.md`](../../agents/process-index.md)                                                       | Master index of agent process documentation; which document owns each process                            |
-| [`application-integration-standard.md`](../standards/application-integration-standard.md)                              | One capability/operation definition, generated surfaces, gateway, ports/adapters, definition conformance |
-| [`supravia.md`](../../supra/supravia.md)                                                                  | Gateway/generation model; hand doors and NLQ deprecated                                                  |
-| [`supraone.md`](../../supra/supraone.md)                                                                  | One implementation: reuse proof, survivor, deprecate/archive on evidence, fleet coordination             |
-| [`gitops.md`](../../agents/gitops.md)                                                                     | GitHub delivery only: issues, branches, PRs, CI, Policy Gate, merge queue, superseded proof              |
-| [`quality-assurance-standard.md`](../standards/quality-assurance-standard.md)                                          | Test levels/types, classification grammar, generated/mirrored tests                                      |
-| [`supraivv-solution.md`](supraivv-solution.md)                                                | Surface testing map and live proof (API, MCP, UX, Copilot, autopilot, scheduler, webhooks, journeys)     |
-| [`documentation-promotion.md`](../../agents/documentation-promotion.md)                                   | Same-day promotion; capability + SupraWay + plan + solution minimum plus every relevant document         |
-| [`cicd.md`](../domains/infrastructure/cicd.md)                                                            | Generation drift, gates, CI machinery, Docker proof                                                      |
-| [`engineering-process.md`](../../agents/engineering-process.md)                                           | TDD, reuse, derived invariants and generated census over hand-maintained lists                           |
-| [`deprecation-process.md`](../../agents/deprecation-process.md)                                           | Deprecate/archive only on proven better-or-equivalent successor, zero callers, evidence record           |
-| [`regression-discipline.md`](../../agents/regression-discipline.md)                                       | Regression check first, RCA/fix as first priority                                                        |
-| [`repository-reconnaissance.md`](../../agents/repository-reconnaissance.md)                               | Verify repo/issue/PR/document state across refs before claiming absence or completion                    |
-| [`skills.md`](../../agents/skills.md)                                                                     | Skill router: for each task, the document that owns it                                                   |
-| [`document-index.md`](../../agents/document-index.md)                                                     | Generated document indexes; an unindexed document is a governance failure                                |
-| [`anti-work-loss.md`](../../agents/anti-work-loss.md)                                                     | Superseded work closes only on successor proof, never force-close                                        |
-| [`suprahub.md`](../../supra/suprahub.md)                                                                  | Hubs, ownable capabilities and owners, composition, placement                                            |
-| [`suprapod.md`](../../supra/suprapod.md)                                                                  | Base platform every capability builds on                                                                 |
-| [`supraway.md`](../../supra/supraway.md) + [`supraways/`](../../supra/supraways/)                          | SupraWays catalogue and per-capability ways of building/consuming                                        |
-| [`standards.md`](../standards/standards.md)                                                                            | Aspect standards catalogue; enforceable rules per aspect                                                 |
-| [`documentation/index.md`](../../documentation/index.md) + [`templates/`](../../documentation/templates/) | Documentation home, lifecycle, and capability/SupraWay/plan/solution/test-plan templates                 |
-
-Per-capability documents follow the minimum in step 9:
-`docs/supra/<capability>.md`,
-`docs/supra/supraways/<capability>-supraway.md`, the capability plan
-under `docs/plans/`, and
-`docs/architecture/solution/<capability>-solution.md`, created from
-the templates above and updated in the slice that touches the
-capability.
+Per-capability documents follow the minimum in section 16: capability
+document, SupraWay document, capability plan, and capability solution
+document, created from the documentation templates and updated in the
+slice that touches the capability.

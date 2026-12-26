@@ -1,3 +1,4 @@
+<!-- @deprecated superseded-by: docs/architecture/solution/suprahub-solution.md -->
 ---
 type: standards
 hub: platform
