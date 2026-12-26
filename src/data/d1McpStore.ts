@@ -172,10 +172,7 @@ export class D1McpStore {
       .select()
       .from(agentMcpSettings)
       .where(
-        and(
-          eq(agentMcpSettings.scopeId, scopeId),
-          eq(agentMcpSettings.settingKey, settingKey),
-        ),
+        and(eq(agentMcpSettings.scopeId, scopeId), eq(agentMcpSettings.settingKey, settingKey)),
       )
       .limit(1);
     return rows[0]?.settingValue ?? null;
@@ -190,6 +187,10 @@ export class D1McpStore {
     await this.ensure();
     const updatedAtMs = opts?.nowMs ?? Date.now();
     const updatedBy = opts?.updatedBy ?? null;
+    // #7827 item 5: an operator write marks the row
+    // operator-modified in the same table; seed provenance
+    // (seedHash/seedVersion) is preserved so smart seeding can
+    // tell an operator edit from a seed-owned row.
     await this.db
       .insert(agentMcpSettings)
       .values({
@@ -198,6 +199,7 @@ export class D1McpStore {
         settingValue,
         updatedAtMs,
         updatedBy,
+        operatorModified: 1,
       })
       .onConflictDoUpdate({
         target: [agentMcpSettings.scopeId, agentMcpSettings.settingKey],
@@ -205,8 +207,72 @@ export class D1McpStore {
           settingValue,
           updatedAtMs,
           updatedBy,
+          operatorModified: 1,
         },
       });
+  }
+
+  /** #7827: live seed provenance for one scope, same table. */
+  async listSettingSeedRows(scopeId: string): Promise<
+    Array<{
+      key: string;
+      value: string;
+      seedHash: string | null;
+      seedVersion: number | null;
+      operatorModified: boolean;
+    }>
+  > {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(agentMcpSettings)
+      .where(eq(agentMcpSettings.scopeId, scopeId));
+    return rows.map((row) => ({
+      key: row.settingKey,
+      value: row.settingValue,
+      seedHash: row.seedHash ?? null,
+      seedVersion: row.seedVersion ?? null,
+      operatorModified: row.operatorModified === 1,
+    }));
+  }
+
+  /** #7827: write one seed-owned row + provenance, same table. */
+  async putSeedSetting(
+    scopeId: string,
+    settingKey: string,
+    settingValue: string,
+    seedHash: string,
+    seedVersion: number,
+    opts?: { nowMs?: number },
+  ): Promise<void> {
+    await this.ensure();
+    const updatedAtMs = opts?.nowMs ?? Date.now();
+    await this.db
+      .insert(agentMcpSettings)
+      .values({
+        scopeId,
+        settingKey,
+        settingValue,
+        updatedAtMs,
+        updatedBy: null,
+        seedHash,
+        seedVersion,
+        operatorModified: 0,
+      })
+      .onConflictDoUpdate({
+        target: [agentMcpSettings.scopeId, agentMcpSettings.settingKey],
+        set: { settingValue, updatedAtMs, seedHash, seedVersion, operatorModified: 0 },
+      });
+  }
+
+  /** #7827: delete one removed seed row (planner-approved only). */
+  async deleteSetting(scopeId: string, settingKey: string): Promise<void> {
+    await this.ensure();
+    await this.db
+      .delete(agentMcpSettings)
+      .where(
+        and(eq(agentMcpSettings.scopeId, scopeId), eq(agentMcpSettings.settingKey, settingKey)),
+      );
   }
 
   async listSettings(scopeId: string): Promise<Record<string, string>> {
@@ -229,8 +295,7 @@ export class D1McpStore {
     await this.ensure();
     const cfg = defaultMcpConfig();
     const globalMap = await this.listSettings(MCP_GLOBAL_SCOPE_ID);
-    const scopedMap =
-      scopeId !== MCP_GLOBAL_SCOPE_ID ? await this.listSettings(scopeId) : {};
+    const scopedMap = scopeId !== MCP_GLOBAL_SCOPE_ID ? await this.listSettings(scopeId) : {};
     const merged = { ...globalMap, ...scopedMap };
     return {
       mcpEnabled: parseBooleanSetting(
@@ -306,11 +371,7 @@ export class D1McpStore {
       .where(eq(agentMcpJobs.id, jobId));
   }
 
-  async completeJob(
-    jobId: string,
-    result: unknown,
-    nowMs: number = Date.now(),
-  ): Promise<void> {
+  async completeJob(jobId: string, result: unknown, nowMs: number = Date.now()): Promise<void> {
     await this.ensure();
     await this.db
       .update(agentMcpJobs)
@@ -323,11 +384,7 @@ export class D1McpStore {
       .where(eq(agentMcpJobs.id, jobId));
   }
 
-  async failJob(
-    jobId: string,
-    errorText: string,
-    nowMs: number = Date.now(),
-  ): Promise<void> {
+  async failJob(jobId: string, errorText: string, nowMs: number = Date.now()): Promise<void> {
     await this.ensure();
     await this.db
       .update(agentMcpJobs)
@@ -347,32 +404,19 @@ export class D1McpStore {
     const rows = await this.db
       .select()
       .from(agentMcpJobs)
-      .where(
-        and(
-          eq(agentMcpJobs.id, jobId),
-          eq(agentMcpJobs.ownerLogin, trimmedOwner),
-        ),
-      )
+      .where(and(eq(agentMcpJobs.id, jobId), eq(agentMcpJobs.ownerLogin, trimmedOwner)))
       .limit(1);
     return rows[0] ? mapJobRow(rows[0]) : null;
   }
 
-  async getJobByReceiptHash(
-    jobId: string,
-    receiptHash: string,
-  ): Promise<McpJobRecord | null> {
+  async getJobByReceiptHash(jobId: string, receiptHash: string): Promise<McpJobRecord | null> {
     const trimmedHash = receiptHash.trim();
     if (!trimmedHash || !jobId.trim()) return null;
     await this.ensure();
     const rows = await this.db
       .select()
       .from(agentMcpJobs)
-      .where(
-        and(
-          eq(agentMcpJobs.id, jobId),
-          eq(agentMcpJobs.receiptHash, trimmedHash),
-        ),
-      )
+      .where(and(eq(agentMcpJobs.id, jobId), eq(agentMcpJobs.receiptHash, trimmedHash)))
       .limit(1);
     return rows[0] ? mapJobRow(rows[0]) : null;
   }
@@ -386,10 +430,7 @@ export class D1McpStore {
     await this.ensure();
     const limit = clampListLimit(opts?.limit, defaultMcpConfig());
     const predicate = opts?.capability
-      ? and(
-          eq(agentMcpJobs.ownerLogin, trimmedOwner),
-          eq(agentMcpJobs.capability, opts.capability),
-        )
+      ? and(eq(agentMcpJobs.ownerLogin, trimmedOwner), eq(agentMcpJobs.capability, opts.capability))
       : eq(agentMcpJobs.ownerLogin, trimmedOwner);
     const rows = await this.db
       .select()
@@ -409,10 +450,7 @@ export class D1McpStore {
     await this.ensure();
     const limit = clampListLimit(opts?.limit, defaultMcpConfig());
     const predicate = opts?.capability
-      ? and(
-          eq(agentMcpJobs.receiptHash, trimmedHash),
-          eq(agentMcpJobs.capability, opts.capability),
-        )
+      ? and(eq(agentMcpJobs.receiptHash, trimmedHash), eq(agentMcpJobs.capability, opts.capability))
       : eq(agentMcpJobs.receiptHash, trimmedHash);
     const rows = await this.db
       .select()
@@ -502,16 +540,10 @@ export async function mintScannerReceiptToken(input: {
     iat: nowMs,
     exp: expiresAtMs,
   };
-  const payloadEncoded = bytesToBase64Url(
-    new TextEncoder().encode(JSON.stringify(payload)),
-  );
+  const payloadEncoded = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const signingInput = `v1.${payloadEncoded}`;
   const key = await importReceiptHmacKey(secret);
-  const sigBuffer = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(signingInput),
-  );
+  const sigBuffer = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput));
   const sigEncoded = bytesToBase64Url(new Uint8Array(sigBuffer));
   const receiptHash = await sha256Hex(receiptId);
   return {

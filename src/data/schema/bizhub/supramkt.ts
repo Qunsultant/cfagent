@@ -20,6 +20,11 @@ import { tenants, users } from "../sechub/suprawho";
  * from agent_credit_claims (failure credits) — never joined.
  */
 export const agentReferralRules = sqliteTable("agent_referral_rules", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   id: text("id").primaryKey(),
   earnAmountUSD: real("earn_amount_usd").notNull(),
   vestingDelayMs: integer("vesting_delay_ms").notNull(),
@@ -132,6 +137,11 @@ export const agentOfferSuppressions = sqliteTable(
 export const agentReferralCodeRules = sqliteTable(
   "agent_referral_code_rules",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     id: text("id").primaryKey(),
     productId: text("product_id")
       .notNull()

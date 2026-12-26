@@ -14,7 +14,7 @@
  * R1/R2).
  */
 
-import type { RegimeAssessment } from "../services/researchPipeline";
+import type { RegimeAssessment } from "../services/researchTypes";
 
 export type ReselectionRegime = RegimeAssessment["regime"];
 

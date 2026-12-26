@@ -22,8 +22,10 @@ import {
   ensureUsageEventMirrorTables,
 } from "../../data/createUsageEventMirrorPorts";
 import { mergeMeterRows } from "../../data/d1UsageEventMirrorAdapter";
-import { McpToolFactory } from "./commands";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import { McpToolFactory, executePlatformMcpTool, registerPlatformMcpTools } from "./commands";
+import { registerMeshDoorCommands } from "./meshDoorCommands";
+
+registerMeshDoorCommands(registerPlatformMcpTools);
 import {
   getMarketplacePortsForMcp,
   listD1CatalogueTableMetadata,
@@ -405,7 +407,13 @@ export const MCP_PROMPTS: MCPPromptDefinition[] = [
     name: "audit_security_review",
     description:
       "Security and compliance review of pending financial drafts and cryptographic DID proof signatures.",
-    arguments: [{ name: "draftId", description: "Draft payment ID to inspect", required: true }],
+    arguments: [
+      {
+        name: "draftId",
+        description: "Draft payment ID to inspect",
+        required: true,
+      },
+    ],
   },
   {
     name: "revenue_performance_analysis",
@@ -509,7 +517,10 @@ export async function executeMCPTool(
       throw err;
     }
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -552,7 +563,10 @@ export async function executeMCPTool(
     // Direct consumption (#7466): caller -> SupraSoc door -> executor,
     // under the same mcp:admin scope gate as factory commands.
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -570,7 +584,10 @@ export async function executeMCPTool(
     // Direct consumption (#8127): caller -> SupraRes door -> executor,
     // under the same mcp:write scope gate as catalog tools.
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -590,7 +607,10 @@ export async function executeMCPTool(
     // Direct consumption (#8129 6d-1): caller -> SupraRes door ->
     // executor, under the same SupraSec scope gate as catalog tools.
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -604,7 +624,10 @@ export async function executeMCPTool(
   }
   if (isTradingTool(toolName)) {
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -618,7 +641,10 @@ export async function executeMCPTool(
   }
   if (isSupraDocTool(toolName)) {
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -632,7 +658,10 @@ export async function executeMCPTool(
   }
   if (isSupraPubSnapTool(toolName)) {
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -654,7 +683,10 @@ export async function executeMCPTool(
   }
   if (isSupraRsiBrowserTool(toolName)) {
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
     await authorizeMcpToolCall(port, principal, toolName, {
       sessionId: context.sessionId,
       audit: context.audit,
@@ -666,7 +698,10 @@ export async function executeMCPTool(
       audit: context.audit,
     } as never);
   }
-  return executePlatformCommand(toolName, args, context);
+  return executePlatformMcpTool(toolName, args, {
+    ...context,
+    facade: new McpSystemFacade(context.env, context.orm, context.sessionId),
+  });
 }
 
 /**
@@ -732,7 +767,9 @@ export async function readMCPResource(
     }
     case "sqlite://categories/list": {
       const mp = await getMarketplacePortsForMcp(context.env, orm);
-      const categories = await mp.categories.findMany({ orderBy: "sort_order ASC" });
+      const categories = await mp.categories.findMany({
+        orderBy: "sort_order ASC",
+      });
       return {
         uri,
         mimeType: "application/json",
@@ -791,7 +828,11 @@ export async function readMCPResource(
       // AGENT_DB the resource reads empty (never the frozen DO rows).
       const port = await auditEventPort(context.env as unknown as { AGENT_DB?: unknown });
       const events = port
-        ? await port.findMany({ where: { sessionId }, orderBy: "created_at DESC", limit: 30 })
+        ? await port.findMany({
+            where: { sessionId },
+            orderBy: "created_at DESC",
+            limit: 30,
+          })
         : [];
       return {
         uri,
@@ -801,7 +842,10 @@ export async function readMCPResource(
     }
     case "sqlite://trading/orders": {
       const resolvedOrm = requireOrm(orm, uri);
-      const orders = await resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
+      const orders = await resolvedOrm.trades.findMany({
+        orderBy: "created_at DESC",
+        limit: 50,
+      });
       return {
         uri,
         mimeType: "application/json",

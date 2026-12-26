@@ -81,6 +81,11 @@ export const agentShardJobs = sqliteTable(
  * convention.
  */
 export const jobPipelineDefinitions = sqliteTable("job_pipeline_definitions", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   jobId: text("job_id").primaryKey(),
   name: text("name").notNull(),
   definitionJson: text("definition_json").notNull(),

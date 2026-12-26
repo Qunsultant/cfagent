@@ -14,6 +14,11 @@ import { tenants } from "../sechub/suprawho";
 export const agentMcpSettings = sqliteTable(
   "agent_mcp_settings",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     scopeId: text("scope_id").notNull(),
     settingKey: text("setting_key").notNull(),
     settingValue: text("setting_value").notNull(),

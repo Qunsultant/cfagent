@@ -56,7 +56,7 @@ import type { CommercialStore } from "../../data/commercialPorts";
 import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "@supra/sec";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { axisIds, resolveValue } from "../../config/vocabulary";
+import { axisIds, resolveValue } from "../../supra/supraflo/seeds/vocabulary";
 
 /** The known values, rendered once for the schema descriptions. */
 const PROVIDER_IDS = axisIds("provider").join(", ");
@@ -101,7 +101,9 @@ const ManageTenantsInputSchema = z.object({
   dataProviderId: z
     .string()
     .optional()
-    .describe(`Settings-update: data provider id. Known: ${PROVIDER_IDS}. An unknown id refuses by name.`),
+    .describe(
+      `Settings-update: data provider id. Known: ${PROVIDER_IDS}. An unknown id refuses by name.`,
+    ),
   brokerId: z
     .string()
     .optional()
@@ -159,8 +161,10 @@ export function buildIntent(input: ManageTenantsInput): BizCopilotTenantIntent {
       const tenantId = requireTenantId(input);
       const patch: BizCopilotTenantSettingsPatch = {};
       if (input.adsEnabled !== undefined) patch.adsEnabled = input.adsEnabled;
-      if (input.autoRefreshEnabled !== undefined) patch.autoRefreshEnabled = input.autoRefreshEnabled;
-      if (input.autoRefreshIntervalS !== undefined) patch.autoRefreshIntervalS = input.autoRefreshIntervalS;
+      if (input.autoRefreshEnabled !== undefined)
+        patch.autoRefreshEnabled = input.autoRefreshEnabled;
+      if (input.autoRefreshIntervalS !== undefined)
+        patch.autoRefreshIntervalS = input.autoRefreshIntervalS;
       if (input.dataProviderId !== undefined) {
         patch.dataProviderId = resolveAxisValue("provider", input.dataProviderId);
       }

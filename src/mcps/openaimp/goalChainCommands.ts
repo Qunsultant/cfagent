@@ -2,7 +2,7 @@
  * Issue #1466 ([AGENTIC] Phase 5, sub-issue of #1362) — MCP exposure
  * of the Phase 1–4 definitions.
  *
- * Exactly three tools, registered in McpToolFactory alongside (never
+ * Exactly three tools, listed in PLATFORM_MCP_TOOLS alongside (never
  * instead of, never duplicating) the ~30 single-capability tools:
  *   - `goal.compile`  — Phase 2 compile over the Phase 1 registry,
  *     with Phase 4 prior-plan reuse + provenance when the MCP
@@ -91,10 +91,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 function validBudgetCents(value: unknown): value is number {
   return (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    Number.isInteger(value) &&
-    value >= 0
+    typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) && value >= 0
   );
 }
 
@@ -227,13 +224,9 @@ export class GoalCompileCommand implements IMcpToolCommand<{
       env.VECTOR_MEMORY !== null
         ? vectorMemoryForEnv(env, env.VECTOR_MEMORY)
         : null;
-    const result = await compileGoalForMcp(
-      input.goal,
-      input.budgetCents,
-      cap,
-      memory,
-      { compileMode: resolved.mode },
-    );
+    const result = await compileGoalForMcp(input.goal, input.budgetCents, cap, memory, {
+      compileMode: resolved.mode,
+    });
     context.audit("goal.compile", "mcp", {
       goal: input.goal,
       recognized: result.recognized,
@@ -290,12 +283,7 @@ export class GoalScheduleCommand implements IMcpToolCommand<{
   readonly zodSchema = z.object({
     goal: z.string().min(1).optional().describe("Plain-text goal to compile first"),
     chain: z.any().optional().describe("A compiled chain to synthesize"),
-    budgetCents: z
-      .number()
-      .int()
-      .nonnegative()
-      .optional()
-      .describe("Declared budget in cents"),
+    budgetCents: z.number().int().nonnegative().optional().describe("Declared budget in cents"),
     budgetCapCents: z
       .number()
       .int()
@@ -368,10 +356,7 @@ export class ChainRunCommand implements IMcpToolCommand<{ chain: CompiledChain }
     chain: z.any().describe("A compiled chain to run"),
   });
 
-  async execute(
-    input: { chain: CompiledChain },
-    context: McpToolContext,
-  ): Promise<ChainRunResult> {
+  async execute(input: { chain: CompiledChain }, context: McpToolContext): Promise<ChainRunResult> {
     if (!input.chain || typeof input.chain !== "object") {
       throw new Error("chain.run: a compiled chain is required.");
     }

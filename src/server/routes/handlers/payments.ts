@@ -93,8 +93,8 @@ import { checkAuditGate } from "@supra/aud";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
 import type { AuditPolicyPort } from "@supra/aud";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
+import { executeDomainMcpTool } from "../../../services/platformDomainCommands";
+import { McpSystemFacade } from "../../../patterns/facade";
 import { runRestTool } from "./restToolBridge";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -115,9 +115,7 @@ import {
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
 } from "../../../config/agenticPaymentsModes";
-import {
-  resolvePaymentsFlowModeScoped,
-} from "../../../config/paymentsFlowModes";
+import { resolvePaymentsFlowModeScoped } from "../../../config/paymentsFlowModes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";
@@ -163,7 +161,7 @@ export interface PaymentsRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   /**
    * #1735: per-run PAYMENTS_FLOW_MODE override, set by the execution
@@ -193,7 +191,7 @@ function resolvePaymentsRouteMode(
   deps: PaymentsRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
-  legacy: PaymentsSurfaceMode
+  legacy: PaymentsSurfaceMode,
 ): PaymentsSurfaceMode {
   const section = universalModesOf(
     universal,
@@ -203,12 +201,18 @@ function resolvePaymentsRouteMode(
     keyof PaymentsModeValues,
     {
       switchName: string;
-      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
+      resolve: (
+        levels: PaymentsModeScopeLevels,
+        legacy: PaymentsSurfaceMode,
+      ) => ResolvedPaymentsSwitch;
     }
   > = {
     create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
     confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
-    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    transactions: {
+      switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+      resolve: resolvePaymentsTransactionsMode,
+    },
     wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
     screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
     research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
@@ -252,7 +256,7 @@ export interface ResolvedPaymentsFlowMode {
  * immediate. There is no second switch for this choice.
  */
 export function resolvePaymentsFlowMode(
-  env: { PAYMENTS_FLOW_MODE?: unknown } | null | undefined
+  env: { PAYMENTS_FLOW_MODE?: unknown } | null | undefined,
 ): ResolvedPaymentsFlowMode {
   const rawValue = env?.PAYMENTS_FLOW_MODE;
   const raw = typeof rawValue === "string" ? rawValue : undefined;
@@ -329,17 +333,18 @@ async function gatePaymentExecution(
   // #6102: the pre-execution claim writes to D1 now; a null port
   // (AGENT_DB unbound) throws, the route's catch returns 500, and
   // money never moves.
-  await recordBlockingAuditAsync(await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }), {
-    id: `gate_${crypto.randomUUID().slice(0, 8)}`,
-    sessionId,
-    type: "payment.execution_started",
-    agent: "payments",
-    payload: { action, ...reference },
-    createdAt: new Date().toISOString(),
-  });
-  const setup = deps.getAuditPolicyPort
-    ? () => deps.getAuditPolicyPort!()
-    : async () => null;
+  await recordBlockingAuditAsync(
+    await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }),
+    {
+      id: `gate_${crypto.randomUUID().slice(0, 8)}`,
+      sessionId,
+      type: "payment.execution_started",
+      agent: "payments",
+      payload: { action, ...reference },
+      createdAt: new Date().toISOString(),
+    },
+  );
+  const setup = deps.getAuditPolicyPort ? () => deps.getAuditPolicyPort!() : async () => null;
   const decision = await checkAuditGate(setup, action, true);
   if (!decision.blocked) return null;
   structuredLog.error("payments.audit_gate_blocked", {
@@ -347,9 +352,15 @@ async function gatePaymentExecution(
     action,
     reference,
   });
-  deps.audit("payment.gate_blocked", "payments", { action, ...reference, reason: "audit gate blocked" });
+  deps.audit("payment.gate_blocked", "payments", {
+    action,
+    ...reference,
+    reason: "audit gate blocked",
+  });
   return Response.json(
-    { error: `Payment execution blocked by the audit gate: audit could not be verified for ${action}.` },
+    {
+      error: `Payment execution blocked by the audit gate: audit could not be verified for ${action}.`,
+    },
     { status: 503 },
   );
 }
@@ -372,7 +383,10 @@ export async function handlePaymentsRoutes(
   void execution;
   // #7530: the ORM composes over D1 (the AGENT_DB binding) only.
   const getOrBuildOrm = () =>
-    deps.getOrm?.() ?? (resolveAgentDbBinding(deps.env) ? new DatabaseORM(resolveAgentDbBinding(deps.env)) : (undefined as unknown as DatabaseORM));
+    deps.getOrm?.() ??
+    (resolveAgentDbBinding(deps.env)
+      ? new DatabaseORM(resolveAgentDbBinding(deps.env))
+      : (undefined as unknown as DatabaseORM));
   const ledger = () => getOrBuildOrm()?.transactions;
   // Multi-Gateway Payments & DID Management API
   // ==========================================
@@ -382,16 +396,24 @@ export async function handlePaymentsRoutes(
   // delegates to the same PaymentGatewayService the route called, so the
   // data is identical; the route keeps its 3-field shape (the command's
   // extra `count` is presentation the route does not carry).
-  if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
-    const out = await executePlatformCommand("get_payment_gateways", {}, {
-      env: deps.env,
-      orm: getOrBuildOrm(),
-      sessionId,
-      audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      // #1744: in-process platform call — the REST route's own auth
-      // is the gate here; the MCP gate still enforces + isolates.
-      principal: { kind: "system", login: null },
-    });
+  if (
+    (path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) &&
+    request.method === "GET"
+  ) {
+    const out = await executeDomainMcpTool(
+      "get_payment_gateways",
+      {},
+      {
+        env: deps.env,
+        orm: getOrBuildOrm(),
+        facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
+        sessionId,
+        audit: (type, agent, payload) => deps.audit(type, agent, payload),
+        // #1744: in-process platform call — the REST route's own auth
+        // is the gate here; the MCP gate still enforces + isolates.
+        principal: { kind: "system", login: null },
+      },
+    );
     return Response.json({
       gateways: out.gateways,
       agentDids: out.agentDids,
@@ -424,20 +446,31 @@ export async function handlePaymentsRoutes(
         // summary added. The resolved mode is passed as the command's
         // run value so the two resolutions cannot disagree.
         const transactionsMode = resolvePaymentsRouteMode(
-          universal, deps, "transactions", url.searchParams.get("mode"), "rest"
+          universal,
+          deps,
+          "transactions",
+          url.searchParams.get("mode"),
+          "rest",
         );
         if (transactionsMode === "mcp") {
           const limitParam = url.searchParams.get("limit");
           const statusParam = url.searchParams.get("status");
-          const out = await runRestTool("get_transactions", {
-            limit: limitParam === null ? COMMERCIAL_DEFAULTS.transactionsDefaultLimit : Number(limitParam),
-            ...(statusParam ? { status: statusParam } : {}),
-            mode: "mcp",
-          }, {
-            orm: getOrBuildOrm(),
-            sessionId,
-            audit: (type, agent, payload) => deps.audit(type, agent, payload),
-          });
+          const out = await runRestTool(
+            "get_transactions",
+            {
+              limit:
+                limitParam === null
+                  ? COMMERCIAL_DEFAULTS.transactionsDefaultLimit
+                  : Number(limitParam),
+              ...(statusParam ? { status: statusParam } : {}),
+              mode: "mcp",
+            },
+            {
+              orm: getOrBuildOrm(),
+              sessionId,
+              audit: (type, agent, payload) => deps.audit(type, agent, payload),
+            },
+          );
           return Response.json(out);
         }
         // #1644: the ledger query (created_at DESC, limit 50) executes
@@ -448,11 +481,15 @@ export async function handlePaymentsRoutes(
         // rows + summary; the remap/summary below are idempotent over
         // them, so the route rest shape and the command rest shape are
         // identical (pinned by the #1728 test).
-        const out = (await runRestTool("get_transactions", { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" }, {
-          orm: getOrBuildOrm(),
-          sessionId,
-          audit: (type, agent, payload) => deps.audit(type, agent, payload),
-        })) as { transactions: any[] };
+        const out = (await runRestTool(
+          "get_transactions",
+          { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" },
+          {
+            orm: getOrBuildOrm(),
+            sessionId,
+            audit: (type, agent, payload) => deps.audit(type, agent, payload),
+          },
+        )) as { transactions: any[] };
 
         const transactions = out.transactions.map((t) => ({
           id: String(t.id),
@@ -477,8 +514,12 @@ export async function handlePaymentsRoutes(
           .filter((t) => t.status === "completed" || t.status === "authorized")
           .reduce((sum, t) => sum + (t.action === "charge" ? t.amount : -t.amount), 0);
 
-        const pendingCount = transactions.filter((t) => t.status === "awaiting_confirmation").length;
-        const completedCount = transactions.filter((t) => t.status === "completed" || t.status === "authorized").length;
+        const pendingCount = transactions.filter(
+          (t) => t.status === "awaiting_confirmation",
+        ).length;
+        const completedCount = transactions.filter(
+          (t) => t.status === "completed" || t.status === "authorized",
+        ).length;
 
         return Response.json({
           count: transactions.length,
@@ -497,7 +538,10 @@ export async function handlePaymentsRoutes(
           message: `[payments] transactions read failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to fetch transactions", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to fetch transactions", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
   }
@@ -541,7 +585,12 @@ export async function handlePaymentsRoutes(
       limit = Math.min(parsed, COMMERCIAL_DEFAULTS.receiptsMaxLimit);
     }
     const kindParam = url.searchParams.get("kind") ?? "all";
-    if (kindParam !== "all" && kindParam !== "meter" && kindParam !== "tier" && kindParam !== "transaction") {
+    if (
+      kindParam !== "all" &&
+      kindParam !== "meter" &&
+      kindParam !== "tier" &&
+      kindParam !== "transaction"
+    ) {
       return Response.json(
         {
           error: "ReceiptsInvalidKind",
@@ -561,10 +610,14 @@ export async function handlePaymentsRoutes(
       }
       await ensureUsageEventsTable(resolveAgentDbBinding(deps.env) as never);
       const orm = getOrBuildOrm();
-      const result = await readReceipts({ db: resolveAgentDbBinding(deps.env) as never, orm }, login, {
-        limit,
-        kind: kindParam as ReceiptKind | "all",
-      });
+      const result = await readReceipts(
+        { db: resolveAgentDbBinding(deps.env) as never, orm },
+        login,
+        {
+          limit,
+          kind: kindParam as ReceiptKind | "all",
+        },
+      );
       return Response.json(result);
     } catch (err) {
       // #2779: typed error, never raw store text (the production 500
@@ -605,7 +658,7 @@ export async function handlePaymentsRoutes(
       if (!Number.isFinite(amount) || amount <= 0) {
         return Response.json(
           { error: "amount is required and must be a positive number" },
-          { status: 400 }
+          { status: 400 },
         );
       }
       const currency = (body.currency || "USD").toUpperCase();
@@ -622,11 +675,14 @@ export async function handlePaymentsRoutes(
           ? "stripe"
           : String(body.gateway);
       if (!isSupportedGateway(gatewayInput)) {
-        return Response.json({
-          success: false,
-          error: `Unsupported payment gateway: "${gatewayInput}". Supported gateways: ${SUPPORTED_GATEWAYS.join(", ")}.`,
-          code: "UNSUPPORTED_GATEWAY",
-        }, { status: 400 });
+        return Response.json(
+          {
+            success: false,
+            error: `Unsupported payment gateway: "${gatewayInput}". Supported gateways: ${SUPPORTED_GATEWAYS.join(", ")}.`,
+            code: "UNSUPPORTED_GATEWAY",
+          },
+          { status: 400 },
+        );
       }
       const gateway = normalizeGateway(gatewayInput) as SupportedGateway;
       // No invented product description (issue #514): a create that
@@ -662,11 +718,14 @@ export async function handlePaymentsRoutes(
         });
 
         if (!checkoutResult.success) {
-          return Response.json({
-            success: false,
-            error: checkoutResult.message || `Failed to create checkout with ${gateway}`,
-            code: "PAYMENT_GATEWAY_ERROR",
-          }, { status: 400 });
+          return Response.json(
+            {
+              success: false,
+              error: checkoutResult.message || `Failed to create checkout with ${gateway}`,
+              code: "PAYMENT_GATEWAY_ERROR",
+            },
+            { status: 400 },
+          );
         }
 
         const now = new Date().toISOString();
@@ -760,27 +819,32 @@ export async function handlePaymentsRoutes(
       // fails closed to "rest" with a payment.config_error audit.
       const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
-      const out = await executePlatformCommand("draft_payment", {
-        amount,
-        currency,
-        customer,
-        action,
-        gateway,
-        // Explicitly passed even when "" so the command's #1690/#514
-        // rule keeps the pinned empty note (an omitted description
-        // keeps the command's generic default only for direct MCP
-        // callers that omit the field entirely — and only in mcp
-        // mode; rest mode stores "" for direct callers too, #1728).
-        description,
-        mode: createMode,
-      }, {
-        env: deps.env,
-        orm: getOrBuildOrm(),
-        sessionId,
-        audit: (type, agent, payload) => deps.audit(type, agent, payload),
-        // #1744: in-process platform call — see get_payment_gateways above.
-        principal: { kind: "system", login: null },
-      });
+      const out = await executeDomainMcpTool(
+        "draft_payment",
+        {
+          amount,
+          currency,
+          customer,
+          action,
+          gateway,
+          // Explicitly passed even when "" so the command's #1690/#514
+          // rule keeps the pinned empty note (an omitted description
+          // keeps the command's generic default only for direct MCP
+          // callers that omit the field entirely — and only in mcp
+          // mode; rest mode stores "" for direct callers too, #1728).
+          description,
+          mode: createMode,
+        },
+        {
+          env: deps.env,
+          orm: getOrBuildOrm(),
+          facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
+          sessionId,
+          audit: (type, agent, payload) => deps.audit(type, agent, payload),
+          // #1744: in-process platform call — see get_payment_gateways above.
+          principal: { kind: "system", login: null },
+        },
+      );
       const tx = out.transaction;
 
       return Response.json({
@@ -811,7 +875,10 @@ export async function handlePaymentsRoutes(
         message: `[payments] payment create failed: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
       });
-      return Response.json({ error: "Failed to create payment", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+      return Response.json(
+        { error: "Failed to create payment", code: "FAILURE_UNEXPECTED_ERROR" },
+        { status: 500 },
+      );
     }
   }
 
@@ -897,7 +964,9 @@ export async function handlePaymentsRoutes(
             gatewayRef = res.gatewayRef;
           } else if (tx && tx.action === "refund") {
             // #3156: gate immediately before money moves.
-            const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.refund", { draftId });
+            const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.refund", {
+              draftId,
+            });
             if (gateBlocked) return gateBlocked;
             const res = await paymentService.executeRefund({
               transactionId: draftId,
@@ -968,7 +1037,10 @@ export async function handlePaymentsRoutes(
       // decision moves no money and is never gated.
       if (decision === "approved") {
         const hitlTx = await ledger().findById(draftId);
-        if (hitlTx && (hitlTx.action === "charge" || hitlTx.action === "invoice" || hitlTx.action === "refund")) {
+        if (
+          hitlTx &&
+          (hitlTx.action === "charge" || hitlTx.action === "invoice" || hitlTx.action === "refund")
+        ) {
           const gateAction =
             hitlTx.action === "refund"
               ? "payment.refund"
@@ -982,19 +1054,24 @@ export async function handlePaymentsRoutes(
 
       let out: any;
       try {
-        out = await executePlatformCommand("confirm_payment_draft", {
-          draftId,
-          decision,
-          note,
-          mode: confirmMode,
-        }, {
-          env: deps.env,
-          orm: getOrBuildOrm(),
-          sessionId,
-          audit: (type, agent, payload) => deps.audit(type, agent, payload),
-          // #1744: in-process platform call — see get_payment_gateways above.
-          principal: { kind: "system", login: null },
-        });
+        out = await executeDomainMcpTool(
+          "confirm_payment_draft",
+          {
+            draftId,
+            decision,
+            note,
+            mode: confirmMode,
+          },
+          {
+            env: deps.env,
+            orm: getOrBuildOrm(),
+            facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
+            sessionId,
+            audit: (type, agent, payload) => deps.audit(type, agent, payload),
+            // #1744: in-process platform call — see get_payment_gateways above.
+            principal: { kind: "system", login: null },
+          },
+        );
       } catch (err) {
         // The command throws on a missing draft before either decision
         // branch; that is a client error, not a 500 — and it replaces
@@ -1003,7 +1080,13 @@ export async function handlePaymentsRoutes(
         // its throw stays untyped; the route keeps the regex
         // detection but answers a coded 404 with a generic message.
         if (err instanceof Error && /not found/i.test(err.message)) {
-          return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: codedMessage("FAILURE_COMMERCIAL_NOT_FOUND") }, { status: 404 });
+          return Response.json(
+            {
+              code: "FAILURE_COMMERCIAL_NOT_FOUND",
+              error: codedMessage("FAILURE_COMMERCIAL_NOT_FOUND"),
+            },
+            { status: 404 },
+          );
         }
         throw err;
       }
@@ -1029,7 +1112,10 @@ export async function handlePaymentsRoutes(
         message: `[payments] payment confirm failed: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
       });
-      return Response.json({ error: "Failed to confirm payment draft", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+      return Response.json(
+        { error: "Failed to confirm payment draft", code: "FAILURE_UNEXPECTED_ERROR" },
+        { status: 500 },
+      );
     }
   }
 
@@ -1046,7 +1132,9 @@ export async function handlePaymentsRoutes(
         return Response.json({ error: "orderId is required" }, { status: 400 });
       }
       // #3156: capture settles a charge — gate immediately before money moves.
-      const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.charge", { orderId });
+      const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.charge", {
+        orderId,
+      });
       if (gateBlocked) return gateBlocked;
       const paymentService = new PaymentGatewayService(deps.env);
       const result = await paymentService.capturePayment({
@@ -1060,7 +1148,11 @@ export async function handlePaymentsRoutes(
         // #2360: the port's id-OR-gateway_ref completion —
         // the same statement, the reference bound twice.
         await ledger().completeByIdOrGatewayRef(orderId, now);
-        deps.audit("payment.captured", "payments", { orderId, gateway, captureId: result.captureId });
+        deps.audit("payment.captured", "payments", {
+          orderId,
+          gateway,
+          captureId: result.captureId,
+        });
       }
 
       return Response.json(result);
@@ -1071,7 +1163,10 @@ export async function handlePaymentsRoutes(
         message: `[payments] payment capture failed: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
       });
-      return Response.json({ error: "Failed to capture payment", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+      return Response.json(
+        { error: "Failed to capture payment", code: "FAILURE_UNEXPECTED_ERROR" },
+        { status: 500 },
+      );
     }
   }
 
@@ -1086,16 +1181,26 @@ export async function handlePaymentsRoutes(
       // service's verifier independently default-denies them; a webhook
       // from an unverifiable provider must never settle a transaction.
       if (!isWebhookGateway(provider)) {
-        return Response.json({ error: `Unsupported webhook provider: ${providerParam}` }, { status: 401 });
+        return Response.json(
+          { error: `Unsupported webhook provider: ${providerParam}` },
+          { status: 401 },
+        );
       }
 
       const rawBody = await request.text();
       const paymentService = new PaymentGatewayService(deps.env);
 
       // Verify cryptographic webhook signature
-      const verification = await paymentService.verifyWebhookSignature(provider, rawBody, request.headers);
+      const verification = await paymentService.verifyWebhookSignature(
+        provider,
+        rawBody,
+        request.headers,
+      );
       if (!verification.isValid) {
-        return Response.json({ error: verification.reason || "Invalid webhook signature" }, { status: 401 });
+        return Response.json(
+          { error: verification.reason || "Invalid webhook signature" },
+          { status: 401 },
+        );
       }
 
       let body: any = {};
@@ -1108,7 +1213,8 @@ export async function handlePaymentsRoutes(
       const now = new Date().toISOString();
 
       // Extract reference ID from Stripe / PayPal / Lemon Squeezy payload
-      const draftId = body?.data?.object?.client_reference_id ||
+      const draftId =
+        body?.data?.object?.client_reference_id ||
         body?.resource?.purchase_units?.[0]?.reference_id ||
         body?.data?.attributes?.checkout_data?.custom?.draftId ||
         body?.draftId;
@@ -1324,4 +1430,3 @@ export async function handlePaymentsRoutes(
 
   return null;
 }
-
