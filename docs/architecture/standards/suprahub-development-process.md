@@ -361,31 +361,46 @@ Documentation is promoted to GitHub the same day; a local-only
 document older than a day is a failure. This document is the baseline
 everybody uses, and the record of how it keeps getting better.
 
-## Consolidation: one baseline, detail homes remain
+## Consolidation: exactly three documents into one
 
-Scope is only overlapping process/baseline documents consolidated into
-this one single baseline document. Other standards, capability, design
-and SupraWays documents remain their detail/capability homes, linked
-from here, not folded wholesale. Only duplicate process/baseline
-restatements fold into this document, then become pointer-only or exit
-proof-based deprecated/archive after this successor is consumed and
-every reference is updated. The standards index points to this one
-baseline.
+Exactly three overlapping documents consolidate into this one
+full-stack standard for building a generated application:
 
-| Overlapping process/baseline source | Disposition | Owner / route |
-| ----------------------------------- | ----------- | ------------- |
-| `docs/agents/suprahub-development-process.md` | Folded and moved here; old path removed in #8773 | COO author, CFO #8773 |
-| PR #8774 `full-stack-generation-standard.md` | Do not land as separate baseline; process substance folded here | CFO gateway, CTO objection |
-| Application Integration Standard process/gate restatement | Process restatement folds/points here; normative definition standard remains its detail home | CTO standard owner |
-| CDO PR #8772 generation/process draft restatement | Process restatement folds/points here after CDO/CTO ruling; naming standard remains CDO detail home, conflicts recorded in Naming | CDO, CTO ruling |
-| SupraVia/SupraWay/SupraOne process restatements | Duplicate process text folds/points here on touch; capability/operating-model facts remain their homes | CTO/COO/CEO |
-| Documentation-promotion/doc-sync process restatement | Duplicate process text folds/points here; detail remains linked | COO/CEO |
+| Consolidated document | Disposition |
+| --------------------- | ----------- |
+| `docs/agents/suprahub-development-process.md` | Moved here and expanded; old path removed in #8773 |
+| PR #8774 `docs/architecture/standards/full-stack-generation-standard.md` | Substance folded here; does not land as a separate document |
+| `docs/architecture/standards/application-integration-standard.md` | Normative requirements, capability definition, technology matrix, process/gate, enforcement and gaps folded here; source becomes pointer-only, then proof-based deprecated/archive after successor consumed and references updated (CTO owner) |
 
-A duplicate process/baseline source is deprecated/archived only on the
-proof in Migration above: successor consumed, zero references both
-ways, evidence record, `.deprecated` marker, `archive/` path-mirrored.
-Until that proof exists for a row, it is named residue with its owner,
-not silently kept as a second baseline.
+Naming documents are **not** consolidated: naming standards remain
+standards in their own home, linked from Naming above. Document
+promotion is still required: documentation created is promoted to
+GitHub the same day, riding the code PR. Every capability document
+and every SupraVia/SupraVe document with outdated content is updated
+in place, not consolidated; capability/design/SupraWays documents
+keep capability-specific facts and link here for the process.
+
+Folded normative requirements from the Application Integration
+Standard: one field-level schema per operation is the single
+definition, exact same operation string after `api_`/`mcp_` prefix,
+consumers bind by immutable identity; consumption across boundaries
+through generated API/MCP/client/catalogue only, no deep imports, no
+reading another capability's tables, no aliases; auth scope, errors,
+pagination, idempotency, versioning, audit, quota and tool annotations
+are in the definition; mutating receivers idempotent, bounded backoff
+with jitter, circuit breakers and rate limits on external connectors;
+events structured, correlation-identified, schema-validated, additive
+change tolerated, unknown critical fields rejected by name; advertised
+surfaces are implemented surfaces, runtime-pinned. Standards adopted:
+DDD, hexagonal ports/adapters, Enterprise Integration Patterns,
+OpenAPI 3.1, MCP, RFC 9110 resource paths. Patterns: Facade, Adapter,
+Strategy, Decorator, Chain of Responsibility; SOLID and GRASP as in
+the sequence. Technology matrix: identity → SupraReg catalogue,
+operations → Hono/`@hono/zod-openapi`/Scalar and `@hono/mcp`, data →
+Drizzle/drizzle-kit/drizzle-zod/D1, UI → SupraExp, tests →
+fast-check/Vitest/Playwright/Stryker/SupraIVV, generation → SupraOps
+modular scripts with ts-morph, ast-grep, Knip, dependency-cruiser,
+Prettier; gates and residue per Mechanical enforcement above.
 
 ## Governing documents
 
