@@ -33,19 +33,14 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import {
-  DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentDataCaptures,
   agentDataProviderRoutes,
   agentDataProviders,
 } from "../src/data/drizzleSchema";
-import type {
-  ProviderConfigStore,
-  ProviderConfigWrite,
-} from "../src/data/providerConfigPorts";
+import type { ProviderConfigStore, ProviderConfigWrite } from "../src/data/providerConfigPorts";
 import {
   createD1ProviderConfigDb,
   D1ProviderConfigAdapter,
@@ -153,10 +148,7 @@ function makeMapBlobStorage(failPut = false): CaptureBlobStorage & {
 /* Provider-configuration port suite                                   */
 /* ------------------------------------------------------------------ */
 
-function providerConfigSuite(
-  label: string,
-  makeStore: () => Promise<ProviderConfigStore>
-) {
+function providerConfigSuite(label: string, makeStore: () => Promise<ProviderConfigStore>) {
   describe(`provider config port — ${label}`, () => {
     it("bootstrap seeds the five providers and the default routes", async () => {
       const store = await makeStore();
@@ -169,13 +161,7 @@ function providerConfigSuite(
       const configs = await store.listProviderConfigs();
       // Precedence order (#7743 Alpaca paper first):
       // alpaca, etrade, public, yahoo, nasdaq.
-      expect(configs.map((c) => c.id)).toEqual([
-        "alpaca",
-        "etrade",
-        "public",
-        "yahoo",
-        "nasdaq",
-      ]);
+      expect(configs.map((c) => c.id)).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
       const quotes = await store.getCapabilityRoute("quotes");
       expect(quotes?.primaryProviderId).toBe("alpaca");
       // #7743: alpaca primary + etrade gap-fill on quotes
@@ -208,9 +194,7 @@ function providerConfigSuite(
       const second = await store.bootstrapDataProviders();
       await store.seedCapabilityRoutes();
       expect(second).toHaveLength(5);
-      expect((await store.getCapabilityRoute("quotes"))?.minTier).toBe(
-        "premium"
-      );
+      expect((await store.getCapabilityRoute("quotes"))?.minTier).toBe("premium");
     });
 
     it("reads miss honestly: unknown provider and route are null", async () => {
@@ -244,12 +228,8 @@ function providerConfigSuite(
           },
         },
       ]);
-      expect((await store.getProviderConfig("etrade"))?.credentialRef).toBe(
-        "vault:etrade/main"
-      );
-      expect(
-        (await store.getCapabilityRoute("optionsChains"))?.minTier
-      ).toBe("premium");
+      expect((await store.getProviderConfig("etrade"))?.credentialRef).toBe("vault:etrade/main");
+      expect((await store.getCapabilityRoute("optionsChains"))?.minTier).toBe("premium");
     });
 
     it("deleteCapabilityRoutesForProvider deletes primary routes and nulls gap-fill slots", async () => {
@@ -263,9 +243,7 @@ function providerConfigSuite(
       expect(await store.getCapabilityRoute("historicalBars")).toBeNull();
       expect(await store.getCapabilityRoute("fundamentals")).toBeNull();
       // The alpaca routes are untouched.
-      expect((await store.getCapabilityRoute("quotes"))?.primaryProviderId).toBe(
-        "alpaca"
-      );
+      expect((await store.getCapabilityRoute("quotes"))?.primaryProviderId).toBe("alpaca");
       // With a gap-fill assignment in place, deletion clears the
       // slot instead of deleting the route.
       const quotes = await store.getCapabilityRoute("quotes");
@@ -279,8 +257,7 @@ function providerConfigSuite(
       expect(after?.primaryProviderId).toBe("alpaca");
       expect(after?.gapFillProviderId).toBeNull();
       // alpaca is primary on quotes + optionsChains (#7743).
-      const alpacaResult =
-        await store.deleteCapabilityRoutesForProvider("alpaca");
+      const alpacaResult = await store.deleteCapabilityRoutesForProvider("alpaca");
       expect(alpacaResult).toEqual({ deleted: 2, gapFillCleared: 0 });
       expect(await store.getCapabilityRoute("quotes")).toBeNull();
     });
@@ -317,10 +294,7 @@ function providerConfigSuite(
         },
       });
       expect(renamed.credentialRef).toBe("vault:yahoo/main");
-      expect(
-        (renamed.config as { verification?: { ok?: boolean } }).verification
-          ?.ok
-      ).toBe(true);
+      expect((renamed.config as { verification?: { ok?: boolean } }).verification?.ok).toBe(true);
       // The dedicated clear op is the only port path that nulls it.
       const cleared = await store.clearProviderCredentialRef("yahoo");
       expect(cleared?.credentialRef).toBeNull();
@@ -329,9 +303,7 @@ function providerConfigSuite(
 }
 
 providerConfigSuite("D1 adapter", makeD1ConfigStore);
-providerConfigSuite("in-memory adapter", async () =>
-  new InMemoryProviderConfigAdapter()
-);
+providerConfigSuite("in-memory adapter", async () => new InMemoryProviderConfigAdapter());
 
 /* ------------------------------------------------------------------ */
 /* Write-set atomicity (transactional adapters only)                   */
@@ -341,7 +313,7 @@ describe("provider config port — write-set atomicity", () => {
   it("D1: a failing statement in the unit rolls back the whole write set", async () => {
     const store = await makeD1ConfigStore();
     await store.bootstrapDataProviders();
-      await store.seedCapabilityRoutes();
+    await store.seedCapabilityRoutes();
     const before = await store.getProviderConfig("etrade");
     const now = new Date().toISOString();
     const writes: ProviderConfigWrite[] = [
@@ -365,14 +337,14 @@ describe("provider config port — write-set atomicity", () => {
     ];
     await expect(store.applyConfigWrites(writes)).rejects.toThrow();
     expect((await store.getProviderConfig("etrade"))?.credentialRef).toBe(
-      before?.credentialRef ?? null
+      before?.credentialRef ?? null,
     );
   });
 
   it("in-memory: a failing write rolls back the whole write set", async () => {
     const store = new InMemoryProviderConfigAdapter();
     await store.bootstrapDataProviders();
-      await store.seedCapabilityRoutes();
+    await store.seedCapabilityRoutes();
     const before = await store.getProviderConfig("etrade");
     const writes = [
       {
@@ -385,7 +357,7 @@ describe("provider config port — write-set atomicity", () => {
     ] as unknown as ProviderConfigWrite[];
     await expect(store.applyConfigWrites(writes)).rejects.toThrow();
     expect((await store.getProviderConfig("etrade"))?.credentialRef).toBe(
-      before?.credentialRef ?? null
+      before?.credentialRef ?? null,
     );
   });
 });
@@ -394,10 +366,7 @@ describe("provider config port — write-set atomicity", () => {
 /* Lifecycle parity over the port                                      */
 /* ------------------------------------------------------------------ */
 
-function lifecycleParitySuite(
-  label: string,
-  makeStore: () => Promise<ProviderConfigStore>
-) {
+function lifecycleParitySuite(label: string, makeStore: () => Promise<ProviderConfigStore>) {
   describe(`lifecycle over the config port — ${label}`, () => {
     it("walks register → configure → verify → enable → deprovision", async () => {
       const store = await makeStore();
@@ -430,36 +399,18 @@ function lifecycleParitySuite(
           },
         },
       ]);
-      const verified = await transitionProviderViaPort(
-        store,
-        "newfeed",
-        "verify",
-        "op",
-        {
-          verifier: async () => ({
-            ok: true,
-            checkedAt: new Date().toISOString(),
-            summary: "probe ok",
-          }),
-        }
-      );
+      const verified = await transitionProviderViaPort(store, "newfeed", "verify", "op", {
+        verifier: async () => ({
+          ok: true,
+          checkedAt: new Date().toISOString(),
+          summary: "probe ok",
+        }),
+      });
       expect(verified.lifecycleState).toBe("verified");
-      const enabled = await transitionProviderViaPort(
-        store,
-        "newfeed",
-        "enable",
-        "op",
-        {}
-      );
+      const enabled = await transitionProviderViaPort(store, "newfeed", "enable", "op", {});
       expect(enabled.lifecycleState).toBe("enabled");
       expect(enabled.enabled).toBe(true);
-      const gone = await transitionProviderViaPort(
-        store,
-        "newfeed",
-        "deprovision",
-        "op",
-        {}
-      );
+      const gone = await transitionProviderViaPort(store, "newfeed", "deprovision", "op", {});
       expect(gone.lifecycleState).toBe("deprovisioned");
       expect(gone.credentialRef).toBeNull();
       // The route naming the deprovisioned provider is deleted,
@@ -470,18 +421,13 @@ function lifecycleParitySuite(
 }
 
 lifecycleParitySuite("D1 adapter", makeD1ConfigStore);
-lifecycleParitySuite("in-memory adapter", async () =>
-  new InMemoryProviderConfigAdapter()
-);
+lifecycleParitySuite("in-memory adapter", async () => new InMemoryProviderConfigAdapter());
 
 /* ------------------------------------------------------------------ */
 /* Provider-capture port suite                                         */
 /* ------------------------------------------------------------------ */
 
-function providerCaptureSuite(
-  label: string,
-  makeStore: () => Promise<ProviderCaptureStore>
-) {
+function providerCaptureSuite(label: string, makeStore: () => Promise<ProviderCaptureStore>) {
   describe(`provider capture port — ${label}`, () => {
     it("recordCapture stores the row and the raw bytes round-trip", async () => {
       const store = await makeStore();
@@ -497,7 +443,7 @@ function providerCaptureSuite(
           userLogin: "op",
           rawPayload: { symbol: "AAPL", last: 231.5 },
           normalizedResult: { symbol: "AAPL", last: 231.5 },
-        }
+        },
       );
       expect(record).not.toBeNull();
       expect(record?.status).toBe("captured");
@@ -506,23 +452,15 @@ function providerCaptureSuite(
       expect(record?.normalizedDigest).toMatch(/^[0-9a-f]{64}$/);
       const byRun = await store.listCapturesByRun("default", "run-1");
       expect(byRun).toHaveLength(1);
-      const byProvider = await store.listCapturesByProvider(
-        "default",
-        "etrade"
-      );
+      const byProvider = await store.listCapturesByProvider("default", "etrade");
       expect(byProvider).toHaveLength(1);
-      expect((await store.getCaptureById("default", record!.id))?.id).toBe(
-        record!.id
-      );
-      const read = await store.readCaptureRaw(
-        { storage: blob, env: {} },
-        "default",
-        record!.id
-      );
+      expect((await store.getCaptureById("default", record!.id))?.id).toBe(record!.id);
+      const read = await store.readCaptureRaw({ storage: blob, env: {} }, "default", record!.id);
       expect(read?.record.id).toBe(record!.id);
-      expect(
-        JSON.parse(new TextDecoder().decode(read!.rawBytes!))
-      ).toEqual({ symbol: "AAPL", last: 231.5 });
+      expect(JSON.parse(new TextDecoder().decode(read!.rawBytes!))).toEqual({
+        symbol: "AAPL",
+        last: 231.5,
+      });
     });
 
     it("a payload-less fetch records a no_payload row and stores no blob", async () => {
@@ -536,7 +474,7 @@ function providerCaptureSuite(
           requestParams: { symbol: "NONE" },
           runId: "run-2",
           tenantId: "default",
-        }
+        },
       );
       expect(record?.status).toBe("no_payload");
       expect(record?.rawBlobRef).toBeNull();
@@ -556,7 +494,7 @@ function providerCaptureSuite(
           tenantId: "default",
           rawPayload: { symbol: "MSFT" },
           normalizedResult: { symbol: "MSFT" },
-        }
+        },
       );
       expect(record?.status).toBe("capture_failed");
       expect(record?.failureError).toMatch(/blob store unavailable/);
@@ -591,7 +529,7 @@ function providerCaptureSuite(
         {
           kind: "auth",
           message: `upstream 401 for token ${secret} tail`,
-        }
+        },
       );
       const rows = await store.listCapturesByRun("default", "run-4");
       expect(rows).toHaveLength(1);
@@ -616,22 +554,21 @@ function providerCaptureSuite(
           tenantId: "tenant-a",
           rawPayload: [{ symbol: "AAPL" }],
           normalizedResult: [{ symbol: "AAPL" }],
-        }
+        },
       );
       expect(await store.listCapturesByRun("tenant-b", "run-5")).toEqual([]);
+      expect(await store.listCapturesByProvider("tenant-b", "nasdaq")).toEqual([]);
+      expect(await store.listCapturesByProvider("tenant-a", "nasdaq")).toHaveLength(1);
       expect(
-        await store.listCapturesByProvider("tenant-b", "nasdaq")
-      ).toEqual([]);
-      expect(
-        await store.listCapturesByProvider("tenant-a", "nasdaq")
-      ).toHaveLength(1);
-      expect(await store.getCaptureById("tenant-b",
-        (await store.listCapturesByRun("tenant-a", "run-5"))[0].id
-      )).toBeNull();
+        await store.getCaptureById(
+          "tenant-b",
+          (await store.listCapturesByRun("tenant-a", "run-5"))[0].id,
+        ),
+      ).toBeNull();
       const foreign = await store.readCaptureRaw(
         { storage: blob, env: {} },
         "tenant-b",
-        (await store.listCapturesByRun("tenant-a", "run-5"))[0].id
+        (await store.listCapturesByRun("tenant-a", "run-5"))[0].id,
       );
       expect(foreign).toBeNull();
     });
@@ -639,9 +576,7 @@ function providerCaptureSuite(
 }
 
 providerCaptureSuite("D1 adapter", makeD1CaptureStore);
-providerCaptureSuite("in-memory adapter", async () =>
-  new InMemoryProviderCaptureAdapter()
-);
+providerCaptureSuite("in-memory adapter", async () => new InMemoryProviderCaptureAdapter());
 
 /* ------------------------------------------------------------------ */
 /* Structural pins                                                     */
@@ -653,7 +588,9 @@ describe("#2303 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns for all three tables", () => {
@@ -665,9 +602,7 @@ describe("#2303 structural pins", () => {
       const rawColumns = getTableConfig(mapping).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const db = new DatabaseSync(":memory:");
       db.exec("PRAGMA foreign_keys = OFF;");
       db.exec(externalTableSql(table));
@@ -678,10 +613,7 @@ describe("#2303 structural pins", () => {
   });
 
   it("port modules import no store client", () => {
-    for (const file of [
-      "src/data/providerConfigPorts.ts",
-      "src/data/providerCapturePorts.ts",
-    ]) {
+    for (const file of ["src/data/providerConfigPorts.ts", "src/data/providerCapturePorts.ts"]) {
       const text = readFileSync(file, "utf8");
       expect(text).not.toMatch(/from\s+["']drizzle-orm/);
       expect(text).not.toMatch(/from\s+["']\.\.\/orm["']/);
@@ -691,21 +623,11 @@ describe("#2303 structural pins", () => {
   });
 
   it("the legacy store modules are re-export shims naming the data layer (no deletions, §22)", () => {
-    const configShim = readFileSync(
-      "src/trading/dataProviders/providerConfigStore.ts",
-      "utf8"
-    );
+    const configShim = readFileSync("src/trading/dataProviders/providerConfigStore.ts", "utf8");
     expect(configShim).toContain('from "../../data/providerConfigPorts"');
-    expect(configShim).toContain(
-      'from "../../data/d1ProviderConfigAdapter"'
-    );
-    const captureShim = readFileSync(
-      "src/trading/dataProviders/captureStore.ts",
-      "utf8"
-    );
+    expect(configShim).toContain('from "../../data/d1ProviderConfigAdapter"');
+    const captureShim = readFileSync("src/trading/dataProviders/captureStore.ts", "utf8");
     expect(captureShim).toContain('from "../../data/providerCapturePorts"');
-    expect(captureShim).toContain(
-      'from "../../data/d1ProviderCaptureAdapter"'
-    );
+    expect(captureShim).toContain('from "../../data/d1ProviderCaptureAdapter"');
   });
 });

@@ -100,15 +100,8 @@ import {
   type JobRunRecord,
 } from "../src/supra/supraflo/core/jobRunRecords";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { accountBindingAuditFields } from "../src/services/accountBindings";
 import {
@@ -125,7 +118,11 @@ import { runFromJobRunRecord } from "../src/supra/supraflo/core/workflowRuns";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import { buildDeliverJobRegistry, runDeliverJob, type DeliverChannelSenders } from "@supra/pub/jobs";
+import {
+  buildDeliverJobRegistry,
+  runDeliverJob,
+  type DeliverChannelSenders,
+} from "@supra/pub/jobs";
 import { makeLedgerStub } from "./ledger-stub";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
@@ -351,7 +348,9 @@ describe("builder + normalizer (#5102)", () => {
 
 describe("migration 0084 + adapters (#5102)", () => {
   it("externalized DDL declares all four binding columns + the binding index on job_run_records", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const ddl = externalTableSql("job_run_records");
     expect(ddl).toContain("`account_type`");
     expect(ddl).toContain("`account_id`");
@@ -395,7 +394,7 @@ describe("migration 0084 + adapters (#5102)", () => {
     expect(runs[0].bindingSource).toBeNull();
     // Applying 0084 again is a no-op (idempotent ensure).
     await applyMigrations(db as unknown as MigrationDb);
-    expect((await store.listRecent(10))).toHaveLength(1);
+    expect(await store.listRecent(10)).toHaveLength(1);
   });
 
   it("D1 store round-trips a bound row with the full tuple", async () => {
@@ -583,7 +582,10 @@ describe("delivery runs (#5102)", () => {
     };
   }
 
-  function spySenders(): { senders: DeliverChannelSenders; calls: { slack: any[]; email: any[]; webhook: any[] } } {
+  function spySenders(): {
+    senders: DeliverChannelSenders;
+    calls: { slack: any[]; email: any[]; webhook: any[] };
+  } {
     const calls = { slack: [] as any[], email: [] as any[], webhook: [] as any[] };
     return {
       calls,
@@ -609,10 +611,8 @@ describe("delivery runs (#5102)", () => {
     await generatedStore.store(generatedInput("gen-1", T0));
     const deliveryStore = new InMemoryDeliveryDatasetStore();
     const registry = buildDeliverJobRegistry({
-      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
-        "ops@example.com",
-      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
-        "#reports",
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO: "ops@example.com",
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL: "#reports",
     });
     return { generatedStore, deliveryStore, registry };
   }
@@ -834,9 +834,7 @@ describe("run summaries + workflow runs (#5102)", () => {
       userLogin: "owner",
     } as never);
     expect(canonical.accountId).toBeNull();
-    const twin = runSummaryFromJobRunRecord(
-      boundRecord({ workflowId: "wf-5102" }),
-    );
+    const twin = runSummaryFromJobRunRecord(boundRecord({ workflowId: "wf-5102" }));
     expect(twin.source).toBe("job-pipeline");
     const merged = mergeRunSummaries([[canonical], [twin]], 10);
     expect(merged).toHaveLength(1);
@@ -869,9 +867,7 @@ describe("run summaries + workflow runs (#5102)", () => {
       fanoutOutcome: null,
       userLogin: "owner",
     } as never);
-    const twin = runSummaryFromJobRunRecord(
-      boundRecord({ workflowId: "wf-5102" }),
-    );
+    const twin = runSummaryFromJobRunRecord(boundRecord({ workflowId: "wf-5102" }));
     const merged = mergeRunSummaries([[canonical], [twin]], 10);
     expect(merged).toHaveLength(1);
     expect(merged[0].accountId).toBe("PA-7777777");

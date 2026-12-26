@@ -13,11 +13,7 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { opportunityScans } from "../src/data/drizzleSchema";
 import {
@@ -94,7 +90,9 @@ function makeStore() {
 
 describe("externalized opportunity scans schema on D1 (#6926)", () => {
   it("carries mas_opportunity_scans table + index", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const ddl = externalTableSql("mas_opportunity_scans");
     expect(ddl).toContain("mas_opportunity_scans");
     expect(ddl).toContain("summary_json");
@@ -108,27 +106,27 @@ describe("externalized opportunity scans schema on D1 (#6926)", () => {
     const mock = new MockD1Database(true);
     const db = createD1ScanRunDb(mock as never);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_opportunity_scans'")
       .all() as Array<{ name: string }>;
     expect(rows.map((r) => r.name)).toEqual(["mas_opportunity_scans"]);
-    expect(
-      await applyMigrations(db as unknown as MigrationDb),
-    ).toEqual([]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([]);
   });
 
   it("DDL ↔ Drizzle parity: externalized SQL and the Drizzle table agree on columns", () => {
     const rawColumns = getTableConfig(opportunityScans).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(externalTableSql("mas_opportunity_scans"));
-    const rows = db.prepare("PRAGMA table_info(mas_opportunity_scans)").all() as Array<{ name: string }>;
+    const rows = db.prepare("PRAGMA table_info(mas_opportunity_scans)").all() as Array<{
+      name: string;
+    }>;
     db.close();
     expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });

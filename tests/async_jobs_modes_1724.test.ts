@@ -136,10 +136,7 @@ import {
   type JobListEnvelope,
 } from "../src/supra/supraflo/core/asyncJobModes";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
-import {
-  GetAsyncJobCommand,
-  ListAsyncJobsCommand,
-} from "../src/mcps/openaimp/commands";
+import { GetAsyncJobCommand, ListAsyncJobsCommand } from "../src/mcps/openaimp/commands";
 import {
   getAsyncJob,
   listAsyncJobs,
@@ -156,8 +153,9 @@ import {
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
-  type ResearchTaskStore,
+  type ResearchTaskLedgerStore,
 } from "../src/services/researchTaskLedger";
+import { InMemoryResearchTaskLedgerStore } from "../src/data/inMemoryResearchTaskLedgerAdapter";
 import {
   ScreenerTaskLedger,
   evaluateScreenerOutcome,
@@ -178,14 +176,20 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
   });
   it("blank levels fall back to the per-request legacy mode", async () => {
     expect(resolveHttpDeliveryMode({}, "sync")).toMatchObject({ mode: "sync", source: "builtin" });
-    expect(resolveHttpDeliveryMode({}, "queued")).toMatchObject({ mode: "queued", source: "builtin" });
+    expect(resolveHttpDeliveryMode({}, "queued")).toMatchObject({
+      mode: "queued",
+      source: "builtin",
+    });
   });
   it("resolution order is run > session > user > env", async () => {
     expect(
-      resolveHttpDeliveryMode({ run: "sync", session: "queued", user: "queued", env: "queued" }, "queued")
+      resolveHttpDeliveryMode(
+        { run: "sync", session: "queued", user: "queued", env: "queued" },
+        "queued",
+      ),
     ).toMatchObject({ mode: "sync", source: "run" });
     expect(
-      resolveHttpDeliveryMode({ session: "sync", user: "queued", env: "queued" }, "queued")
+      resolveHttpDeliveryMode({ session: "sync", user: "queued", env: "queued" }, "queued"),
     ).toMatchObject({ mode: "sync", source: "session" });
     expect(resolveHttpDeliveryMode({ user: "sync", env: "queued" }, "queued")).toMatchObject({
       mode: "sync",
@@ -204,12 +208,14 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
     expect(r).toMatchObject({ mode: "queued", invalid: true, source: "run", raw: "bogus" });
   });
   it("levelsForHttpDelivery wires scoped carriers + run + env", async () => {
-    expect(levelsForHttpDelivery({ session: "sync", user: "queued" }, undefined, "queued")).toEqual({
-      run: undefined,
-      session: "sync",
-      user: "queued",
-      env: "queued",
-    });
+    expect(levelsForHttpDelivery({ session: "sync", user: "queued" }, undefined, "queued")).toEqual(
+      {
+        run: undefined,
+        session: "sync",
+        user: "queued",
+        env: "queued",
+      },
+    );
   });
 });
 
@@ -219,11 +225,17 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
   });
   it("blank levels fall back to the calling surface's legacy envelope", async () => {
     expect(resolveJobListEnvelope({}, "count")).toMatchObject({ mode: "count", source: "builtin" });
-    expect(resolveJobListEnvelope({}, "nocount")).toMatchObject({ mode: "nocount", source: "builtin" });
+    expect(resolveJobListEnvelope({}, "nocount")).toMatchObject({
+      mode: "nocount",
+      source: "builtin",
+    });
   });
   it("resolution order is run > session > user > env", async () => {
     expect(
-      resolveJobListEnvelope({ run: "nocount", session: "count", user: "count", env: "count" }, "count")
+      resolveJobListEnvelope(
+        { run: "nocount", session: "count", user: "count", env: "count" },
+        "count",
+      ),
     ).toMatchObject({ mode: "nocount", source: "run" });
     expect(resolveJobListEnvelope({ session: "nocount", env: "count" }, "count")).toMatchObject({
       mode: "nocount",
@@ -246,7 +258,9 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
     expect(r).toMatchObject({ mode: "count", invalid: true, source: "run", raw: "bogus" });
   });
   it("levelsForJobListEnvelope wires scoped carriers + run + env", async () => {
-    expect(levelsForJobListEnvelope({ session: "nocount", user: "count" }, undefined, "count")).toEqual({
+    expect(
+      levelsForJobListEnvelope({ session: "nocount", user: "count" }, undefined, "count"),
+    ).toEqual({
       run: undefined,
       session: "nocount",
       user: "count",
@@ -283,14 +297,22 @@ describe("shouldQueueApiRequest", () => {
   });
   it("jobs / mcp / schedules endpoints never queue in any mode", async () => {
     for (const mode of ["sync", "queued"] as HttpDeliveryMode[]) {
-      expect(shouldQueueApiRequest({ ...base, isJobsEndpoint: true, deliveryMode: mode })).toBe(false);
-      expect(shouldQueueApiRequest({ ...base, isMcpEndpoint: true, deliveryMode: mode })).toBe(false);
-      expect(shouldQueueApiRequest({ ...base, isScheduleEndpoint: true, deliveryMode: mode })).toBe(false);
+      expect(shouldQueueApiRequest({ ...base, isJobsEndpoint: true, deliveryMode: mode })).toBe(
+        false,
+      );
+      expect(shouldQueueApiRequest({ ...base, isMcpEndpoint: true, deliveryMode: mode })).toBe(
+        false,
+      );
+      expect(shouldQueueApiRequest({ ...base, isScheduleEndpoint: true, deliveryMode: mode })).toBe(
+        false,
+      );
     }
   });
   it("a non-API request never queues in any mode", async () => {
     for (const mode of ["sync", "queued"] as HttpDeliveryMode[]) {
-      expect(shouldQueueApiRequest({ ...base, isApiRequest: false, deliveryMode: mode })).toBe(false);
+      expect(shouldQueueApiRequest({ ...base, isApiRequest: false, deliveryMode: mode })).toBe(
+        false,
+      );
     }
   });
 });
@@ -318,8 +340,13 @@ describe("MCP tools/call delivery mode", () => {
   };
   const callTables = (extra: Record<string, unknown> = {}) =>
     handleMCPRequest(
-      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_database_tables", arguments: {} } },
-      { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, ...extra } as any
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "list_database_tables", arguments: {} },
+      },
+      { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, ...extra } as any,
     );
 
   beforeEach(() => {
@@ -336,7 +363,10 @@ describe("MCP tools/call delivery mode", () => {
       // Issue #3810: the handler stamps the agent trigger at queue time.
       trigger: "agent",
     });
-    expect(JSON.parse(resp.result?.content[0].text)).toMatchObject({ jobId: receipt.jobId, status: "queued" });
+    expect(JSON.parse(resp.result?.content[0].text)).toMatchObject({
+      jobId: receipt.jobId,
+      status: "queued",
+    });
   });
   it("sync run override executes directly even with a submitter present", async () => {
     const submitJob = vi.fn().mockResolvedValue(receipt);
@@ -357,30 +387,67 @@ describe("MCP tools/call delivery mode", () => {
     expect(submitJob).toHaveBeenCalledTimes(1);
     expect(JSON.parse(resp.result?.content[0].text)).toMatchObject({ status: "queued" });
     expect(auditLogs).toContainEqual(
-      expect.objectContaining({ type: "jobs.config_error", payload: expect.objectContaining({ setting: "HTTP_DELIVERY_MODE" }) })
+      expect.objectContaining({
+        type: "jobs.config_error",
+        payload: expect.objectContaining({ setting: "HTTP_DELIVERY_MODE" }),
+      }),
     );
   });
   it("get_async_job is never wrapped, in queued mode too", async () => {
     const submitJob = vi.fn();
-    const getJob = vi.fn().mockReturnValue({ jobId: receipt.jobId, status: "completed", result: { answer: 42 } });
+    const getJob = vi
+      .fn()
+      .mockReturnValue({ jobId: receipt.jobId, status: "completed", result: { answer: 42 } });
     const resp = await handleMCPRequest(
-      { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_async_job", arguments: { jobId: receipt.jobId } } },
-      { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob, getJob, deliveryModeRun: "queued" } as any
+      {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "get_async_job", arguments: { jobId: receipt.jobId } },
+      },
+      {
+        env: mockEnv,
+        orm,
+        sessionId: "session_1",
+        audit: auditMock,
+        submitJob,
+        getJob,
+        deliveryModeRun: "queued",
+      } as any,
     );
     expect(submitJob).not.toHaveBeenCalled();
     expect(getJob).toHaveBeenCalledWith(receipt.jobId);
-    expect(JSON.parse(resp.result?.content[0].text)).toMatchObject({ status: "completed", result: { answer: 42 } });
+    expect(JSON.parse(resp.result?.content[0].text)).toMatchObject({
+      status: "completed",
+      result: { answer: 42 },
+    });
   });
   it("list_async_jobs is never wrapped, in queued mode too", async () => {
     const submitJob = vi.fn();
     const listJobs = vi.fn().mockReturnValue([{ jobId: "j1", status: "queued" }]);
     const resp = await handleMCPRequest(
-      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_async_jobs", arguments: {} } },
-      { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob, listJobs, deliveryModeRun: "queued" } as any
+      {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "list_async_jobs", arguments: {} },
+      },
+      {
+        env: mockEnv,
+        orm,
+        sessionId: "session_1",
+        audit: auditMock,
+        submitJob,
+        listJobs,
+        deliveryModeRun: "queued",
+      } as any,
     );
     expect(submitJob).not.toHaveBeenCalled();
     expect(listJobs).toHaveBeenCalled();
-    expect(JSON.parse(resp.result?.content[0].text)).toEqual({ count: 1, jobs: [{ jobId: "j1", status: "queued" }] });
+    expect(JSON.parse(resp.result?.content[0].text)).toEqual({
+      count: 1,
+      jobs: [{ jobId: "j1", status: "queued" }],
+    });
   });
 });
 
@@ -394,7 +461,14 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
     { jobId: "j2", status: "completed" },
   ];
   const mcpCtx = (overrides: Record<string, unknown> = {}) =>
-    ({ env: {}, orm: {}, sessionId: "sess-1724", audit: vi.fn(), listJobs: () => stripped, ...overrides }) as any;
+    ({
+      env: {},
+      orm: {},
+      sessionId: "sess-1724",
+      audit: vi.fn(),
+      listJobs: () => stripped,
+      ...overrides,
+    }) as any;
   const listCmd = new ListAsyncJobsCommand();
 
   it("legacy MCP list returns {count, jobs} with result-stripped rows", async () => {
@@ -404,12 +478,14 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
     expect(await listCmd.execute({ envelope: "nocount" }, mcpCtx())).toEqual({ jobs: stripped });
   });
   it("env envelope nocount returns {jobs}; session carrier beats env", async () => {
-    expect(await listCmd.execute({}, mcpCtx({ env: { JOB_LIST_ENVELOPE: "nocount" } }))).toEqual({ jobs: stripped });
+    expect(await listCmd.execute({}, mcpCtx({ env: { JOB_LIST_ENVELOPE: "nocount" } }))).toEqual({
+      jobs: stripped,
+    });
     expect(
       await listCmd.execute(
         {},
-        mcpCtx({ env: { JOB_LIST_ENVELOPE: "count" }, scopedJobListModes: { session: "nocount" } })
-      )
+        mcpCtx({ env: { JOB_LIST_ENVELOPE: "count" }, scopedJobListModes: { session: "nocount" } }),
+      ),
     ).toEqual({ jobs: stripped });
   });
   it("an invalid envelope fails closed to count and audits jobs.config_error", async () => {
@@ -419,11 +495,13 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
     expect(audit).toHaveBeenCalledWith(
       "jobs.config_error",
       "orchestrator",
-      expect.objectContaining({ setting: "JOB_LIST_ENVELOPE", resolved: "count" })
+      expect.objectContaining({ setting: "JOB_LIST_ENVELOPE", resolved: "count" }),
     );
   });
   it("the list tool schema exposes the optional envelope input (string-typed, so invalid values reach the resolver + audit)", async () => {
-    expect(((zodSchemaToJsonSchema(listCmd.zodSchema) as any).properties as any).envelope).toBeDefined();
+    expect(
+      ((zodSchemaToJsonSchema(listCmd.zodSchema) as any).properties as any).envelope,
+    ).toBeDefined();
     expect(listCmd.zodSchema.safeParse({ envelope: "nocount" }).success).toBe(true);
     // Deliberately NOT an enum (the #1723 `mode` precedent): a bogus
     // value passes schema validation and fails closed in execute(),
@@ -434,18 +512,29 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
 });
 
 describe("M04 single-read contracts (unswitched, pinned)", () => {
-  const full = { jobId: "d9643325-6195-4c4a-bc5a-9d9348070e5d", status: "completed", result: { answer: 42 } };
+  const full = {
+    jobId: "d9643325-6195-4c4a-bc5a-9d9348070e5d",
+    status: "completed",
+    result: { answer: 42 },
+  };
   const getCmd = new GetAsyncJobCommand();
   const ctx = (overrides: Record<string, unknown> = {}) =>
-    ({ env: {}, orm: {}, sessionId: "sess-1724", audit: vi.fn(), getJob: () => full, ...overrides }) as any;
+    ({
+      env: {},
+      orm: {},
+      sessionId: "sess-1724",
+      audit: vi.fn(),
+      getJob: () => full,
+      ...overrides,
+    }) as any;
 
   it("MCP get_async_job returns the FULL record including result", async () => {
     expect(await getCmd.execute({ jobId: full.jobId }, ctx())).toEqual(full);
   });
   it("MCP get_async_job throws 'Async job not found.' for a missing job", async () => {
-    await expect(getCmd.execute({ jobId: full.jobId }, ctx({ getJob: () => undefined }))).rejects.toThrow(
-      "Async job not found."
-    );
+    await expect(
+      getCmd.execute({ jobId: full.jobId }, ctx({ getJob: () => undefined })),
+    ).rejects.toThrow("Async job not found.");
   });
   it("get_async_job validates jobId as a UUID or job:<uuid>", async () => {
     // Issue #5175 slice 3: the read path accepts the canonical
@@ -454,9 +543,7 @@ describe("M04 single-read contracts (unswitched, pinned)", () => {
     expect(getCmd.zodSchema.safeParse({ jobId: "not-a-uuid" }).success).toBe(false);
     expect(getCmd.zodSchema.safeParse({ jobId: "job:not-a-uuid" }).success).toBe(false);
     expect(getCmd.zodSchema.safeParse({ jobId: full.jobId }).success).toBe(true);
-    expect(
-      getCmd.zodSchema.safeParse({ jobId: `job:${full.jobId}` }).success,
-    ).toBe(true);
+    expect(getCmd.zodSchema.safeParse({ jobId: `job:${full.jobId}` }).success).toBe(true);
   });
 });
 
@@ -468,10 +555,15 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
   it("submit returns {jobId job:<uuid>, status queued, statusUrl /api/jobs/{id}} and audits async_job.queued", async () => {
     const sql = new FakeAsyncSql();
     const { ctx, audit } = makeAsyncCtx(sql);
-    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "mcp.tool", payload: { toolName: "list_database_tables", arguments: {} } });
+    const out = await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "mcp.tool",
+      payload: { toolName: "list_database_tables", arguments: {} },
+    });
     // Issue #5175 slice 3: job ids mint as `job:<uuid>` through the
     // one leaf minter (was a bare UUID).
-    expect(out.jobId).toMatch(/^job:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(out.jobId).toMatch(
+      /^job:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
     expect(out.status).toBe("queued");
     expect(out.statusUrl).toBe(`/api/jobs/${out.jobId}`);
     // Issue #6100: submitAsyncJob stamps the resolved envelope on the
@@ -482,47 +574,63 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
       "async_job.queued",
       "orchestrator",
       expect.objectContaining({ jobId: out.jobId }),
-      expect.objectContaining({ tenantId: "primary", principalId: "session-1", correlationId: out.jobId }),
+      expect.objectContaining({
+        tenantId: "primary",
+        principalId: "session-1",
+        correlationId: out.jobId,
+      }),
     );
   });
   it("submit schedules executeAsyncJob idempotently (queue-consumption idempotency key)", async () => {
     const sql = new FakeAsyncSql();
     const { ctx, schedule } = makeAsyncCtx(sql);
-    await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: "t" } });
+    await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "task.draft",
+      payload: { title: "t" },
+    });
     expect(schedule).toHaveBeenCalledWith(
       expect.any(Number),
       "executeAsyncJob",
       expect.objectContaining({ jobId: expect.any(String) }),
-      expect.objectContaining({ idempotent: true })
+      expect.objectContaining({ idempotent: true }),
     );
   });
   it("submit rejects a payload over the 17 MB serialized storage limit", async () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
     await expect(
-      submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { blob: "x".repeat(17_000_001) } })
+      submitAsyncJob(undefined, undefined, ctx, {
+        capability: "task.draft",
+        payload: { blob: "x".repeat(17_000_001) },
+      }),
     ).rejects.toThrow("17 MB");
   });
   it("reads are session-scoped: another session sees neither the job nor the list", async () => {
     const sql = new FakeAsyncSql();
     const a = makeAsyncCtx(sql, "session-1");
     const b = makeAsyncCtx(sql, "session-2");
-    const out = await submitAsyncJob(undefined, undefined, a.ctx, { capability: "task.draft", payload: { title: "t" } });
+    const out = await submitAsyncJob(undefined, undefined, a.ctx, {
+      capability: "task.draft",
+      payload: { title: "t" },
+    });
     expect((await getAsyncJob(undefined, undefined, a.ctx, out.jobId))?.jobId).toBe(out.jobId);
-    expect((await getAsyncJob(undefined, undefined, b.ctx, out.jobId))).toBeUndefined();
-    expect((await listAsyncJobs(undefined, undefined, b.ctx))).toEqual([]);
-    expect((await listAsyncJobs(undefined, undefined, a.ctx))).toHaveLength(1);
+    expect(await getAsyncJob(undefined, undefined, b.ctx, out.jobId)).toBeUndefined();
+    expect(await listAsyncJobs(undefined, undefined, b.ctx)).toEqual([]);
+    expect(await listAsyncJobs(undefined, undefined, a.ctx)).toHaveLength(1);
   });
   it("list clamps: default 50, explicit limit clamped to 1–100", async () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
     for (let i = 0; i < 105; i++) {
-      await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: `t${i}` } });
+      await submitAsyncJob(undefined, undefined, ctx, {
+        capability: "task.draft",
+        payload: { title: `t${i}` },
+      });
     }
-    expect((await listAsyncJobs(undefined, undefined, ctx))).toHaveLength(50);
-    expect((await listAsyncJobs(undefined, undefined, ctx, 200))).toHaveLength(100);
-    expect((await listAsyncJobs(undefined, undefined, ctx, 0))).toHaveLength(1);
-    expect((await listAsyncJobs(undefined, undefined, ctx, 3))).toHaveLength(3);
+    expect(await listAsyncJobs(undefined, undefined, ctx)).toHaveLength(50);
+    expect(await listAsyncJobs(undefined, undefined, ctx, 200)).toHaveLength(100);
+    expect(await listAsyncJobs(undefined, undefined, ctx, 0)).toHaveLength(1);
+    expect(await listAsyncJobs(undefined, undefined, ctx, 3)).toHaveLength(3);
   });
   it("a running job stale past 2 h auto-fails on read; a fresh running job does not", async () => {
     const sql = new FakeAsyncSql();
@@ -530,14 +638,28 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
     const staleAt = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
     const freshAt = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     sql.rows.push({
-      job_id: "stale-job", session_id: "session-1", capability: "task.draft", display_name: "stale",
-      status: "running", payload_json: "{}", created_at: staleAt, updated_at: staleAt, started_at: staleAt,
+      job_id: "stale-job",
+      session_id: "session-1",
+      capability: "task.draft",
+      display_name: "stale",
+      status: "running",
+      payload_json: "{}",
+      created_at: staleAt,
+      updated_at: staleAt,
+      started_at: staleAt,
     });
     sql.rows.push({
-      job_id: "fresh-job", session_id: "session-1", capability: "task.draft", display_name: "fresh",
-      status: "running", payload_json: "{}", created_at: freshAt, updated_at: freshAt, started_at: freshAt,
+      job_id: "fresh-job",
+      session_id: "session-1",
+      capability: "task.draft",
+      display_name: "fresh",
+      status: "running",
+      payload_json: "{}",
+      created_at: freshAt,
+      updated_at: freshAt,
+      started_at: freshAt,
     });
-    const stale = (await getAsyncJob(undefined, undefined, ctx, "stale-job"));
+    const stale = await getAsyncJob(undefined, undefined, ctx, "stale-job");
     expect(stale?.status).toBe("failed");
     expect(stale?.error).toMatch(/outcome may be unknown/);
     expect((await getAsyncJob(undefined, undefined, ctx, "fresh-job"))?.status).toBe("running");
@@ -545,15 +667,24 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
   it("retry: failed-only, duplicate-retry refusal, missing → not found (REST-only surface, unchanged)", async () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
-    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: "t" } });
-    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow("Only a failed job");
-    await expect(retryAsyncJob(undefined, undefined, ctx, "no-such-job")).rejects.toThrow("was not found");
+    const out = await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "task.draft",
+      payload: { title: "t" },
+    });
+    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow(
+      "Only a failed job",
+    );
+    await expect(retryAsyncJob(undefined, undefined, ctx, "no-such-job")).rejects.toThrow(
+      "was not found",
+    );
     const row = sql.rows.find((r) => r.job_id === out.jobId)!;
     row.status = "failed";
     const retried = await retryAsyncJob(undefined, undefined, ctx, out.jobId);
     expect(retried.status).toBe("queued");
     expect(retried.jobId).not.toBe(out.jobId);
-    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow("already retried");
+    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow(
+      "already retried",
+    );
   });
 });
 
@@ -571,7 +702,9 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
     }) as any;
 
   it("queues as capability http.request with 202 + Location + Retry-After, forwarding only allow-listed headers", async () => {
-    const submit = vi.fn().mockResolvedValue({ jobId: "j1", status: "queued", statusUrl: "/api/jobs/j1" });
+    const submit = vi
+      .fn()
+      .mockResolvedValue({ jobId: "j1", status: "queued", statusUrl: "/api/jobs/j1" });
     const req = new Request("https://agent.internal/payments/status?x=1", {
       method: "GET",
       headers: {
@@ -583,7 +716,13 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
         authorization: "Bearer nope",
       },
     });
-    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
+    const res = await enqueueHttpRequest(
+      undefined,
+      undefined,
+      entryCtx(submit),
+      req,
+      new URL(req.url),
+    );
     expect(res.status).toBe(202);
     expect(res.headers.get("Location")).toBe("/api/jobs/j1");
     expect(res.headers.get("Retry-After")).toBe("1");
@@ -600,7 +739,9 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
     });
   });
   it("an invalid x-user-login falls back to the session key (never a caller-asserted identity)", async () => {
-    const submit = vi.fn().mockResolvedValue({ jobId: "j1", status: "queued", statusUrl: "/api/jobs/j1" });
+    const submit = vi
+      .fn()
+      .mockResolvedValue({ jobId: "j1", status: "queued", statusUrl: "/api/jobs/j1" });
     const req = new Request("https://agent.internal/payments/status", {
       method: "POST",
       headers: { "x-user-login": "bad login!" },
@@ -611,15 +752,30 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
   });
   it("a body over the 8 MB queued-request cap is rejected 413", async () => {
     const submit = vi.fn();
-    const req = new Request("https://agent.internal/reports", { method: "POST", body: "x".repeat(8_000_001) });
-    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
+    const req = new Request("https://agent.internal/reports", {
+      method: "POST",
+      body: "x".repeat(8_000_001),
+    });
+    const res = await enqueueHttpRequest(
+      undefined,
+      undefined,
+      entryCtx(submit),
+      req,
+      new URL(req.url),
+    );
     expect(res.status).toBe(413);
     expect(submit).not.toHaveBeenCalled();
   });
   it("a submit failure surfaces 503 (the caller retries; nothing is silently dropped)", async () => {
     const submit = vi.fn().mockRejectedValue(new Error("schedule down"));
     const req = new Request("https://agent.internal/reports", { method: "GET" });
-    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
+    const res = await enqueueHttpRequest(
+      undefined,
+      undefined,
+      entryCtx(submit),
+      req,
+      new URL(req.url),
+    );
     expect(res.status).toBe(503);
   });
 });
@@ -630,12 +786,20 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
 
 describe("J01 system 2: mas_job_outcomes sink", () => {
   const base: JobOutcomeInput = {
-    id: "delivery-1", kind: "options", trigger: "scheduled", status: "failed",
-    codedError: "[FAILURE_AUTH_NO_SESSION] E*TRADE connection missing", origin: "bus",
+    id: "delivery-1",
+    kind: "options",
+    trigger: "scheduled",
+    status: "failed",
+    codedError: "[FAILURE_AUTH_NO_SESSION] E*TRADE connection missing",
+    origin: "bus",
   };
   it("records and lists an outcome with its own id/kind/trigger/status shape (no async-job fields)", async () => {
     const sql = new FakeD1Database();
-    const row = await recordJobOutcome(sql as never, { ...base, scanned: 100, matched: 0, reportUrl: "/api/screening/reports/xyz" }, { AGENT_DB: sql });
+    const row = await recordJobOutcome(
+      sql as never,
+      { ...base, scanned: 100, matched: 0, reportUrl: "/api/screening/reports/xyz" },
+      { AGENT_DB: sql },
+    );
     expect(row.id).toBe("delivery-1");
     expect(row).not.toHaveProperty("jobId");
     expect(row).not.toHaveProperty("statusUrl");
@@ -644,8 +808,16 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
   });
   it("re-recording the same stable id merges delivery states key-wise and never wipes defined values with undefined", async () => {
     const sql = new FakeD1Database();
-    await recordJobOutcome(sql as never, { ...base, deliveryStates: { email: "sent" }, scanned: 100 }, { AGENT_DB: sql });
-    const merged = await recordJobOutcome(sql as never, { ...base, deliveryStates: { slack: "sent" } }, { AGENT_DB: sql });
+    await recordJobOutcome(
+      sql as never,
+      { ...base, deliveryStates: { email: "sent" }, scanned: 100 },
+      { AGENT_DB: sql },
+    );
+    const merged = await recordJobOutcome(
+      sql as never,
+      { ...base, deliveryStates: { slack: "sent" } },
+      { AGENT_DB: sql },
+    );
     expect(merged.deliveryStates).toEqual({ email: "sent", slack: "sent" });
     expect(merged.scanned).toBe(100);
     expect(await listJobOutcomes(sql as never, 50, { AGENT_DB: sql })).toHaveLength(1);
@@ -656,7 +828,11 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     // Omit codedError: the merge rule clears a stale error only when
     // the re-record carries none (an explicit codedError is kept).
     const { codedError: _dropped, ...withoutError } = base;
-    const merged = await recordJobOutcome(sql as never, { ...withoutError, status: "completed" }, { AGENT_DB: sql });
+    const merged = await recordJobOutcome(
+      sql as never,
+      { ...withoutError, status: "completed" },
+      { AGENT_DB: sql },
+    );
     expect(merged.codedError).toBeNull();
   });
   it("the /autopilot/jobs route clamps limit 1–200, default 50", async () => {
@@ -669,20 +845,48 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     const store = createJobRunRecordAdapter(env as never);
     for (let i = 0; i < 205; i++) {
       await store!.foldJobOutcome(
-        { ...base, id: `delivery-${i}`, createdAt: `2026-10-24T10:${String(i % 60).padStart(2, "0")}:00.000Z` } as never,
+        {
+          ...base,
+          id: `delivery-${i}`,
+          createdAt: `2026-10-24T10:${String(i % 60).padStart(2, "0")}:00.000Z`,
+        } as never,
         resolveIaaaTenant(env as never),
         Date.now(),
       );
     }
     const ctx = { ensureTables: () => sql, env } as any;
-    const over = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs?limit=500"), new URL("https://agent.internal/autopilot/jobs?limit=500"), "/autopilot/jobs", "sess-1724");
+    const over = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://agent.internal/autopilot/jobs?limit=500"),
+      new URL("https://agent.internal/autopilot/jobs?limit=500"),
+      "/autopilot/jobs",
+      "sess-1724",
+    );
     expect(over).not.toBeNull();
     const overBody = await over!.json();
     expect(overBody.count).toBe(200);
     expect(overBody.jobs).toHaveLength(200);
-    const dflt = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs"), new URL("https://agent.internal/autopilot/jobs"), "/autopilot/jobs", "sess-1724");
+    const dflt = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://agent.internal/autopilot/jobs"),
+      new URL("https://agent.internal/autopilot/jobs"),
+      "/autopilot/jobs",
+      "sess-1724",
+    );
     expect((await dflt!.json()).count).toBe(50);
-    const one = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs?limit=0"), new URL("https://agent.internal/autopilot/jobs?limit=0"), "/autopilot/jobs", "sess-1724");
+    const one = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://agent.internal/autopilot/jobs?limit=0"),
+      new URL("https://agent.internal/autopilot/jobs?limit=0"),
+      "/autopilot/jobs",
+      "sess-1724",
+    );
     expect((await one!.json()).count).toBe(1);
   });
 });
@@ -691,15 +895,8 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
 /* S5: ledger pattern pins (IDENTICAL pattern, NOT unified)            */
 /* ------------------------------------------------------------------ */
 
-function researchMemStore(): ResearchTaskStore {
-  const raw = new Map<string, string>();
-  return {
-    get: (k) => (raw.has(k) ? raw.get(k)! : null),
-    set: (k, v) => void raw.set(k, v),
-    delete: (k) => void raw.delete(k),
-    list: (prefix) =>
-      [...raw.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, value]) => ({ key, value })),
-  };
+function researchMemStore(): ResearchTaskLedgerStore {
+  return new InMemoryResearchTaskLedgerStore();
 }
 function screenerMemStore(): ScreenerTaskStore {
   const raw = new Map<string, string>();
@@ -708,7 +905,9 @@ function screenerMemStore(): ScreenerTaskStore {
     set: async (k, v) => void raw.set(k, v),
     delete: async (k) => void raw.delete(k),
     list: async (prefix) =>
-      [...raw.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, value]) => ({ key, value })),
+      [...raw.entries()]
+        .filter(([k]) => k.startsWith(prefix))
+        .map(([key, value]) => ({ key, value })),
   };
 }
 
@@ -720,29 +919,64 @@ describe("S5 ledger pattern (pinned, not unified)", () => {
       now: () => now,
       newId: () => `task-${++ids}`,
     });
-    const { task, created } = ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" });
+    const { task, created } = await ledger.create({
+      trigger: "manual",
+      userLogin: "alice",
+      idempotencyKey: "research:manual:alice:run-0",
+    });
     expect(created).toBe(true);
     expect(task.status).toBe("queued");
-    expect(ledger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "research:manual:alice:run-0" }).created).toBe(false);
-    const claimed = ledger.claim(task.id);
+    expect(
+      (
+        await ledger.create({
+          trigger: "manual",
+          userLogin: "alice",
+          idempotencyKey: "research:manual:alice:run-0",
+        })
+      ).created,
+    ).toBe(false);
+    const claimed = await ledger.claim(task.id);
     expect(claimed.status).toBe("claimed");
-    expect(ledger.start(task.id).status).toBe("running");
+    expect((await ledger.start(task.id)).status).toBe("running");
     now = "2026-10-20T10:01:00.000Z";
-    expect(ledger.heartbeat(task.id).heartbeatAt).toBe(now);
+    expect((await ledger.heartbeat(task.id)).heartbeatAt).toBe(now);
     const evaluation = evaluateResearchOutcome(
-      { reportRunId: "run-1", previousRunId: "run-0", expectedTrigger: "manual", expectedUserLogin: "alice", reportTrigger: "manual", reportUserLogin: "alice", summary: "3 ideas", ideas: 3, watchlist: 2, rejected: 5 },
-      now
+      {
+        reportRunId: "run-1",
+        previousRunId: "run-0",
+        expectedTrigger: "manual",
+        expectedUserLogin: "alice",
+        reportTrigger: "manual",
+        reportUserLogin: "alice",
+        summary: "3 ideas",
+        ideas: 3,
+        watchlist: 2,
+        rejected: 5,
+      },
+      now,
     );
     expect(evaluation.verdict).toBe("pass");
-    const completed = ledger.complete(task.id, { path: "fallback", reportRunId: "run-1", evaluation });
+    const completed = await ledger.complete(task.id, {
+      path: "executor",
+      reportRunId: "run-1",
+      evaluation,
+    });
     expect(completed.status).toBe("completed");
     expect(completed.reportRunId).toBe("run-1");
     // A second, abandoned task is failed → escalated by the stale sweep (never silently dropped).
-    const second = ledger.create({ trigger: "scheduled", userLogin: "alice", idempotencyKey: "research:scheduled:alice:run-9" }).task;
-    ledger.claim(second.id);
-    const swept = ledger.sweepStale(30 * 60 * 1000, "2026-10-20T11:00:00.000Z");
+    const second = (
+      await ledger.create({
+        trigger: "scheduled",
+        userLogin: "alice",
+        idempotencyKey: "research:scheduled:alice:run-9",
+      })
+    ).task;
+    await ledger.claim(second.id);
+    const { recovered: swept } = await ledger.sweepStale(30 * 60 * 1000, {
+      at: "2026-10-20T11:00:00.000Z",
+    });
     expect(swept.map((t) => t.id)).toContain(second.id);
-    expect(ledger.get(second.id)?.status).toBe("escalated");
+    expect((await ledger.get(second.id))?.status).toBe("escalated");
   });
   it("screener ledger: same lifecycle vocabulary over its own store and row shape", async () => {
     let now = "2026-10-20T10:00:00.000Z";
@@ -752,36 +986,65 @@ describe("S5 ledger pattern (pinned, not unified)", () => {
       newId: () => `stask-${++ids}`,
     });
     const { task, created } = await ledger.create({
-      trigger: "manual", universe: "us", sector: "all", idempotencyKey: "screener:manual:alice:run-0",
+      trigger: "manual",
+      universe: "us",
+      sector: "all",
+      idempotencyKey: "screener:manual:alice:run-0",
     });
     expect(created).toBe(true);
     expect(task.status).toBe("queued");
     expect(task.universe).toBe("us");
     expect(
-      (await ledger.create({ trigger: "manual", universe: "us", sector: "all", idempotencyKey: "screener:manual:alice:run-0" })).created
+      (
+        await ledger.create({
+          trigger: "manual",
+          universe: "us",
+          sector: "all",
+          idempotencyKey: "screener:manual:alice:run-0",
+        })
+      ).created,
     ).toBe(false);
     expect((await ledger.claim(task.id)).status).toBe("claimed");
     expect((await ledger.start(task.id)).status).toBe("running");
     now = "2026-10-20T10:01:00.000Z";
     expect((await ledger.heartbeat(task.id)).heartbeatAt).toBe(now);
     const evaluation = evaluateScreenerOutcome(
-      { runTimestamp: now, totalScanned: 10, matchedCount: 3, opportunities: 2, success: true, partial: false, qualificationPresent: false },
-      now
+      {
+        runTimestamp: now,
+        totalScanned: 10,
+        matchedCount: 3,
+        opportunities: 2,
+        success: true,
+        partial: false,
+        qualificationPresent: false,
+      },
+      now,
     );
     expect(evaluation.verdict).toBe("pass");
     const completed = await ledger.complete(task.id, {
-      runTimestamp: now, totalScanned: 10, matchedCount: 3, opportunitiesCount: 2, partial: false, evaluation,
+      runTimestamp: now,
+      totalScanned: 10,
+      matchedCount: 3,
+      opportunitiesCount: 2,
+      partial: false,
+      evaluation,
     });
     expect(completed.status).toBe("completed");
     const failed = await ledger.create({
-      trigger: "scheduled", universe: "us", sector: "all", idempotencyKey: "screener:scheduled:alice:run-9",
+      trigger: "scheduled",
+      universe: "us",
+      sector: "all",
+      idempotencyKey: "screener:scheduled:alice:run-9",
     });
     await ledger.claim(failed.task.id);
     await ledger.start(failed.task.id);
     await ledger.fail(failed.task.id, "boom");
     expect((await ledger.escalate(failed.task.id, "human review")).status).toBe("escalated");
     const stale = await ledger.create({
-      trigger: "scheduled", universe: "us", sector: "all", idempotencyKey: "screener:scheduled:alice:run-10",
+      trigger: "scheduled",
+      universe: "us",
+      sector: "all",
+      idempotencyKey: "screener:scheduled:alice:run-10",
     });
     await ledger.claim(stale.task.id);
     const swept = await ledger.sweepStale(30 * 60 * 1000, "2026-10-20T11:00:00.000Z");
@@ -791,8 +1054,17 @@ describe("S5 ledger pattern (pinned, not unified)", () => {
   it("the two ledgers stay independent: the same idempotency key creates two separate tasks", async () => {
     const rLedger = new ResearchTaskLedger(researchMemStore(), { newId: () => "r-1" });
     const sLedger = new ScreenerTaskLedger(screenerMemStore(), { newId: () => "s-1" });
-    const r = rLedger.create({ trigger: "manual", userLogin: "alice", idempotencyKey: "shared-key" });
-    const s = await sLedger.create({ trigger: "manual", universe: "us", sector: "all", idempotencyKey: "shared-key" });
+    const r = await rLedger.create({
+      trigger: "manual",
+      userLogin: "alice",
+      idempotencyKey: "shared-key",
+    });
+    const s = await sLedger.create({
+      trigger: "manual",
+      universe: "us",
+      sector: "all",
+      idempotencyKey: "shared-key",
+    });
     expect(r.created).toBe(true);
     expect(s.created).toBe(true);
     expect(r.task.id).not.toBe(s.task.id);
@@ -824,7 +1096,10 @@ async function makeWorkerEnv() {
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
-  await seedD1Session(d1 as unknown as D1Database, W_SESSION_ID, { githubLogin: W_LOGIN, userLogin: W_LOGIN });
+  await seedD1Session(d1 as unknown as D1Database, W_SESSION_ID, {
+    githubLogin: W_LOGIN,
+    userLogin: W_LOGIN,
+  });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
     ORCHESTRATOR_AGENT: {
@@ -855,7 +1130,10 @@ const wReq = (path: string, method = "GET", extraHeaders: Record<string, string>
 describe("Worker /api forwarder delivery header", () => {
   it("unmatched /api/* paths return 404 in Worker with zero DO forwarding (#6858)", async () => {
     const { env, forwarded } = await makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/nonexistent-endpoint", "GET", { "x-delivery-mode": "queued" }), env);
+    const res = await worker.fetch(
+      wReq("/api/nonexistent-endpoint", "GET", { "x-delivery-mode": "queued" }),
+      env,
+    );
     expect(res.status).toBe(404);
     expect(forwarded).toHaveLength(0);
   });
@@ -865,7 +1143,10 @@ describe("Worker /api forwarder delivery header", () => {
     // bound AGENT_DB makes readJobHistory return [] instead of null,
     // so the Worker-served history answers 200 with an empty history.
     const { env, forwarded } = await makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/jobs/history?chainId=c1", "GET", { "x-delivery-mode": "queued" }), env);
+    const res = await worker.fetch(
+      wReq("/api/jobs/history?chainId=c1", "GET", { "x-delivery-mode": "queued" }),
+      env,
+    );
     expect(forwarded).toHaveLength(0);
     expect(res.status).toBe(200);
   });

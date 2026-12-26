@@ -69,7 +69,9 @@ describe("Issue #5121 (Sub-issue 1 of #5109) — Research Data Layer", () => {
     });
 
     const missingOwner = await recordResearchRunThroughLeg(
-      createTenantAwareCanonicalReportStore({ record: async () => ({ reportId: "x", created: true }) }),
+      createTenantAwareCanonicalReportStore({
+        record: async () => ({ reportId: "x", created: true }),
+      }),
       { report },
     );
     expect(missingOwner.leg).toEqual({
@@ -128,7 +130,7 @@ describe("Issue #5121 (Sub-issue 1 of #5109) — Research Data Layer", () => {
       createdAt: "2026-11-17T21:00:00.000Z",
       updatedAt: "2026-11-17T21:05:00.000Z",
       heartbeatAt: "2026-11-17T21:05:00.000Z",
-      path: "agent",
+      path: "executor",
       reportRunId: "r1",
       evaluation: {
         verdict: "pass",
@@ -145,7 +147,7 @@ describe("Issue #5121 (Sub-issue 1 of #5109) — Research Data Layer", () => {
       trigger: "scheduled",
       engineStatus: "completed",
       reportRunId: "r1",
-      executionPath: "agent",
+      executionPath: "executor",
       evaluationVerdict: "pass",
       updatedAt: "2026-11-17T21:05:00.000Z",
     });
