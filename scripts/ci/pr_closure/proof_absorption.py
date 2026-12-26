@@ -6,6 +6,7 @@ anything else is unabsorbed and fails closed.
 """
 from typing import Dict, List, Set, Tuple
 
+from pr_closure.bundle_approval import approval_line, bundle_approver
 from pr_closure.parsers import (
     ABSORPTION_KINDS,
     is_allowance_file,
@@ -81,6 +82,7 @@ def judge_absorption(
             generated_records[str(entry["path"])] = entry
     approvals = parse_obsolete_approvals(bundle.get("old_comments"))
     old_author = str(bundle.get("old_author") or "")
+    bundle_approved_by = bundle_approver(bundle)  # one approval, exact bundle (#8818)
 
     absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
@@ -182,20 +184,19 @@ def judge_absorption(
                 )
             elif not evidence:
                 problem = "obsolete-generated absorption must name its generated evidence"
-            elif not approver:
+            elif not approver and not bundle_approved_by:
                 problem = (
-                    "generated obsolete record awaits approval: post "
-                    f"`Obsolete-Approval: record={record_id}` "
-                    "(approver != proposer)"
+                    "discard exception awaits one bundle approval: post "
+                    f"`{approval_line(bundle)}` (non-proposer, non-bot)"
                 )
-            elif not old_author or approver == old_author:
+            elif approver and (not old_author or approver == old_author):
                 problem = (
                     "generated obsolete approval approver must differ "
                     f"from proposer (old PR author @{old_author or 'unknown'}, "
                     f"approved-by @{approver})"
                 )
-        elif kind == "obsolete" and not (claim and claim["equivalence"]):
-            problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
+        elif kind == "obsolete" and not (claim and claim["equivalence"]) and not bundle_approved_by:
+            problem = f"discard exception awaits one bundle approval: `{approval_line(bundle)}`"
         if (
             not problem
             and (
@@ -216,6 +217,7 @@ def judge_absorption(
                 )
             )
             and is_sensitive_path(path)
+            and not bundle_approved_by
         ):
             if not (claim and claim["equivalence"]):
                 problem = (

@@ -54,6 +54,9 @@ def _proof_passes(args: WatchdogArgs, successors: List[int]) -> bool:
     result = verify_successor_proof(bundle)
     log(json.dumps(result, indent=2))
     if not result["safe_to_close"]:
+        # Named failure + exact one approval line, never silent reopen.
+        write_temp(POLICY["workflow"]["proof_comment_file"], proof_markdown(result))
+        comment_pr(args.pr_number, POLICY["workflow"]["proof_comment_file"])
         return False
     write_temp(
         POLICY["workflow"]["proof_comment_file"], proof_markdown(result)
