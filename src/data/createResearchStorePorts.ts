@@ -9,18 +9,15 @@
  * modules must import the port TYPES from
  * researchStoreD1Ports.ts (type-only), never this root.
  *
- * #CDO-mha7
+ * #CDO-mha7. The task ledger left this family in #7895
+ * (D1 `research_tasks` behind ResearchTaskLedgerStore).
  */
 import { BusinessError } from "../outcomes/outcomeAspects";
-import {
-  createD1ResearchStoreDb,
-  createD1ResearchStorePorts,
-} from "./d1ResearchStoreAdapter";
+import { createD1ResearchStoreDb, createD1ResearchStorePorts } from "./d1ResearchStoreAdapter";
 import {
   InMemoryResearchEvaluationStore,
   InMemoryResearchRunStore,
   InMemoryResearchSettingsStore,
-  InMemoryResearchTaskStore,
 } from "./inMemoryResearchStoreAdapters";
 import type { ResearchStorePortsAsync } from "./researchStoreD1Ports";
 import type { ResearchStorePorts } from "./researchStorePorts";
@@ -41,19 +38,16 @@ export function createResearchStorePorts(
 /** Compose the family's in-memory ports (test doubles). */
 export function createInMemoryResearchStorePorts(): ResearchStorePorts {
   const settings = new InMemoryResearchSettingsStore();
-  const tasks = new InMemoryResearchTaskStore();
   const runs = new InMemoryResearchRunStore();
   const evaluations = new InMemoryResearchEvaluationStore();
   return {
     settings,
-    tasks,
     runs,
     evaluations,
     ensureSchema(): void {
       settings.ensureSchema();
       runs.ensureSchema();
       evaluations.ensureSchema();
-      tasks.ensureSchema();
     },
   };
 }
