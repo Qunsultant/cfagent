@@ -409,7 +409,7 @@ green, and a missing required check fails closed (#8168).
 
 Folder-move slice A (SupraTik config/catalogue): `scripts/ci/jobDefinitionSeedRows.ts` reads built-in scheduled goals through `@supra/tik/config`; seed rows and CI behaviour unchanged.
 
-Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `rules/qa/`), `npm run qa:mutation` (Stryker, `stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
+Generated QA tooling (#8526): `npm run qa:codemod-check` (ts-morph AST census, `--strict` fail-closed), `npm run qa:ast-grep` (ast-grep rules in `config/rules/qa/`), `npm run qa:mutation` (Stryker, `config/stryker.config.json`); fast-check generated property tests run in the normal vitest suite. CI wiring of qa:* scripts is a SupraOps slice; generated invariants replace manual pins.
 
 Generated mirrored tests (#8621): Policy Gate check (r) mechanically
 enforces owner direction 2026-12-25 — no new flat manual tests,
@@ -418,10 +418,17 @@ delta per touched capability, at least one flat manual test retired
 per capability-code PR until none remain. One gate, CTO generation
 pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
 
-Generated operation-contract tests (#8612): `npm run gen:check`
-is the CI drift gate for the one generation component
-(`src/supra/supraops/generation/`, pipeline #8163);
-`npm run gen:all` regenerates. The SupraOps QA runner
+Generated operation-contract tests (#8612): since #8645
+`npm run gen:check` is the CI drift gate for the one generation
+component (`src/supra/supraops/generation/`, pipeline #8163) —
+`gen:all` and `gen:check` name exactly the same generators
+(operations/REST+MCP parity, client, OpenAPI, REST + deep-link
++ Ctrl+K catalogues, seed index, operation-contract artifact),
+and Fast gates' `npm run build` runs `gen:check` before
+bundling, so drift fails the required check. A dedicated
+`gen:check` step in ci.yml is the explicit form (workflow files
+arrive via web UI only). `npm run gen:all` regenerates. The
+SupraOps QA runner
 (`scripts/supraops/run-all.mjs`) includes the generated-tests
 step, so every PR runs it automatically — no lane-local
 generator or manual pin where generation covers.
@@ -463,5 +470,17 @@ into `tests/supra/<capability>/<level>/` under check (r) / CISO
 #7772; root counts only shrink. No script is deprecated/archived
 without a proven better/faster successor — `reset-pristine` and
 `new-page` moved, not retired.
+
+Root folders/files (#8698): `.backstage/`, `infra/`, `policy/`,
+`rules/` and movable tool configs live under `config/`;
+`generated/` and the knip report under `src/generated/`;
+evaluation datasets under `src/data/evaluations/`, injection
+fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
+`config/root-layout.json` is the externalized allowlist/residual
+registry; check (t) reads it from the trusted base, rejects new
+root files/top-level folders outside it, and residual root files
+move on touch. Residuals: `changelog.d/` + `e2e/` real-git
+renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
+eslint/playwright) via workflow GUI under CTO #8516.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.

@@ -12,7 +12,7 @@
  *      files (sagaRoutes 1, authPublicRoutes 3, messagingSocialRoutes 3).
  *
  *  (b) Free-form operation slots in the generated spec — operations in
- *      `generated/openapi/platformV2.ts` (openapi-typescript output)
+ *      `src/generated/openapi/platformV2.ts` (openapi-typescript output)
  *      whose requestBody or 200-response type is exactly the
  *      index-signature-only object `{ [key: string]: unknown; }`,
  *      `Record<string, unknown>`, or `unknown`. Method: parse the

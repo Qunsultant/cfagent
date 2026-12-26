@@ -21,8 +21,11 @@ MCP-client leg as NLQ retires.
   fails closed), run by the one `GenerationRunner`
   (Template Method): `runAll`/`gen:all` regenerates,
   `check`/`gen:check` fails CI on any drift between generated
-  content and disk. Deterministic seeded generation; same
-  definition + seed, same artifacts.
+  content and disk (#8645: one derived generator set for both
+  scripts; the required Fast-gates build runs `gen:check`
+  before bundling, and no prebuild/pretest hook regenerates in
+  write mode ahead of it). Deterministic seeded generation;
+  same definition + seed, same artifacts.
 - Operation-contract generator: seeded valid/invalid cases
   from the one zod schema's JSON Schema projection,
   invariants, REST/MCP alias parity, catalogue parity,
@@ -96,3 +99,18 @@ data-dialect-seam), eslint boundaries/import-x, ast-grep
 size-limit, axe-playwright, CodeQL/gitleaks/dependabot.
 ArchUnit rejected. Config externalized; SupraOps QA
 run-all executes gates automatically.
+- **Docker workerd optional dependency (#8679):** build stage
+  `npm ci --include=optional`, runtime
+  `npm ci --omit=dev --include=optional` plus arch-aware presence
+  check (`workerd-linux-64` x64 / `workerd-linux-arm64` arm64)
+  failing the image build closed. Mirrored generated contract
+  `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`
+  derives cases from every root `Dockerfile*`.
+
+- **Root layout (#8698):** externalized `config/root-layout.json`
+  (allowed root dirs/files + residuals with home/owner/blocker) is
+  the one registry; Policy Gate check (t) reads it trusted-base
+  first, rejects new root files/top-level folders outside the
+  allowlist, and forces residual root files to move on touch. The
+  generated mirrored contract derives the actual root from the
+  registry — no hand pin.
