@@ -2045,6 +2045,16 @@ describe("pr_closure replay fixtures (#8758)", () => {
 // made 377 gh calls (363 blob API). Bundle content must come from the
 // local git checkout first, gh reads retry transient rate limits, and
 // the alert must name the exact proof failure reason.
+describe("policy gate trusted extraction (#8843)", () => {
+  it("runs from a /tmp copy without parents[2] crash", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-"));
+    const copy = path.join(dir, "trusted_policy_gate.py");
+    fs.copyFileSync(path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py"), copy);
+    const out = execFileSync("python3", [copy, "--help"], { encoding: "utf-8" });
+    expect(out).toContain("Evaluate cfagent Policy Gate");
+  });
+});
+
 describe("closure watchdog determinism (#8843)", () => {
   const runPy = (code: string, cwd?: string) =>
     execFileSync("python3", ["-c", code], {
