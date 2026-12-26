@@ -26,6 +26,12 @@ documents keep their own homes and owners; this document specifies how
 they compose, generate, integrate, deliver, and prove themselves as one
 system.
 
+The real document pair is this solution baseline
+(`docs/architecture/solution/suprahub-solution.md`) and the SupraOps
+operations document (`docs/supra/supraops.md`, section 12). No blueprint
+document is a substitute for either, and none is the baseline or the
+software-development-lifecycle instructions.
+
 This document is executable instructions, not background reading. An
 agent starting any change follows section 16 stage by stage; each stage
 names its input, output, owner and collaborator, command or proof, and
