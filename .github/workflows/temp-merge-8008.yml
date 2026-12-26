@@ -34,17 +34,13 @@ jobs:
           echo "Behind main: $BEHIND"
           git merge -X ours --no-commit --no-ff origin/main || true
           if [ "$BEHIND" -gt 0 ] && [ ! -f .git/MERGE_HEAD ]; then echo "Merge did not start"; git status --short; exit 1; fi
-          echo "Unmerged files:"
-          git diff --name-only --diff-filter=U || true
           rm -f .git/index.lock
           mapfile -d '' UNMERGED < <(git diff --name-only --diff-filter=U -z)
           for f in "${UNMERGED[@]}"; do
             [ -n "$f" ] || continue
             if ! git rev-parse -q --verify ":3:$f" >/dev/null 2>&1; then
-              echo "Accepting main deletion: $f"
               git rm -f -- "$f" || true
             elif ! git rev-parse -q --verify ":2:$f" >/dev/null 2>&1; then
-              echo "Accepting branch deletion: $f"
               git rm -f -- "$f" || true
             else
               git checkout --ours -- "$f"
@@ -54,17 +50,14 @@ jobs:
           git rm -f --ignore-unmatch .github/workflows/temp-merge-8008.yml
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "Still unmerged"; git status --short; exit 1; fi
           git add -A
-          echo "Union-merging scope/permission declarations from main"
-          for f in src/mcps/openaimp/mcpPermissionPorts.ts; do
+          for f in src/supra/suprasec/core/authz/mcpPermissionPorts.ts; do
             git show "$BASE:$f" > /tmp/mbase 2>/dev/null || : > /tmp/mbase
             git show "$HEAD0:$f" > /tmp/mours
             git show "origin/main:$f" > /tmp/mtheirs
             git merge-file --union -p /tmp/mours /tmp/mbase /tmp/mtheirs > /tmp/mmerged || true
             cp /tmp/mmerged "$f"
-            echo "Scope union result lines: $(wc -l < $f) ours $(wc -l < /tmp/mours) theirs $(wc -l < /tmp/mtheirs)"
             grep -n "pub_door_catalogue\|mcp_soc_\|api_soc_" "$f" | head -40 || true
           done
-          echo "Resetting generated outputs to main before single-generator recomposition"
           for p in src/mcps/openaimp/index.ts src/generated src/supra/registry/generated docs/supra/generated src/supra/suprasoc/doors/generated; do
             git checkout origin/main -- "$p" 2>/dev/null || true
           done
@@ -79,17 +72,10 @@ jobs:
             pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
           fi
           git add -A
-          if node -e "process.exit(require('./package.json').scripts?.gen?0:1)"; then
-            echo "Running single generator: npm run gen"
-            npm run gen
-            git add -A
-          fi
-          if node -e "process.exit(require('./package.json').scripts?.['gen:check']?0:1)"; then
-            echo "Running gen:check (non-blocking log)"
-            npm run gen:check || echo "GEN_CHECK_FAILED"
-            git add -A
-          fi
-          echo "Staged summary:"
+          npm run gen
+          git add -A
+          npm run gen:check || echo "GEN_CHECK_FAILED"
+          git add -A
           git diff --cached --stat | tail -30
           git commit --no-gpg-sign -m "merge(main): resolve conflicts preserving SupraSoc recomposition (#8008)"
           git push origin HEAD:feat/biz-direct-mcp-7793
