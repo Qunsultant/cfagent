@@ -52,7 +52,7 @@
     "qa:knip": "node scripts/supraops/knip-report.mjs",
     "qa:architecture": "node scripts/supraops/architecture-check.mjs",
     "qa:supraops": "node scripts/supraops/run-all.mjs",
-    "proof:live": "node scripts/ci/live-proof.mjs",
+    "proof:live": "node scripts/ci/deploy/live-proof.mjs",
     "qa:jscpd": "jscpd src --config config/jscpd.json --min-lines 20 --reporters console --threshold 100",
     "qa:spectral": "spectral lint --ruleset config/spectral.yaml docs/openapi.yaml || true",
     "qa:syncpack": "syncpack lint --config config/syncpackrc.json",

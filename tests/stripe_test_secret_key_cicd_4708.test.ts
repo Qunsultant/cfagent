@@ -27,18 +27,20 @@ describe("Issue #4708 — STRIPE_TEST_SECRET_KEY CI/CD & wrangler.jsonc wiring",
     expect(deployWorkflow).toMatch(
       /STRIPE_LIVE_SECRET_KEY:\s*\$\{\{\s*secrets\.STRIPE_LIVE_SECRET_KEY\s*\}\}/,
     );
-    expect(deployWorkflow).toContain(
-      'optional_secret STRIPE_TEST_SECRET_KEY "$STRIPE_TEST_SECRET_KEY"',
-    );
-    expect(deployWorkflow).toContain(
-      'optional_secret STRIPE_LIVE_SECRET_KEY "$STRIPE_LIVE_SECRET_KEY"',
-    );
-    expect(deployWorkflow).toContain(
-      'if [ -z "$EFFECTIVE_STRIPE_SECRET_KEY" ]; then EFFECTIVE_STRIPE_SECRET_KEY="$STRIPE_TEST_SECRET_KEY"; fi',
-    );
-    expect(deployWorkflow).toContain(
-      'optional_secret STRIPE_SECRET_KEY "$EFFECTIVE_STRIPE_SECRET_KEY"',
-    );
+    // #8758 slice 4: pushes declared in config/ci/deploy.json payments
+    // group, executed by scripts/ci/deploy/secrets.mjs.
+    const policy = JSON.parse(readFileSync(
+      new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
+    const payments = policy.secrets.groups.payments;
+    const byName = Object.fromEntries(payments.map((e: any) => [e.name, e]));
+    expect(byName.STRIPE_TEST_SECRET_KEY).toMatchObject(
+      { sources: ["STRIPE_TEST_SECRET_KEY"], required: false });
+    expect(byName.STRIPE_LIVE_SECRET_KEY).toMatchObject(
+      { sources: ["STRIPE_LIVE_SECRET_KEY"], required: false });
+    // STRIPE_SECRET_KEY falls back to STRIPE_TEST_SECRET_KEY (#4708).
+    expect(byName.STRIPE_SECRET_KEY.sources)
+      .toEqual(["STRIPE_SECRET_KEY", "STRIPE_TEST_SECRET_KEY"]);
+    expect(deployWorkflow).toContain("secrets.mjs --group payments");
   });
 
   it("configures keep_vars and documents CI/CD Stripe secret management in wrangler.jsonc without hardcoding keys", () => {

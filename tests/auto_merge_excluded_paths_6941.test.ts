@@ -20,7 +20,7 @@ describe("6941 auto-merge eligibility", () => {
     expect(config).not.toHaveProperty("excludedPaths");
     for (const file of [
       ".github/workflows/deploy.yml",
-      "scripts/ci/deploy-worker.mjs",
+      "scripts/ci/deploy/worker.mjs",
       "src/config/environment.config.json",
       "wrangler.jsonc",
       "config/auto-merge.json",

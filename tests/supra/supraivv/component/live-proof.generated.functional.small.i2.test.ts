@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs harness, no type declarations
-import { formatFailureIssue, runLiveProof } from "../../../../scripts/ci/live-proof.mjs";
+import { formatFailureIssue, runLiveProof } from "../../../../scripts/ci/deploy/live-proof.mjs";
 
 function fakeFetch(catalogTools: string[], callableTools: string[]) {
   return async (url: string, init: { method?: string; body?: string } = {}) => {

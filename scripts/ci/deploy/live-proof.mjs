@@ -1,36 +1,21 @@
 #!/usr/bin/env node
 /**
- * Issue #8614 — automated Docker live proof (SupraIVV, CISO-owned verdict).
+ * Issue #8614 — automated Docker live proof (SupraIVV verdict),
+ * moved to scripts/ci/deploy/ by #8758 slice 4, behavior-identical.
+ * Consumes generated surfaces only: served MCP catalogue, generated
+ * OpenAPI behind Scalar, MCP protocol listing; advertised vs
+ * callable compared, auth fail-closed. Suites (#8744): api/mcp/ux,
+ * default all from config/ci/deploy.json, unknown/empty fails
+ * closed. Exit 0 only when every check passes; failure writes
+ * evidence JSON + issue-ready summary for the Docker CI loop.
  *
- * Consumes the generated surfaces only: the served MCP catalogue
- * (GET /api/v2/mcp/catalog, derived from the registered server), the
- * generated OpenAPI document behind Scalar, and MCP protocol listing.
- * No parallel generator, gate, or hand-maintained endpoint list: counts
- * are read from the running system and compared advertised vs callable.
- *
- * Usage:
- *   node scripts/ci/live-proof.mjs --base-url http://localhost:8787 \
- *     --evidence live-proof-evidence.json [--issue-body live-proof-issue.md] \
- *     [--suites api,mcp,ux]
- * Suites (#8744, owner all/one/some): api = generated OpenAPI/Scalar
- * document, mcp = catalogue advertised == callable listing, ux = app
- * shell + Scalar UI serve. Default all; unknown or empty selection
- * fails closed named, never a silent skip. This harness is server-side
- * surface proof only — customer journeys (Copilot/autopilot/scheduler/
- * webhook/UX flows) are Playwright/IVV-profile scope, see
- * docs/architecture/solution/supraivv-solution.md surface map.
- * Auth (catalogue/MCP are fail-closed): LIVE_PROOF_TOKEN (bearer) or
- * LIVE_PROOF_COOKIE (session cookie) environment variables. Without auth
- * the proof fails closed and names the missing credential — a skipped
- * catalogue check is never a pass.
- *
- * Exit 0 only when every check passes. On failure the evidence JSON and
- * an issue-ready markdown summary are written so the CI job (SupraOps
- * Docker CI, #8548/#8549) can create/update the owned failure issue —
- * the recursive loop: merge -> proof -> failure issue -> fix -> re-proof.
+ * Usage: node scripts/ci/deploy/live-proof.mjs --base-url <url>
+ *   --evidence <file> [--issue-body <file>] [--suites api,mcp,ux]
+ * Auth: LIVE_PROOF_TOKEN (bearer) or LIVE_PROOF_COOKIE (session).
  */
+import { loadDeployPolicy } from "./config.mjs";
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 15_000; // fallback; deploy.json liveProof.timeoutMs wins in main()
 
 export const LIVE_PROOF_SUITES = ["api", "mcp", "ux"];
 
@@ -278,14 +263,15 @@ export function formatFailureIssue(evidence) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const policy = loadDeployPolicy().liveProof;
   const evidence = await runLiveProof({
     baseUrl: args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL,
     token: process.env.LIVE_PROOF_TOKEN ?? "",
     cookie: process.env.LIVE_PROOF_COOKIE ?? "",
     timeoutMs: Number(
-      args["timeout-ms"] ?? process.env.LIVE_PROOF_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS,
+      args["timeout-ms"] ?? process.env.LIVE_PROOF_TIMEOUT_MS ?? policy.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     ),
-    suites: (args.suites ?? process.env.LIVE_PROOF_SUITES ?? LIVE_PROOF_SUITES.join(","))
+    suites: (args.suites ?? process.env.LIVE_PROOF_SUITES ?? (policy.suites ?? LIVE_PROOF_SUITES).join(","))
       .split(",")
       .map((suite) => suite.trim())
       .filter(Boolean),
