@@ -361,6 +361,36 @@ Documentation is promoted to GitHub the same day; a local-only
 document older than a day is a failure. This document is the baseline
 everybody uses, and the record of how it keeps getting better.
 
+## Consolidation: one document, no overlapping baselines
+
+SupraOne singularity applies to documents: multiple overlapping
+process/standard documents are consolidated into this one document.
+Overlapping substance is folded here; the source then becomes
+pointer-only, or exits proof-based deprecated/archive after this
+successor is consumed and every reference is updated. Capability,
+design and SupraWays documents keep capability-specific facts only and
+link here; they never restate the process. The standards index points
+to this one baseline.
+
+| Source document | Disposition | Owner / route |
+| --------------- | ----------- | ------------- |
+| `docs/agents/suprahub-development-process.md` | Folded and moved here; old path removed in #8773 | COO author, CFO #8773 |
+| `application-integration-standard.md` capability-definition/process/gate sections | Folded above; normative definition detail remains there until CTO folds/points it, not a second baseline | CTO standard owner |
+| PR #8774 `full-stack-generation-standard.md` | Do not land as separate document; substance folded here / owning standard | CFO gateway, CTO objection |
+| CDO PR #8772 naming/organization/generation/performance/deployment drafts | Naming tables and conflicts folded in Naming/Enforcement above; drafts fold or pointer after CDO/CTO ruling, no parallel baseline | CDO, CTO ruling |
+| `docs/supra/supravia.md` gateway migration/process sections | Process folded above; capability migration status/facts remain there, linked | CTO/COO, CFO #8769 |
+| `supravia-supraway.md` generation/naming/path ways | Ways folded above; capability-specific way facts remain, linked | CTO |
+| `docs/supra/supraone.md` operating/optimization/duty sections | Process-relevant substance folded in Optimization loop; operating model remains there, linked | CEO |
+| documentation-promotion / doc-sync | Folded in Documentation/Delivery above; detail pointer | COO/CEO |
+| Code standards 09 API / 10 MCP / 11 naming / 12 design / 13 structure | Process-relevant rules folded above; code-rule detail remains there, linked | CTO/CISO/CPO |
+| Capability/design/SupraWays documents | Kept capability-specific only; process restatement removed on touch, link here | Owning capability lane |
+
+A source document is deprecated/archived only on the proof in
+Migration above: successor consumed, zero references both ways,
+evidence record, `.deprecated` marker, `archive/` path-mirrored.
+Until that proof exists for a row, it is named residue with its owner,
+not silently kept as a second baseline.
+
 ## Governing documents
 
 Detail lives in these homes; they link back here for the process and
