@@ -1,7 +1,7 @@
 module.exports={forbidden:[
 {name:"no-circular",severity:"error",from:{},to:{circular:true}},
 {name:"client-no-server",severity:"error",from:{path:"^src/client"},to:{path:"^src/(server|agents|data)/"}},
-{name:"capability-barrel-only",severity:"error",from:{path:"^src/supra/([^/]+)/"},to:{path:"^src/supra/(?!$1/)[^/]+/(?!index\\.)"}},
+{name:"capability-barrel-only",severity:"error",from:{path:"^src/supra/([^/]+)/"},to:{path:"^src/supra/(?!$1/)[^/]+/(?!index\\.)",pathNot:"(screenerNames|operationAccess)\\.ts$"}},
 {name:"agent-no-deterministic-internal",severity:"error",from:{path:"^src/agents"},to:{path:"^src/supra/[^/]+/(core|adapters)/"}},
 {name:"no-nlq",severity:"error",from:{path:"^src/(?!agents/nlq)"},to:{path:"nlq"}},
 {name:"no-doors",severity:"error",from:{},to:{path:"/doors/",pathNot:"^src/supra/supravia/doors/index\\.ts$"}},

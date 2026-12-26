@@ -130,3 +130,8 @@ stamp `tenantId=userLogin`; first-run canonical rows live under
 identity from the canonical row when unambiguous, otherwise fails
 closed. Generated mirrored evidence:
 `tests/supra/suprasec/component/quota-identity-reconciliation.generated.functional.small.i2.test.ts`.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.

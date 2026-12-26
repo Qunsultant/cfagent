@@ -19,13 +19,13 @@ and interactive gathering remain SupraExp.
 
 ## 1. What SupraPub owns
 
-| Publishing fact | SupraPub rule |
-|---|---|
-| Channel resolution | Resolve requested/configured channels from the run envelope and SupraSet configuration before sending. |
-| Channel outcome | Record each `(report, channel)` pair as `delivered`, `failed`, `not_configured`, or `already_delivered`. |
-| Named skip | When no channel is deliverable, record a coded skip reason; never fail the run merely because delivery was not configured, and never call it delivered. |
-| Duplicate suppression | A pair already delivered for the same generated input is not sent again; resume/retry delivers only incomplete pairs. |
-| Evidence | Delivery outcomes persist in the delivery dataset and, in the screener spec, are verified by the following store stage as checkpointed stage evidence. |
+| Publishing fact       | SupraPub rule                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Channel resolution    | Resolve requested/configured channels from the run envelope and SupraSet configuration before sending.                                                  |
+| Channel outcome       | Record each `(report, channel)` pair as `delivered`, `failed`, `not_configured`, or `already_delivered`.                                                |
+| Named skip            | When no channel is deliverable, record a coded skip reason; never fail the run merely because delivery was not configured, and never call it delivered. |
+| Duplicate suppression | A pair already delivered for the same generated input is not sent again; resume/retry delivers only incomplete pairs.                                   |
+| Evidence              | Delivery outcomes persist in the delivery dataset and, in the screener spec, are verified by the following store stage as checkpointed stage evidence.  |
 
 SupraPub does not generate the report (SupraFlo generate stage), store the
 canonical report body as the ledger home (SupraRec), decide allocation or
@@ -193,15 +193,18 @@ display synthesis or a channel log scrape.
   (`scheduledReports`, SupraDoc/SupraRec loose end), client
   panels (slice 6 UX). No behaviour change; deploy held.
 
-Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
-door operation is ONE entry in the operations registry
-(`src/supra/suprapub/doors/operations.ts`) carrying one strict
-field-level Zod input schema and one strict output schema. The REST
-route + OpenAPI and the MCP tool registration + inputSchema are both
-generated from that entry (`registerSupraPubMcpTools`); the door
-catalogue is derived from the registry. No hand-registered `pub_*`
-tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
-by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) adds the
+Door mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
+operation is declared ONCE with `defineDoor`
+(`src/supra/suprapub/doors/operations.ts`): schema (one strict
+field-level Zod per direction), permission (SupraSec scope + HITL
+from the one access declaration in `core/operationAccess.ts`,
+which SupraSec static scopes also derive from), named service,
+execution, audit — frozen, retired spellings refused at load. REST
+route + OpenAPI, MCP registration (through `registerDoors`:
+SupraSec gate/audit/span once), catalogue, metadata and SupraReg
+registrations are derived projections of the definitions. No
+hand-registered `pub_*` tools, no hand-listed doors array — pinned
+by `tests/supra/suprapub/component/operations-definition.generated.contract.small.i2.test.ts`. Slice 6 (#7858) adds the
 real delivery-send door `pub_send` (`POST /api/v2/pub/send`, MCP
 `mcp:write`): authenticated caller identity threaded from both
 surfaces, Slack tenant gate + SupraSec email recipient validation,
@@ -220,23 +223,24 @@ Registry completion slice A (#7884): social brief read/write, approval
 decide, approvals, posts, token-health (`pub_social_*`,
 `/api/v2/pub/social-*`), Slack precheck approval ticket and
 transaction snap (`pub_slack_*`, `mcp:trade`/`mcp:write`), and managed
-+ schedule webhook ingress (`pub_managed_webhook_ingress`,
-`pub_schedule_webhook_followup`) are registry operations with the
-same one-schema generation. Legacy `/api/social/*` hand dispatch, its
-wrapper schemas, and the hand `IMcpToolCommand` Slack delivery tools
-are deleted (no aliases); the social panel client calls the generated
-doors. The external HMAC callback URLs
-(`/api/webhooks/:endpointId`, `/api/schedules/webhook/followup`) must
-stay, so a thin ingress adapter delegates them to the registry
-operation handlers — no separate schema or dispatch at the edge.
-Catalogue edge entries derive from each operation's `ingressPath`.
-The `schedules` feature gate is declared on the schedule-webhook
-operation and enforced by both generators; social doors stay
-readable while posting is disabled (the posting switch gates
-approval-publish). Tekhub registers the
-catalogue operation through the one registrar (internal caller,
-catalogue only) instead of a hand-written duplicate route. Pinned by
-`tests/suprapub_registry_completion_7884.test.ts`.
+
+- schedule webhook ingress (`pub_managed_webhook_ingress`,
+  `pub_schedule_webhook_followup`) are registry operations with the
+  same one-schema generation. Legacy `/api/social/*` hand dispatch, its
+  wrapper schemas, and the hand `IMcpToolCommand` Slack delivery tools
+  are deleted (no aliases); the social panel client calls the generated
+  doors. The external HMAC callback URLs
+  (`/api/webhooks/:endpointId`, `/api/schedules/webhook/followup`) must
+  stay, so a thin ingress adapter delegates them to the registry
+  operation handlers — no separate schema or dispatch at the edge.
+  Catalogue edge entries derive from each operation's `ingressPath`.
+  The `schedules` feature gate is declared on the schedule-webhook
+  operation and enforced by both generators; social doors stay
+  readable while posting is disabled (the posting switch gates
+  approval-publish). Tekhub registers the
+  catalogue operation through the one registrar (internal caller,
+  catalogue only) instead of a hand-written duplicate route. Pinned by
+  `tests/suprapub_registry_completion_7884.test.ts`.
 
 Schema-driven UI slice D (#7889): the catalogue output carries
 `operations` — every registry operation with method, path, scope,
@@ -281,7 +285,6 @@ generator).
 - **SupraQue → SupraPub:** event/queue signals may trigger or carry delivery
   work, but the publication outcome remains SupraPub's record.
 
-
 ## Platform qualities, products, and features
 
 This capability is independently configurable through SupraSet and independently
@@ -296,15 +299,15 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Manual delivery resolver | Precedence envelope > settings > env > default; Slack/email independent toggles; email recipient requirement; Slack transport/channel requirement; webhook URL requirement; recipient allowlist/tenant verification at send; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
-| Deliver stage (`deliver.apply`) | Consumes persisted generated dataset; does not fetch live data; does not re-render reports; delivers each persisted report over configured channels; persists per-channel outcomes; independent failed-channel retry | `src/services/deliverPipelineJobs.ts` |
-| Delivery channel record | `channel`, `status` (`delivered`, `failed`, `not_configured`, `already_delivered`), non-secret `target`, `formats`, `codedError`, scrubbed `errorMessage`, `detail`; already-delivered does not call sender again | `src/data/deliveryDatasetPorts.ts` |
-| Delivery report/artifact | Report `kind`, `title`, channel records; artifact `id`, `jobId`, `generateJobId`, upstream lineage, requested/received/failed tallies, coded error/message; summary reportsDelivered, channelsDelivered, channelsAlreadyDelivered, channelsFailed, channelsNotConfigured | `src/data/deliveryDatasetPorts.ts` |
-| Deliver→store evidence | `store.apply` with `storeOf: "deliver"`; verifies delivery artifact through D1 dataset port; records channels delivered/skipped, reports delivered, suppressed claims as checkpointed stage output | #6895 |
-| Notification policy surface | Pipeline notification channels Slack/email/webhook and events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered` as SupraSet-resolved inputs | `src/services/pipelinePolicy.ts` |
-| Per-stage notifications | Not built; open target only | #6896 |
+| Product                         | Complete features                                                                                                                                                                                                                                                                                                                                                                                                                     | Evidence                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Manual delivery resolver        | Precedence envelope > settings > env > default; Slack/email independent toggles; email recipient requirement; Slack transport/channel requirement; webhook URL requirement; recipient allowlist/tenant verification at send; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761        |
+| Deliver stage (`deliver.apply`) | Consumes persisted generated dataset; does not fetch live data; does not re-render reports; delivers each persisted report over configured channels; persists per-channel outcomes; independent failed-channel retry                                                                                                                                                                                                                  | `src/services/deliverPipelineJobs.ts` |
+| Delivery channel record         | `channel`, `status` (`delivered`, `failed`, `not_configured`, `already_delivered`), non-secret `target`, `formats`, `codedError`, scrubbed `errorMessage`, `detail`; already-delivered does not call sender again                                                                                                                                                                                                                     | `src/data/deliveryDatasetPorts.ts`    |
+| Delivery report/artifact        | Report `kind`, `title`, channel records; artifact `id`, `jobId`, `generateJobId`, upstream lineage, requested/received/failed tallies, coded error/message; summary reportsDelivered, channelsDelivered, channelsAlreadyDelivered, channelsFailed, channelsNotConfigured                                                                                                                                                              | `src/data/deliveryDatasetPorts.ts`    |
+| Deliver→store evidence          | `store.apply` with `storeOf: "deliver"`; verifies delivery artifact through D1 dataset port; records channels delivered/skipped, reports delivered, suppressed claims as checkpointed stage output                                                                                                                                                                                                                                    | #6895                                 |
+| Notification policy surface     | Pipeline notification channels Slack/email/webhook and events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered` as SupraSet-resolved inputs                                                                                                                                                                                                                                                                 | `src/services/pipelinePolicy.ts`      |
+| Per-stage notifications         | Not built; open target only                                                                                                                                                                                                                                                                                                                                                                                                           | #6896                                 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
@@ -353,7 +356,6 @@ landed-vs-open evidence in this document.
 ## Delivery claims D1-only (#7893)
 
 Delivery suppression claims resolve through SupraPub's D1 suppressors (`createLazySupraPubSuppressor` at fresh-instance composition sites, `createD1DeliverySuppressor` in workflow residency; both fail closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
-
 
 **Screener legacy exit (#7949):** Report dispatch and screener publishers consume the conforming screener report doors (`reports.pdf/.xlsx/.csv`, `reports:regenerate`) from the one definition (#7949 legacy exit).
 
@@ -406,7 +408,6 @@ SupraFlo slice 8 (#7948): deliver pipeline imports of the engine/steps modules n
 
 Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
 
-
 SupraTik move slice C (#8303): `researchScheduleRun` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
 SupraPub semantics unchanged.
@@ -442,17 +443,15 @@ host deps), Slack ingress is Worker/D1 (#8487),
 deliver-job commands via ScheduledAgent door, Pay/Sku no
 consumer, deploy-held live proof.
 
-CFO stack applied (#8523/#8524, gateway plan #8531): the one
-registry projects `SUPRAPUB_GENERATED_DEFINITIONS` (operation,
-schema, permission, service; immutable operationId, `api_pub_*`/
-`mcp_pub_*` same remainder) — the exact inputs the one SupraVia
-Hono middleware gateway consumes to generate API+MCP, with
-validation/user/tenant/broker/limits/rate/audit/error once in
-middleware (SupraSec permission verdict, SupraAud audit). No
-parallel gateway, no new hand-built doors; existing Hono OpenAPI
-+ MCP generation from the same definitions serves until the
-gateway lands (CFO/CTO, SupraTik first proving slice), then
-SupraPub consumes it and doors archive on successor proof.
+CFO stack applied (#8523/#8524, gateway plan #8531; definition
+conformance #8741): `SUPRAPUB_GENERATED_DEFINITIONS` ARE the one
+`defineDoor` definitions (schema, permission, service; frozen;
+grandfathered `pub_*` names recorded once — renaming to
+`api_pub_*`/`mcp_pub_*` is a separate slice, never invented in a
+projection). MCP registration consumes them through
+`registerDoors` today; the Hono gateway registrar consumes the
+same definitions when the SupraPub family migrates (CTO #7677
+sequence). No parallel gateway/definition, no hand-built doors.
 Copilot reaches `pub_*` only MCP client -> MCP server over MCP
 protocol, never in-process; no NLQ/direct service calls. CI
 technologies (ts-morph/ast-grep/fast-check/Knip/

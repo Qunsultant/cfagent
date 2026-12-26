@@ -125,16 +125,16 @@ consumer only).
 
 ## Slice status (updated by every slice PR)
 
-| Slice | Channel | State |
-|---|---|---|
-| 1 | Slack | merged PR #7595 |
-| 2 | Foundation + webhook | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
-| 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
-| 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
-| 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
-| 6 | Config/UX convergence | this slice (#7858): `pub_send` generated send door with caller identity/authz + SupraSet defaults, SupraPub panel, wiring audit with loose ends #7859/#7860/#7861, three-doc sync |
-| A | Registry completion | this slice (#7884): social/Slack/webhook endpoints become registry operations; legacy `/api/social/*` dispatch + wrapper schemas and hand Slack `IMcpToolCommand` tools deleted; thin HMAC ingress adapter delegates external callback URLs to registry handlers; tekhub catalogue via the one registrar |
-| D | Schema-driven UI | this slice (#7889), sequenced after A: catalogue carries per-operation input JSON Schema (`z.toJSONSchema` from registry Zod, one derivation); generic client renderer (enum/string/boolean/number/required + JSON fallback) generates one form per operation in the panel; hand send-test form and badges deleted; catalogue/panel drift pins |
+| Slice | Channel                  | State                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Slack                    | merged PR #7595                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2     | Foundation + webhook     | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern                                                                                                                                                                                                                                            |
+| 3     | Email                    | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned                                                                                         |
+| 4     | Social                   | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5                                                                                             |
+| 5     | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
+| 6     | Config/UX convergence    | this slice (#7858): `pub_send` generated send door with caller identity/authz + SupraSet defaults, SupraPub panel, wiring audit with loose ends #7859/#7860/#7861, three-doc sync                                                                                                                                                                                                                                    |
+| A     | Registry completion      | this slice (#7884): social/Slack/webhook endpoints become registry operations; legacy `/api/social/*` dispatch + wrapper schemas and hand Slack `IMcpToolCommand` tools deleted; thin HMAC ingress adapter delegates external callback URLs to registry handlers; tekhub catalogue via the one registrar                                                                                                             |
+| D     | Schema-driven UI         | this slice (#7889), sequenced after A: catalogue carries per-operation input JSON Schema (`z.toJSONSchema` from registry Zod, one derivation); generic client renderer (enum/string/boolean/number/required + JSON fallback) generates one form per operation in the panel; hand send-test form and badges deleted; catalogue/panel drift pins                                                                       |
 
 Order is owner-directed: Slack first (verified working before and after
 the move), then foundation + webhook (2026-12-11/12 reorder), then
@@ -238,7 +238,6 @@ registry operation over doors/snapDoor.ts. Scope mcp:write, HITL none,
 sync. Correction (Mars, 2026-12-23): snap/capture/scrape are SupraRSI
 Browser Declared Doors; approval ticket is SupraExe.
 
-
 ## Conformance completion (#8446)
 
 Root collapsed to one barrel; oversized deliverJobs/
@@ -247,9 +246,20 @@ research orchestration to SupraRes; outside-home delivery
 adapters/doors/client moved in; TekHub consumes SupraReg
 operationEntries("pub"); independent proof script added.
 
-
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
 Scheduled DO exit (#8473): Slack scheduling port binds the Worker SupraTik runtime via dynamic import (cycle break); semantics unchanged.
+
 ## Screener old-naming/door removal (#7949)
 
 Report dispatch / screener publishers use the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); delivery contract unchanged.
+
+## One definition (#8741)
+
+Operations are `defineDoor` definitions (schema/permission/service,
+CFO #8523/#8695, CTO #8578); permission derives from the one access
+declaration in `core/operationAccess.ts` consumed by both the
+definition and SupraSec static scopes. Registry/catalogue/metadata
+are derived projections; MCP registers through `registerDoors`.
+Capability-definition identity/data/UI/test-invariant generation
+beyond operations remains CTO #8116 pipeline residue, named not
+claimed.

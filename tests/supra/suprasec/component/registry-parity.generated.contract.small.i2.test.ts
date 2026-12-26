@@ -32,8 +32,16 @@ import { carryResolvedCaller } from "../../../../src/supra/suprasec/doors/caller
 import { resolveApiCaller } from "../../../../src/supra/suprasec/doors/resolveApiCaller";
 import { requireAuth } from "../../../../src/supra/suprasec/doors/auth";
 import type { Env } from "../../../../src/types";
+import { resolveToolScope } from "../../../../src/supra/suprasec/core/authz/mcpPermissionPorts";
+import { SUPRAPUB_OPERATION_ACCESS } from "../../../../src/supra/suprapub/core/operationAccess";
 
 describe("suprasec registry parity (#7877)", () => {
+  it("SupraPub static scopes derive from the one access declaration (#8741)", () => {
+    for (const [operation, access] of Object.entries(SUPRAPUB_OPERATION_ACCESS)) {
+      expect(resolveToolScope(`pub_${operation}`)).toBe(access.scope);
+    }
+  });
+
   it("72 sec routes: 70 registered operations + 2 named exclusions", () => {
     expect(SUPRASEC_DOOR_OPERATIONS).toHaveLength(70);
     expect(SUPRASEC_EXCLUDED_SEC_ROUTES).toHaveLength(2);
