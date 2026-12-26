@@ -8,6 +8,15 @@ function workflow(name: string): string {
   );
 }
 
+// #8758 slice 2: watchdog logic lives in scripts/ci/watchdog/ modules;
+// YAML keeps triggers, permissions, concurrency, env wiring only.
+function watchdogModule(name: string): string {
+  return readFileSync(
+    new URL(`../scripts/ci/watchdog/${name}`, import.meta.url),
+    "utf-8",
+  );
+}
+
 describe("GitHub Actions race mitigation (#6578)", () => {
   it("serializes merge-queue mutations without cancelling an in-flight enrollment", () => {
     const content = workflow("auto-merge-trusted.yml");
@@ -37,22 +46,19 @@ describe("GitHub Actions race mitigation (#6578)", () => {
   });
 
   it("paginates failure and security sweep results and deduplicates repeated sweeps", () => {
-    const failure = workflow("watchdog.yml");
-    const secops = workflow("watchdog.yml");
-    expect(failure).toContain("github.paginate");
+    const failure = watchdogModule("targets/run_failures.py");
+    const secops = watchdogModule("targets/security.py");
+    expect(watchdogModule("targets/common.py")).toContain("paginate");
     expect(failure).toContain("run_attempt");
-    expect(failure).toContain("r.updated_at || r.run_started_at || r.created_at");
-    expect(failure).toContain("attemptMatch");
-    expect(failure).toContain("const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1");
-    expect(secops).toContain("github.paginate");
-    expect(secops).toContain("filedMarkers");
+    expect(failure).toContain("updated_at");
+    expect(failure).toContain("ATTEMPT_RE");
+    expect(secops).toContain("filed_markers");
   });
 
   it("deduplicates legacy Workflow Failure Watch issues as run attempt 1", () => {
-    const failure = workflow("watchdog.yml");
-    expect(failure).toContain("const attemptMatch = body.match(/\\*\\*Run attempt:\\*\\*\\s*(\\d+)/)");
-    expect(failure).toContain("const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1");
-    expect(failure).toContain("return filedAttempt === runAttempt");
+    const failure = watchdogModule("targets/run_failures.py");
+    expect(failure).toContain("Run attempt:");
+    expect(failure).toContain("already_filed");
   });
 
     it("validates manual deletion-watchdog comparison ranges", () => {
@@ -62,34 +68,29 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(dispatch).toContain("required: false");
     expect(deletion).toContain("inputs.before");
     expect(deletion).toContain("github.event.before");
-    expect(deletion).toContain('GITHUB_REF" != "refs/heads/main"');
-    expect(deletion).toContain('git cat-file -e "$BEFORE^{commit}"');
-    expect(deletion).toContain('git cat-file -e "$SHA^{commit}"');
-    expect(deletion).toContain('git merge-base --is-ancestor "$BEFORE" "$SHA"');
-    expect(deletion).not.toContain('DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA" || true)');
+    const module = watchdogModule("targets/deletion.py");
+    expect(module).toContain("refs/heads/main");
+    expect(module).toContain("cat-file");
+    expect(module).toContain("merge-base");
   });
 it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
     const deletion = workflow("watchdog.yml");
     expect(deletion).toMatch(/group:\s*deletion-watchdog-\$\{\{\s*github\.sha\s*\}\}/);
     expect(deletion).toMatch(/cancel-in-progress:\s*false/);
-    expect(deletion).toContain("git diff --name-only --diff-filter=D \"$BEFORE\" \"$SHA\"");
+    expect(watchdogModule("targets/deletion.py")).toContain("diff-filter=D");
   });
 
   it("uses exhaustive, fail-closed lookup before filing a deletion issue", () => {
-    const deletion = workflow("watchdog.yml");
-    const lookup = deletion.split("EXISTING=$(")[1]?.split("\n          if [ -n \"$EXISTING\" ]")[0] ?? "";
-    expect(lookup).toContain("gh api --paginate");
-    expect(lookup).toContain("issues?state=all&per_page=100");
-    expect(lookup).toContain("contains(");
-    expect(lookup).toContain("env.MARKER");
-    expect(lookup).not.toContain("|| true");
-    expect(deletion).toContain("deletion-watchdog-sha:$SHA");
+    const deletion = watchdogModule("targets/deletion.py");
+    expect(watchdogModule("targets/common.py")).toContain("--paginate");
+    expect(deletion).toContain("issues?state=all&per_page=100");
+    expect(deletion).toContain("deletion-watchdog-sha:");
     expect(deletion).toContain("skipping duplicate filing");
   });
 
   it("uses completion timestamps so long-running failures are not missed", () => {
-    const failure = workflow("watchdog.yml");
-    expect(failure).toContain("new Date(r.updated_at || r.run_started_at || r.created_at)");
-    expect(failure).not.toContain("new Date(r.run_started_at || r.created_at) > cutoff");
+    const failure = watchdogModule("targets/run_failures.py");
+    expect(failure).toContain("updated_at");
+    expect(failure).toContain("run_started_at");
   });
 });

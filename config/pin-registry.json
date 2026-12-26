@@ -58,7 +58,7 @@
       "triggers": [
         ".github/workflows",
         "config/auto-merge.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "docs/architecture/domains/infrastructure/cicd.md"
       ]
     },
@@ -673,7 +673,7 @@
         "config/social-rewards.json",
         "src/supra/supratik/config/system-schedules.json",
         "config/vocabulary.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "config/webhook-endpoints.json",
         "src/actors/actorPorts.ts",
         "src/agentic/chainExecutor.ts",

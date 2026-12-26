@@ -1,0 +1,1 @@
+Watchdog modularized (#8758 slice 2/5): `scripts/ci/watchdog/` targets + cadence gate, policy in `config/ci/watchdog.json`, behavior-identical replay fixtures; thinned `watchdog.yml` pending web-UI commit (workflow YAML write 403 via integration).

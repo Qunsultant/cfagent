@@ -17,7 +17,7 @@ files fail named. Generation/drift remain the one CTO pipeline
 
 SupraOps owns delivery automation: CI/CD machinery, the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
-the one generation pipeline. Generation is build-time, the
+the one generation pipeline. Watchdog machinery (#8758 slice 2): thin `watchdog.yml`, logic in `scripts/ci/watchdog/` targets, policy in `config/ci/watchdog.json`. Generation is build-time, the
 SupraVia gateway is runtime: one definition per capability
 (operation, field-level zod schema, permission, service,
 #8578) registered once, everything else generated from it —
