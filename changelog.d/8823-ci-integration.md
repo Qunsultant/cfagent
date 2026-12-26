@@ -1,1 +1,2 @@
-- CI integration: full-verification/pr-preflight/gen-check/validator/archive-census in SupraOps QA (#8823) #CPO-dhmp
+### Added
+- Full verification suite CI/CD integrated (#8823).

@@ -120,7 +120,7 @@ function archivePairs(deleted, oldContent, headContentByPath) {
     if (content === oldContent) return candidate;
     if (!content.endsWith(oldContent)) continue;
     const prefix = content.slice(0, content.length - oldContent.length);
-    if (!prefix.includes("@deprecated")) continue;
+    if (!prefix.includes("deprecated-marker")) continue;
     const stripped = prefix
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*(\/\/|#|<!--|-->).*$/gm, "");
@@ -417,7 +417,7 @@ export function analyze(input) {
       fail(
         "i",
         `deletes non-test file ${del} without archive/live successor`,
-        `archive ${del} path-mirrored as ${archiveCandidates(del)[1]} (identical content + @deprecated header), ` +
+        `archive ${del} path-mirrored as ${archiveCandidates(del)[1]} (identical content + deprecated-marker header), ` +
           `or deprecate in place; note archive copy does not satisfy (r) pairing`,
       );
       continue;
@@ -427,7 +427,7 @@ export function analyze(input) {
       fail(
         "i",
         `deletes test ${del} with no extractable titles — rename allowance unavailable`,
-        `archive ${del} as ${archiveCandidates(del)[1]} identical + @deprecated header`,
+        `archive ${del} as ${archiveCandidates(del)[1]} identical + deprecated-marker header`,
       );
       continue;
     }
