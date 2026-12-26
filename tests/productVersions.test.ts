@@ -27,11 +27,7 @@ import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  applyMigrations,
-  DRIZZLE_MIGRATIONS,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 import {
   assertProduct,
   assertProductRank,
@@ -40,17 +36,41 @@ import {
   resolveEffectiveVersion,
   type VersionLike,
 } from "../src/data/productPorts";
-import { createD1ProductDb, D1ProductAdapter, ensureProductSchema } from "../src/data/d1ProductAdapter";
+import {
+  createD1ProductDb,
+  D1ProductAdapter,
+  ensureProductSchema,
+} from "../src/data/d1ProductAdapter";
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import {
+  createD1SubscriptionDb,
+  D1SubscriptionAdapter,
+  ensureSubscriptionSchema,
+} from "../src/data/d1SubscriptionAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { createD1PriceCatalogueDb, D1PriceCatalogueAdapter, ensurePriceCatalogueSchema } from "../src/data/d1PriceCatalogueAdapter";
+import {
+  createD1PriceCatalogueDb,
+  D1PriceCatalogueAdapter,
+  ensurePriceCatalogueSchema,
+} from "../src/data/d1PriceCatalogueAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import {
+  createD1CommercialDb,
+  D1CommercialAdapter,
+  ensureCommercialSchema,
+} from "../src/data/d1CommercialAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { createD1JournalDb, D1JournalAdapter, ensureJournalSchema } from "../src/data/d1JournalAdapter";
+import {
+  createD1JournalDb,
+  D1JournalAdapter,
+  ensureJournalSchema,
+} from "../src/data/d1JournalAdapter";
 import { InMemoryJournalAdapter } from "../src/data/inMemoryJournalAdapter";
-import { createD1NativeLedgerDb, D1NativeLedgerAdapter, ensureNativeLedgerSchema } from "../src/data/d1NativeLedgerAdapter";
+import {
+  createD1NativeLedgerDb,
+  D1NativeLedgerAdapter,
+  ensureNativeLedgerSchema,
+} from "../src/data/d1NativeLedgerAdapter";
 import { InMemoryNativeLedgerAdapter } from "../src/data/inMemoryNativeLedgerAdapter";
 import { mapChargeToJournalEntries } from "../src/data/journalPorts";
 import { moveSubscriptionToVersion, setAccountSegment } from "../src/services/versionMoves";
@@ -213,19 +233,38 @@ describe("catalogue version resolution on both adapters (#3289 §4)", () => {
       await catalogue.approvePrice({ family: "goal", approverId: "test-operator" });
       expect((await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(0.1);
       // A new version in the default segment is a proposal.
-      const v2 = await catalogue.createVersion({ family: "goal", priceUSD: 0.25, effectiveFromMs: NOW });
+      const v2 = await catalogue.createVersion({
+        family: "goal",
+        priceUSD: 0.25,
+        effectiveFromMs: NOW,
+      });
       expect(v2.version).toBe(2);
       expect(v2.approvalStatus).toBe("proposed");
-      expect((await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(0.25);
+      expect((await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(
+        0.25,
+      );
       // The default segment is untouched by another segment's version.
-      const eu = await catalogue.createVersion({ family: "goal", priceUSD: 0.2, segment: "eu", effectiveFromMs: NOW });
+      const eu = await catalogue.createVersion({
+        family: "goal",
+        priceUSD: 0.2,
+        segment: "eu",
+        effectiveFromMs: NOW,
+      });
       expect(eu.version).toBe(1);
       expect((await catalogue.getEffectiveEntry("goal", "eu", NOW))?.priceUSD).toBe(0.2);
-      expect((await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(0.25);
+      expect((await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(
+        0.25,
+      );
       expect(await catalogue.getEffectiveEntry("goal", "apac", NOW)).toBeNull();
       // A future version never resolves early.
-      await catalogue.createVersion({ family: "stock", priceUSD: 0.03, effectiveFromMs: NOW + 100_000 });
-      expect((await catalogue.getEffectiveEntry("stock", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(0.02);
+      await catalogue.createVersion({
+        family: "stock",
+        priceUSD: 0.03,
+        effectiveFromMs: NOW + 100_000,
+      });
+      expect((await catalogue.getEffectiveEntry("stock", DEFAULT_SEGMENT, NOW))?.priceUSD).toBe(
+        0.02,
+      );
     }
   });
 });
@@ -266,7 +305,13 @@ async function makeMoveStores(): Promise<Array<{ name: string; stores: MoveStore
 
 async function seedHolder(stores: MoveStores) {
   await stores.store.upsertAccount({ userId: "user-1", tenantId: "tenant-a", tier: "Free" });
-  const v1 = await stores.subs.createPlan({ name: "Basic", priceUSD: 49.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW - 1000 });
+  const v1 = await stores.subs.createPlan({
+    name: "Basic",
+    priceUSD: 49.99,
+    periodDays: 30,
+    includedRuns: 20,
+    effectiveFromMs: NOW - 1000,
+  });
   await stores.subs.approvePlan(v1.id, "test-operator");
   const sub = await stores.subs.createSubscription({
     id: "sub-1",
@@ -285,14 +330,22 @@ describe("held-version grandfathering and the move primitive (#3289 §9)", () =>
   it("a new version moves no one; a per-customer move assigns the new price from the move instant", async () => {
     for (const { stores } of await makeMoveStores()) {
       const { v1, sub } = await seedHolder(stores);
-      const v2 = await stores.subs.createPlan({ name: "Basic", priceUSD: 59.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW });
+      const v2 = await stores.subs.createPlan({
+        name: "Basic",
+        priceUSD: 59.99,
+        periodDays: 30,
+        includedRuns: 20,
+        effectiveFromMs: NOW,
+      });
       await stores.subs.approvePlan(v2.id, "test-operator");
       // The new version exists and is effective — but the holder
       // still holds v1 until moved. Grandfathering falls out of
       // the held planId.
       const held = await stores.subs.getSubscription(sub.id);
       expect(held?.planId).toBe(v1.id);
-      expect((await stores.subs.getEffectiveVersion(v1.productId, DEFAULT_SEGMENT, NOW + 5000))?.id).toBe(v2.id);
+      expect(
+        (await stores.subs.getEffectiveVersion(v1.productId, DEFAULT_SEGMENT, NOW + 5000))?.id,
+      ).toBe(v2.id);
       // The move: period untouched, planId flips, audit row written.
       const moved = await moveSubscriptionToVersion({
         subs: stores.subs,
@@ -310,7 +363,12 @@ describe("held-version grandfathering and the move primitive (#3289 §9)", () =>
       expect(moved.subscription.periodEndMs).toBe(sub.periodEndMs);
       const moves = await stores.products.listMovesForUser("user-1");
       expect(moves).toHaveLength(1);
-      expect(moves[0]).toMatchObject({ productId: v1.productId, fromVersionId: v1.id, toVersionId: v2.id, segment: DEFAULT_SEGMENT });
+      expect(moves[0]).toMatchObject({
+        productId: v1.productId,
+        fromVersionId: v1.id,
+        toVersionId: v2.id,
+        segment: DEFAULT_SEGMENT,
+      });
       // Repeating the move is a no-op success, never a second audit row.
       const again = await moveSubscriptionToVersion({
         subs: stores.subs,
@@ -330,27 +388,84 @@ describe("held-version grandfathering and the move primitive (#3289 §9)", () =>
     for (const { stores } of await makeMoveStores()) {
       const { v1, sub } = await seedHolder(stores);
       // Unapproved v2.
-      const unapproved = await stores.subs.createPlan({ name: "Basic", priceUSD: 59.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW });
+      const unapproved = await stores.subs.createPlan({
+        name: "Basic",
+        priceUSD: 59.99,
+        periodDays: 30,
+        includedRuns: 20,
+        effectiveFromMs: NOW,
+      });
       await expect(
-        moveSubscriptionToVersion({ subs: stores.subs, store: stores.store, products: stores.products, subscriptionId: sub.id, toVersionId: unapproved.id, movedBy: "test-operator", nowMs: NOW + 5000 }),
+        moveSubscriptionToVersion({
+          subs: stores.subs,
+          store: stores.store,
+          products: stores.products,
+          subscriptionId: sub.id,
+          toVersionId: unapproved.id,
+          movedBy: "test-operator",
+          nowMs: NOW + 5000,
+        }),
       ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
       // Approved but future v3.
-      const future = await stores.subs.createPlan({ name: "Basic", priceUSD: 69.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW + 100_000 });
+      const future = await stores.subs.createPlan({
+        name: "Basic",
+        priceUSD: 69.99,
+        periodDays: 30,
+        includedRuns: 20,
+        effectiveFromMs: NOW + 100_000,
+      });
       await stores.subs.approvePlan(future.id, "test-operator");
       await expect(
-        moveSubscriptionToVersion({ subs: stores.subs, store: stores.store, products: stores.products, subscriptionId: sub.id, toVersionId: future.id, movedBy: "test-operator", nowMs: NOW + 5000 }),
+        moveSubscriptionToVersion({
+          subs: stores.subs,
+          store: stores.store,
+          products: stores.products,
+          subscriptionId: sub.id,
+          toVersionId: future.id,
+          movedBy: "test-operator",
+          nowMs: NOW + 5000,
+        }),
       ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
       // Approved + effective, but in another segment.
-      const eu = await stores.subs.createPlan({ name: "Basic", priceUSD: 39.99, periodDays: 30, includedRuns: 20, segment: "eu", effectiveFromMs: NOW });
+      const eu = await stores.subs.createPlan({
+        name: "Basic",
+        priceUSD: 39.99,
+        periodDays: 30,
+        includedRuns: 20,
+        segment: "eu",
+        effectiveFromMs: NOW,
+      });
       await stores.subs.approvePlan(eu.id, "test-operator");
       await expect(
-        moveSubscriptionToVersion({ subs: stores.subs, store: stores.store, products: stores.products, subscriptionId: sub.id, toVersionId: eu.id, movedBy: "test-operator", nowMs: NOW + 5000 }),
+        moveSubscriptionToVersion({
+          subs: stores.subs,
+          store: stores.store,
+          products: stores.products,
+          subscriptionId: sub.id,
+          toVersionId: eu.id,
+          movedBy: "test-operator",
+          nowMs: NOW + 5000,
+        }),
       ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
       // Approved + effective, but another product.
-      const premium = await stores.subs.createPlan({ name: "Premium", priceUSD: 59.99, periodDays: 30, includedRuns: 30, effectiveFromMs: NOW });
+      const premium = await stores.subs.createPlan({
+        name: "Premium",
+        priceUSD: 59.99,
+        periodDays: 30,
+        includedRuns: 30,
+        effectiveFromMs: NOW,
+      });
       await stores.subs.approvePlan(premium.id, "test-operator");
       await expect(
-        moveSubscriptionToVersion({ subs: stores.subs, store: stores.store, products: stores.products, subscriptionId: sub.id, toVersionId: premium.id, movedBy: "test-operator", nowMs: NOW + 5000 }),
+        moveSubscriptionToVersion({
+          subs: stores.subs,
+          store: stores.store,
+          products: stores.products,
+          subscriptionId: sub.id,
+          toVersionId: premium.id,
+          movedBy: "test-operator",
+          nowMs: NOW + 5000,
+        }),
       ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
       // Nothing moved: the holder still holds v1.
       expect((await stores.subs.getSubscription(sub.id))?.planId).toBe(v1.id);
@@ -362,9 +477,17 @@ describe("held-version grandfathering and the move primitive (#3289 §9)", () =>
     const catalogue = new InMemoryPriceCatalogueAdapter(undefined, { approvedBy: "test-operator" });
     // Effective in the past (relative to the real clock): the
     // version is live now, so approvePrice can approve it.
-    await catalogue.createVersion({ family: "goal", priceUSD: 0.2, segment: "eu", effectiveFromMs: 1000 });
+    await catalogue.createVersion({
+      family: "goal",
+      priceUSD: 0.2,
+      segment: "eu",
+      effectiveFromMs: 1000,
+    });
     await catalogue.approvePrice({ family: "goal", approverId: "test-operator", segment: "eu" });
-    const gate = new NativeMonetizationGate({ monetizationEnabled: true, priceCatalogue: catalogue });
+    const gate = new NativeMonetizationGate({
+      monetizationEnabled: true,
+      priceCatalogue: catalogue,
+    });
     expect(await gate.priceFor("goal", DEFAULT_SEGMENT)).toBe(0.1);
     expect(await gate.priceFor("goal", "eu")).toBe(0.2);
     await expect(gate.priceFor("goal", "apac")).rejects.toThrow(/no.*price|not found|fail-closed/i);
@@ -386,7 +509,12 @@ describe("held-version grandfathering and the move primitive (#3289 §9)", () =>
       // The segment move is audited with the held version (from == to).
       const moves = await stores.products.listMovesForUser("user-1");
       expect(moves).toHaveLength(1);
-      expect(moves[0]).toMatchObject({ productId: v1.productId, fromVersionId: v1.id, toVersionId: v1.id, segment: "eu" });
+      expect(moves[0]).toMatchObject({
+        productId: v1.productId,
+        fromVersionId: v1.id,
+        toVersionId: v1.id,
+        segment: "eu",
+      });
     }
   });
 });
@@ -509,13 +637,20 @@ describe("per-charge recording (#3289 §3.9)", () => {
     expect(legacyRow?.versionId).toBeNull();
     const store = new D1CommercialAdapter(commercialDb);
     const legacyClaim = await store.findUnredeemedCredit("user-1", "goal");
-    expect(legacyClaim).toMatchObject({ creditRunId: "credit-legacy", productId: null, versionId: null, priceUSD: null });
+    expect(legacyClaim).toMatchObject({
+      creditRunId: "credit-legacy",
+      productId: null,
+      versionId: null,
+      priceUSD: null,
+    });
   });
 });
 
 describe("migration 0058 — product versions (#3289)", () => {
   it("is consolidated in DRIZZLE_MIGRATIONS with product version tables", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("agent_products")).toContain("agent_products");
     expect(externalTableSql("agent_version_moves")).toContain("agent_version_moves");
     expect(externalTableSql("agent_bulk_moves")).toContain("agent_bulk_moves");
@@ -578,14 +713,36 @@ describe("migration 0058 — product versions (#3289)", () => {
       .run(NOW, NOW, DEFAULT_SEGMENT, NOW);
     const subs = new D1SubscriptionAdapter(db);
     const a = await subs.getPlan("plan-a");
-    expect(a).toMatchObject({ productId: "prod-sub-basic", segment: DEFAULT_SEGMENT, version: 1, effectiveFromMs: NOW - 1000, billingPeriod: "monthly" });
+    expect(a).toMatchObject({
+      productId: "prod-sub-basic",
+      segment: DEFAULT_SEGMENT,
+      version: 1,
+      effectiveFromMs: NOW - 1000,
+      billingPeriod: "monthly",
+    });
     const b = await subs.getPlan("plan-b");
-    expect(b).toMatchObject({ productId: "prod-sub-basic", segment: DEFAULT_SEGMENT, version: 2, effectiveFromMs: NOW + 1, billingPeriod: "monthly" });
+    expect(b).toMatchObject({
+      productId: "prod-sub-basic",
+      segment: DEFAULT_SEGMENT,
+      version: 2,
+      effectiveFromMs: NOW + 1,
+      billingPeriod: "monthly",
+    });
     const c = await subs.getPlan("plan-c");
-    expect(c).toMatchObject({ productId: "prod-sub-premium", segment: DEFAULT_SEGMENT, version: 1, effectiveFromMs: NOW, billingPeriod: "monthly" });
+    expect(c).toMatchObject({
+      productId: "prod-sub-premium",
+      segment: DEFAULT_SEGMENT,
+      version: 1,
+      effectiveFromMs: NOW,
+      billingPeriod: "monthly",
+    });
     expect(a?.approvalStatus).toBe("approved");
-    expect((await subs.getEffectiveVersion("prod-sub-basic", DEFAULT_SEGMENT, NOW + 5000))?.id).toBe("plan-b");
-    expect((await subs.getEffectiveVersion("prod-sub-premium", DEFAULT_SEGMENT, NOW + 5000))?.id).toBe("plan-c");
+    expect(
+      (await subs.getEffectiveVersion("prod-sub-basic", DEFAULT_SEGMENT, NOW + 5000))?.id,
+    ).toBe("plan-b");
+    expect(
+      (await subs.getEffectiveVersion("prod-sub-premium", DEFAULT_SEGMENT, NOW + 5000))?.id,
+    ).toBe("plan-c");
   });
 
   it("reads versioned catalogue rows, approval preserved", async () => {
@@ -639,18 +796,28 @@ describe("explicit product rank (#3246 §3.3)", () => {
     expect(assertProductRank(null)).toBeNull();
     expect(assertProductRank(undefined)).toBeNull();
     for (const bad of [0, -1, 1.5, NaN, Infinity, "2", true, {}]) {
-      expect(() => assertProductRank(bad)).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
+      expect(() => assertProductRank(bad)).toThrowError(
+        expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+      ); // #5606 (G-3)
     }
   });
 
   it("assertProduct validates the rank shape only; the prod-free refusal lives in the route", () => {
-    expect(assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription", rank: 2 }).rank).toBe(2);
-    expect(assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription" }).rank).toBeNull();
-    expect(() => assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription", rank: 0 })).toThrow();
+    expect(
+      assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription", rank: 2 }).rank,
+    ).toBe(2);
+    expect(
+      assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription" }).rank,
+    ).toBeNull();
+    expect(() =>
+      assertProduct({ id: "prod-basic", name: "Basic", kind: "subscription", rank: 0 }),
+    ).toThrow();
     // No product-identity policy in the assert: prod-free's rank-1
     // floor is the migration seed + the route 409 (pinned in
     // tests/upgradeOfferRoutes.test.ts), not the port assert.
-    expect(assertProduct({ id: "prod-free", name: "Free", kind: "subscription", rank: 1 }).rank).toBe(1);
+    expect(
+      assertProduct({ id: "prod-free", name: "Free", kind: "subscription", rank: 1 }).rank,
+    ).toBe(1);
   });
 
   it("both adapters round-trip rank at creation and through setProductRank", async () => {
@@ -659,18 +826,31 @@ describe("explicit product rank (#3246 §3.3)", () => {
     await ensureProductSchema(db);
     const stores: ProductStore[] = [new InMemoryProductAdapter(), new D1ProductAdapter(db)];
     for (const store of stores) {
-      const created = await store.createProduct({ id: "prod-ranked", name: "Ranked", kind: "subscription", rank: 3 });
+      const created = await store.createProduct({
+        id: "prod-ranked",
+        name: "Ranked",
+        kind: "subscription",
+        rank: 3,
+      });
       expect(created.rank).toBe(3);
       expect((await store.getProduct("prod-ranked"))?.rank).toBe(3);
-      const unranked = await store.createProduct({ id: "prod-plain", name: "Plain", kind: "subscription" });
+      const unranked = await store.createProduct({
+        id: "prod-plain",
+        name: "Plain",
+        kind: "subscription",
+      });
       expect(unranked.rank).toBeNull();
       const updated = await store.setProductRank("prod-plain", 4);
       expect(updated.rank).toBe(4);
       expect((await store.getProduct("prod-plain"))?.rank).toBe(4);
       const cleared = await store.setProductRank("prod-plain", null);
       expect(cleared.rank).toBeNull();
-      await expect(store.setProductRank("prod-missing", 2)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
-      await expect(store.setProductRank("prod-plain", 0)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(store.setProductRank("prod-missing", 2)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_NOT_FOUND",
+      }); // #5606 (G-3)
+      await expect(store.setProductRank("prod-plain", 0)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
     }
   });
 

@@ -67,18 +67,15 @@ import {
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
 } from "@supra/sec";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  iaaaGenesisMarkers,
-  iaaaMemberships,
-} from "../src/data/drizzleSchema";
+import { iaaaGenesisMarkers, iaaaMemberships } from "../src/data/drizzleSchema";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
-import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import {
+  createD1FamilyKv,
+  createD1FamilyKvForEnv,
+  createD1GenesisMarkerKv,
+} from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
 import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";
 import type { Membership } from "@supra/sec/authz/authorization";
@@ -143,9 +140,7 @@ function membershipFixture(overrides: Partial<Membership> = {}): Membership {
     membershipId: "11111111-1111-4111-8111-111111111111",
     internalUserId: USER,
     tenantId: TENANT,
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "bootstrap" },
-    ],
+    roleBindings: [{ role: "tenant-admin", scope: "tenant", grantedBy: "bootstrap" }],
     createdBy: "bootstrap",
     createdAtMs: T0,
     ...overrides,
@@ -204,7 +199,9 @@ describe("memberships family on D1 (#7036)", () => {
       "roles",
       "tenantId",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("iaaa_memberships")).toContain("iaaa_memberships");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(membershipDb as unknown as MigrationDb);
@@ -219,9 +216,7 @@ describe("memberships family on D1 (#7036)", () => {
       membershipId: "22222222-2222-4222-8222-222222222222",
       internalUserId: USER2,
       createdAtMs: T0 + 1000,
-      roleBindings: [
-        { role: "platform-admin", scope: "platform", grantedBy: "bootstrap" },
-      ],
+      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "bootstrap" }],
     });
     const third = membershipFixture({
       membershipId: "33333333-3333-4333-8333-333333333333",
@@ -236,19 +231,14 @@ describe("memberships family on D1 (#7036)", () => {
 
     // getMembershipsByUser returns the user's grants ordered by grant time.
     const mine = await store.getMembershipsByUser(USER);
-    expect(mine.map((m) => m.membershipId)).toEqual([
-      first.membershipId,
-      third.membershipId,
-    ]);
+    expect(mine.map((m) => m.membershipId)).toEqual([first.membershipId, third.membershipId]);
     expect(mine[1]?.workspaceId).toBe("workspace-a");
     expect(mine[1]?.email).toBe("owner@example.invalid");
     expect(await store.getMembershipsByUser(USER2)).toHaveLength(1);
 
     // readById returns the record, null on a miss.
     expect(await store.readById(first.membershipId)).toEqual(first);
-    expect(
-      await store.readById("00000000-0000-0000-0000-000000000000"),
-    ).toBeNull();
+    expect(await store.readById("00000000-0000-0000-0000-000000000000")).toBeNull();
 
     // listAll returns every record; listRawEntries returns the
     // {key, value} shape the listings consume.
@@ -267,9 +257,7 @@ describe("memberships family on D1 (#7036)", () => {
 
     // put is an upsert: re-putting the same id replaces the record.
     const replaced = membershipFixture({
-      roleBindings: [
-        { role: "platform-admin", scope: "platform", grantedBy: "bootstrap" },
-      ],
+      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "bootstrap" }],
     });
     await store.put(replaced);
     expect(await store.readById(first.membershipId)).toEqual(replaced);
@@ -280,17 +268,13 @@ describe("memberships family on D1 (#7036)", () => {
     const store = new D1MembershipStore(membershipDb);
     const membership = membershipFixture();
     await store.put(membership);
-    expect(await store.revokeMembership(membership.membershipId, T0 + 5000)).toBe(
-      true,
-    );
+    expect(await store.revokeMembership(membership.membershipId, T0 + 5000)).toBe(true);
     const revoked = await store.readById(membership.membershipId);
     expect(revoked?.revokedAtMs).toBe(T0 + 5000);
     // Like the DO store, getMembershipsByUser still returns the
     // record (revoked included); liveness is the caller's filter.
     expect(await store.getMembershipsByUser(USER)).toHaveLength(1);
-    expect(
-      await store.revokeMembership("00000000-0000-0000-0000-000000000000", T0),
-    ).toBe(false);
+    expect(await store.revokeMembership("00000000-0000-0000-0000-000000000000", T0)).toBe(false);
   });
 
   it("genesis claim is atomic: exactly one first claim wins, the second loses", async () => {
@@ -358,24 +342,15 @@ describe("memberships family on D1 (#7036)", () => {
       grantedTo: USER,
     });
     expect(
-      JSON.parse(
-        (await familyKv.get(`iaaa-bootstrap:platform-genesis:${TENANT}`)) ?? "",
-      ),
+      JSON.parse((await familyKv.get(`iaaa-bootstrap:platform-genesis:${TENANT}`)) ?? ""),
     ).toMatchObject({ grantedTo: USER, tenantId: TENANT });
 
     // Membership record keys land in the membership store.
     const membership = membershipFixture();
-    await familyKv.put(
-      `iaaa-membership:${membership.membershipId}`,
-      JSON.stringify(membership),
-    );
-    expect(await memberships.readById(membership.membershipId)).toEqual(
-      membership,
-    );
+    await familyKv.put(`iaaa-membership:${membership.membershipId}`, JSON.stringify(membership));
+    expect(await memberships.readById(membership.membershipId)).toEqual(membership);
     expect(
-      JSON.parse(
-        (await familyKv.get(`iaaa-membership:${membership.membershipId}`)) ?? "",
-      ),
+      JSON.parse((await familyKv.get(`iaaa-membership:${membership.membershipId}`)) ?? ""),
     ).toEqual(membership);
     await familyKv.delete(`iaaa-membership:${membership.membershipId}`);
     expect(await memberships.readById(membership.membershipId)).toBeNull();
@@ -383,19 +358,16 @@ describe("memberships family on D1 (#7036)", () => {
     // Membership INDEX keys do not exist in D1: get reads
     // absent, put/delete are no-ops (never a DO write).
     expect(await familyKv.get(`iaaa-membership:user:${USER}`)).toBeNull();
-    await familyKv.put(
-      `iaaa-membership:user:${USER}`,
-      JSON.stringify([membership.membershipId]),
-    );
+    await familyKv.put(`iaaa-membership:user:${USER}`, JSON.stringify([membership.membershipId]));
     expect(await familyKv.get(`iaaa-membership:user:${USER}`)).toBeNull();
     await familyKv.delete(`iaaa-membership:user:${USER}`);
 
     // A key outside the D1 spaces reads absent and writes fail
     // closed — never a silent DO read.
     expect(await familyKv.get("etrade:token:alice")).toBeNull();
-    await expect(
-      familyKv.put("etrade:token:alice", "{}"),
-    ).rejects.toThrow(/cannot write non-D1 key/);
+    await expect(familyKv.put("etrade:token:alice", "{}")).rejects.toThrow(
+      /cannot write non-D1 key/,
+    );
   });
 
   it("the D1 family kv falls through to a fallback kv for unmoved key spaces", async () => {
@@ -419,10 +391,7 @@ describe("memberships family on D1 (#7036)", () => {
     expect(await familyKv.get("etrade:token:alice")).toBe("token-value");
     // D1 keys still route to D1, never to the fallback.
     const membership = membershipFixture();
-    await familyKv.put(
-      `iaaa-membership:${membership.membershipId}`,
-      JSON.stringify(membership),
-    );
+    await familyKv.put(`iaaa-membership:${membership.membershipId}`, JSON.stringify(membership));
     expect(fallback.has(`iaaa-membership:${membership.membershipId}`)).toBe(false);
   });
 
@@ -431,32 +400,30 @@ describe("memberships family on D1 (#7036)", () => {
     const store = new D1MembershipStore(membershipDb);
     const kv = createD1MembershipKv(store);
     const membership = membershipFixture();
-    expect(await kv.putIfAbsent(
-      `iaaa-membership:${membership.membershipId}`,
-      JSON.stringify(membership),
-    )).toBe(true);
-    expect(await kv.putIfAbsent(
-      `iaaa-membership:${membership.membershipId}`,
-      JSON.stringify(membership),
-    )).toBe(false);
     expect(
-      JSON.parse(
-        (await kv.get(`iaaa-membership:${membership.membershipId}`)) ?? "",
+      await kv.putIfAbsent(
+        `iaaa-membership:${membership.membershipId}`,
+        JSON.stringify(membership),
       ),
-    ).toEqual(membership);
+    ).toBe(true);
+    expect(
+      await kv.putIfAbsent(
+        `iaaa-membership:${membership.membershipId}`,
+        JSON.stringify(membership),
+      ),
+    ).toBe(false);
+    expect(JSON.parse((await kv.get(`iaaa-membership:${membership.membershipId}`)) ?? "")).toEqual(
+      membership,
+    );
     await kv.delete(`iaaa-membership:${membership.membershipId}`);
     expect(await kv.get(`iaaa-membership:${membership.membershipId}`)).toBeNull();
     // Index keys: get null, put/delete no-op, putIfAbsent trivially true.
     expect(await kv.get(`iaaa-membership:user:${USER}`)).toBeNull();
     await kv.put(`iaaa-membership:user:${USER}`, JSON.stringify(["x"]));
     expect(await kv.get(`iaaa-membership:user:${USER}`)).toBeNull();
-    expect(
-      await kv.putIfAbsent(`iaaa-membership:user:${USER}`, JSON.stringify(["x"])),
-    ).toBe(true);
+    expect(await kv.putIfAbsent(`iaaa-membership:user:${USER}`, JSON.stringify(["x"]))).toBe(true);
     // A non-membership key throws.
-    await expect(kv.get("etrade:token:alice")).rejects.toThrow(
-      /not a membership key/,
-    );
+    await expect(kv.get("etrade:token:alice")).rejects.toThrow(/not a membership key/);
   });
 
   it("the D1 genesis-marker kv maps global and per-identity keys to D1 rows", async () => {
@@ -572,9 +539,9 @@ describe("memberships family on D1 (#7036)", () => {
     // error instead of silently serving memberships from the DO.
     const noDbEnv = {} as unknown as Env;
     expect(() => wiredMembershipStore(noDbEnv)).toThrow(/AGENT_DB is not bound/);
-    await expect(
-      listSessionFamilyEntries(noDbEnv, "iaaa-membership:"),
-    ).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(listSessionFamilyEntries(noDbEnv, "iaaa-membership:")).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
 
     // With AGENT_DB bound but NO SessionQuota at all, the
     // membership factory serves from D1 (the DO is never
@@ -583,22 +550,16 @@ describe("memberships family on D1 (#7036)", () => {
     const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
     const membership = membershipFixture();
     await wiredMembershipStore(env).put(membership);
-    expect(
-      await wiredMembershipStore(env).getMembershipsByUser(USER),
-    ).toEqual([membership]);
+    expect(await wiredMembershipStore(env).getMembershipsByUser(USER)).toEqual([membership]);
     // The membership listing reads D1 in the {key, value} shape.
     const entries = await listSessionFamilyEntries(env, "iaaa-membership:");
     expect(entries).not.toBeNull();
-    expect(entries?.map((e) => e.key)).toEqual([
-      `iaaa-membership:${membership.membershipId}`,
-    ]);
+    expect(entries?.map((e) => e.key)).toEqual([`iaaa-membership:${membership.membershipId}`]);
     expect(JSON.parse(entries?.[0]?.value ?? "")).toEqual(membership);
     // And the D1 family adapter exposes the D1 memberships +
     // genesis markers alongside the D1 session stores.
     const ports = createD1SessionFamilyPorts(env);
-    expect(await ports.memberships.getMembershipsByUser(USER)).toEqual([
-      membership,
-    ]);
+    expect(await ports.memberships.getMembershipsByUser(USER)).toEqual([membership]);
     expect(
       await ports.genesisMarkers.claim({
         tenantId: TENANT,
@@ -612,9 +573,7 @@ describe("memberships family on D1 (#7036)", () => {
     // membership key to D1 and fails closed elsewhere.
     const familyKv = createD1FamilyKvForEnv(env);
     expect(
-      JSON.parse(
-        (await familyKv.get(`iaaa-membership:${membership.membershipId}`)) ?? "",
-      ),
+      JSON.parse((await familyKv.get(`iaaa-membership:${membership.membershipId}`)) ?? ""),
     ).toEqual(membership);
     expect(await familyKv.get("etrade:token:alice")).toBeNull();
   });
