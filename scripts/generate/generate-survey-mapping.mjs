@@ -8,7 +8,7 @@
 //   node scripts/generate/generate-survey-mapping.mjs
 // Check without writing: node scripts/generate/generate-survey-mapping.mjs --check
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Roots come from config/document-index.json (docsRoot), the same
@@ -102,7 +102,7 @@ export function generateSurveyMapping(root, { check = false } = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes("--check");
-  const result = generateSurveyMapping(process.cwd(), { check });
+  const result = generateSurveyMapping(join(dirname(fileURLToPath(import.meta.url)), "..", ".."), { check });
   if (check && result.changed) {
     console.error("SURVEY_MAPPING_STALE: docs/architecture/survey/mapping.md — regenerate with: node scripts/generate/generate-survey-mapping.mjs");
     process.exit(1);
