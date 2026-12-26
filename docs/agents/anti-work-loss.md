@@ -253,3 +253,17 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 3. **Delta Harvest Protocol**:
    - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
+
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure needs zero approval: the successor builder
+self-closes on verifier PASS; the generated bundle (deterministic
+audit hash) is the record, approving nothing. Discard exceptions
+(obsolete, obsolete-generated, sensitive deleted/obsolete) fail
+closed until harvested or proven absorbed in the successor merge
+tree — no approval, claim, or equivalence comment closes them.
+Policy externalized in `config/ci/pr-closure.json` (`closure`);
+logic in `scripts/ci/pr_closure/`; preview posts the audit bundle
+and closes nothing. Rejected-work disposition remains the separate
+governed exit for intentionally discarded deltas.

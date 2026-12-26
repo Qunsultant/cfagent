@@ -3,14 +3,12 @@
 Typed Python port of the second embedded-python block in
 superseded_proof_bundle.sh: main-absorbed / archived /
 moved-evolved hunk coverage, then a GENERATED obsolete evidence
-record. Fail closed: no coverage and no approval means the
-verifier still refuses closure, file named. Also emits
-kind=obsolete entries from structured Obsolete-Evidence claims
-(#8416); emitting never bypasses verifier equivalence/approval.
+record (audit only). Fail closed: discard exceptions block until
+harvested or proven absorbed; zero approval (#8818) — no comment
+or claim satisfies absorption.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from pr_closure.bundle_content import BundleContext
@@ -22,14 +20,6 @@ from pr_closure.classify import (
 from pr_closure.classify_delta import classify_delta
 from pr_closure.parsers import is_allowance_file, is_sensitive_path
 
-_CLAIM_RE = re.compile(
-    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
-    r"equivalence=(.+?)\s*$"
-)
-_CLAIM_PATH_RE = re.compile(r"(?im)^\s*obsolete-evidence:\s*path=(\S+)")
-_APPROVAL_RE = re.compile(
-    r"(?im)^\s*obsolete-approval:\s*record=([0-9a-f]{16})\b"
-)
 
 
 def mechanical_evidence(
@@ -40,13 +30,6 @@ def mechanical_evidence(
 ) -> List[Dict[str, Any]]:
     """Append mechanical entries to absorption; return generated
     obsolete records."""
-    claim_paths = set()
-    approval_records = set()
-    for comment in ctx.old_comments:
-        body = comment.get("body") or "" if isinstance(comment, dict) else ""
-        claim_paths.update(_CLAIM_PATH_RE.findall(body))
-        approval_records.update(_APPROVAL_RE.findall(body))
-
     successor_trees = [
         (s.pr, s.merge_commit, ctx.tree_paths(str(s.pr)))
         for s in ctx.successors
@@ -202,38 +185,25 @@ def mechanical_evidence(
         }
         record = generated_obsolete_record(ctx.old_pr, path, facts)
         generated_obsolete.append(record)
-        if path not in claim_paths or (
-            record["record_id"] in approval_records
-        ):
-            absorption.append(
-                {
-                    "path": path,
-                    "kind": "obsolete-generated",
-                    "record_id": record["record_id"],
-                    "evidence": (
-                        "generated obsolete evidence record "
-                        f"{record['record_id']}: facts {facts}; "
-                        "approval required, approver != proposer"
-                    ),
-                }
-            )
+        absorption.append(
+            {
+                "path": path,
+                "kind": "obsolete-generated",
+                "record_id": record["record_id"],
+                "evidence": (
+                    "generated obsolete evidence record "
+                    f"{record['record_id']}: facts {facts}; "
+                    "discard exception, zero approval: harvest or "
+                    "prove absorbed"
+                ),
+            }
+        )
     return generated_obsolete
+
 
 
 def obsolete_claim_entries(
     ctx: BundleContext, absorbed: List[Dict[str, Any]]
 ) -> List[Dict[str, Any]]:
-    """kind=obsolete entries for claimed files with no other entry."""
-    absorbed_paths = {entry["path"] for entry in absorbed}
-    claims: Dict[str, str] = {}
-    for comment in ctx.old_comments:
-        body = comment.get("body") or "" if isinstance(comment, dict) else ""
-        for match in _CLAIM_RE.finditer(body):
-            claims[match.group(1)] = match.group(3).strip()
-    return [
-        {"path": path, "kind": "obsolete", "evidence": claims[path]}
-        for path in ctx.old_files
-        if path in claims
-        and path not in absorbed_paths
-        and not is_allowance_file(path)
-    ]
+    """Retired (#8818 zero approval): claims never satisfy absorption."""
+    return []
