@@ -1909,8 +1909,7 @@ const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
   const content = fs.readFileSync(workflowPath, "utf-8");
 
-  it("exists and triggers on pull_request_target opened/reopened/edited/closed events", () => {
-    expect(fs.existsSync(workflowPath)).toBe(true);
+  it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
     expect(content).toMatch(
       /pull_request_target:\s*\n\s*types:\s*\[opened, reopened, edited, closed\]/,
     );
