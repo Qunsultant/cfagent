@@ -19,6 +19,10 @@
  * surface proof only — customer journeys (Copilot/autopilot/scheduler/
  * webhook/UX flows) are Playwright/IVV-profile scope, see
  * docs/architecture/solution/supraivv-solution.md surface map.
+ * Dry-run (journeys-dry full-verification step): --dry-run validates the
+ * suite selection and discovers journey specs (e2e/*.spec.ts) from the
+ * repo without a base URL or network; zero discovered journeys or an
+ * unknown suite fails closed named. --suite is an alias of --suites.
  * Auth (catalogue/MCP are fail-closed): LIVE_PROOF_TOKEN (bearer) or
  * LIVE_PROOF_COOKIE (session cookie) environment variables. Without auth
  * the proof fails closed and names the missing credential — a skipped
@@ -30,9 +34,60 @@
  * the recursive loop: merge -> proof -> failure issue -> fix -> re-proof.
  */
 
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 export const LIVE_PROOF_SUITES = ["api", "mcp", "ux"];
+export const DRY_RUN_SUITES = [...LIVE_PROOF_SUITES, "journeys"];
+
+/** Journey specs discovered from the repo (derived, never a hand list). */
+export function discoverJourneys(root = process.cwd()) {
+  return readdirSync(join(root, "e2e"), { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".spec.ts"))
+    .map((e) => `e2e/${e.name}`)
+    .sort();
+}
+
+/** Dry-run plan: selection validation + journey discovery, no network. */
+export function dryRunPlan({ suites = [], root = process.cwd() } = {}) {
+  const selected = [...new Set(suites ?? [])];
+  const unknown = selected.filter((suite) => !DRY_RUN_SUITES.includes(suite));
+  if (selected.length === 0 || unknown.length > 0) {
+    return {
+      ok: false,
+      suites: selected,
+      journeys: [],
+      detail:
+        selected.length === 0
+          ? "empty selection"
+          : `unknown suite(s): ${unknown.join(",")} (dry-run suites: ${DRY_RUN_SUITES.join(",")})`,
+    };
+  }
+  let journeys = [];
+  if (selected.includes("journeys")) {
+    try {
+      journeys = discoverJourneys(root);
+    } catch {
+      journeys = [];
+    }
+    if (journeys.length === 0) {
+      return {
+        ok: false,
+        suites: selected,
+        journeys,
+        detail: "no journey specs discovered under e2e/*.spec.ts",
+      };
+    }
+  }
+  return {
+    ok: true,
+    suites: selected,
+    journeys,
+    detail: "dry-run only: no base URL, no network",
+  };
+}
 
 function parseArgs(argv) {
   const args = {};
@@ -278,6 +333,23 @@ export function formatFailureIssue(evidence) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const selectedSuites = (
+    args.suites ??
+    args.suite ??
+    process.env.LIVE_PROOF_SUITES ??
+    LIVE_PROOF_SUITES.join(",")
+  )
+    .split(",")
+    .map((suite) => suite.trim())
+    .filter(Boolean);
+  if (args["dry-run"] !== undefined) {
+    const plan = dryRunPlan({ suites: selectedSuites });
+    for (const journey of plan.journeys) console.log(`JOURNEY ${journey}`);
+    console.log(
+      `live-proof dry-run verdict=${plan.ok ? "pass" : "fail"} suites=${plan.suites.join(",")} journeys=${plan.journeys.length} ${plan.detail}`,
+    );
+    process.exit(plan.ok ? 0 : 1);
+  }
   const evidence = await runLiveProof({
     baseUrl: args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL,
     token: process.env.LIVE_PROOF_TOKEN ?? "",
@@ -285,10 +357,7 @@ async function main() {
     timeoutMs: Number(
       args["timeout-ms"] ?? process.env.LIVE_PROOF_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS,
     ),
-    suites: (args.suites ?? process.env.LIVE_PROOF_SUITES ?? LIVE_PROOF_SUITES.join(","))
-      .split(",")
-      .map((suite) => suite.trim())
-      .filter(Boolean),
+    suites: selectedSuites,
   });
   const { writeFile } = await import("node:fs/promises");
   if (args.evidence) await writeFile(args.evidence, `${JSON.stringify(evidence, null, 2)}\n`);
