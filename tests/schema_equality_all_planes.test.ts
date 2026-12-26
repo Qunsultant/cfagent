@@ -82,7 +82,7 @@ const EXTRA_D1_TABLES_7385 = [
 ];
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (238 tables / 195 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (247 tables / 201 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -175,8 +175,19 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 tables, D1-only — no new overlap): tables 227 → 229,
     // indexes unchanged at 192. S4 (#6118) then adds the three join
     // tables + three reverse indexes: 232 tables / 195 indexes.
-    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionQuota-exit tables
-    expect(Object.keys(model.indexes).length).toBe(195);
+    // #7894 adds migration 20261217144600 (unified_schedule_settings,
+    // no index) and #7895 adds migration 20261218001338
+    // (research_tasks + research_task_history + 4 indexes): combined
+    // 238 → 241 tables, 195 → 199 indexes. Re-seeded via
+    // computeCombinedUnion.
+    // Union re-entry: #7853 tik_goals/tik_goal_provenance + 2 indexes:
+    // combined 241 → 243 tables, 199 → 201 indexes. Re-seeded via
+    // computeCombinedUnion.
+    // #8572 re-conform onto eneo_s8 (#6128): +4 structured tables,
+    // typed billing policy, features_json dropped: combined
+    // 243 → 247 tables, indexes unchanged.
+    expect(Object.keys(model.tables).length).toBe(247);
+    expect(Object.keys(model.indexes).length).toBe(201);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -272,23 +283,24 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
       // d1 indexes 156 → 159 (three join tables + three reverse
       // indexes; the three JSON FK columns leave the parent tables).
-      d1: [237, 159], // #7385: +6 SessionQuota-exit tables, no new indexes
+      // #7894 adds migration 20261217144600 (unified_schedule_settings,
+      // no index): d1 tables 237 → 238. #7895 adds migration
+      // 20261218001338 (research_tasks + research_task_history +
+      // 4 indexes): d1 tables 238 → 240, d1 indexes 159 → 163.
+      d1: [246, 165], // eneo_s8 +4 tables (see harness note)
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],
     };
     for (const [plane, [tables, indexes]] of Object.entries(counts)) {
-      const model = perPlaneExpectedModel(
-        plane as "d1" | "do" | "orm" | "remainder",
-      );
+      const model = perPlaneExpectedModel(plane as "d1" | "do" | "orm" | "remainder");
       expect(Object.keys(model.tables).length, plane).toBe(tables);
       expect(Object.keys(model.indexes).length, plane).toBe(indexes);
     }
   });
 
   it("cross-plane agreement: the union recomputed from the four fixtures equals the frozen baseline with zero disagreements", () => {
-    const { union, disagreements, overlapTables, overlapIndexes } =
-      computeCombinedUnion();
+    const { union, disagreements, overlapTables, overlapIndexes } = computeCombinedUnion();
     expect(disagreements).toEqual([]);
     // 25 tables and 27 indexes appear in more than one plane; every
     // overlap agrees (the union absorbs column-set differences from
@@ -337,12 +349,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
 
   it("equality pin: the combined catalogue builds the frozen model exactly", async () => {
     const instance = new InMemorySchemaInstance();
-    const { executedCodes, executedStatements } =
-      await executeCombinedPhased(instance);
+    const { executedCodes, executedStatements } = await executeCombinedPhased(instance);
     // Every catalogue entry executes at least once in the phased run.
-    expect(new Set(executedCodes).size).toBe(
-      COMBINED_CATALOGUE_ENTRIES.length,
-    );
+    expect(new Set(executedCodes).size).toBe(COMBINED_CATALOGUE_ENTRIES.length);
     // #6768 adds migration 0095 (2 tables + 2 indexes): 546 → 550 entries.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 550 → 557 entries.
     // #6699 adds migration 0097 (3 D1 tables + 1 index): 557 → 561 entries.
@@ -374,7 +383,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 802 → 805 entries.
     // #6116 adds migration 0114 (65 D1 schema homes): 805 → 870 entries.
     // #7279 replaces the 4 legacy plane catalogues with externalized Drizzle + DO SQL.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBeGreaterThan(500);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBeGreaterThan(500); // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -496,7 +505,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(diff.missingTables).toEqual([]);
     expect(diff.missingIndexes).toEqual([]);
-    expect(diff.extraTables.filter((t) => t !== "mas_index_members" && !EXTRA_D1_TABLES_7385.includes(t))).toEqual([]);
+    expect(
+      diff.extraTables.filter(
+        (t) => t !== "mas_index_members" && !EXTRA_D1_TABLES_7385.includes(t),
+      ),
+    ).toEqual([]);
     expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
     expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
