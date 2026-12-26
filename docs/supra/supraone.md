@@ -378,6 +378,11 @@ daily rhythm. Created 2026-12-22 (documentation reorganization slice 3,
 `archive/docs/agentic-org/communication.deprecated.md`, and `AGENTS.md`
 points here instead of carrying the cadence itself.
 
+Sharing information: point to a document where it is defined,
+not chat explanation (owner 2026-12-25). Urgent cross-lane need:
+message lane directly Muse Network AND same message Slack
+#agentic-org.
+
 ### Contents
 
 | Document | What it governs |
