@@ -1,9 +1,7 @@
-/** Issue #7743 — catalogue: session picker. */
+/** #7954 — session picker DERIVED from SupraReg seed definitions. */
+import { SESSION_DEFINITIONS } from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const SESSIONS: readonly PickerEntry[] = [
-  picker("session", "pre-market", "Pre-market", "Pre-market session.", "session", 1),
-  picker("session", "regular", "Regular", "Regular trading session.", "session", 2),
-  picker("session", "after-hours", "After-hours (EXTO)", "Extended-hours trading.", "session", 3),
-  picker("session", "overnight", "Overnight 24h", "Round-the-clock session.", "session", 4),
-];
+export const SESSIONS: readonly PickerEntry[] = SESSION_DEFINITIONS.map((d, i) =>
+  picker("session", d.id, d.shortName, d.description, d.capability, i + 1),
+);

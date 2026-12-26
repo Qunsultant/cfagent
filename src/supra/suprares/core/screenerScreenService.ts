@@ -29,11 +29,8 @@ import { submitPaidStockScreenOrNull } from "../../../server/routes/handlers/pai
 import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
 import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
-import {
-  buildStockScreenRunSpec,
-  specCanonicalFields,
-  withRunProvenance,
-} from "../../../workflows/stockScreenRunSpec";
+import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import { specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenSpecTypes";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import {

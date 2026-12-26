@@ -37,7 +37,7 @@ import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts"
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
 
 import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
-import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
+import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
 import type { StageChainConfig } from "../../../types";
 import {
   buildDeliverJobRegistry,

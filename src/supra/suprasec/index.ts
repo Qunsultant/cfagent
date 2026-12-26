@@ -160,10 +160,10 @@ export {
   supraSecDoorCatalogue,
   supraSecMcpToolName,
   supraSecOperation,
-  SUPRASEC_REGISTRY_ENTRY,
   type SupraSecDoorCatalogue,
   type SupraSecOperation,
 } from "./doorCatalogue";
+export { SUPRASEC_REGISTRY_ENTRY } from "./doorCatalogue";
 export * from "./core/seedingDispatch";
 // #7388 Phase B batch 1: registerSupraSecCommercialRoutes lives in
 // ./doors/commercialRoutes and is deliberately NOT re-exported here:
@@ -396,3 +396,5 @@ export type {
   A2AAuthOutcome,
   A2ACredentialKind,
 } from "./core/identity/meshCredentials";
+/** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
+export { SEED_AREAS as SUPRASEC_SEED_AREAS } from "./seeds/index";

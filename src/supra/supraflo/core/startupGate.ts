@@ -34,8 +34,7 @@ import {
   startupGatePollDelayMs,
   type StartupGateConfig,
 } from "../../../config/startupGateConfig";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
-import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
+import { SEEDING_JOB_ID } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -97,56 +96,69 @@ export type StartupGateRunner = (
   env: Record<string, unknown> & { AGENT_DB?: unknown },
 ) => Promise<StartupGateResult>;
 
-const defaultRunner: StartupGateRunner = async (env) => {
-  const { AGENT_DB: agentDb } = env;
-  if (!agentDb) return { state: "skipped-unbound" };
-  const cfg = resolveStartupGateConfig(env);
+/** One dispatched startup job's outcome (the dispatch door's shape). */
+export interface StartupJobOutcome {
+  jobId: string;
+  runId: string;
+  state: string;
+  error?: string;
+  counts?: Record<string, number>;
+  appliedMigrations?: number[];
+  definitionsTotal?: number;
+  areas?: unknown;
+}
+
+export type StartupJobDispatch = (jobId: string) => Promise<StartupJobOutcome>;
+
+/** Startup jobs in order: migration (SupraPod) then seeding (SupraFlo). */
+export const STARTUP_JOBS = [
+  { jobId: "suprapod-migration", stage: "migration" },
+  { jobId: SEEDING_JOB_ID, stage: "seeding" },
+] as const;
+
+/**
+ * #7827 item 3 — startup dispatches migration+seeding JOBS
+ * through the one dispatch door (recorded stages/ledger),
+ * never direct function calls bypassing the ledger. A
+ * non-completed job refuses by name; seeding never runs
+ * against an unmigrated database.
+ */
+export async function dispatchStartupJobs(
+  dispatch: StartupJobDispatch,
+  timeoutMs?: number,
+): Promise<StartupGateResult> {
   const stages: StartupStageTiming[] = [];
-  const timed = async <T>(
-    stage: string,
-    run: () => Promise<T>,
-    counts: (r: T) => Record<string, number>,
-  ): Promise<T> => {
+  let appliedMigrations: number[] | undefined;
+  let definitionsTotal: number | undefined;
+  let areas: unknown;
+  for (const { jobId, stage } of STARTUP_JOBS) {
     const started = Date.now();
-    const result = await withStageTimeout(stage, cfg.timeoutMs, run);
-    const timing = { stage, durationMs: Date.now() - started, counts: counts(result) };
+    const run = () => dispatch(jobId);
+    const outcome = timeoutMs ? await withStageTimeout(stage, timeoutMs, run) : await run();
+    const timing: StartupStageTiming = {
+      stage,
+      durationMs: Date.now() - started,
+      ...(outcome.counts ? { counts: outcome.counts } : {}),
+    };
     stages.push(timing);
     logStartupStage({ ...timing, phase: "done" });
-    return result;
-  };
-  const stores = createJobPipelineStoresFromD1(agentDb as never);
-  const envStrings = Object.fromEntries(
-    Object.entries(env).filter(([, v]) => typeof v === "string"),
-  ) as Record<string, string | undefined>;
-  const seeding = await timed(
-    "seeding",
-    () => runSeedingJob(seedingStepDepsForHost(env, stores.definitions, envStrings)),
-    (r) => ({
-      providers: r.providersTotal,
-      routes: r.routesTotal,
-      definitions: r.definitionsTotal,
-      retiredDisabled: r.retiredDisabled,
-    }),
-  );
-  for (const area of seeding.areas as unknown as Array<Record<string, unknown>>) {
-    logStartupStage({
-      stage: `seeding:${String(area.name)}`,
-      phase: "done",
-      durationMs: 0,
-      counts: {
-        expected: Number(area.expected ?? 0),
-        inserted: Number(area.inserted ?? 0),
-        after: Number(area.after ?? 0),
-      },
-    });
+    if (outcome.state !== "completed") {
+      throw new Error(
+        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state}${outcome.error ? ` error=${outcome.error}` : ""}`,
+      );
+    }
+    if (outcome.appliedMigrations) appliedMigrations = outcome.appliedMigrations;
+    if (outcome.definitionsTotal !== undefined) definitionsTotal = outcome.definitionsTotal;
+    if (outcome.areas !== undefined) areas = outcome.areas;
   }
   return {
     state: "ready",
-    definitionsTotal: seeding.definitionsTotal,
-    areas: seeding.areas,
+    ...(appliedMigrations ? { appliedMigrations } : {}),
+    ...(definitionsTotal !== undefined ? { definitionsTotal } : {}),
+    ...(areas !== undefined ? { areas } : {}),
     stages,
   };
-};
+}
 
 // #7882 zero coupling: startup jobs run once (single-flight
 // module-global per isolate — Miniflare hands a fresh env per
@@ -222,7 +234,7 @@ export async function startupGateEnabled(
 /** Run migration+seeding once. Triggered before serve, never by health. */
 export function runStartupJobsOnce(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
-  runGate: StartupGateRunner = defaultRunner,
+  runGate: StartupGateRunner,
 ): Promise<StartupGateResult> {
   if (gatePromise) return gatePromise;
   const gate = (async () => {
@@ -338,7 +350,12 @@ export async function startupGateResponse(
   }
   const code = state.state === "failed" ? "STARTUP_GATE_FAILED" : "STARTUP_GATE_NOT_READY";
   return Response.json(
-    { ok: false, code, ...state, error: `${code}: ${state.error ?? state.state}` },
+    {
+      ok: false,
+      code,
+      ...state,
+      error: `${code}: ${state.error ?? state.state}`,
+    },
     { status: 503 },
   );
 }
@@ -351,7 +368,7 @@ export async function startupGateResponse(
 export async function startupJobsTriggerResponse(
   request: Request,
   env: Record<string, unknown>,
-  runGate: StartupGateRunner = defaultRunner,
+  runGate: StartupGateRunner,
 ): Promise<Response | null> {
   const cfg = resolveStartupGateConfig(env);
   const url = new URL(request.url);
@@ -363,7 +380,11 @@ export async function startupJobsTriggerResponse(
   try {
     const result = await runStartupJobsOnce(env, runGate);
     return Response.json(
-      { ok: true, state: result.state, definitionsTotal: result.definitionsTotal },
+      {
+        ok: true,
+        state: result.state,
+        definitionsTotal: result.definitionsTotal,
+      },
       { status: 200 },
     );
   } catch (err) {

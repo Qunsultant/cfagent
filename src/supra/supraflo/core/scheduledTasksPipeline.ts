@@ -37,6 +37,7 @@
  * login the same way. No identity is ever fabricated.
  */
 import type { AgentContext } from "agents";
+import { agentDbBinding } from "../../../config/envBindings";
 import type { SqlStorage } from "../../../orm";
 import { createFormatAssetStore } from "@supra/doc/storage";
 import type { Env } from "../../../types";
@@ -53,10 +54,7 @@ import {
   type ManagedWorkflowBinding,
   type ManagedWorkflowStatus,
 } from "../adapters/workflowInstanceSeam";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../../../data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
 import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
@@ -71,7 +69,6 @@ import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexList
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
 
-
 import { envStrings } from "../core/envStrings";
 
 import { deadLetterRunSink } from "../core/jobPipelineDeadLetter";
@@ -85,10 +82,7 @@ import {
   type JobStatusView,
 } from "./jobPipelineEngine";
 import { JobPipelineError } from "./jobPipelineConfig";
-import {
-  assertExecutionModeSupported,
-  resolveExecutionMode,
-} from "./jobPipelineConfig";
+import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 
 import { isJobStageId, jobStageNodePath } from "../ports/stageRunnerPorts";
 
@@ -97,12 +91,9 @@ import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
 import { buildJobStatusReport, resolveSubJob } from "../core/jobStageStatus";
 
 import { resolveWorkflowRunsStageReadLimit } from "./workflowRunsStageRead";
-import { addressableStages, jobDefinitionSpec } from "./jobDefinitionCatalog";
+import { addressableStages, jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 
-import {
-  bindJobDefinitionParams,
-  bindStageOverrides,
-} from "./jobDefinitionParamBinders";
+import { bindJobDefinitionParams, bindStageOverrides } from "./jobDefinitionParamBinders";
 import {
   dispatchCompletionSchedules,
   type CompletionFiringResult,
@@ -110,34 +101,32 @@ import {
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 
-
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
-import {
-  buildFeedJobRegistry,
-  FEED_JOB_DEFAULTS,
-} from "@supra/tap";
+import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import { FEED_JOB_CODES } from "@supra/tap";
 import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
   type FeedJobResidency,
 } from "@supra/tap";
-import {
-  resolvePipelineJobResidency,
-  type PipelineJobResidency,
-} from "./pipelineJobResidency";
+import { resolvePipelineJobResidency, type PipelineJobResidency } from "./pipelineJobResidency";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
-import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, readDeliverJobSettings, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
+import {
+  buildDeliverJobRegistry,
+  createDeliverChannelSenders,
+  buildDeliverJobSurfaceView,
+  ensureDeliverPipelineJobs,
+  readDeliverJobSettings,
+  DELIVER_PIPELINE_CATALOG,
+  type DeliverJobSurfaceView,
+  type DeliverStepDeps,
+} from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
 
 import type { JobPipelineWorkflowOperation } from "../adapters/jobPipelineWorkflowFlow";
-import {
-  FeedJobTimeoutError,
-  resolveFeedJobTimeouts,
-  withFeedDeadline,
-} from "@supra/tap";
+import { FeedJobTimeoutError, resolveFeedJobTimeouts, withFeedDeadline } from "@supra/tap";
 import {
   buildSeedingJobDefinition,
   ensureCleanReseedJobDefinition,
@@ -186,10 +175,7 @@ import {
   type AnalyzeJobSurfaceView,
   type AnalyzeStepDeps,
 } from "../adapters/analyzePipelineJobs";
-import {
-  buildGenerateJobRegistry,
-  createTenantAwareCanonicalReportStore,
-} from "@supra/doc";
+import { buildGenerateJobRegistry, createTenantAwareCanonicalReportStore } from "@supra/doc";
 import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
@@ -323,9 +309,7 @@ export function pipelineSql(
 ): SqlStorage {
   void execution;
   void universal;
-  const sql = (
-    deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined
-  )?.sql;
+  const sql = (deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
   if (!sql) {
     throw new Error(
       "job_pipeline_host_unavailable: the ScheduledAgent host has no DO SQLite storage to build the pipeline stores over.",
@@ -393,15 +377,9 @@ function pipelineStores(
     return feedFirstPipelineStores(
       createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)),
       true,
-      createFileFeedDefinitionsStore(
-        envStrings(deps.env),
-        deps.feedJobConfig,
-        [
-          buildSeedingJobDefinition(
-            resolveSeedingCadenceMinutes(envStrings(deps.env)),
-          ),
-        ],
-      ),
+      createFileFeedDefinitionsStore(envStrings(deps.env), deps.feedJobConfig, [
+        buildSeedingJobDefinition(resolveSeedingCadenceMinutes(envStrings(deps.env))),
+      ]),
     );
   }
   const cached = gatedStoresByDeps.get(deps);
@@ -434,14 +412,11 @@ export async function shardsForPipelineJob(
     const entry = resolveFeedJob(jobId);
     if (!entry || entry.dataset !== "options-chains") return [];
     return optionsChainsShardKeys(
-      deps.feedJobConfig?.optionsChainsShards(jobId) ??
-        FEED_JOB_DEFAULTS.optionsChainsShards,
+      deps.feedJobConfig?.optionsChainsShards(jobId) ?? FEED_JOB_DEFAULTS.optionsChainsShards,
     );
   }
   const stores = pipelineStores(execution, universal, deps);
-  return (
-    (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? []
-  );
+  return (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
 }
 
 /** The feed-step wiring for this host residency (D1 stores + R2 capture blobs). */
@@ -466,9 +441,7 @@ export function feedStepDepsForScheduledAgent(
     : null;
   return {
     registry: buildFeedJobRegistry(
-      feedJobConfig
-        ? feedJobConfig.mergedKnobs(envStringsForCtx)
-        : envStringsForCtx,
+      feedJobConfig ? feedJobConfig.mergedKnobs(envStringsForCtx) : envStringsForCtx,
     ),
     // Issue #5823: the per-request override rides through to the
     // #3941 factory — the run's own login for the per-login
@@ -480,7 +453,7 @@ export function feedStepDepsForScheduledAgent(
         env: deps.env,
         blobStorage,
         capturePort,
-        ...(opts?.userLogin ?? userLogin
+        ...((opts?.userLogin ?? userLogin)
           ? { userLogin: (opts?.userLogin ?? userLogin) as string }
           : {}),
         ...(opts?.yahooBreaker ? { yahooBreaker: opts.yahooBreaker } : {}),
@@ -518,9 +491,7 @@ export function feedStepDepsForScheduledAgent(
             // #5956 — the listings-derived adapter (tech / etf /
             // lev_etf): bound for real, never a stub — a cold-store
             // hydration for one of those universes calls it.
-            listings: createListingsDerivedIndexMembershipAdapter(
-              fetchAllUsStockListings,
-            ),
+            listings: createListingsDerivedIndexMembershipAdapter(fetchAllUsStockListings),
             // #6799 — the index → source-family routing, resolved
             // from the feed-job config when present; the literal
             // switch inside the service is the file default.
@@ -830,8 +801,8 @@ export function createScheduledAgentStageEventStore(
 ): JobStageEventStore | null {
   void execution;
   void universal;
-  return deps.env.AGENT_DB
-    ? createD1JobStageEventStore(deps.env.AGENT_DB, deps.env)
+  return agentDbBinding(deps.env)
+    ? createD1JobStageEventStore(agentDbBinding(deps.env)!, deps.env)
     : null;
 }
 
@@ -850,7 +821,9 @@ function jobRunRecorderForScheduledAgent(
 ) {
   void execution;
   void universal;
-  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(pipelineDb(execution, universal, deps), deps.env));
+  const runs = new D1JobRunRecordStore(
+    createD1JobRunRecordDb(pipelineDb(execution, universal, deps), deps.env),
+  );
   // S1 (#6115, §4) — the engine's records carry no tenant/platform;
   // the attribution (resolveLedgerAttribution, always total) fills
   // both before the store write, so the NOT NULL columns are never
@@ -898,71 +871,74 @@ export function createScheduledAgentPipelineControl(
   // it; the journal the factory builds wraps the identity journal
   // (no journal was set here before). Both observers check the
   // per-domain j1j7 switch first and no-op when it is OFF.
-  return createJobPipelineControl({
-    stores,
+  return createJobPipelineControl(
+    {
+      stores,
       runRecorder: jobRunRecorderForScheduledAgent(execution, universal, deps),
       runSettledObserver: feedRunSettledObserverFor(execution, universal, deps),
       publisher: messaging.ports?.publisher ?? null,
-    // Issue #6028 — the stage-level terminal rows land in D1
-    // `job_stage_events` (the #6101 step-7 writer), the same store the
-    // stage-event consumer writes through this host's RPC surface;
-    // absent when AGENT_DB is unbound, and the engine writes nothing then.
-    ...(stageEvents ? { stageEvents } : {}),
-    // Issue #3967 — a poison run lands in the platform's DLQ, the surface
-    // an operator already inspects. Best-effort: an unbound AGENT_DB (or a
-    // failing store) leaves the run's own failure exactly as it was.
-    ...(deadLetter ? { deadLetterRun: deadLetterRunSink(deadLetter) } : {}),
-    // #4312 — the feed execution bound resolves from env here
-    // (FEED_JOB_EXECUTION_MS, 240s when no knob is set), so the
-    // host's whole-run deadline is operator-configurable.
-    // #6799 — the resolved timeouts win when the operation
-    // resolved the config.
-    feedExecutionDeadlineMs:
-      deps.feedJobConfig?.timeouts.executionMs ??
-      resolveFeedJobTimeouts(envStrings(deps.env)).executionMs,
-    // Issue #6333 (N8): the global stage default resolves through
-    // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
-    // the engine — no host-side injection to shadow it.
-    steps: createPipelineStepRegistry(
-      feedDeps,
-      enrichStepDepsForScheduledAgent(execution, universal, deps),
-      analyzeStepDepsForScheduledAgent(execution, universal, deps),
-      generateStepDepsForScheduledAgent(execution, universal, deps),
-      deliverStepDepsForScheduledAgent(execution, universal, deps),
-      // Issue #4190 (#3550 S1, wired in #4192; #5823): the screener steps
-      // compose here too — their quote/history deps are bound over the
-      // #3941 provider from the feed deps, not at stage time.
-      screenerStepDepsForScheduledAgent(deps, feedDeps),
-      // Issue #4452: the options steps compose here too — the
-      // resolving registration over the host's own stores, so a
-      // host-dispatched options job executes in this residency.
-      optionsStepDepsForScheduledAgent(execution, universal, deps),
-      // Issue #4780: the options-chain steps compose here too — the
-      // chain job's six steps, resolved per invocation from the chain
-      // on the stored definition, so a host-dispatched chain executes
-      // in this residency.
-      optionsChainStepDepsForScheduledAgent(execution, universal, deps),
-      // Issue #5237: research steps (`analyze.ooda` and `evaluate.apply`) compose
-      // into the shared registry in the scheduled-agent residency.
-      createDefaultResearchStepDeps(),
-      undefined,
-      // Issue #7523: the seeding step composes here too — over the
-      // raw D1 definitions store, so the drift read sees D1 alone.
-      seedingStepDepsForHost(
-        deps.env,
-        createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)).definitions,
-        envStrings(deps.env),
-        deps.feedJobConfig,
+      // Issue #6028 — the stage-level terminal rows land in D1
+      // `job_stage_events` (the #6101 step-7 writer), the same store the
+      // stage-event consumer writes through this host's RPC surface;
+      // absent when AGENT_DB is unbound, and the engine writes nothing then.
+      ...(stageEvents ? { stageEvents } : {}),
+      // Issue #3967 — a poison run lands in the platform's DLQ, the surface
+      // an operator already inspects. Best-effort: an unbound AGENT_DB (or a
+      // failing store) leaves the run's own failure exactly as it was.
+      ...(deadLetter ? { deadLetterRun: deadLetterRunSink(deadLetter) } : {}),
+      // #4312 — the feed execution bound resolves from env here
+      // (FEED_JOB_EXECUTION_MS, 240s when no knob is set), so the
+      // host's whole-run deadline is operator-configurable.
+      // #6799 — the resolved timeouts win when the operation
+      // resolved the config.
+      feedExecutionDeadlineMs:
+        deps.feedJobConfig?.timeouts.executionMs ??
+        resolveFeedJobTimeouts(envStrings(deps.env)).executionMs,
+      // Issue #6333 (N8): the global stage default resolves through
+      // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
+      // the engine — no host-side injection to shadow it.
+      steps: createPipelineStepRegistry(
+        feedDeps,
+        enrichStepDepsForScheduledAgent(execution, universal, deps),
+        analyzeStepDepsForScheduledAgent(execution, universal, deps),
+        generateStepDepsForScheduledAgent(execution, universal, deps),
+        deliverStepDepsForScheduledAgent(execution, universal, deps),
+        // Issue #4190 (#3550 S1, wired in #4192; #5823): the screener steps
+        // compose here too — their quote/history deps are bound over the
+        // #3941 provider from the feed deps, not at stage time.
+        screenerStepDepsForScheduledAgent(deps, feedDeps),
+        // Issue #4452: the options steps compose here too — the
+        // resolving registration over the host's own stores, so a
+        // host-dispatched options job executes in this residency.
+        optionsStepDepsForScheduledAgent(execution, universal, deps),
+        // Issue #4780: the options-chain steps compose here too — the
+        // chain job's six steps, resolved per invocation from the chain
+        // on the stored definition, so a host-dispatched chain executes
+        // in this residency.
+        optionsChainStepDepsForScheduledAgent(execution, universal, deps),
+        // Issue #5237: research steps (`analyze.ooda` and `evaluate.apply`) compose
+        // into the shared registry in the scheduled-agent residency.
+        createDefaultResearchStepDeps(),
+        undefined,
+        // Issue #7523: the seeding step composes here too — over the
+        // raw D1 definitions store, so the drift read sees D1 alone.
+        seedingStepDepsForHost(
+          deps.env,
+          createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)).definitions,
+          envStrings(deps.env),
+          deps.feedJobConfig,
+        ),
       ),
-    ),
-    invocation: "sync",
-    // Issue #4782 S3 — the policy resolves from the host env (the
-    // platform-default layer). No settings map is passed here:
-    // the scheduled host has no per-tenant settings reader, and
-    // the shared engine must never read a host-global map — a
-    // per-job policy carrier is the follow-up's work (#4782 PR 2).
-    env: envStrings(deps.env),
-  }, { env: deps.env });
+      invocation: "sync",
+      // Issue #4782 S3 — the policy resolves from the host env (the
+      // platform-default layer). No settings map is passed here:
+      // the scheduled host has no per-tenant settings reader, and
+      // the shared engine must never read a host-global map — a
+      // per-job policy carrier is the follow-up's work (#4782 PR 2).
+      env: envStrings(deps.env),
+    },
+    { env: deps.env },
+  );
 }
 
 /** Ensure the feed job definitions exist on this host's control plane. */
@@ -976,12 +952,7 @@ export async function ensureScheduledAgentFeedJobs(
   void execution;
   void universal;
   const stores = pipelineStores(execution, universal, deps);
-  return ensureFeedPipelineJobs(
-    control,
-    stores,
-    envStrings(deps.env),
-    deps.feedJobConfig,
-  );
+  return ensureFeedPipelineJobs(control, stores, envStrings(deps.env), deps.feedJobConfig);
 }
 
 /** Ensure the enrich job definitions exist on this host's control plane (#3536). */
@@ -1383,8 +1354,7 @@ export async function startPipelineJobWorkflow(
   // Issue #6584 — one carrier shape for every creator of a
   // JobPipelineWorkflow instance; a caller that resolved no facts
   // passes nothing and the record keeps explicit nulls.
-  const provenance =
-    opts.provenance && opts.provenance !== null ? opts.provenance : null;
+  const provenance = opts.provenance && opts.provenance !== null ? opts.provenance : null;
   if (deps.startWorkflow) {
     return deps.startWorkflow(jobId, {
       // Issue #4767 — the workflow payload's trigger, all five
@@ -1524,11 +1494,7 @@ function parseWorkflowOutcomeFor(
     output && typeof output === "object" && !Array.isArray(output)
       ? (output as Record<string, unknown>)
       : null;
-  if (
-    !record ||
-    typeof record.runId !== "string" ||
-    typeof record.state !== "string"
-  ) {
+  if (!record || typeof record.runId !== "string" || typeof record.state !== "string") {
     throw new Error(
       `${core.outcomeErrorCode}: workflow instance "${instanceId}" for ${core.jobLabel} "${jobId}" completed without a readable run outcome.`,
     );
@@ -1537,9 +1503,7 @@ function parseWorkflowOutcomeFor(
     jobId,
     runId: record.runId,
     state: record.state,
-    ...(typeof record.error === "string" && record.error
-      ? { error: record.error }
-      : {}),
+    ...(typeof record.error === "string" && record.error ? { error: record.error } : {}),
   };
 }
 
@@ -1601,11 +1565,7 @@ function dispatchBoundFor(
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw deadlineError();
     try {
-      return await withFeedDeadline(
-        work(),
-        remainingMs,
-        FEED_JOB_CODES.deadlineExceeded,
-      );
+      return await withFeedDeadline(work(), remainingMs, FEED_JOB_CODES.deadlineExceeded);
     } catch (error) {
       if (error instanceof FeedJobTimeoutError) throw deadlineError();
       throw error;
@@ -1660,7 +1620,15 @@ export async function startFeedJobWorkflow(
 ): Promise<{ instanceId: string }> {
   void execution;
   void universal;
-  return startJobWorkflowFor(execution, universal, deps, jobId, opts, FEED_DISPATCH_CORE, deadlineMs);
+  return startJobWorkflowFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    opts,
+    FEED_DISPATCH_CORE,
+    deadlineMs,
+  );
 }
 
 async function awaitJobWorkflowOutcomeFor(
@@ -1675,7 +1643,14 @@ async function awaitJobWorkflowOutcomeFor(
 ): Promise<FeedWorkflowDispatchOutcome> {
   void execution;
   void universal;
-  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(execution, universal, deps, jobId, core, deadlineMs);
+  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    core,
+    deadlineMs,
+  );
   const readStatus = async (): Promise<ManagedWorkflowStatus> => {
     if (deps.workflowStatus) return deps.workflowStatus(instanceId);
     const workflow = deps.env.JOB_PIPELINE_WORKFLOW;
@@ -1684,10 +1659,7 @@ async function awaitJobWorkflowOutcomeFor(
         "job_pipeline_workflow_not_configured: the JOB_PIPELINE_WORKFLOW binding is not configured in this deployment; the run's outcome cannot be read.",
       );
     }
-    return readManagedWorkflowStatus(
-      workflow as unknown as ManagedWorkflowBinding,
-      instanceId,
-    );
+    return readManagedWorkflowStatus(workflow as unknown as ManagedWorkflowBinding, instanceId);
   };
   for (;;) {
     const status = await bounded(readStatus);
@@ -1726,7 +1698,15 @@ export async function awaitFeedJobWorkflowOutcome(
 ): Promise<FeedWorkflowDispatchOutcome> {
   void execution;
   void universal;
-  return awaitJobWorkflowOutcomeFor(execution, universal, deps, jobId, instanceId, FEED_DISPATCH_CORE, deadlineMs);
+  return awaitJobWorkflowOutcomeFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    instanceId,
+    FEED_DISPATCH_CORE,
+    deadlineMs,
+  );
 }
 
 /** One started feed dispatch, in whichever residency configuration selected. */
@@ -1832,10 +1812,7 @@ async function dispatchFeedOperationOnControl(
   return dispatchOperationOnControlFor(control, jobId, opts, FEED_DISPATCH_CORE);
 }
 
-function outcomeFromRunOutcome(
-  jobId: string,
-  outcome: JobRunOutcome,
-): FeedWorkflowDispatchOutcome {
+function outcomeFromRunOutcome(jobId: string, outcome: JobRunOutcome): FeedWorkflowDispatchOutcome {
   return {
     jobId,
     runId: outcome.runId,
@@ -1865,7 +1842,15 @@ async function startJobDispatchFor(
   void universal;
   const residency = core.resolveResidency(envStrings(deps.env));
   if (residency === "workflow") {
-    const { instanceId } = await startJobWorkflowFor(execution, universal, deps, jobId, opts, core, deadlineMs);
+    const { instanceId } = await startJobWorkflowFor(
+      execution,
+      universal,
+      deps,
+      jobId,
+      opts,
+      core,
+      deadlineMs,
+    );
     return { residency, dispatchId: instanceId, workflowInstanceId: instanceId };
   }
   const { bounded } = dispatchBoundFor(execution, universal, deps, jobId, core, deadlineMs);
@@ -1905,7 +1890,15 @@ export async function startFeedJobDispatch(
 ): Promise<FeedDispatchStart> {
   void execution;
   void universal;
-  return startJobDispatchFor(execution, universal, deps, jobId, opts, FEED_DISPATCH_CORE, deadlineMs);
+  return startJobDispatchFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    opts,
+    FEED_DISPATCH_CORE,
+    deadlineMs,
+  );
 }
 
 /**
@@ -1932,7 +1925,15 @@ export async function startPipelineJobDispatch(
   if (buildFeedJobRegistry(envStrings(deps.env)).get(jobId)) {
     return startFeedJobDispatch(execution, universal, deps, jobId, opts, deadlineMs);
   }
-  return startJobDispatchFor(execution, universal, deps, jobId, opts, PIPELINE_DISPATCH_CORE, deadlineMs);
+  return startJobDispatchFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    opts,
+    PIPELINE_DISPATCH_CORE,
+    deadlineMs,
+  );
 }
 
 async function awaitJobDispatchOutcomeFor(
@@ -1952,9 +1953,24 @@ async function awaitJobDispatchOutcomeFor(
     ? core.resolveResidency({ [core.envKey]: residencyRaw })
     : core.resolveResidency(envStrings(deps.env));
   if (residency === "workflow") {
-    return awaitJobWorkflowOutcomeFor(execution, universal, deps, jobId, dispatchId, core, deadlineMs);
+    return awaitJobWorkflowOutcomeFor(
+      execution,
+      universal,
+      deps,
+      jobId,
+      dispatchId,
+      core,
+      deadlineMs,
+    );
   }
-  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(execution, universal, deps, jobId, core, deadlineMs);
+  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    core,
+    deadlineMs,
+  );
   const control = dispatchControlFor(execution, universal, deps, residency, core);
   const pending = control.waitForRun(dispatchId);
   if (pending) {
@@ -2018,7 +2034,16 @@ export async function awaitFeedJobDispatchOutcome(
 ): Promise<FeedWorkflowDispatchOutcome> {
   void execution;
   void universal;
-  return awaitJobDispatchOutcomeFor(execution, universal, deps, jobId, dispatchId, FEED_DISPATCH_CORE, residencyRaw, deadlineMs);
+  return awaitJobDispatchOutcomeFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    dispatchId,
+    FEED_DISPATCH_CORE,
+    residencyRaw,
+    deadlineMs,
+  );
 }
 
 /**
@@ -2042,9 +2067,26 @@ export async function awaitPipelineJobDispatchOutcome(
   // verbatim, like dispatchPipelineJob delegates to
   // dispatchFeedJob.
   if (buildFeedJobRegistry(envStrings(deps.env)).get(jobId)) {
-    return awaitFeedJobDispatchOutcome(execution, universal, deps, jobId, dispatchId, residencyRaw, deadlineMs);
+    return awaitFeedJobDispatchOutcome(
+      execution,
+      universal,
+      deps,
+      jobId,
+      dispatchId,
+      residencyRaw,
+      deadlineMs,
+    );
   }
-  return awaitJobDispatchOutcomeFor(execution, universal, deps, jobId, dispatchId, PIPELINE_DISPATCH_CORE, residencyRaw, deadlineMs);
+  return awaitJobDispatchOutcomeFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    dispatchId,
+    PIPELINE_DISPATCH_CORE,
+    residencyRaw,
+    deadlineMs,
+  );
 }
 
 async function dispatchJobFor(
@@ -2059,8 +2101,25 @@ async function dispatchJobFor(
   void execution;
   void universal;
   const { deadline } = dispatchBoundFor(execution, universal, deps, jobId, core);
-  const started = await startJobDispatchFor(execution, universal, deps, jobId, opts, core, deadline);
-  return awaitJobDispatchOutcomeFor(execution, universal, deps, jobId, started.dispatchId, core, started.residency, deadline);
+  const started = await startJobDispatchFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    opts,
+    core,
+    deadline,
+  );
+  return awaitJobDispatchOutcomeFor(
+    execution,
+    universal,
+    deps,
+    jobId,
+    started.dispatchId,
+    core,
+    started.residency,
+    deadline,
+  );
 }
 
 /**
@@ -2124,7 +2183,14 @@ export async function dispatchFeedJobWorkflow(
   void execution;
   void universal;
   const { deadline } = dispatchBoundFor(execution, universal, deps, jobId, FEED_DISPATCH_CORE);
-  const { instanceId } = await startFeedJobWorkflow(execution, universal, deps, jobId, opts, deadline);
+  const { instanceId } = await startFeedJobWorkflow(
+    execution,
+    universal,
+    deps,
+    jobId,
+    opts,
+    deadline,
+  );
   return awaitFeedJobWorkflowOutcome(execution, universal, deps, jobId, instanceId, deadline);
 }
 
@@ -2167,12 +2233,13 @@ export async function collectPipelineScheduleSpecs(
   // crash.
   if (!deps.env.AGENT_DB) {
     structuredLog.warn("job_pipeline.schedule_declarations_skipped_no_d1", {
-      message:
-        "[job-pipeline] AGENT_DB is not bound; no pipeline schedule declarations were made.",
+      message: "[job-pipeline] AGENT_DB is not bound; no pipeline schedule declarations were made.",
     });
     return [];
   }
-  const control = createScheduledAgentPipelineControl(execution, universal, 
+  const control = createScheduledAgentPipelineControl(
+    execution,
+    universal,
     deps,
     getServiceUserLogin(deps.env) ?? undefined,
   );
@@ -2256,7 +2323,12 @@ export async function runPipelineJob(
   }
   const isFeedJob = buildFeedJobRegistry(envStringsMap).get(jobId) !== undefined;
   const runDispatch = async (): Promise<PipelineRunOutcome> => {
-    const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
+    const control = createScheduledAgentPipelineControl(
+      execution,
+      universal,
+      deps,
+      opts?.userLogin,
+    );
     await ensurePipelineJobs(execution, universal, deps, control);
     // Issue #7523 (one dispatch door) — a chain dispatched here
     // refreshes its definition from the stored stage definitions
@@ -2324,15 +2396,10 @@ export async function runPipelineJob(
   if (!isFeedJob) return runDispatch();
   // #6799 — the resolved timeouts win when the operation resolved
   // the config.
-  const timeouts =
-    deps.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
+  const timeouts = deps.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
   const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
   try {
-    return await withFeedDeadline(
-      runDispatch(),
-      doorBoundMs,
-      FEED_JOB_CODES.deadlineExceeded,
-    );
+    return await withFeedDeadline(runDispatch(), doorBoundMs, FEED_JOB_CODES.deadlineExceeded);
   } catch (error) {
     if (error instanceof FeedJobTimeoutError) {
       throw new Error(
@@ -2595,7 +2662,10 @@ export async function getPipelineRunStages(
       // stages, never invented.
       if (read.stages.length === 0 && read.checkpointRunId) {
         const events = await listStageEvents(
-          execution, universal, deps, read.checkpointRunId,
+          execution,
+          universal,
+          deps,
+          read.checkpointRunId,
         ).catch(() => []);
         const byStage = new Map<string, (typeof events)[number]>();
         for (const event of events) byStage.set(event.stageId, event);
@@ -2612,14 +2682,16 @@ export async function getPipelineRunStages(
           resultRef: event.detail,
           checkpointRunId: read.checkpointRunId,
           checkpointKind: read.checkpointKind,
-          units: [{
-            unitId: event.unitId ?? event.stageId,
-            status: (event.action === "failed" ? "failed" : "completed") as never,
-            attempt: 1,
-            ...(event.startedAt ? { startedAt: event.startedAt } : {}),
-            ...(event.endedAt ? { endedAt: event.endedAt } : {}),
-            ...(event.detail ? { resultRef: event.detail } : {}),
-          }],
+          units: [
+            {
+              unitId: event.unitId ?? event.stageId,
+              status: (event.action === "failed" ? "failed" : "completed") as never,
+              attempt: 1,
+              ...(event.startedAt ? { startedAt: event.startedAt } : {}),
+              ...(event.endedAt ? { endedAt: event.endedAt } : {}),
+              ...(event.detail ? { resultRef: event.detail } : {}),
+            },
+          ],
         }));
       }
       out[jobId] = read;
@@ -2712,11 +2784,7 @@ export async function controlPipelineStage(
     const outcome = await dispatchFeedJob(execution, universal, deps, jobId, {
       ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
       operation:
-        operation === "run"
-          ? "runStage"
-          : operation === "rerun"
-            ? "rerunStage"
-            : "resumeStage",
+        operation === "run" ? "runStage" : operation === "rerun" ? "rerunStage" : "resumeStage",
       nodePath,
     });
     return {
@@ -2734,11 +2802,7 @@ export async function controlPipelineStage(
     const outcome = await dispatchPipelineJob(execution, universal, deps, jobId, {
       ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
       operation:
-        operation === "run"
-          ? "runStage"
-          : operation === "rerun"
-            ? "rerunStage"
-            : "resumeStage",
+        operation === "run" ? "runStage" : operation === "rerun" ? "rerunStage" : "resumeStage",
       nodePath,
     });
     return {
@@ -2799,9 +2863,7 @@ export async function replayPipelineRun(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
   const nodePath =
-    opts?.stage && isJobStageId(opts.stage)
-      ? jobStageNodePath(opts.stage)
-      : opts?.stage;
+    opts?.stage && isJobStageId(opts.stage) ? jobStageNodePath(opts.stage) : opts?.stage;
   // Issue #4171/#6715 — a feed replay executes in the configured residency.
   if (isFeedPipelineJobId(execution, universal, deps, jobId)) {
     const outcome = await dispatchFeedJob(execution, universal, deps, jobId, {
@@ -2899,10 +2961,7 @@ export async function definePipelineJobFromSpec(
     /** Issue #4781 S2 — per-stage fan-out cap. */
     stageMaxParallel?: Record<string, number>;
     /** Issue #4781 S2 — per-stage retry bucket. */
-    stageRetryBuckets?: Record<
-      string,
-      import("../ports/stageRunnerPorts").StageRetryBucket
-    >;
+    stageRetryBuckets?: Record<string, import("../ports/stageRunnerPorts").StageRetryBucket>;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
   },
@@ -2936,9 +2995,7 @@ export async function definePipelineJobFromSpec(
     stageRetryBuckets: opts?.stageRetryBuckets,
     stageProcessing: opts?.stageProcessing,
   });
-  const definition = await control.defineJob(
-    buildJobConfigFromSpec(spec, id, runParams, perStage),
-  );
+  const definition = await control.defineJob(buildJobConfigFromSpec(spec, id, runParams, perStage));
   return {
     jobId: definition.jobId,
     name: definition.name,
@@ -2980,9 +3037,7 @@ export async function getFeedJobSurfaceStatus(
     );
   }
   const envStringsMap: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") envStringsMap[key] = value;
   }
   return buildFeedJobSurfaceView({
@@ -3029,9 +3084,7 @@ export async function getEnrichJobSurfaceStatus(
     );
   }
   const envStringsMap: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") envStringsMap[key] = value;
   }
   return buildEnrichJobSurfaceView({
@@ -3078,9 +3131,7 @@ export async function getAnalyzeJobSurfaceStatus(
     );
   }
   const envStringsMap: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") envStringsMap[key] = value;
   }
   return buildAnalyzeJobSurfaceView({
@@ -3127,9 +3178,7 @@ export async function getGenerateJobSurfaceStatus(
     );
   }
   const envStringsMap: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") envStringsMap[key] = value;
   }
   return buildGenerateJobSurfaceView({
@@ -3176,19 +3225,14 @@ export async function getDeliverJobSurfaceStatus(
     );
   }
   const envStringsMap: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") envStringsMap[key] = value;
   }
   return buildDeliverJobSurfaceView({
     entry,
     deliveryStore: createDeliveryDatasetPorts(deps.env),
     // #7885 — same SupraSet `pub` resolution as the ensure path.
-    registry: buildDeliverJobRegistry(
-      envStringsMap,
-      await readDeliverJobSettings(deps.env),
-    ),
+    registry: buildDeliverJobRegistry(envStringsMap, await readDeliverJobSettings(deps.env)),
     pipeline: await control.getJob(jobId),
     nowMs: Date.now(),
   });
@@ -3352,7 +3396,10 @@ export async function stopPipelineChainStage(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
   await ensurePipelineJobs(execution, universal, deps, control);
-  return control.stopStage(jobId, pipelineChainStageNodePath(execution, universal, deps, jobId, stage));
+  return control.stopStage(
+    jobId,
+    pipelineChainStageNodePath(execution, universal, deps, jobId, stage),
+  );
 }
 
 /** Resume the stopped stage of a pipeline chain's run from its checkpoint (#3540). */
@@ -3398,7 +3445,10 @@ export async function cancelPipelineChainStage(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
   await ensurePipelineJobs(execution, universal, deps, control);
-  return control.cancelStage(jobId, pipelineChainStageNodePath(execution, universal, deps, jobId, stage));
+  return control.cancelStage(
+    jobId,
+    pipelineChainStageNodePath(execution, universal, deps, jobId, stage),
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -3442,14 +3492,9 @@ export async function recordPipelineCompletion(
       "pipeline_completions_unavailable: the pipeline completion log lives in the ScheduledAgent DO storage; this Worker-side context has no agent context, so the completion was not recorded.",
     );
   }
-  const stored =
-    (await deps.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ??
-    [];
+  const stored = (await deps.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ?? [];
   stored.unshift(note);
-  await deps.agentCtx.storage.put(
-    COMPLETIONS_KEY,
-    stored.slice(0, PIPELINE_COMPLETIONS_CAP),
-  );
+  await deps.agentCtx.storage.put(COMPLETIONS_KEY, stored.slice(0, PIPELINE_COMPLETIONS_CAP));
 }
 
 /** The recorded completions, newest first (optionally per job). */
@@ -3469,9 +3514,7 @@ export async function listPipelineCompletions(
       "pipeline_completions_unavailable: the pipeline completion log lives in the ScheduledAgent DO storage; this Worker-side context has no agent context, so no completions can be listed.",
     );
   }
-  const stored =
-    (await deps.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ??
-    [];
+  const stored = (await deps.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ?? [];
   return jobId ? stored.filter((n) => n.jobId === jobId) : stored;
 }
 
@@ -3532,9 +3575,7 @@ export async function dispatchEnrichAfterFeedCompletion(
   void execution;
   void universal;
   if (note.state !== "completed") return;
-  const enrichDef = buildEnrichJobRegistry(envStrings(deps.env)).forFeedJob(
-    note.jobId,
-  );
+  const enrichDef = buildEnrichJobRegistry(envStrings(deps.env)).forFeedJob(note.jobId);
   if (!enrichDef) return;
   try {
     // Issue #6796 — the hand-off rides the widened scheduled
@@ -3542,7 +3583,13 @@ export async function dispatchEnrichAfterFeedCompletion(
     // workflow firing returns null once started); a host
     // residency returns a dispatch whose completion settles in
     // the background, as before.
-    const dispatch = await dispatchScheduledPipelineJob(execution, universal, deps, enrichDef.id, "");
+    const dispatch = await dispatchScheduledPipelineJob(
+      execution,
+      universal,
+      deps,
+      enrichDef.id,
+      "",
+    );
     if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
@@ -3583,14 +3630,18 @@ export async function dispatchAnalyzeAfterEnrichCompletion(
   void execution;
   void universal;
   if (note.state !== "completed") return;
-  const analyzeDef = buildAnalyzeJobRegistry(envStrings(deps.env)).forEnrichJob(
-    note.jobId,
-  );
+  const analyzeDef = buildAnalyzeJobRegistry(envStrings(deps.env)).forEnrichJob(note.jobId);
   if (!analyzeDef) return;
   try {
     // Issue #6796 — the hand-off rides the widened scheduled
     // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
-    const dispatch = await dispatchScheduledPipelineJob(execution, universal, deps, analyzeDef.id, "");
+    const dispatch = await dispatchScheduledPipelineJob(
+      execution,
+      universal,
+      deps,
+      analyzeDef.id,
+      "",
+    );
     if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
@@ -3631,14 +3682,18 @@ export async function dispatchGenerateAfterAnalyzeCompletion(
   void execution;
   void universal;
   if (note.state !== "completed") return;
-  const generateDef = buildGenerateJobRegistry(envStrings(deps.env)).forAnalyzeJob(
-    note.jobId,
-  );
+  const generateDef = buildGenerateJobRegistry(envStrings(deps.env)).forAnalyzeJob(note.jobId);
   if (!generateDef) return;
   try {
     // Issue #6796 — the hand-off rides the widened scheduled
     // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
-    const dispatch = await dispatchScheduledPipelineJob(execution, universal, deps, generateDef.id, "");
+    const dispatch = await dispatchScheduledPipelineJob(
+      execution,
+      universal,
+      deps,
+      generateDef.id,
+      "",
+    );
     if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
@@ -3679,14 +3734,18 @@ export async function dispatchDeliverAfterGenerateCompletion(
   void execution;
   void universal;
   if (note.state !== "completed") return;
-  const deliverDef = buildDeliverJobRegistry(envStrings(deps.env)).forGenerateJob(
-    note.jobId,
-  );
+  const deliverDef = buildDeliverJobRegistry(envStrings(deps.env)).forGenerateJob(note.jobId);
   if (!deliverDef) return;
   try {
     // Issue #6796 — the hand-off rides the widened scheduled
     // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
-    const dispatch = await dispatchScheduledPipelineJob(execution, universal, deps, deliverDef.id, "");
+    const dispatch = await dispatchScheduledPipelineJob(
+      execution,
+      universal,
+      deps,
+      deliverDef.id,
+      "",
+    );
     if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
