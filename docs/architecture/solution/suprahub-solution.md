@@ -696,7 +696,7 @@ rebase onto the landed mechanism rather than building around it.
 | One definition | Identity, data, interface, and test fields joining | CTO | Hand definition down |
 | One generator in CI | Drift gate landed; queue regeneration completing | CTO with CDO and CISO | Manual generated edits down |
 | One gateway | Registrar and middleware completing; family migration in order | CFO with CBO singularity, CTO review | Hand door down |
-| Capability residency | Homes exist; ratchet differential completing | COO | Code outside home down |
+| Capability residency | Homes exist; ratchet check (w) landing #8716: derived census, never up, strict shrink | COO | Code outside home down |
 | Data derivation | Schema truth and full derivation enabled; integration completing | CTO with CDO and CIO | Hand validation down |
 | Configuration | Externalized configuration; effective-value view completing; owner named in catalogue row | SupraSet owner, COO consumer | Scattered configuration down |
 | Verification selection | Generated mirrored tests gated; configurable selection completing | CISO with CTO | Manual test down |

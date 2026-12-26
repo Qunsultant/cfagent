@@ -1,3 +1,8 @@
+/**
+ * Generated mirrored contract (#8716): CI/CD docs census, retired
+ * from flat manual tests/cicd_docs_census.test.ts with every title
+ * and assertion preserved; manual-tests census shrinks by one.
+ */
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
@@ -11,10 +16,11 @@ import * as path from "node:path";
 //   (c) required-check names match the gate workflows' job names
 //   (d) every census row carries a non-empty trigger summary
 
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(__dirname, "../../../..");
 const cicdPath = path.join(root, "docs/architecture/domains/infrastructure/cicd.md");
 const workflowsDir = path.join(root, ".github/workflows");
 const archiveWorkflowsDir = path.join(root, "archive/workflows");
+const archiveGithubWorkflowsDir = path.join(root, "archive/.github/workflows");
 
 interface CensusRow {
   file: string;
@@ -91,6 +97,9 @@ describe("CI/CD docs census pin (#7712)", () => {
       ...readdirSync(workflowsDir).filter((f) => f.endsWith(".deprecated")),
       ...(existsSync(archiveWorkflowsDir)
         ? readdirSync(archiveWorkflowsDir)
+        : []),
+      ...(existsSync(archiveGithubWorkflowsDir)
+        ? readdirSync(archiveGithubWorkflowsDir)
         : []),
     ]);
     const retiredRows = census.filter((r) => r.status === "retired");

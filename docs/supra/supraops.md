@@ -9,8 +9,18 @@ Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solu
 
 SupraOps CI enforces the capability definition in the one SupraHub solution baseline
 (`docs/architecture/solution/suprahub-solution.md`)
-through Policy Gate check (u): added manual catalogue/registry/door
-files fail named. Generation/drift remain the one CTO pipeline
+through Policy Gate check (u): added or expanded manual
+catalogue/registry/door surfaces fail named, including existing-file
+expansion, rename to `operations.ts`, fake definition/generated
+names or projections, incomplete or retired-spelling
+defineDoor/defineOperation declarations, and retired
+scope/inputSchema/outputSchema/handler entries beside a conforming
+declaration (owner exact bypass 2026-12-26, #8716). Check (w)
+derives the capability-residency census outside
+`src/supra/<capability>/` (allowlist `config/residency.json`,
+trusted-base read): per-family and total never increase, and a
+capability-code PR shrinks the total strictly down until zero.
+Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 
