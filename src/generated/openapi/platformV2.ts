@@ -49016,6 +49016,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_list: {
@@ -49052,6 +49061,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49102,6 +49120,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_update: {
@@ -49145,6 +49172,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_delete: {
@@ -49181,6 +49217,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49238,6 +49283,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_resume: {
@@ -49288,6 +49342,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_run_now: {
@@ -49331,6 +49394,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49392,6 +49464,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_validate_cron: {
@@ -49439,6 +49520,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49500,6 +49590,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_clone: {
@@ -49543,6 +49642,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49618,6 +49726,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_goal_list: {
@@ -49654,6 +49771,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49704,6 +49830,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_goal_update: {
@@ -49747,6 +49882,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_goal_delete: {
@@ -49783,6 +49927,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49840,6 +49993,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_goal_resume: {
@@ -49883,6 +50045,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -49940,6 +50111,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_run_list: {
@@ -49983,6 +50163,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_run_get: {
@@ -50019,6 +50208,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50076,6 +50274,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_run_retry: {
@@ -50126,6 +50333,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_run_logs: {
@@ -50162,6 +50378,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50212,6 +50437,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_approval_list: {
@@ -50255,6 +50489,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_approval_get: {
@@ -50291,6 +50534,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50348,6 +50600,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_approval_reject: {
@@ -50398,6 +50659,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_tick_list: {
@@ -50434,6 +50704,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50494,6 +50773,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_cancel_all: {
@@ -50536,6 +50824,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50593,6 +50890,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_operation_list: {
@@ -50629,6 +50935,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50679,6 +50994,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_system_list: {
@@ -50722,6 +51046,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_callback_list: {
@@ -50758,6 +51091,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50820,6 +51162,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_system_trigger: {
@@ -50872,6 +51223,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_flags_get: {
@@ -50908,6 +51268,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -50965,6 +51334,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_schedule_controls_get: {
@@ -51001,6 +51379,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -51062,6 +51449,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_catalogue: {
@@ -51105,6 +51501,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_health: {
@@ -51141,6 +51546,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -51202,6 +51616,15 @@ export interface operations {
           "application/json": components["schemas"]["V2Error"];
         };
       };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
     };
   };
   api_tik_retire_async_job_alarms: {
@@ -51242,6 +51665,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -51295,6 +51727,15 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
