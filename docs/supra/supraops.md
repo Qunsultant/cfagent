@@ -1471,3 +1471,9 @@ in the closure path, replay fixtures in `tests/ci/pr_closure/`.
 Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
 the target architecture; documentation updates ride every PR.
 CEO verification requested for this Supra doc update.
+Closure bundle determinism (#8843): bundle trees/blobs/content read
+from the local git checkout first (fetch-depth 0; GitHub API fallback
+only for absent objects), `gh` reads retry transient rate limits
+(delays in `config/ci/pr-closure.json`), and a watchdog reopen alert
+names the exact successor/disposition proof failure reason — a reopen
+with no named reason is a mechanism defect, never a silent verdict.

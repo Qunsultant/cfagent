@@ -22,10 +22,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error plain .mjs mechanism, no types
-import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment-verdict.mjs";
+import { evaluateEnrollmentVerdict } from "../../../../scripts/ci/enrollment-verdict.mjs";
+// @ts-expect-error plain .mjs mechanism, no types
+import { enrollDecision, nextPendingAction } from "../../../../scripts/ci/enrollment.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../../config/auto-merge.json", import.meta.url), "utf-8"),
 ) as {
   requiredChecks?: string[];
   enrollment?: {
@@ -33,6 +35,10 @@ const config = JSON.parse(
     concurrencyScope?: string;
     watchdogGroup?: string;
     fallbackVerdict?: { verdict: string; pending: boolean };
+    pendingWait?: { attempts: number; backoffSeconds: number };
+    enqueueRetry?: { attempts: number; backoffSeconds: number };
+    timeoutMinutes?: number;
+    settleSeconds?: number;
   };
 };
 const REQUIRED = config.requiredChecks ?? [];
@@ -41,7 +47,7 @@ const POLICY = config.enrollment ?? {};
 const green = (name: string) => ({ name, status: "COMPLETED", conclusion: "SUCCESS" });
 
 const workflow = readFileSync(
-  new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
+  new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
   "utf-8",
 );
 
@@ -75,6 +81,34 @@ describe("enrollment starvation (#8454)", () => {
     expect(workflow).toContain("github.event.pull_request.head.ref");
     expect(workflow).toContain("github.event.workflow_run.head_branch");
     expect(workflow).toContain('github.event.check_run.check_suite.head_branch'); // #8618 generated thin caller, no watchdog sweep group
+  });
+
+  it("pending waits in-job then exits neutral wait-pending, never throws (#8837)", () => {
+    // Supersedes loud-pending throw: pending is the normal fresh-PR state.
+    // enrollOne polls within the declared budget, then returns
+    // "wait-pending" (job not red); retrigger/sweep enrolls later.
+    const wait = POLICY.pendingWait;
+    expect(wait?.attempts).toBeGreaterThan(1);
+    expect(wait?.backoffSeconds).toBeGreaterThan(0);
+    expect(enrollDecision(REQUIRED.slice(1).map(green), config).action).toBe("wait-pending");
+    expect(nextPendingAction(1, wait)).toEqual({
+      action: "poll-again",
+      sleepSeconds: wait?.backoffSeconds,
+    });
+    expect(nextPendingAction(wait?.attempts, wait).action).toBe("wait-pending");
+    // Declared budgets fit inside the job timeout together.
+    const budgetSeconds =
+      ((wait?.attempts ?? 1) - 1) * (wait?.backoffSeconds ?? 0) +
+      ((POLICY.enqueueRetry?.attempts ?? 1) - 1) * (POLICY.enqueueRetry?.backoffSeconds ?? 0) +
+      (POLICY.settleSeconds ?? 0);
+    expect(budgetSeconds).toBeLessThan((POLICY.timeoutMinutes ?? 0) * 60);
+    // Red required and empty config never wait and never enroll.
+    const red = REQUIRED.map(green);
+    red[0] = { name: REQUIRED[0], status: "COMPLETED", conclusion: "FAILURE" };
+    expect(enrollDecision(red, config).action).toBe("skip-not-green");
+    expect(enrollDecision(REQUIRED.map(green), { ...config, requiredChecks: [] }).action).toBe(
+      "skip-not-green",
+    );
   });
 
   it("verdict-script fetch failure falls back pending, never silent green", () => {
