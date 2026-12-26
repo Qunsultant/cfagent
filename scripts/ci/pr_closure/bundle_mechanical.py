@@ -202,8 +202,3 @@ def mechanical_evidence(
 
 
 
-def obsolete_claim_entries(
-    ctx: BundleContext, absorbed: List[Dict[str, Any]]
-) -> List[Dict[str, Any]]:
-    """Retired (#8818 zero approval): claims never satisfy absorption."""
-    return []

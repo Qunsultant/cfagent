@@ -2080,6 +2080,15 @@ describe("zero-approval closure (#8818)", () => {
     expect(r.reasons.join(" ")).toContain("zero approval");
     expect(r.reasons.join(" ")).toContain("harvest");
   });
+  it("#8028 brokerScreen unabsorbed fails closed, named", () => {
+    const r = zeroVerify({
+      ...zeroBundle([{ path: "src/x.ts", kind: "identical", evidence: "blob identical" }]),
+      old_files: ["src/x.ts", "src/server/routes/handlers/brokerScreen.ts"],
+      absorption: [{ path: "src/x.ts", kind: "identical", evidence: "blob identical" }],
+    });
+    expect(r.safe_to_close).toBe(false);
+    expect(r.unabsorbed_functional).toContain("src/server/routes/handlers/brokerScreen.ts");
+  });
   it("preview subcommand exists; closure policy externalized", () => {
     const main = fs.readFileSync(path.resolve(root, "scripts/ci/pr_closure/__main__.py"), "utf8");
     expect(main).toContain('"preview": _preview_main');
