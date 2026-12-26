@@ -7,7 +7,7 @@
  *
  * Pins:
  *  - P01 it sweeps on a 5-minute cadence and takes the gating set from
- *    config/auto-merge.json (no inline list, no inline count).
+ *    config/ci/enrollment.json (no inline list, no inline count).
  *  - P02 only an open DRAFT carrying the configured label is eligible.
  *  - P03 the verdict is the watcher's: latest run per workflow name on the head
  *    SHA, cancelled/skipped never deciding, a missing run pending (never green),
@@ -27,8 +27,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
   readFileSync(join(here, "..", relative), "utf8").replace(/\r\n/g, "\n");
 
-const workflow = read(".github/workflows/auto-ready-drafts.yml");
-const config = JSON.parse(read("config/auto-merge.json")) as {
+const workflow =
+  read(".github/workflows/auto-ready-drafts.yml") +
+  read("scripts/ci/enrollment/auto-ready.mjs") +
+  read("scripts/ci/enrollment/verdict.mjs");
+const config = JSON.parse(read("config/ci/enrollment.json")) as {
   label: string;
   gatingWorkflows: string[];
 };
@@ -56,8 +59,8 @@ describe("4315-P01 gating workflows", () => {
     expect(workflow).toContain("github.event.workflow_run.event == 'pull_request'");
     // The set lives in one place, shared with the enrollment half.
     expect(config.gatingWorkflows).toEqual(GATING);
-    expect(workflow).toContain("CONFIG_PATH: config/auto-merge.json");
-    expect(workflow).toContain("contents/$CONFIG_PATH");
+    expect(workflow).toContain("CONFIG_PATH: config/ci/enrollment.json");
+    expect(workflow).toContain("fetch $CONFIG_PATH");
     // The trigger list is a copy of the config (a YAML trigger cannot read it),
     // pinned to the same values; the count is the array's length, never a literal.
     const watched = workflow.slice(
@@ -72,30 +75,22 @@ describe("4315-P01 gating workflows", () => {
 
 describe("4315-P02 eligibility", () => {
   it("requires an open draft carrying the configured label", () => {
-    expect(workflow).toContain('--label "$LABEL" --state open');
-    expect(workflow).toContain("select(.isDraft == true)");
+    expect(workflow).toContain('"--label", config.label, "--state", "open"');
+    expect(workflow).toContain("pr.isDraft === true");
     expect(workflow).toContain("headRefOid");
   });
 });
 
 describe("4315-P03 the verdict", () => {
   it("judges the head SHA with the watcher's rules", () => {
-    // The expression lives inside a shell double-quoted heredoc, so assert the
-    // tokens, not the exact quoting.
-    expect(workflow).toContain("actions/runs?head_sha=$HEAD_SHA");
-    expect(workflow).toContain("$HEAD_SHA");
-    expect(workflow).toContain('select(.status == "completed")');
+    expect(workflow).toContain("statusCheckRollup");
+    expect(workflow).toContain("evaluateEnrollmentVerdict");
+    expect(workflow).toContain("headRefOid");
     expect(workflow).toContain("cancelled");
-    expect(workflow).toContain("skipped");
-    expect(workflow).toContain("group_by(.name)");
-    expect(workflow).toContain("max_by(.created_at)");
-    expect(workflow).toContain('--argjson want "$GATING"');
-    expect(workflow).toContain("length == ($want | length)");
-    expect(workflow).toContain("all(.conclusion");
   });
 
   it("does nothing when the set is not green", () => {
-    expect(workflow).toContain('if [ "$ALL_GREEN" != "true" ]');
+    expect(workflow).toContain('verdict.verdict !== "SUCCESS"');
     expect(workflow).toContain("continue");
   });
 });
@@ -107,9 +102,9 @@ describe("4315-P04 / 4495 the action", () => {
     expect(workflow).toContain("markPullRequestReadyForReview");
     expect(workflow).not.toContain("pulls/$PR/ready_for_review");
     expect(workflow).not.toContain("probably already ready");
-    expect(workflow).toContain("STILL_DRAFT=$(gh api graphql");
-    expect(workflow).toContain("::error::Could not mark PR #$PR ready");
-    expect(workflow).toContain("FAILED=1");
+    expect(workflow).toContain("DRAFT_QUERY");
+    expect(workflow).toContain("::error::Could not mark PR #${pr.number} ready");
+    expect(workflow).toContain("failed = 1");
   });
 
   it("groups runs per head branch, so a main completion cannot cancel one", () => {

@@ -5,8 +5,8 @@
  * merge-queue enrollment still judged the WHOLE statusCheckRollup, so a
  * failing advisory Playwright shard blocked enrollment of a PR whose
  * required checks were all green by name (#8335). The verdict mechanism
- * (scripts/ci/enrollment-verdict.mjs, consumed by the enrollment and
- * ready-flip workflows) now decides on config/auto-merge.json
+ * (scripts/ci/enrollment/verdict.mjs, consumed by the enrollment and
+ * ready-flip workflows) now decides on config/ci/enrollment.json
  * `requiredChecks` only: advisory excluded, missing required fails closed.
  * Behaviour test over the real mechanism + the real config, not a pin of
  * the list: required names are read from config and each must be a job
@@ -15,10 +15,10 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain .mjs mechanism, no types
-import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment-verdict.mjs";
+import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment/verdict.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 ) as { requiredChecks?: string[] };
 const REQUIRED = config.requiredChecks ?? [];
 
@@ -35,9 +35,7 @@ describe("enrollment verdict required-by-name (#8168)", () => {
   it("every required name is a job name a workflow emits (derived, not restated)", () => {
     const workflows = readdirSync(new URL("../.github/workflows", import.meta.url))
       .filter((f) => f.endsWith(".yml"))
-      .map((f) =>
-        readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), "utf-8"),
-      )
+      .map((f) => readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), "utf-8"))
       .join("\n");
     for (const name of REQUIRED) {
       expect(workflows, `required check "${name}" emitted by no workflow`).toContain(
@@ -50,18 +48,28 @@ describe("enrollment verdict required-by-name (#8168)", () => {
     const verdict = evaluateEnrollmentVerdict(
       [
         ...allRequiredGreen(),
-        { name: "Playwright rendered-page tracking (shard 1)", status: "COMPLETED", conclusion: "FAILURE" },
-        { name: "Playwright rendered-page tracking (shard 2)", status: "COMPLETED", conclusion: "CANCELLED" },
-        { name: "Playwright rendered-page tracking (shard 3)", status: "IN_PROGRESS", conclusion: null },
+        {
+          name: "Playwright rendered-page tracking (shard 1)",
+          status: "COMPLETED",
+          conclusion: "FAILURE",
+        },
+        {
+          name: "Playwright rendered-page tracking (shard 2)",
+          status: "COMPLETED",
+          conclusion: "CANCELLED",
+        },
+        {
+          name: "Playwright rendered-page tracking (shard 3)",
+          status: "IN_PROGRESS",
+          conclusion: null,
+        },
         { name: "auto-merge: enroll", status: "COMPLETED", conclusion: "FAILURE" },
       ],
       REQUIRED,
     );
     expect(verdict.verdict).toBe("SUCCESS");
     expect(verdict.pending).toBe(false);
-    expect(verdict.advisoryIgnored).toContain(
-      "Playwright rendered-page tracking (shard 1)",
-    );
+    expect(verdict.advisoryIgnored).toContain("Playwright rendered-page tracking (shard 1)");
   });
 
   it("fails closed when a required check is missing from the rollup", () => {
@@ -93,10 +101,7 @@ describe("enrollment verdict required-by-name (#8168)", () => {
 
   it("duplicate required runs: SUCCESS wins over a cancelled duplicate (#4501)", () => {
     const verdict = evaluateEnrollmentVerdict(
-      [
-        ...allRequiredGreen(),
-        { name: REQUIRED[0], status: "COMPLETED", conclusion: "CANCELLED" },
-      ],
+      [...allRequiredGreen(), { name: REQUIRED[0], status: "COMPLETED", conclusion: "CANCELLED" }],
       REQUIRED,
     );
     expect(verdict.verdict).toBe("SUCCESS");

@@ -7,7 +7,7 @@ _Synced 2026-10-20 via `git clone` + `git pull --rebase` (main @ 6159842+). Repo
 All phases implemented and merged; issues #467–#476 and gate #491 closed.
 
 - **Coverage: 3,105 → 0** raw color literals in `src/client` outside the token sources
-  (`scripts/qa/token-coverage.mjs` TOTAL). The Phase 2 ratchet allowlist is retired;
+  (`scripts/qa/tokens/token-coverage.mjs` TOTAL). The Phase 2 ratchet allowlist is retired;
   `tests/ux_token_coverage_ratchet.test.ts` is now a hard zero gate.
 - **One vocabulary**: `--color-*` semantic tokens only. The `--bg-*`/`--text-*`/
   `--border-*`/`--accent-*` shims and the `--opt-*` layer are deleted codebase-wide.

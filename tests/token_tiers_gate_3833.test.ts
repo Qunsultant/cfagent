@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * DTCG token-tier regression gate (#3833, S10 of #3695).
  *
- * The audit (`node scripts/qa/token-tiers-audit.mjs`, report in
+ * The audit (`node scripts/qa/tokens/token-tiers-audit.mjs`, report in
  * docs/plans/UX/baseline/token-tiers-3833-audit.md) recorded the baseline
  * in tests/token_tiers_baseline_3833.json: ZERO violations on main
  * 17758ad, plus the token inventory (theme maps 140/140/140 roles, 106
@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * explicit in the diff (the same ratchet pattern as the inline-style and
  * token-contrast baselines).
  *
- * The scan mirrors scripts/qa/token-tiers-audit.mjs — the same pattern the
+ * The scan mirrors scripts/qa/tokens/token-tiers-audit.mjs — the same pattern the
  * contrast test uses with token-contrast.mjs: the suite reimplements
  * rather than shells out (no test in this repo spawns a process).
  * Mirror drift between test and script is itself pinned: the check list
@@ -39,7 +39,7 @@ const DEPRECATED_CSS = join(CLIENT, "styles.css");
 const AUDIT_SCRIPT = join(ROOT, "scripts", "token-tiers-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "token_tiers_baseline_3833.json");
 
-/** Check ids — must match CHECKS in scripts/qa/token-tiers-audit.mjs. */
+/** Check ids — must match CHECKS in scripts/qa/tokens/token-tiers-audit.mjs. */
 const CHECKS = [
   "theme-equivalence",
   "tier-inversion",
@@ -62,14 +62,17 @@ const DEF_RE = /(--[a-z0-9-]+)\s*:\s*([^;{}]+)[;}]/g;
 
 export function tierOf(prop: string): string {
   if (prop.startsWith("--color-")) return "T2";
-  if (/^--(card|table|input|button|chip|badge|dialog|tab|menu|toast|metric)-/.test(prop)) return "T3";
+  if (/^--(card|table|input|button|chip|badge|dialog|tab|menu|toast|metric)-/.test(prop))
+    return "T3";
   if (/^--(space|radius|font|shadow|transition|app|density)-/.test(prop)) return "T1";
   if (prop.startsWith("--brand-")) return "brand";
   return "other";
 }
 
 export function isBrandNetwork(prop: string): boolean {
-  return prop.startsWith("--brand-") && !["--brand-bg", "--brand-border", "--brand-color"].includes(prop);
+  return (
+    prop.startsWith("--brand-") && !["--brand-bg", "--brand-border", "--brand-color"].includes(prop)
+  );
 }
 
 export function isBrandAlias(prop: string): boolean {
@@ -166,13 +169,21 @@ function walk(dir: string, out: string[] = []): string[] {
  */
 export function auditTokenTiers(files: Array<{ rel: string; src: string }>): TierAudit {
   const violations: TierViolation[] = [];
-  const defs: Array<{ file: string; selector: string; line: number; prop: string; value: string }> = [];
+  const defs: Array<{ file: string; selector: string; line: number; prop: string; value: string }> =
+    [];
   for (const f of files) {
     if (!f.rel.endsWith(".css")) continue;
-    if (f.rel !== "src/client/tokens.css" && f.rel !== "src/client/components/ui/primitives.css") continue;
+    if (f.rel !== "src/client/tokens.css" && f.rel !== "src/client/components/ui/primitives.css")
+      continue;
     for (const r of parseCssRules(f.src)) {
       for (const m of r.body.matchAll(DEF_RE)) {
-        defs.push({ file: f.rel, selector: r.selector, line: r.line, prop: m[1], value: m[2].trim() });
+        defs.push({
+          file: f.rel,
+          selector: r.selector,
+          line: r.line,
+          prop: m[1],
+          value: m[2].trim(),
+        });
       }
     }
   }
@@ -185,7 +196,11 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
     }
     themeSets[map] = set;
   }
-  const allThemeProps = new Set([...themeSets[THEME_MAPS[0]], ...themeSets[THEME_MAPS[1]], ...themeSets[THEME_MAPS[2]]]);
+  const allThemeProps = new Set([
+    ...themeSets[THEME_MAPS[0]],
+    ...themeSets[THEME_MAPS[1]],
+    ...themeSets[THEME_MAPS[2]],
+  ]);
   for (const prop of [...allThemeProps].sort()) {
     const missing = THEME_MAPS.filter((m) => !themeSets[m].has(prop));
     if (missing.length > 0) {
@@ -193,7 +208,9 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
         check: "theme-equivalence",
         key: `theme-equivalence:${prop}`,
         prop,
-        missing: missing.map((m) => (m.includes("dark") ? "dark" : m.includes("light") ? "light" : "high-contrast")),
+        missing: missing.map((m) =>
+          m.includes("dark") ? "dark" : m.includes("light") ? "light" : "high-contrast",
+        ),
       });
     }
   }
@@ -204,20 +221,49 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
     for (const r of refs) {
       const rt = tierOf(r);
       if (t === "T2" && rt === "T3") {
-        violations.push({ check: "tier-inversion", key: `tier-inversion:${d.prop}->${r}`, file: d.file, line: d.line, prop: d.prop, ref: r });
+        violations.push({
+          check: "tier-inversion",
+          key: `tier-inversion:${d.prop}->${r}`,
+          file: d.file,
+          line: d.line,
+          prop: d.prop,
+          ref: r,
+        });
       }
       if (t === "T1" && (rt === "T2" || rt === "T3" || rt === "brand")) {
-        violations.push({ check: "tier-inversion", key: `tier-inversion:${d.prop}->${r}`, file: d.file, line: d.line, prop: d.prop, ref: r });
+        violations.push({
+          check: "tier-inversion",
+          key: `tier-inversion:${d.prop}->${r}`,
+          file: d.file,
+          line: d.line,
+          prop: d.prop,
+          ref: r,
+        });
       }
     }
-    const hasLiteral = (d.value.match(HEX_RE) ?? []).length > 0 || (d.value.match(FN_RE) ?? []).length > 0;
+    const hasLiteral =
+      (d.value.match(HEX_RE) ?? []).length > 0 || (d.value.match(FN_RE) ?? []).length > 0;
     if (t === "T3" && hasLiteral) {
-      violations.push({ check: "t3-literal", key: `t3-literal:${d.prop}`, file: d.file, line: d.line, prop: d.prop, value: d.value.slice(0, 80) });
+      violations.push({
+        check: "t3-literal",
+        key: `t3-literal:${d.prop}`,
+        file: d.file,
+        line: d.line,
+        prop: d.prop,
+        value: d.value.slice(0, 80),
+      });
     }
     if (d.prop.startsWith("--color-")) {
       const inMap = d.file === "src/client/tokens.css" && THEME_MAPS.includes(d.selector);
       if (!inMap) {
-        violations.push({ check: "color-outside-maps", key: `color-outside-maps:${d.prop}:${d.file}`, file: d.file, line: d.line, prop: d.prop, selector: d.selector });
+        violations.push({
+          check: "color-outside-maps",
+          key: `color-outside-maps:${d.prop}:${d.file}`,
+          file: d.file,
+          line: d.line,
+          prop: d.prop,
+          selector: d.selector,
+        });
       }
     }
   }
@@ -232,28 +278,47 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
       const name = m[1];
       const entry = { file: f.rel, line: lineOf(src, m.index), token: name };
       if (isBrandNetwork(name) && !isPrims && !isDeprecated) {
-        violations.push({ check: "brand-use", key: `brand-use:${entry.file}:${entry.line}:${name}`, ...entry });
+        violations.push({
+          check: "brand-use",
+          key: `brand-use:${entry.file}:${entry.line}:${name}`,
+          ...entry,
+        });
       }
       if (isBrandNetwork(name) && isDeprecated) {
         brandUsesOutsidePrimitives.push(entry);
       }
       if (isBrandAlias(name) && !isPrims) {
-        violations.push({ check: "brand-alias-use", key: `brand-alias-use:${entry.file}:${entry.line}:${name}`, ...entry });
+        violations.push({
+          check: "brand-alias-use",
+          key: `brand-alias-use:${entry.file}:${entry.line}:${name}`,
+          ...entry,
+        });
       }
     }
   }
 
-  const sortUses = (a: { file: string; line: number; token: string }, b: { file: string; line: number; token: string }) =>
+  const sortUses = (
+    a: { file: string; line: number; token: string },
+    b: { file: string; line: number; token: string },
+  ) =>
     a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || (a.token < b.token ? -1 : 1);
   brandUsesOutsidePrimitives.sort(sortUses);
   brandAliasUsesOutsidePrimitives.sort(sortUses);
 
   const colorRoles = [...themeSets[THEME_MAPS[0]]].filter((p) => p.startsWith("--color-")).sort();
   const allThemeTokens = [...allThemeProps].sort();
-  const componentTokens = [...new Set(defs.filter((d) => tierOf(d.prop) === "T3").map((d) => d.prop))].sort();
-  const brandAliases = [...new Set(defs.filter((d) => isBrandNetwork(d.prop)).map((d) => d.prop))].sort();
-  const shadowTokens = [...new Set(defs.filter((d) => d.prop.startsWith("--shadow-")).map((d) => d.prop))].sort();
-  const gradientTokens = [...new Set(defs.filter((d) => d.prop.startsWith("--gradient-")).map((d) => d.prop))].sort();
+  const componentTokens = [
+    ...new Set(defs.filter((d) => tierOf(d.prop) === "T3").map((d) => d.prop)),
+  ].sort();
+  const brandAliases = [
+    ...new Set(defs.filter((d) => isBrandNetwork(d.prop)).map((d) => d.prop)),
+  ].sort();
+  const shadowTokens = [
+    ...new Set(defs.filter((d) => d.prop.startsWith("--shadow-")).map((d) => d.prop)),
+  ].sort();
+  const gradientTokens = [
+    ...new Set(defs.filter((d) => d.prop.startsWith("--gradient-")).map((d) => d.prop)),
+  ].sort();
   const tierCounts: Record<string, number> = {};
   for (const d of defs) {
     const k = `${d.file}:${tierOf(d.prop)}`;
@@ -263,7 +328,12 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
   return {
     violations,
     inventory: {
-      themeMaps: Object.fromEntries(THEME_MAPS.map((m) => [m.includes("dark") ? "dark" : m.includes("light") ? "light" : "high-contrast", themeSets[m].size])),
+      themeMaps: Object.fromEntries(
+        THEME_MAPS.map((m) => [
+          m.includes("dark") ? "dark" : m.includes("light") ? "light" : "high-contrast",
+          themeSets[m].size,
+        ]),
+      ),
       colorRoles,
       allThemeTokens,
       componentTokens,
@@ -372,13 +442,18 @@ describe("token tiers: negative controls (#3833)", () => {
            :root, [data-theme="dark"] { --color-a: #000; }
            [data-theme="light"] { --color-a: #000; }`),
     );
-    expect(violations.map((v) => v.key)).toContain("color-outside-maps:--color-rogue:src/client/tokens.css");
+    expect(violations.map((v) => v.key)).toContain(
+      "color-outside-maps:--color-rogue:src/client/tokens.css",
+    );
   });
 
   it("a brand-token use outside primitives.css fails brand-use", () => {
     const files = [
       { rel: "src/client/tokens.css", src: `:root { --brand-x: #000; }` },
-      { rel: "src/client/SomePanel.tsx", src: `export const P = () => <div style={{ background: "var(--brand-x)" }}>x</div>;` },
+      {
+        rel: "src/client/SomePanel.tsx",
+        src: `export const P = () => <div style={{ background: "var(--brand-x)" }}>x</div>;`,
+      },
     ];
     const { violations } = auditTokenTiers(files);
     expect(violations.map((v) => v.check)).toContain("brand-use");
@@ -387,7 +462,10 @@ describe("token tiers: negative controls (#3833)", () => {
   it("a brand-alias use outside primitives.css fails brand-alias-use", () => {
     const files = [
       { rel: "src/client/tokens.css", src: `:root { --brand-x: #000; }` },
-      { rel: "src/client/SomePanel.tsx", src: `export const P = () => <div style={{ background: "var(--brand-bg)" }}>x</div>;` },
+      {
+        rel: "src/client/SomePanel.tsx",
+        src: `export const P = () => <div style={{ background: "var(--brand-bg)" }}>x</div>;`,
+      },
     ];
     const { violations } = auditTokenTiers(files);
     expect(violations.map((v) => v.check)).toContain("brand-alias-use");

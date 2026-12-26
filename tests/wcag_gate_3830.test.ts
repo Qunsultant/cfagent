@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * WCAG 2.2 AA regression gate (#3830, S7 of #3695).
  *
- * The audit (`node scripts/qa/wcag-audit.mjs`, report in
+ * The audit (`node scripts/qa/wcag/wcag-audit.mjs`, report in
  * docs/plans/UX/baseline/wcag-3830-audit.md) recorded the baseline in
  * tests/wcag_baseline_3830.json: 127 findings on main 39faa3d. This gate
  * fails on NEW violations against that baseline — never on the recorded
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * fixing PR (the ratchet pattern, same as the inline-style and
  * token-contrast baselines).
  *
- * The scan mirrors scripts/qa/wcag-audit.mjs — the same pattern the
+ * The scan mirrors scripts/qa/wcag/wcag-audit.mjs — the same pattern the
  * contrast test uses with token-contrast.mjs: the suite reimplements
  * rather than shells out (no test in this repo spawns a process).
  * Mirror drift between test and script is itself pinned: the rule list
@@ -64,7 +64,7 @@ function rel(path: string): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* CSS rule parsing — mirrors scripts/qa/wcag-audit.mjs                   */
+/* CSS rule parsing — mirrors scripts/qa/wcag/wcag-audit.mjs                   */
 /* ------------------------------------------------------------------ */
 
 interface CssRule {
@@ -206,7 +206,7 @@ function auditFocus(files: string[]): { sites: FocusSite[]; deprecatedCount: num
 }
 
 /* ------------------------------------------------------------------ */
-/* JSX tag scanning — mirrors scripts/qa/wcag-audit.mjs                   */
+/* JSX tag scanning — mirrors scripts/qa/wcag/wcag-audit.mjs                   */
 /* ------------------------------------------------------------------ */
 
 function stripComments(src: string): string {
@@ -392,7 +392,12 @@ function auditJsx(files: string[]): JsxAudit {
       if (ti) {
         const n = ti.replace(/[{}"']/g, "");
         if (/^[1-9]\d*$/.test(n)) {
-          positiveTabindex.push({ rule: "positive-tabindex", file: f, line: t.line, key: `${f}::positive-tabindex::<${t.tag}>:${t.line}` });
+          positiveTabindex.push({
+            rule: "positive-tabindex",
+            file: f,
+            line: t.line,
+            key: `${f}::positive-tabindex::<${t.tag}>:${t.line}`,
+          });
         } else if (n === "-1") {
           minusOneFiles.add(f);
         }
@@ -401,7 +406,8 @@ function auditJsx(files: string[]): JsxAudit {
       const isOption = role === "option";
       const isBackdrop = /backdrop/i.test(attrString(attrs, "className") ?? "");
       const onClickRaw = attr(attrs, "onClick") ?? "";
-      const isStopPropagationOnly = /^\{\s*(?:\(\s*e\s*\)|e)\s*=>\s*e\.stopPropagation\(\)\s*\}$/.test(onClickRaw);
+      const isStopPropagationOnly =
+        /^\{\s*(?:\(\s*e\s*\)|e)\s*=>\s*e\.stopPropagation\(\)\s*\}$/.test(onClickRaw);
       if (
         (["div", "span", "li", "td", "tr"].includes(t.tag) && /\bonClick\s*=/.test(attrs)) ||
         (t.tag === "a" && /\bonClick\s*=/.test(attrs) && !/\bhref\s*=/.test(attrs))
@@ -441,7 +447,9 @@ function auditJsx(files: string[]): JsxAudit {
       const idNamed = () => {
         const rawId = attr(attrs, "id");
         const id = attrString(attrs, "id");
-        return (id && htmlFors.has(id)) || insideLabel(t.index) || insideNamedFieldShell(t.index, rawId);
+        return (
+          (id && htmlFors.has(id)) || insideLabel(t.index) || insideNamedFieldShell(t.index, rawId)
+        );
       };
       const pushUnnamed = (rule: string, element: string) => {
         findings.push({ rule, file: f, line: t.line, key: `${f}::${rule}::${element}` });
@@ -463,7 +471,12 @@ function auditJsx(files: string[]): JsxAudit {
           }
         }
       }
-      if (t.tag === "input" || t.tag === "TextInput" || t.tag === "Checkbox" || t.tag === "FileInput") {
+      if (
+        t.tag === "input" ||
+        t.tag === "TextInput" ||
+        t.tag === "Checkbox" ||
+        t.tag === "FileInput"
+      ) {
         const type = attrString(attrs, "type");
         if (type !== "hidden") {
           counts.inputs += 1;
@@ -472,7 +485,8 @@ function auditJsx(files: string[]): JsxAudit {
               hasAriaName ||
               (isComponent && hasLabelProp) ||
               idNamed() ||
-              ((type === "submit" || type === "button" || type === "reset") && attrString(attrs, "value"));
+              ((type === "submit" || type === "button" || type === "reset") &&
+                attrString(attrs, "value"));
             if (!named) {
               pushUnnamed(
                 "unnamed-input",
@@ -485,13 +499,19 @@ function auditJsx(files: string[]): JsxAudit {
       if (t.tag === "select" || t.tag === "Select") {
         counts.selects += 1;
         if (!hasSpread && !hasAriaName && !(isComponent && hasLabelProp) && !idNamed()) {
-          pushUnnamed("unnamed-select", `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>`);
+          pushUnnamed(
+            "unnamed-select",
+            `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>`,
+          );
         }
       }
       if (t.tag === "textarea") {
         counts.textareas += 1;
         if (!hasSpread && !hasAriaName && !idNamed()) {
-          pushUnnamed("unnamed-textarea", `<textarea className=${attrString(attrs, "className") ?? "?"}>`);
+          pushUnnamed(
+            "unnamed-textarea",
+            `<textarea className=${attrString(attrs, "className") ?? "?"}>`,
+          );
         }
       }
       if (t.tag === "img") {
@@ -511,7 +531,7 @@ function auditJsx(files: string[]): JsxAudit {
 }
 
 /* ------------------------------------------------------------------ */
-/* Reduced motion + target size — mirrors scripts/qa/wcag-audit.mjs      */
+/* Reduced motion + target size — mirrors scripts/qa/wcag/wcag-audit.mjs      */
 /* ------------------------------------------------------------------ */
 
 function auditPrimitives() {
@@ -556,10 +576,15 @@ function auditPrimitives() {
 }
 
 function inventory() {
-  const nav = JSON.parse(readFileSync(join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"));
-  const register = JSON.parse(readFileSync(join(ROOT, "tests", "ux_shell_exceptions_3047.json"), "utf8"));
+  const nav = JSON.parse(
+    readFileSync(join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
+  );
+  const register = JSON.parse(
+    readFileSync(join(ROOT, "tests", "ux_shell_exceptions_3047.json"), "utf8"),
+  );
   const states: Record<string, number> = {};
-  for (const v of Object.values<{ state: string }>(register.template)) states[v.state] = (states[v.state] || 0) + 1;
+  for (const v of Object.values<{ state: string }>(register.template))
+    states[v.state] = (states[v.state] || 0) + 1;
   return { routes: nav.routes.length, ...states };
 }
 
@@ -574,13 +599,18 @@ const prim = auditPrimitives();
 
 const byRule = (rule: string) => jsx.findings.filter((f) => f.rule === rule);
 const newKeys = (rule: string, computed: JsxFinding[] | FocusSite[]) =>
-  computed.filter((f) => f.key && !baselineKeys.has(f.key)).map((f) => `${f.file}:${f.line} ${f.key}`);
+  computed
+    .filter((f) => f.key && !baselineKeys.has(f.key))
+    .map((f) => `${f.file}:${f.line} ${f.key}`);
 
-describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag-audit.mjs)", () => {
-  it("rule list is in sync with scripts/qa/wcag-audit.mjs", () => {
+describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag/wcag-audit.mjs)", () => {
+  it("rule list is in sync with scripts/qa/wcag/wcag-audit.mjs", () => {
     const src = readFileSync(AUDIT_SCRIPT, "utf8");
     const block = src.match(/const RULES = \[([\s\S]*?)\];/);
-    expect(block, "RULES block not found in scripts/qa/wcag-audit.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
+    expect(
+      block,
+      "RULES block not found in scripts/qa/wcag/wcag-audit.mjs — the audit's shape changed; re-mirror it here",
+    ).not.toBeNull();
     const scriptRules = [...block![1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
     expect(scriptRules).toEqual([
       "focus-suppression",
@@ -623,7 +653,9 @@ describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag-audit.mjs)", () => {
 
   it("no new keyboard-inoperable clickables", () => {
     const found = byRule("keyboard-inoperable-clickable");
-    expect(found.length).toBeLessThanOrEqual(baseline.counts.keyboardInoperableClickables as number);
+    expect(found.length).toBeLessThanOrEqual(
+      baseline.counts.keyboardInoperableClickables as number,
+    );
     expect(newKeys("keyboard-inoperable-clickable", found)).toEqual([]);
   });
 
@@ -664,7 +696,9 @@ describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag-audit.mjs)", () => {
   });
 
   it("reduced-motion queries still present and skeleton still static", () => {
-    expect(prim.reducedMotionQueries).toBeGreaterThanOrEqual(baseline.counts.reducedMotionQueries as number);
+    expect(prim.reducedMotionQueries).toBeGreaterThanOrEqual(
+      baseline.counts.reducedMotionQueries as number,
+    );
     expect(prim.skeletonStatic).toBe(true);
   });
 
@@ -676,7 +710,9 @@ describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag-audit.mjs)", () => {
         `${family} min-height shrank below the ${px}px baseline — the 24px WCAG 2.5.8 minimum is at risk`,
       ).toBeGreaterThanOrEqual(px);
     }
-    expect(prim.maxButtonMinHeightPx).toBeGreaterThanOrEqual(baseline.counts.maxButtonMinHeightPx as number);
+    expect(prim.maxButtonMinHeightPx).toBeGreaterThanOrEqual(
+      baseline.counts.maxButtonMinHeightPx as number,
+    );
   });
 
   it("contrast baseline is recorded and enforced by the drift test", () => {

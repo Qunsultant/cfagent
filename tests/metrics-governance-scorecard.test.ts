@@ -11,7 +11,7 @@ import {
   medianHours,
   parseLedger,
   usesTemplate,
-} from "../scripts/metrics/governance-scorecard.mjs";
+} from "../scripts/metrics/scorecard/governance-scorecard.mjs";
 
 const run = (name: string, conclusion: string, status = "completed") => ({
   name,
@@ -41,7 +41,9 @@ describe("classifyCheckRuns", () => {
   });
 
   it("treats all-cancelled as cancelled-only, never a failure", () => {
-    expect(classifyCheckRuns(REQUIRED_CHECKS.map((n) => run(n, "cancelled")))).toBe("cancelled-only");
+    expect(classifyCheckRuns(REQUIRED_CHECKS.map((n) => run(n, "cancelled")))).toBe(
+      "cancelled-only",
+    );
   });
 
   it("treats a success/cancelled mix with no failure as cancelled-only (superseded attempt)", () => {
@@ -59,8 +61,16 @@ describe("classifyCheckRuns", () => {
 
   it("deduplicates by check name, latest run wins (re-run leaves cancelled + success)", () => {
     const runs = allSuccess();
-    runs.push({ ...run("Policy Gate", "cancelled"), created_at: "2026-10-27T00:00:00Z", updated_at: "2026-10-27T00:00:00Z" });
-    const older = { ...run("Policy Gate", "success"), created_at: "2026-10-26T00:00:00Z", updated_at: "2026-10-26T00:00:00Z" };
+    runs.push({
+      ...run("Policy Gate", "cancelled"),
+      created_at: "2026-10-27T00:00:00Z",
+      updated_at: "2026-10-27T00:00:00Z",
+    });
+    const older = {
+      ...run("Policy Gate", "success"),
+      created_at: "2026-10-26T00:00:00Z",
+      updated_at: "2026-10-26T00:00:00Z",
+    };
     expect(classifyCheckRuns([older, ...runs])).toBe("cancelled-only");
   });
 });
@@ -111,8 +121,20 @@ describe("buildScorecard", () => {
         { number: 3, title: "mystery", url: "https://example.test/3", firstPass: "unknown" },
       ],
       issues: [
-        { number: 10, title: "with ledger", url: "https://example.test/10", ledger: true, labels: ["bug"] },
-        { number: 11, title: "no ledger", url: "https://example.test/11", ledger: false, labels: ["ent-arch"] },
+        {
+          number: 10,
+          title: "with ledger",
+          url: "https://example.test/10",
+          ledger: true,
+          labels: ["bug"],
+        },
+        {
+          number: 11,
+          title: "no ledger",
+          url: "https://example.test/11",
+          ledger: false,
+          labels: ["ent-arch"],
+        },
       ],
       openIssues: [{ number: 20, labels: ["bug"] }],
       truncated: [],
@@ -154,8 +176,22 @@ describe("buildScorecard", () => {
       windowStart: "2026-09-27",
       windowEnd: "2026-10-27",
       prs: [
-        { number: 1, title: "a", url: "https://example.test/1", firstPass: "pass", created_at: "2026-10-01T00:00:00Z", merged_at: "2026-10-01T10:00:00Z" },
-        { number: 2, title: "b", url: "https://example.test/2", firstPass: "pass", created_at: "2026-10-02T00:00:00Z", merged_at: "2026-10-03T00:00:00Z" },
+        {
+          number: 1,
+          title: "a",
+          url: "https://example.test/1",
+          firstPass: "pass",
+          created_at: "2026-10-01T00:00:00Z",
+          merged_at: "2026-10-01T10:00:00Z",
+        },
+        {
+          number: 2,
+          title: "b",
+          url: "https://example.test/2",
+          firstPass: "pass",
+          created_at: "2026-10-02T00:00:00Z",
+          merged_at: "2026-10-03T00:00:00Z",
+        },
       ],
       issues: [],
       openIssues: [],
@@ -205,7 +241,12 @@ describe("buildScorecardHtml", () => {
       windowStart: "2026-09-27",
       windowEnd: "2026-10-27",
       prs: [
-        { number: 1, title: "<script>alert(1)</script>", url: "https://example.test/1", firstPass: "fail" },
+        {
+          number: 1,
+          title: "<script>alert(1)</script>",
+          url: "https://example.test/1",
+          firstPass: "fail",
+        },
       ],
       issues: [],
       openIssues: [],
