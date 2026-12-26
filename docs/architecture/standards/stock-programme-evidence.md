@@ -27,7 +27,7 @@ can open:
 | Practice | Evidence |
 |---|---|
 | SOLID / GRASP / GoF (`docs/architecture/enterprise/ADD-guidelines.md` #488) | Pattern registry, broker (`screenExecutionBroker`), planner, aspects — one join point per concern, no duplicated system |
-| GitOps (`docs/agents/gitops.md`) | Merge queue only, `scripts/ci/verify-before-merge.sh` green locally, policy gate, agent hashtag `#clo-arsi`, CHANGELOG fragment per PR |
+| GitOps (`docs/operations/gitops.md`) | Merge queue only, `scripts/ci/verify-before-merge.sh` green locally, policy gate, agent hashtag `#clo-arsi`, CHANGELOG fragment per PR |
 | UX architecture §20 (`docs/architecture/domains/UX/ux-architecture.md`) | Hub panels built only from `src/client/components/ui/` primitives, token-only styling (pinned by hub UX tests) |
 | Anti-drift (`docs/compliance/anti-drift.md`) | Thin-router pin, global D-D census (shrink-only allow-list), orchestrator inventory pin |
 | AOP join points | `pipelinePolicy` retry budgets, `breakerDecorator`, `outcomeCatalog` / `outcomeAspects`, `screenRunAspects` (logging + classification wired once at the funnel + chain submission) |

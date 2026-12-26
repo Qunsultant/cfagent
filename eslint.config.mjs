@@ -3,7 +3,7 @@
  *
  * The repository had no linter. A repo-wide ESLint adoption would arrive as a
  * four-figure error backlog and block every PR until it was cleared, so the
- * decision recorded in docs/agents/gitops.md §7 is a **ratchet**:
+ * decision recorded in docs/operations/gitops.md §7 is a **ratchet**:
  *
  *   - this config enables only defect-class rules — never style, never naming,
  *     never formatting — so a finding is always something worth fixing;

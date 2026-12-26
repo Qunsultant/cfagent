@@ -28,7 +28,7 @@ What changed (PR #1648, merged as `b89bda9`):
 - Issue template gains a `## User journey` field (after Outcome, before
   Scope), a Change management (expected) field, a Conformance field, an
   Agentic design field, and a consolidated §15.
-- `docs/agents/gitops.md` §5/§9/§15 specs rewritten to match the live
+- `docs/operations/gitops.md` §5/§9/§15 specs rewritten to match the live
   templates, closing pre-existing spec drift; §7 gains the One document,
   No drift, and Agentic design rules; the reuse-before-you-build pointer
   moved from the PR Implementation field to the issue completion report.

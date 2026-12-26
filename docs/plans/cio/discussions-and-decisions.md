@@ -72,7 +72,7 @@ capabilities, DO exit, SupraTik, SupraDoc, OODA) in Qunsultant/cfagent.
   not count.
 - **Agent tag** (2026-11-29): every issue/PR CIO-prot creates opens `## Agent` /
   `#cio-aimp` (PRs: `#cio-aimp — RSI-CIO Agent (CIO-prot)`) plus `lane:cio-aimp`.
-- **Gitops** (`docs/agents/gitops.md`): every change needs an issue; one issue-scoped
+- **Gitops** (`docs/operations/gitops.md`): every change needs an issue; one issue-scoped
   branch and one focused PR per issue; latest healthy main; TDD; Tier 1 before push
   plus direct runs of changed test files (Tier 1's 40-suite cap silently drops
   changed suites); merge queue only; §15 completion report on close; §17 post-merge
@@ -379,7 +379,7 @@ The fullest single discussion to date. Decisions:
 
 - **Squash is the one merge method, held as a parameter** (owner direction
   2026-12-13): the merge method becomes a config value (`mergeMethod` in
-  `config/auto-merge.json`), not hard-coded workflow behavior. GitHub's
+  `config/ci/enrollment.json`), not hard-coded workflow behavior. GitHub's
   rebase computation ejected provably clean PR #7704 three times; squash
   merged the identical tree. The flip to `SQUASH` (with
   `branchUpdateMode: queue`) happens in a drained-queue coordinated window

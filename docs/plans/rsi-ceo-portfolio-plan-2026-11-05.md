@@ -10,7 +10,7 @@ The CEO platform does not write product code. It owns the two things that make e
 
 | hubs/README.md element | What exists in this repo today | Gap |
 |---|---|---|
-| Governance — who decides, approves, accepts risk | [`gitops.md`](../agents/gitops.md) §22 Policy Gate, §11 merge queue, §15 completion reports, `lane:*` ownership labels | Decision rights are stated **per rule**, never as one authority matrix an agent can consult |
+| Governance — who decides, approves, accepts risk | [`gitops.md`](../operations/gitops.md) §22 Policy Gate, §11 merge queue, §15 completion reports, `lane:*` ownership labels | Decision rights are stated **per rule**, never as one authority matrix an agent can consult |
 | Domain practice | Balanced Scorecard / OKRs (hubs/README.md recommendation) | No objective register; no scorecard; objectives live only in issue prose |
 | Architecture — capabilities, services, dependencies | Program issues with explicit dependency lines (e.g. #3216 → #3231 → #3232 → #3233 → #2853) | Dependencies are correct **inside one program** and invisible **across** programs |
 | Operating model | issue → branch → PR → merge → post-merge verification (gitops §11) | No portfolio-level cadence: nothing states which program is next or why |

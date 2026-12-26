@@ -461,7 +461,7 @@ Fold into this document (agent design duplicates):
 
 Keep separate, link not fold (different concern):
 - docs/agentic-org/* role/platform/collaboration docs (org, not
-  agent design); docs/agents/gitops.md + skills.md (process);
+  agent design); docs/operations/gitops.md + skills.md (process);
   surveys (evidence, dated); ADRs (decisions); security docs
   (SupraSec); product/copilot docs (product, not agent design);
   suprares-5828 design (instance record, superseded by this model

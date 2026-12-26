@@ -8,7 +8,7 @@
 # the configured branch-update mode, and typecheck + the full test
 # suite must pass on that head.
 #
-# The mode comes from `branchUpdateMode` in config/auto-merge.json
+# The mode comes from `branchUpdateMode` in config/ci/enrollment.json
 # (BRANCH_UPDATE_MODE in the environment overrides it for local runs):
 #   rebase-required — the branch must be rebased onto current
 #     origin/main (merge-base == origin/main); today's strict gate.
@@ -36,9 +36,9 @@ BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 [ "$BRANCH" != "main" ] || fail "refusing to verify main itself; run on the PR branch"
 git fetch origin main || fail "could not fetch origin/main; a merge on an unverified base is a hard stop (gitops §6)"
 
-# Branch-update mode: env override, then config/auto-merge.json, then the
+# Branch-update mode: env override, then config/ci/enrollment.json, then the
 # strict default. Read with python3 so no jq dependency is assumed.
-BRANCH_UPDATE_MODE="${BRANCH_UPDATE_MODE:-$(python3 -c 'import json; print(json.load(open("config/auto-merge.json")).get("branchUpdateMode", "rebase-required"))' 2>/dev/null || echo "rebase-required")}"
+BRANCH_UPDATE_MODE="${BRANCH_UPDATE_MODE:-$(python3 -c 'import json; print(json.load(open("config/ci/enrollment.json")).get("branchUpdateMode", "rebase-required"))' 2>/dev/null || echo "rebase-required")}"
 
 BASE="$(git merge-base HEAD origin/main)"
 MAIN_HEAD="$(git rev-parse origin/main)"
@@ -58,7 +58,7 @@ case "$BRANCH_UPDATE_MODE" in
     BASE_OK_MSG="Base OK: $BRANCH merges conflict-free against origin/main ($MAIN_HEAD); the queue merge_group run is the integration proof"
     ;;
   *)
-    fail "unknown branchUpdateMode '$BRANCH_UPDATE_MODE' (expected rebase-required or queue; see config/auto-merge.json)"
+    fail "unknown branchUpdateMode '$BRANCH_UPDATE_MODE' (expected rebase-required or queue; see config/ci/enrollment.json)"
     ;;
 esac
 

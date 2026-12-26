@@ -63,7 +63,7 @@ of parent #2764, with its own branch/PR, green gate, and merge-queue merge.
 - Followed so far: docs/architecture/standards/standards.md (TOGAF/C4, ITIL,
   COBIT, Zero Trust/OWASP), docs/architecture/foundations/technology/tech-standards.md (applicability),
   docs/architecture/ADD.md (SOLID/GRASP/GoF anchor #488),
-  docs/agents/gitops.md, docs/agents/ux-architecture.md,
+  docs/operations/gitops.md, docs/agents/ux-architecture.md,
   docs/compliance/anti-drift.md, src/patterns/*, TDD/pins in same PR,
   thin routers, UI primitives, token-only styling.
 - NOT yet fully evidenced: per-slice traceability (standard → requirement →

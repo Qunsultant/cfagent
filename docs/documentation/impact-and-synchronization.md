@@ -33,7 +33,7 @@ solution — plus every other relevant document, #8685) in
 [../agents/documentation-promotion.md](../agents/documentation-promotion.md);
 the documentation standard in
 [../architecture/standards/documentation-standard.md](../architecture/standards/documentation-standard.md);
-delivery mechanics in [../agents/gitops.md](../agents/gitops.md).
+delivery mechanics in [../operations/gitops.md](../operations/gitops.md).
 
 The important distinction: agents must assess documentation for every
 task, but should update strategy, roadmap, and diagrams only when the
