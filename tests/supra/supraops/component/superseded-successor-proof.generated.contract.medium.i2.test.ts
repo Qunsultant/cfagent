@@ -1,8 +1,4 @@
-/**
- * Generated mirrored contract (#8112): superseded successor proof,
- * retired from flat manual tests/superseded_successor_proof_8112.test.ts
- * with every title and assertion preserved; manual census -1.
- */
+// Generated mirrored contract for zero-approval PR closure (#8818); flat manual tests/superseded_successor_proof_8112.test.ts retired into this suite, titles preserved.
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -441,7 +437,7 @@ describe("successor-proof verifier (#8112)", () => {
     expect(JSON.parse(stdout).message).toContain("moved_to");
   });
 
-  it("security/money obsolete needs equivalence + approver != proposer", () => {
+  it("security/money obsolete fails closed, zero approval (#8818)", () => {
     const money = {
       ...base,
       old_files: ["src/payments/charge.ts"],
@@ -463,17 +459,14 @@ describe("successor-proof verifier (#8112)", () => {
     // Self-approved claim: proposer == approver fails.
     const selfApproved = runProof({ ...money, old_comments: claim("alice") });
     expect(selfApproved.status).toBe(1);
-    expect(JSON.parse(selfApproved.stdout).message).toContain("approver must differ");
-    // Independent approver passes and is named in the proof.
+    expect(JSON.parse(selfApproved.stdout).message).toContain("zero approval");
+    // Independent claim/approval never closes it: harvest or prove absorbed.
     const approved = runProof({ ...money, old_comments: claim("bob") });
-    expect(approved.status).toBe(0);
-    const record = JSON.parse(approved.stdout).absorption[0];
-    expect(record.kind).toBe("obsolete");
-    expect(record.approver).toBe("bob");
-    expect(record.proposer).toBe("alice");
+    expect(approved.status).toBe(1);
+    expect(JSON.parse(approved.stdout).approval).toBe("none");
   });
 
-  it("security/money deleted absorption also needs approved equivalence", () => {
+  it("security/money deleted absorption fails closed, zero approval (#8818)", () => {
     const deleted = {
       ...base,
       old_files: ["src/auth/session.ts"],
@@ -488,7 +481,7 @@ describe("successor-proof verifier (#8112)", () => {
     };
     const bare = runProof(deleted);
     expect(bare.status).toBe(1);
-    expect(JSON.parse(bare.stdout).message).toContain("equivalence");
+    expect(JSON.parse(bare.stdout).message).toContain("zero approval");
     const approved = runProof({
       ...deleted,
       old_comments: [
@@ -502,10 +495,10 @@ describe("successor-proof verifier (#8112)", () => {
         },
       ],
     });
-    expect(approved.status).toBe(0);
+    expect(approved.status).toBe(1); // zero approval: claim never closes
   });
 
-  it("bundle builder emits obsolete absorption entry from Obsolete-Evidence claim (#8416)", () => {
+  it("bundle builder ignores Obsolete-Evidence claim, zero approval (#8818)", () => {
     const bundle = runBundleScenario("1", "2", {
       pulls: {
         "1": {
@@ -556,12 +549,11 @@ describe("successor-proof verifier (#8112)", () => {
       ],
     });
     const entry = (bundle.absorption || []).find((a: any) => a.path === "src/legacy-widget.ts");
-    expect(entry?.kind).toBe("obsolete");
-    expect(entry?.evidence).toContain("generated surface");
-    expect(runProof(bundle).status).toBe(0);
+    expect(entry?.kind).not.toBe("obsolete");
+    expect(runProof(bundle).status).toBe(1);
   });
 
-  it("non-sensitive obsolete passes on named equivalence alone", () => {
+  it("non-sensitive obsolete fails closed, zero approval (#8818)", () => {
     const { status } = runProof({
       ...base,
       old_files: ["src/legacy-widget.ts"],
@@ -574,7 +566,7 @@ describe("successor-proof verifier (#8112)", () => {
         },
       ],
     });
-    expect(status).toBe(0);
+    expect(status).toBe(1);
   });
 
   it("passes absorbed-at-merge even though current main later diverged", () => {
@@ -1220,7 +1212,7 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
     );
     expect(out.kind).toBe("successor-evolved");
   });
-  it("verifier accepts new kinds, sensitive obsolete-import needs approved claim", () => {
+  it("verifier accepts new kinds, sensitive obsolete-import fails closed zero approval", () => {
     const entry = {
       path: "src/a.ts",
       kind: "obsolete-import",
@@ -1325,7 +1317,7 @@ describe("CAIO objection negatives (#8112)", () => {
       ],
     });
     expect(unauth.status).toBe(1);
-    expect(unauth.stdout).toContain("unauthenticated");
+    expect(unauth.stdout).toContain("zero approval");
     const ok = runProof({
       ...bundle,
       old_comments: [
@@ -1498,7 +1490,7 @@ describe("permanent mechanical classification (#8478)", () => {
     expect(runProof(bundle).status).toBe(0);
   });
 
-  it("generated obsolete record: sensitive path routes approval, approver != proposer", () => {
+  it("generated obsolete record: sensitive discard exception fails closed, zero approval", () => {
     const path = "tests/template_token_tiers.test.ts";
     const bundle = scenarioFor({
       path,
@@ -1517,20 +1509,20 @@ describe("permanent mechanical classification (#8478)", () => {
     expect(held.status).toBe(1);
     expect(JSON.parse(held.stdout).unabsorbed_functional).toContain(path);
     const md = runProof(bundle, ["--proof-markdown"]);
-    expect(md.stdout).toContain(`Obsolete-Approval: record=${record.record_id}`);
-    expect(md.stdout).toContain("approver != proposer");
+    expect(md.stdout).toContain("zero approval");
+    expect(md.stdout).not.toContain("Obsolete-Approval:");
     // Self-approval by old PR author: still fails (sensitive rule intact).
     const selfApproved = runProof({
       ...bundle,
       old_comments: [{ author: "alice", body: `Obsolete-Approval: record=${record.record_id}` }],
     });
     expect(selfApproved.status).toBe(1);
-    // Approval by someone else: passes, no hand per-file claim needed.
+    // Approval by someone else: still fails, zero approval.
     const approved = runProof({
       ...bundle,
       old_comments: [{ author: "bob", body: `Obsolete-Approval: record=${record.record_id}` }],
     });
-    expect(approved.status).toBe(0);
+    expect(approved.status).toBe(1);
   });
 
   it("genuine unabsorbed delta fails closed with generated record, never force-closes", () => {
@@ -1552,7 +1544,7 @@ describe("permanent mechanical classification (#8478)", () => {
     expect((bundle.generated_obsolete || []).length).toBe(1);
   });
 
-  it("sensitive obsolete-import on main routes to generated approval, never main-absorbed bypass", () => {
+  it("sensitive obsolete-import on main routes to generated record, fails closed zero approval", () => {
     const path = "src/checkout/flow.ts";
     const bundle = scenarioFor({
       path,
@@ -1580,10 +1572,10 @@ describe("permanent mechanical classification (#8478)", () => {
       ...bundle,
       old_comments: [{ author: "bob", body: `Obsolete-Approval: record=${record.record_id}` }],
     });
-    expect(approved.status).toBe(0);
+    expect(approved.status).toBe(1);
   });
 
-  it("approved generated record rescues a sensitive claim path (approval precedence)", () => {
+  it("generated record never rescues a sensitive claim path, zero approval", () => {
     const path = "src/checkout/flow.ts";
     const claim =
       "Obsolete-Evidence: path=src/checkout/flow.ts proposed-by=@carol equivalence=restructured survivor";
@@ -1612,7 +1604,7 @@ describe("permanent mechanical classification (#8478)", () => {
     ]);
     const entry = approved.absorption.find((a: any) => a.path === path);
     expect(entry?.kind).toBe("obsolete-generated");
-    expect(runProof(approved).status).toBe(0);
+    expect(runProof(approved).status).toBe(1);
     // Self-approval still fails: approver != proposer on every path.
     const selfApproved = mk([
       { author: "bob", body: claim },
@@ -2047,6 +2039,8 @@ describe("pr_closure replay fixtures (#8758)", () => {
     );
     expect(policy.version).toBe(1);
     expect(policy.absorption_kinds).toContain("obsolete-generated");
+    expect(policy.closure.approval).toBe("none");
+    expect(policy.closure.self_close_on_pass).toBe(true);
     const dir = path.resolve(__dirname, "../../../../scripts/ci/pr_closure");
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".py"))) {
       const lines = fs.readFileSync(path.join(dir, file), "utf-8").split("\n").length;
@@ -2054,3 +2048,67 @@ describe("pr_closure replay fixtures (#8758)", () => {
     }
   });
 });
+
+// --- zero-approval contract (#8818) ---
+
+function zeroBundle(absorption: unknown[], comments: unknown[] = []) {
+  return {
+    old_pr: 10, old_author: "alice", old_text: "Fixes #5 Superseded by #11",
+    successor_pr: 11, successor_merged: true, successor_merge_commit: "m",
+    successor_text: "Fixes #5 Supersedes #10", successor_files: ["src/x.ts"],
+    old_files: ["src/x.ts", "src/payment/flow.ts"], absorption, old_comments: comments,
+    generated_obsolete: [{ path: "src/payment/flow.ts", record_id: "aaaaaaaaaaaaaaaa", sensitive: true, facts: {} }],
+  };
+}
+function zeroVerify(b: unknown) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "closure-")), "bundle.json");
+  fs.writeFileSync(file, JSON.stringify(b));
+  try {
+    const out = execFileSync("python3", ["-m", "pr_closure", "--successor-proof", file],
+      { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, PYTHONPATH: "scripts/ci" } });
+    return JSON.parse(out);
+  } catch (e: any) { return JSON.parse(e.stdout); }
+}
+describe("zero-approval closure (#8818)", () => {
+  it("mechanical absorption PASSes, builder self-close, bundle audit hash", () => {
+    const r = zeroVerify(zeroBundle([
+      { path: "src/x.ts", kind: "identical", evidence: "blob identical" },
+      { path: "src/payment/flow.ts", kind: "identical", evidence: "blob identical" },
+    ]));
+    expect(r.safe_to_close).toBe(true);
+    expect(r.approval).toBe("none");
+    expect(r.self_close_on_pass).toBe(true);
+    expect(r.bundle_hash).toMatch(/^[0-9a-f]{16}$/);
+  });
+  it("discard exceptions fail closed even with approval/claim comments", () => {
+    const r = zeroVerify(zeroBundle([
+      { path: "src/x.ts", kind: "obsolete", evidence: "gone" },
+      { path: "src/payment/flow.ts", kind: "obsolete-generated", evidence: "gen", record_id: "aaaaaaaaaaaaaaaa" },
+    ], [
+      { author: "bob", body: "Obsolete-Approval: record=aaaaaaaaaaaaaaaa" },
+      { author: "bob", body: "Closure-Approval: bundle=x sensitive=1:y" },
+      { author: "bob", body: "Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=gone" },
+    ]));
+    expect(r.safe_to_close).toBe(false);
+    expect(r.reasons.join(" ")).toContain("zero approval");
+    expect(r.reasons.join(" ")).toContain("harvest");
+  });
+  it("#8028 brokerScreen unabsorbed fails closed, named", () => {
+    const r = zeroVerify({
+      ...zeroBundle([{ path: "src/x.ts", kind: "identical", evidence: "blob identical" }]),
+      old_files: ["src/x.ts", "src/server/routes/handlers/brokerScreen.ts"],
+      absorption: [{ path: "src/x.ts", kind: "identical", evidence: "blob identical" }],
+    });
+    expect(r.safe_to_close).toBe(false);
+    expect(r.unabsorbed_functional).toContain("src/server/routes/handlers/brokerScreen.ts");
+  });
+  it("preview subcommand exists; closure policy externalized", () => {
+    const main = fs.readFileSync(path.resolve(root, "scripts/ci/pr_closure/__main__.py"), "utf8");
+    expect(main).toContain('"preview": _preview_main');
+    const config = JSON.parse(fs.readFileSync(path.resolve(root, "config/ci/pr-closure.json"), "utf8"));
+    expect(config.closure.approval).toBe("none");
+    expect(config.closure.exceptions).toContain("fail-closed");
+    expect(config.bundle_approval).toBeUndefined();
+  });
+});
+
