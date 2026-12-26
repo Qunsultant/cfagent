@@ -405,7 +405,7 @@ owner Docker delete-and-rerun proof is owed after merge.
 
 SupraReg is the generated catalogue surface, not a hand-maintained
 one. Capabilities author one definition in their home
-(`docs/architecture/standards/capability-definition-standard.md`);
+(`docs/architecture/standards/application-integration-standard.md`);
 the one CTO pipeline (#8116) generates the catalogue entry.
 Policy Gate check (u) rejects new manual catalogue/registry/door
 files outside generated/definition paths.

@@ -933,6 +933,15 @@ Required check names and triggering conditions must be stable and intentional.
 
 ### Before opening or readying a PR
 
+One PR per issue (owner direction 2026-12-25): no
+version-after-version successor PRs. Run all gates locally
+green before opening (Policy Gate, prettier, architecture
+check, affected tests — under a minute); fixes push to the
+same branch/PR; reconform the same PR when main moves.
+Closing a PR means merging it; PR count goes to zero by
+merge, queue-only, no merge windows. Docs synced same PR
+(capability + solution + SupraWay).
+
 Open a draft PR, then run `npm run preflight` from its branch before marking it
 ready. It reads the PR metadata and runs, locally, only what CI does not
 already prove on the PR head: the GitOps Policy Gate, the fast gates
@@ -941,7 +950,7 @@ configured Vitest shards once, and the same coverage ratchet. The deploy
 dry-run and the startup measurement are NOT local preflight steps (#7198):
 CI's fast-gates job already proves the deployable Worker bundle
 (`wrangler deploy --dry-run`) and enforces the startup size budget
-(`scripts/measure-startup.mjs`, baseline + 5%) on the same head, so running
+(`scripts/metrics/measure-startup.mjs`, baseline + 5%) on the same head, so running
 them locally is pure duplication. Use
 `npm run preflight -- --pr <number>` to select a PR explicitly and
 `npm run preflight -- --base <ref>` when the intended base is not the remote
@@ -1943,7 +1952,7 @@ Policy Gate check (u) rejects a PR that adds a hand-maintained
 catalogue/registry/door file under `src/` outside generated
 (`.generated.`/`generated/`) or definition paths. Author the surface
 once in the capability definition
-(`docs/architecture/standards/capability-definition-standard.md`)
+(`docs/architecture/standards/application-integration-standard.md`)
 and generate it through the one CTO pipeline (#8116); drift proof is
 #8646. Existing manual surfaces retire only by deprecation proof
 (successor consumed, zero callers both ways, archive), never by

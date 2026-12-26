@@ -108,7 +108,7 @@ deployment improvement is a slice of each capability program.
   every capability is authored once in its capability home as one
   definition — identity/owner/hub, operations (schema, permission,
   service), data, UI surfaces, test invariants — per
-  [`docs/architecture/standards/capability-definition-standard.md`](docs/architecture/standards/capability-definition-standard.md).
+  [`docs/architecture/standards/application-integration-standard.md`](docs/architecture/standards/application-integration-standard.md).
   The one CTO generation pipeline generates the SupraReg catalogue,
   API, MCP, DB/Zod, UI, tests and docs stubs from it. No new manual
   catalogue/registry/door file: Policy Gate check (u) rejects added
