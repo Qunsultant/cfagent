@@ -37,16 +37,13 @@ import {
   STAGE_TIMEOUTS,
 } from "../src/supra/supraflo/core/stageTimeouts";
 import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/supra/supraflo/ports/workflowPorts";
-import {
-  DEFAULT_PIPELINE_POLICY,
-  resolvePipelinePolicy,
-} from "@supra/set";
+import { DEFAULT_PIPELINE_POLICY, resolvePipelinePolicy } from "@supra/set";
 import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import type { JobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import type { JobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -59,7 +56,10 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+import {
+  createBuiltinStepRegistry,
+  type JobStepContext,
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createFeedStepRegistry } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
@@ -90,9 +90,7 @@ describe("stage timeout defaults (#4775 S1, Decision 2)", () => {
 
   it("an invalid knob is refused by name, never silently the default", () => {
     for (const raw of ["0", "-1", "abc", "", 0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => resolveStageTimeoutMs({ STAGE_TIMEOUT_MS: raw })).toThrow(
-        /STAGE_TIMEOUT_MS/,
-      );
+      expect(() => resolveStageTimeoutMs({ STAGE_TIMEOUT_MS: raw })).toThrow(/STAGE_TIMEOUT_MS/);
       expect(() => resolveStageTimeoutMs({ STAGE_TIMEOUT_MS: raw })).toThrow(
         /positive finite number of milliseconds/,
       );
@@ -111,33 +109,39 @@ describe("stage default is the pipeline-policy stage deadline (#6757)", () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
     const ports = readFileSync(resolve(root, "src/supra/supraflo/ports/workflowPorts.ts"), "utf8");
     expect(ports).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/);
-    expect(ports).toMatch(
+    // #7827: the definition moved to the workflowConstants leaf; the
+    // port only re-exports it — no second literal on either surface.
+    expect(ports).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=/);
+    expect(ports).toContain('} from "./workflowConstants";');
+    const constants = readFileSync(
+      resolve(root, "src/supra/supraflo/ports/workflowConstants.ts"),
+      "utf8",
+    );
+    expect(constants).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/);
+    expect(constants).toMatch(
       /DEFAULT_SHARD_TIMEOUT_MS\s*=\s*DEFAULT_PIPELINE_POLICY\.stageTimeoutMs/,
     );
   });
 
   it("the screen await deadlines derive from the same policy default (1x stock, 2x goal)", () => {
-    expect(resolveStockScreenAwaitDeadlineMs({})).toBe(
-      resolvePipelinePolicy().stageTimeoutMs,
-    );
-    expect(resolveGoalScreenAwaitDeadlineMs({})).toBe(
-      2 * resolvePipelinePolicy().stageTimeoutMs,
-    );
+    expect(resolveStockScreenAwaitDeadlineMs({})).toBe(resolvePipelinePolicy().stageTimeoutMs);
+    expect(resolveGoalScreenAwaitDeadlineMs({})).toBe(2 * resolvePipelinePolicy().stageTimeoutMs);
     expect(GOAL_SCREEN_AWAIT_DEADLINE_MS).toBe(2 * DEFAULT_PIPELINE_POLICY.stageTimeoutMs);
   });
 });
 
 describe("per-node stage timeout resolution (#4775 S1, Decisions 1–2)", () => {
   it("a node timeoutMs wins over the global default", () => {
-    expect(
-      resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: 30_000 }, 600_000),
-    ).toBe(30_000);
+    expect(resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: 30_000 }, 600_000)).toBe(30_000);
   });
 
   it("absent, the env-resolved global default applies", () => {
     expect(resolveStageTimeoutMsForNode({ kind: "feed" }, 600_000)).toBe(600_000);
     expect(
-      resolveStageTimeoutMsForNode({ kind: "feed" }, resolveStageTimeoutMs({ STAGE_TIMEOUT_MS: "30000" })),
+      resolveStageTimeoutMsForNode(
+        { kind: "feed" },
+        resolveStageTimeoutMs({ STAGE_TIMEOUT_MS: "30000" }),
+      ),
     ).toBe(30_000);
   });
 
@@ -145,25 +149,23 @@ describe("per-node stage timeout resolution (#4775 S1, Decisions 1–2)", () => 
     expect(
       resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: 600_000 }, 600_000, 240_000),
     ).toBe(240_000);
-    expect(
-      resolveStageTimeoutMsForNode({ kind: "feed" }, 600_000, 240_000),
-    ).toBe(240_000);
+    expect(resolveStageTimeoutMsForNode({ kind: "feed" }, 600_000, 240_000)).toBe(240_000);
     expect(
       resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: 30_000 }, 600_000, 240_000),
     ).toBe(30_000);
   });
 
   it("without a run deadline the stage timeout stands alone", () => {
-    expect(
-      resolveStageTimeoutMsForNode({ kind: "analyze", timeoutMs: 600_000 }, 600_000),
-    ).toBe(600_000);
+    expect(resolveStageTimeoutMsForNode({ kind: "analyze", timeoutMs: 600_000 }, 600_000)).toBe(
+      600_000,
+    );
   });
 
   it("an invalid node value is refused by name", () => {
     for (const raw of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, "60000"]) {
-      expect(() =>
-        resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: raw }, 600_000),
-      ).toThrow(/timeoutMs/);
+      expect(() => resolveStageTimeoutMsForNode({ kind: "feed", timeoutMs: raw }, 600_000)).toThrow(
+        /timeoutMs/,
+      );
     }
   });
 });
@@ -221,9 +223,7 @@ const TEST_SPEC: JobDefinitionSpec = {
 describe("define-time timeouts (#4775 S1, Decision 4)", () => {
   it("an invalid stage timeout is refused by name at define time", () => {
     for (const raw of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => bindStageOverrides(TEST_SPEC, { stageTimeouts: { feed: raw } })).toThrow(
-        /feed/,
-      );
+      expect(() => bindStageOverrides(TEST_SPEC, { stageTimeouts: { feed: raw } })).toThrow(/feed/);
       expect(() => bindStageOverrides(TEST_SPEC, { stageTimeouts: { feed: raw } })).toThrow(
         /timeout/,
       );
@@ -231,9 +231,9 @@ describe("define-time timeouts (#4775 S1, Decision 4)", () => {
   });
 
   it("an unknown stage is refused by name", () => {
-    expect(() =>
-      bindStageOverrides(TEST_SPEC, { stageTimeouts: { nosuch: 30_000 } }),
-    ).toThrow(/has no stage "nosuch"/);
+    expect(() => bindStageOverrides(TEST_SPEC, { stageTimeouts: { nosuch: 30_000 } })).toThrow(
+      /has no stage "nosuch"/,
+    );
   });
 
   it("a valid stage timeout binds and lands on the node", () => {
@@ -261,12 +261,19 @@ describe("define route timeouts (#4775 S1, Decision 4)", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobId: "test-job", stageTimeouts }),
     });
-    const result = await handleJobDefinitionsRoutes(undefined, undefined, {
+    const result = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
         defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
           seen.push(overrides.stageTimeouts);
           return { jobId, name: "Test", version: 1, stages: 6 };
         },
-      }, request, new URL(request.url), "/api/job-definitions/screener/define");
+      },
+      request,
+      new URL(request.url),
+      "/api/job-definitions/screener/define",
+    );
     expect(result).not.toBeNull();
     return result!;
   }

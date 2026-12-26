@@ -23,7 +23,7 @@ import {
   universeValues,
   vocabularyDefaults,
   type Vocabulary,
-} from "../src/config/vocabulary";
+} from "../src/supra/supraflo/seeds/vocabulary";
 import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } from "../src/trading/dataProviders/contract";
 import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/supra/suprareg/catalogue/sectors";
 
@@ -123,9 +123,23 @@ describe("#5515 whole-set vocabulary", () => {
   });
 
   it("P08 a job subset resolves declared axes, defaults the absent ones, and refuses the rest", () => {
-    expect(resolveJobSubset({ universe: "NASDAQ100", provider: "yahoo", broker: "alpaca", mode: "paper", asset: "equity" })).toMatchObject({
+    expect(
+      resolveJobSubset({
+        universe: "NASDAQ100",
+        provider: "yahoo",
+        broker: "alpaca",
+        mode: "paper",
+        asset: "equity",
+      }),
+    ).toMatchObject({
       ok: true,
-      value: { universe: "nasdaq100", provider: "yahoo", broker: "alpaca", mode: "paper", asset: "equity" },
+      value: {
+        universe: "nasdaq100",
+        provider: "yahoo",
+        broker: "alpaca",
+        mode: "paper",
+        asset: "equity",
+      },
     });
     // Absent axes with externalized defaults fill in; axes with no default stay
     // undeclared — a subset names what it needs, nothing is invented.
@@ -164,7 +178,10 @@ describe("#5515 whole-set vocabulary", () => {
   it("P10 data, not code: a new provider resolves end-to-end through the seam", () => {
     const vocab = copyOf(getVocabulary());
     expect(axisIds("provider")).not.toContain("finnhub");
-    vocab.axes.provider = [...vocab.axes.provider, { id: "finnhub", label: "Finnhub", kind: "pure" }];
+    vocab.axes.provider = [
+      ...vocab.axes.provider,
+      { id: "finnhub", label: "Finnhub", kind: "pure" },
+    ];
     setVocabulary(vocab);
     // A picker renders it and a resolver resolves it — no code change.
     expect(axisIds("provider")).toContain("finnhub");

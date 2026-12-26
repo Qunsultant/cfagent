@@ -8,8 +8,13 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
-vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
+vi.mock("@cloudflare/ai-chat", () => ({
+  AIChatAgent: class MockAIChatAgent {},
+}));
+vi.mock("agents", () => ({
+  routeAgentRequest: async () => null,
+  Agent: class MockAgent {},
+}));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { readFileSync } from "node:fs";
@@ -72,7 +77,9 @@ describe("screener reference implementation (#7835)", () => {
   });
 
   it("OpenAPI carries every defined operation", () => {
-    const doc = getPlatformOpenApiDocument() as { paths: Record<string, Record<string, unknown>> };
+    const doc = getPlatformOpenApiDocument() as {
+      paths: Record<string, Record<string, unknown>>;
+    };
     for (const op of SCREENER_OPERATIONS) {
       expect(doc.paths[op.path]?.[op.method], `${op.method} ${op.path}`).toBeDefined();
     }
@@ -244,7 +251,7 @@ describe("screener operation naming convention (#7843)", () => {
         offenders.push(`${file}: retired kebab operation spelling`);
       }
       if (
-        file !== "src/supra/suprares/doors/screenerNames.ts" &&
+        file !== "src/supra/suprares/core/screenerNames.ts" &&
         // Code position only (assignment, argument, array/object
         // value, object key): consumers import the derived
         // constant; prose mentions in prompts/skills are not doors.

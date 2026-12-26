@@ -12,10 +12,16 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runSeedAreas, SeedVerificationError } from "../src/supra/suprareg/core/seedMechanism";
 import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
-import { withVerificationAspect, VerificationError } from "../src/supra/supraflo/core/verificationAspect";
-import { LOGICAL_JOB_SEQUENCE, sortByLogicalSequence } from "../src/supra/supraflo/core/jobSequence";
+import {
+  withVerificationAspect,
+  VerificationError,
+} from "../src/supra/supraflo/core/verificationAspect";
+import {
+  LOGICAL_JOB_SEQUENCE,
+  sortByLogicalSequence,
+} from "../src/supra/supraflo/core/jobSequence";
 import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../src/supra/supratap/seeds/feedJobs";
-import { universeValues } from "../src/config/vocabulary";
+import { universeValues } from "../src/supra/supraflo/seeds/vocabulary";
 import { universeOptions } from "../src/client/vocabularyOptions";
 import { runSeedingJob } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
@@ -27,8 +33,7 @@ describe("#7654 migration DDL-only", () => {
   it("no INSERT/UPDATE/DELETE in any migration", () => {
     const dir = "src/data/migrations";
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
-      const sql = readFileSync(`${dir}/${file}`, "utf8")
-        .replace(/--.*$/gm, "");
+      const sql = readFileSync(`${dir}/${file}`, "utf8").replace(/--.*$/gm, "");
       // DDL-only: no seed DML. Structural INSERT..SELECT legacy
       // rebuild copies (#6118) and kind UPDATE (#7558) are schema
       // transforms, not seeding; INSERT..VALUES seeds refuse.
@@ -37,28 +42,56 @@ describe("#7654 migration DDL-only", () => {
     }
   });
   it("recreate seeds retired: no INSERT in recreate_seeds.sql", () => {
-    const sql = readFileSync("src/data/ddl/d1/recreate_seeds.sql", "utf8")
-      .replace(/--.*$/gm, "");
+    const sql = readFileSync("src/data/ddl/d1/recreate_seeds.sql", "utf8").replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/im);
   });
 });
 
 describe("#7654 seeding mechanism empty->insert", () => {
   it("inserts only into empty areas, never upserts, verifies counts", async () => {
-    const rows = new Map<string, number>([["a", 0], ["b", 3]]);
+    const rows = new Map<string, number>([
+      ["a", 0],
+      ["b", 3],
+    ]);
     const areas = await runSeedAreas([
-      { name: "a", table: "a", expected: 2, count: async () => rows.get("a")!, insert: async () => { rows.set("a", 2); } },
-      { name: "b", table: "b", expected: 2, count: async () => rows.get("b")!, insert: async () => { rows.set("b", 99); } },
+      {
+        name: "a",
+        table: "a",
+        expected: 2,
+        count: async () => rows.get("a")!,
+        insert: async () => {
+          rows.set("a", 2);
+        },
+      },
+      {
+        name: "b",
+        table: "b",
+        expected: 2,
+        count: async () => rows.get("b")!,
+        insert: async () => {
+          rows.set("b", 99);
+        },
+      },
     ]);
     expect(areas).toEqual([
       { name: "a", table: "a", expected: 2, before: 0, inserted: 2, after: 2, action: "inserted" },
-      { name: "b", table: "b", expected: 2, before: 3, inserted: 0, after: 3, action: "skipped-non-empty" },
+      {
+        name: "b",
+        table: "b",
+        expected: 2,
+        before: 3,
+        inserted: 0,
+        after: 3,
+        action: "skipped-non-empty",
+      },
     ]);
   });
   it("refuses by name when persisted count != expected", async () => {
-    await expect(runSeedAreas([
-      { name: "a", table: "a", expected: 2, count: async () => 0, insert: async () => {} },
-    ])).rejects.toBeInstanceOf(SeedVerificationError);
+    await expect(
+      runSeedAreas([
+        { name: "a", table: "a", expected: 2, count: async () => 0, insert: async () => {} },
+      ]),
+    ).rejects.toBeInstanceOf(SeedVerificationError);
   });
 });
 
@@ -69,21 +102,34 @@ describe("#7654 verification aspect (AOP/OTel seam)", () => {
       async () => "done",
     );
     expect(ok).toBe("done");
-    await expect(withVerificationAspect(
-      { operation: "feed.persist", expected: 101, readPersistedCount: async () => 0 },
-      async () => "done",
-    )).rejects.toBeInstanceOf(VerificationError);
+    await expect(
+      withVerificationAspect(
+        { operation: "feed.persist", expected: 101, readPersistedCount: async () => 0 },
+        async () => "done",
+      ),
+    ).rejects.toBeInstanceOf(VerificationError);
   });
 });
 
 describe("#7654 logical sequence + universes + picker", () => {
   it("sequence is seed feed enrich analyze generate evaluate deliver store serve", () => {
     expect([...LOGICAL_JOB_SEQUENCE].slice(0, 10)).toEqual([
-      "migrate", "seed", "feed", "enrich", "analyze", "generate", "evaluate", "deliver", "store", "serve",
+      "migrate",
+      "seed",
+      "feed",
+      "enrich",
+      "analyze",
+      "generate",
+      "evaluate",
+      "deliver",
+      "store",
+      "serve",
     ]);
     const sorted = sortByLogicalSequence([
-      { family: "deliver", jobId: "d" }, { family: "seed", jobId: "s" },
-      { family: "feed", jobId: "f" }, { family: "evaluate", jobId: "e" },
+      { family: "deliver", jobId: "d" },
+      { family: "seed", jobId: "s" },
+      { family: "feed", jobId: "f" },
+      { family: "evaluate", jobId: "e" },
     ]).map((j) => j.jobId);
     expect(sorted).toEqual(["s", "f", "e", "d"]);
   });
@@ -105,7 +151,8 @@ describe("#7654 provider x dataset ids + routes in SupraReg", () => {
     expect(FEED_JOB_SEEDS.map((s) => s.jobId)).toContain("yahoo-quotes");
     // Old universe-baked id resolves as retired alias with its universe.
     expect(RETIRED_FEED_JOB_ALIASES["yahoo-nasdaq100-quotes"]).toMatchObject({
-      jobId: "yahoo-quotes", universe: "nasdaq100",
+      jobId: "yahoo-quotes",
+      universe: "nasdaq100",
     });
   });
   it("capability routes live in SupraReg barrel", () => {
@@ -135,7 +182,7 @@ describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
       cadenceMinutes: resolveSeedingCadenceMinutes({}),
     };
     const first = await runSeedingJob(deps);
-    expect(first.providersTotal).toBe(5);
+    expect(first.providersTotal).toBe(9);
     expect(first.routesTotal).toBe(5);
     expect(first.definitionsTotal).toBe(53);
     expect(first.definitionsWritten).toBe(53);
@@ -150,9 +197,15 @@ describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
 describe("#7654 ledger dedupe", () => {
   it("duplicate Unknown row for same engine job+start is dropped", () => {
     const base = {
-      workflow: "w", family: "feed", title: "t", source: "job-chain",
-      trigger: "manual", triggerDetail: "", triggeredBy: null,
-      engineJobId: "yahoo-quotes", startedAt: "2026-12-12T00:00:00.000Z",
+      workflow: "w",
+      family: "feed",
+      title: "t",
+      source: "job-chain",
+      trigger: "manual",
+      triggerDetail: "",
+      triggeredBy: null,
+      engineJobId: "yahoo-quotes",
+      startedAt: "2026-12-12T00:00:00.000Z",
       stages: [],
     } as unknown as WorkflowRun;
     const runs = dedupeWorkflowRuns([
@@ -166,12 +219,10 @@ describe("#7654 ledger dedupe", () => {
 
 describe("#7654 all jobs + Yahoo all stages proof counts", () => {
   it("catalogue carries every family; Yahoo chain ids present; stage kinds complete", async () => {
-    const { buildJobDefinitionSeedRows } = await import(
-      "../src/supra/supraflo/seeds/catalogueDefinitions"
-    );
-    const { listJobDefinitionSpecs, addressableStages } = await import(
-      "../src/supra/supraflo/core/jobDefinitionCatalog"
-    );
+    const { buildJobDefinitionSeedRows } =
+      await import("../src/supra/supraflo/seeds/catalogueDefinitions");
+    const { listJobDefinitionSpecs, addressableStages } =
+      await import("../src/supra/supraflo/seeds/jobDefinitionSpecs");
     const ids = buildJobDefinitionSeedRows().map((r) => r.jobId);
     // Yahoo all stages: feed -> enrich -> analyze -> generate ->
     // deliver + chain; evaluate/store/serve ride spec stages.
@@ -194,7 +245,16 @@ describe("#7654 all jobs + Yahoo all stages proof counts", () => {
     const kinds = new Set(
       listJobDefinitionSpecs().flatMap((s) => addressableStages(s).map((st) => st.kind)),
     );
-    for (const kind of ["feed", "enrich", "analyze", "generate", "evaluate", "deliver", "store", "serve"]) {
+    for (const kind of [
+      "feed",
+      "enrich",
+      "analyze",
+      "generate",
+      "evaluate",
+      "deliver",
+      "store",
+      "serve",
+    ]) {
       expect(kinds.has(kind), kind).toBe(true);
     }
     expect(ids.length).toBe(51);

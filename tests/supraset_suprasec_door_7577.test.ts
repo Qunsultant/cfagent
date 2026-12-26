@@ -19,17 +19,14 @@ import {
   SUPRASEC_REGISTRY_ENTRY,
   SupraSecDoorCatalogueSchema,
   supraSecDoorCatalogue,
-} from "../src/supra/suprasec/doorCatalogue";
+} from "@supra/sec";
 import {
   loginSettingsPort,
   readLoginSetting,
   writeLoginSetting,
   type AsyncSettingsPort,
 } from "@supra/set";
-import {
-  getReportDispatchHitlD1,
-  setReportDispatchHitlD1,
-} from "@supra/set";
+import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "@supra/set";
 import { IdpProfileConfigWriteSchema } from "../src/supra/suprasec/config/idpSchemas";
 import { GovernedHaltWriteSchema } from "../src/supra/suprasec/config/governanceSchemas";
 import { ManagedSettingWriteSchema } from "@supra/set";
@@ -39,7 +36,9 @@ function memoryPort(): AsyncSettingsPort & { rows: Map<string, string> } {
   return {
     rows,
     get: async (key) => rows.get(key) ?? null,
-    set: async (key, value) => { rows.set(key, value); },
+    set: async (key, value) => {
+      rows.set(key, value);
+    },
     has: async (key) => rows.has(key),
     delete: async (key) => rows.delete(key),
   };
@@ -64,7 +63,11 @@ describe("supraset door (#7577)", () => {
   it("both surfaces registered", () => {
     expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain("registerV2SupraSetRoutes(app)");
     const server = readFileSync("src/mcps/v2/server.ts", "utf8");
-    for (const tool of SUPRASET_MCP_TOOLS) expect(server).toContain(`"${tool}"`);
+    // #7829: metadata + registration generated from operations, no literals.
+    expect(server).toContain("SUPRASET_MCP_TOOL_METADATA");
+    expect(server).toContain("registerSupraSetMcpTools(server, env, caller)");
+    const ops = readFileSync("src/supra/supraset/doorCatalogue.ts", "utf8");
+    for (const tool of SUPRASET_MCP_TOOLS) expect(ops).toContain(`name: "${tool}"`);
   });
   it("login-scoped keys never collide across logins", async () => {
     const port = memoryPort();
@@ -85,7 +88,9 @@ describe("supraset door (#7577)", () => {
     expect(await getReportDispatchHitlD1(port)).toBe(false);
   });
   it("managed-setting write schema is field-level and strict (supravia-SW-2)", () => {
-    expect(ManagedSettingWriteSchema.parse({ key: "report_dispatch_hitl", value: "1" }).scope).toBe("global");
+    expect(ManagedSettingWriteSchema.parse({ key: "report_dispatch_hitl", value: "1" }).scope).toBe(
+      "global",
+    );
     expect(() => ManagedSettingWriteSchema.parse({ key: "Bad Key", value: "1" })).toThrow();
     expect(() => ManagedSettingWriteSchema.parse({ key: "a:b", value: "1", extra: 1 })).toThrow();
     // Generic managed-setting door does not collide with the COO
@@ -121,14 +126,39 @@ describe("suprasec door (#7577)", () => {
     for (const tool of SUPRASEC_MCP_TOOLS) expect(server).not.toContain(`"${tool}"`);
   });
   it("IdP write schema: retentionDays 0 allowed, negative/unknown refused", () => {
-    expect(IdpProfileConfigWriteSchema.parse({ storeAll: true, excludedAttributes: [], retentionDays: 0 }).retentionDays).toBe(0);
-    expect(() => IdpProfileConfigWriteSchema.parse({ storeAll: true, excludedAttributes: [], retentionDays: -1 })).toThrow();
-    expect(() => IdpProfileConfigWriteSchema.parse({ storeAll: true, excludedAttributes: [], retentionDays: 1, extra: 1 })).toThrow();
+    expect(
+      IdpProfileConfigWriteSchema.parse({
+        storeAll: true,
+        excludedAttributes: [],
+        retentionDays: 0,
+      }).retentionDays,
+    ).toBe(0);
+    expect(() =>
+      IdpProfileConfigWriteSchema.parse({
+        storeAll: true,
+        excludedAttributes: [],
+        retentionDays: -1,
+      }),
+    ).toThrow();
+    expect(() =>
+      IdpProfileConfigWriteSchema.parse({
+        storeAll: true,
+        excludedAttributes: [],
+        retentionDays: 1,
+        extra: 1,
+      }),
+    ).toThrow();
   });
   it("governed-halt write schema defaults scope global", () => {
-    expect(GovernedHaltWriteSchema.parse({ state: "halted", setBy: "op", reason: "r" }).scope).toBe("global");
-    expect(() => GovernedHaltWriteSchema.parse({ state: "paused", setBy: "op", reason: "r" })).toThrow();
-    expect(() => GovernedHaltWriteSchema.parse({ state: "halted", setBy: "op", reason: "r", extra: 1 })).toThrow();
+    expect(GovernedHaltWriteSchema.parse({ state: "halted", setBy: "op", reason: "r" }).scope).toBe(
+      "global",
+    );
+    expect(() =>
+      GovernedHaltWriteSchema.parse({ state: "paused", setBy: "op", reason: "r" }),
+    ).toThrow();
+    expect(() =>
+      GovernedHaltWriteSchema.parse({ state: "halted", setBy: "op", reason: "r", extra: 1 }),
+    ).toThrow();
   });
 });
 

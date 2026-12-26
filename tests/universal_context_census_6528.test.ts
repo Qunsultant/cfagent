@@ -472,7 +472,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
     "underlying type of counted PlatformContext, not a separate definition (recount §1.3)",
   ],
   [
-    "src/supra/supraflo/core/jobDefinitionParamRegistry.ts",
+    "src/supra/supraflo/seeds/jobDefinitionParams.ts",
     "ParamDerivationContext",
     "security",
     "domain-internal parameter object (job param registry), not a counted context (recount §1.3)",
