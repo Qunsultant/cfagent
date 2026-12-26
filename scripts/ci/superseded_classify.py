@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Classify old-delta absorption clauses 2-5 (#8112, CAIO mapping).
+"""Classify old-delta absorption clauses 2-6 (#8112, CAIO mapping).
 
 Pure function over (patch, merge-tree texts, old-base text): no I/O in
 classify_delta, so fixtures prove PASS absorbed / FAIL unabsorbed.
@@ -16,6 +16,11 @@ Clauses:
  4 census: same key in merge tree, value may differ; key absent FAILS.
  5 same-site: unique context anchor in merge tree + removed absent +
    added shares an identifier with removed/context; no anchor FAILS.
+ 6 whitespace-normalized: added line, all whitespace removed, is a
+   substring of the whitespace-removed merge text (Prettier split/
+   joined lines carry identical tokens); short/generic lines and
+   genuine token loss FAIL. Removed line covered only when its
+   normalized form equals an added line's (pure reformat).
 """
 import json
 import re
@@ -188,6 +193,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             }
         return None
     merge_text = "\n".join(merge_texts)
+    merge_normalized = re.sub(r"\s+", "", merge_text)
     merge_lines = Counter(
         line.strip() for text in merge_texts for line in text.splitlines()
     )
@@ -410,6 +416,12 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
+            # Clause 6 whitespace-normalized (Prettier split/joined):
+            # identical token stream, formatting only. Length floor
+            # keeps generic lines from matching anywhere.
+            normalized = re.sub(r"\s+", "", line)
+            if len(normalized) >= 24 and normalized in merge_normalized:
+                continue
             # Clause 5 same-site: unique anchor + removed absent +
             # shared identifier between added and removed/context.
             items = hunk.get("items") or []
@@ -468,6 +480,14 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
+            # Clause 6 removed side: pure reformat only — normalized
+            # removed equals a normalized added line in same hunk.
+            normalized_removed = re.sub(r"\s+", "", line)
+            if len(normalized_removed) >= 24 and any(
+                re.sub(r"\s+", "", a) == normalized_removed
+                for a in hunk["added"]
+            ):
+                continue
             return None
     return result(
         "successor-evolved",
@@ -478,7 +498,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
         )
         + "covered in successor merge tree union (evolved v2: "
         "comment-stripped, multiplicity-aware, import-by-symbol, "
-        "census-key, same-site anchor)",
+        "census-key, same-site anchor, whitespace-normalized)",
     )
 
 
