@@ -1,0 +1,3 @@
+### Changed
+
+- **One preflight home in CI:** `scripts/ci/full-verification.mjs` passes the real PR title/body/labels to the pr-preflight step through config-declared substitution in `config/full-verification.json`, with a named skip in CI mode where no body file exists instead of a false failure. `scripts/ci/pr-preflight.mjs` gains the merge-tree vs current main, outcome-catalog union, and migration-registry checks ported from the COO local preflight script into the one repo home. `scripts/ci/live-proof.mjs` gains `--dry-run` journey discovery (`e2e/*.spec.ts`, fail-closed on zero/unknown), so the journeys-dry step runs for real. Workflow YAML untouched.
