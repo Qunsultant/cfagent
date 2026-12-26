@@ -8,7 +8,7 @@
 > No live consumers of the plans path after this PR: only inbound reference
 > was the generated `docs/plans/index.md` row, regenerated in this PR.
 > Archived path-mirrored; original preserved verbatim below.
-> superseded-by: docs/architecture/business/stock-screener-phase1-contract.md
+> superseded-by: docs/architecture/domains/business/stock-screener-phase1-contract.md
 
 ---
 
