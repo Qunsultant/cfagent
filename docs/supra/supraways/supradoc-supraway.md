@@ -179,3 +179,12 @@ generic swallowed failure after acceptance.
 Way (#7800 amendment): API/MCP/OpenAPI/client/SupraReg registration is
 generated from the one Zod operation definition — never a manual
 catalogue or dual catalogue shape beside it.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 10 file(s) under `src/supra/supradoc/`
+(core/generateApply.ts, core/generateJobs.ts, core/renderers, core/reportAssets.ts, core/reportPipeline.ts, core/types.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/supradoc/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.
