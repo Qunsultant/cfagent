@@ -54,4 +54,16 @@ describe("closure whitespace-normalized generated contract (#8478)", () => {
       }
     }
   });
+  it("planted false-PASS mutations fail closed (CBO review)", () => {
+    const line = "const alphaValue = betaValue + gammaValue;";
+    const cases: Array<[string, string]> = [
+      ['@@ -1 +1 @@\n+const labelText = "a b" + suffixValue;\n', 'const labelText = "ab" + suffixValue;'],
+      ["@@ -1 +1 @@\n+return xValue + otherValue;\n", "returnxValue + otherValue;"],
+      [`@@ -1 +1 @@\n+${line}\n+${line}\n`, line],
+      [`@@ -1 +1 @@\n+${line}\n`, `// ${line}`],
+      [`@@ -1 +1 @@\n+${line}\n`, "const alphaValue = betaValue; + gammaValue;"],
+      [`@@ -1 +1 @@\n-${line}\n-${line}\n+${line}\n`, "otherStatement();"],
+    ];
+    for (const [patch, merge] of cases) expect(run(patch, merge)).toEqual({});
+  });
 });

@@ -10,12 +10,6 @@ MCP-client leg as NLQ retires.
 
 ## Design
 
-- Merge delivery is queue only, no merge windows: process in
-  [`docs/supra/supraops.md`](../../supra/supraops.md).
-- Allocation (TekHub/CTO, 33 capabilities), generation
-  one-document model, QA ownership, and Docker live proof:
-  [`docs/supra/supraops.md`](../../supra/supraops.md).
-
 - One definition per capability in its folder, registered in
   SupraReg; the pipeline generates catalogue/census/barrels
   (#8116 module), SupraVia route table, MCP tool list,
@@ -140,4 +134,4 @@ run-all executes gates automatically.
   first, rejects new root files/top-level folders outside the
   allowlist, and forces residual root files to move on touch. The
   generated mirrored contract derives the actual root from the
-  registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+  registry — no hand pin.
