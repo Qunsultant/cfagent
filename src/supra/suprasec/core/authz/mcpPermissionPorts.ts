@@ -111,10 +111,7 @@ import {
   SCREENER_OPERATION_NAMES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
-import {
-  SUPRAPUB_OPERATION_ACCESS,
-  supraPubMcpToolName,
-} from "../../../suprapub/core/operationAccess";
+import { SUPRAPUB_OPERATION_ACCESS, supraPubMcpToolName } from "@supra/pub";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */
 export const MCP_PERMISSION_DENIED_CODE = "FAILURE_MCP_PERMISSION_DENIED";

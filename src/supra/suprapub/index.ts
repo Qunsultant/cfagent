@@ -168,6 +168,11 @@ export {
 
 // Doors: catalogue (API v2 + MCP, one schema) and webhook edge doors.
 export {
+  SUPRAPUB_OPERATION_ACCESS,
+  supraPubMcpToolName,
+  type SupraPubOperationAccess,
+} from "./core/operationAccess";
+export {
   SUPRAPUB_DOOR_DEFINITIONS,
   SUPRAPUB_DOOR_OPERATIONS,
   SUPRAPUB_MCP_TOOL_METADATA,
