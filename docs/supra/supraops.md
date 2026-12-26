@@ -9,7 +9,7 @@ Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solu
 
 SupraOps CI enforces the capability definition in the existing
 application-integration standard
-(`docs/architecture/solution/full-stack-solution.md`)
+(`docs/architecture/solution/suprahub-solution.md`)
 through Policy Gate check (u): added manual catalogue/registry/door
 files fail named. Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.

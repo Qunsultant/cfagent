@@ -33,7 +33,7 @@
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
 - [`skills.md`](skills.md) — skills.
-- [`full-stack-solution.md`](../architecture/solution/full-stack-solution.md) — the one SupraHub development sequence, linking every governing document (owner direction 2026-12-26, #8757).
+- [`suprahub-solution.md`](../architecture/solution/suprahub-solution.md) — the one SupraHub development sequence, linking every governing document (owner direction 2026-12-26, #8757).
 
 ## Classification of former docs/agents documents (#7724)
 

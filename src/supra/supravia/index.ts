@@ -42,8 +42,6 @@ export {
   type RegisterMcpOperationsDeps,
   type SubmitQueuedOperationJob,
 } from "./gateway/registerMcpOperations";
-export { routeRequest, type RouteRequestDeps } from "./routeDispatch";
-export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
 export {
   routeRequest,
   SUPRAVIA_DISPATCH_TABLE,

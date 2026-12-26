@@ -143,4 +143,4 @@ search, MCP servers, AI Search, agent Payments) belong to
 SupraRSI; consume them as SupraRSI Declared Doors, never as
 agent-local commands. Browser snap/capture/scrape landed first.
 
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/full-stack-solution.md`.
+Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.

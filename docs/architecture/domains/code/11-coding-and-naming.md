@@ -175,5 +175,5 @@ terminology in new framework code; renamed symbols get no aliases,
 callers migrate in the same PR. Platform capability/table/operation
 naming is CDO's naming-standard draft (PR #8772), not this file;
 process baseline is
-[`suprahub-development-process.md`](../../solution/full-stack-solution.md).
+[`suprahub-development-process.md`](../../solution/suprahub-solution.md).
 **Status.** DOCUMENTED (#8769).

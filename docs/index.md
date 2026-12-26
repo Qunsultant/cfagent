@@ -49,7 +49,7 @@ named enforcement, and named evidence.
 | Catalogue (all aspects) | [architecture/standards/standards.md](architecture/standards/standards.md) |
 | Enterprise architecture and strategy | [architecture/standards/enterprise-architecture-standard.md](architecture/standards/enterprise-architecture-standard.md) |
 | Business and requirements | [architecture/standards/business-requirements-standard.md](architecture/standards/business-requirements-standard.md) |
-| Application and integration | [architecture/solution/full-stack-solution.md](architecture/solution/full-stack-solution.md) |
+| Application and integration | [architecture/solution/suprahub-solution.md](architecture/solution/suprahub-solution.md) |
 | Data | [architecture/standards/data-standard.md](architecture/standards/data-standard.md) |
 | Identity and security | [architecture/standards/identity-security-standard.md](architecture/standards/identity-security-standard.md) |
 | Quality assurance / IV&V | [architecture/standards/quality-assurance-standard.md](architecture/standards/quality-assurance-standard.md) |

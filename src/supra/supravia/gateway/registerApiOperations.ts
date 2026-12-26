@@ -219,7 +219,7 @@ export function registerApiOperations<
               } as never,
             ),
           );
-          return c.json(output, 200);
+          return c.json(output as never, 200);
         } catch (err) {
           // Error format once: dispatch failures leave in the
           // one gateway envelope, never Hono's default text.
