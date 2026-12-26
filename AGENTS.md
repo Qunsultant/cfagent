@@ -41,6 +41,7 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Deprecation ledger:** [`docs/architecture/planning/transition/deprecations.md`](docs/architecture/planning/transition/deprecations.md) — the single ledger gitops §22's retirement rule records into.
 - **SupraOne — one implementation:** [`docs/supra/supraone.md`](docs/supra/supraone.md) is the operating model (programme #8287 under SupraPod #7697, effective 2026-12-23): Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence; SupraOne identification on every issue and PR; sole agentic duty is proving SupraOne today (§5 there). Every lane reviews `archive/` restore-or-equivalent.
 - **Deprecation lifecycle:** implements SupraOne Deprecate/Archive — named successor proven better-or-equivalent and consumed, zero callers both ways, evidence record, rename to `.deprecated.ts` with a superseded-by marker, then move to repo-root `archive/` (path mirrored) — full rule in `docs/agents/deprecation-process.md` §9/§10 and gitops §22. A deprecated label is a claim, never proof.
+- **CI/CD domain:** [`docs/architecture/domains/cicd/machinery-reference.md`](docs/architecture/domains/cicd/machinery-reference.md) — machinery reference single home (CI/CD own domain, #8758); [`workflow-script-architecture.md`](docs/architecture/domains/cicd/workflow-script-architecture.md) is the target structure. Delivery rules stay in gitops.md.
 
 ## Finding your role
 

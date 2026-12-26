@@ -253,7 +253,7 @@ The unit of this rule is the ISSUE, not the epic (§2 rule 5: one PR per issue):
 
 ## 11. Merge policy and parallel execution
 
-Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`machinery-reference.md`](../../architecture/domains/cicd/machinery-reference.md) — this section states the rules, cicd.md documents the machinery that implements them.
 
 ### Before merge
 
