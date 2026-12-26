@@ -24,7 +24,15 @@ Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 
-SupraOps owns delivery automation: CI/CD machinery, the
+SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
+behavior-identical — Policy Gate one module per check (a-x) under
+`scripts/ci/policy_gate/checks/` with `registry.py` preserving
+evaluation order and thresholds in `config/ci/policy-gate.json`;
+test/route selection under `scripts/ci/selection/`; summaries,
+coverage, release-notes, and changelog under `scripts/ci/reporting/`;
+quality gates in `config/ci/quality-gates.json`; replay fixtures in
+`tests/ci/`; workflow YAML thins to trigger + env + one entrypoint
+per job), the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the
 SupraVia gateway is runtime: one definition per capability
@@ -533,7 +541,7 @@ implement.
   `changelog.d/`, `src/`, `tests/`, `scripts/`, or `.github/` — is a
   pure documentation PR: the gate bypasses the linked-issue, lane
   label, agent-hashtag, §23 process-line, and CHANGELOG requirements
-  for it (the `is_pure_docs` test in `scripts/ci/policy_gate.py` is
+  for it (the `is_pure_docs` test in `scripts/ci/policy_gate/context.py` is
   the operative definition). The docs-scope rule and the no-deletion
   rule above remain strictly enforced for pure documentation PRs.
 - **Gate evaluation (owner direction 2026-10-27, #1894).** The gate

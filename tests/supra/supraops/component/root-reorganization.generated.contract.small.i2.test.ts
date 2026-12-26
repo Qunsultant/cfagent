@@ -29,7 +29,7 @@ describe("root reorganization (#8667)", () => {
   });
 
   it("Policy Gate check (t) rejects new root files", () => {
-    const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+    const gate = readFileSync("scripts/ci/policy_gate/checks/check_t_root_layout.py", "utf8");
     expect(gate).toContain("_root_ratchet_failures");
     expect(gate).toContain("(t) root reorganization");
   });
@@ -38,7 +38,7 @@ describe("root reorganization (#8667)", () => {
 describe("verify-tier1 full Policy Gate (#7654, retired manual equivalent)", () => {
   const script = readFileSync("scripts/ci/verify-tier1.sh", "utf8");
   it("runs policy_gate.py without --diff-only as a command", () => {
-    expect(script).toContain('"$PY" scripts/ci/policy_gate.py --base "$BASE" --head HEAD');
+    expect(script).toContain('"$PY" scripts/ci/policy_gate/__main__.py --base "$BASE" --head HEAD');
     expect(script).not.toMatch(/policy_gate\.py --diff-only/);
   });
   it("takes exact PR body/title/labels and fails closed without them", () => {

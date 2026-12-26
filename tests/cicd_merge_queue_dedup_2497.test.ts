@@ -8,7 +8,7 @@
  *
  * Verifies:
  * 1. policy-gate.yml runs on both pull_request and merge_group and passes GH_TOKEN
- *    so scripts/ci/policy_gate.py evaluates each queued PR individually + aggregate.
+ *    so scripts/ci/policy_gate/__main__.py evaluates each queued PR individually + aggregate.
  * 2. ci.yml enforces a 24h non-transitive tree-dedup anchor (verifying Fast gates +
  *    all 4 Tests shards concluded success), supports a docs-only fast path inside
  *    load-environment, writes to $GITHUB_STEP_SUMMARY, and keeps test-and-verify on if: always().

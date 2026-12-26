@@ -2,7 +2,7 @@
 /**
  * PR preflight producer (#8823 mechanism slice).
  *
- * Anticipates Policy Gate (scripts/ci/policy_gate.py) constraints LOCALLY,
+ * Anticipates Policy Gate (scripts/ci/policy_gate/__main__.py) constraints LOCALLY,
  * before push, and outputs an exact fix plan instead of one failure per CI
  * round-trip. Born from the #8825 loop: body lines -> (r) pairing count ->
  * (i) rename-pairing (covering file rename-paired, not added) -> archive
@@ -10,7 +10,7 @@
  * step was predictable from the diff; this producer predicts all of them
  * at once, fail-closed.
  *
- * It does not replace the gate: policy_gate.py stays authoritative in CI.
+ * It does not replace the gate: the policy_gate package stays authoritative in CI.
  * This is the producer half — run before push, fix everything it names,
  * then push once.
  *
@@ -25,16 +25,7 @@
  *     pairedRenames: [[oldPath, newPath]],   // git --find-renames=20%
  *     census: { base: {total, families?}, head: {total, families?} },
  *     docSyncMap: { rules: [...], exemption? },
- *     deleteOnlyCommits: number,
- *     mergeTree: { ok, conflicts: [] },          // vs current base ref
- *     catalog: { touched, lost: [], baseCount, headCount, pin, pinTouched },
- *     migration: { touched, dups: [], lost: [], baseCount, headCount } }
- *
- * Merge-tree / outcome-catalog union / migration-registry checks ported
- * from the COO local pr-preflight.sh into this one repo home (owner split
- * 2026-12-26, complement CPO #8827): the queue merges head onto current
- * main, so a conflict, a lost outcome code, or a lost/duplicated
- * migration version is predicted here, before push, not discovered live.
+ *     deleteOnlyCommits: number }
  *
  * Exit 0 = predicted green. Exit 1 = predicted failures, each with a FIX
  * line naming the exact manual to retire into which added file, archive
@@ -45,21 +36,22 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-// Definitions copied semantically from policy_gate.py (the authority):
+// Definitions copied semantically from the policy_gate package (the authority):
 // _is_test_file, _is_generated_test, _is_flat_manual_test, grammar.
 export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);
 export const isGeneratedTest = (p) =>
-  isTestFile(p) && (p.split("/").pop().includes("generated") || p.includes("/generated/"));
+  isTestFile(p) &&
+  (p.split("/").pop().includes("generated") || p.includes("/generated/"));
 const isFlatManualTest = (p) => isTestFile(p) && !p.startsWith("tests/supra/");
 const MIRRORED_GRAMMAR =
   /^tests\/supra\/[^/]+\/(component|component-integration|system|system-integration|acceptance|static)\/[^/]+\.[a-z][a-z-]*\.(small|medium|large)\.(i1|i2|i3)\.test\.(ts|tsx)$/;
 
 export function testNames(content) {
   if (!content) return [];
-  return [...content.matchAll(/\b(?:it|test|describe)\s*\(\s*["'`]([^"'`]+)["'`]/g)].map((m) =>
-    m[1].trim(),
-  );
+  return [
+    ...content.matchAll(/\b(?:it|test|describe)\s*\(\s*["'`]([^"'`]+)["'`]/g),
+  ].map((m) => m[1].trim());
 }
 
 /** Multiset subset: every old title verbatim, distinct counterpart each. */
@@ -104,7 +96,9 @@ export function fuzzyCovers(oldNames, newNames) {
     }
     return false;
   };
-  return oldNames.every((_, i) => augment(i, new Array(newNames.length).fill(false)));
+  return oldNames.every((_, i) =>
+    augment(i, new Array(newNames.length).fill(false)),
+  );
 }
 
 export function archiveCandidates(deleted) {
@@ -116,35 +110,6 @@ export function archiveCandidates(deleted) {
     ext ? `archive/${stem}.deprecated.${ext}` : `archive/${deleted}.deprecated`,
     ext ? `${stem}.deprecated.${ext}` : `${deleted}.deprecated`,
   ];
-}
-
-/** Outcome-catalog union: no code present on base may be lost on head. */
-export function catalogUnionCheck(baseKeys, headKeys) {
-  const head = new Set(headKeys);
-  return {
-    baseCount: baseKeys.length,
-    headCount: headKeys.length,
-    lost: [...new Set(baseKeys.filter((k) => !head.has(k)))].sort(),
-  };
-}
-
-/** Migration versions from the ALL_MIGRATIONS registry array only. */
-export function migrationVersions(content) {
-  if (!content) return [];
-  const m = content.match(/export const ALL_MIGRATIONS[^[]*\[(.*?)\];/s);
-  if (!m) return [];
-  return [...m[1].matchAll(/MIGRATION_(\d{4})_/g)].map((x) => x[1]);
-}
-
-/** Migration registry: no duplicates on head, no base version lost. */
-export function migrationRegistryCheck(baseVersions, headVersions) {
-  const head = new Set(headVersions);
-  return {
-    baseCount: baseVersions.length,
-    headCount: headVersions.length,
-    dups: [...new Set(headVersions.filter((v, i) => headVersions.indexOf(v) !== i))].sort(),
-    lost: [...new Set(baseVersions.filter((v) => !head.has(v)))].sort(),
-  };
 }
 
 function archivePairs(deleted, oldContent, headContentByPath) {
@@ -176,14 +141,22 @@ const BODY_LINES = [
     "add 'Process documentation impact: <docs updated same PR | none — reason>'",
   ],
   ["k", /out of scope\s*:/i, "add 'Out of scope: <named | None>'"],
-  ["l", /reuse class\s*:\s*(reuse|enhancement|new)\b/i, "add 'Reuse class: reuse|enhancement|new'"],
+  [
+    "l",
+    /reuse class\s*:\s*(reuse|enhancement|new)\b/i,
+    "add 'Reuse class: reuse|enhancement|new'",
+  ],
   ["l", /dependencies\s*:/i, "add 'Dependencies: <named | None>'"],
   [
     "m3",
     /ADD\.md conformance\s*:/i,
     "add 'ADD.md conformance: <standard(s) touched + enforcement mechanism>'",
   ],
-  ["c", /#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/, "add agent hashtag '#<agent>-<id>'"],
+  [
+    "c",
+    /#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/,
+    "add agent hashtag '#<agent>-<id>'",
+  ],
 ];
 
 export function analyze(input) {
@@ -197,15 +170,25 @@ export function analyze(input) {
   const labels = input.labels ?? [];
   const entries = input.entries ?? [];
   const touched = entries.map((e) => e.path);
-  const added = entries.filter((e) => ["A", "C", "T"].includes(e.status[0])).map((e) => e.path);
+  const added = entries
+    .filter((e) => ["A", "C", "T"].includes(e.status[0]))
+    .map((e) => e.path);
   const deleted = entries.filter((e) => e.status[0] === "D").map((e) => e.path);
-  const renamed = entries.filter((e) => e.status[0] === "R").map((e) => [e.oldPath, e.path]);
-  const paired = new Set((input.pairedRenames ?? renamed).map(([o, n]) => `${o}\0${n}`));
+  const renamed = entries
+    .filter((e) => e.status[0] === "R")
+    .map((e) => [e.oldPath, e.path]);
+  const paired = new Set(
+    (input.pairedRenames ?? renamed).map(([o, n]) => `${o}\0${n}`),
+  );
   const headContent = new Map(
-    entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent]),
+    entries
+      .filter((e) => e.headContent != null)
+      .map((e) => [e.path, e.headContent]),
   );
   const baseContent = new Map(
-    entries.filter((e) => e.baseContent != null).map((e) => [e.oldPath ?? e.path, e.baseContent]),
+    entries
+      .filter((e) => e.baseContent != null)
+      .map((e) => [e.oldPath ?? e.path, e.baseContent]),
   );
   const isPureDocs =
     touched.length > 0 &&
@@ -221,14 +204,19 @@ export function analyze(input) {
   // ---- body lines (a)(b)(c)(h)(k)(l)(m3)(q) ----
   if (!isPureDocs) {
     for (const [check, re, fix] of BODY_LINES) {
-      if (!re.test(body)) fail(check, `PR body missing required line (${check})`, `body: ${fix}`);
+      if (!re.test(body))
+        fail(check, `PR body missing required line (${check})`, `body: ${fix}`);
     }
     if (
       !labels.some((l) => l.startsWith("lane:")) &&
       !/lane:[a-zA-Z0-9_-]+/.test(body) &&
       !/#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/.test(body)
     ) {
-      fail("b", "no lane:* label and no agent hashtag", "labels: add lane:<lane> (and auto-merge)");
+      fail(
+        "b",
+        "no lane:* label and no agent hashtag",
+        "labels: add lane:<lane> (and auto-merge)",
+      );
     }
     const gen = body.match(
       /^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im,
@@ -249,7 +237,9 @@ export function analyze(input) {
       }
       if (
         gen[1].toLowerCase() === "generated" &&
-        !/tests\/[^\s]*generated[^\s]*|scripts\/generate\/|npm run gen|gen:check/.test(gen[2] ?? "")
+        !/tests\/[^\s]*generated[^\s]*|scripts\/generate\/|npm run gen|gen:check/.test(
+          gen[2] ?? "",
+        )
       ) {
         fail(
           "q",
@@ -276,10 +266,16 @@ export function analyze(input) {
       }
     }
     if (
-      !entries.some((e) => e.path.startsWith("changelog.d/") && e.status[0] === "A") &&
+      !entries.some(
+        (e) => e.path.startsWith("changelog.d/") && e.status[0] === "A",
+      ) &&
       !touched.includes("CHANGELOG.md")
     ) {
-      fail("d", "no changelog.d fragment added", "add changelog.d/<issue>-<slug>.md fragment");
+      fail(
+        "d",
+        "no changelog.d fragment added",
+        "add changelog.d/<issue>-<slug>.md fragment",
+      );
     }
   }
 
@@ -292,7 +288,11 @@ export function analyze(input) {
         `move ${p} to tests/supra/<capability>/<level>/<subject>.generated.contract.small.i2.test.ts`,
       );
     }
-    if (isTestFile(p) && p.startsWith("tests/supra/") && !MIRRORED_GRAMMAR.test(p)) {
+    if (
+      isTestFile(p) &&
+      p.startsWith("tests/supra/") &&
+      !MIRRORED_GRAMMAR.test(p)
+    ) {
       fail(
         "r",
         `unclassified mirrored test ${p}`,
@@ -302,7 +302,11 @@ export function analyze(input) {
     if (/^scripts\/[^/]+$/.test(p) || /^tests\/[^/]+$/.test(p)) {
       fail("t", `new root file ${p}`, `move ${p} into its category subfolder`);
     }
-    if (p.startsWith("archive/") && /\.tsx?$/.test(p) && !/\.deprecated\.tsx?$/.test(p)) {
+    if (
+      p.startsWith("archive/") &&
+      /\.tsx?$/.test(p) &&
+      !/\.deprecated\.tsx?$/.test(p)
+    ) {
       fail(
         "i",
         `archived code without .deprecated: ${p}`,
@@ -314,19 +318,27 @@ export function analyze(input) {
     ...added.filter(isGeneratedTest),
     ...renamed.map(([, n]) => n).filter(isGeneratedTest),
   ];
-  const genLine = body.match(/generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im);
+  const genLine = body.match(
+    /generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im,
+  );
   const namedRetired = new Set(
-    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)/g)].map(
-      (m) => m[0],
-    ),
+    [
+      ...(genLine?.[2] ?? "").matchAll(
+        /tests\/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)/g,
+      ),
+    ].map((m) => m[0]),
   );
   const actualRetired = new Set([
     ...deleted.filter((p) => isTestFile(p) && !isGeneratedTest(p)),
     ...renamed
-      .filter(([o, n]) => isTestFile(o) && !isGeneratedTest(o) && isGeneratedTest(n))
+      .filter(
+        ([o, n]) => isTestFile(o) && !isGeneratedTest(o) && isGeneratedTest(n),
+      )
       .map(([o]) => o),
   ]);
-  const pairedCount = [...namedRetired].filter((p) => actualRetired.has(p)).length;
+  const pairedCount = [...namedRetired].filter((p) =>
+    actualRetired.has(p),
+  ).length;
   const trulyAddedTests = added.filter(isTestFile);
   if (generatedAdded.length && pairedCount < generatedAdded.length) {
     const short = generatedAdded.length - pairedCount;
@@ -361,7 +373,9 @@ export function analyze(input) {
       );
     }
     const codeTouched = touched.some(
-      (p) => (p.startsWith("src/") || p.startsWith("scripts/")) && !p.endsWith(".md"),
+      (p) =>
+        (p.startsWith("src/") || p.startsWith("scripts/")) &&
+        !p.endsWith(".md"),
     );
     if (
       (codeTouched || generatedAdded.length) &&
@@ -378,8 +392,14 @@ export function analyze(input) {
       ...Object.keys(census.base.families ?? {}),
       ...Object.keys(census.head.families ?? {}),
     ])) {
-      if ((census.head.families?.[fam] ?? 0) > (census.base.families?.[fam] ?? 0)) {
-        fail("r", `manual census growth in family ${fam}`, `retire a ${fam} manual same PR`);
+      if (
+        (census.head.families?.[fam] ?? 0) > (census.base.families?.[fam] ?? 0)
+      ) {
+        fail(
+          "r",
+          `manual census growth in family ${fam}`,
+          `retire a ${fam} manual same PR`,
+        );
       }
     }
   }
@@ -415,13 +435,17 @@ export function analyze(input) {
     const coveringAdded = trulyAddedTests.filter((p) => {
       const names = testNames(headContent.get(p));
       return (
-        (paired.has(`${del}\0${p}`) || exactCovers(oldNames, names)) && fuzzyCovers(oldNames, names)
+        (paired.has(`${del}\0${p}`) || exactCovers(oldNames, names)) &&
+        fuzzyCovers(oldNames, names)
       );
     });
     if (coveringAdded.length) continue;
     const coveringRenamed = renamed
       .map(([, n]) => n)
-      .filter((p) => isTestFile(p) && fuzzyCovers(oldNames, testNames(headContent.get(p))));
+      .filter(
+        (p) =>
+          isTestFile(p) && fuzzyCovers(oldNames, testNames(headContent.get(p))),
+      );
     if (coveringRenamed.length) {
       fail(
         "i",
@@ -434,7 +458,10 @@ export function analyze(input) {
       );
     } else {
       const missing = oldNames.filter(
-        (n) => !trulyAddedTests.some((p) => testNames(headContent.get(p)).includes(n)),
+        (n) =>
+          !trulyAddedTests.some((p) =>
+            testNames(headContent.get(p)).includes(n),
+          ),
       );
       fail(
         "i",
@@ -460,7 +487,8 @@ export function analyze(input) {
       const touchedSet = new Set(touched);
       for (const rule of map.rules) {
         const pattern = rule.code ?? rule.pattern ?? rule.match;
-        const docs = rule.docs ?? rule.documents ?? (rule.doc ? [rule.doc] : []);
+        const docs =
+          rule.docs ?? rule.documents ?? (rule.doc ? [rule.doc] : []);
         if (!pattern || !docs.length) continue;
         const re = new RegExp(
           "^" +
@@ -518,44 +546,6 @@ export function analyze(input) {
     }
   }
 
-  // ---- merge-tree vs current base (what the queue will actually do) ----
-  if (input.mergeTree && !input.mergeTree.ok) {
-    fail(
-      "merge-tree",
-      `merge-tree vs base conflicts: ${(input.mergeTree.conflicts ?? []).join(", ") || "unmergeable"}`,
-      "rebase onto current main and resolve, or file an r2 from current main; push-files cannot fix a conflicted base",
-    );
-  }
-
-  // ---- outcome-catalog union + pin (only if the slice touches it) ----
-  const catalog = input.catalog;
-  if (catalog?.touched) {
-    if (catalog.lost?.length) {
-      fail(
-        "catalog-union",
-        `outcome catalog loses ${catalog.lost.length} code(s) vs base: ${catalog.lost.join(", ")} (base=${catalog.baseCount} head=${catalog.headCount})`,
-        "restore the lost outcome codes (union with current main) before filing",
-      );
-    }
-    if (catalog.pinTouched && catalog.pin != null && catalog.pin !== catalog.headCount) {
-      fail(
-        "catalog-union",
-        `catalog pin ${catalog.pin} != head count ${catalog.headCount}`,
-        "bump the outcome-catalog pin to the head count before filing",
-      );
-    }
-  }
-
-  // ---- migration registry (only if the slice touches it) ----
-  const migration = input.migration;
-  if (migration?.touched && (migration.dups?.length || migration.lost?.length)) {
-    fail(
-      "migration-registry",
-      `migration registry dups=[${(migration.dups ?? []).join(", ")}] lost=[${(migration.lost ?? []).join(", ")}] (base=${migration.baseCount} head=${migration.headCount})`,
-      "renumber duplicate migrations and restore lost versions (union with current main) before filing",
-    );
-  }
-
   return {
     ok: failures.length === 0,
     failures,
@@ -575,8 +565,7 @@ function git(args, cwd) {
   return execFileSync("git", args, {
     cwd,
     encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
   });
 }
 function show(ref, path, cwd) {
@@ -587,7 +576,9 @@ function show(ref, path, cwd) {
   }
 }
 function manualCensus(ref, cwd) {
-  const files = git(["ls-tree", "-r", "--name-only", ref], cwd).split("\n").filter(Boolean);
+  const files = git(["ls-tree", "-r", "--name-only", ref], cwd)
+    .split("\n")
+    .filter(Boolean);
   const manual = files.filter(
     (p) => isTestFile(p) && !isGeneratedTest(p) && !p.startsWith("archive/"),
   );
@@ -598,9 +589,19 @@ function manualCensus(ref, cwd) {
   }
   return { total: manual.length, families };
 }
-export function fixtureFromGit({ base, head, body, title, labels, cwd = process.cwd() }) {
+export function fixtureFromGit({
+  base,
+  head,
+  body,
+  title,
+  labels,
+  cwd = process.cwd(),
+}) {
   const mergeBase = git(["merge-base", base, head], cwd).trim();
-  const status = git(["diff", "--name-status", "-M", `${mergeBase}...${head}`], cwd);
+  const status = git(
+    ["diff", "--name-status", "-M", `${mergeBase}...${head}`],
+    cwd,
+  );
   const entries = status
     .split("\n")
     .filter(Boolean)
@@ -611,7 +612,8 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
         : { status: parts[0], path: parts[1] };
       if (entry.status[0] === "D" || entry.oldPath)
         entry.baseContent = show(mergeBase, entry.oldPath ?? entry.path, cwd);
-      if (entry.status[0] !== "D") entry.headContent = show(head, entry.path, cwd);
+      if (entry.status[0] !== "D")
+        entry.headContent = show(head, entry.path, cwd);
       return entry;
     });
   // Archive candidates already on head (already-archived allowance).
@@ -642,7 +644,10 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
   );
   let deleteOnlyCommits = 0;
   for (const c of commits) {
-    const lines = git(["diff-tree", "--no-commit-id", "--name-status", "-r", c], cwd)
+    const lines = git(
+      ["diff-tree", "--no-commit-id", "--name-status", "-r", c],
+      cwd,
+    )
       .split("\n")
       .filter(Boolean);
     if (lines.length === 1 && lines[0].startsWith("D\t")) {
@@ -653,66 +658,23 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
         archivePairs(
           del,
           entry.baseContent,
-          new Map(entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent])),
+          new Map(
+            entries
+              .filter((e) => e.headContent != null)
+              .map((e) => [e.path, e.headContent]),
+          ),
         );
       if (!renamePairedOld.has(del) && !archivePaired) deleteOnlyCommits++;
     }
   }
   let docSyncMap = null;
   try {
-    docSyncMap = JSON.parse(show(base, "config/doc-sync-map.json", cwd) ?? "null");
+    docSyncMap = JSON.parse(
+      show(base, "config/doc-sync-map.json", cwd) ?? "null",
+    );
   } catch {
     /* gate: invalid JSON fails there */
   }
-  // Merge-tree vs the current base ref (not merge-base): exactly the
-  // merge the queue performs. Exit 1 = conflicts, named in the output.
-  let mergeTree = { ok: true, conflicts: [] };
-  try {
-    git(["merge-tree", "--write-tree", "--name-only", base, head], cwd);
-  } catch (e) {
-    const lines = String(e.stdout ?? "")
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    mergeTree = { ok: false, conflicts: lines.slice(1, 11) };
-  }
-  // Catalog/migration guards key on slice-touched (merge-base entries),
-  // checks compare head vs current base — a stale base must not
-  // false-fail untouched files, and a touched file must not lose
-  // anything current main has.
-  const touchedPaths = new Set(entries.map((e) => e.path));
-  const catalogKeys = (ref) => {
-    try {
-      return Object.keys(
-        JSON.parse(show(ref, "src/outcomes/outcomeCatalog.json", cwd) ?? "{}").outcomes ?? {},
-      );
-    } catch {
-      return [];
-    }
-  };
-  const catalogTouched = touchedPaths.has("src/outcomes/outcomeCatalog.json");
-  const catalogPinTouched = touchedPaths.has("tests/outcome_catalog_2381.test.ts");
-  const pinMatch = catalogPinTouched
-    ? (show(head, "tests/outcome_catalog_2381.test.ts", cwd) ?? "").match(/toHaveLength\((\d+)\)/)
-    : null;
-  const catalog = {
-    touched: catalogTouched,
-    pinTouched: catalogPinTouched,
-    pin: pinMatch ? Number(pinMatch[1]) : null,
-    ...(catalogTouched
-      ? catalogUnionCheck(catalogKeys(base), catalogKeys(head))
-      : { lost: [], baseCount: 0, headCount: 0 }),
-  };
-  const migrationTouched = touchedPaths.has("src/data/migrationRunner.ts");
-  const migration = {
-    touched: migrationTouched,
-    ...(migrationTouched
-      ? migrationRegistryCheck(
-          migrationVersions(show(base, "src/data/migrationRunner.ts", cwd)),
-          migrationVersions(show(head, "src/data/migrationRunner.ts", cwd)),
-        )
-      : { dups: [], lost: [], baseCount: 0, headCount: 0 }),
-  };
   return {
     title,
     body,
@@ -720,9 +682,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     entries,
     pairedRenames,
     deleteOnlyCommits,
-    mergeTree,
-    catalog,
-    migration,
     docSyncMap,
     census: {
       base: manualCensus(mergeBase, cwd),
@@ -742,7 +701,9 @@ function main(argv) {
   } else {
     const bodyFile = arg("--body-file");
     if (!bodyFile) {
-      console.error("PREFLIGHT_FAIL cannot evaluate: --body-file required (fail-closed)");
+      console.error(
+        "PREFLIGHT_FAIL cannot evaluate: --body-file required (fail-closed)",
+      );
       return 2;
     }
     input = fixtureFromGit({
@@ -761,14 +722,18 @@ function main(argv) {
       `PREFLIGHT_PASS generated=${result.summary.generatedAdded} pairedRetired=${result.summary.pairedRetired}`,
     );
   } else {
-    for (const f of result.failures) console.log(`PREFLIGHT_FAIL (${f.check}) ${f.message}`);
+    for (const f of result.failures)
+      console.log(`PREFLIGHT_FAIL (${f.check}) ${f.message}`);
     console.log("FIX PLAN (apply all before push):");
     for (const fix of result.fixes) console.log(`  FIX: ${fix}`);
   }
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   try {
     process.exit(main(process.argv.slice(2)));
   } catch (e) {

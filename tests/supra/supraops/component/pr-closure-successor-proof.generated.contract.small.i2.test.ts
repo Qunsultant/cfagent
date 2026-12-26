@@ -2105,11 +2105,14 @@ describe("zero-approval closure (#8818)", () => {
 // local git checkout first, gh reads retry transient rate limits, and
 // the alert must name the exact proof failure reason.
 describe("policy gate trusted extraction (#8843)", () => {
-  it("runs from a /tmp copy without parents[2] crash", () => {
+  it("runs from a /tmp copy without parents crash", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-"));
-    const copy = path.join(dir, "trusted_policy_gate.py");
-    fs.copyFileSync(path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py"), copy);
-    const out = execFileSync("python3", [copy, "--help"], { encoding: "utf-8" });
+    const root = path.resolve(__dirname, "../../../..");
+    fs.cpSync(path.join(root, "scripts/ci/policy_gate"), path.join(dir, "scripts/ci/policy_gate"), { recursive: true });
+    fs.cpSync(path.join(root, "scripts/ci/shared"), path.join(dir, "scripts/ci/shared"), { recursive: true });
+    fs.cpSync(path.join(root, "config/ci"), path.join(dir, "config/ci"), { recursive: true });
+    const copy = path.join(dir, "scripts/ci/policy_gate/__main__.py");
+    const out = execFileSync("python3", [copy, "--help"], { encoding: "utf-8", cwd: dir });
     expect(out).toContain("Evaluate cfagent Policy Gate");
   });
 });

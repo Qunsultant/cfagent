@@ -38,13 +38,13 @@ archive/tests/pr_closure_watchdog_5741.deprecated.ts
 # Pre-existing unformatted scripts touched by #8829 only for repo-root
 # path anchoring; whole-file reformat is churn outside the bug fix.
 # Remove each entry in the slice that reformats that file.
-scripts/ci/assemble-changelog.mjs
+scripts/ci/reporting/changelog.mjs
 scripts/ci/deploy-worker.mjs
 scripts/ci/generate-auto-merge-workflow.mjs
-scripts/ci/playwright-route-universe.mjs
-scripts/ci/release-notes.mjs
-scripts/ci/select-affected-tests.mjs
-scripts/ci/summarize-vitest.mjs
+scripts/ci/selection/playwright-route-universe.mjs
+scripts/ci/reporting/release-notes.mjs
+scripts/ci/selection/affected-tests.mjs
+scripts/ci/reporting/vitest-summary.mjs
 scripts/docker/docker-entrypoint.mjs
 scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs

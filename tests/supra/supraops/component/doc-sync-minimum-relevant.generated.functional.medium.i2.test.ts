@@ -92,7 +92,7 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
       return execFileSync(
         "python3",
         [
-          path.join(root, "scripts/ci/policy_gate.py"),
+          path.join(root, "scripts/ci/policy_gate/__main__.py"),
           "--base",
           "main",
           "--head",

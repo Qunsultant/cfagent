@@ -271,7 +271,7 @@ import { join } from "node:path";
 // @ts-expect-error plain .mjs CI script, no types
 import { staleBaseVerdict, formatPinImpact } from "../../../../scripts/ci/preflight.mjs";
 // @ts-expect-error plain .mjs CI script, no types
-import { pinImpact } from "../../../../scripts/ci/select-affected-tests.mjs";
+import { pinImpact } from "../../../../scripts/ci/selection/affected-tests.mjs";
 
 describe("stale-base check", () => {
   it("current base passes, stale base fails, --allow-stale overrides", () => {

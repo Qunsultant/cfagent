@@ -11,7 +11,7 @@
  * Default: the route's own URL from nav-config.json (the URL registry,
  * SSOT until #7494 slice 2 inverts it). Overrides — each with the
  * reason the default is not the mounted URL — are externalized in
- * the one CI config home, config/quality-gates.json
+ * the one CI config home, config/ci/quality-gates.json
  * `ci.playwright.urlOverrides` (#8168), shared with the generated
  * Playwright route universe.
  */

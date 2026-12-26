@@ -12,9 +12,9 @@
  * instead of burning the budget route by route.
  *
  * Route universe is GENERATED from the one catalogue/register named
- * in config/quality-gates.json `ci.playwright` — every route
+ * in config/ci/quality-gates.json `ci.playwright` — every route
  * dispositioned template/hub/shell/exception with named reason/owner
- * (scripts/ci/playwright-route-universe.mjs). No hand list, no pinned
+ * (scripts/ci/selection/playwright-route-universe.mjs). No hand list, no pinned
  * count. Nightly: all configured routes. PR: related routes only +
  * shared/global critical smoke (CI passes PLAYWRIGHT_ROUTE_IDS and
  * PLAYWRIGHT_SHARD_INDEX/COUNT; unset = all configured, local run).
@@ -36,7 +36,7 @@ import { test, expect } from "@playwright/test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error plain-JS shared CI module, no type declarations
-import { loadPlaywrightConfig, routeUniverse, partition } from "../scripts/ci/playwright-route-universe.mjs";
+import { loadPlaywrightConfig, routeUniverse, partition } from "../scripts/ci/selection/playwright-route-universe.mjs";
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);

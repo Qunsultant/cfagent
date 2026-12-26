@@ -35,7 +35,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 
 | File | Workflow name | Purpose | Triggers | Required check | Owning lane | Status |
 |---|---|---|---|---|---|---|
-| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, affected behavior tests in Fast gates (selection via scripts/ci/select-affected-tests.mjs, depth-bounded by `affectedTestMaxDepth` in config/quality-gates.json, no full-suite fallback, pin tests excluded — #8168), Playwright + coverage advisory only (aggregator never blocks on playwright-gate failure/cancellation, #8168; Playwright route universe generated from the one nav catalogue, nightly all configured routes, PR related + critical smoke, params in config/quality-gates.json ci.playwright), aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/ci.yml` | Continuous Integration & Test Verification | Quality way suprahub-SW-21 / affected-test CI (#7748): capability test suites mirror source homes (`tests/supra/<capability>/` ↔ `src/supra/<capability>/`, migrating on touch); dependency review, env load + tree-dedup + diff classification, fast gates always, affected behavior tests in Fast gates (selection via scripts/ci/selection/affected-tests.mjs, depth-bounded by `affectedTestMaxDepth` in config/ci/quality-gates.json, no full-suite fallback, pin tests excluded — #8168), Playwright + coverage advisory only (aggregator never blocks on playwright-gate failure/cancellation, #8168; Playwright route universe generated from the one nav catalogue, nightly all configured routes, PR related + critical smoke, params in config/ci/quality-gates.json ci.playwright), aggregator; nightly schedule + dispatch always full suite | pull_request, merge_group, workflow_dispatch, schedule (nightly full) | Load Active Environment; Test & Build (Node 22) [PROD] | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/policy-gate.yml` | Policy Gate | gitops policy as code: linked issue, lane label, hashtag, changelog, §9 lines; evaluator runs from trusted main (#2556) | pull_request, merge_group | Policy Gate | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/codeql.yml` | CodeQL | SAST gate (javascript-typescript), docs-only fast path, weekly full scan | pull_request, merge_group, workflow_dispatch, schedule (Mon 06:17 UTC) | Analyze (javascript-typescript) | CISO (SecHub) interest; fleet-shared gate | active |
 | `.github/workflows/gitleaks.yml` | Secret Scanning | Secret-scan gate (diff scan) + nightly full-history backstop | pull_request, merge_group, schedule (daily 04:23 UTC), workflow_dispatch | Gitleaks secret scan | CISO (SecHub) interest; fleet-shared gate | active |
@@ -66,6 +66,9 @@ Consolidated away by #7712 (functions preserved, files removed):
 `secops-findings-watch.yml`, `dependency-audit.yml` → `watchdog.yml`;
 `close-merged-issues.yml`, `pr-closure-watchdog.yml` → `pr-closed.yml`;
 `d1-regenerate.yml`, `probe-public-mcp-schema.yml` → `ops-dispatch.yml`.
+
+CI machinery layout (#8758 slice 3): see the sole home,
+[docs/supra/supraops.md](../../../supra/supraops.md).
 
 ## Parameters
 
@@ -269,7 +272,7 @@ the pending SupraTap and documentation slices merge.
   release exception still requires green checks for the exact commit;
   it skips waiting for nightly, never tests.
 - **Parameters:** timeouts, shard counts, fetch depths, retention, and
-  release settings live in `config/quality-gates.json` under `ci.*`.
+  release settings live in `config/ci/quality-gates.json` under `ci.*`.
   No repository variables mirror them. Bootstrap fields the platform
   evaluates before checkout are the only literals.
 - **Deployment:** not enabled anywhere. Runtime is Docker only; the
@@ -325,14 +328,14 @@ Evidence (verified 2026-12-13):
 ## CI optimization implementation (#8168)
 
 Pull requests run related tests only in one cached job using the direct
-selector in `scripts/ci/select-affected-tests.mjs` (direct importers plus one
+selector in `scripts/ci/selection/affected-tests.mjs` (direct importers plus one
 barrel pass-through). The full suite runs sharded on the nightly schedule;
 the nightly release follows only a green scheduled run. Parameters and
-defaults live in `config/quality-gates.json` under `ci.*`; repository
+defaults live in `config/ci/quality-gates.json` under `ci.*`; repository
 variables are not used. Deployment remains disabled and Docker only.
 One named exception to pin exclusion: any `docs/` change (or a change
 to `scripts/generate/generate-document-index.mjs` / `config/document-index.json`)
-selects `tests/document_index_pin_8051.test.ts`, so a document move
+selects `tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts`, so a document move
 without regenerating the per-folder indexes (`npm run docs:index`)
 fails named in existing CI (#8051 slice 6). Second named exception:
 any `src/` change (or `tsconfig.json` / `vite.config.ts`) selects
@@ -369,9 +372,9 @@ required-checks-by-name (`requiredChecks` in `config/auto-merge.json`,
 Playwright shard never blocks enrollment when the required checks are
 green, and a missing required check fails closed (#8168).
 
-- **Route universe generated, not hand-listed.** `scripts/ci/playwright-route-universe.mjs`
+- **Route universe generated, not hand-listed.** `scripts/ci/selection/playwright-route-universe.mjs`
   generates every route from the one catalogue/register named in
-  `config/quality-gates.json` `ci.playwright.routeSource` (nav-config
+  `config/ci/quality-gates.json` `ci.playwright.routeSource` (nav-config
   routes). Every route is dispositioned by profile —
   template (full geometry) / hub / shell (rendered + no-overflow) /
   exception (recorded, not captured) — with named reason and owner.
@@ -387,11 +390,11 @@ green, and a missing required check fails closed (#8168).
   file/directory) plus the shared/global critical smoke set
   (`ci.playwright.smokeRouteIds`); a shared/global change selects
   smoke, never the whole universe. Selection is computed in
-  `load-environment` by `scripts/ci/select-playwright-routes.mjs`.
+  `load-environment` by `scripts/ci/selection/playwright-routes.mjs`.
 - **One config home.** Route source/states/profiles/smoke/modes,
   workers, shards, waits, timeouts, retries, fail-fast, screenshot
   threshold, server mode/host/port/command, URL overrides, exceptions
-  and the duration budget all live in `config/quality-gates.json`
+  and the duration budget all live in `config/ci/quality-gates.json`
   `ci.playwright`. No repository variables; no hardcoded
   waits/workers/timeouts in `playwright.config.ts` or the spec.
 - **Duration budget / fail-fast.** Shards (`routesPerShard`/`maxShards`,
@@ -529,5 +532,3 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
-
-One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip in CI mode, where no PR body file exists, never a false failure. The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`e2e/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior.

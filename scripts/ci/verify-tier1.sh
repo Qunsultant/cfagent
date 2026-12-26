@@ -16,7 +16,7 @@
 #   4. migration-pin lint        — the "latest is N" ownership rule (#3189)
 #   5. changed-file lint         — defect-class ratchet (#3926)
 #   6. FULL Policy Gate          — diff checks AND body/title/label checks
-#      (scripts/ci/policy_gate.py without --diff-only, exact PR body/title/
+#      (scripts/ci/policy_gate/__main__.py without --diff-only, exact PR body/title/
 #      labels via --pr-body-file/--pr-title/--pr-labels or PR_BODY/PR_TITLE/
 #      PR_LABELS env). --diff-only excluded body/title/label letters and
 #      shipped CI-red PRs (#7654); Tier 1 now fails closed without them.
@@ -164,7 +164,7 @@ fi
 
 step "Pin suites (accounting, censuses, router inventory, policy-gate guards)" npm run test:pins
 step "Migration latest-pin lint (#3189)" bash scripts/ci/check-migration-pins.sh
-step "Changed-file lint ratchet (#3926)" node scripts/ci/lint-changed.mjs
+step "Changed-file lint ratchet (#3926)" node scripts/ci/selection/lint-changed.mjs
 
 if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
 # Full Policy Gate (#7654): exact PR body/title/labels, never --diff-only.
@@ -179,7 +179,7 @@ if [ -z "${PR_BODY:-}" ] || [ -z "${PR_TITLE:-}" ] || [ -z "${PR_LABELS:-}" ]; t
 fi
 export PR_BODY PR_TITLE PR_LABELS
 step "Policy Gate FULL (diff + body/title/labels, exact PR text)" \
-  "$PY" scripts/ci/policy_gate.py --base "$BASE" --head HEAD
+  "$PY" scripts/ci/policy_gate/__main__.py --base "$BASE" --head HEAD
 
 note ""
 note "================ TIER 1 SUMMARY ================"
