@@ -1957,21 +1957,32 @@ in `src/**` at any path for net-new `*_DOOR_OPERATIONS`/
 `*_OPERATIONS` hand arrays, `scope: 'mcp:'` operation entries with
 inputSchema/handler, and fake `*_GENERATED_DEFINITIONS` projections.
 Removal passes; renaming a hand registry outside `doors/` does not.
-Exemption is proven only: `@generated`/DO NOT EDIT header for
-generated, exact `definition`/`definitions` name or `definition/`
-directory declaring identity/operations/data/ui/test markers, or
-`defineDoor`/`defineOperation` in the same file. The derived
+Exemption is proven only (#8716, owner exact bypass 2026-12-26):
+a generated header naming its generator, exact
+`definition`/`definitions` name or `definition/` directory declaring
+identity/operations/data/ui/testInvariants as structured keys, or a
+conforming `defineDoor`/`defineOperation` declaration (every
+required key, no retired spelling; spread of an in-file const
+resolves). A defineDoor mention or comment, one conforming call
+beside a hand registry, retired scope/inputSchema/outputSchema/
+handler entries, `*_OPERATIONS.push` expansion, and fake
+`*_GENERATED_DEFINITIONS` `.map` projections all fail. The derived
 manual-surface census never increases. Check (q): `Generation:
 behavior`/`not-applicable` on `src/supra/**` capability code names a
-residue issue and why generation does not cover it, else it fails.
+residue issue and why generation does not cover it, and
+`Generation: generated` names its generated-test or generator
+evidence in the same line, else it fails. Check (w) residency
+(#8716/#8117): derived outside-`src/supra/<capability>/` census per
+family (allowlist `config/residency.json`, trusted-base read) never
+increases per family or total, and a capability-code PR shrinks the
+total strictly down until zero.
 Author the surface once in the capability definition
 (`docs/architecture/solution/suprahub-solution.md`,
 mapping in `docs/architecture/standards/index.md`) and generate it
 through the one CTO pipeline (#8116); drift proof is #8646. Residue
 not duplicated here: check (v) `registerTool` ratchet (#8333,
 derived census outside `registerDoors.ts`, only shrinks),
-check (p) CEO #8450,
-residency COO #8716. Existing manual surfaces retire only by
+check (p) CEO #8450. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
 
