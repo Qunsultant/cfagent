@@ -64,11 +64,8 @@ queue is drift, in the base and in every extension.
 
 ## 3. Extensions — buyable add-ons
 
-Fourteen ownable capabilities are extensions (base 17 of 33 total;
-SupraRSI is an extension, owner ruling 2026-12-13). Two are not yet
-classified base or extension, recorded not hidden: SupraSrv (32nd)
-and SupraOps (33rd, TekHub, owner ruling 2026-12-25) — classification
-awaits an owner ruling; neither is in the base until ruled in.
+The remaining fifteen ownable capabilities are extensions (base 17
+of 32 total; SupraRSI is an extension, owner ruling 2026-12-13),
 grouped by owning hub (suprahub.md §1). Each extension stands on the base and is
 consumed through ports over portable contracts (HTTP, MCP, events,
 resolved in SupraReg).
@@ -132,7 +129,7 @@ delivery through SupraPub.
 
 ## 5. Stewardship
 
-TekHub owns the shared runtime core (SupraFlo, SupraQue, SupraVia) and SupraOps (33rd ownable capability, owner ruling 2026-12-25; base/extension classification pending),
+TekHub owns the shared runtime core (SupraFlo, SupraQue, SupraVia),
 stewards the runtimes of the OpsHub-owned SupraTik, SupraDoc, and
 SupraPub, and holds substrate stewardship of SupraSet and SupraReg.
 OpsHub owns run-and-deliver operations (SupraExe, SupraTik, SupraSrv,

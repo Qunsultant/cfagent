@@ -111,7 +111,6 @@ export default defineConfig({
       { find: "@supra/rsi", replacement: configPath("./src/supra/suprarsi/index.ts") },
       { find: "@supra/ivv", replacement: configPath("./src/supra/supraivv/index.ts") },
       { find: "@supra/srv", replacement: configPath("./src/supra/suprasrv/index.ts") },
-      { find: "@supra/ops", replacement: configPath("./src/supra/supraops/index.ts") },
       {
         find: "@supra/pub/doors",
         replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
@@ -726,10 +725,7 @@ export default defineConfig({
       { find: "@supra/syn", replacement: configPath("./src/supra/suprasyn/index.ts") },
       { find: "@supra/pre", replacement: configPath("./src/supra/suprapre/index.ts") },
       { find: "@supra/aud", replacement: configPath("./src/supra/supraaud/index.ts") },
-      {
-        find: "@supra/doc/client/reports-surface",
-        replacement: configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx"),
-      },
+      { find: "@supra/doc/client/reports-surface", replacement: configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx") },
       { find: "@supra/doc/publish", replacement: configPath("./src/supra/supradoc/publish.ts") },
       {
         find: "@supra/doc/client",
@@ -805,7 +801,6 @@ export default defineConfig({
       "@supra/rsi": configPath("./src/supra/suprarsi/index.ts"),
       "@supra/ivv": configPath("./src/supra/supraivv/index.ts"),
       "@supra/srv": configPath("./src/supra/suprasrv/index.ts"),
-      "@supra/ops": configPath("./src/supra/supraops/index.ts"),
       "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
       "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
       "@supra/reg/operations": configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
@@ -1150,9 +1145,7 @@ export default defineConfig({
       "@supra/syn": configPath("./src/supra/suprasyn/index.ts"),
       "@supra/pre": configPath("./src/supra/suprapre/index.ts"),
       "@supra/aud": configPath("./src/supra/supraaud/index.ts"),
-      "@supra/doc/client/reports-surface": configPath(
-        "./src/supra/supradoc/client/SupraDocReportsSurface.tsx",
-      ),
+      "@supra/doc/client/reports-surface": configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx"),
       "@supra/doc/publish": configPath("./src/supra/supradoc/publish.ts"),
       "@supra/doc/client": configPath("./src/supra/supradoc/client/index.ts"),
       "@supra/doc/storage": configPath("./src/supra/supradoc/storage.ts"),
@@ -1180,3 +1173,4 @@ export default defineConfig({
     },
   },
 });
+

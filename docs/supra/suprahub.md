@@ -8,12 +8,10 @@
 
 ## Verification note
 
-- **Ownable capability count: 33.** SupraRSI (the agentic capability, RSIHub,
+- **Ownable capability count: 32.** SupraRSI (the agentic capability, RSIHub,
 owner ruling 2026-12-11) is the 30th ownable capability — see
 `docs/architecture/solution/suprarsi-solution.md`. SupraDoc (OpsHub; TekHub when added 2026-12-03)
-was the 29th. SupraIVV (GRCHub; SecHub when added, owner direction 2026-12-15) is the 31st; SupraSrv (OpsHub, owner ruling 2026-12-15, issue #7779) is the 32nd;
-SupraOps (TekHub, owner ruling 2026-12-25) is the 33rd: delivery
-automation and the one generation pipeline (programme #8109).
+was the 29th. SupraIVV (GRCHub; SecHub when added, owner direction 2026-12-15) is the 31st; SupraSrv (OpsHub, owner ruling 2026-12-15, issue #7779) is the 32nd.
 SupraWay remains the catalogue of operating patterns, not an ownable
 capability. Counted from `docs/supra/supralab.md` on main (naming
 hierarchy §1 and layer matrix §2.1). SupraHub itself is not a capability.
@@ -40,11 +38,11 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 
 | Hub | Owner executive | Domain | Owns (capabilities) | Absorbed functions |
 |---|---|---|---|---|
-| [OrgHub](hubs/orghub.md) | CEO | Organization and strategy | None of the 33 (see note) | People/agents workforce |
+| [OrgHub](hubs/orghub.md) | CEO | Organization and strategy | None of the 32 (see note) | People/agents workforce |
 | [BizHub](hubs/bizhub.md) | CBO | Business architecture and commercial | SupraSoc, SupraMkt, SupraSku | — |
 | [ExpHub](hubs/exphub.md) | CPO | Product and experience | SupraExp | — |
 | [OpsHub](hubs/opshub.md) | COO | Operations and service-delivery | SupraExe, SupraTik, SupraSrv (owner ruling 2026-12-15), SupraDoc, SupraPub (owner ruling 2026-12-17; TekHub stewards runtime) | — |
-| [TekHub](hubs/tekhub.md) | CTO | Technology and engineering | SupraFlo, SupraQue, SupraVia, SupraOps (owner ruling 2026-12-25) (+ substrate stewardship of SupraSet, SupraReg; runtime stewardship for the OpsHub scheduling/report/delivery runtimes — see notes) | — |
+| [TekHub](hubs/tekhub.md) | CTO | Technology and engineering | SupraFlo, SupraQue, SupraVia (+ substrate stewardship of SupraSet, SupraReg; runtime stewardship for the OpsHub scheduling/report/delivery runtimes — see notes) | — |
 | WisHub | CDO | Data and knowledge | SupraTap, SupraKno, SupraLin, SupraRec | — |
 | RSIHub | CAIO | AI, agent, and improvement | SupraSyn, SupraRSI | — |
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — |
@@ -56,13 +54,13 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 
 Notes on ownership:
 
-- **OrgHub owns none of the 33.** Its domain is strategy, objectives, and the workforce — exercised through other capabilities (SupraKno for evidence, SupraRev for realized benefits, SupraAud for verdicts), not through a SupraHub capability of its own. This is a finding, not a gap: not every hub owns a capability; some hubs are pure consumers and orchestrators. (OrgHub stewards the SupraWay catalogue — see §2.1 — which is stewardship of the pattern list, not ownership of a capability.)
+- **OrgHub owns none of the 32.** Its domain is strategy, objectives, and the workforce — exercised through other capabilities (SupraKno for evidence, SupraRev for realized benefits, SupraAud for verdicts), not through a SupraHub capability of its own. This is a finding, not a gap: not every hub owns a capability; some hubs are pure consumers and orchestrators. (OrgHub stewards the SupraWay catalogue — see §2.1 — which is stewardship of the pattern list, not ownership of a capability.)
 - **SupraTik, SupraDoc, SupraPub — OpsHub-owned, TekHub stewards the runtime** (SupraTik owner ruling 2026-12-12; SupraDoc/SupraPub owner ruling 2026-12-17). Ownership sits with the COO; TekHub operates the scheduler, report-generation, and delivery runtimes as part of the shared runtime.
 - **GRCHub assurance triad** (owner ruling 2026-12-17): SupraPre sets limits before execution, SupraAud renders verdicts after, SupraIVV proves change correctness independently of the builder. SupraExe remains OpsHub-owned so the limit-setter and judge do not own the executor (separation of duties).
 - **TekHub holds the shared runtime.** hubs/README.md §3: "CTO provides shared runtime and engineering infrastructure." That is why the execution, scheduling, transport, ingress, delivery, and substrate capabilities live there — they are the runtime every other hub runs on.
 - **SupraRec — WisHub** (decided 2026-12-02: the ledger contract follows the data store, not the engine). All five substrate capabilities now have a named steward in §2.
 - **SupraBox — InvHub** (decided 2026-12-02: the sandbox's main use is evaluation in the investment pipeline; SupraBox is sandboxing, not research).
-- **All 33 ownable capabilities are assigned; none are open.** Assigned ownership covers 33 of 33 ownable capabilities. (SupraRSI, RSIHub, owner ruling 2026-12-11 — the 30th. SupraIVV, GRCHub (SecHub when added, owner direction 2026-12-15; transferred 2026-12-17) — the 31st: independent verification & validation, selective capability suites; program #7770, design `docs/architecture/solution/supraivv-solution.md`. SupraSrv, OpsHub, owner ruling 2026-12-15, the 32nd: shared serve (pull) capability, one serve pull path for all hubs; issue #7779, record `docs/supra/suprasrv.md`. SupraOps, TekHub, owner ruling 2026-12-25 — the 33rd: delivery automation and the one generation pipeline; programme #8109, record `docs/supra/supraops.md`; no outside-count exception.)
+- **All 32 ownable capabilities are assigned; none are open.** Assigned ownership covers 32 of 32 ownable capabilities. (SupraRSI, RSIHub, owner ruling 2026-12-11 — the 30th. SupraIVV, GRCHub (SecHub when added, owner direction 2026-12-15; transferred 2026-12-17) — the 31st: independent verification & validation, selective capability suites; program #7770, design `docs/architecture/solution/supraivv-solution.md`. SupraSrv, OpsHub, owner ruling 2026-12-15, the 32nd: shared serve (pull) capability, one serve pull path for all hubs; issue #7779, record `docs/supra/suprasrv.md`.)
 
 The base platform composed from §2, §2.2, and the TekHub shared runtime is **SupraPod** — defined in [`suprapod.md`](suprapod.md), with the remaining capabilities as buyable extensions.
 
@@ -130,7 +128,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### OrgHub — CEO, organization and strategy (owns people/agents workforce)
 
-- **Owns: none of the 33** (see §1 note).
+- **Owns: none of the 32** (see §1 note).
 - **Stewards:** the SupraWay pattern catalogue (§2.1) — stewardship of the pattern list, not ownership of a capability.
 - **Consumes (domain-specific):** SupraKno (strategy evidence, searchable institutional record), SupraRev (realized benefits and revenue by channel), SupraAud (verdicts on outcomes and track records), SupraRes (research artifacts informing strategy).
 
@@ -151,7 +149,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### TekHub — CTO, technology and engineering
 
-- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." hubs/README.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraOps** — "delivery automation and the one generation pipeline: CI/CD machinery, the SupraOps QA runner, and the one generation pipeline" (owner ruling 2026-12-25; programme #8109). **SupraDoc, SupraPub** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-17. **SupraSet, SupraReg** — substrate stewardship (§2). SupraWho transferred to SecHub/CISO by owner ratification 2026-12-15. **SupraTik** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-12.
+- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." hubs/README.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraDoc, SupraPub** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-17. **SupraSet, SupraReg** — substrate stewardship (§2). SupraWho transferred to SecHub/CISO by owner ratification 2026-12-15. **SupraTik** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-12.
 - **Consumes (domain-specific):** SupraPre (the engine honors refusals), SupraSyn (synthesized tools land in engineering), SupraLin (observability of the engine over SupraRec records).
 
 #### WisHub — CDO, data and knowledge
@@ -212,9 +210,8 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 | SupraMkt | Product Management | BizHub | ExpHub, OrgHub | Marketing: ads, curated partner marketplace, developer sponsorships, deal feed |
 | SupraIVV | Safety & Audit | GRCHub | All hubs | Independent verification & validation: selective capability suites, pins, preflight, nightly verdicts |
 | SupraSrv | Platform Core | OpsHub | All hubs | One serve (pull) path for all hubs: shared serve capability (owner ruling 2026-12-15, issue #7779); record `docs/supra/suprasrv.md` |
-| SupraOps | Platform Core | TekHub | All hubs | Delivery automation and the one generation pipeline: CI/CD machinery, QA runner, generated surfaces from one definition (owner ruling 2026-12-25, programme #8109); record `docs/supra/supraops.md` |
 
-Ownership count: 33 of 33 assigned; 0 open. Per hub: TekHub 6, WisHub 4, FinHub 3, ExpHub 1, BizHub 3, InvHub 4, SecHub 2, GRCHub 3, OpsHub 5, RSIHub 2, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
+Ownership count: 32 of 32 assigned; 0 open. Per hub: TekHub 5, WisHub 4, FinHub 3, ExpHub 1, BizHub 3, InvHub 4, SecHub 2, GRCHub 3, OpsHub 5, RSIHub 2, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
 
 ```mermaid
 flowchart TD
@@ -236,13 +233,12 @@ flowchart TD
     supradoc["SupraDoc"]
     suprapub["SupraPub"]
   end
-  subgraph tekhub["TekHub — CTO · 6 assigned"]
+  subgraph tekhub["TekHub — CTO · 5 assigned"]
     supraflo["SupraFlo"]
     supraque["SupraQue"]
     supravia["SupraVia"]
     suprareg["SupraReg"]
     supraset["SupraSet"]
-    supraops["SupraOps"]
   end
   subgraph wishub["WisHub — CDO · 4 owned"]
     supratap["SupraTap"]
@@ -288,10 +284,10 @@ flowchart TD
 - Live: SupraExe, SupraCap
 - Safety: SupraPre, SupraLin, SupraSec
 - Platform: SupraExp, SupraRec, SupraSet, SupraReg, SupraPub, SupraWho,
-  SupraPay, SupraVia, SupraSku, SupraDoc, SupraSrv, SupraOps
+  SupraPay, SupraVia, SupraSku, SupraDoc, SupraSrv
 - Commercial: SupraRev, SupraSoc, SupraSub, SupraMkt
 
-33 ownable capabilities. SupraWay is the pattern catalogue (§2.1), not a
+32 ownable capabilities. SupraWay is the pattern catalogue (§2.1), not a
 capability, and is not counted here.
 
 ### 3.1 Generalization vs specialization
@@ -335,7 +331,7 @@ evidence shape is the specialization.
 
 ```text
 src/
-├── supra/                  # ALL 33 ownable capabilities — ONE implementation each, stewarded by the owning hub — plus the SupraWay pattern catalogue
+├── supra/                  # ALL 32 ownable capabilities — ONE implementation each, stewarded by the owning hub — plus the SupraWay pattern catalogue
 │   ├── suprasec/           # SecHub (substrate)
 │   ├── suprareg/           # TekHub (substrate)
 │   ├── supraset/           # TekHub (substrate)
@@ -366,7 +362,6 @@ src/
 │   ├── suprasoc/           # BizHub
 │   ├── supramkt/           # BizHub
 │   ├── supraaud/           # SecHub
-│   ├── supraops/           # TekHub
 │   └── supraway/           # pattern catalogue, not a capability implementation (stewarded by OrgHub, see §2.1)
 ├── platforms/
 │   ├── orghub/             # OrgHub — CEO
@@ -416,7 +411,7 @@ Each `src/platforms/<hub>/` holds **only that hub's domain code**: its routes/do
 ### Principles
 
 1. **One directory per hub, only that hub's domain code.** A hub's directory never contains a capability implementation. A hub that needs a capability imports it from `src/supra/<capability>/` or calls it through the explicit contract (§5), never by copying its code.
-2. **All 33 ownable capabilities live in one home (`src/supra/<capability>/`), implemented once, stewarded by the owning hub.** The five substrate capabilities are the common capabilities (§2); the other 26 are platform-wide capabilities owned by their hubs. The SupraWay pattern catalogue lives at `src/supra/supraway/` as the catalogue, not a capability implementation (stewarded by OrgHub, §2.1). No hub carries its own copy of any capability — substrate or otherwise. Record home vs actor stays distinct: SupraLin's implementation lives in `src/supra/supralin/` and reads SupraRec records from `src/supra/suprarec/`; it never owns the ledger.
+2. **All 32 ownable capabilities live in one home (`src/supra/<capability>/`), implemented once, stewarded by the owning hub.** The five substrate capabilities are the common capabilities (§2); the other 25 are platform-wide capabilities owned by their hubs. The SupraWay pattern catalogue lives at `src/supra/supraway/` as the catalogue, not a capability implementation (stewarded by OrgHub, §2.1). No hub carries its own copy of any capability — substrate or otherwise. Record home vs actor stays distinct: SupraLin's implementation lives in `src/supra/supralin/` and reads SupraRec records from `src/supra/suprarec/`; it never owns the ledger.
 3. **Each hub directory carries its own worker config.** One hub = one deployable Worker.
 4. **No duplication.** A second registry, config path, ledger, door, context carrier, or payment path is drift (supralab.md §1.1), even when it works.
 5. **Migration is incremental.** The current `src/` is domain-mixed; a hub's domain code moves into its directory and capability code into `src/supra/<capability>/` when that hub's worker is cut over. The single Worker keeps serving until its last hub moves. Migration sequencing: hub-by-hub, after the capabilities are built once and deduped (decided 2026-12-02, see Open question 2); which hub is cut over first is still open.
@@ -609,7 +604,6 @@ Definitions:
 | SupraMkt | BizHub | 3 | 3/11 | TBM | TBM |
 | SupraIVV | GRCHub | 11 | 11/11 | TBM | TBM |
 | SupraSrv | OpsHub | 11 | 11/11 | TBM | TBM |
-| SupraOps | TekHub | 11 | 11/11 | TBM | TBM |
 
 Change frequency and incidents are TBM for every capability (measured once the capability is implemented in `src/supra/` and emitting SupraRec records and SupraLin traces).
 
@@ -617,26 +611,26 @@ Change frequency and incidents are TBM for every capability (measured once the c
 
 | Hub | Capabilities owned | Capabilities consumed | Total touched | Substrate coverage | Cross-hub calls out | Cross-hub calls in | Latency / error |
 |---|---|---|---|---|---|---|---|
-| OrgHub | 0 | 18 | 18 | 5/5 | TBM | TBM | TBM |
-| BizHub | 3 | 17 | 20 | 5/5 | TBM | TBM | TBM |
-| ExpHub | 1 | 23 | 24 | 5/5 | TBM | TBM | TBM |
-| OpsHub | 5 | 14 | 19 | 5/5 | TBM | TBM | TBM |
-| TekHub | 6 | 11 | 17 | 5/5 | TBM | TBM | TBM |
-| WisHub | 4 | 13 | 17 | 5/5 | TBM | TBM | TBM |
-| RSIHub | 2 | 23 | 25 | 5/5 | TBM | TBM | TBM |
-| FinHub | 3 | 17 | 20 | 5/5 | TBM | TBM | TBM |
-| GRCHub | 3 | 17 | 20 | 5/5 | TBM | TBM | TBM |
-| InvHub | 4 | 20 | 24 | 5/5 | TBM | TBM | TBM |
-| SecHub | 2 | 16 | 18 | 5/5 | TBM | TBM | TBM |
+| OrgHub | 0 | 17 | 17 | 5/5 | TBM | TBM | TBM |
+| BizHub | 3 | 16 | 19 | 5/5 | TBM | TBM | TBM |
+| ExpHub | 1 | 22 | 23 | 5/5 | TBM | TBM | TBM |
+| OpsHub | 5 | 13 | 18 | 5/5 | TBM | TBM | TBM |
+| TekHub | 5 | 11 | 16 | 5/5 | TBM | TBM | TBM |
+| WisHub | 4 | 12 | 16 | 5/5 | TBM | TBM | TBM |
+| RSIHub | 2 | 22 | 24 | 5/5 | TBM | TBM | TBM |
+| FinHub | 3 | 16 | 19 | 5/5 | TBM | TBM | TBM |
+| GRCHub | 3 | 16 | 19 | 5/5 | TBM | TBM | TBM |
+| InvHub | 4 | 19 | 23 | 5/5 | TBM | TBM | TBM |
+| SecHub | 2 | 15 | 17 | 5/5 | TBM | TBM | TBM |
 
-"Capabilities consumed" counts C cells in the §6D matrix (owner excluded); "Total touched" is owned plus consumed — the count that shows how much of the platform a hub actually runs (TekHub touches 17 despite consuming only 11, because it owns/stewards 6 assignments). The matrix (§6D, from §3B) governs the metrics. Reconciliation note: §3A's per-hub lists and §3B's per-capability lists disagree on a few cells — §3A lists four consumptions §3B does not (OrgHub–SupraRes, BizHub–SupraKno, TekHub–SupraPre, InvHub–SupraLin); conversely §3B lists consumptions §3A does not (notably ExpHub as a consumer of SupraRes, SupraSoc, SupraSub, SupraMkt, SupraRev, and SupraPay; InvHub and RSIHub as consumers of SupraTik; OrgHub as a consumer of SupraMkt). The InvHub–SupraBox cell is resolved by the 2026-12-02 decision (InvHub now owns SupraBox); RSIHub–SupraBox appears in both §3A and §3B and was never disputed. The disputed cells are not silently harmonized here — resolving each one is open work. Cross-hub calls, latency, and error are TBM — measured from SupraRec records and SupraLin traces once hub workers are live.
+"Capabilities consumed" counts C cells in the §6D matrix (owner excluded); "Total touched" is owned plus consumed — the count that shows how much of the platform a hub actually runs (TekHub touches 16 despite consuming only 11, because it owns/stewards 5 assignments). The matrix (§6D, from §3B) governs the metrics. Reconciliation note: §3A's per-hub lists and §3B's per-capability lists disagree on a few cells — §3A lists four consumptions §3B does not (OrgHub–SupraRes, BizHub–SupraKno, TekHub–SupraPre, InvHub–SupraLin); conversely §3B lists consumptions §3A does not (notably ExpHub as a consumer of SupraRes, SupraSoc, SupraSub, SupraMkt, SupraRev, and SupraPay; InvHub and RSIHub as consumers of SupraTik; OrgHub as a consumer of SupraMkt). The InvHub–SupraBox cell is resolved by the 2026-12-02 decision (InvHub now owns SupraBox); RSIHub–SupraBox appears in both §3A and §3B and was never disputed. The disputed cells are not silently harmonized here — resolving each one is open work. Cross-hub calls, latency, and error are TBM — measured from SupraRec records and SupraLin traces once hub workers are live.
 
 ### 6C. Platform-wide
 
-- Capabilities assigned: 33/33; open: 0.
+- Capabilities assigned: 32/32; open: 0.
 - Duplication count: must be 0; TBM (measured by a census of capability implementations outside `src/supra/`).
 - Hubs with a live worker: 0/11 today; target 11/11.
-- Capabilities with a named SupraWay: the substrate five now have one named way each (SW-12…SW-16, §11) — drafted 2026-12-02, the names for the user to correct; the other 28 capabilities are covered by the requirement-area ways (SW-1…SW-11).
+- Capabilities with a named SupraWay: the substrate five now have one named way each (SW-12…SW-16, §11) — drafted 2026-12-02, the names for the user to correct; the other 27 capabilities are covered by the requirement-area ways (SW-1…SW-11).
 
 ### 6D. Coverage matrix (capability × hub)
 
@@ -676,7 +670,6 @@ Rows are capabilities, columns are hubs (Org, Biz, Exp, Ops, Tek, Wis, RSI, Fin,
 | SupraMkt | C | O | C | · | · | · | · | · | · | · | · |
 | SupraIVV | C | C | C | C | C | C | C | C | O | C | C |
 | SupraSrv | C | C | C | O | C | C | C | C | C | C | C |
-| SupraOps | C | C | C | C | O | C | C | C | C | C | C |
 
 ## 7. Planes — proposal
 

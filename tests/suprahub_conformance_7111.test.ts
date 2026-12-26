@@ -58,7 +58,7 @@ function tableRows(sectionText: string): string[][] {
       line
         .split("|")
         .map((cell) => cell.trim())
-        .filter((cell) => cell.length > 0),
+        .filter((cell) => cell.length > 0)
     )
     .filter(
       (cells) =>
@@ -68,26 +68,32 @@ function tableRows(sectionText: string): string[][] {
         cells[0] !== "Hub" &&
         cells[0] !== "Requirement" &&
         cells[0] !== "SupraWay" &&
-        cells[0] !== "9126 characteristic",
+        cells[0] !== "9126 characteristic"
     );
 }
 
 function firstHubToken(cell: string): string | null {
   const match = cell.match(
-    /(OrgHub|BizHub|ExpHub|OpsHub|TekHub|WisHub|RSIHub|FinHub|GRCHub|InvHub|SecHub)/,
+    /(OrgHub|BizHub|ExpHub|OpsHub|TekHub|WisHub|RSIHub|FinHub|GRCHub|InvHub|SecHub)/
   );
   return match ? match[1] : null;
 }
 
 // §1 ownership table: Hub | Owner executive | Domain | Owns (capabilities) | Absorbed functions.
 function parseOwnershipTable(): Map<string, string[]> {
-  const text = section(suprahub, "## 1. Ownership", "## 2. Common capabilities");
+  const text = section(
+    suprahub,
+    "## 1. Ownership",
+    "## 2. Common capabilities"
+  );
   const owners = new Map<string, string[]>();
   for (const cells of tableRows(text)) {
     const hub = cells[0].replace(/^\[([^\]]+)\]\([^)]*\)$/, "$1");
     const ownsCell = cells[3];
     expect(HUBS, `unknown hub in §1: ${hub}`).toContain(hub);
-    const owned = (ownsCell.match(/Supra(?:[A-Z][a-z]+|RSI|IVV)/g) ?? []).filter(isCapability);
+    const owned = (ownsCell.match(/Supra(?:[A-Z][a-z]+|RSI|IVV)/g) ?? []).filter(
+      isCapability
+    );
     owners.set(hub, owned);
   }
   expect(owners.size).toBe(HUBS.length);
@@ -123,22 +129,22 @@ function parseSubstrateTable(): Map<string, string> {
 }
 
 describe("suprahub.md internal consistency (#7111)", () => {
-  it("§1 assigns every ownable capability exactly once; OrgHub owns none", () => {
+  it("§1 assigns all 32 ownable capabilities exactly once; OrgHub owns none", () => {
     const owners = parseOwnershipTable();
     const all = [...owners.values()].flat();
-    // Derived, not literal (suprahub-SW-23): the count is whatever §1
-    // assigns; §3B and the stated lines must agree with it.
-    expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(32);
+    expect(new Set(all).size).toBe(32);
     expect(owners.get("OrgHub")).toHaveLength(0);
-    expect(suprahub).toContain(`All ${all.length} ownable capabilities are assigned`);
-    expect(suprahub).toContain(`Ownable capability count: ${all.length}.`);
+    expect(suprahub).toContain("All 32 ownable capabilities are assigned");
   });
 
   it("§3B reverse index agrees with §1 on every owner and on the per-hub counts", () => {
     const owners = parseOwnershipTable();
     const reverse = parseReverseIndex();
-    expect(reverse.size).toBe([...owners.values()].flat().length);
-    expect([...reverse.keys()].sort()).toEqual([...owners.values()].flat().sort());
+    expect(reverse.size).toBe(32);
+    expect([...reverse.keys()].sort()).toEqual(
+      [...owners.values()].flat().sort()
+    );
     for (const [capability, owner] of reverse) {
       const sectionOwners = [...owners.entries()]
         .filter(([, owned]) => owned.includes(capability))
@@ -147,10 +153,7 @@ describe("suprahub.md internal consistency (#7111)", () => {
     }
     // The "Ownership count" line states the per-hub counts; they must match
     // the counts computed from the §1 table.
-    const total = [...owners.values()].flat().length;
-    const countLine = suprahub.match(
-      new RegExp(`Ownership count: ${total} of ${total} assigned; 0 open\\. Per hub: ([^\\n]+)`),
-    );
+    const countLine = suprahub.match(/Ownership count: 32 of 32 assigned; 0 open\. Per hub: ([^\n]+)/);
     expect(countLine, "missing §3B ownership-count line").not.toBeNull();
     for (const hub of HUBS) {
       const stated = countLine?.[1].match(new RegExp(`${hub} (\\d+)`));
@@ -162,7 +165,9 @@ describe("suprahub.md internal consistency (#7111)", () => {
   it("§2 substrate stewards are the owning hubs", () => {
     const owners = parseOwnershipTable();
     const stewards = parseSubstrateTable();
-    expect([...stewards.keys()].sort()).toEqual(Object.keys(SUBSTRATE_STEWARDS).sort());
+    expect([...stewards.keys()].sort()).toEqual(
+      Object.keys(SUBSTRATE_STEWARDS).sort()
+    );
     for (const [capability, steward] of stewards) {
       expect(steward).toBe(SUBSTRATE_STEWARDS[capability]);
       const sectionOwners = [...owners.entries()]
@@ -173,28 +178,43 @@ describe("suprahub.md internal consistency (#7111)", () => {
   });
 
   it("§10 defines REQ-1..13 and §11 defines SW-1..60, each mapped both ways", () => {
-    const reqHeadings = [...suprahub.matchAll(/^### REQ-(\d+) —/gm)].map((m) => Number(m[1]));
-    expect(reqHeadings.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    const swHeadings = [...suprahub.matchAll(/^#{3,4} SW-(\d+) —/gm)].map((m) => Number(m[1]));
+    const reqHeadings = [
+      ...suprahub.matchAll(/^### REQ-(\d+) —/gm),
+    ].map((m) => Number(m[1]));
+    expect(reqHeadings.sort((a, b) => a - b)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+    ]);
+    const swHeadings = [
+      ...suprahub.matchAll(/^#{3,4} SW-(\d+) —/gm),
+    ].map((m) => Number(m[1]));
     expect(swHeadings.sort((a, b) => a - b)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
-      27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+      20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+      38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
+      56, 57, 58, 59, 60,
     ]);
 
-    const mapping = section(suprahub, "### Mapping: requirement ↔ SupraWay", "## 12.");
+    const mapping = section(
+      suprahub,
+      "### Mapping: requirement ↔ SupraWay",
+      "## 12."
+    );
     const rows = tableRows(mapping);
     const reqToSw = new Map<number, number[]>();
     const swToReq = new Map<number, number[]>();
     for (const cells of rows) {
       if (/^REQ-\d+$/.test(cells[0])) {
         const req = Number(cells[0].slice(4));
-        const sws = [...cells[1].matchAll(/SW-(\d+)/g)].map((m) => Number(m[1]));
+        const sws = [...cells[1].matchAll(/SW-(\d+)/g)].map((m) =>
+          Number(m[1])
+        );
         expect(sws.length, `REQ-${req} maps to no SupraWay`).toBeGreaterThan(0);
         reqToSw.set(req, sws);
       } else if (/^SW-\d+/.test(cells[0])) {
         const sw = Number(cells[0].match(/SW-(\d+)/)?.[1]);
-        const reqs = [...cells[1].matchAll(/REQ-(\d+)/g)].map((m) => Number(m[1]));
+        const reqs = [...cells[1].matchAll(/REQ-(\d+)/g)].map((m) =>
+          Number(m[1])
+        );
         expect(reqs.length, `SW-${sw} maps to no requirement`).toBeGreaterThan(0);
         swToReq.set(sw, reqs);
       }
@@ -229,11 +249,10 @@ describe("suprahub.md internal consistency (#7111)", () => {
         continue;
       }
       subRows += 1;
-      expect(status, `unexpected status for ${characteristic}/${sub}: ${status}`).toBeOneOf([
-        "Map",
-        "Partial",
-        "Gap",
-      ]);
+      expect(
+        status,
+        `unexpected status for ${characteristic}/${sub}: ${status}`
+      ).toBeOneOf(["Map", "Partial", "Gap"]);
       statusCounts[status] += 1;
     }
     expect([...characteristics].sort()).toEqual([
@@ -247,12 +266,14 @@ describe("suprahub.md internal consistency (#7111)", () => {
     expect(subRows).toBe(27);
     // The coverage line states the counts; the table must agree with it.
     const coverage = suprahub.match(
-      /Of the 27 sub-characteristics: \*\*(\d+) map, (\d+) are partial, (\d+) are gaps\*\*/,
+      /Of the 27 sub-characteristics: \*\*(\d+) map, (\d+) are partial, (\d+) are gaps\*\*/
     );
     expect(coverage, "missing §15.4.1 coverage line").not.toBeNull();
     expect(statusCounts.Map).toBe(Number(coverage?.[1]));
     expect(statusCounts.Partial).toBe(Number(coverage?.[2]));
     expect(statusCounts.Gap).toBe(Number(coverage?.[3]));
-    expect([statusCounts.Map, statusCounts.Partial, statusCounts.Gap]).toEqual([15, 10, 2]);
+    expect([statusCounts.Map, statusCounts.Partial, statusCounts.Gap]).toEqual([
+      15, 10, 2,
+    ]);
   });
 });

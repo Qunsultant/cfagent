@@ -45,10 +45,6 @@
       {
         "capability": "SupraSrv",
         "reason": "32nd ownable capability (owner ruling 2026-12-15, #7779) not classified base/extension in suprapod.md; recorded, not hidden"
-      },
-      {
-        "capability": "SupraOps",
-        "reason": "33rd ownable capability (owner ruling 2026-12-25, TekHub/CTO, programme #8109) not classified base/extension in suprapod.md; recorded, not hidden. Home src/supra/supraops holds only generation/ today: standard-layout slots and barrel are the owning lane's in-flight work, census fails named until they land"
       }
     ]
   },
@@ -588,7 +584,7 @@
       },
       "doc": "docs/supra/supradoc.md",
       "doors": {
-        "v2Api": ["src/supra/supradoc/doors/v2Routes.ts"],
+        "v2Api": ["src/api/v2/routes/supradocRoutes.ts"],
         "mcp": [],
         "service": [],
         "missing": ["mcp", "service"]
@@ -960,29 +956,6 @@
         "barrel": true
       },
       "doc": "docs/supra/suprasrv.md",
-      "doors": {
-        "v2Api": [],
-        "mcp": [],
-        "service": [],
-        "missing": ["v2Api", "mcp", "service"]
-      }
-    },
-    {
-      "name": "SupraOps",
-      "ownerHub": "TekHub",
-      "layer": "Platform Core",
-      "classification": "unclassified",
-      "home": "src/supra/supraops",
-      "homeStatus": "homed",
-      "slots": {
-        "config": false,
-        "core": false,
-        "ports": false,
-        "adapters": false,
-        "doors": false,
-        "barrel": false
-      },
-      "doc": "docs/supra/supraops.md",
       "doors": {
         "v2Api": [],
         "mcp": [],
