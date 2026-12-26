@@ -5,7 +5,7 @@
  * Parity with the served
  * API/MCP surfaces is proven by the generator and the pin suite;
  * unmigrated legacy operations are censused separately in
- * generated/operations/legacy-census.json (shrink-only) and are NOT
+ * src/generated/operations/legacy-census.json (shrink-only) and are NOT
  * registered here. Regenerate with `npm run gen:operations`.
  */
 
