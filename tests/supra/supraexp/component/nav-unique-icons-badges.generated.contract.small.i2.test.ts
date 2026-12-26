@@ -47,7 +47,7 @@
 import { describe, it, expect } from "vitest";
 import { ROUTES, hasNavEntry } from "../../../../src/client/routes";
 import { NAVIGATION_ITEMS } from "../../../../src/client/components/NavigationMenu";
-import { navEntryIdsInOrder, navNeighbours } from "./navRegistryDerived";
+import { navEntryIdsInOrder, navNeighbours } from "../../../navRegistryDerived";
 
 const navRoutes = ROUTES.filter(hasNavEntry);
 // Issue 4682: the referrals, ads, and social nav entries retired into
