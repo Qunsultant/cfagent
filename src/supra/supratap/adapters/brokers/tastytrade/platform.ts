@@ -22,10 +22,7 @@ import type {
   StockScreenResult,
 } from "../../../../../types";
 import type { DatabaseORM } from "../../../../../orm";
-import {
-  BROKER_CATALOG,
-  type TradingType,
-} from "../../../../../trading/brokerCatalog";
+import { BROKER_CATALOG, type TradingType } from "../../../../../trading/brokerCatalog";
 import { TASTYTRADE_CONFIG } from "../../../seeds/tastytradeConfig";
 import type { TradingMode } from "../../../../../config/modeSwitch";
 import { NeutralMarketScreener } from "../../../../../trading/neutralMarketScreener";
@@ -105,11 +102,7 @@ export class TastytradeDataPlatform {
 
   private async getSession(): Promise<TastytradeOAuthSession> {
     if (this.session) return this.session;
-    const creds = await resolveTastytradeCredentials(
-      this.env,
-      this.userLogin,
-      this.overrideEnv,
-    );
+    const creds = await resolveTastytradeCredentials(this.env, this.userLogin, this.overrideEnv);
     if (!creds) {
       throw new Error(
         "Tastytrade credentials are not configured. Set TASTYTRADE_CLIENT_SECRET and TASTYTRADE_REFRESH_TOKEN or connect via SessionQuota.",
@@ -125,10 +118,7 @@ export class TastytradeDataPlatform {
     return this.session;
   }
 
-  protected async apiRequest<T>(
-    path: string,
-    init: RequestInit = {},
-  ): Promise<T> {
+  protected async apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     const session = await this.getSession();
     const token = await session.getAccessToken();
     const resp = await this.fetchImpl(`${session.baseUrl}${path}`, {
@@ -160,11 +150,7 @@ export class TastytradeDataPlatform {
     const side = this.tradingSide();
     const vocabulary = BROKER_CATALOG.tastytrade.statusVocabulary;
     const baseUrl = resolveTastytradeBaseUrl(this.env, this.overrideEnv);
-    const creds = await resolveTastytradeCredentials(
-      this.env,
-      this.userLogin,
-      this.overrideEnv,
-    );
+    const creds = await resolveTastytradeCredentials(this.env, this.userLogin, this.overrideEnv);
     const capabilities = Object.entries(BROKER_CATALOG.tastytrade.supports)
       .filter(([, supported]) => supported)
       .map(([name]) => name);
@@ -202,9 +188,7 @@ export class TastytradeDataPlatform {
       };
     } catch (error) {
       this.lastError =
-        error instanceof Error
-          ? error.message
-          : "Tastytrade connection unavailable.";
+        error instanceof Error ? error.message : "Tastytrade connection unavailable.";
       return {
         broker: "tastytrade",
         name: this.name,
@@ -253,8 +237,7 @@ export class TastytradeDataPlatform {
         // Balance read is best-effort if account list succeeded.
       }
 
-      const acctName =
-        acct?.nickname || acct?.["account-type-name"] || `Tastytrade ${acctNo}`;
+      const acctName = acct?.nickname || acct?.["account-type-name"] || `Tastytrade ${acctNo}`;
       accounts.push({
         accountId: acctNo,
         accountKey: acctNo,
@@ -274,9 +257,7 @@ export class TastytradeDataPlatform {
     return accounts;
   }
 
-  protected async resolveDefaultAccountNumber(
-    accountKey?: string,
-  ): Promise<string> {
+  protected async resolveDefaultAccountNumber(accountKey?: string): Promise<string> {
     if (accountKey && accountKey.trim()) return accountKey.trim();
     const accounts = await this.getAccounts();
     const first = accounts[0]?.accountIdKey || accounts[0]?.accountId;
@@ -293,9 +274,7 @@ export class TastytradeDataPlatform {
     const accounts = await this.getAccounts();
     const account =
       (accountKey
-        ? accounts.find(
-            (a) => a.accountIdKey === accountKey || a.accountId === accountKey,
-          )
+        ? accounts.find((a) => a.accountIdKey === accountKey || a.accountId === accountKey)
         : accounts[0]) ?? accounts[0];
     if (!account) {
       throw new Error("No Tastytrade account available.");
@@ -399,20 +378,15 @@ export class TastytradeDataPlatform {
           ask: Number(item.ask ?? last) || last,
           volume: Number(item.volume ?? 0) || 0,
           open: Number(item["open-price"] ?? prevClose) || prevClose,
-          high:
-            Number(item["day-high-price"] ?? item.dayHighPrice ?? last) || last,
-          low:
-            Number(item["day-low-price"] ?? item.dayLowPrice ?? last) || last,
+          high: Number(item["day-high-price"] ?? item.dayHighPrice ?? last) || last,
+          low: Number(item["day-low-price"] ?? item.dayLowPrice ?? last) || last,
           previousClose: prevClose,
           timestamp: new Date().toISOString(),
         },
         error: null,
       };
     } catch (error) {
-      const msg =
-        error instanceof Error
-          ? error.message
-          : `Tastytrade quote failed for ${sym}.`;
+      const msg = error instanceof Error ? error.message : `Tastytrade quote failed for ${sym}.`;
       this.lastError = msg;
       return { quote: null, error: msg };
     }
@@ -421,25 +395,19 @@ export class TastytradeDataPlatform {
   async getQuote(symbol: string): Promise<BrokerQuote> {
     const { quote, error } = await this.getQuoteDetailed(symbol);
     if (!quote) {
-      throw new Error(
-        error || `Unable to fetch Tastytrade quote for ${symbol}.`,
-      );
+      throw new Error(error || `Unable to fetch Tastytrade quote for ${symbol}.`);
     }
     return quote;
   }
 
-  async screenMarkets(
-    filter?: StockScreenerFilter,
-  ): Promise<StockScreenResult> {
+  async screenMarkets(filter?: StockScreenerFilter): Promise<StockScreenResult> {
     const screener = new NeutralMarketScreener({
       quoteSource: { getQuote: (symbol) => this.getQuote(symbol) },
     });
     return screener.screenMarkets(filter);
   }
 
-  async getOrderHistory(
-    status: "open" | "closed" | "all",
-  ): Promise<BrokerRemoteOrder[]> {
+  async getOrderHistory(status: "open" | "closed" | "all"): Promise<BrokerRemoteOrder[]> {
     const accountNumber = await this.resolveDefaultAccountNumber();
     const path =
       status === "open"
@@ -480,9 +448,7 @@ export class TastytradeDataPlatform {
           status: mappedStatus,
           rawStatus: row.status,
           orderTerm: String(row["time-in-force"] ?? "DAY"),
-          placedTime: placedStr
-            ? Date.parse(placedStr) || undefined
-            : undefined,
+          placedTime: placedStr ? Date.parse(placedStr) || undefined : undefined,
         };
       })
       .filter((order) => {

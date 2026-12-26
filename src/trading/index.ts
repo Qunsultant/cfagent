@@ -21,7 +21,11 @@ import { TastytradeTradingPlatform } from "@supra/exe";
 import { assertBrokerCatalogComplete } from "./brokerCatalog";
 
 // Register default pluggable platforms (unchanged)
-TradingPlatformRegistry.register("etrade", (env, orm, userLogin, overrideEnv, storage) => new ETradeTradingPlatform(env, orm, userLogin, overrideEnv, undefined, storage));
+TradingPlatformRegistry.register(
+  "etrade",
+  (env, orm, userLogin, overrideEnv, storage) =>
+    new ETradeTradingPlatform(env, orm, userLogin, overrideEnv, undefined, storage),
+);
 // Issue #3272: the selection must reach the adapter, or `paper` can never be
 // chosen for Alpaca and the hub switch stays E*TRADE-only.
 TradingPlatformRegistry.register(
@@ -36,7 +40,8 @@ TradingPlatformRegistry.register(
 );
 TradingPlatformRegistry.register(
   "tastytrade",
-  (env, orm, userLogin, overrideEnv) => new TastytradeTradingPlatform(env, orm, userLogin, overrideEnv),
+  (env, orm, userLogin, overrideEnv) =>
+    new TastytradeTradingPlatform(env, orm, userLogin, overrideEnv),
 );
 
 // Issue #3232 (program #3216): every registered platform id must be a broker
@@ -124,11 +129,7 @@ export * from "./screenerPipeline";
 // grades factors through computeFactorGrades — the capability
 // joins the boundary surface by name, so the analyze family
 // reads it through the index instead of a trading-internal path.
-export {
-  computeFactorGrades,
-  type FactorGrades,
-  type GradeableStock,
-} from "./factorGrades";
+export { computeFactorGrades, type FactorGrades, type GradeableStock } from "./factorGrades";
 export * from "./indexMembership";
 export * from "./screeningSchemas";
 // Issue #2583: the options report scope resolver joins the trading surface.
@@ -190,4 +191,3 @@ export { MAX_SCAN_SYMBOLS } from "./options/opportunityScanner";
 export { toLeg } from "./options/strategies/legs";
 export * from "../supra/supratap/adapters/brokers/etrade/quoteTrace";
 export * from "./quotePolicies";
-

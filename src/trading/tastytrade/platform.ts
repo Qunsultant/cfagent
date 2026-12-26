@@ -3,4 +3,4 @@
  * SupraExe, data reads in SupraTap. Archive after importers repoint
  * (Qunsultant/cfagent#8050); no logic here.
  */
-export * from "../../supra/supraexe/adapters/brokers/tastytrade/platform";
+export { TastytradeTradingPlatform } from "@supra/exe";

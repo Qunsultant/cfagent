@@ -53,7 +53,10 @@ describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPla
     expect(resolveTastytradeBaseUrl({} as Env, "TEST")).toBe("https://api.cert.tastyworks.com");
     expect(resolveTastytradeBaseUrl({} as Env, "PROD")).toBe("https://api.tastyworks.com");
     expect(
-      resolveTastytradeBaseUrl({ TASTYTRADE_PAPER_URL: "https://sandbox.example.com/" } as unknown as Env, "TEST"),
+      resolveTastytradeBaseUrl(
+        { TASTYTRADE_PAPER_URL: "https://sandbox.example.com/" } as unknown as Env,
+        "TEST",
+      ),
     ).toBe("https://sandbox.example.com");
   });
 
@@ -175,13 +178,25 @@ describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPla
       if (u.endsWith("/customers/me/accounts")) {
         return Response.json({
           data: {
-            items: [{ account: { "account-number": "5WX999", nickname: "Margin", "account-type-name": "Margin" } }],
+            items: [
+              {
+                account: {
+                  "account-number": "5WX999",
+                  nickname: "Margin",
+                  "account-type-name": "Margin",
+                },
+              },
+            ],
           },
         });
       }
       if (u.endsWith("/accounts/5WX999/balances")) {
         return Response.json({
-          data: { "equity-buying-power": "10000", "cash-balance": "5000", "net-liquidating-value": "15000" },
+          data: {
+            "equity-buying-power": "10000",
+            "cash-balance": "5000",
+            "net-liquidating-value": "15000",
+          },
         });
       }
       if (u.endsWith("/accounts/5WX999/positions")) {
@@ -202,7 +217,18 @@ describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPla
       }
       if (u.includes("/market-data/by-type?equity=AAPL")) {
         return Response.json({
-          data: { items: [{ symbol: "AAPL", last: "190.5", bid: "190.4", ask: "190.6", "prev-close": "189.0", volume: "1000" }] },
+          data: {
+            items: [
+              {
+                symbol: "AAPL",
+                last: "190.5",
+                bid: "190.4",
+                ask: "190.6",
+                "prev-close": "189.0",
+                volume: "1000",
+              },
+            ],
+          },
         });
       }
       if (u.endsWith("/accounts/5WX999/orders/dry-run") && method === "POST") {

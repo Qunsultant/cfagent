@@ -145,7 +145,13 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
 
   it("data/execution split: no order-write method in the SupraTap home", () => {
     const data = read("src/supra/supratap/adapters/brokers/tastytrade/platform.ts");
-    for (const m of ["previewOrder", "executeOrder", "placeOrderRemote", "cancelOrderRemote", "orders/dry-run"]) {
+    for (const m of [
+      "previewOrder",
+      "executeOrder",
+      "placeOrderRemote",
+      "cancelOrderRemote",
+      "orders/dry-run",
+    ]) {
       expect(data, m).not.toContain(m);
     }
     const exe = read("src/supra/supraexe/adapters/brokers/tastytrade/platform.ts");
@@ -157,7 +163,7 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
   it("old paths are delegate-only re-exports into the new homes", () => {
     for (const path of SHIMS) {
       const body = read(path);
-      expect(body, path).toMatch(/supra\/supra(tap|sec|exe)/);
+      expect(body, path).toMatch(/supra\/supra(tap|sec|exe)|@supra\/(tap|sec|exe)/);
       expect(body.split("\n").length, path).toBeLessThan(30);
     }
   });

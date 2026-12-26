@@ -20,12 +20,8 @@ import type {
   OrderPreviewParams,
   PlaceOrderParams,
 } from "../../../../../trading/interfaces";
-import {
-  AGENT_DIDS,
-  createDidAttestationSync,
-  getUserDid,
-} from "../../../../../agents/did";
-import { TastytradeDataPlatform } from "../../../../supratap/adapters/brokers/tastytrade/platform";
+import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../../../../agents/did";
+import { TastytradeDataPlatform } from "@supra/tap";
 
 function toTastytradeTimeInForce(tif?: string): "Day" | "GTC" | "IOC" | "FOK" {
   switch ((tif ?? "day").toLowerCase()) {
@@ -40,9 +36,7 @@ function toTastytradeTimeInForce(tif?: string): "Day" | "GTC" | "IOC" | "FOK" {
   }
 }
 
-function toTastytradeOrderType(
-  orderType?: string,
-): "Market" | "Limit" | "Stop" | "Stop Limit" {
+function toTastytradeOrderType(orderType?: string): "Market" | "Limit" | "Stop" | "Stop Limit" {
   switch ((orderType ?? "MARKET").toUpperCase()) {
     case "LIMIT":
       return "Limit";
@@ -70,10 +64,7 @@ function toTastytradeAction(
   }
 }
 
-export class TastytradeTradingPlatform
-  extends TastytradeDataPlatform
-  implements ITradingPlatform
-{
+export class TastytradeTradingPlatform extends TastytradeDataPlatform implements ITradingPlatform {
   async previewOrder(params: OrderPreviewParams): Promise<BrokerOrderDraft> {
     const accountNumber = await this.resolveDefaultAccountNumber();
     const symbol = params.symbol.trim().toUpperCase();
@@ -83,16 +74,11 @@ export class TastytradeTradingPlatform
     const dryRunBody = {
       "time-in-force": toTastytradeTimeInForce(params.timeInForce),
       "order-type": toTastytradeOrderType(orderType),
-      ...(params.limitPrice !== undefined
-        ? { price: String(params.limitPrice) }
-        : {}),
-      ...(params.stopPrice !== undefined
-        ? { "stop-trigger": String(params.stopPrice) }
-        : {}),
+      ...(params.limitPrice !== undefined ? { price: String(params.limitPrice) } : {}),
+      ...(params.stopPrice !== undefined ? { "stop-trigger": String(params.stopPrice) } : {}),
       legs: [
         {
-          "instrument-type":
-            params.assetClass === "options" ? "Equity Option" : "Equity",
+          "instrument-type": params.assetClass === "options" ? "Equity Option" : "Equity",
           symbol,
           quantity: params.quantity,
           action: toTastytradeAction(action),
@@ -113,12 +99,9 @@ export class TastytradeTradingPlatform
     const estPrice = params.limitPrice ?? params.stopPrice ?? 0;
     const orderId = `tt-draft-${crypto.randomUUID()}`;
     const bpChange = Math.abs(
-      Number(preview["buying-power-effect"]?.["change-in-buying-power"] ?? 0) ||
-        0,
+      Number(preview["buying-power-effect"]?.["change-in-buying-power"] ?? 0) || 0,
     );
-    const commission = Math.abs(
-      Number(preview["fee-calculation"]?.["total-fees"] ?? 0) || 0,
-    );
+    const commission = Math.abs(Number(preview["fee-calculation"]?.["total-fees"] ?? 0) || 0);
     const estimatedTotal = bpChange || estPrice * params.quantity;
     const authorizerDid = getUserDid(this.userLogin);
     const attestation = createDidAttestationSync({
@@ -267,8 +250,7 @@ export class TastytradeTradingPlatform
           quantity: stored.quantity,
           executionPrice: 0,
           totalSettled: 0,
-          message:
-            "Order draft terms changed after approval; refusing execution.",
+          message: "Order draft terms changed after approval; refusing execution.",
           timestamp: nowIso,
         };
       }
@@ -287,9 +269,7 @@ export class TastytradeTradingPlatform
     });
   }
 
-  async placeOrderRemote(
-    params: PlaceOrderParams,
-  ): Promise<BrokerOrderExecutionResult> {
+  async placeOrderRemote(params: PlaceOrderParams): Promise<BrokerOrderExecutionResult> {
     const accountNumber = await this.resolveDefaultAccountNumber();
     const symbol = params.symbol.trim().toUpperCase();
     const nowIso = new Date().toISOString();
@@ -297,12 +277,8 @@ export class TastytradeTradingPlatform
     const body = {
       "time-in-force": toTastytradeTimeInForce(params.timeInForce),
       "order-type": toTastytradeOrderType(params.orderType),
-      ...(params.limitPrice !== undefined
-        ? { price: String(params.limitPrice) }
-        : {}),
-      ...(params.stopPrice !== undefined
-        ? { "stop-trigger": String(params.stopPrice) }
-        : {}),
+      ...(params.limitPrice !== undefined ? { price: String(params.limitPrice) } : {}),
+      ...(params.stopPrice !== undefined ? { "stop-trigger": String(params.stopPrice) } : {}),
       legs: [
         {
           "instrument-type": "Equity",
@@ -321,9 +297,7 @@ export class TastytradeTradingPlatform
         body: JSON.stringify(body),
       });
 
-      const brokerOrderId = placed.order?.id
-        ? String(placed.order.id)
-        : params.orderId;
+      const brokerOrderId = placed.order?.id ? String(placed.order.id) : params.orderId;
       const did = getUserDid(this.userLogin);
       const attestation = createDidAttestationSync({
         draftId: brokerOrderId,
@@ -357,10 +331,7 @@ export class TastytradeTradingPlatform
         timestamp: nowIso,
       };
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Tastytrade order placement failed.";
+      const message = error instanceof Error ? error.message : "Tastytrade order placement failed.";
       return {
         success: false,
         orderId: params.orderId,
@@ -399,8 +370,7 @@ export class TastytradeTradingPlatform
       return {
         success: false,
         orderId: String(orderId),
-        message:
-          error instanceof Error ? error.message : "Tastytrade cancel failed.",
+        message: error instanceof Error ? error.message : "Tastytrade cancel failed.",
         timestamp: nowIso,
       };
     }
