@@ -116,6 +116,9 @@ run-all executes gates automatically.
   access so stages never download the same tree concurrently. The
   generated docker contract derives mount/retry/optional invariants
   from every root `Dockerfile*`; a new image without them fails.
+  The retry loop runs directly in the RUN shell, never an inner
+  `sh -c` with escaped dollars (#8738 dash syntax regression);
+  the contract rejects that form by name.
 
 - **Root layout (#8698):** externalized `config/root-layout.json`
   (allowed root dirs/files + residuals with home/owner/blocker) is
