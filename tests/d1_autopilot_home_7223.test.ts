@@ -381,7 +381,7 @@ describe("autopilot D1 home (#7223)", () => {
     await store.ensureSchema();
     await store.ensureSchema();
     const markers = mock.sqlite.prepare("SELECT hash FROM __drizzle_migrations ORDER BY id").all();
-    expect(markers).toHaveLength(24); // Fixture is fully migrated: all 24 journal entries recorded (through 20261225235900 seed provenance, #7827).
+    expect(markers).toHaveLength(1); // baseline squash #8399
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

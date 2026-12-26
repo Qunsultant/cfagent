@@ -134,8 +134,7 @@ describe("step-4a family census (#2358)", () => {
     walk("src");
     expect(writers.sort()).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
-      "src/data/migrations/0008_async_jobs_d1_ledger_7505.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       "src/data/schemaComponent/dmlEntries.ts",
     ]);
   });

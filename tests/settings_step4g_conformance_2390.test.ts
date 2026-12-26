@@ -221,11 +221,11 @@ describe("G-7 ownership: one writer, one ensurer", () => {
 
   it("mas_settings DDL ensurer in src/ lives solely in the externalized Drizzle SQL migration", () => {
     // #7279: zero .ts files in src/ hold literal CREATE TABLE mas_settings;
-    // the sole copy lives in src/data/migrations/0000_initial_schema.sql.
+    // the sole copy lives in src/data/migrations/20261226214246_baseline_8399.sql.
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?mas_settings`?(?![\w])/gi;
     const actualTs = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actualTs).toEqual([]);
-    const initialSql = readFileSync("src/data/migrations/0000_initial_schema.sql", "utf8");
+    const initialSql = readFileSync("src/data/migrations/20261226214246_baseline_8399.sql", "utf8");
     expect(re.test(initialSql)).toBe(true);
   });
 });

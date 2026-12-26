@@ -1,0 +1,18 @@
+id: no-vendor-sdk-outside-adapter
+language: TypeScript
+severity: error
+message: Vendor SDK import outside ports/adapters seam rejected - vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/observability-native (suprahub-solution section 2)
+files:
+  - src/**/*.ts
+ignores:
+  - "**/adapters/**"
+  - "**/*Adapter.ts"
+  - "**/*adapter*.ts"
+  - "**/*Port*.ts" # port-mapping seam
+  - src/env.d.ts
+  - src/aspects/nodeAsyncHooks.d.ts
+rule:
+  pattern: import $$$ from "$SPEC"
+constraints:
+  SPEC:
+    regex: "^(@cloudflare/|@aws-sdk/|aws-sdk|@azure/|@google-cloud/|firebase|@supabase/)"

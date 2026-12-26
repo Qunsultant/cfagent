@@ -44,7 +44,7 @@ const SEED_SQL_PATH = path.join(
   "src",
   "data",
   "migrations",
-  "0007_job_definition_seeds.sql",
+  "20261226214246_baseline_8399.sql",
 );
 
 function readSeedSql(): string {

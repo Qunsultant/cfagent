@@ -1,2 +1,10 @@
 ruleDirs:
   - rules/qa
+# ast-grep 0.51.4 has no SQL grammar. Map .sql to the Haskell grammar
+# ONLY as a root container so no-comment-only-migration can apply an
+# anchored full-text regex (Haskell -- comments match SQL -- comments).
+# No SQL parsing is claimed; statement validity is drizzle-kit migrate
+# + db-evolution proof + fast-check property test (#8399).
+languageGlobs:
+  Haskell:
+    - "**/*.sql"

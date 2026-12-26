@@ -226,7 +226,7 @@ describe("parameterized run lookup (#7838)", () => {
 describe("enrich migration (#7838)", () => {
   it("idempotent DDL-only table + indexes, no seed DML, no runtime DDL", () => {
     const sql = readFileSync(
-      "src/data/migrations/20261220044000_job_enriched_datasets_7838.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       "utf8",
     );
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `job_enriched_datasets`");

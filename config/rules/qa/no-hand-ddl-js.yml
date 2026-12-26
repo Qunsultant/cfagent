@@ -1,0 +1,14 @@
+id: no-hand-ddl-js
+language: JavaScript
+severity: error
+message: Hand DDL string in scripts rejected (#8399) - schema only via drizzle-kit generate/migrate
+files:
+  - scripts/**/*.mjs
+ignores:
+  - scripts/ci/db-evolution.mjs
+rule:
+  any:
+    - kind: string
+      regex: "(?i)\\b(CREATE|ALTER|DROP)\\s+(TABLE|INDEX|VIEW|TRIGGER)\\b"
+    - kind: template_string
+      regex: "(?i)\\b(CREATE|ALTER|DROP)\\s+(TABLE|INDEX|VIEW|TRIGGER)\\b"
