@@ -51,7 +51,10 @@ import {
   resolveStatementText,
   type SqlExecutor,
 } from "../src/data/schemaComponent/executor";
-import { createSchemaError, SchemaErrorCode } from "../src/data/schemaComponent/schemaErrors";
+import {
+  createSchemaError,
+  SchemaErrorCode,
+} from "../src/data/schemaComponent/schemaErrors";
 import {
   diffSchema,
   InMemorySchemaInstance,
@@ -214,27 +217,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  Merged sha recomputed from the merged fixture file (sha256 of the
  *  file bytes, LF-normalized — see fixtureSha256 in
  *  schema_equality_all_planes.test.ts). */
-/** Union re-entry (2026-12-24) re-seeds it: #7853 tik_goals +
- * tik_goal_provenance + 2 indexes join the D1 plane; #7530
- * stock_copilot mode/critic columns join the D1 fixture (already
- * in the union via DO). #8015 preset scope/cloned_from are NOT
- * journaled (CTO ruling), so they do not enter the catalogue.
- * D1 tables 240 → 242, D1 indexes 163 → 165; combined
- * 241 → 243 tables, 199 → 201 indexes. Re-seeded via
- * computeCombinedUnion. Merged
- * sha recomputed from the merged fixture file (sha256 of the file
- * bytes, LF-normalized). */
-/** #7894 (migration 20261217144600) re-seeds it:
- *  unified_schedule_settings. #7895 (migration 20261218001338)
- *  re-seeds it: research_tasks + research_task_history + 4 indexes.
- *  All three tables and all four indexes are D1-only (no new
- *  overlap). D1 tables 237 → 240, D1 indexes 159 → 163; combined
- *  238 → 241 tables, 195 → 199 indexes. Re-seeded via
- *  computeCombinedUnion. Merged sha recomputed from the merged
- *  fixture file (sha256 of the file bytes, LF-normalized). */
-/** #8572 re-conform: fixture JSON prettier-formatted (SupraOps QA); sha recomputed, model unchanged. */
 export const COMBINED_FIXTURE_SHA256 =
-  "5ada62dcac655f82a550d4d2426869d6593a907e542327dc2f4cda79ba721c04";
+  "ca7a1192935c5caf9b2cbe24a7805fab9c5a01a7e4fd9e20709c3f4456728edc";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
@@ -253,7 +237,10 @@ export function buildCombinedCatalogue(): SchemaCatalogue {
 
 export function combinedExpectedModel(): SchemaModel {
   return JSON.parse(
-    readFileSync(path.join(HERE, "schema_component_combined_expected_model.json"), "utf8"),
+    readFileSync(
+      path.join(HERE, "schema_component_combined_expected_model.json"),
+      "utf8",
+    ),
   ) as SchemaModel;
 }
 
@@ -261,7 +248,10 @@ export type PlaneName = "d1" | "do" | "orm" | "remainder";
 
 export function perPlaneExpectedModel(plane: PlaneName): SchemaModel {
   return JSON.parse(
-    readFileSync(path.join(HERE, `schema_component_${plane}_expected_model.json`), "utf8"),
+    readFileSync(
+      path.join(HERE, `schema_component_${plane}_expected_model.json`),
+      "utf8",
+    ),
   ) as SchemaModel;
 }
 
@@ -272,9 +262,12 @@ interface BaseCapture {
 
 function baseCaptures(): BaseCapture[] {
   return (
-    JSON.parse(readFileSync(path.join(HERE, "schema_component_p3_base_sql.json"), "utf8")) as {
-      captures: BaseCapture[];
-    }
+    JSON.parse(
+      readFileSync(
+        path.join(HERE, "schema_component_p3_base_sql.json"),
+        "utf8",
+      ),
+    ) as { captures: BaseCapture[] }
   ).captures;
 }
 
@@ -335,7 +328,9 @@ export function resolveCombinedSteps(): ResolvedStep[] {
       // representative call-site values the P3 suite pins
       // (routes/orchestratorMigration assembles table/cols/placeholders
       // per migration payload); the values cannot change the model.
-      return [{ table: "mas_reports", cols: "id, title", placeholders: "?, ?" }];
+      return [
+        { table: "mas_reports", cols: "id, title", placeholders: "?, ?" },
+      ];
     }
     if (entry.code === "schema.do.mas_report_confirmations.alter_table_add_column") {
       return confirmPairs.map(([column, type]) => ({ column, type }));
@@ -347,7 +342,10 @@ export function resolveCombinedSteps(): ResolvedStep[] {
         type,
       }));
     }
-    if (entry.parameters?.length === 1 && entry.parameters[0] === "TABLE") {
+    if (
+      entry.parameters?.length === 1 &&
+      entry.parameters[0] === "TABLE"
+    ) {
       return [{ TABLE: entry.table }];
     }
     throw new Error(
@@ -394,7 +392,9 @@ export function resolveCombinedSteps(): ResolvedStep[] {
     }
     return { entry, phase: effective };
   });
-  const phased = withPhase.sort((a, b) => a.phase - b.phase).map((x) => x.entry);
+  const phased = withPhase
+    .sort((a, b) => a.phase - b.phase)
+    .map((x) => x.entry);
   const steps: ResolvedStep[] = [];
   for (const entry of phased) {
     for (const params of paramSets(entry)) {
@@ -452,7 +452,9 @@ export async function executeCombinedInPlanOrder(
       });
       continue;
     }
-    if (entry.code === "schema.do.mas_report_confirmations.alter_table_add_column") {
+    if (
+      entry.code === "schema.do.mas_report_confirmations.alter_table_add_column"
+    ) {
       for (const [column, type] of confirmPairs) execOne(entry, { column, type });
       continue;
     }
@@ -554,7 +556,8 @@ export const UNCREATABLE_LAYERS: UncreatableLayer[] = [
     layer: "r2:screener:knowledge/",
     reason:
       "The corpus lives in R2 as seed documents, not in SQL; the recreate cannot re-upload them.",
-    remedy: "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
+    remedy:
+      "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
   },
 ];
 
@@ -579,7 +582,11 @@ export class TenantExecutor implements SqlExecutor {
   readonly instance: InMemorySchemaInstance;
   private readonly failOn?: (sql: string) => boolean;
 
-  constructor(tenant: string, instance: InMemorySchemaInstance, failOn?: (sql: string) => boolean) {
+  constructor(
+    tenant: string,
+    instance: InMemorySchemaInstance,
+    failOn?: (sql: string) => boolean,
+  ) {
     this.tenant = tenant;
     this.instance = instance;
     this.failOn = failOn;
@@ -587,7 +594,9 @@ export class TenantExecutor implements SqlExecutor {
 
   exec(sql: string): void {
     if (this.failOn?.(sql)) {
-      throw new Error(`simulated executor failure for tenant ${this.tenant}: ${sql.slice(0, 100)}`);
+      throw new Error(
+        `simulated executor failure for tenant ${this.tenant}: ${sql.slice(0, 100)}`,
+      );
     }
     this.instance.exec(sql);
   }

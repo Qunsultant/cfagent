@@ -37,7 +37,11 @@ import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { agentProfileIdempotencyKeys, agentUserProfiles } from "../src/data/drizzleSchema";
-import { createD1ProfileDb, D1ProfileAdapter, ensureUserProfileSchema } from "@supra/sec";
+import {
+  createD1ProfileDb,
+  D1ProfileAdapter,
+  ensureUserProfileSchema,
+} from "@supra/sec";
 import { InMemoryProfileAdapter } from "@supra/sec";
 import type { UserProfileStore } from "@supra/sec";
 import { PROFILE_LIMITS } from "../src/config/profileLimits";
@@ -63,9 +67,7 @@ import {
 
 describe("migration 0050 — user profiles (#3261)", () => {
   it("carries CREATE TABLEs for agent_user_profiles + idempotency keys in externalized DDL and drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]); // #7894 — version 15 is the schedule settings migration; #7895 — version 16 is the research task ledger migration.
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     const profilesSql = externalTableSql("agent_user_profiles");
     const keysSql = externalTableSql("agent_profile_idempotency_keys");
     expect(profilesSql).toContain("`agent_user_profiles`");
@@ -119,12 +121,7 @@ describe("migration 0068 — profile contact email (#3261)", () => {
 // Port ----------------------------------------------------------------------
 
 describe.each([
-  [
-    "in-memory",
-    (): { store: UserProfileStore; setup?: () => Promise<unknown> } => ({
-      store: new InMemoryProfileAdapter(),
-    }),
-  ],
+  ["in-memory", (): { store: UserProfileStore; setup?: () => Promise<unknown> } => ({ store: new InMemoryProfileAdapter() })],
   [
     "D1",
     (): { store: UserProfileStore; setup?: () => Promise<unknown> } => {
@@ -152,8 +149,7 @@ describe.each([
       idpIssuer: null,
       idpAttributes: {},
       provenance: {},
-      idpUpdatedAtMs: null,
-    });
+      idpUpdatedAtMs: null,    });
     expect(saved.displayName).toBe("Ada");
     expect(saved.phone).toBe("+1 555-0100");
     expect(saved.email).toBe("ada@example.com");
@@ -178,8 +174,7 @@ describe.each([
       idpIssuer: null,
       idpAttributes: {},
       provenance: {},
-      idpUpdatedAtMs: null,
-    });
+      idpUpdatedAtMs: null,    });
     const updated = await store.saveProfile({
       userLogin: "prof-user-a",
       displayName: "Grace",
@@ -191,8 +186,7 @@ describe.each([
       idpIssuer: null,
       idpAttributes: {},
       provenance: {},
-      idpUpdatedAtMs: null,
-    });
+      idpUpdatedAtMs: null,    });
     expect(updated.displayName).toBe("Grace");
     expect(updated.phone).toBeNull();
     expect(updated.email).toBeNull();
@@ -204,38 +198,14 @@ describe.each([
     const { store, setup } = make();
     if (setup) await setup();
     const first = await store.saveProfileOnce(
-      {
-        userLogin: "prof-user-a",
-        displayName: "Ada",
-        phone: "+1 555-0100",
-        email: "ada@example.com",
-        updatedAtMs: 1234,
-        internalUserId: "prof-id-a",
-        tenantId: "primary",
-        idpIssuer: null,
-        idpAttributes: {},
-        provenance: {},
-        idpUpdatedAtMs: null,
-      },
+      { userLogin: "prof-user-a", displayName: "Ada", phone: "+1 555-0100", email: "ada@example.com", updatedAtMs: 1234, internalUserId: "prof-id-a", tenantId: "primary", idpIssuer: null, idpAttributes: {}, provenance: {}, idpUpdatedAtMs: null },
       "key-once-1",
       1234,
     );
     expect(first.duplicate).toBe(false);
     expect(first.profile?.displayName).toBe("Ada");
     const replay = await store.saveProfileOnce(
-      {
-        userLogin: "prof-user-a",
-        displayName: "Mallory",
-        phone: null,
-        email: null,
-        updatedAtMs: 1235,
-        internalUserId: "prof-id-a",
-        tenantId: "primary",
-        idpIssuer: null,
-        idpAttributes: {},
-        provenance: {},
-        idpUpdatedAtMs: null,
-      },
+      { userLogin: "prof-user-a", displayName: "Mallory", phone: null, email: null, updatedAtMs: 1235, internalUserId: "prof-id-a", tenantId: "primary", idpIssuer: null, idpAttributes: {}, provenance: {}, idpUpdatedAtMs: null },
       "key-once-1",
       1235,
     );
@@ -252,22 +222,9 @@ describe.each([
       idpIssuer: null,
       idpAttributes: {},
       provenance: {},
-      idpUpdatedAtMs: null,
-    });
+      idpUpdatedAtMs: null,    });
     const secondKey = await store.saveProfileOnce(
-      {
-        userLogin: "prof-user-a",
-        displayName: "Grace",
-        phone: null,
-        email: "grace@example.com",
-        updatedAtMs: 1236,
-        internalUserId: "prof-id-a",
-        tenantId: "primary",
-        idpIssuer: null,
-        idpAttributes: {},
-        provenance: {},
-        idpUpdatedAtMs: null,
-      },
+      { userLogin: "prof-user-a", displayName: "Grace", phone: null, email: "grace@example.com", updatedAtMs: 1236, internalUserId: "prof-id-a", tenantId: "primary", idpIssuer: null, idpAttributes: {}, provenance: {}, idpUpdatedAtMs: null },
       "key-once-2",
       1236,
     );
@@ -279,36 +236,12 @@ describe.each([
     const { store, setup } = make();
     if (setup) await setup();
     await store.saveProfileOnce(
-      {
-        userLogin: "prof-user-a",
-        displayName: "Ada",
-        phone: null,
-        email: null,
-        updatedAtMs: 1234,
-        internalUserId: "prof-id-a",
-        tenantId: "primary",
-        idpIssuer: null,
-        idpAttributes: {},
-        provenance: {},
-        idpUpdatedAtMs: null,
-      },
+      { userLogin: "prof-user-a", displayName: "Ada", phone: null, email: null, updatedAtMs: 1234, internalUserId: "prof-id-a", tenantId: "primary", idpIssuer: null, idpAttributes: {}, provenance: {}, idpUpdatedAtMs: null },
       "key-shared-1",
       1234,
     );
     const cross = await store.saveProfileOnce(
-      {
-        userLogin: "prof-user-b",
-        displayName: "Bob",
-        phone: null,
-        email: null,
-        updatedAtMs: 1235,
-        internalUserId: "prof-id-b",
-        tenantId: "primary",
-        idpIssuer: null,
-        idpAttributes: {},
-        provenance: {},
-        idpUpdatedAtMs: null,
-      },
+      { userLogin: "prof-user-b", displayName: "Bob", phone: null, email: null, updatedAtMs: 1235, internalUserId: "prof-id-b", tenantId: "primary", idpIssuer: null, idpAttributes: {}, provenance: {}, idpUpdatedAtMs: null },
       "key-shared-1",
       1235,
     );
@@ -558,20 +491,9 @@ async function call(
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(
-    undefined,
-    undefined,
-    ctx,
-    request,
-    url,
-    url.pathname,
-    "session-1",
-  );
+  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
   if (!res) return null;
-  return {
-    status: res.status,
-    body: (await res.json().catch(() => ({}))) as Record<string, unknown>,
-  };
+  return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
 let keySeq = 0;

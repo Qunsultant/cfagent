@@ -380,7 +380,7 @@
     },
     {
       "adapter": "DoSqliteResearchTaskStore",
-      "file": "doSqliteResearchTaskStore.deprecated.ts",
+      "file": "doSqliteResearchStoreAdapter.ts",
       "trigger": "ensureSchema()",
       "queries": [
         "CREATE TABLE IF NOT EXISTS research_task_store (\n      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL\n    )"
