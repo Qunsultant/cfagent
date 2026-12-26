@@ -6,7 +6,6 @@ Capability doc: [`../suprasec.md`](../suprasec.md). Catalogue index: [`../supraw
 
 ### The identity way (suprasec-SW-1)
 
-
 One identity model — authentication once, authorization enforced at the door, audit stamped on the record. Identity is resolved once per request (session first, service token second — supravia-SW-4); no handler re-resolves auth; authorization is enforced where the door admits (observed vs enforced staged explicitly); every consequential action carries the actor (per-login identity) on its run/audit record. A second identity store, a re-resolved auth, or an unenforced door is drift.
 
 **Intent:** authenticate once, authorize at the door, stamp the actor on every consequential action. **Determinism:** deterministic — the same credential resolves to the same identity on every request. **Dispatch:** any door. **Residency:** as the identity store's (D1). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the one identity resolution per request, the enforced door, the actor stamped on run/audit records, the pin tests.
@@ -65,11 +64,11 @@ mapping, fail-closed codes, authority-side local resolution,
 reason classes, read-back failure).
 
 - #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
-**Client boundary way:** a capability consumed by the browser
-exposes a `/client` entry carrying pure vocabulary only; the server
-barrel is never client-imported. Evidence:
-`tests/client_graph_no_node_8328.test.ts` selected on every `src/`
-change. #CAIO-quns
+  **Client boundary way:** a capability consumed by the browser
+  exposes a `/client` entry carrying pure vocabulary only; the server
+  barrel is never client-imported. Evidence:
+  `tests/client_graph_no_node_8328.test.ts` selected on every `src/`
+  change. #CAIO-quns
 
 - #8556: a door response schema declares every field the client
   parses; projection stripping is the enforcement, an incomplete
@@ -86,3 +85,9 @@ SupraTap and only credential references leave SupraSec. Enforcement:
 generated mirrored registry-parity contract and the SupraTap
 provider-homes contract proving no secret handling in the broker
 home.
+
+- #8711 quota identity way: one quota port reconciles identity for
+  every charge caller (engine, goal, premium, doors). Alias first,
+  then the canonical `users` row for the login when it names exactly
+  one stable identity; ambiguous/absent fails closed, never invented,
+  never a second counter or a weakened FK.

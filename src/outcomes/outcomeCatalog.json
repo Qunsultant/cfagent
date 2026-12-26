@@ -1538,6 +1538,15 @@
       "retryable": false,
       "httpStatus": 501
     },
+    "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE": {
+      "code": "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The payment workflow could not start, so no screener started; try again later.",
+      "technicalDetail": "Paid seam (#2373/#8711): submitPaidScreen start failure that is not a quota-counter failure; coded 503 with the exact cause in detail, never mislabelled quota.",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 503
+    },
     "FAILURE_SCREENER_QUOTA_EXCEEDED": {
       "code": "FAILURE_SCREENER_QUOTA_EXCEEDED",
       "outcome": "failure",

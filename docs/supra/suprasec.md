@@ -19,8 +19,8 @@ decision travels in.
 
 ## Ownership (owner decision 2026-12-22)
 
-| Owns | Does not own |
-|---|---|
+| Owns                                                                            | Does not own                               |
+| ------------------------------------------------------------------------------- | ------------------------------------------ |
 | Permission decisions, identity/access policy, credential references and custody | Adapters, data, execution context carriage |
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
@@ -151,8 +151,8 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
+| Product            | Complete features                                | Evidence                                                                                                 |
+| ------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | SecurityHub / IAAA | Identity; access; membership; policy enforcement | Workers identity/policy enforcement; D1 policy/membership/session/credential/audit state; supralab.md §3 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
@@ -162,21 +162,22 @@ through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
 Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
+
 ## Future technology evaluation (#7736, after extraction)
 
 Existing-only extraction first; the following are evaluation candidates
 behind SupraSec ports/adapters, config-switched, default fail-closed —
 none is adopted by this record:
 
-| Concern | Candidates | Notes |
-|---|---|---|
-| Identity / IdP | **Zitadel** (leading, #7722), Logto comparator | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech). |
-| Policy-as-code / PDP | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
-| Policy distribution / PAP sync | **OPAL** (Permit.io, open source) | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency. |
-| Secrets vault | **OpenBao** (Vault fork, MPL-2.0) | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port. |
-| DID / agent identity | standards DID library (#5066) | did:web persistent / did:key ephemeral. |
-| Rate limiting / admission | library/edge adapter (#7720) | Per-user/agent/MCP throttles behind throttle port. |
-| Audit | ours (hash-chain) + SupraAud | Zitadel audit covers identity events only. |
+| Concern                        | Candidates                                           | Notes                                                                                                                                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity / IdP                 | **Zitadel** (leading, #7722), Logto comparator       | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech).                                         |
+| Policy-as-code / PDP           | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
+| Policy distribution / PAP sync | **OPAL** (Permit.io, open source)                    | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency.                            |
+| Secrets vault                  | **OpenBao** (Vault fork, MPL-2.0)                    | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port.                                                                                                                                                                   |
+| DID / agent identity           | standards DID library (#5066)                        | did:web persistent / did:key ephemeral.                                                                                                                                                                                                                 |
+| Rate limiting / admission      | library/edge adapter (#7720)                         | Per-user/agent/MCP throttles behind throttle port.                                                                                                                                                                                                      |
+| Audit                          | ours (hash-chain) + SupraAud                         | Zitadel audit covers identity events only.                                                                                                                                                                                                              |
 
 ### PAP / PDP / PEP / PIP mapping (target)
 
@@ -191,7 +192,6 @@ none is adopted by this record:
   (store-all, #5160), our membership/subscription/quota data.
 - **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
 
-
 SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
 
 ## SupraPub one-job wiring (#7884)
@@ -201,9 +201,10 @@ Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_
 CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
 
 - #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
-Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
-and slack_send_pre_trade_approval mcp:trade declared in
-mcpPermissionPorts for chat authorization and catalogue grouping.
+  Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+  and slack_send_pre_trade_approval mcp:trade declared in
+  mcpPermissionPorts for chat authorization and catalogue grouping.
+
 ## Experience boundary — SupraExp owns sign-in experience (#8514)
 
 SupraExp owns every experience; SupraSec is server-only and has no
@@ -215,6 +216,7 @@ never a SupraSec import. The client-graph gate
 (`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
 change) fails by name on any `node:` specifier or `@supra/sec*`
 import reachable from `src/client/main.tsx`. #CAIO-quns
+
 ## IdP profile config D1 fix (#8471)
 
 `/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
@@ -223,11 +225,13 @@ same keys/validator). The prior OrchestratorAgent RPC methods did not
 exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
 ## Tenant parent ensure (#8541)
 
 Profile writes ensure the `tenants` parent row first
 (`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
 login-derived tenant never FK-fails first-run; FK never relaxed.
+
 ## Profile door projection (#8556)
 
 The `accountProfile` GET/POST response schema
@@ -265,3 +269,14 @@ binding (paper/live side, base URL) and config defaults stay in
 SupraTap; secrets are encrypted at rest here and only references
 leave this capability. Behaviour unchanged; legacy path is a
 delegate-only re-export.
+
+**Quota identity reconciliation (#8711):** quota charges stamp
+`tenantId=userLogin` (the #2842 partition), while a first-run
+canonical `users` row lives under tenant `login:<login>` (#8564) and
+may have no `iaaa-alias:login:<login>` row. `D1QuotaPort.ensureQuotaUser`
+reconciles the stable `internal_user_id` from that canonical row when
+it names exactly one identity, provisioning the quota-tenant master
+row with the same id; ambiguous or absent identity still fails closed
+(`FAILURE_SCREENER_QUOTA_UNAVAILABLE`), and no identity is ever
+invented. The quota partition and ledger FK are unchanged. Evidence:
+`tests/supra/suprasec/component/quota-identity-reconciliation.generated.functional.small.i2.test.ts`.

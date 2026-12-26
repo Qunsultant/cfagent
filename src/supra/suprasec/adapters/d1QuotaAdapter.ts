@@ -38,8 +38,10 @@
  * internal_user_id, the #6989 alias key space) — one
  * resolver per question (#6528), reused, not re-implemented.
  * A login without an alias can proceed only when its canonical
- * tenant-user master already exists or the caller supplies a
- * verified external identity; otherwise the gate fails closed.
+ * tenant-user master already exists (under any tenant, #8711:
+ * first-run rows live under login:<login> while charges stamp
+ * tenantId=userLogin) or the caller supplies a verified
+ * external identity; otherwise the gate fails closed.
  * The quota ledger's FK failure was caused by treating an alias
  * as if it were the tenant-user master row. Reconciliation copies
  * only a stable identity; it never invents one.
@@ -83,10 +85,7 @@ import {
   userRequestQuotaCharges,
   userRequestQuotaOverrides,
 } from "../../../data/drizzleSchema";
-import {
-  D1LoginAliasStore,
-  createD1SessionDb,
-} from "./d1SessionAdapter";
+import { D1LoginAliasStore, createD1SessionDb } from "./d1SessionAdapter";
 import {
   D1UserRequestQuota,
   createD1UserRequestQuotaDb,
@@ -340,7 +339,9 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
     return this.ensured;
   }
 
-  async probe(input: UserRequestQuotaProbeInput): Promise<UserRequestQuotaProbe> {
+  async probe(
+    input: UserRequestQuotaProbeInput,
+  ): Promise<UserRequestQuotaProbe> {
     return this.ledger.probe(input);
   }
 
@@ -397,11 +398,30 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
     const existing = (await findUser())[0];
     if (existing) {
       if (aliasUserId !== null && aliasUserId !== existing.internalUserId) {
-        throw new Error("Quota identity does not match the tenant user master.");
+        throw new Error(
+          "Quota identity does not match the tenant user master.",
+        );
       }
       return existing.internalUserId;
     }
-    if (aliasUserId === null) {
+    // Issue #8711 — quota charges stamp tenantId=userLogin (the
+    // #2842 partition), while the first-run canonical users row
+    // lives under tenant login:<login> (#8564) and may have no
+    // iaaa-alias row. Reconcile the stable identity from that
+    // canonical row when it names exactly one internal user;
+    // ambiguous or absent identity still fails closed and no
+    // identity is ever invented.
+    let identityUserId = aliasUserId;
+    if (identityUserId === null) {
+      const canonical = await this.db
+        .select({ internalUserId: users.internalUserId })
+        .from(users)
+        .where(eq(users.userLogin, input.userLogin))
+        .limit(2);
+      const distinct = [...new Set(canonical.map((row) => row.internalUserId))];
+      if (distinct.length === 1) identityUserId = distinct[0];
+    }
+    if (identityUserId === null) {
       throw new Error("Quota identity is unavailable for this tenant user.");
     }
 
@@ -410,7 +430,7 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
       .values({
         tenantId: input.tenantId,
         userLogin: input.userLogin,
-        internalUserId: aliasUserId,
+        internalUserId: identityUserId,
         createdAt: new Date().toISOString(),
       })
       .onConflictDoNothing({
@@ -418,8 +438,10 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
       });
 
     const provisioned = (await findUser())[0];
-    if (!provisioned || provisioned.internalUserId !== aliasUserId) {
-      throw new Error("Quota identity could not be reconciled with the tenant user master.");
+    if (!provisioned || provisioned.internalUserId !== identityUserId) {
+      throw new Error(
+        "Quota identity could not be reconciled with the tenant user master.",
+      );
     }
     return provisioned.internalUserId;
   }

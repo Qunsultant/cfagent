@@ -77,7 +77,9 @@ export function extractCheckoutEmail(
 ): string {
   const email =
     method === "POST"
-      ? (typeof filters.email === "string" ? filters.email.trim() : "")
+      ? typeof filters.email === "string"
+        ? filters.email.trim()
+        : ""
       : (query.get("email") ?? "").trim();
   if (method === "POST") delete filters.email;
   return email;
@@ -106,13 +108,11 @@ export interface PaidStockScreenSeamArgs {
   /** E*TRADE passes its settings reader; market-data passes none (broker parity). */
   readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   auditType:
-    | "etrade.screen_payment_started"
-    | "market_data.screener.payment_started";
+    "etrade.screen_payment_started" | "market_data.screener.payment_started";
   auditAgent: "trading" | "research";
   audit: (
     type:
-      | "etrade.screen_payment_started"
-      | "market_data.screener.payment_started",
+      "etrade.screen_payment_started" | "market_data.screener.payment_started",
     agent: "trading" | "research",
     payload: Record<string, unknown>,
   ) => void;
@@ -127,7 +127,9 @@ export async function submitPaidStockScreenOrNull(
 ): Promise<Response | null> {
   const monetizationOn = await (
     await import("../../../features/createFeatureFlagPort")
-  ).createFeatureFlagPort(args.env).isEnabled("monetization");
+  )
+    .createFeatureFlagPort(args.env)
+    .isEnabled("monetization");
   if (!monetizationOn) return null;
   if (!args.spec.asyncRequested) {
     return Response.json(
@@ -173,9 +175,8 @@ export async function submitPaidStockScreenOrNull(
     const paidCommandHolder: {
       current: ReturnType<typeof buildStockScreenWorkflowCommand> | null;
     } = { current: null };
-    let storedBroker: Awaited<
-      ReturnType<typeof resolveTenantBrokerSelection>
-    > = null;
+    let storedBroker: Awaited<ReturnType<typeof resolveTenantBrokerSelection>> =
+      null;
     // The ONE submitPaidScreen door owns stores → provider check →
     // account → gate-before-email probe → command → start; this
     // adapter supplies composition, audit, and response shaping.
@@ -188,7 +189,9 @@ export async function submitPaidStockScreenOrNull(
         env: args.env,
         onEnvDefaultFallback: (tenantId) =>
           args.audit(args.auditType, args.auditAgent, {
-            tenantId, userId: args.userLogin, reason: "no stored account row; env-default tenant",
+            tenantId,
+            userId: args.userLogin,
+            reason: "no stored account row; env-default tenant",
           }),
       },
       pricing: { kind: "none" },
@@ -206,8 +209,12 @@ export async function submitPaidStockScreenOrNull(
       },
       routing: { kind: "manual" },
       stores: async () => {
-        const commercial = createCommercialAdapter(args.env as { AGENT_DB?: unknown });
-        const subscriptions = createSubscriptionAdapter(args.env as { AGENT_DB?: unknown });
+        const commercial = createCommercialAdapter(
+          args.env as { AGENT_DB?: unknown },
+        );
+        const subscriptions = createSubscriptionAdapter(
+          args.env as { AGENT_DB?: unknown },
+        );
         if (!commercial || !subscriptions) return null;
         await ensureCommercialSchema(commercial.db);
         await ensureSubscriptionSchema(subscriptions.db);
@@ -226,7 +233,8 @@ export async function submitPaidStockScreenOrNull(
             }
           : {
               code: "commercial_store_unavailable",
-              message: "Commercial account store is unavailable; no run started.",
+              message:
+                "Commercial account store is unavailable; no run started.",
               status: 503,
             },
       // Issue #2373 (S1b, F9) — the provider check runs BEFORE the
@@ -265,7 +273,10 @@ export async function submitPaidStockScreenOrNull(
           code: "provider_mismatch",
           message: "",
           status: 409,
-          adapterPayload: providerMismatchResponse(impliedProvider, selectedProvider),
+          adapterPayload: providerMismatchResponse(
+            impliedProvider,
+            selectedProvider,
+          ),
         };
       },
       buildCommand: async ({ tenantId }) => {
@@ -282,7 +293,9 @@ export async function submitPaidStockScreenOrNull(
         if (args.readSettingRaw) {
           const { isPortfolioContextEnabled } =
             await import("../../../services/screeningFlags");
-          portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
+          portfolioContext = await isPortfolioContextEnabled(
+            args.readSettingRaw,
+          );
         }
         storedBroker = await resolveTenantBrokerSelection(args.env);
         paidCommandHolder.current = buildStockScreenWorkflowCommand(args.spec, {
@@ -290,7 +303,9 @@ export async function submitPaidStockScreenOrNull(
           tenantId,
           provider: args.spec.provider ?? impliedProvider,
           ...(storedBroker !== null ? { brokerId: storedBroker } : {}),
-          ...(args.environment !== undefined ? { environment: args.environment } : {}),
+          ...(args.environment !== undefined
+            ? { environment: args.environment }
+            : {}),
           ...(portfolioContext !== undefined ? { portfolioContext } : {}),
         });
         return paidCommandHolder.current;
@@ -345,8 +360,15 @@ export async function submitPaidStockScreenOrNull(
     }
     const startedCommand = paidCommandHolder.current;
     if (outcome.kind !== "started" || !startedCommand) {
+      // Issue #8711: a non-started outcome is a workflow-start
+      // failure, not a quota-counter failure — never mislabel it.
       return Response.json(
-        { error: "Payment workflow could not start; no screener started.", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE" },
+        {
+          error: `Payment workflow could not start; no screener started. Outcome: ${outcome.kind}.`,
+          code: "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE",
+          detail: `submitPaidScreen outcome ${outcome.kind} without a started command`,
+          retryable: true,
+        },
         { status: 503 },
       );
     }
@@ -372,23 +394,42 @@ export async function submitPaidStockScreenOrNull(
       ),
     );
     return Response.json(
-      { runRequestId: startedCommand.jobId, workflowId: outcome.workflowId, status: "payment_started" },
+      {
+        runRequestId: startedCommand.jobId,
+        workflowId: outcome.workflowId,
+        status: "payment_started",
+      },
       { status: 202 },
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (/Tenant mismatch/.test(message)) {
-      const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../../services/paidScreenSubmission");
-      return Response.json({ error: message, code: "FAILURE_COMMERCIAL_FORBIDDEN" }, { status: TENANT_MISMATCH_HTTP_STATUS });
+      const { TENANT_MISMATCH_HTTP_STATUS } =
+        await import("../../../services/paidScreenSubmission");
+      return Response.json(
+        { error: message, code: "FAILURE_COMMERCIAL_FORBIDDEN" },
+        { status: TENANT_MISMATCH_HTTP_STATUS },
+      );
     }
     structuredLog.warn("paidStockScreenSeam.paid_start_failed", {
       message: `[paid-stock-screen-seam] Paid start failed: ${message}`,
       error: message,
     });
+    // Issue #8711: the quota code names only a quota-counter
+    // failure; every other start failure carries its exact cause
+    // under the payment-workflow code (the catch-all quota label
+    // hid the real cause from the owner, #8564 class).
+    const quotaUnavailable = /quota unavailable/i.test(message);
     return Response.json(
-      { error: "Payment workflow could not start; no screener started.", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE" },
+      {
+        error: `Payment workflow could not start; no screener started. Cause: ${message}`,
+        code: quotaUnavailable
+          ? "FAILURE_SCREENER_QUOTA_UNAVAILABLE"
+          : "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE",
+        detail: message,
+        retryable: true,
+      },
       { status: 503 },
     );
   }
 }
-
