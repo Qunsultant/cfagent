@@ -520,3 +520,10 @@ renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
 eslint/playwright) via workflow GUI under CTO #8516.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
+
+Archive census (#8290): `scripts/ci/archive-census.mjs` ratchets
+successor-less/unmarked/missing-successor counts against the generated
+`config/archive-census-baseline.json`; counts may only fall, and a PR
+that shrinks them regenerates the baseline in the same PR. A marker
+naming a moved successor is corrected to the existing successor path,
+never by raising the baseline (#8721).
