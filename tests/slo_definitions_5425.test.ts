@@ -126,15 +126,26 @@ describe("SLO threshold config (#5425)", () => {
   });
 
   it("rejects zero, negative, fractional, over-max, and non-numeric latency maxima", () => {
-    for (const bad of [0, -1, 1.5, SLO_P95_LATENCY_MAX_MS + 1, "abc", "", null, undefined, {}, NaN]) {
+    for (const bad of [
+      0,
+      -1,
+      1.5,
+      SLO_P95_LATENCY_MAX_MS + 1,
+      "abc",
+      "",
+      null,
+      undefined,
+      {},
+      NaN,
+    ]) {
       expect(() => parseSloP95LatencyMaxMs(bad)).toThrow();
     }
   });
 
   it("unconfigured thresholds are a named refusal, not a default", () => {
-    expect(() => resolveSloThresholds({ uptimeTargetRatio: null, p95LatencyMaxMs: null })).toThrowError(
-      SloThresholdsUnconfiguredError,
-    );
+    expect(() =>
+      resolveSloThresholds({ uptimeTargetRatio: null, p95LatencyMaxMs: null }),
+    ).toThrowError(SloThresholdsUnconfiguredError);
     try {
       resolveSloThresholds({ uptimeTargetRatio: null, p95LatencyMaxMs: 1000 });
     } catch (err) {
@@ -148,9 +159,10 @@ describe("SLO threshold config (#5425)", () => {
     } catch (err) {
       expect((err as SloThresholdsUnconfiguredError).field).toBe("sloP95LatencyMaxMs");
     }
-    expect(
-      resolveSloThresholds({ uptimeTargetRatio: 0.99, p95LatencyMaxMs: 1000 }),
-    ).toEqual({ uptimeTargetRatio: 0.99, p95LatencyMaxMs: 1000 });
+    expect(resolveSloThresholds({ uptimeTargetRatio: 0.99, p95LatencyMaxMs: 1000 })).toEqual({
+      uptimeTargetRatio: 0.99,
+      p95LatencyMaxMs: 1000,
+    });
   });
 
   it("an invalid stored value is a named refusal, never a silent default", () => {
@@ -193,7 +205,9 @@ describe("evaluateUptimeSlo — the uptime SLO as a metric + threshold", () => {
 
 describe("percentile95 / evaluateP95LatencySlo — the P95 SLO as a metric + threshold", () => {
   it("computes the nearest-rank P95 over the raw sample", () => {
-    expect(percentile95([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])).toBe(19);
+    expect(
+      percentile95([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]),
+    ).toBe(19);
     expect(percentile95([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])).toBe(100);
     expect(percentile95([42])).toBe(42);
     expect(percentile95([])).toBeNull();
@@ -347,18 +361,12 @@ describe("tenant-scoped SLO thresholds store (#5425)", () => {
   });
 
   it("the PATCH body schema accepts the SLO fields", () => {
-    expect(
-      tenantSettingsBodySchema.safeParse({ sloUptimeTargetRatio: 0.99 }).success,
-    ).toBe(true);
-    expect(
-      tenantSettingsBodySchema.safeParse({ sloP95LatencyMaxMs: 1000 }).success,
-    ).toBe(true);
-    expect(
-      tenantSettingsBodySchema.safeParse({ sloUptimeTargetRatio: "high" }).success,
-    ).toBe(false);
-    expect(
-      tenantSettingsBodySchema.safeParse({ sloP95LatencyMaxMs: "soon" }).success,
-    ).toBe(false);
+    expect(tenantSettingsBodySchema.safeParse({ sloUptimeTargetRatio: 0.99 }).success).toBe(true);
+    expect(tenantSettingsBodySchema.safeParse({ sloP95LatencyMaxMs: 1000 }).success).toBe(true);
+    expect(tenantSettingsBodySchema.safeParse({ sloUptimeTargetRatio: "high" }).success).toBe(
+      false,
+    );
+    expect(tenantSettingsBodySchema.safeParse({ sloP95LatencyMaxMs: "soon" }).success).toBe(false);
   });
 });
 
@@ -368,7 +376,9 @@ describe("migration 0079: tenant SLO threshold columns (#5425)", () => {
     expect(ddl).toContain("slo_uptime_target_ratio");
     expect(ddl).toContain("slo_p95_latency_max_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });
@@ -407,7 +417,13 @@ describe("SLO read endpoint (#5425)", () => {
     const { deps } = sloDeps();
     const url = new URL("https://example.test/api/otel/v1/other");
     expect(
-      await handleSloRoutes(new Request(url, { method: "GET" }), {} as never, url, "/api/otel/v1/other", deps),
+      await handleSloRoutes(
+        new Request(url, { method: "GET" }),
+        {} as never,
+        url,
+        "/api/otel/v1/other",
+        deps,
+      ),
     ).toBeNull();
   });
 
@@ -538,16 +554,13 @@ describe("request observation callback (#5425)", () => {
   it("fires with the response status + duration on success (including 5xx)", async () => {
     const observed: { status: number; durationMs: number }[] = [];
     let clock = 1000;
-    const wrapped = withRequestObservability(
-      async () => new Response("err", { status: 503 }),
-      {
-        sinkFor: () => null,
-        nowMs: () => (clock += 10),
-        onRequestObserved: (obs) => {
-          observed.push(obs);
-        },
+    const wrapped = withRequestObservability(async () => new Response("err", { status: 503 }), {
+      sinkFor: () => null,
+      nowMs: () => (clock += 10),
+      onRequestObserved: (obs) => {
+        observed.push(obs);
       },
-    );
+    });
     const res = await wrapped(new Request("https://example.test/api/x"), {});
     expect(res.status).toBe(503);
     expect(observed).toHaveLength(1);
