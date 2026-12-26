@@ -14,7 +14,7 @@ this set disagree, the source governs until this set is corrected.
 
 ## Why this set is a justified second home
 
-`docs/agents/gitops.md` §22 states the single-home rule:
+`docs/operations/gitops.md` §22 states the single-home rule:
 
 > **Single home for rules (owner direction 2026-10-29, #2299).** This
 > document is the one place for all rules unless another place is justified.

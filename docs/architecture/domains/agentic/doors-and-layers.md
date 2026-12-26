@@ -346,7 +346,7 @@ repository — never around it:
    `agent_mesh_eval_results` for the proposal pipeline to read),
    calibration scoring, QA sweeps, self-healing signals
    (note: `handleQAFailure` was dispositioned by #2439 as
-   superseded — issue filing lives in `scripts/qa/qa-smoke.mjs`
+   superseded — issue filing lives in `scripts/qa/smoke/qa-smoke.mjs`
    and the supervised diagnosis in `POST /api/qa/investigate`;
    the function is deprecated in place with no caller, by
    design).

@@ -1,14 +1,12 @@
 # CI/CD machinery reference
 
-**Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
+**Companion to [`gitops.md`](../../../operations/gitops.md).** gitops.md is the rulebook — what
 must happen before, during, and after a merge. This document is the machinery
 reference — which workflows implement those rules, what parameters drive them,
 and how to change or roll back each piece. Where the two disagree, gitops.md
 wins on policy; this document wins on machinery facts (and the census pin,
 `tests/cicd_docs_census.test.ts`, fails CI when this document's facts drift
 from the files on disk).
-
-Development sequence: [`suprahub-development-process.md`](../../../agents/suprahub-development-process.md) — where generation drift, gates, and Docker live proof sit in the one process.
 
 **Issue:** #7712 (parameterized delivery machinery, under SupraPod program
 #7697). **Last verified:** 2026-12-13.
@@ -37,10 +35,11 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/policy-gate.yml` | Policy Gate | gitops policy as code: linked issue, lane label, hashtag, changelog, §9 lines; evaluator runs from trusted main (#2556) | pull_request, merge_group | Policy Gate | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/codeql.yml` | CodeQL | SAST gate (javascript-typescript), docs-only fast path, weekly full scan | pull_request, merge_group, workflow_dispatch, schedule (Mon 06:17 UTC) | Analyze (javascript-typescript) | CISO (SecHub) interest; fleet-shared gate | active |
 | `.github/workflows/gitleaks.yml` | Secret Scanning | Secret-scan gate (diff scan) + nightly full-history backstop | pull_request, merge_group, schedule (daily 04:23 UTC), workflow_dispatch | Gitleaks secret scan | CISO (SecHub) interest; fleet-shared gate | active |
-| `.github/workflows/auto-merge-trusted.yml` | Auto-merge trusted PRs | Labels eligible PRs, enrolls in the merge queue when the required checks are green by name (`config/auto-merge.json` `requiredChecks`, judged by `scripts/ci/enrollment-verdict.mjs`; advisory checks excluded, missing required fails closed, #8168); watchdog re-enroll on check completions | workflow_run (the four gates), check_run, check_suite, pull_request, workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/auto-merge-trusted.yml` | Auto-merge trusted PRs | Labels eligible PRs, enrolls in the merge queue when the required checks are green by name (`config/ci/enrollment.json` `requiredChecks`, judged by `scripts/ci/enrollment/verdict.mjs`; advisory checks excluded, missing required fails closed, #8168); watchdog re-enroll on check completions | workflow_run (the four gates), check_run, check_suite, pull_request, workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/auto-ready-drafts.yml` | Auto-ready draft PRs | Marks eligible drafts ready when the full gating set is green on the head SHA (#4315) | workflow_run, schedule (*/5 backstop), workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/watchdog.yml` | Watchdog | One parameterized sweep replacing the four former schedule sweeps: workflow-failure watch, CodeQL stale-check watch, security-findings watch, dependency audit (targets in `config/watchdogs.json`) | schedule (*/15), workflow_run (CodeQL), push (main, deletion watch), workflow_dispatch (optional target/before inputs) | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/pr-closed.yml` | PR closed handlers | Both PR-closed handlers: merged → §17 issue reconciliation (closing keywords incl. former repo slug, #4565); closed unmerged → anti-work-loss verify/alert/reopen-or-salvage (#3437); successor merge → superseded-proof auto-close (#8112: `scripts/ci/superseded_proof_bundle.sh` builds merge-tree absorption evidence — identical/moved/deleted/obsolete (kind=obsolete entries emitted from structured Obsolete-Evidence claims, #8416) plus classifier clauses in `scripts/ci/superseded_classify.py` (import-by-symbol, evolved-v2, census full-key incl. count sites, adjacent same-site anchor, large-PR paginated patches + git-blob content + patch-null backfill) — and `scripts/ci/verify_pr_closure.py --successor-proof` fails closed on any unabsorbed file; mixed obsolete+rewire is `obsolete-import` and every clause surfaces structured `absent_symbols`, so security/money paths (incl. checkout/monetization/cfpay/paid/charge) need an authenticated `Obsolete-Proposal:` by the proposer (binding path + normalized equivalence + recorded before approval) plus `Obsolete-Evidence:` approval by a different author; bare multiline `).toBe(N)` is not a census key and exact bare closings are site-keyed, same-site requires the same target, patch-null backfill fails closed on unknown (unproven-absent, truncated-tree, or empty-content/non-zero-size) text, successor renames read only the rename target in the merge tree (absent target / unknown rename map fails closed); #8478 mechanical classification: main-absorbed/archived/moved-evolved hunk coverage plus generated obsolete evidence record approved by Obsolete-Approval, approver != proposer every path, genuine/unknown delta fails closed; label alone never proof). Base-branch scripts only | pull_request_target [closed], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/supraops-qa.yml` | SupraOps QA | SupraOps conformance QA (`npm run qa:supraops`, scripts/supraops/) | pull_request, push (main), merge_group, workflow_dispatch | SupraOps QA | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/conflict-label-workflow.yml` | Label conflicted PRs | Detection-only `has-conflicts` label on confirmed-conflicting PRs (#1853) | push (main), pull_request [synchronize, reopened], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/deletion-watchdog.yml.deprecated` | Deletion watchdog | Retired: consolidated into `watchdog.yml` (`watch-deletions` job, #6578); backstop for file deletions landing on main (#1894) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/deploy.yml` | Deploy NextGenTP | Build & deploy to Cloudflare, secret sync, release tag, post-deploy QA; binds to the queue-validated tree via push to main (#7096) | push (main), workflow_dispatch | — | TekHub (CTO) | active |
@@ -72,11 +71,11 @@ merges. Change procedure for every key below: edit the JSON in a normal PR,
 update this section in the same PR (the census pin enforces it), merge
 through the queue.
 
-### `config/auto-merge.json`
+### `config/ci/enrollment.json`
 
 The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 `auto-ready-drafts.yml`) and for the delivery-state scripts
-(`scripts/ci/prDeliveryState.mjs`, `scripts/ci/verify-before-merge.sh`).
+(`scripts/ci/enrollment/delivery-state.mjs`, `scripts/ci/verify-before-merge.sh`).
 
 | Key | Allowed values | Current value | Effect |
 |---|---|---|---|
@@ -86,7 +85,7 @@ The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 | `_excludedAuthors_comment` | free text | (rationale note) | Documents why `excludedAuthors` exists; no behavioral effect |
 | `excludedAuthors` | array of author logins | `app/dependabot`, `dependabot[bot]` | PRs by these authors are never labelled, flipped ready, or enrolled (Dependabot updates need a human decision) |
 | `gatingWorkflows` | array of workflow names | Continuous Integration & Test Verification, Policy Gate, CodeQL, Secret Scanning, Auto-merge trusted PRs | Trigger set: a completion of any of these re-evaluates ready-flip/enrollment (the verdict itself is `requiredChecks`, below) |
-| `requiredChecks` | array of check names | Load Active Environment, Test & Build (Node 22) [PROD], Policy Gate, Gitleaks secret scan, Analyze (javascript-typescript) | The enrollment/ready verdict set, by name (#8168): only these ruleset checks decide, judged by `scripts/ci/enrollment-verdict.mjs`; every other check (Playwright shards, coverage, auto-merge's own) is advisory and excluded; a required name missing from the rollup fails closed (MISSING, never enroll) |
+| `requiredChecks` | array of check names | Load Active Environment, Test & Build (Node 22) [PROD], Policy Gate, Gitleaks secret scan, Analyze (javascript-typescript) | The enrollment/ready verdict set, by name (#8168): only these ruleset checks decide, judged by `scripts/ci/enrollment/verdict.mjs`; every other check (Playwright shards, coverage, auto-merge's own) is advisory and excluded; a required name missing from the rollup fails closed (MISSING, never enroll) |
 | `_requiredChecks_comment` | free text | (rationale note) | Documents the required-by-name verdict and the ruleset-sync duty; no behavioral effect |
 | `mergeMethod` | `REBASE` \| `SQUASH` \| `MERGE` | `SQUASH` (owner flip 2026-12-15, #7712) | Queue default method. Must match protectmain queue method. |
 | `allowedMergeMethods` | array | `[SQUASH, REBASE]` | Methods ruleset permits; auto-merge request outside this set is dead (see `deadMethodHandling`). |
@@ -144,7 +143,7 @@ failure files the deduped issue and fails the job).
   is outside `allowedMergeMethods`, can never merge — a dead request. With
   `deadMethodHandling: disable-and-enroll`, the enrollment workflow
   disables dead requests and enqueues the PR properly.
-  `scripts/ci/prDeliveryState.mjs` names the state from `mergeMethod`.
+  `scripts/ci/enrollment/delivery-state.mjs` names the state from `mergeMethod`.
 - **Enroll-race classification (#7725).** The rollup can read green while
   a required status check is still in progress; `enqueuePullRequest`
   then rejects with UNPROCESSABLE ("Required status check … is in
@@ -159,7 +158,7 @@ failure files the deduped issue and fails the job).
   so a tree conflict between grouped PRs ejects the group. Coordinated
   merge windows set max group size 1 (owner setting) to remove cross-PR
   coupling where it matters.
-- **Enrollment verdict is required-by-name (#8168).** Enrollment and the draft ready-flip judge only `config/auto-merge.json` `requiredChecks` on the head rollup, via the one mechanism `scripts/ci/enrollment-verdict.mjs` (config + script read from the default branch, never PR code). Advisory checks — Playwright rendered-page shards, coverage, auto-merge's own checks — are excluded: failing, pending or cancelled advisory never blocks a PR whose required checks are green (the #8335 regression after the #8277 advisory aggregator, when the whole-rollup verdict still vetoed enrollment). A required name missing from the rollup, or an empty `requiredChecks`, fails closed (MISSING, never enroll); duplicate runs of a required name keep the #4501 rule (SUCCESS wins, cancelled never decides alone). Proof: `tests/enrollment_required_by_name_8168.test.ts`.
+- **Enrollment verdict is required-by-name (#8168).** Enrollment and the draft ready-flip judge only `config/ci/enrollment.json` `requiredChecks` on the head rollup, via the one mechanism `scripts/ci/enrollment/verdict.mjs` (config + script read from the default branch, never PR code). Advisory checks — Playwright rendered-page shards, coverage, auto-merge's own checks — are excluded: failing, pending or cancelled advisory never blocks a PR whose required checks are green (the #8335 regression after the #8277 advisory aggregator, when the whole-rollup verdict still vetoed enrollment). A required name missing from the rollup, or an empty `requiredChecks`, fails closed (MISSING, never enroll); duplicate runs of a required name keep the #4501 rule (SUCCESS wins, cancelled never decides alone). Proof: `tests/enrollment_required_by_name_8168.test.ts`.
 - **Required checks in the queue.** Each gate workflow handles
   `merge_group`, so the exact tree that lands is the tree CI proved.
 - **Bypass.** Organization admin is on the protectmain bypass list
@@ -220,7 +219,7 @@ coordination — not per-path review.
 | Path | Owning lane | Enforcement |
 |---|---|---|
 | `.github/` (workflows, ruleset-adjacent files) | Fleet delivery machinery (TekHub-stewarded) | Policy Gate + census pin (`tests/cicd_docs_census.test.ts`); workflow files land via the web-UI path |
-| `config/auto-merge.json`, `config/watchdogs.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
+| `config/ci/enrollment.json`, `config/watchdogs.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
 | `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556) |
 | `docs/agents/` (incl. `gitops.md`); this file (`docs/architecture/domains/infrastructure/cicd.md`) | Fleet (gitops is the single home for delivery rules, §22) | Policy Gate docs-scope check; census pin for this file |
 | `AGENTS.md` | Fleet | Pointer file only; gitops.md governs |
@@ -359,8 +358,8 @@ Advisory only, separate from the blocking screener tests in Fast gates:
 the `test-and-verify` aggregator never fails on the `playwright-gate`
 result (failure or job-timeout cancellation), same pattern as coverage.
 Advisory holds at enrollment too: the merge-queue verdict is
-required-checks-by-name (`requiredChecks` in `config/auto-merge.json`,
-`scripts/ci/enrollment-verdict.mjs`), so a failing/pending/cancelled
+required-checks-by-name (`requiredChecks` in `config/ci/enrollment.json`,
+`scripts/ci/enrollment/verdict.mjs`), so a failing/pending/cancelled
 Playwright shard never blocks enrollment when the required checks are
 green, and a missing required check fails closed (#8168).
 

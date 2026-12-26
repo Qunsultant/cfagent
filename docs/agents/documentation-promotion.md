@@ -5,7 +5,7 @@ document is the single home for the documentation promotion rule. It rides
 into cfagent at `docs/agents/documentation-promotion.md` in the documentation
 PR package under the Composable Platform Program (parent #7665); repo
 `AGENTS.md` and `docs/agents/skills.md` point here. If this document and
-`docs/agents/gitops.md` ever appear to conflict, gitops.md wins and this
+`docs/operations/gitops.md` ever appear to conflict, gitops.md wins and this
 document is corrected.
 
 **Principle:** documentation that exists only on one lane's disk does not

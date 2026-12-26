@@ -1,6 +1,6 @@
 # SupraOps — operate
 
-Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
+Moved from docs/operations/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
 
 ## 13. Workflow and supply-chain security
 

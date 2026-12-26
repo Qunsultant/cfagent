@@ -177,7 +177,7 @@ doc claims.
 ## 5. Delivery process (pointer, not restatement)
 
 This work followed the standing delivery process, which lives canonically in
-[`docs/agents/gitops.md`](../../agents/gitops.md): issue-first, branch-as-lock,
+[`docs/operations/gitops.md`](../../operations/gitops.md): issue-first, branch-as-lock,
 §9 PR bodies, §15 completion reports, rebase-and-merge, red-CI diagnosis
 rules, and the CHANGELOG gate. That document is the canonical source; this
 section deliberately does not restate it, so the two cannot drift apart.
@@ -189,7 +189,7 @@ main, not test Red/Green.
 > Note: gitops §23 (process decisions are recorded in the repository,
 > not in chat) landed with the §23 slice (issue #1886); it is the rule
 > under which this index-style doc and the ADRs it links to are the
-> record. See [gitops §23](../../agents/gitops.md#23-process-decisions-are-recorded-in-the-repository-not-in-chat).
+> record. See [gitops §23](../../operations/gitops.md#23-process-decisions-are-recorded-in-the-repository-not-in-chat).
 > This note is a pointer only — it does not restate §23, and §23 was
 > not part of this doc as originally written.
 

@@ -1,6 +1,6 @@
 # SupraOps — build
 
-Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
+Moved from docs/operations/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
 
 ## 7. Test-driven development
 
@@ -35,7 +35,7 @@ configured Vitest shards once, and the same coverage ratchet. The deploy
 dry-run and the startup measurement are NOT local preflight steps (#7198):
 CI's fast-gates job already proves the deployable Worker bundle
 (`wrangler deploy --dry-run`) and enforces the startup size budget
-(`scripts/metrics/measure-startup.mjs`, baseline + 5%) on the same head, so running
+(`scripts/metrics/startup/measure-startup.mjs`, baseline + 5%) on the same head, so running
 them locally is pure duplication. Use
 `npm run preflight -- --pr <number>` to select a PR explicitly and
 `npm run preflight -- --base <ref>` when the intended base is not the remote

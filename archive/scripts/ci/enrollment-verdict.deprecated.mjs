@@ -1,0 +1,123 @@
+// DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/verdict.mjs. No bridge; do not import or run.
+// Enrollment verdict: required checks by name (#8168).
+//
+// The merge-queue enrollment decision used to judge the WHOLE
+// statusCheckRollup, so an advisory check (a Playwright rendered-page
+// shard, coverage, this automation's own checks) failing, pending or
+// cancelled blocked enrollment even when every required check was green
+// by name (#8335, after #8277 made the CI aggregator advisory). The
+// verdict now considers ONLY the required check names externalized in
+// config/auto-merge.json `requiredChecks` (read from the default branch
+// by the workflows, so a PR cannot widen/narrow its own gate):
+//
+//   - advisory checks are excluded entirely: they never block, never
+//     count as pending, and are reported only as `advisoryIgnored`;
+//   - a required name missing from the rollup fails closed
+//     (verdict MISSING, never enroll) and reads pending: not yet
+//     reported is not terminal, so enrollment fails loud-pending and
+//     retries on the next gate completion instead of exiting green
+//     no-op at PR open (#8454). An empty/missing requiredChecks config
+//     also fails closed MISSING, but not pending — that is a broken
+//     config, not checks still to come;
+//   - duplicate runs of one required name keep the #4501 rule: SUCCESS
+//     wins, then NEUTRAL, then SKIPPED; a cancelled run never decides
+//     unless it is the only run (then NOT_GREEN, never silently green);
+//   - pending is computed over required names only.
+//
+// One mechanism, consumed by auto-merge-trusted.yml (enroll + watchdog)
+// and auto-ready-drafts.yml. CLI: GraphQL PR state JSON on stdin,
+// REQUIRED_CHECKS env (JSON array) + ENROLLMENT_POLICY env (declared
+// policy JSON from config/auto-merge.json), verdict JSON on stdout.
+
+const GREEN = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
+const PENDING = new Set(["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]);
+
+export function contextsFromState(state) {
+  return (
+    state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts
+      ?.nodes ?? []
+  );
+}
+
+function normalize(context) {
+  return {
+    name: context?.name ?? context?.context ?? "UNKNOWN",
+    result: String(
+      context?.conclusion ?? context?.state ?? context?.status ?? "UNKNOWN",
+    ).toUpperCase(),
+  };
+}
+
+// Policy is declared in config/auto-merge.json `enrollment` and passed in
+// by the caller (CLI: ENROLLMENT_POLICY env JSON); defaults mirror the
+// declaration only for direct callers. No custom policy in code (#8454).
+export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {}) {
+  const missingIsPending = policy.missingRequiredCheck !== "terminal";
+  const required = Array.isArray(requiredChecks)
+    ? requiredChecks.filter((n) => typeof n === "string" && n.length > 0)
+    : [];
+  const all = (Array.isArray(contexts) ? contexts : []).map(normalize);
+  const advisoryIgnored = [
+    ...new Set(all.filter((c) => !required.includes(c.name)).map((c) => c.name)),
+  ];
+  if (required.length === 0) {
+    // Fail closed: no required set configured means no verdict to trust.
+    return { verdict: "MISSING", pending: false, missing: [], failing: [], advisoryIgnored };
+  }
+  const missing = [];
+  const failing = [];
+  let pending = false;
+  for (const name of required) {
+    const results = all.filter((c) => c.name === name).map((c) => c.result);
+    if (results.length === 0) {
+      missing.push(name);
+      continue;
+    }
+    if (results.some((r) => PENDING.has(r)) && !results.some((r) => GREEN.has(r))) {
+      pending = true;
+    }
+    const decided = results.includes("SUCCESS")
+      ? "SUCCESS"
+      : results.includes("NEUTRAL")
+        ? "NEUTRAL"
+        : results.includes("SKIPPED")
+          ? "SKIPPED"
+          : (results.find((r) => r !== "CANCELLED") ?? "CANCELLED");
+    if (!GREEN.has(decided) && !PENDING.has(decided)) failing.push(name);
+  }
+  const verdict =
+    missing.length > 0 ? "MISSING" : failing.length > 0 || pending ? "NOT_GREEN" : "SUCCESS";
+  // Missing = not yet reported = pending (#8454): the enroll job must
+  // fail loud-pending and retry, never exit green without a queue entry.
+  return { verdict, pending: pending || (missingIsPending && missing.length > 0), missing, failing, advisoryIgnored };
+}
+
+const isMain =
+  process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+if (isMain) {
+  let input = "";
+  process.stdin.setEncoding("utf8");
+  for await (const chunk of process.stdin) input += chunk;
+  let required = [];
+  try {
+    required = JSON.parse(process.env.REQUIRED_CHECKS ?? "[]");
+  } catch {
+    required = [];
+  }
+  let policy = {};
+  try {
+    policy = JSON.parse(process.env.ENROLLMENT_POLICY ?? "{}");
+  } catch {
+    policy = {};
+  }
+  let contexts = [];
+  try {
+    const parsed = JSON.parse(input || "{}");
+    contexts = Array.isArray(parsed) ? parsed : contextsFromState(parsed);
+  } catch {
+    contexts = [];
+  }
+  process.stdout.write(
+    JSON.stringify(evaluateEnrollmentVerdict(contexts, required, policy)) + "\n",
+  );
+}

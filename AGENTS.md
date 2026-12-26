@@ -15,14 +15,13 @@ Always provide update with clickable Issue/PR in simple business terms explainin
 
 Publish early (CICD can verify) - verify later (only if needed) as per revised gitops.md
 
-**This file only points at the policy; [`docs/agents/process-index.md`](docs/agents/process-index.md) is the master index (#7724).** GitHub delivery policy — issues, branches, PRs, CI, merges, enforcement — lives in [`docs/agents/gitops.md`](docs/agents/gitops.md), scoped to GitHub activity only; every other process lives in its own `docs/agents/` document indexed from process-index.md. This file states no delivery rule of its own: it orients you and points. Read gitops.md before creating issues, branches, or pull requests. If anything here ever appears to conflict with gitops.md on GitHub delivery, gitops.md wins; process documents win their own domain.
+**This file only points at the policy; [`docs/operations/process-index.md`](docs/operations/process-index.md) is the master index (#7724).** GitHub delivery policy — issues, branches, PRs, CI, merges, enforcement — lives in [`docs/operations/gitops.md`](docs/operations/gitops.md), scoped to GitHub activity only; every other process lives in its own `docs/agents/` document indexed from process-index.md. This file states no delivery rule of its own: it orients you and points. Read gitops.md before creating issues, branches, or pull requests. If anything here ever appears to conflict with gitops.md on GitHub delivery, gitops.md wins; process documents win their own domain.
 
 ## Where things live
 
 Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/plans/`](docs/plans/), agent policy and design docs in [`docs/agents/`](docs/agents/). Look there first.
 
-- **Development process:** [`docs/agents/suprahub-development-process.md`](docs/agents/suprahub-development-process.md) — the one SupraHub development sequence (regression/fleet/mechanism first, one definition, CI generation, one gateway, generated tests, live proof), linking every governing document. Read it before building.
-- **Delivery policy:** [`docs/agents/gitops.md`](docs/agents/gitops.md) — the 24 sections are the whole rulebook: issue template and lifecycle (§5 — create tasks with [`task.yml`](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml)), commits and implementation hygiene (§8), PR requirements (§9), stop-the-line CI (§10), merge policy (§11), the completion report (§15), post-merge verification (§17), lane labels (§21), enforcement, the Policy Gate, and the no-deletion/deprecation rule (§22), process-decision recording (§23), and the anti-work-loss rules (§24).
+- **Delivery policy:** [`docs/operations/gitops.md`](docs/operations/gitops.md) — the 24 sections are the whole rulebook: issue template and lifecycle (§5 — create tasks with [`task.yml`](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml)), commits and implementation hygiene (§8), PR requirements (§9), stop-the-line CI (§10), merge policy (§11), the completion report (§15), post-merge verification (§17), lane labels (§21), enforcement, the Policy Gate, and the no-deletion/deprecation rule (§22), process-decision recording (§23), and the anti-work-loss rules (§24).
 - **SupraHub skill:** [`docs/agents/skills.md`](docs/agents/skills.md) — the SupraHub skill router for fleet agents: for each thing you need to do, it names the doc that owns it.
 - **Platform definition:** [`docs/supra/suprahub.md`](docs/supra/suprahub.md) — the hubs, the ownable capabilities and their owners (counts live in suprahub.md, pin-enforced — never restate them here), the multi-worker composition, the requirements and SupraWays. All work conforms to it (gitops §2 rule 19): any PR touching a hub, a capability, or the composition names the owning hub and the capability with its verb, and states that no existing implementation is duplicated. The conformance pin test (`tests/suprahub_conformance_7111.test.ts`) keeps the document's own consistency machine-checked. Capability code lives under `src/supra/<capability>/` behind one barrel per capability; suprahub.md owns placement.
 - **Base platform:** [`docs/supra/suprapod.md`](docs/supra/suprapod.md) — the base platform every capability builds on.
@@ -38,7 +37,7 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Code standards:** [`docs/architecture/domains/code/`](docs/architecture/domains/code/) — the operational home for the standards code must follow (gitops §22 names it as the justified second home; delivery rules stay in gitops).
 - **Governance program:** [`archive/docs/agents/governance-v2.md`](archive/docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
 - **UX:** UX changes follow the UX architecture in [`docs/architecture/domains/UX/ux-architecture.md`](docs/architecture/domains/UX/ux-architecture.md) (§20 definition of done): build only from `src/client/components/ui/` primitives with token-only styling.
-- **Deprecation ledger:** [`docs/architecture/planning/transition/deprecations.md`](docs/architecture/planning/transition/deprecations.md) — the single ledger gitops §22's retirement rule records into.
+- **Deprecations:** [`docs/architecture/adr/deprecations/`](docs/architecture/adr/deprecations/) — the only home for deprecation decisions; gate reads this folder directly. Pre-work gate: assigned issue, owner, current direction, deprecation check, named value — fail closed before any effort. No doors of any kind; gateway registration only.
 - **SupraOne — one implementation:** [`docs/supra/supraone.md`](docs/supra/supraone.md) is the operating model (programme #8287 under SupraPod #7697, effective 2026-12-23): Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence; SupraOne identification on every issue and PR; sole agentic duty is proving SupraOne today (§5 there). Every lane reviews `archive/` restore-or-equivalent.
 - **Deprecation lifecycle:** implements SupraOne Deprecate/Archive — named successor proven better-or-equivalent and consumed, zero callers both ways, evidence record, rename to `.deprecated.ts` with a superseded-by marker, then move to repo-root `archive/` (path mirrored) — full rule in `docs/agents/deprecation-process.md` §9/§10 and gitops §22. A deprecated label is a claim, never proof.
 
@@ -61,7 +60,7 @@ substance in [`docs/supra/supraone.md`](docs/supra/supraone.md);
 documentation impact and completion in
 [`docs/documentation/`](docs/documentation/index.md). This file points
 there and states no cadence or collaboration rule of its own; delivery
-rules stay in [`docs/agents/gitops.md`](docs/agents/gitops.md).
+rules stay in [`docs/operations/gitops.md`](docs/operations/gitops.md).
 
 ## Composable Platform Program (#7665)
 
@@ -139,5 +138,5 @@ deployment improvement is a slice of each capability program.
   line naming a document outside the diff, fails named, unless the PR body
   declares `Process documentation impact: none — <reason>`.
 - Role operating mechanisms: `docs/agentic-org/agentic-roles.md` and each
-  role document. Delivery policy: `docs/agents/gitops.md` governs on any
+  role document. Delivery policy: `docs/operations/gitops.md` governs on any
   conflict.

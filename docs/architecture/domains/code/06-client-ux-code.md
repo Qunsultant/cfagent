@@ -36,7 +36,7 @@ is **absolute**: the count is fixed at zero, not shrink-only.
 hand-maintained, and is checked in `npm run check`; the client
 token-coverage total is 0.
 **Status.** ENFORCED — `scripts/generate/gen-design-tokens.mjs --check` (in
-`npm run check`); gitops §8 pre-push battery (`scripts/qa/token-coverage.mjs`,
+`npm run check`); gitops §8 pre-push battery (`scripts/qa/tokens/token-coverage.mjs`,
 TOTAL raw = 0).
 **Conformance at `9925ead8`.** Checks green at base.
 

@@ -27,8 +27,8 @@ Three scheduled tasks run every day; pause only when the weekly quota is
 completed. No user tasks beyond these three.
 
 1. **Daily AGENTS.md + gitops.md review and application** — read the latest
-   `AGENTS.md`, `docs/agents/process-index.md` (master index) and
-   `docs/agents/gitops.md` (GitHub delivery only), review them against the
+   `AGENTS.md`, `docs/operations/process-index.md` (master index) and
+   `docs/operations/gitops.md` (GitHub delivery only), review them against the
    day's rulings, and apply them — never silently. The user's ask-first
    ruling on issue creation stands over any daily issue-filing instruction
    until the user decides otherwise. Keeping this lane's fleet-memory

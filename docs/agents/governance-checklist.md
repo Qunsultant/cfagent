@@ -69,7 +69,7 @@ mechanism, never an excuse to skip.
 
 # GitOps Anti-Stale & Work-Loss Prevention Checklist
 
-> **Authority**: Governed by [`docs/agents/gitops.md`](gitops.md) (§11, §18, §22, §24) and [`AGENTS.md`](../../AGENTS.md).
+> **Authority**: Governed by [`docs/operations/gitops.md`](gitops.md) (§11, §18, §22, §24) and [`AGENTS.md`](../../AGENTS.md).
 > **Purpose**: Ensure that stale code, outdated PR branches, and discarded commits cannot be replayed or silently regress `main`, while guaranteeing zero work-loss on abandoned or superseded pull requests.
 
 ---
@@ -149,7 +149,7 @@ flowchart TD
 - If post-merge CI on `main` turns red, all merges are immediately paused until `main` is restored to green.
 
 ### Control 6: Linear History & Strategy Flags Prohibition
-- Always use `gh pr merge --auto` without strategy flags (`--rebase`, `--squash`, or `--merge`). Merge Queue manages method from `config/auto-merge.json`: SQUASH default, REBASE allowed (#7712); never pass strategy flags.
+- Always use `gh pr merge --auto` without strategy flags (`--rebase`, `--squash`, or `--merge`). Merge Queue manages method from `config/ci/enrollment.json`: SQUASH default, REBASE allowed (#7712); never pass strategy flags.
 
 ---
 
@@ -175,14 +175,14 @@ Use this checklist before opening, closing, or merging any branch:
 # Governance v2 — why it exists, what value it creates, and how agents use it
 
 **Status note:** this document is the map, not the record. Under the
-one-document model (`docs/agents/gitops.md` §5), each issue holds its own full
+one-document model (`docs/operations/gitops.md` §5), each issue holds its own full
 record and its §15 completion report is the single source of truth for that
 item. This document summarizes and links; it never replaces an issue, a §15,
 or an ADR. If this document and an issue disagree, the issue wins — and this
 document gets corrected.
 
 **Program record:** epic OpenAIMP/cfagent#1872 (goal, acceptance, rollout,
-rollback). **Policy:** `docs/agents/gitops.md`. **Templates:**
+rollback). **Policy:** `docs/operations/gitops.md`. **Templates:**
 `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`.
 
 ## Why this program exists
@@ -341,7 +341,7 @@ counts always accompany percentages.
 
 - Epic: OpenAIMP/cfagent#1872 · G1 #1873 · G2 #1874 · G3 #1875 ·
   G4 #1876 · G5 #1877 · G6 #1883 · Automation proposal #1869
-- Policy: `docs/agents/gitops.md` (§5 templates/metadata, §9 PR
+- Policy: `docs/operations/gitops.md` (§5 templates/metadata, §9 PR
   requirements, §11 merge policy, §15 completion reports)
 - Templates: `.github/pull_request_template.md`,
   `.github/ISSUE_TEMPLATE/` (`task.md`, `bug_report.md`,
@@ -396,7 +396,7 @@ PR updates — or explicitly states no-change for — each of:
 4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
    (capabilities owned, doors, deployment, ownership).
 5. **Changelog fragment** — `changelog.d/<issue>-<slug>.md` in the same PR.
-6. **Process documents** when process changes — `docs/agents/gitops.md`,
+6. **Process documents** when process changes — `docs/operations/gitops.md`,
    this checklist, `docs/agents/skills.md` router, PR template — kept in
    sync in the same PR; the PR body's `Process documentation impact:`
    line names them or states none.
