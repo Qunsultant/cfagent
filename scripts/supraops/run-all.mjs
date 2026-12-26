@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
-// CI integration: full-verification mechanisms run in SupraOps QA every PR
-for (const s of ["archive-census", "gen-check", "validate-definitions"])
+// AI-DLC generative SDLC: definition validator (check u) + archive census (checks r/i)
+// fold into existing checks; canonical npm run preflight orchestrates locally, CI confirms.
+for (const s of ["archive-census", "validate-definitions"])
   execSync(`node scripts/ci/${s}.mjs`, { stdio: "inherit" });
 for (const s of ["format-check", "knip-report", "architecture-check", "generated-tests"])
   execSync(`node scripts/supraops/${s}.mjs`, { stdio: "inherit" });

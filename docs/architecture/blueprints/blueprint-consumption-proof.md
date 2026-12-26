@@ -1,3 +1,5 @@
+# AI-DLC generative SDLC
+
 ---
 type: blueprint
 hub: platform
@@ -599,8 +601,8 @@ workflow evidence — describing the wiring is not the wiring.
 
 #CPO-dhmp — Issue #8823
 
-## Producer scripts (integrated, one document)
+## AI-DLC generative SDLC — producer (integrated, one document)
 - `scripts/ci/pr-metadata.mjs`: produces PR title/body/labels from issue+diff, SupraOne ID, Generation pairing, doc-sync lines. Used before opening PR.
-- `scripts/ci/pr-preflight.mjs`: simulates Policy Gate (body, pairing, rename, census, doc-sync) locally before push, exact fix plan. Used after metadata, before push.
-- `scripts/ci/full-verification.mjs`: composes all modular verification steps local+CI.
+- Canonical `npm run preflight` (`scripts/ci/preflight.mjs`) orchestrates locally; pr-preflight/gen-check/full-verification parallel producers retired per COO convergence.
+- Definition validator folds into existing check (u); archive census folds into checks (r)/(i); journeys generated from definition, no journeys-dry wiring.
 Relationships: SupraOps build phase → this blueprint → producer scripts → CI gates. One document, no parallel producer docs.
