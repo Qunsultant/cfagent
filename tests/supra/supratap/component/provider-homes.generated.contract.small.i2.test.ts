@@ -33,7 +33,8 @@ function tsFiles(dir: string): string[] {
 
 const HOMES: Record<string, string> = {
   "src/supra/supratap/adapters/brokers/tastytrade/binding.ts": "tastytradeTradingSide",
-  "src/supra/supratap/adapters/brokers/tastytrade/platform.ts": "TastytradeTradingPlatform",
+  "src/supra/supratap/adapters/brokers/tastytrade/platform.ts": "TastytradeDataPlatform",
+  "src/supra/supraexe/adapters/brokers/tastytrade/platform.ts": "TastytradeTradingPlatform",
   "src/supra/suprasec/core/identity/tastytradeOAuth.ts": "TastytradeOAuthSession",
   "src/supra/supratap/seeds/tastytradeConfig.ts": "TASTYTRADE_CONFIG",
   "src/supra/supratap/seeds/ibkrConfig.ts": "IBKR_CONFIG",
@@ -142,10 +143,27 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
     expect(existsSync(join(root, "src/supra/suprasec/core/identity/etradeOAuth.ts"))).toBe(true);
   });
 
+  it("data/execution split: no order-write method in the SupraTap home", () => {
+    const data = read("src/supra/supratap/adapters/brokers/tastytrade/platform.ts");
+    for (const m of [
+      "previewOrder",
+      "executeOrder",
+      "placeOrderRemote",
+      "cancelOrderRemote",
+      "orders/dry-run",
+    ]) {
+      expect(data, m).not.toContain(m);
+    }
+    const exe = read("src/supra/supraexe/adapters/brokers/tastytrade/platform.ts");
+    for (const m of ["previewOrder", "executeOrder", "placeOrderRemote", "cancelOrderRemote"]) {
+      expect(exe, m).toContain(m);
+    }
+  });
+
   it("old paths are delegate-only re-exports into the new homes", () => {
     for (const path of SHIMS) {
       const body = read(path);
-      expect(body, path).toMatch(/supra\/supra(tap|sec)/);
+      expect(body, path).toMatch(/supra\/supra(tap|sec|exe)|@supra\/(tap|sec|exe)/);
       expect(body.split("\n").length, path).toBeLessThan(30);
     }
   });

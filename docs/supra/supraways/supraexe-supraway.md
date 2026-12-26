@@ -30,3 +30,11 @@ the declaration. Enforcement: parity test on names/scopes/HITL.
 
 Approval ticket (#8388) declares with the trading doors; identity
 fields are derived server-side, never door arguments.
+
+## Tastytrade execution home (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe.
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`
+(`TastytradeTradingPlatform`) composes the SupraTap data platform and
+adds the write path only: order preview (dry-run), human-approved
+execution, placement, and cancel. Human approval before any trade.

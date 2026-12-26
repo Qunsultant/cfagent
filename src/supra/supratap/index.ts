@@ -31,7 +31,6 @@ export * from "./ports/indexListStrategy";
 export * from "./adapters/providers/wikipedia/indexHtmlFetcher";
 export * from "./adapters/providers/nasdaq/nasdaqListings";
 
-
 /** Adapter strategies (#8046): Yahoo/Nasdaq providers, Public broker data reads, barrel-only. */
 export * from "./adapters/brokers/public/publicData";
 export * from "./adapters/providers/yahoo/yahooDataMode";
@@ -56,4 +55,5 @@ export {
   type ETradeDataSurface,
 } from "./adapters/brokers/etrade/etradeDataProvider";
 export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
+export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";
 export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";
