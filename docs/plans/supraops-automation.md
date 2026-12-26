@@ -42,3 +42,5 @@ One install pattern both Dockerfiles/stages: BuildKit npm cache
 mount (locked sharing), prefer-offline, fetch retries/timeout,
 bounded install retry from cache. CISO #8548/#8549 Docker CI gate
 consumed when its workflow install lands; no parallel gate.
+Retry loop runs directly in the RUN shell (no inner `sh -c`,
+no escaped dollars) after the #8738 syntax regression.
