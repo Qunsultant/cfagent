@@ -17,7 +17,7 @@
  *   destroyed on end. Cross-execution and post-end opens fail.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
 import {
@@ -42,7 +42,7 @@ const UNKNOWN: McpPrincipal = { kind: "unknown", login: null };
 
 describe("MCP tool scope declarations (#1744)", () => {
   it("every registered tool declares exactly one scope", () => {
-    const tools = McpToolFactory.getAllTools();
+    const tools = PLATFORM_MCP_TOOLS;
     expect(tools.length).toBeGreaterThan(0);
     for (const tool of tools) {
       const scope = (MCP_TOOL_SCOPES as Record<string, McpScope | undefined>)[tool.name];
@@ -52,10 +52,11 @@ describe("MCP tool scope declarations (#1744)", () => {
   });
 
   it("every declared scope names a registered tool (no stale declarations)", () => {
-    // Registered = legacy factory tools + generated v2 MCP tools.
+    // Registered = explicit-array tools + generated v2/screener MCP tools.
     const registered = new Set([
-      ...McpToolFactory.getAllTools().map((t) => t.name),
+      ...PLATFORM_MCP_TOOLS.map((t) => t.name),
       ...V2_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
     ]);
     for (const name of Object.keys(MCP_TOOL_SCOPES)) {
       expect(registered.has(name), `declared tool ${name} is not registered`).toBe(true);
@@ -201,7 +202,7 @@ describe("dynamic scope declarations (#1744, factory OCP)", () => {
   it("refuses to weaken a statically declared tool's scope", () => {
     expect(() => declareToolScope("etrade_execute_order", "mcp:read")).toThrow(/static scope/);
     expect(() => declareToolScope("dynamic_bad_scope_tool", "mcp:everything" as McpScope)).toThrow(
-      /unknown scope/
+      /unknown scope/,
     );
   });
 });
@@ -217,9 +218,7 @@ describe("in-memory adapter (#1744)", () => {
 
   it("explicit per-principal overrides replace the default assignment", async () => {
     const port = createInMemoryMcpPermissionPort({
-      overrides: new Map<string, readonly McpScope[]>([
-        ["session:alice", ["mcp:read"]],
-      ]),
+      overrides: new Map<string, readonly McpScope[]>([["session:alice", ["mcp:read"]]]),
     });
     expect(await port.scopesFor({ kind: "session", login: "alice" })).toEqual(["mcp:read"]);
     expect(await port.scopesFor({ kind: "session", login: "bob" })).toEqual([...ALL_SCOPES]);

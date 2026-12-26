@@ -31,12 +31,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import expected from "./fixtures/route_schemas_7056.expected.json";
-import {
-  ROUTE_SCHEMAS,
-  ROUTE_SCHEMA_NAMES,
-  routeComponentSchemas,
-} from "../src/api/routeSchemas";
-import { screenerUniverseSpellings } from "../src/config/vocabulary";
+import { ROUTE_SCHEMAS, ROUTE_SCHEMA_NAMES, routeComponentSchemas } from "../src/api/routeSchemas";
+import { screenerUniverseSpellings } from "../src/supra/supraflo/seeds/vocabulary";
 import { StockScreenRequestSchema } from "../src/supra/suprares/doors/screenerSchemas";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
@@ -87,9 +83,7 @@ describe("route schemas generated from zod (#7056)", () => {
       expect(
         stripOpenAdditionalProperties(generated[name]),
         `component ${name} drifted from the frozen shape`,
-      ).toEqual(
-        stripOpenAdditionalProperties((expected as Record<string, unknown>)[name]),
-      );
+      ).toEqual(stripOpenAdditionalProperties((expected as Record<string, unknown>)[name]));
     }
   });
 
@@ -136,7 +130,6 @@ describe("route schemas generated from zod (#7056)", () => {
       expect(seen.has(name), `component ${name} is never referenced`).toBe(true);
     }
   });
-
 
   it("the bridge generator is archived out of src/ (#7706)", () => {
     expect(() => readFileSync("src/supra/suprasec/doors/openapiSpec.ts", "utf8")).toThrow();

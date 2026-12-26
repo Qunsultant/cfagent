@@ -20,8 +20,8 @@ import {
   addressableStages,
   JOB_DEFINITION_SPECS,
   jobDefinitionSpec,
-} from "../src/supra/supraflo/core/jobDefinitionCatalog";
-import { resolveEnumSource } from "../src/supra/supraflo/core/jobDefinitionParamRegistry";
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
+import { resolveEnumSource } from "../src/supra/supraflo/seeds/jobDefinitionParams";
 import {
   bindJobDefinitionParams,
   bindStageOverrides,
