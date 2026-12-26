@@ -7,7 +7,10 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 mkdirSync(join(REPO_ROOT, "src/generated/qa"), { recursive: true });
 let out = "";
 try {
-  out = execSync("npx knip --config config/knip.json --reporter compact", { cwd: REPO_ROOT, encoding: "utf8" });
+  out = execSync("npx knip --config config/knip.json --reporter compact", {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  });
 } catch (e) {
   out = e.stdout || "";
 }
