@@ -23,7 +23,7 @@ import {
   shardPlan,
   partition,
   durationBudget,
-} from "../scripts/ci/playwright-route-universe.mjs";
+} from "../scripts/ci/selection/playwright-route-universe.mjs";
 
 const ROOT = join(__dirname, "..");
 const cfg = loadPlaywrightConfig(ROOT);
@@ -125,7 +125,7 @@ describe("playwright route universe (#8168)", () => {
       JSON.parse(
         spawnSync(
           "node",
-          [join(ROOT, "scripts/ci/select-playwright-routes.mjs"), "--event", event],
+          [join(ROOT, "scripts/ci/selection/playwright-routes.mjs"), "--event", event],
           { input: stdin, encoding: "utf8", cwd: ROOT },
         ).stdout,
       );
@@ -153,7 +153,7 @@ describe("playwright route universe (#8168)", () => {
     // the spec to CommonJS and require()s this .mjs — the shard died
     // at load with "No tests found" before capturing any route.
     const cjs = createRequire(join(ROOT, "e2e", "rendered-conformance.spec.ts"));
-    const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
+    const mod = cjs("../scripts/ci/selection/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
     expect(mod.routeUniverse(ROOT, cfg).map((r: { id: string }) => r.id)).toEqual(
       universe.map((r: { id: string }) => r.id),
@@ -161,7 +161,7 @@ describe("playwright route universe (#8168)", () => {
   });
 
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
-    for (const file of ["playwright.config.ts", "e2e/rendered-conformance.spec.ts"]) {
+    for (const file of ["config/playwright.config.ts", "e2e/rendered-conformance.spec.ts"]) {
       const text = readFileSync(join(ROOT, file), "utf8");
       expect(text).not.toMatch(/timeout:\s*\d/);
       expect(text).not.toMatch(/workers:\s*\d/);

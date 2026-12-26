@@ -15,7 +15,10 @@ files fail named. Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 
-SupraOps owns delivery automation: CI/CD machinery, the
+SupraOps owns delivery automation: CI/CD machinery (Policy Gate checks
+one module per check under `scripts/ci/policy_gate/checks/`, selection
+under `scripts/ci/selection/`, reporting under `scripts/ci/reporting/`,
+thresholds in `config/ci/` — #8758 slice 3), the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the
 SupraVia gateway is runtime: one definition per capability

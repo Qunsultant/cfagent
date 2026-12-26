@@ -1,7 +1,7 @@
 /**
  * Policy Gate Guards Tests (#1684)
  *
- * Verifies that scripts/ci/policy_gate.py reliably enforces:
+ * Verifies that scripts/ci/policy_gate/__main__.py reliably enforces:
  * - (a) linked issue presence, either owner form (issue #2511):
  *   OpenAIMP/cfagent#N and Qunsultant/cfagent#N both pass, non-closing
  *   form keeps passing, neither form still fails
@@ -60,7 +60,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate/__main__.py");
 
 let tempRepoDir = "";
 

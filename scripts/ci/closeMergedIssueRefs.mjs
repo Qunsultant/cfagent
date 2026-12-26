@@ -7,7 +7,7 @@
  * repository the PR lives in. This repository was renamed from
  * `OpenAIMP/cfagent` to `Qunsultant/cfagent`; the old slug redirects for
  * reading, and the Policy Gate accepts both forms as a valid linked-issue
- * reference (scripts/ci/policy_gate.py, check (a)) — but GitHub's auto-close
+ * reference (scripts/ci/policy_gate/__main__.py, check (a)) — but GitHub's auto-close
  * does not follow the rename, so a PR that wrote the form the policy shows
  * (`OpenAIMP/cfagent#N`) merged with its issue still open (PR #4560 / #4532,
  * 2026-11-15).

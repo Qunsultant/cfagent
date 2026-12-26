@@ -14,7 +14,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate/__main__.py");
 
 function git(dir: string, args: string[]): string {
   return execFileSync("git", args, {

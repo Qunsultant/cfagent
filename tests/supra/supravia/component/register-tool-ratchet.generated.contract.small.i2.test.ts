@@ -18,7 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = resolve(__dirname, "../../../../scripts/ci/policy_gate/__main__.py");
 
 function git(dir: string, args: string[]): void {
   execFileSync("git", args, { cwd: dir, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });

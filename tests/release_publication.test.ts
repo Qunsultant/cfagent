@@ -45,7 +45,7 @@ describe("deploy.yml — GitHub Releases carry the curated changelog", () => {
   });
 
   it("composes the body from CHANGELOG.md for this tag", () => {
-    expect(publish).toContain("node scripts/ci/release-notes.mjs");
+    expect(publish).toContain("node scripts/ci/reporting/release-notes.mjs");
     expect(publish).toContain('--tag "$RELEASE_TAG"');
     expect(publish).toContain("--changelog CHANGELOG.md");
     expect(publish).toContain('--out "$notes"');
@@ -66,7 +66,7 @@ describe("deploy.yml — GitHub Releases carry the curated changelog", () => {
   });
 
   it("publishes once, after the curated body exists", () => {
-    const composeAt = publish.indexOf("scripts/ci/release-notes.mjs");
+    const composeAt = publish.indexOf("scripts/ci/reporting/release-notes.mjs");
     const createAt = publish.indexOf("gh release create");
     expect(composeAt).toBeGreaterThan(-1);
     expect(createAt).toBeGreaterThan(composeAt);
