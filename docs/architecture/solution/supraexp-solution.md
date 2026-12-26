@@ -147,6 +147,7 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
 # SupraExp design — surfaces registered, one way
 
 Capability: SupraExp (ExpHub). Capability doc:
@@ -247,6 +248,7 @@ Consumption resolves in SupraReg with identity/context enforced at
 the door. Optimization measures record in SupraRec, SupraAud
 verdicts over the evidence, candidates promote only on verified
 net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
+
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 - #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
@@ -291,6 +293,7 @@ input, not commentary:
 Proof per slice: census delta, related tests, standalone Docker
 build, rendered in owner Chrome with run scanned > 0 and exact coded
 error on failure. Merged is never working.
+
 ## Screener old-naming/door removal (#7949)
 
 Screener surfaces consume generated/presentation sections keyed by the conforming screener door ids from the one SupraRes definition (#7949 old-naming/door removal); ScreenerResultsView residency is CPO #8376, sequenced before this successor.

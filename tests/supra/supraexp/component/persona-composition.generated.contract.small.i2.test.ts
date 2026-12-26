@@ -23,9 +23,7 @@ import {
 } from "../../../../src/client/navConfig";
 import { expandPresetKey } from "../../../../src/client/navPresets";
 
-const registry = JSON.parse(
-  readFileSync("src/supra/supraexp/config/nav-config.json", "utf8"),
-);
+const registry = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8"));
 
 /** Audience rule re-derived independently from the built nav. */
 function derivedByAudienceRule(): Record<string, Set<string>> {
@@ -39,17 +37,14 @@ function derivedByAudienceRule(): Record<string, Set<string>> {
         [item.id, item.audience],
         ...(item.subItems ?? []).map(
           (sub) =>
-            [
-              navSubItemAvailabilityKey(item.id, sub.id),
-              sub.audience ?? item.audience,
-            ] as [string, string | undefined],
+            [navSubItemAvailabilityKey(item.id, sub.id), sub.audience ?? item.audience] as [
+              string,
+              string | undefined,
+            ],
         ),
       ];
       for (const [id, audience] of entries) {
-        expect(
-          PERSONA_PROFILE_ORDER as readonly string[],
-          `${id} audience`,
-        ).toContain(audience);
+        expect(PERSONA_PROFILE_ORDER as readonly string[], `${id} audience`).toContain(audience);
         for (const profile of PERSONA_PROFILE_ORDER) {
           if (rank.get(audience as never)! <= rank.get(profile)!) {
             derived[profile].add(id);
@@ -69,12 +64,8 @@ describe("persona profile derived composition (#7838)", () => {
   it("composition equals the audience rule over the built nav", () => {
     const derived = derivedByAudienceRule();
     for (const profile of PERSONA_PROFILE_ORDER) {
-      expect(new Set(compositionAvailabilityIds(profile)), profile).toEqual(
-        derived[profile],
-      );
-      expect(new Set(PERSONA_COMPOSITIONS[profile]), profile).toEqual(
-        derived[profile],
-      );
+      expect(new Set(compositionAvailabilityIds(profile)), profile).toEqual(derived[profile]);
+      expect(new Set(PERSONA_COMPOSITIONS[profile]), profile).toEqual(derived[profile]);
     }
   });
 
@@ -85,9 +76,7 @@ describe("persona profile derived composition (#7838)", () => {
     for (let i = 1; i < sets.length; i++) {
       for (const id of sets[i - 1]) expect(sets[i].has(id), id).toBe(true);
     }
-    expect(sets[sets.length - 1]).toEqual(
-      new Set(enumerateNavAvailabilityIds()),
-    );
+    expect(sets[sets.length - 1]).toEqual(new Set(enumerateNavAvailabilityIds()));
   });
 
   it("role mapping: platform-admin->admin, tenant-admin->tenant, paid/non-paid->consumer", () => {
@@ -106,10 +95,7 @@ describe("persona profile derived composition (#7838)", () => {
       admin: "admin",
     };
     for (const profile of PERSONA_PROFILE_ORDER) {
-      const expanded = expandPresetKey(presetFor[profile]) as Record<
-        string,
-        boolean
-      >;
+      const expanded = expandPresetKey(presetFor[profile]) as Record<string, boolean>;
       const trueIds = new Set(
         Object.entries(expanded)
           .filter(([, v]) => v === true)
