@@ -24,9 +24,7 @@ function walk(dir: string): string[] {
 
 describe("suprapub independent proof (#8446)", () => {
   it("home root is one barrel; no ResearchAgent/DO reference in home", () => {
-    const root = readdirSync("src/supra/suprapub").filter((n) =>
-      n.endsWith(".ts"),
-    );
+    const root = readdirSync("src/supra/suprapub").filter((n) => n.endsWith(".ts"));
     expect(root).toEqual(["index.ts"]);
     for (const file of walk("src/supra/suprapub")) {
       const text = readFileSync(file, "utf8");
@@ -47,9 +45,7 @@ describe("suprapub independent proof (#8446)", () => {
   });
 
   it("gateway generated definitions are the one definition (#8523/#8741)", () => {
-    expect(SUPRAPUB_GENERATED_DEFINITIONS).toHaveLength(
-      SUPRAPUB_DOOR_OPERATIONS.length,
-    );
+    expect(SUPRAPUB_GENERATED_DEFINITIONS).toHaveLength(SUPRAPUB_DOOR_OPERATIONS.length);
     for (const [i, def] of SUPRAPUB_GENERATED_DEFINITIONS.entries()) {
       const op = SUPRAPUB_DOOR_OPERATIONS[i];
       // #8741: the generated definitions ARE the one defineDoor
@@ -67,9 +63,7 @@ describe("suprapub independent proof (#8446)", () => {
     }
     // No NLQ/direct-service surface in home: Copilot MCP only.
     for (const file of walk("src/supra/suprapub")) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /from "[^"]*(nlq|Nlq)[^"]*"/,
-      );
+      expect(readFileSync(file, "utf8"), file).not.toMatch(/from "[^"]*(nlq|Nlq)[^"]*"/);
     }
   });
 

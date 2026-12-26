@@ -21,20 +21,13 @@ export {
   type SupraPubDeliverRequest,
   type SupraPubDeliverResult,
 } from "./core/deliver";
-export {
-  SUPRAPUB_CHANNELS,
-  isSupraPubChannel,
-  type SupraPubChannel,
-} from "./core/channels";
+export { SUPRAPUB_CHANNELS, isSupraPubChannel, type SupraPubChannel } from "./core/channels";
 export {
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
   supraPubDestinationResolver,
 } from "./core/destinations";
-export {
-  createAsyncDeliverySuppressor,
-  createDeliverySuppressor,
-} from "./core/suppression";
+export { createAsyncDeliverySuppressor, createDeliverySuppressor } from "./core/suppression";
 export {
   createSupraPubSuppressor,
   createLazySupraPubSuppressor,
@@ -52,10 +45,7 @@ export {
 } from "./core/config";
 
 // Ports: transport, claim store, destination.
-export type {
-  DeliverySendResult,
-  DeliveryTransportPort,
-} from "./ports/transportPorts";
+export type { DeliverySendResult, DeliveryTransportPort } from "./ports/transportPorts";
 export type {
   AsyncDeliverySuppressionStore,
   AsyncDeliverySuppressor,
@@ -65,10 +55,7 @@ export type {
 export type { DestinationResolverPort } from "./ports/destinationPorts";
 
 // Slack channel adapter (#7579 slice 1 — moved from src/services/).
-export {
-  deliverGatedSlack,
-  type GatedSlackDelivery,
-} from "./adapters/gatedSlackDelivery";
+export { deliverGatedSlack, type GatedSlackDelivery } from "./adapters/gatedSlackDelivery";
 // Failed-send retry publisher/consumer (#7890, #7859).
 export {
   consumeDeliveryRetry,
@@ -100,10 +87,7 @@ export { createSlackTransport } from "./adapters/slackTransport";
 
 // Webhook channel adapters (#7579 slice 2).
 export { ETradeWebhookService } from "./adapters/tradingWebhooks";
-export {
-  createWebhookTransport,
-  type WebhookDispatchRequest,
-} from "./adapters/webhookTransport";
+export { createWebhookTransport, type WebhookDispatchRequest } from "./adapters/webhookTransport";
 export {
   type SettingsChange,
   type SettingsChangeKind,
@@ -119,11 +103,7 @@ export {
 } from "./adapters/webhookDelivery";
 
 // Email channel adapters (#7579 slice 3 — moved from src/services/).
-export type {
-  EmailAttachment,
-  EmailMessage,
-  EmailSender,
-} from "./ports/emailPorts";
+export type { EmailAttachment, EmailMessage, EmailSender } from "./ports/emailPorts";
 export {
   DEFAULT_EMAIL_FROM,
   createEmailSender,
@@ -270,10 +250,7 @@ export {
   type PublishResult,
   type PublishTarget,
 } from "./adapters/socialPublisher";
-export {
-  createFetchSocialTransport,
-  type LiveFetchFn,
-} from "./adapters/socialLiveTransport";
+export { createFetchSocialTransport, type LiveFetchFn } from "./adapters/socialLiveTransport";
 export {
   approvalCardValue,
   buildApprovalCard,

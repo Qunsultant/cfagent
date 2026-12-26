@@ -35,10 +35,7 @@ import {
   type DoorDeclaration,
 } from "@supra/via/doors";
 import { SUPRAPUB_CHANNELS } from "../core/channels";
-import {
-  SUPRAPUB_OPERATION_ACCESS,
-  supraPubMcpToolName,
-} from "../core/operationAccess";
+import { SUPRAPUB_OPERATION_ACCESS, supraPubMcpToolName } from "../core/operationAccess";
 import {
   SUPRAPUB_EMAIL_DOOR,
   SupraPubEmailChannelSchema,
@@ -116,9 +113,7 @@ export const SupraPubCatalogueOperationSchema = z
   })
   .strict();
 
-export type SupraPubCatalogueOperation = z.infer<
-  typeof SupraPubCatalogueOperationSchema
->;
+export type SupraPubCatalogueOperation = z.infer<typeof SupraPubCatalogueOperationSchema>;
 
 export const SupraPubDoorCatalogueSchema = z
   .object({
@@ -236,12 +231,7 @@ function defineSupraPubOperation(args: {
         }
         const parsed = args.input.parse(input ?? {});
         return args.output.parse(
-          await args.service(
-            context.env,
-            parsed as never,
-            caller,
-            context.deps,
-          ),
+          await args.service(context.env, parsed as never, caller, context.deps),
         );
       },
     },
@@ -259,8 +249,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
 >[] = [
   defineSupraPubOperation({
     operation: "door_catalogue",
-    description:
-      "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
+    description: "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
     method: "get",
     path: "/api/v2/pub/door",
     input: SupraPubEmptyInputSchema,
@@ -276,8 +265,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubEmptyInputSchema,
     output: SupraPubEmailChannelSchema,
     serviceName: "suprapub.emailChannel",
-    service: (env) =>
-      supraPubEmailChannel(env as SupraPubEmailChannelEnv | undefined),
+    service: (env) => supraPubEmailChannel(env as SupraPubEmailChannelEnv | undefined),
   }),
   defineSupraPubOperation({
     operation: "social_channel",
@@ -287,8 +275,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubEmptyInputSchema,
     output: SupraPubSocialChannelSchema,
     serviceName: "suprapub.socialChannel",
-    service: (env) =>
-      supraPubSocialChannel(env as SupraPubSocialChannelEnv | undefined),
+    service: (env) => supraPubSocialChannel(env as SupraPubSocialChannelEnv | undefined),
   }),
   defineSupraPubOperation({
     operation: "send",
@@ -298,33 +285,28 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubSendInputSchema,
     output: SupraPubSendOutputSchema,
     serviceName: "suprapub.send",
-    service: (env, input, caller) =>
-      supraPubSend(env, input as SupraPubSendInput, caller),
+    service: (env, input, caller) => supraPubSend(env, input as SupraPubSendInput, caller),
   }),
   defineSupraPubOperation({
     operation: "social_brief_read",
-    description:
-      "Read the social media brief for a date (default today, America/New_York).",
+    description: "Read the social media brief for a date (default today, America/New_York).",
     method: "get",
     path: "/api/v2/pub/social-briefs",
     inputLocation: "query",
     input: SupraPubSocialDateInputSchema,
     output: SupraPubSocialBriefReadOutputSchema,
     serviceName: "suprapub.socialBriefRead",
-    service: (env, input, caller) =>
-      supraPubSocialBriefRead(env, input, caller),
+    service: (env, input, caller) => supraPubSocialBriefRead(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "social_brief_write",
-    description:
-      "Provision the social media brief for a date (overwrite; never auto-posted).",
+    description: "Provision the social media brief for a date (overwrite; never auto-posted).",
     method: "post",
     path: "/api/v2/pub/social-briefs",
     input: SupraPubSocialBriefWriteInputSchema,
     output: SupraPubSocialBriefWriteOutputSchema,
     serviceName: "suprapub.socialBriefWrite",
-    service: (env, input, caller) =>
-      supraPubSocialBriefWrite(env, input, caller),
+    service: (env, input, caller) => supraPubSocialBriefWrite(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "social_approval_decide",
@@ -334,8 +316,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubSocialApprovalDecideInputSchema,
     output: SupraPubSocialApprovalDecideOutputSchema,
     serviceName: "suprapub.socialApprovalDecide",
-    service: (env, input, caller) =>
-      supraPubSocialApprovalDecide(env, input, caller),
+    service: (env, input, caller) => supraPubSocialApprovalDecide(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "social_approvals",
@@ -346,13 +327,11 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubSocialDateInputSchema,
     output: SupraPubSocialApprovalsOutputSchema,
     serviceName: "suprapub.socialApprovals",
-    service: (env, input, caller) =>
-      supraPubSocialApprovals(env, input, caller),
+    service: (env, input, caller) => supraPubSocialApprovals(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "social_posts",
-    description:
-      "List social posts/drafts for a date, including platform URLs.",
+    description: "List social posts/drafts for a date, including platform URLs.",
     method: "get",
     path: "/api/v2/pub/social-posts",
     inputLocation: "query",
@@ -363,15 +342,13 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
   }),
   defineSupraPubOperation({
     operation: "social_token_health",
-    description:
-      "Social channel token presence/validity status (never a token value).",
+    description: "Social channel token presence/validity status (never a token value).",
     method: "get",
     path: "/api/v2/pub/social-tokens/health",
     input: SupraPubEmptyInputSchema,
     output: SupraPubSocialTokenHealthOutputSchema,
     serviceName: "suprapub.socialTokenHealth",
-    service: (env, input, caller) =>
-      supraPubSocialTokenHealth(env, input, caller),
+    service: (env, input, caller) => supraPubSocialTokenHealth(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "slack_transaction_snap",
@@ -382,8 +359,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubSlackTransactionSnapInputSchema,
     output: SupraPubSlackTransactionSnapOutputSchema,
     serviceName: "suprapub.slackTransactionSnap",
-    service: (env, input, caller) =>
-      supraPubSlackTransactionSnap(env, input, caller),
+    service: (env, input, caller) => supraPubSlackTransactionSnap(env, input, caller),
   }),
   defineSupraPubOperation({
     operation: "managed_webhook_ingress",
@@ -394,8 +370,7 @@ export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
     input: SupraPubManagedWebhookInputSchema,
     output: SupraPubManagedWebhookOutputSchema,
     serviceName: "suprapub.managedWebhookIngress",
-    service: (env, input, caller, deps) =>
-      supraPubManagedWebhookIngress(env, input, caller, deps),
+    service: (env, input, caller, deps) => supraPubManagedWebhookIngress(env, input, caller, deps),
   }),
   defineSupraPubOperation({
     operation: "schedule_webhook_followup",
@@ -484,9 +459,10 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] =
 export function supraPubOperationInputJsonSchema(
   op: SupraPubDoorOperation,
 ): Record<string, unknown> {
-  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(
-    op.inputSchema,
-  ) as Record<string, unknown>;
+  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(op.inputSchema) as Record<
+    string,
+    unknown
+  >;
   return jsonSchema;
 }
 
@@ -555,18 +531,16 @@ export const SUPRAPUB_GENERATED_SURFACE = {
   renderer: "@supra/exp GeneratedFormSection",
 } as const;
 
-export const SUPRAPUB_OPERATION_REGISTRATIONS = SUPRAPUB_DOOR_OPERATIONS.map(
-  (op) => ({
-    name: op.name,
-    capability: "suprapub",
-    alias: "@supra/pub",
-    method: op.method,
-    path: op.path,
-    mcpTool: op.name,
-    scope: op.scope,
-    surface: SUPRAPUB_GENERATED_SURFACE.id,
-  }),
-);
+export const SUPRAPUB_OPERATION_REGISTRATIONS = SUPRAPUB_DOOR_OPERATIONS.map((op) => ({
+  name: op.name,
+  capability: "suprapub",
+  alias: "@supra/pub",
+  method: op.method,
+  path: op.path,
+  mcpTool: op.name,
+  scope: op.scope,
+  surface: SUPRAPUB_GENERATED_SURFACE.id,
+}));
 
 /**
  * The gateway definitions ARE the one definitions (#8741) —

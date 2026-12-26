@@ -37,9 +37,7 @@ import { SUPRAPUB_OPERATION_ACCESS } from "../../../../src/supra/suprapub/core/o
 
 describe("suprasec registry parity (#7877)", () => {
   it("SupraPub static scopes derive from the one access declaration (#8741)", () => {
-    for (const [operation, access] of Object.entries(
-      SUPRAPUB_OPERATION_ACCESS,
-    )) {
+    for (const [operation, access] of Object.entries(SUPRAPUB_OPERATION_ACCESS)) {
       expect(resolveToolScope(`pub_${operation}`)).toBe(access.scope);
     }
   });

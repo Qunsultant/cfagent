@@ -20,9 +20,7 @@ export interface SupraPubOperationAccess {
 }
 
 /** Permission per operation remainder — declared once, doors derive it. */
-export const SUPRAPUB_OPERATION_ACCESS: Readonly<
-  Record<string, SupraPubOperationAccess>
-> = {
+export const SUPRAPUB_OPERATION_ACCESS: Readonly<Record<string, SupraPubOperationAccess>> = {
   door_catalogue: { scope: "mcp:read", hitl: "none" },
   email_channel: { scope: "mcp:read", hitl: "none" },
   social_channel: { scope: "mcp:read", hitl: "none" },

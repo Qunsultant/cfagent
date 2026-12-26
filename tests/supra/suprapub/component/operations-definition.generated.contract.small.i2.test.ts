@@ -81,10 +81,7 @@ describe("suprapub one definition (#8741)", () => {
     expect(server).not.toMatch(/"pub_[a-z_]+"/);
     expect(server).toContain("registerSupraPubMcpTools(server, env, caller)");
     expect(server).toContain("...SUPRAPUB_MCP_TOOL_METADATA");
-    const operations = readFileSync(
-      "src/supra/suprapub/doors/operations.ts",
-      "utf8",
-    );
+    const operations = readFileSync("src/supra/suprapub/doors/operations.ts", "utf8");
     expect(operations).not.toContain(".registerTool(");
     expect(operations).toContain("registerDoors(");
     expect(operations).toContain("defineDoor<");
@@ -127,16 +124,12 @@ describe("suprapub one definition (#8741)", () => {
 
   it("tekhub internal door is internal-only; composition route carries auth", () => {
     const compose = readFileSync("docker-compose.yml", "utf8");
-    const tekhub =
-      compose.split(/\n  tekhub:\n/)[1]?.split(/\n  [a-z-]+:\n/)[0] ?? "";
+    const tekhub = compose.split(/\n  tekhub:\n/)[1]?.split(/\n  [a-z-]+:\n/)[0] ?? "";
     expect(tekhub).not.toMatch(/\n    ports:/);
     const wrangler = readFileSync("wrangler.tekhub.jsonc", "utf8");
     expect(wrangler).toContain('"workers_dev": false');
     expect(wrangler).not.toContain('"routes"');
-    const composition = readFileSync(
-      "src/api/v2/routes/platformRoutes.ts",
-      "utf8",
-    );
+    const composition = readFileSync("src/api/v2/routes/platformRoutes.ts", "utf8");
     expect(composition).toContain('c.get("caller")');
     expect(composition).toContain("401");
     expect(supraPubDoorCatalogue().channels).toContain("social");
@@ -153,15 +146,11 @@ describe("suprapub one definition (#8741)", () => {
     expect(output.ok).toBe(false);
     expect(output.status).toBe("failed");
     expect(output.error).toMatch(/unauthenticated/);
-    expect(
-      SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "pub_send")?.scope,
-    ).toBe("mcp:write");
+    expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "pub_send")?.scope).toBe("mcp:write");
   });
 
   it("social operation is in the registry with descriptor handler", async () => {
-    const op = SUPRAPUB_DOOR_OPERATIONS.find(
-      (o) => o.name === "pub_social_channel",
-    );
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_social_channel");
     expect(op?.path).toBe("/api/v2/pub/social");
     const output = op?.outputSchema.parse(await op.handler({}, {})) as {
       channel: string;
