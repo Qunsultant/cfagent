@@ -43,7 +43,11 @@
  * - (q) fleet routines (owner 2026-12-25, issue #8610: "Generation:"
  *   line naming generated/behavior/not-applicable + no-new-manual-
  *   pin/census declaration; "Decision documentation:" line naming a
- *   document in the same diff or none-with-reason)
+ *   document in the same diff or none-with-reason; #8743: behavior/
+ *   not-applicable on src/supra/** names residue issue + why)
+ * - (u) capability-definition manual-surface gate (#8695/#8743):
+ *   content scan of src/** added lines for hand operation
+ *   registries at any path, proven generated/definition exemptions
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -1944,29 +1948,59 @@ describe("rewritten wrapper", () => {
     expect(res.stdout).toContain("new DO class BAgent");
   });
 
-  // (u) Capability-definition manual-surface gate (#8695).
-  function manualSurfaceFixture(relPath: string): { status: number; stdout: string } {
+  // (u) Capability-definition manual-surface gate (#8695/#8743).
+  // Planted bypasses must FAIL; conforming cases must PASS.
+  const HAND_OPERATIONS =
+    "export const THING_DOOR_OPERATIONS = [\n" +
+    "  { scope: 'mcp:read', inputSchema: S, handler: () => 1 },\n];\n";
+  const HAND_OPERATIONS_EXPANDED =
+    "export const THING_DOOR_OPERATIONS = [\n" +
+    "  { scope: 'mcp:read', inputSchema: S, handler: () => 1 },\n" +
+    "  { scope: 'mcp:write', inputSchema: S, handler: () => 2 },\n];\n";
+
+  function gateFixture(opts: {
+    base?: Record<string, string>;
+    head?: Record<string, string>;
+    renames?: Array<[string, string]>;
+    deletes?: string[];
+    generation?: string;
+  }): { status: number; stdout: string } {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-capdef-gate-"));
+    const writeAll = (files: Record<string, string>) => {
+      for (const [rel, content] of Object.entries(files)) {
+        const target = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, content);
+      }
+    };
     try {
       runGit(dir, ["init", "-b", "main"]);
       runGit(dir, ["config", "user.email", "test@example.com"]);
       runGit(dir, ["config", "user.name", "Test Runner"]);
-      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      writeAll({
+        "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n- base\n",
+        ...(opts.base ?? {}),
+      });
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
       runGit(dir, ["checkout", "-b", "branch-capdef"]);
-      const target = path.join(dir, relPath);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, "export const surface = [];\n");
-      fs.writeFileSync(path.join(dir, "changelog.d", "8695-capdef.md"), "### Added\n\n- capdef fixture\n");
+      for (const [oldPath, newPath] of opts.renames ?? []) {
+        const target = path.join(dir, newPath);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.renameSync(path.join(dir, oldPath), target);
+      }
+      for (const rel of opts.deletes ?? []) fs.unlinkSync(path.join(dir, rel));
+      writeAll(opts.head ?? {});
+      writeAll({ "changelog.d/8743-capdef.md": "### Fixed\n\n- capdef fixture\n" });
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "feat: capdef fixture"]);
       return runPolicyGate(
         {
           PR_TITLE: "feat(capdef): fixture",
           PR_BODY:
-            "Qunsultant/cfagent#8695\n#CFO-qunso\nProcess documentation impact: none — fixture\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+            "Qunsultant/cfagent#8743\n#CFO-qunso\nProcess documentation impact: none — fixture body text\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: " +
+            (opts.generation ?? "behavior — fixture body; no new manual pin/census") +
+            "\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:cfo-qunso",
         },
         ["--base", "main", "--head", "HEAD"],
@@ -1975,6 +2009,13 @@ describe("rewritten wrapper", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  }
+
+  function manualSurfaceFixture(
+    relPath: string,
+    content = "export const surface = [];\n",
+  ): { status: number; stdout: string } {
+    return gateFixture({ head: { [relPath]: content } });
   }
 
   it("(u) rejects a new manual catalogue file (#8695)", () => {
@@ -1989,10 +2030,102 @@ describe("rewritten wrapper", () => {
     expect(res.stdout).toContain("(u) capability definition");
   });
 
-  it("(u) passes generated and definition files (#8695)", () => {
-    const gen = manualSurfaceFixture("src/things/catalogue/things.generated.ts");
+  it("(u) passes generated and definition files with proven exemption (#8695/#8743)", () => {
+    const gen = manualSurfaceFixture(
+      "src/things/catalogue/things.generated.ts",
+      "// @generated DO NOT EDIT\nexport const surface = [];\n",
+    );
     expect(gen.status).toBe(0);
-    const def = manualSurfaceFixture("src/things/definition.ts");
+    const def = manualSurfaceFixture(
+      "src/things/definition.ts",
+      "export const definition = { identity: {}, operations: [], data: {}, ui: {}, testInvariants: [] };\n",
+    );
     expect(def.status).toBe(0);
+  });
+
+  it("(u) rejects hand operations renamed outside doors/ (#8743)", () => {
+    const planted = manualSurfaceFixture("src/things/operations.ts", HAND_OPERATIONS);
+    expect(planted.status).toBe(1);
+    expect(planted.stdout).toContain("hand operation registry in src/things/operations.ts");
+    const renamed = gateFixture({
+      base: { "src/things/doors/operations.ts": HAND_OPERATIONS },
+      renames: [["src/things/doors/operations.ts", "src/things/operations.ts"]],
+    });
+    expect(renamed.status).toBe(1);
+    expect(renamed.stdout).toContain("(u) capability definition: hand operation registry");
+  });
+
+  it("(u) rejects expanding an existing manual registry, passes removal (#8743)", () => {
+    const expanded = gateFixture({
+      base: { "src/things/operations.ts": HAND_OPERATIONS },
+      head: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
+    });
+    expect(expanded.status).toBe(1);
+    expect(expanded.stdout).toContain("scope: 'mcp:' operation entry");
+    const removal = gateFixture({
+      base: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
+      head: { "src/things/operations.ts": HAND_OPERATIONS },
+    });
+    expect(removal.status).toBe(0);
+  });
+
+  it("(u) rejects fake definition and fake generated names (#8743)", () => {
+    const fakeDef = manualSurfaceFixture(
+      "src/things/definition.ts",
+      "export const identity = {};\n",
+    );
+    expect(fakeDef.status).toBe(1);
+    expect(fakeDef.stdout).toContain("incomplete definition");
+    const fakeDefName = manualSurfaceFixture("src/things/doors/fakeDefinition.ts");
+    expect(fakeDefName.status).toBe(1);
+    expect(fakeDefName.stdout).toContain("new manual surface");
+    const fakeGen = manualSurfaceFixture("src/things/catalogue/things.generated.ts");
+    expect(fakeGen.status).toBe(1);
+    expect(fakeGen.stdout).toContain("(u) capability definition");
+    const fakeProjection = manualSurfaceFixture(
+      "src/things/projection.ts",
+      "export const THING_GENERATED_DEFINITIONS = THING_OPERATIONS.map((o) => o);\n",
+    );
+    expect(fakeProjection.status).toBe(1);
+    expect(fakeProjection.stdout).toContain("fake *_GENERATED_DEFINITIONS");
+  });
+
+  it("(u) passes defineDoor/defineOperation conforming declarations (#8743)", () => {
+    const door = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "export const ops = [defineDoor({ scope: 'mcp:read', inputSchema: S, handler: () => 1 })];\n",
+    );
+    expect(door.status).toBe(0);
+    const operation = manualSurfaceFixture(
+      "src/things/doors/operations.ts",
+      "export const THING_OPERATIONS = [defineOperation({ name: 'thing.read' })];\n",
+    );
+    expect(operation.status).toBe(0);
+  });
+
+  it("(q) rejects behavior abuse on src/supra/**, passes named residue (#8743)", () => {
+    const base = {
+      "tests/unit.test.ts": "test('truthy', () => {});\n",
+      "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+        "import { it } from 'vitest';\nit('truthy', () => {});\n",
+      "src/supra/thing/code.ts": "export const a = 1;\n",
+    };
+    const head = {
+      "src/supra/thing/code.ts": "export const a = 2;\n",
+      "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+        "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+    };
+    const abuse = gateFixture({ base, head, deletes: ["tests/unit.test.ts"] });
+    expect(abuse.status).toBe(1);
+    expect(abuse.stdout).toContain("(q) generation: src/supra/** capability code");
+    const named = gateFixture({
+      base,
+      head,
+      deletes: ["tests/unit.test.ts"],
+      generation:
+        "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census",
+    });
+    expect(named.status).toBe(0);
   });
 });

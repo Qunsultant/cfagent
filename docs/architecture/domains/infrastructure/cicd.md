@@ -447,6 +447,21 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+Capability-definition gate conformance (#8743): Policy Gate check
+(u) content-scans added lines in `src/**` at any path for net-new
+hand operation registries (`*_DOOR_OPERATIONS`/`*_OPERATIONS`,
+`scope: 'mcp:'` entries with inputSchema/handler, fake
+`*_GENERATED_DEFINITIONS`), with proven generated/definition
+exemptions only and a manual-surface census that never increases;
+check (q) requires `Generation: behavior`/`not-applicable` on
+`src/supra/**` to name a residue issue and why. Planted-bypass
+proof lives in the generated mirrored guard suite
+`tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts`;
+the mechanism PR itself shrinks the manual-test census under
+check (r). `registerTool` (CBO #8333), check (p) (CEO #8450), and
+residency (COO #8716) remain their owners' gates, serial after
+this slice where they touch the same file.
+
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and
 head — net/per-family manual growth fails named with counts,
