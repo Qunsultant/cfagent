@@ -8,7 +8,7 @@ wins on policy; this document wins on machinery facts (and the census pin,
 `tests/cicd_docs_census.test.ts`, fails CI when this document's facts drift
 from the files on disk).
 
-Development sequence: [`suprahub-development-process.md`](../../../agents/suprahub-development-process.md) — where generation drift, gates, and Docker live proof sit in the one process.
+Development sequence: [`suprahub-development-process.md`](../../standards/suprahub-development-process.md) — where generation drift, gates, and Docker live proof sit in the one process.
 
 **Issue:** #7712 (parameterized delivery machinery, under SupraPod program
 #7697). **Last verified:** 2026-12-13.

@@ -231,13 +231,13 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 115. Documents listed in folder indexes: 799.
+Folders: 115. Documents listed in folder indexes: 800.
 
 | Folder | Documents | Index |
 |---|---:|---|
 | docs/ | 0 | [index.md](index.md) |
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
-| docs/agents/ | 17 | [agents/index.md](agents/index.md) |
+| docs/agents/ | 16 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/agents/supraops/ | 7 | [agents/supraops/index.md](agents/supraops/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
@@ -248,7 +248,7 @@ Folders: 115. Documents listed in folder indexes: 799.
 | docs/architecture/adr/business/ | 3 | [architecture/adr/business/index.md](architecture/adr/business/index.md) |
 | docs/architecture/adr/cicd/ | 4 | [architecture/adr/cicd/index.md](architecture/adr/cicd/index.md) |
 | docs/architecture/adr/data/ | 15 | [architecture/adr/data/index.md](architecture/adr/data/index.md) |
-| docs/architecture/adr/deprecations/ | 8 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
+| docs/architecture/adr/deprecations/ | 7 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
 | docs/architecture/adr/integration/ | 4 | [architecture/adr/integration/index.md](architecture/adr/integration/index.md) |
 | docs/architecture/adr/observability/ | 4 | [architecture/adr/observability/index.md](architecture/adr/observability/index.md) |
 | docs/architecture/adr/platform/ | 4 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
@@ -302,10 +302,10 @@ Folders: 115. Documents listed in folder indexes: 799.
 | docs/architecture/planning/ | 1 | [architecture/planning/index.md](architecture/planning/index.md) |
 | docs/architecture/planning/evolution/ | 2 | [architecture/planning/evolution/index.md](architecture/planning/evolution/index.md) |
 | docs/architecture/planning/plan/ | 2 | [architecture/planning/plan/index.md](architecture/planning/plan/index.md) |
-| docs/architecture/planning/transition/ | 1 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
+| docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 37 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 21 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/standards/ | 22 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -333,7 +333,7 @@ Folders: 115. Documents listed in folder indexes: 799.
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
-| docs/plans/ | 38 | [plans/index.md](plans/index.md) |
+| docs/plans/ | 39 | [plans/index.md](plans/index.md) |
 | docs/plans/CAIO/ | 3 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
