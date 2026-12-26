@@ -20,23 +20,31 @@ import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TastytradeTradingPlatform } from "../src/trading/tastytrade/platform";
 
-const DOC = join(__dirname, "..", "docs", "architecture", "business", "broker-parity-matrix.md");
+const DOC = join(
+  __dirname,
+  "..",
+  "docs",
+  "architecture",
+  "domains",
+  "business",
+  "broker-parity-matrix.md",
+);
 
 /** Capability row label -> platform method (absent for data-plane rows). */
 const METHOD_BY_ROW: Record<string, string | null> = {
-  "quotes": "getQuote",
+  quotes: "getQuote",
   "options chains + expiries": "getOptionChains",
-  "accounts": "getAccounts",
-  "positions": "getPositions",
+  accounts: "getAccounts",
+  positions: "getPositions",
   "position lots": "getPositionLots",
   "order preview": "previewOrder",
   "order placement": "placeOrderRemote",
   "order cancel": "cancelOrderRemote",
   "order history / activity": "getOrderHistory",
-  "watchlists": "getWatchlists",
+  watchlists: "getWatchlists",
   "session orders (pre/post/exto)": "supportsSessionOrders",
   "historical bars": null,
-  "fundamentals": null,
+  fundamentals: null,
 };
 
 const PLATFORMS: Record<string, unknown> = {
@@ -57,7 +65,10 @@ function readMatrix(): { header: string[]; rows: Array<{ label: string; cells: s
   const rows: Array<{ label: string; cells: string[] }> = [];
   for (const line of lines.slice(tableStart + 2)) {
     if (!line.trim().startsWith("|")) break;
-    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const cells = line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim());
     rows.push({ label: cells[0].toLowerCase(), cells: cells.slice(1) });
   }
   return { header, rows };
@@ -68,13 +79,19 @@ describe("Issue #4038 — broker parity matrix", () => {
     const { header, rows } = readMatrix();
     const columns = header.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
     for (const broker of BROKER_IDS) {
-      expect(columns.some((column) => column.includes(broker)), broker).toBe(true);
+      expect(
+        columns.some((column) => column.includes(broker)),
+        broker,
+      ).toBe(true);
     }
     for (const row of rows) {
       expect(row.cells.length, row.label).toBe(BROKER_IDS.length);
     }
     for (const label of Object.keys(METHOD_BY_ROW)) {
-      expect(rows.some((row) => row.label === label), label).toBe(true);
+      expect(
+        rows.some((row) => row.label === label),
+        label,
+      ).toBe(true);
     }
   });
 
