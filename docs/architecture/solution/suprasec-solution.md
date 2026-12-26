@@ -106,6 +106,11 @@ Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP perm
 
 - #8628: envPort/envAdapter carry no OrchestratorAgent accessor; identity/config reads are Worker/D1 only.
 
+Platform identity resolution: callers resolve the deployment platform id
+through `resolvePlatformIdFromEnv` (config leaf, re-exported by the
+attribution envelope) rather than reading `env.PLATFORM_ID` directly
+(Policy Gate AOP m4, #7895 re-conform).
+
 ## Broker credential seam design (issue 8042)
 
 Identity owns credential storage, token session, and verification;

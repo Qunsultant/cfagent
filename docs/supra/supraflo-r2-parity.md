@@ -1,7 +1,7 @@
 # SupraFlo R2 parity
 
 The program doc for [SupraFlo R2 parity](https://github.com/Qunsultant/cfagent/issues/6783)
-(#6783, sub-issue of #6704, lane:cto-mbshr). The issue is the working
+(#6783, sub-issue of #6704). The issue is the working
 record; this doc is the durable read of it. Where the two disagree, the
 issue wins and this doc is corrected.
 
@@ -189,10 +189,8 @@ after the build lands.
   by every platform)
 - #4171 (feed R2), #6101 / #6103 / #6235 / #6609 (ledger unification),
   #6627 (DROP cleanup)
-- #3121 (scheduling consolidation, CEO lane — SupraTik; separate program)
+- #3121 (scheduling consolidation — SupraTik; separate program)
 
 ## Ownership
 
-Program owner: CTO lane (SupraFlo supraStack owner per `config/brand.json`:
-CTO, Technology platform). Filed by COO-spr9 at owner direction; build
-coordinated by COO-spr9.
+Program: SupraFlo parity (#6783), coordinated under #6704.

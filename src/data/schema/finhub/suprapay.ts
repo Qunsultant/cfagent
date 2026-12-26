@@ -300,10 +300,51 @@ export const agentBundlePurchases = sqliteTable(
  * (src/data/migrationRunner.ts).
  */
 export const agentBillingPolicy = sqliteTable("agent_billing_policy", {
-  key: text("key").primaryKey(),
-  valueJson: text("value_json").notNull(),
+  // ENEO S8 (#6128): typed singleton row replaces the EAV
+  // key/value_json shape. Arrays and maps live in child tables.
+  id: integer("id").primaryKey(),
+  billingPeriodDefault: text("billing_period_default").notNull(),
+  gracePeriodDays: integer("grace_period_days").notNull(),
+  downgradeTiming: text("downgrade_timing").notNull(),
+  prorationBehavior: text("proration_behavior").notNull(),
+  repurchaseMigration: text("repurchase_migration").notNull(),
+  cfpayChannelFixedPriceUSD: real("cfpay_channel_fixed_price_usd"),
+  topUpMinUSD: real("top_up_min_usd").notNull(),
+  topUpMaxUSD: real("top_up_max_usd").notNull(),
+  annualDiscountPct: real("annual_discount_pct").notNull(),
+  offerEnabled: integer("offer_enabled").notNull(),
+  offerTriggerManual402: integer("offer_trigger_manual_402").notNull(),
+  offerTriggerSkipNotice: integer("offer_trigger_skip_notice").notNull(),
+  offerTriggerTrialEnd: integer("offer_trigger_trial_end").notNull(),
+  offerTriggerQuotaExhausted: integer("offer_trigger_quota_exhausted").notNull(),
+  offerTriggerAmbient: integer("offer_trigger_ambient").notNull(),
+  offerDismissCooldownDays: integer("offer_dismiss_cooldown_days").notNull(),
+  offerShowProposed: integer("offer_show_proposed").notNull(),
+  offerDowngradesEnabled: integer("offer_downgrades_enabled").notNull(),
+  offerRunsPacksEnabled: integer("offer_runs_packs_enabled").notNull(),
+  offerMentionReferral: integer("offer_mention_referral").notNull(),
+  offerMentionFreeAccess: integer("offer_mention_free_access").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
+
+export const agentBillingPolicyPeriods = sqliteTable("agent_billing_policy_periods", {
+  period: text("period").primaryKey(),
+});
+
+export const agentBillingPolicyDunning = sqliteTable("agent_billing_policy_dunning", {
+  position: integer("position").primaryKey(),
+  delayDays: integer("delay_days").notNull(),
+});
+
+export const agentBillingPolicyStripePrices = sqliteTable(
+  "agent_billing_policy_stripe_prices",
+  {
+    kind: text("kind").notNull(),
+    itemId: text("item_id").notNull(),
+    stripePriceId: text("stripe_price_id").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.itemId] })],
+);
 
 /**
  * cfpay channel purchase drafts (#2945, Phase 2.17 of #2405) on D1.

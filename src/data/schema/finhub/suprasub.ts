@@ -144,7 +144,6 @@ export const agentSubscriptionPlans = sqliteTable(
     effectiveFromMs: integer("effective_from_ms").notNull().default(0),
     effectiveToMs: integer("effective_to_ms"),
     billingPeriod: text("billing_period").notNull().default("monthly"),
-    featuresJson: text("features_json"),
     stripePriceId: text("stripe_price_id"),
   },
   (table) => [
@@ -154,4 +153,20 @@ export const agentSubscriptionPlans = sqliteTable(
       table.version,
     ),
   ],
+);
+
+/**
+ * ENEO S8 (#6128): plan display features as structured rows,
+ * replacing agent_subscription_plans.features_json.
+ */
+export const agentSubscriptionPlanFeatures = sqliteTable(
+  "agent_subscription_plan_features",
+  {
+    planId: text("plan_id")
+      .notNull()
+      .references(() => agentSubscriptionPlans.id),
+    position: integer("position").notNull(),
+    feature: text("feature").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.planId, table.position] })],
 );

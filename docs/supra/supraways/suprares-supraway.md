@@ -478,9 +478,11 @@ in `src/supra/suprares/doors/optionsRoutes.ts` generates
 door only — nothing built for agents or Durable Objects; the
 thin agent consumes the MCP door like any caller. Execution
 delegates to the existing options engine; no new logic outside
-`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
-(parity, catalogue=definitions, OpenAPI, named refusal,
-structure pin).
+`src/supra/`. Enforcement: `tests/supra/suprares/component/options-operation-contract.generated.contract.small.i2.test.ts`
+(generated contract cases + parity, catalogue=definitions,
+OpenAPI, named refusal, structure pin; the flat
+`tests/options_doors_8031.test.ts` retired on generated
+equivalence, titles preserved).
 OODA/hunt context way (#7743): research consumers resolve the
 one PlatformContext through the SupraRes doors barrel
 (`@supra/res/doors`); universe/sector/provider selections come
