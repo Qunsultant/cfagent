@@ -49,7 +49,10 @@ import {
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
 import { PlatformResearchDataProvider } from "./researchProviders";
-import { resolveYahooHistoryDeps, type YahooHistoryDeps } from "../trading";
+import {
+  resolveYahooHistoryDeps,
+  type YahooHistoryDeps,
+} from "../trading";
 import {
   bindNasdaqUniverseDeps,
   nasdaqUniverseProviderFromRoute,
@@ -71,11 +74,15 @@ import { GenerateJobRegistry } from "@supra/doc";
 
 import { JobStepRegistry, directStepContextFields } from "../supra/supraflo/core/jobPipelineSteps";
 
-import { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } from "@supra/doc";
 import {
+  GENERATE_APPLY_STEP,
+  registerSupraDocGenerateStep,
+} from "@supra/doc";
+import {
+  IDEM_PREFIX,
+  TASK_PREFIX,
   evaluateResearchOutcome,
   type ResearchTask,
-  type ResearchTaskLedger,
 } from "./researchTaskLedger";
 import type { ResearchStorePortsAsync } from "../data/researchStoreD1Ports";
 import { BusinessError } from "../outcomes/outcomeAspects";
@@ -104,9 +111,6 @@ function explicitResearchLogin(value: string | undefined | null): string | null 
 export interface WorkflowResearchStageServicesOptions {
   /** The D1 research stores (from `createResearchStorePortsFromD1`). */
   stores: ResearchStorePortsAsync;
-  /** The D1 research task ledger (#7895; from
-   *  `createResearchTaskLedgerFromD1`). */
-  ledger: ResearchTaskLedger;
   env: Env;
   /**
    * Test/embedding seam: a `ResearchDataProvider` to use instead of
@@ -123,6 +127,9 @@ export interface WorkflowResearchStageServicesOptions {
    */
   reportDispatchHitl?: boolean;
 }
+
+/** The task statuses that count as active for idempotency dedup (the ledger's set). */
+const ACTIVE_TASK_STATUSES: ReadonlySet<string> = new Set(["queued", "claimed", "running"]);
 
 async function buildD1ResearchProvider(
   env: Env,
@@ -146,8 +153,7 @@ async function buildD1ResearchProvider(
   // id, so captures are attributed to it, not to a fresh uuid.
   let universeDeps: NasdaqUniverseDeps | undefined;
   try {
-    if (!configPort || !capturePort)
-      throw new BusinessError("PROVIDER_PORTS_D1_UNBOUND: AGENT_DB unbound");
+    if (!configPort || !capturePort) throw new BusinessError("PROVIDER_PORTS_D1_UNBOUND: AGENT_DB unbound");
     const bundle = await nasdaqUniverseRouteBundle({
       env,
       userLogin,
@@ -186,11 +192,11 @@ async function refreshIdeaQuotesD1(
   // Issue #2327: the refresh reads under the caller's login or the
   // report's recorded owner — with neither, there is no identity to
   // attribute the provider reads to, so no refresh runs.
-  const login = explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
+  const login =
+    explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
   if (!login) {
     structuredLog.warn("researchWorkflowStageServices.refresh_idea_quotes_skipped", {
-      message:
-        "[researchWorkflowStageServices] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
+      message: "[researchWorkflowStageServices] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
     });
     return flags;
   }
@@ -242,7 +248,10 @@ export function createWorkflowResearchStageServices(
   // the build (bootstrap + route bundle once), and captures are
   // attributed to the run's own id.
   const providerByRun = new Map<string, Promise<ResearchDataProvider>>();
-  const getProvider = (userLogin: string, runId: string): Promise<ResearchDataProvider> => {
+  const getProvider = (
+    userLogin: string,
+    runId: string,
+  ): Promise<ResearchDataProvider> => {
     if (opts.provider) return Promise.resolve(opts.provider);
     const key = `${userLogin}:${runId}`;
     const existing = providerByRun.get(key);
@@ -252,23 +261,77 @@ export function createWorkflowResearchStageServices(
     return built;
   };
 
-  const pipelineDeps = async (userLogin: string, runId: string): Promise<PipelineDeps> => ({
+  const pipelineDeps = async (
+    userLogin: string,
+    runId: string,
+  ): Promise<PipelineDeps> => ({
     provider: await getProvider(userLogin, runId),
   });
 
-  // --- Task ledger over the D1 ledger service (#7895): the one
-  // ResearchTaskLedger core, shared with every residency.
-  // Ledger failures never break research — every call site
-  // below catches and warns. ---
-  const ledger = opts.ledger;
+  // --- Task ledger over the D1 task port (the ledger's key scheme
+  // and transition guards, async). Ledger failures never break
+  // research — every call site below catches and warns. ---
+
+  const loadTask = async (id: string): Promise<ResearchTask> => {
+    const raw = await stores.tasks.get(TASK_PREFIX + id);
+    if (!raw) throw new Error(`Research task ${id} not found`);
+    return JSON.parse(raw) as ResearchTask;
+  };
+  const saveTask = async (task: ResearchTask): Promise<void> => {
+    await stores.tasks.set(TASK_PREFIX + task.id, JSON.stringify(task));
+  };
+  const transitionTask = async (
+    id: string,
+    from: string[],
+    to: ResearchTask["status"],
+    note?: string,
+  ): Promise<ResearchTask> => {
+    const task = await loadTask(id);
+    if (!from.includes(task.status)) {
+      throw new Error(`Research task ${id} cannot move from ${task.status} to ${to}`);
+    }
+    const at = new Date().toISOString();
+    task.status = to;
+    task.updatedAt = at;
+    task.heartbeatAt = at;
+    task.history.push(note ? { status: to, at, note } : { status: to, at });
+    await saveTask(task);
+    return task;
+  };
   const createTaskRecord = async (input: {
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
-  }): Promise<{ task: ResearchTask; created: boolean }> => ledger.create(input);
+  }): Promise<{ task: ResearchTask; created: boolean }> => {
+    const existingId = await stores.tasks.get(IDEM_PREFIX + input.idempotencyKey);
+    if (existingId) {
+      const raw = await stores.tasks.get(TASK_PREFIX + existingId);
+      if (raw) {
+        const existing = JSON.parse(raw) as ResearchTask;
+        if (ACTIVE_TASK_STATUSES.has(existing.status)) {
+          return { task: existing, created: false };
+        }
+      }
+    }
+    const at = new Date().toISOString();
+    const task: ResearchTask = {
+      id: `task-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
+      idempotencyKey: input.idempotencyKey,
+      trigger: input.trigger,
+      userLogin: input.userLogin,
+      status: "queued",
+      createdAt: at,
+      updatedAt: at,
+      heartbeatAt: at,
+      history: [{ status: "queued", at }],
+    };
+    await saveTask(task);
+    await stores.tasks.set(IDEM_PREFIX + input.idempotencyKey, task.id);
+    return { task, created: true };
+  };
   const beginTaskRecord = async (id: string): Promise<void> => {
-    await ledger.claim(id);
-    await ledger.start(id);
+    await transitionTask(id, ["queued"], "claimed");
+    await transitionTask(id, ["claimed"], "running");
   };
   const completeTaskRecord = async (
     id: string,
@@ -294,14 +357,16 @@ export function createWorkflowResearchStageServices(
       },
       new Date().toISOString(),
     );
-    await ledger.complete(id, {
-      path: "workflow",
-      reportRunId: outcome.report.runId,
-      evaluation,
-    });
+    const task = await transitionTask(id, ["running"], "completed");
+    task.path = "workflow";
+    task.reportRunId = outcome.report.runId;
+    task.evaluation = evaluation;
+    await saveTask(task);
   };
   const failTaskRecord = async (id: string, error: string): Promise<void> => {
-    await ledger.fail(id, error);
+    const task = await transitionTask(id, ["claimed", "running"], "failed", error);
+    task.error = error;
+    await saveTask(task);
   };
 
   /** The latest stored run id before this run (the idempotency predecessor). */
@@ -336,12 +401,30 @@ export function createWorkflowResearchStageServices(
   }): Promise<ResearchTask | null> => {
     const previousRunId = await previousRunIdFor(input.runId);
     const key = `research:${input.trigger}:${input.userLogin}:${previousRunId ?? "none"}`;
-    const byKey = await ledger.findByIdempotencyKey(key);
-    if (byKey) return byKey;
+    const id = await stores.tasks.get(IDEM_PREFIX + key);
+    if (id) {
+      try {
+        return await loadTask(id);
+      } catch {
+        return null;
+      }
+    }
     const prefix = `research:${input.trigger}:${input.userLogin}:`;
-    const running = (await ledger.list(Number.MAX_SAFE_INTEGER)).filter(
-      (t) => t.status === "running" && t.idempotencyKey.startsWith(prefix),
-    );
+    const rows = await stores.tasks.list("task:");
+    const running: ResearchTask[] = [];
+    for (const row of rows) {
+      try {
+        const task = JSON.parse(row.value) as ResearchTask;
+        if (
+          task.status === "running" &&
+          task.idempotencyKey.startsWith(prefix)
+        ) {
+          running.push(task);
+        }
+      } catch {
+        // Skip a corrupt record rather than failing the lookup.
+      }
+    }
     return running.length === 1 ? running[0] : null;
   };
 
@@ -617,9 +700,10 @@ export function createWorkflowResearchStageServices(
       try {
         const task = await findTaskForRun(input);
         if (task) {
-          await failTaskRecord(task.id, err instanceof Error ? err.message : String(err)).catch(
-            () => undefined,
-          );
+          await failTaskRecord(
+            task.id,
+            err instanceof Error ? err.message : String(err),
+          ).catch(() => undefined);
         }
       } catch {
         // Ledger is best-effort; the throw below stands either way.
@@ -647,7 +731,8 @@ export function createWorkflowResearchStageServices(
     // it names one, else to the run's recorded owner — never to a
     // default identity. With neither, decline (null, this method's
     // failure value) before any provider work happens.
-    const login = explicitResearchLogin(input.userLogin) ?? explicitResearchLogin(report.userLogin);
+    const login =
+      explicitResearchLogin(input.userLogin) ?? explicitResearchLogin(report.userLogin);
     if (!login) return null;
     const ideas: StoredIdeaRecord[] = (report.ideas ?? []).map((idea) => ({
       runId: report.runId,
@@ -664,7 +749,12 @@ export function createWorkflowResearchStageServices(
       outlook: (idea as { outlook?: StoredIdeaRecord["outlook"] }).outlook,
     }));
     const provider = await getProvider(login, input.runId);
-    const evaluation = await runResearchEvaluation({ provider }, ideas, input.runId, config);
+    const evaluation = await runResearchEvaluation(
+      { provider },
+      ideas,
+      input.runId,
+      config,
+    );
     const id = `eval_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     await stores.evaluations.insertEvaluation({
       id,

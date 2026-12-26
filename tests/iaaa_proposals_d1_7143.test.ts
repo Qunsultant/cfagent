@@ -59,7 +59,11 @@ import {
   listD1BootstrapProposalEntries,
   listD1PolicyProposalEntries,
 } from "../src/data/d1ProposalsAdapter";
-import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAccessRequests,
@@ -71,23 +75,10 @@ import {
 import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
-import {
-  createGrantProposalStore,
-  resolveAdminGrantProposal,
-} from "@supra/sec/membership/grantProposals";
+import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec/membership/grantProposals";
 import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
-import {
-  approveBootstrapProposal,
-  createBootstrapProposal,
-  createKvBootstrapProposalStore,
-  rejectBootstrapProposal,
-} from "@supra/sec/membership/bootstrapProposals";
-import {
-  approveProposal,
-  createKvPolicyProposalStore,
-  createProposal,
-  promoteProposal,
-} from "@supra/sec/authz/policyProposals";
+import { approveBootstrapProposal, createBootstrapProposal, createKvBootstrapProposalStore, rejectBootstrapProposal } from "@supra/sec/membership/bootstrapProposals";
+import { approveProposal, createKvPolicyProposalStore, createProposal, promoteProposal } from "@supra/sec/authz/policyProposals";
 import { type PolicySnapshot } from "@supra/sec/authz/authorization";
 import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec/authz/authorization";
 import { createKvPermissionDenialStore } from "@supra/sec/authz/iaaaPermissionDenialStore";
@@ -125,7 +116,10 @@ function withGrantRemoved(
   return { ...snapshot, roleGrants: grants as PolicySnapshot["roleGrants"] };
 }
 
-function auditInput(action: string, timestamp: number): CreateIaaaAuditEventInput {
+function auditInput(
+  action: string,
+  timestamp: number,
+): CreateIaaaAuditEventInput {
   return {
     timestamp,
     type: "iaaa.grant",
@@ -189,9 +183,7 @@ describe("proposals family on D1 (#7143)", () => {
       "recordJson",
       "tenantId",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("iaaa_grant_proposals")).toContain("iaaa_grant_proposals");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);
@@ -261,18 +253,21 @@ describe("proposals family on D1 (#7143)", () => {
       proposerInternalUserId: ADMIN_1,
       nowMs: T0 + 3,
     });
-    expect(await store.confirm(second.proposalId, ADMIN_1, T0 + 4)).toMatchObject({
-      ok: false,
-      code: "SELF_CONFIRM",
-    });
+    expect(
+      await store.confirm(second.proposalId, ADMIN_1, T0 + 4),
+    ).toMatchObject({ ok: false, code: "SELF_CONFIRM" });
     // One store: the family kv and a fresh direct adapter see the same rows.
     const familyKv = createD1ProposalsKv(db);
     expect(await familyKv.get(`iaaa-grant-proposal:${proposal.proposalId}`)).toBe(
       await kv.get(`iaaa-grant-proposal:${proposal.proposalId}`),
     );
     // An unknown key fails closed.
-    await expect(kv.get("nope:unknown")).rejects.toThrow(/outside this family's key space/);
-    await expect(kv.put("nope:unknown", "{}")).rejects.toThrow(/outside this family's key space/);
+    await expect(kv.get("nope:unknown")).rejects.toThrow(
+      /outside this family's key space/,
+    );
+    await expect(kv.put("nope:unknown", "{}")).rejects.toThrow(
+      /outside this family's key space/,
+    );
   });
 
   it("access requests over D1: create → decide → list, ALREADY_PENDING, approver counting", async () => {
@@ -300,7 +295,9 @@ describe("proposals family on D1 (#7143)", () => {
     ).toMatchObject({ ok: false, code: "ALREADY_PENDING" });
     // The row carries the typed projection.
     const rows = d1.sqlite
-      .prepare("SELECT id, requester_internal_user_id, tenant_id, status FROM iaaa_access_requests")
+      .prepare(
+        "SELECT id, requester_internal_user_id, tenant_id, status FROM iaaa_access_requests",
+      )
       .all() as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe(request.requestId);
@@ -308,18 +305,15 @@ describe("proposals family on D1 (#7143)", () => {
     expect(rows[0].tenant_id).toBe(TENANT);
     expect(rows[0].status).toBe("pending");
     // The second-approver rule: two distinct approvers, then decide.
-    expect(await store.recordApprover(request.requestId, ADMIN_1, T0 + 2)).toMatchObject({
-      ok: true,
-      approverCount: 1,
-    });
-    expect(await store.recordApprover(request.requestId, ADMIN_1, T0 + 3)).toMatchObject({
-      ok: false,
-      code: "ALREADY_APPROVER",
-    });
-    expect(await store.recordApprover(request.requestId, ADMIN_2, T0 + 4)).toMatchObject({
-      ok: true,
-      approverCount: 2,
-    });
+    expect(
+      await store.recordApprover(request.requestId, ADMIN_1, T0 + 2),
+    ).toMatchObject({ ok: true, approverCount: 1 });
+    expect(
+      await store.recordApprover(request.requestId, ADMIN_1, T0 + 3),
+    ).toMatchObject({ ok: false, code: "ALREADY_APPROVER" });
+    expect(
+      await store.recordApprover(request.requestId, ADMIN_2, T0 + 4),
+    ).toMatchObject({ ok: true, approverCount: 2 });
     const decided = await store.decide(request.requestId, "approved", ADMIN_2, T0 + 5);
     expect(decided.ok).toBe(true);
     if (!decided.ok) return;
@@ -327,10 +321,9 @@ describe("proposals family on D1 (#7143)", () => {
     expect(decided.request.decidedBy).toBe(ADMIN_2);
     expect((await store.list()).map((r) => r.status)).toEqual(["approved"]);
     // A decided request cannot be decided again.
-    expect(await store.decide(request.requestId, "denied", ADMIN_1, T0 + 6)).toMatchObject({
-      ok: false,
-      code: "NOT_PENDING",
-    });
+    expect(
+      await store.decide(request.requestId, "denied", ADMIN_1, T0 + 6),
+    ).toMatchObject({ ok: false, code: "NOT_PENDING" });
   });
 
   it("bootstrap proposals over D1: create → put → get → list raw entries, approve/reject", async () => {
@@ -347,10 +340,14 @@ describe("proposals family on D1 (#7143)", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     await store.putProposal(created.proposal);
-    expect(await store.getProposal(created.proposal.proposalId)).toEqual(created.proposal);
+    expect(await store.getProposal(created.proposal.proposalId)).toEqual(
+      created.proposal,
+    );
     // The row carries the typed projection.
     const rows = d1.sqlite
-      .prepare("SELECT id, status, action, identifier, proposer FROM iaaa_bootstrap_proposals")
+      .prepare(
+        "SELECT id, status, action, identifier, proposer FROM iaaa_bootstrap_proposals",
+      )
       .all() as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe(created.proposal.proposalId);
@@ -361,7 +358,9 @@ describe("proposals family on D1 (#7143)", () => {
     // The listing surfaces the proposal under its record key.
     const entries = await listD1BootstrapProposalEntries(db);
     expect(entries).toHaveLength(1);
-    expect(entries[0].key).toBe(`iaaa-bootstrap-proposal:${created.proposal.proposalId}`);
+    expect(entries[0].key).toBe(
+      `iaaa-bootstrap-proposal:${created.proposal.proposalId}`,
+    );
     expect(JSON.parse(entries[0].value)).toMatchObject({
       proposalId: created.proposal.proposalId,
       status: "proposed",
@@ -382,7 +381,9 @@ describe("proposals family on D1 (#7143)", () => {
     expect(approved.ok).toBe(true);
     if (!approved.ok) return;
     await store.putProposal(approved.proposal);
-    expect((await store.getProposal(created.proposal.proposalId))?.status).toBe("approved");
+    expect(
+      (await store.getProposal(created.proposal.proposalId))?.status,
+    ).toBe("approved");
     // A second proposal, rejected, also lists.
     const second = createBootstrapProposal({
       proposer: ADMIN_1,
@@ -419,7 +420,9 @@ describe("proposals family on D1 (#7143)", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     await store.putProposal(created.proposal);
-    expect(await store.getProposal(created.proposal.proposalId)).toEqual(created.proposal);
+    expect(await store.getProposal(created.proposal.proposalId)).toEqual(
+      created.proposal,
+    );
     // The row carries the typed projection.
     const rows = d1.sqlite
       .prepare("SELECT id, status, proposer FROM iaaa_policy_proposals")
@@ -447,13 +450,17 @@ describe("proposals family on D1 (#7143)", () => {
     if (!promoted.ok) return;
     await store.putProposal(promoted.proposal);
     await store.putActiveSnapshot(promoted.activeSnapshot);
-    expect((await store.getProposal(created.proposal.proposalId))?.status).toBe("promoted");
+    expect(
+      (await store.getProposal(created.proposal.proposalId))?.status,
+    ).toBe("promoted");
     expect(await store.getActiveSnapshot()).toEqual(promoted.activeSnapshot);
     // The sentinel row holds the active snapshot; the listing
     // surfaces it under the active key (the route skips it).
     const entries = await listD1PolicyProposalEntries(db);
     expect(entries).toHaveLength(2);
-    const active = entries.find((e) => e.key === "iaaa-policy-proposal:active");
+    const active = entries.find(
+      (e) => e.key === "iaaa-policy-proposal:active",
+    );
     expect(active).toBeDefined();
     expect(JSON.parse(active?.value ?? "{}")).toMatchObject({
       version: promoted.activeSnapshot.version,
@@ -510,21 +517,29 @@ describe("proposals family on D1 (#7143)", () => {
     expect(rows[0].denied_by).toBe(ADMIN_1);
     expect(rows[0].denied_at_ms).toBe(T0);
     // The user index derives from the rows.
-    expect(await kv.get(`iaaa-permission-deny:user:${MEMBER_1}`)).toBe(
-      JSON.stringify(["denial-1"]),
-    );
+    expect(
+      await kv.get(`iaaa-permission-deny:user:${MEMBER_1}`),
+    ).toBe(JSON.stringify(["denial-1"]));
     // Clear removes the record; a second clear is false.
     expect(await store.clearDenial("denial-1")).toBe(true);
     expect(await store.getDenialsByUser(MEMBER_1)).toEqual([]);
     expect(await store.clearDenial("denial-1")).toBe(false);
     // An unknown key fails closed.
-    await expect(kv.get("nope:unknown")).rejects.toThrow(/outside this family's key space/);
+    await expect(kv.get("nope:unknown")).rejects.toThrow(
+      /outside this family's key space/,
+    );
   });
 
   it("wired factories throw on an unbound AGENT_DB and the family kv routes proposals to D1", async () => {
-    expect(() => wiredAccessRequestStore({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
-    expect(() => wiredPermissionDenialStore({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
-    expect(() => createD1FamilyKvForEnv({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
+    expect(() => wiredAccessRequestStore({} as unknown as Env)).toThrow(
+      /AGENT_DB is not bound/,
+    );
+    expect(() => wiredPermissionDenialStore({} as unknown as Env)).toThrow(
+      /AGENT_DB is not bound/,
+    );
+    expect(() => createD1FamilyKvForEnv({} as unknown as Env)).toThrow(
+      /AGENT_DB is not bound/,
+    );
     // The family kv routes each proposals prefix to D1 (no DO fallback).
     const { d1, db } = await freshDb();
     const env = proposalsEnv(d1);
@@ -540,12 +555,14 @@ describe("proposals family on D1 (#7143)", () => {
       nowMs: T0,
     });
     // The same record reads through the family kv.
-    expect(await familyKv.get(`iaaa-grant-proposal:${proposed.proposalId}`)).toBe(
-      await grantKv.get(`iaaa-grant-proposal:${proposed.proposalId}`),
-    );
+    expect(
+      await familyKv.get(`iaaa-grant-proposal:${proposed.proposalId}`),
+    ).toBe(await grantKv.get(`iaaa-grant-proposal:${proposed.proposalId}`));
     // The family kv's index read derives from the D1 rows.
     expect(
-      JSON.parse((await familyKv.get("iaaa-grant-proposal:index")) ?? "[]") as string[],
+      JSON.parse(
+        (await familyKv.get("iaaa-grant-proposal:index")) ?? "[]",
+      ) as string[],
     ).toEqual([proposed.proposalId]);
     // The wired access-request store is the D1 store.
     const requestStore = wiredAccessRequestStore(env);
@@ -566,9 +583,9 @@ describe("proposals family on D1 (#7143)", () => {
       deniedBy: ADMIN_1,
       deniedAtMs: T0,
     });
-    expect((await denialStore.getDenialsByUser(MEMBER_1)).map((d) => d.denialId)).toEqual([
-      "denial-wired",
-    ]);
+    expect(
+      (await denialStore.getDenialsByUser(MEMBER_1)).map((d) => d.denialId),
+    ).toEqual(["denial-wired"]);
   });
 
   it("a proposal decision recorded through the canonical audit store lands in D1", async () => {

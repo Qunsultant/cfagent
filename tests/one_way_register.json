@@ -5,7 +5,10 @@
   "measuredOn": "9713f06e",
   "note": "One-Way Register, holistic rebuild: the denominator is the whole platform. Capabilities derive from docs/supra/suprahub.md section 3B (ownable set) classified by docs/supra/suprapod.md (base/extensions); homes and standard-layout slots derive from src/supra/<capability>/ on disk; routes derive from the navigation registry src/supra/supraexp/config/nav-config.json; primitives derive from src/client/components/ui/. The census test re-derives every denominator from those registries and fails when anything exists unregistered, so a new capability, folder, route, or primitive is registered in the same PR that introduces it. Canonical slots (OW-*) name one implementation per slot; census baselines are shrink-only.",
   "spine": {
-    "sources": ["docs/supra/suprahub.md", "docs/supra/suprapod.md"],
+    "sources": [
+      "docs/supra/suprahub.md",
+      "docs/supra/suprapod.md"
+    ],
     "base": [
       "SupraSec",
       "SupraReg",
@@ -57,7 +60,7 @@
       "home": "src/supra/supraflo",
       "homeStatus": "homed",
       "slots": {
-        "config": false,
+        "config": true,
         "core": true,
         "ports": true,
         "adapters": true,
@@ -103,7 +106,10 @@
       },
       "doc": "docs/supra/supratik.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/jobsRoutes.ts", "src/api/v2/routes/supratikRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/jobsRoutes.ts",
+          "src/api/v2/routes/supratikRoutes.ts"
+        ],
         "mcp": [],
         "service": [
           "src/supra/supratik/adapters/d1.ts",
@@ -128,7 +134,9 @@
           "src/supra/supratik/ports/tick.ts",
           "src/supra/supratik/supratikCatalogue.ts"
         ],
-        "missing": ["mcp"]
+        "missing": [
+          "mcp"
+        ]
       }
     },
     {
@@ -151,7 +159,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "legacy layout, name mentioned in src/agents (1 files); implementation move into home pending (move-on-touch)"
     },
@@ -226,7 +238,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -250,7 +266,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -274,13 +294,17 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
     {
       "name": "SupraAud",
-      "ownerHub": "GRCHub",
+      "ownerHub": "SecHub",
       "layer": "RSI & Evolution",
       "classification": "extension",
       "home": "src/supra/supraaud",
@@ -299,7 +323,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -323,7 +351,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -345,10 +377,17 @@
       "doc": "docs/architecture/solution/suprarsi-solution.md",
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
       "doors": {
-        "v2Api": ["src/api/v2/routes/agentsChatRoutes.ts"],
-        "mcp": ["src/mcps/client/mcpClient.ts", "src/mcps/openaimp/cloudflareAgentCommands.ts"],
+        "v2Api": [
+          "src/api/v2/routes/agentsChatRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/client/mcpClient.ts",
+          "src/mcps/openaimp/cloudflareAgentCommands.ts"
+        ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -369,7 +408,9 @@
       },
       "doc": "docs/supra/supraexe.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/tradingRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
         "mcp": [
           "src/mcps/openaimp/brokerOrderCommands.ts",
           "src/mcps/openaimp/cancelOrderCommands.ts",
@@ -377,7 +418,9 @@
           "src/mcps/public/publicTradingMcp.ts"
         ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -398,10 +441,16 @@
       },
       "doc": "docs/supra/supracap.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/tradingRoutes.ts"],
-        "mcp": ["src/mcps/scanner/cloudflareWalletsScanner.ts"],
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/scanner/cloudflareWalletsScanner.ts"
+        ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -422,10 +471,16 @@
       },
       "doc": "docs/supra/suprapre.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/tradingRoutes.ts"],
-        "mcp": ["src/mcps/openaimp/tradingLimitCommands.ts"],
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/tradingLimitCommands.ts"
+        ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -452,8 +507,12 @@
           "src/mcps/openaimp/executionStore.ts",
           "src/mcps/openaimp/jobStatusCommands.ts"
         ],
-        "service": ["src/supra/suprarec/core/seedingRunRecord.ts"],
-        "missing": ["v2Api"]
+        "service": [
+          "src/supra/suprarec/core/seedingRunRecord.ts"
+        ],
+        "missing": [
+          "v2Api"
+        ]
       }
     },
     {
@@ -479,8 +538,12 @@
           "src/api/v2/routes/suprasetRoutes.ts"
         ],
         "mcp": [],
-        "service": ["src/supra/supraset/core/seedingConfig.ts"],
-        "missing": ["mcp"]
+        "service": [
+          "src/supra/supraset/core/seedingConfig.ts"
+        ],
+        "missing": [
+          "mcp"
+        ]
       }
     },
     {
@@ -501,17 +564,21 @@
       "doc": "docs/supra/suprareg.md",
       "doors": {
         "v2Api": [],
-        "mcp": ["src/mcps/openaimp/catalog.ts"],
+        "mcp": [
+          "src/mcps/openaimp/catalog.ts"
+        ],
         "service": [
           "src/supra/suprareg/core/capabilityDescriptor.ts",
           "src/supra/suprareg/core/seedAreas.ts"
         ],
-        "missing": ["v2Api"]
+        "missing": [
+          "v2Api"
+        ]
       }
     },
     {
       "name": "SupraPub",
-      "ownerHub": "OpsHub",
+      "ownerHub": "TekHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/suprapub",
@@ -530,7 +597,9 @@
           "src/api/v2/routes/messagingSocialRoutes.ts",
           "src/api/v2/routes/suprapubRoutes.ts"
         ],
-        "mcp": ["src/mcps/openaimp/deliverJobCommands.ts"],
+        "mcp": [
+          "src/mcps/openaimp/deliverJobCommands.ts"
+        ],
         "service": [
           "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
           "src/supra/suprapub/adapters/digestContentProvider.ts",
@@ -569,7 +638,7 @@
     },
     {
       "name": "SupraDoc",
-      "ownerHub": "OpsHub",
+      "ownerHub": "TekHub",
       "layer": "Orchestration Core",
       "classification": "base",
       "home": "src/supra/supradoc",
@@ -584,10 +653,15 @@
       },
       "doc": "docs/supra/supradoc.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/supradocRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/supradocRoutes.ts"
+        ],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": [
+          "mcp",
+          "service"
+        ]
       }
     },
     {
@@ -607,10 +681,16 @@
       },
       "doc": "docs/supra/suprawho.md",
       "doors": {
-        "v2Api": ["src/supra/suprasec/doors/identityRoutes.ts"],
+        "v2Api": [
+          "src/supra/suprasec/doors/identityRoutes.ts"
+        ],
         "mcp": [],
-        "service": ["src/supra/suprawho/core/seedingAccess.ts"],
-        "missing": ["mcp"]
+        "service": [
+          "src/supra/suprawho/core/seedingAccess.ts"
+        ],
+        "missing": [
+          "mcp"
+        ]
       }
     },
     {
@@ -630,10 +710,16 @@
       },
       "doc": "docs/supra/suprapay.md",
       "doors": {
-        "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
-        "mcp": ["src/mcps/openaimp/agenticPaymentCommands.ts"],
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/agenticPaymentCommands.ts"
+        ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -698,10 +784,16 @@
       },
       "doc": "docs/supra/supralin.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/opsRoutes.ts", "src/api/v2/routes/supralinRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/opsRoutes.ts",
+          "src/api/v2/routes/supralinRoutes.ts"
+        ],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": [
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -734,7 +826,9 @@
           "src/mcps/openaimp/accountBindingCommands.ts",
           "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"
         ],
-        "service": ["src/supra/suprasec/core/seedingDispatch.ts"],
+        "service": [
+          "src/supra/suprasec/core/seedingDispatch.ts"
+        ],
         "missing": []
       }
     },
@@ -755,10 +849,15 @@
       },
       "doc": "docs/supra/supraexp.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/agentsChatRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/agentsChatRoutes.ts"
+        ],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": [
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "surface code in src/client/ + nav registry in src/supra/supraexp/config/; service modules move into home pending (move-on-touch)"
     },
@@ -779,10 +878,16 @@
       },
       "doc": "docs/supra/suprasku.md",
       "doors": {
-        "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
-        "mcp": ["src/mcps/openaimp/bizCopilotTenantCommands.ts"],
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/bizCopilotTenantCommands.ts"
+        ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -803,7 +908,9 @@
       },
       "doc": "docs/supra/suprares.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/opportunityHuntRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/opportunityHuntRoutes.ts"
+        ],
         "mcp": [
           "src/mcps/openaimp/analyzeJobCommands.ts",
           "src/mcps/openaimp/enrichJobCommands.ts",
@@ -835,10 +942,15 @@
       },
       "doc": "docs/supra/suprarev.md",
       "doors": {
-        "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": [
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -859,13 +971,17 @@
       },
       "doc": "docs/supra/suprasoc.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/messagingSocialRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/messagingSocialRoutes.ts"
+        ],
         "mcp": [
           "src/mcps/openaimp/bizCopilotAccountCommands.ts",
           "src/mcps/openaimp/bizCopilotChannelCommands.ts"
         ],
         "service": [],
-        "missing": ["service"]
+        "missing": [
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -886,10 +1002,15 @@
       },
       "doc": "docs/supra/suprasub.md",
       "doors": {
-        "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": [
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -913,13 +1034,17 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
     {
       "name": "SupraIVV",
-      "ownerHub": "GRCHub",
+      "ownerHub": "SecHub",
       "layer": "Safety & Audit",
       "classification": "extension",
       "home": "src/supra/supraivv",
@@ -937,7 +1062,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       }
     },
     {
@@ -960,7 +1089,11 @@
         "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["v2Api", "mcp", "service"]
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
       }
     }
   ],
@@ -981,7 +1114,9 @@
         "pattern": "CapabilityNavBar",
         "scope": "src/client",
         "baselineFiles": 11,
-        "excludePaths": ["src/client/components/CapabilityNavBar.tsx"]
+        "excludePaths": [
+          "src/client/components/CapabilityNavBar.tsx"
+        ]
       }
     },
     {
@@ -1510,159 +1645,240 @@
     "primitives": [
       {
         "file": "ActionBar.tsx",
-        "exports": ["ActionBar"]
+        "exports": [
+          "ActionBar"
+        ]
       },
       {
         "file": "ActionButton.tsx",
-        "exports": ["ActionButton"]
+        "exports": [
+          "ActionButton"
+        ]
       },
       {
         "file": "Badge.tsx",
-        "exports": ["Badge"]
+        "exports": [
+          "Badge"
+        ]
       },
       {
         "file": "Button.tsx",
-        "exports": ["Button"]
+        "exports": [
+          "Button"
+        ]
       },
       {
         "file": "Card.tsx",
-        "exports": ["Card"]
+        "exports": [
+          "Card"
+        ]
       },
       {
         "file": "CardHeader.tsx",
-        "exports": ["CardHeader"]
+        "exports": [
+          "CardHeader"
+        ]
       },
       {
         "file": "Checkbox.tsx",
-        "exports": ["Checkbox"]
+        "exports": [
+          "Checkbox"
+        ]
       },
       {
         "file": "ContextStrip.tsx",
-        "exports": ["ContextStrip"]
+        "exports": [
+          "ContextStrip"
+        ]
       },
       {
         "file": "DetailCard.tsx",
-        "exports": ["DetailCard"]
+        "exports": [
+          "DetailCard"
+        ]
       },
       {
         "file": "Disclosure.tsx",
-        "exports": ["Disclosure"]
+        "exports": [
+          "Disclosure"
+        ]
       },
       {
         "file": "Drawer.tsx",
-        "exports": ["Drawer"]
+        "exports": [
+          "Drawer"
+        ]
       },
       {
         "file": "EmptyState.tsx",
-        "exports": ["EmptyState"]
+        "exports": [
+          "EmptyState"
+        ]
       },
       {
         "file": "Field.tsx",
-        "exports": ["FieldShell"]
+        "exports": [
+          "FieldShell"
+        ]
       },
       {
         "file": "FileInput.tsx",
-        "exports": ["FileInput"]
+        "exports": [
+          "FileInput"
+        ]
       },
       {
         "file": "Flex.tsx",
-        "exports": ["Flex"]
+        "exports": [
+          "Flex"
+        ]
       },
       {
         "file": "Grid.tsx",
-        "exports": ["Grid"]
+        "exports": [
+          "Grid"
+        ]
       },
       {
         "file": "KpiRibbon.tsx",
-        "exports": ["KpiRibbon"]
+        "exports": [
+          "KpiRibbon"
+        ]
       },
       {
         "file": "Menu.tsx",
-        "exports": ["Menu"]
+        "exports": [
+          "Menu"
+        ]
       },
       {
         "file": "Modal.tsx",
-        "exports": ["Modal"]
+        "exports": [
+          "Modal"
+        ]
       },
       {
         "file": "Notice.tsx",
-        "exports": ["Notice"]
+        "exports": [
+          "Notice"
+        ]
       },
       {
         "file": "PageShell.tsx",
-        "exports": ["PageShell", "PageSection"]
+        "exports": [
+          "PageShell",
+          "PageSection"
+        ]
       },
       {
         "file": "PageTemplate.tsx",
-        "exports": ["PageTemplate"]
+        "exports": [
+          "PageTemplate"
+        ]
       },
       {
         "file": "PillGroup.tsx",
-        "exports": ["PillGroup"]
+        "exports": [
+          "PillGroup"
+        ]
       },
       {
         "file": "Popover.tsx",
-        "exports": ["Popover"]
+        "exports": [
+          "Popover"
+        ]
       },
       {
         "file": "QueueFeed.tsx",
-        "exports": ["QueueFeed"]
+        "exports": [
+          "QueueFeed"
+        ]
       },
       {
         "file": "SegmentedControl.tsx",
-        "exports": ["SegmentedControl"]
+        "exports": [
+          "SegmentedControl"
+        ]
       },
       {
         "file": "Select.tsx",
-        "exports": ["Select"]
+        "exports": [
+          "Select"
+        ]
       },
       {
         "file": "Skeleton.tsx",
-        "exports": ["Skeleton"]
+        "exports": [
+          "Skeleton"
+        ]
       },
       {
         "file": "SkipLink.tsx",
-        "exports": ["SkipLink"]
+        "exports": [
+          "SkipLink"
+        ]
       },
       {
         "file": "SmallHeader.tsx",
-        "exports": ["SmallHeader"]
+        "exports": [
+          "SmallHeader"
+        ]
       },
       {
         "file": "Spinner.tsx",
-        "exports": ["Spinner"]
+        "exports": [
+          "Spinner"
+        ]
       },
       {
         "file": "Stack.tsx",
-        "exports": ["Stack"]
+        "exports": [
+          "Stack"
+        ]
       },
       {
         "file": "SummaryCard.tsx",
-        "exports": ["SummaryCard"]
+        "exports": [
+          "SummaryCard"
+        ]
       },
       {
         "file": "Table.tsx",
-        "exports": ["Table"]
+        "exports": [
+          "Table"
+        ]
       },
       {
         "file": "Tabs.tsx",
-        "exports": ["Tabs", "TabPanel"]
+        "exports": [
+          "Tabs",
+          "TabPanel"
+        ]
       },
       {
         "file": "TextInput.tsx",
-        "exports": ["TextInput"]
+        "exports": [
+          "TextInput"
+        ]
       },
       {
         "file": "Toast.tsx",
-        "exports": ["ToastProvider", "useToast"]
+        "exports": [
+          "ToastProvider",
+          "useToast"
+        ]
       },
       {
         "file": "WorkCard.tsx",
-        "exports": ["WorkCard"]
+        "exports": [
+          "WorkCard"
+        ]
       },
       {
         "file": "WorkspaceGrid.tsx",
-        "exports": ["WorkspaceGrid"]
+        "exports": [
+          "WorkspaceGrid"
+        ]
       }
     ]
   },

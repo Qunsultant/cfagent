@@ -47,7 +47,11 @@ import {
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
 } from "@supra/sec";
-import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaIdentityAliases,
@@ -57,24 +61,9 @@ import {
 } from "../src/data/drizzleSchema";
 import { activeSessionsForUser, enforceSessionCap } from "@supra/sec/sessions/sessionCap";
 import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
-import {
-  createSession,
-  deleteSession,
-  getSession,
-  getUserLoginCounts,
-  listSessionFamilyEntries,
-  recordLoginCount,
-  renewSession,
-  updateSession,
-} from "@supra/sec";
+import { createSession, deleteSession, getSession, getUserLoginCounts, listSessionFamilyEntries, recordLoginCount, renewSession, updateSession } from "@supra/sec";
 import { createAliasRoutingKv, createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
-import {
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-  lookupMigratedUserId,
-  recordIdMigration,
-  recordLoginAlias,
-} from "@supra/sec/identity/iaaaMigration";
+import { lookupInternalUserIdByLogin, lookupLoginByUserId, lookupMigratedUserId, recordIdMigration, recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env, SessionData } from "../src/types";
 
@@ -211,9 +200,7 @@ describe("sessions family on D1 (#6837)", () => {
       "totalLogins",
       "totalSessions",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("iaaa_sessions")).toContain("iaaa_sessions");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);
@@ -225,7 +212,9 @@ describe("sessions family on D1 (#6837)", () => {
     const store = new D1SessionQuota(db);
     const data = sessionData();
     const id = await store.create(data);
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
     const read = await store.get(id);
     expect(read).toEqual(data);
     expect(await store.get("00000000-0000-0000-0000-000000000000")).toBeNull();
@@ -275,7 +264,9 @@ describe("sessions family on D1 (#6837)", () => {
   it("bindings over D1 implement IdentityBindingStore", async () => {
     const { db } = await freshDb();
     const store = new D1IdentityBindingStore(db);
-    expect(await store.getByProvider("https://github.com", "82253453")).toBeNull();
+    expect(
+      await store.getByProvider("https://github.com", "82253453"),
+    ).toBeNull();
     await store.put({
       internalUserId: USER,
       providerIssuer: "https://github.com",
@@ -387,7 +378,9 @@ describe("sessions family on D1 (#6837)", () => {
     } as unknown as Env;
 
     const id = await createSession(env, sessionData());
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
     // The session is in D1 (read back through the factory).
     expect(await getSession(env, id)).toEqual(sessionData());
     // Update / renew / delete through the factories hit D1.
@@ -439,22 +432,30 @@ describe("sessions family on D1 (#6837)", () => {
     // No AGENT_DB at all: the factories throw a configuration
     // error instead of silently serving sessions from the DO.
     const noDbEnv = {} as unknown as Env;
-    await expect(createSession(noDbEnv, sessionData())).rejects.toThrow(/AGENT_DB is not bound/);
-    await expect(getSession(noDbEnv, "00000000-0000-0000-0000-000000000000")).rejects.toThrow(
+    await expect(createSession(noDbEnv, sessionData())).rejects.toThrow(
       /AGENT_DB is not bound/,
     );
+    await expect(
+      getSession(noDbEnv, "00000000-0000-0000-0000-000000000000"),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
     await expect(
       updateSession(noDbEnv, "00000000-0000-0000-0000-000000000000", sessionData(), T0),
     ).rejects.toThrow(/AGENT_DB is not bound/);
-    await expect(deleteSession(noDbEnv, "00000000-0000-0000-0000-000000000000")).rejects.toThrow(
-      /AGENT_DB is not bound/,
-    );
+    await expect(
+      deleteSession(noDbEnv, "00000000-0000-0000-0000-000000000000"),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
     await expect(
       renewSession(noDbEnv, "00000000-0000-0000-0000-000000000000", sessionData(), T0),
     ).rejects.toThrow(/AGENT_DB is not bound/);
-    await expect(listSessionFamilyEntries(noDbEnv, "")).rejects.toThrow(/AGENT_DB is not bound/);
-    await expect(recordLoginCount(noDbEnv, USER, T0)).rejects.toThrow(/AGENT_DB is not bound/);
-    await expect(getUserLoginCounts(noDbEnv, USER)).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(listSessionFamilyEntries(noDbEnv, "")).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    await expect(recordLoginCount(noDbEnv, USER, T0)).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    await expect(getUserLoginCounts(noDbEnv, USER)).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
     // And with AGENT_DB bound but NO SessionQuota at all, the
     // factories serve sessions from D1 (the DO is never
     // consulted for the session family).
@@ -520,7 +521,10 @@ describe("sessions family on D1 (#6837)", () => {
   it("the routing kv sends alias keys to D1 and other keys to the fallback (#6989)", async () => {
     const { db } = await freshDb();
     const fallback = memoryKv();
-    const routed = createAliasRoutingKv(createD1AliasKv(new D1LoginAliasStore(db)), fallback);
+    const routed = createAliasRoutingKv(
+      createD1AliasKv(new D1LoginAliasStore(db)),
+      fallback,
+    );
     // An alias record lands in D1 (visible through the D1 store directly).
     await recordIdMigration(routed, {
       oldInternalUserId: "old-minted-id",
@@ -528,7 +532,9 @@ describe("sessions family on D1 (#6837)", () => {
       nowMs: T0,
     });
     expect(await lookupMigratedUserId(routed, "old-minted-id")).toBe(USER);
-    expect(await new D1LoginAliasStore(db).resolve("iaaa-alias:migrated:old-minted-id")).toBe(USER);
+    expect(
+      await new D1LoginAliasStore(db).resolve("iaaa-alias:migrated:old-minted-id"),
+    ).toBe(USER);
     // A non-alias key lands in the fallback, never in D1.
     await routed.put("iaaa-bootstrap:platform-genesis:primary", "marker");
     expect(await fallback.get("iaaa-bootstrap:platform-genesis:primary")).toBe("marker");
@@ -573,7 +579,9 @@ describe("sessions family on D1 (#6837)", () => {
       nowMs: T0 + 1000,
       idleTimeoutMs: 30 * 60_000,
       resolveProvider: () => null,
-      loginCountsByUser: rowCounts ? { [USER]: rowCounts } : {},
+      loginCountsByUser: rowCounts
+        ? { [USER]: rowCounts }
+        : {},
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.internalUserId).toBe(USER);

@@ -23,12 +23,28 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
-import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { externalTableSql } from "../src/data/externalDdl";
-import { strategies, strategyUsage, strategyVersions } from "../src/data/drizzleSchema";
-import { createD1CatalogDb, D1CatalogStore, ensureCatalogSchema } from "@supra/reg";
-import { buildCatalogPorts, catalogD1Enabled, createD1CatalogPorts } from "@supra/reg";
+import {
+  strategies,
+  strategyUsage,
+  strategyVersions,
+} from "../src/data/drizzleSchema";
+import {
+  createD1CatalogDb,
+  D1CatalogStore,
+  ensureCatalogSchema,
+} from "@supra/reg";
+import {
+  buildCatalogPorts,
+  catalogD1Enabled,
+  createD1CatalogPorts,
+} from "@supra/reg";
 import {
   CatalogDuplicateIdError,
   CatalogInvalidDefinitionError,
@@ -97,7 +113,9 @@ function drizzleColumns(table: any): string[] {
   const rawColumns = getTableConfig(table).columns as any;
   const names = Array.isArray(rawColumns)
     ? rawColumns.map((c: any) => c.name as string)
-    : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+    : Object.keys(rawColumns).map((s) =>
+        s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+      );
   return [...names].sort();
 }
 
@@ -117,16 +135,16 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     const applied = await applyMigrations(db);
     expect(applied.length).toBeGreaterThan(0);
     const again = await applyMigrations(db);
     expect(again).toEqual([]);
     for (const table of ["strategies", "strategy_versions", "strategy_usage"]) {
       const rows = mock.sqlite
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        )
         .all(table);
       expect(rows).toHaveLength(1);
     }
@@ -241,21 +259,20 @@ describe("D1CatalogStore (catalog port)", () => {
   it("updateDefinition on an unknown id rejects with a named error", async () => {
     const { store } = await makeCatalogStore();
     await expect(
-      store.updateDefinition(
-        "no_such_id",
-        testEntry().definition,
-        {},
-        {
-          updatedAt: "2026-11-28T01:00:00.000Z",
-        },
-      ),
+      store.updateDefinition("no_such_id", testEntry().definition, {}, {
+        updatedAt: "2026-11-28T01:00:00.000Z",
+      }),
     ).rejects.toThrow(CatalogUnknownIdError);
   });
 
   it("setStatus flips draft → active without writing a new version", async () => {
     const { store } = await makeCatalogStore();
     await store.create(testEntry());
-    const activated = await store.setStatus("mean_reversion", "active", "2026-11-28T02:00:00.000Z");
+    const activated = await store.setStatus(
+      "mean_reversion",
+      "active",
+      "2026-11-28T02:00:00.000Z",
+    );
     expect(activated.status).toBe("active");
     expect(activated.version).toBe(1);
     expect((await store.listVersions("mean_reversion")).map((v) => v.version)).toEqual([1]);
@@ -264,9 +281,9 @@ describe("D1CatalogStore (catalog port)", () => {
 
   it("setStatus on an unknown id rejects with a named error", async () => {
     const { store } = await makeCatalogStore();
-    await expect(
-      store.setStatus("no_such_id", "active", "2026-11-28T02:00:00.000Z"),
-    ).rejects.toThrow(CatalogUnknownIdError);
+    await expect(store.setStatus("no_such_id", "active", "2026-11-28T02:00:00.000Z")).rejects.toThrow(
+      CatalogUnknownIdError,
+    );
   });
 
   it("recordUsage is first-write-wins and reads back by catalog id", async () => {
@@ -321,8 +338,12 @@ describe("catalog factory + rollback lever", () => {
   });
 
   it("the factory throws fail-closed when AGENT_DB is unbound", () => {
-    expect(() => createD1CatalogPorts({ d1: undefined })).toThrow(/AGENT_DB is not bound/);
-    expect(() => createD1CatalogPorts({ d1: null })).toThrow(/AGENT_DB is not bound/);
+    expect(() => createD1CatalogPorts({ d1: undefined })).toThrow(
+      /AGENT_DB is not bound/,
+    );
+    expect(() => createD1CatalogPorts({ d1: null })).toThrow(
+      /AGENT_DB is not bound/,
+    );
   });
 
   it("buildCatalogPorts throws fail-closed when the lever is on and AGENT_DB is unbound", async () => {
@@ -376,7 +397,9 @@ describe("CatalogService (get/list/resolve, versioned)", () => {
     expect((await service.resolve(["mean_reversion"])).map((e) => e.id)).toEqual([
       "mean_reversion",
     ]);
-    await expect(service.resolve(["mean_reversion", "rsi_reversal", "breakout"])).rejects.toThrow(
+    await expect(
+      service.resolve(["mean_reversion", "rsi_reversal", "breakout"]),
+    ).rejects.toThrow(
       /catalog_unknown_id: no catalog entry with id "rsi_reversal, breakout"/,
     );
   });
@@ -402,13 +425,17 @@ describe("CatalogService (get/list/resolve, versioned)", () => {
     await expect(service.getVersion("mean_reversion", 3)).rejects.toThrow(
       CatalogUnknownVersionError,
     );
-    await expect(service.getVersion("no_such_id", 1)).rejects.toThrow(CatalogUnknownIdError);
+    await expect(service.getVersion("no_such_id", 1)).rejects.toThrow(
+      CatalogUnknownIdError,
+    );
   });
 
   it("createEntry rejects a duplicate canonical id with a named error", async () => {
     const service = await makeCatalogService();
     await service.createEntry(testEntry());
-    await expect(service.createEntry(testEntry())).rejects.toThrow(CatalogDuplicateIdError);
+    await expect(service.createEntry(testEntry())).rejects.toThrow(
+      CatalogDuplicateIdError,
+    );
     expect(await service.list()).toHaveLength(1);
   });
 
@@ -419,13 +446,7 @@ describe("CatalogService (get/list/resolve, versioned)", () => {
         testEntry({
           definition: {
             parameters: [
-              {
-                name: "dipPct",
-                type: "percent",
-                bounds: { min: 10, max: 1 },
-                default: 1.5,
-                version: 1,
-              },
+              { name: "dipPct", type: "percent", bounds: { min: 10, max: 1 }, default: 1.5, version: 1 },
             ],
             dataRequirements: testEntry().definition.dataRequirements,
             outputContract: testEntry().definition.outputContract,

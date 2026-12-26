@@ -35,17 +35,20 @@
  */
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import { createD1AuditDb, D1AuditStore, ensureIaaaAuditSchema, rowToAuditEvent } from "@supra/aud";
-import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  createD1AuditDb,
+  D1AuditStore,
+  ensureIaaaAuditSchema,
+  rowToAuditEvent,
+} from "@supra/aud";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { iaaaAuditEvents } from "../src/data/drizzleSchema";
-import {
-  computeEventHash,
-  recordAuditEvent,
-  verifyChain,
-  type CreateIaaaAuditEventInput,
-  type IaaaAuditEvent,
-} from "@supra/sec/audit/iaaaAudit";
+import { computeEventHash, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
@@ -128,9 +131,7 @@ describe("audit family on D1 (#7080)", () => {
       "seq",
       "tenantId",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("iaaa_audit_events")).toContain("iaaa_audit_events");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);
@@ -145,7 +146,9 @@ describe("audit family on D1 (#7080)", () => {
     const second = await recordAuditEvent(store, auditInput("event:1", T0 + 1));
     expect(second.ok).toBe(true);
     if (second.ok) {
-      expect(second.event.previousEventHash).toBe(first.ok ? first.event.eventHash : null);
+      expect(second.event.previousEventHash).toBe(
+        first.ok ? first.event.eventHash : null,
+      );
     }
     const events = await store.list();
     expect(events).toHaveLength(2);
@@ -165,12 +168,16 @@ describe("audit family on D1 (#7080)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].seq).toBe(1);
     expect(rows[0].prev_hash).toBeNull();
-    expect(rows[0].event_hash).toBe(result.ok ? result.event.eventHash : null);
+    expect(rows[0].event_hash).toBe(
+      result.ok ? result.event.eventHash : null,
+    );
     expect(rows[0].created_at_ms).toBe(T0);
     expect(rows[0].tenant_id).toBe(TENANT);
     expect(rows[0].actor_id).toBe("user-1");
     expect(rows[0].action).toBe("event:0");
-    expect(JSON.parse(rows[0].event_json as string)).toEqual(result.ok ? result.event : null);
+    expect(JSON.parse(rows[0].event_json as string)).toEqual(
+      result.ok ? result.event : null,
+    );
   });
 
   it("a tampered event fails verification (the bytes still list; the chain does not verify)", async () => {
@@ -225,10 +232,12 @@ describe("audit family on D1 (#7080)", () => {
   });
 
   it("createWiredAuditStore throws on an unbound AGENT_DB (configuration error, never a DO fallback)", () => {
-    expect(() => createWiredAuditStore({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
-    expect(() => createWiredAuditStore({ AGENT_DB: undefined } as unknown as Env)).toThrow(
+    expect(() => createWiredAuditStore({} as unknown as Env)).toThrow(
       /AGENT_DB is not bound/,
     );
+    expect(() =>
+      createWiredAuditStore({ AGENT_DB: undefined } as unknown as Env),
+    ).toThrow(/AGENT_DB is not bound/);
   });
 
   it("the removed AUDIT_PORTS_ENABLED flag is ignored: a flag-on env still returns the D1 store", async () => {
@@ -240,9 +249,9 @@ describe("audit family on D1 (#7080)", () => {
     const store = createWiredAuditStore(env);
     const result = await recordAuditEvent(store, auditInput("event:0", T0));
     expect(result.ok).toBe(true);
-    const rows = d1.sqlite.prepare("SELECT COUNT(*) AS n FROM iaaa_audit_events").get() as {
-      n: number;
-    };
+    const rows = d1.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM iaaa_audit_events")
+      .get() as { n: number };
     expect(rows.n).toBe(1);
   });
 
@@ -269,7 +278,9 @@ describe("audit family on D1 (#7080)", () => {
     const viaDirect = await direct.list();
     expect(viaWired).toHaveLength(2);
     expect(viaDirect).toHaveLength(2);
-    expect(viaWired.map((e) => JSON.stringify(e))).toEqual(viaDirect.map((e) => JSON.stringify(e)));
+    expect(viaWired.map((e) => JSON.stringify(e))).toEqual(
+      viaDirect.map((e) => JSON.stringify(e)),
+    );
     expect(await verifyChain(viaWired)).toBe(true);
   });
 
@@ -307,7 +318,10 @@ describe("audit family on D1 (#7080)", () => {
   it("the IAAA Admin Overview lists D1 events (tenant-scoped, newest first)", async () => {
     const { store } = await freshDb();
     await recordAuditEvent(store, auditInput("event:old", T0));
-    await recordAuditEvent(store, auditInput("event:new", T0 + 1000, { tenantId: "other-tenant" }));
+    await recordAuditEvent(
+      store,
+      auditInput("event:new", T0 + 1000, { tenantId: "other-tenant" }),
+    );
     await recordAuditEvent(store, auditInput("event:newest", T0 + 2000));
     const membershipStore = createMemoryMembershipStore();
     await membershipStore.put(platformAdminMembership(ADMIN_ID));
@@ -325,7 +339,10 @@ describe("audit family on D1 (#7080)", () => {
     if (!result.allowed) return;
     // Only this tenant's events, newest first; the other
     // tenant's event is not in the view.
-    expect(result.recentAuditEvents.map((e) => e.action)).toEqual(["event:newest", "event:old"]);
+    expect(result.recentAuditEvents.map((e) => e.action)).toEqual([
+      "event:newest",
+      "event:old",
+    ]);
     expect(result.recentAuditEvents[0].actorPrincipalId).toBe("user-1");
   });
 

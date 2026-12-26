@@ -63,11 +63,21 @@ import {
   D1NavPresetAdapter,
   ensureNavPresetSchema,
 } from "../src/data/d1NavPresetAdapter";
-import { assertPresetName, isPresetMapInput, normalizePresetMap } from "../src/data/navPresetPorts";
-import { externalIndexSql, externalTableSql } from "../src/data/externalDdl";
+import {
+  assertPresetName,
+  isPresetMapInput,
+  normalizePresetMap,
+} from "../src/data/navPresetPorts";
+import {
+  externalIndexSql,
+  externalTableSql,
+} from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue";
-import { agentNavPresets, agentNavPresetState } from "../src/data/drizzleSchema";
+import {
+  agentNavPresets,
+  agentNavPresetState,
+} from "../src/data/drizzleSchema";
 import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { wiredMembershipStore, createSession } from "@supra/sec";
 import type { Env } from "../src/types";
@@ -245,10 +255,7 @@ async function callPresets(
   sessionId: string | undefined,
   method: string,
   body?: unknown,
-  deps?: {
-    presets?: InMemoryNavPresetAdapter | null;
-    productMenuMapping?: ProductMenuMappingEntry[];
-  },
+  deps?: { presets?: InMemoryNavPresetAdapter | null; productMenuMapping?: ProductMenuMappingEntry[] },
 ) {
   return handleNavRoutes(
     presetRequest(path, sessionId, method, body),
@@ -358,9 +365,7 @@ describe("normalizePresetMap + name rules (#6151 S3)", () => {
 
 describe("migration 0085 registration (#6151 S3)", () => {
   it("is registered in Drizzle externalized DDL and carries both tables", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("agent_nav_presets")).toContain("agent_nav_presets");
     expect(externalTableSql("agent_nav_preset_state")).toContain("agent_nav_preset_state");
     expect(externalIndexSql("agent_nav_presets_user_name_idx")).toContain(
@@ -391,11 +396,7 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
   it("in-memory: create/list/get/rename/delete + delete-active keeps the map", async () => {
     const store = new InMemoryNavPresetAdapter();
     await store.ensureSchema();
-    const created = await store.createPreset(
-      "user-1",
-      "Morning",
-      mapWith("stock-screener-v2", false),
-    );
+    const created = await store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", false));
     expect(created.id.startsWith("preset-")).toBe(true);
     expect(created.map["stock-screener-v2"]).toBe(false);
     await expect(
@@ -425,11 +426,7 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
     const applied = await ensureNavPresetSchema(db);
     expect(applied).toEqual([]);
     const store = new D1NavPresetAdapter(db);
-    const created = await store.createPreset(
-      "user-1",
-      "Morning",
-      mapWith("stock-screener-v2", false),
-    );
+    const created = await store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", false));
     expect((await store.listPresets("user-1")).map((p) => p.id)).toEqual([created.id]);
     expect((await store.getPreset("user-1", created.id))?.name).toBe("Morning");
     await expect(
@@ -457,13 +454,7 @@ describe("saved preset routes (#6151 S3)", () => {
       ["/api/platform/nav-presets/preset-x/rename", "POST"],
       ["/api/platform/nav-presets/preset-x", "DELETE"],
     ] as const) {
-      const res = await callPresets(
-        world,
-        path,
-        undefined,
-        method,
-        method === "POST" ? { name: "X", map: expandPresetKey("alltabs") } : undefined,
-      );
+      const res = await callPresets(world, path, undefined, method, method === "POST" ? { name: "X", map: expandPresetKey("alltabs") } : undefined);
       expect(res?.status).toBe(401);
     }
   });
@@ -473,14 +464,7 @@ describe("saved preset routes (#6151 S3)", () => {
     await seedMember(world);
     await seedAccount(world);
     const sessionId = await mintSession(world);
-    const list = await callPresets(
-      world,
-      "/api/platform/nav-presets",
-      sessionId,
-      "GET",
-      undefined,
-      { presets: null },
-    );
+    const list = await callPresets(world, "/api/platform/nav-presets", sessionId, "GET", undefined, { presets: null });
     expect(list?.status).toBe(200);
     expect(await list?.json()).toEqual({
       ok: true,
@@ -488,23 +472,9 @@ describe("saved preset routes (#6151 S3)", () => {
       activePresetId: null,
       stateMap: null,
     });
-    const save = await callPresets(
-      world,
-      "/api/platform/nav-presets",
-      sessionId,
-      "POST",
-      { name: "X", map: expandPresetKey("alltabs") },
-      { presets: null },
-    );
+    const save = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "X", map: expandPresetKey("alltabs") }, { presets: null });
     expect(save?.status).toBe(503);
-    const apply = await callPresets(
-      world,
-      "/api/platform/nav-presets/preset-x/apply",
-      sessionId,
-      "POST",
-      {},
-      { presets: null },
-    );
+    const apply = await callPresets(world, "/api/platform/nav-presets/preset-x/apply", sessionId, "POST", {}, { presets: null });
     expect(apply?.status).toBe(503);
   });
 
@@ -518,22 +488,19 @@ describe("saved preset routes (#6151 S3)", () => {
       map: mapWith("stock-screener-v2", false),
     });
     expect(save?.status).toBe(201);
-    const saved = (await save?.json()) as {
-      preset: { id: string; name: string; map: Record<string, boolean> };
-    };
+    const saved = (await save?.json()) as { preset: { id: string; name: string; map: Record<string, boolean> } };
     expect(saved.preset.name).toBe("Morning");
     expect(saved.preset.map["stock-screener-v2"]).toBe(false);
     const list = await callPresets(world, "/api/platform/nav-presets", sessionId, "GET");
-    const listed = (await list?.json()) as {
-      presets: Array<{ id: string }>;
-      activePresetId: string | null;
-      stateMap: null;
-    };
+    const listed = (await list?.json()) as { presets: Array<{ id: string }>; activePresetId: string | null; stateMap: null };
     expect(listed.presets.map((p) => p.id)).toEqual([saved.preset.id]);
     expect(listed.activePresetId).toBeNull();
     const nav = await callNav(world, sessionId);
     const navBody = (await nav?.json()) as { availablePresets: string[] };
-    expect(navBody.availablePresets).toEqual([...Object.keys(NAV_TAB_PRESETS), saved.preset.id]);
+    expect(navBody.availablePresets).toEqual([
+      ...Object.keys(NAV_TAB_PRESETS),
+      saved.preset.id,
+    ]);
   });
 
   it("duplicate name is a 409; empty name / missing map is a 400", async () => {
@@ -542,25 +509,14 @@ describe("saved preset routes (#6151 S3)", () => {
     await seedAccount(world);
     const sessionId = await mintSession(world);
     const map = expandPresetKey("alltabs");
-    const first = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: "Morning",
-      map,
-    });
+    const first = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "Morning", map });
     expect(first?.status).toBe(201);
-    const dup = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: " Morning ",
-      map,
-    });
+    const dup = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: " Morning ", map });
     expect(dup?.status).toBe(409);
     expect(await dup?.json()).toMatchObject({ code: "FAILURE_NAV_PRESET_CONFLICT" });
-    const empty = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: "   ",
-      map,
-    });
+    const empty = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "   ", map });
     expect(empty?.status).toBe(400);
-    const noMap = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: "Other",
-    });
+    const noMap = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "Other" });
     expect(noMap?.status).toBe(400);
   });
 
@@ -574,13 +530,7 @@ describe("saved preset routes (#6151 S3)", () => {
       map: expandPresetKey("research"),
     });
     const { preset } = (await save?.json()) as { preset: { id: string } };
-    const apply = await callPresets(
-      world,
-      `/api/platform/nav-presets/${preset.id}/apply`,
-      sessionId,
-      "POST",
-      {},
-    );
+    const apply = await callPresets(world, `/api/platform/nav-presets/${preset.id}/apply`, sessionId, "POST", {});
     expect(apply?.status).toBe(200);
     const applied = (await apply?.json()) as { visibleTabs: Record<string, boolean> };
     expect(applied.visibleTabs).toEqual(expandPresetKey("research"));
@@ -607,14 +557,7 @@ describe("saved preset routes (#6151 S3)", () => {
       map: expandPresetKey("alltabs"),
     });
     const { preset } = (await save?.json()) as { preset: { id: string } };
-    const apply = await callPresets(
-      world,
-      `/api/platform/nav-presets/${preset.id}/apply`,
-      sessionId,
-      "POST",
-      {},
-      { productMenuMapping: mapping },
-    );
+    const apply = await callPresets(world, `/api/platform/nav-presets/${preset.id}/apply`, sessionId, "POST", {}, { productMenuMapping: mapping });
     const applied = (await apply?.json()) as { visibleTabs: Record<string, boolean> };
     expect(applied.visibleTabs["options-screener"]).toBe(true);
     expect(applied.visibleTabs["options-screener:discovery"]).toBe(true);
@@ -671,62 +614,22 @@ describe("saved preset routes (#6151 S3)", () => {
     await seedAccount(world);
     const sessionId = await mintSession(world);
     const map = expandPresetKey("alltabs");
-    const first = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: "One",
-      map,
-    });
-    const second = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
-      name: "Two",
-      map,
-    });
+    const first = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "One", map });
+    const second = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", { name: "Two", map });
     const one = ((await first?.json()) as { preset: { id: string } }).preset;
     const two = ((await second?.json()) as { preset: { id: string } }).preset;
-    const renamed = await callPresets(
-      world,
-      `/api/platform/nav-presets/${one.id}/rename`,
-      sessionId,
-      "POST",
-      { name: "Uno" },
-    );
+    const renamed = await callPresets(world, `/api/platform/nav-presets/${one.id}/rename`, sessionId, "POST", { name: "Uno" });
     expect(renamed?.status).toBe(200);
     expect(((await renamed?.json()) as { preset: { name: string } }).preset.name).toBe("Uno");
-    const clash = await callPresets(
-      world,
-      `/api/platform/nav-presets/${one.id}/rename`,
-      sessionId,
-      "POST",
-      { name: "Two" },
-    );
+    const clash = await callPresets(world, `/api/platform/nav-presets/${one.id}/rename`, sessionId, "POST", { name: "Two" });
     expect(clash?.status).toBe(409);
-    const missingRename = await callPresets(
-      world,
-      "/api/platform/nav-presets/preset-nope/rename",
-      sessionId,
-      "POST",
-      { name: "X" },
-    );
+    const missingRename = await callPresets(world, "/api/platform/nav-presets/preset-nope/rename", sessionId, "POST", { name: "X" });
     expect(missingRename?.status).toBe(404);
-    const missingApply = await callPresets(
-      world,
-      "/api/platform/nav-presets/preset-nope/apply",
-      sessionId,
-      "POST",
-      {},
-    );
+    const missingApply = await callPresets(world, "/api/platform/nav-presets/preset-nope/apply", sessionId, "POST", {});
     expect(missingApply?.status).toBe(404);
-    const missingDelete = await callPresets(
-      world,
-      "/api/platform/nav-presets/preset-nope",
-      sessionId,
-      "DELETE",
-    );
+    const missingDelete = await callPresets(world, "/api/platform/nav-presets/preset-nope", sessionId, "DELETE");
     expect(missingDelete?.status).toBe(404);
-    const deleted = await callPresets(
-      world,
-      `/api/platform/nav-presets/${two.id}`,
-      sessionId,
-      "DELETE",
-    );
+    const deleted = await callPresets(world, `/api/platform/nav-presets/${two.id}`, sessionId, "DELETE");
     expect(deleted?.status).toBe(200);
   });
 
@@ -741,16 +644,9 @@ describe("saved preset routes (#6151 S3)", () => {
     });
     const { preset } = (await save?.json()) as { preset: { id: string } };
     await callPresets(world, `/api/platform/nav-presets/${preset.id}/apply`, sessionId, "POST", {});
-    const deleted = await callPresets(
-      world,
-      `/api/platform/nav-presets/${preset.id}`,
-      sessionId,
-      "DELETE",
-    );
+    const deleted = await callPresets(world, `/api/platform/nav-presets/${preset.id}`, sessionId, "DELETE");
     expect(deleted?.status).toBe(200);
-    expect(
-      ((await deleted?.json()) as { activePresetId: string | null }).activePresetId,
-    ).toBeNull();
+    expect(((await deleted?.json()) as { activePresetId: string | null }).activePresetId).toBeNull();
     const nav = await callNav(world, sessionId);
     const navBody = (await nav?.json()) as { visibleTabs: Record<string, boolean> };
     expect(navBody.visibleTabs).toEqual(expandPresetKey("research"));

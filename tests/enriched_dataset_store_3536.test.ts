@@ -27,7 +27,11 @@ import {
 } from "../src/data/d1EnrichedDatasetAdapter";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { createEnrichedDatasetAdapter } from "../src/data/createEnrichedDatasetPorts";
-import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobEnrichedDatasets } from "../src/data/drizzleSchema";
 import type {
@@ -83,6 +87,7 @@ class MockD1Database {
     return results;
   }
 }
+
 
 const JOB = "yahoo-quotes-enrich";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
@@ -146,7 +151,10 @@ async function conformance(make: () => EnrichedDatasetStore) {
   const second = await store.store(input("run-2", T0 + 60_000));
   expect((await store.latest(JOB))?.run.runId).toBe("run-2");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
-  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual(["run-2", "run-1"]);
+  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual([
+    "run-2",
+    "run-1",
+  ]);
   expect((await store.listRuns(JOB, 1)).map((a) => a.run.runId)).toEqual(["run-2"]);
   // Round-trip fidelity: a read is the stored artifact, parsed fresh.
   const read = await store.latest(JOB);
@@ -187,7 +195,10 @@ describe("enriched-dataset store conformance (#3536)", () => {
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
-      () => new D1EnrichedDatasetStore(createD1EnrichedDatasetDb(mock as unknown as D1Database)),
+      () =>
+        new D1EnrichedDatasetStore(
+          createD1EnrichedDatasetDb(mock as unknown as D1Database),
+        ),
     );
   });
 
@@ -196,13 +207,14 @@ describe("enriched-dataset store conformance (#3536)", () => {
     await store.store(input("run-1", T0));
     await store.store(input("run-2", T0 + 1000));
     await store.store(input("run-3", T0 + 2000));
-    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual(["run-3", "run-2"]);
+    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual([
+      "run-3",
+      "run-2",
+    ]);
   });
 
   it("job_enriched_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("job_enriched_datasets")).toContain("job_enriched_datasets");
     const mock = new MockD1Database();
     const applied = await ensureEnrichedDatasetSchema(

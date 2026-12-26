@@ -29,15 +29,11 @@ import { isBrokerId, isTradingType } from "../../../trading";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
-import { createResearchTaskLedgerFromD1 } from "../../../data/d1ResearchTaskLedgerAdapter";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";
-import type {
-  ResearchSettingsPortAsync,
-  ResearchStorePortsAsync,
-} from "../../../data/researchStoreD1Ports";
+import type { ResearchSettingsPortAsync, ResearchStorePortsAsync } from "../../../data/researchStoreD1Ports";
 import {
   RESEARCH_CONFIG_DEFAULTS,
   loadResearchConfig,
@@ -74,6 +70,7 @@ import {
   researchTickDateKey,
 } from "../../../services/researchScheduleGuard";
 import {
+  DEFAULT_STALE_AFTER_MS,
   ResearchTaskLedger,
   type ResearchTask,
   type ResearchTaskEvaluation,
@@ -84,7 +81,10 @@ import {
   createUsageEventMirrorAdapter,
   ensureUsageEventMirrorTables,
 } from "../../../data/createUsageEventMirrorPorts";
-import { reconcileUsageEventsFromD1Source, type ReconcileUsageEventsResult } from "@supra/lin";
+import {
+  reconcileUsageEventsFromD1Source,
+  type ReconcileUsageEventsResult,
+} from "@supra/lin";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
@@ -172,7 +172,10 @@ export interface ResearchDiscoveryRunRequest {
   portfolio?: PortfolioDiscoveryState | null;
   symbols?: string[];
   ivRank?: number | null;
-  eventsBySymbol?: Record<string, { earningsInDays?: number | null; exDivInDays?: number | null }>;
+  eventsBySymbol?: Record<
+    string,
+    { earningsInDays?: number | null; exDivInDays?: number | null }
+  >;
 }
 
 export interface ResearchDiscoveryRunResult {
@@ -201,7 +204,9 @@ export interface ResearchRunSummary {
  * (`research:<login>`), or null for run facets / retired default.
  * Latest/history read D1 by this login; no identity, no rows.
  */
-export function researchInstanceUserLogin(name: string | undefined | null): string | null {
+export function researchInstanceUserLogin(
+  name: string | undefined | null,
+): string | null {
   if (typeof name !== "string" || !name.startsWith("research:")) return null;
   return explicitResearchLogin(name.slice("research:".length));
 }
@@ -209,10 +214,13 @@ export function researchInstanceUserLogin(name: string | undefined | null): stri
 /** Parse a D1 research_runs.report_json cell (string or object). */
 export function parseResearchReportJson(value: unknown): ResearchReport | null {
   try {
-    const parsed = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+    const parsed =
+      typeof value === "string" ? (JSON.parse(value) as unknown) : value;
     if (!parsed || typeof parsed !== "object") return null;
     const report = parsed as ResearchReport;
-    return typeof report.runId === "string" && report.runId.length > 0 ? report : null;
+    return typeof report.runId === "string" && report.runId.length > 0
+      ? report
+      : null;
   } catch {
     return null;
   }
@@ -220,7 +228,9 @@ export function parseResearchReportJson(value: unknown): ResearchReport | null {
 
 /** History summary derived from the stored report — the exact shape
  *  the retired DO KV history copy carried. */
-export function researchRunSummaryFromReport(report: ResearchReport): ResearchRunSummary {
+export function researchRunSummaryFromReport(
+  report: ResearchReport,
+): ResearchRunSummary {
   return {
     runId: report.runId,
     trigger: report.trigger,
@@ -298,7 +308,8 @@ export class ResearchExecutor {
     const ports = createResearchStorePortsFromD1(this.env);
     if (!ports) {
       structuredLog.warn("researchExecutor.research_config_d1_unbound", {
-        message: "[research-agent] research config read with AGENT_DB unbound; reading defaults",
+        message:
+          "[research-agent] research config read with AGENT_DB unbound; reading defaults",
       });
       return { ...RESEARCH_CONFIG_DEFAULTS };
     }
@@ -319,50 +330,70 @@ export class ResearchExecutor {
   }
 
   /**
-   * Issue #7895 — the task ledger lives in D1 (`research_tasks`,
-   * SupraRec run-ledger contract). This executor delegates to the
-   * D1-backed ledger service; it owns no ledger state. AGENT_DB
-   * unbound fails closed with a named error — never a silent
-   * route back to the deprecated DO store. Interrupted-task
-   * recovery is the bounded service sweep
-   * (researchTaskRecoverySweep.ts) on the SupraTik maintenance
-   * dispatch, never wake-triggered (#8468: no onStart).
+   * Issue #577/#8468: task ledger over the D1 research_task_store
+   * port. The ledger core is synchronous; preload its keys, run the
+   * transition, flush changed/deleted keys back to D1 in the same
+   * call — no DO serialization, no sync-over-async cast (the #7530
+   * cast silently broke every task transition).
    */
-  private taskLedger(): ResearchTaskLedger {
-    const ledger = createResearchTaskLedgerFromD1(this.env);
-    if (!ledger) {
-      throw new BusinessError("research_task_ledger_d1_unbound", {
-        operation: "taskLedger",
-        detail:
-          "the research task ledger cannot run — the D1 ledger is unbound (no AGENT_DB binding); refusing rather than falling back to the DO store superseded by src/data/d1ResearchTaskLedgerAdapter.ts (#7895)",
-      });
+  private async withTaskLedger<T>(
+    fn: (ledger: ResearchTaskLedger) => T,
+  ): Promise<T> {
+    await this.ensureTables();
+    const port = this.researchPorts().tasks;
+    const rows = new Map<string, string>();
+    for (const prefix of ["task:", "idem:"]) {
+      for (const row of await port.list(prefix)) rows.set(row.key, row.value);
     }
-    return ledger;
+    const before = new Map(rows);
+    const ledger = new ResearchTaskLedger({
+      get: (key) => rows.get(key) ?? null,
+      set: (key, value) => { rows.set(key, value); },
+      list: (prefix) =>
+        [...rows.entries()]
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, value]) => ({ key, value })),
+      delete: (key) => { rows.delete(key); },
+    });
+    const result = fn(ledger);
+    for (const [key, value] of rows) {
+      if (before.get(key) !== value) await port.set(key, value);
+    }
+    for (const key of before.keys()) {
+      if (!rows.has(key)) await port.delete(key);
+    }
+    return result;
   }
+
+  // #8468: no onStart — interrupted-task recovery is the periodic
+  // stale sweep (sweepStaleResearchTasks, orchestrator maintenance /
+  // SupraTik), never agent startup. recoverInterruptedResearchTasks
+  // remains for explicit operator/test invocation.
 
   /**
    * Issue #577 — durable task record for a delegated research run.
    * The orchestrator creates + begins a task before dispatch and
-   * completes/fails it afterwards; the record lives in D1.
+   * completes/fails it afterwards; the record lives with the work.
    */
   async createResearchTask(input: {
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
   }): Promise<{ task: ResearchTask; created: boolean }> {
-    return this.taskLedger().create(input);
+    return this.withTaskLedger((ledger) => ledger.create(input));
   }
 
   /** Claim + start a queued task (the coordinator begins the work). */
   async beginResearchTask(id: string): Promise<ResearchTask> {
-    const ledger = this.taskLedger();
-    await ledger.claim(id);
-    return ledger.start(id);
+    return this.withTaskLedger((ledger) => {
+      ledger.claim(id);
+      return ledger.start(id);
+    });
   }
 
   /** Issue #624: refresh a task's heartbeat during a long run. */
   async heartbeatResearchTask(id: string): Promise<ResearchTask> {
-    return this.taskLedger().heartbeat(id);
+    return this.withTaskLedger((ledger) => ledger.heartbeat(id));
   }
 
   async completeResearchTask(
@@ -371,24 +402,73 @@ export class ResearchExecutor {
       path: ResearchExecutionPath;
       reportRunId: string;
       evaluation: ResearchTaskEvaluation;
-    },
+    }
   ): Promise<ResearchTask> {
-    return this.taskLedger().complete(id, outcome);
+    return this.withTaskLedger((ledger) => ledger.complete(id, outcome));
   }
 
   /** Fail a task; escalate=true leaves it in `escalated` for a human. */
-  async failResearchTask(id: string, error: string, escalate: boolean): Promise<ResearchTask> {
-    const ledger = this.taskLedger();
-    const failed = await ledger.fail(id, error);
-    return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
+  async failResearchTask(
+    id: string,
+    error: string,
+    escalate: boolean
+  ): Promise<ResearchTask> {
+    return this.withTaskLedger((ledger) => {
+      const failed = ledger.fail(id, error);
+      return escalate ? ledger.escalate(id, "research run failed; awaiting human review") : failed;
+    });
   }
 
   async getResearchTask(id: string): Promise<ResearchTask | null> {
-    return this.taskLedger().get(id);
+    return this.withTaskLedger((ledger) => ledger.get(id));
   }
 
   async listResearchTasks(limit = 50): Promise<ResearchTask[]> {
-    return this.taskLedger().list(limit);
+    return this.withTaskLedger((ledger) => ledger.list(limit));
+  }
+
+  /** Issue #615 (R4): active research tasks whose heartbeat aged out. */
+  async findStaleResearchTasks(
+    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
+  ): Promise<ResearchTask[]> {
+    return this.withTaskLedger((ledger) => ledger.findStale(staleAfterMs));
+  }
+
+  /** Issue #615 (R4): close stale research tasks as failed → escalated. */
+  async sweepStaleResearchTasks(
+    staleAfterMs: number = DEFAULT_STALE_AFTER_MS
+  ): Promise<ResearchTask[]> {
+    return this.withTaskLedger((ledger) => ledger.sweepStale(staleAfterMs));
+  }
+
+  /**
+   * Issue #2761 (tracker #2708 A10): close every active research
+   * task as interrupted (failed → escalated, the interruption
+   * recorded in the task's history). Invoked by onStart, where an
+   * active record is orphaned by construction (see onStart); also
+   * callable directly. Never auto-reruns a run — the run may have
+   * partially happened, and persistRun may already have published
+   * its report before the orchestrator could complete the task,
+   * so re-dispatch would publish a second, divergent report for
+   * one delegated run (#615 doctrine); retry as a NEW run belongs
+   * to the caller/workflow layer. The ledger's idempotency slot
+   * is deliberately respected in both directions: an active
+   * record still dedupes a duplicate create, and once the record
+   * is terminal a later create under the same key starts fresh —
+   * recovery itself writes only through the ledger's guarded
+   * transitions.
+   */
+  async recoverInterruptedResearchTasks(): Promise<ResearchTask[]> {
+    return this.withTaskLedger((ledger) =>
+      ledger.recoverInterrupted(
+        "interrupted: executor restarted before the run completed (recovery sweep)"
+      ),
+    );
+  }
+
+  /** Issue #635: delete terminal task records past the retention tiers. */
+  async pruneExpiredResearchTasks(): Promise<string[]> {
+    return this.withTaskLedger((ledger) => ledger.pruneExpired());
   }
 
   /**
@@ -399,7 +479,9 @@ export class ResearchExecutor {
   private usageEventsStore() {
     const adapter = createUsageEventMirrorAdapter(this.env);
     if (!adapter) {
-      throw new BusinessError("Usage-events store unavailable: AGENT_DB is not bound (#7530)");
+      throw new BusinessError(
+        "Usage-events store unavailable: AGENT_DB is not bound (#7530)",
+      );
     }
     return adapter;
   }
@@ -407,14 +489,18 @@ export class ResearchExecutor {
   /** Retention prune: deletes D1 usage_events rows older than 365d. */
   async pruneUsageEvents(args?: { nowMs?: number }): Promise<number> {
     const nowMs = args?.nowMs ?? Date.now();
-    const cutoffIso = new Date(nowMs - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const cutoffIso = new Date(
+      nowMs - 365 * 24 * 60 * 60 * 1000,
+    ).toISOString();
     const adapter = this.usageEventsStore();
     await ensureUsageEventMirrorTables(adapter);
     return adapter.pruneBefore(cutoffIso);
   }
 
   /** DSAR erasure door for this login's D1 usage_events rows. */
-  async eraseUsageEventsData(userLogin: string): Promise<{ deleted: number; residual: number }> {
+  async eraseUsageEventsData(
+    userLogin: string,
+  ): Promise<{ deleted: number; residual: number }> {
     const adapter = this.usageEventsStore();
     await ensureUsageEventMirrorTables(adapter);
     const deleted = await adapter.deleteByUser(userLogin);
@@ -447,7 +533,7 @@ export class ResearchExecutor {
 
   /** Typed config write; invalid patches are rejected atomically. */
   async saveConfig(
-    patch: Partial<ResearchConfig>,
+    patch: Partial<ResearchConfig>
   ): Promise<{ config: ResearchConfig; errors: string[] }> {
     return this.saveResearchConfigAsync(patch);
   }
@@ -481,60 +567,63 @@ export class ResearchExecutor {
   }
 
   /** Issue #6063 — the provider/config runtime shared by run and feed stages. */
-  private async buildProvider(userLogin: string, req: ResearchRunRequest, config: ResearchConfig) {
-    const historyDeps = await resolveYahooHistoryDeps({
-      configPort: (await buildDataProviderPorts(this.env)).config,
-      capturePort: (await buildDataProviderPorts(this.env)).captures,
-      env: this.env,
-      userLogin,
-      blobStorage: this.captureBlobStorage(),
-      runId: crypto.randomUUID(),
-    });
-    // Issue #1378: universe deps, bound the same way as
-    // historyDeps above (route-resolved + capture; a bundle
-    // failure degrades to undefined, and listings() then
-    // degrades to empty — never a direct fetch). Decision D2:
-    // captures use a generated run id (research has no caller
-    // run id).
-    let universeDeps: NasdaqUniverseDeps | undefined;
-    try {
-      const universeBundle = await nasdaqUniverseRouteBundle({
+  private async buildProvider(
+    userLogin: string,
+    req: ResearchRunRequest,
+    config: ResearchConfig,
+  ) {      const historyDeps = await resolveYahooHistoryDeps({
         configPort: (await buildDataProviderPorts(this.env)).config,
         capturePort: (await buildDataProviderPorts(this.env)).captures,
-        storage: this.captureBlobStorage(),
         env: this.env,
-        userLogin: userLogin,
+        userLogin,
+        blobStorage: this.captureBlobStorage(),
         runId: crypto.randomUUID(),
       });
-      const universeProvider = nasdaqUniverseProviderFromRoute(
-        universeBundle.registry,
-        universeBundle.configs,
-        universeBundle.routes,
+      // Issue #1378: universe deps, bound the same way as
+      // historyDeps above (route-resolved + capture; a bundle
+      // failure degrades to undefined, and listings() then
+      // degrades to empty — never a direct fetch). Decision D2:
+      // captures use a generated run id (research has no caller
+      // run id).
+      let universeDeps: NasdaqUniverseDeps | undefined;
+      try {
+        const universeBundle = await nasdaqUniverseRouteBundle({
+          configPort: (await buildDataProviderPorts(this.env)).config,
+          capturePort: (await buildDataProviderPorts(this.env)).captures,
+          storage: this.captureBlobStorage(),
+          env: this.env,
+          userLogin: userLogin,
+          runId: crypto.randomUUID(),
+        });
+        const universeProvider = nasdaqUniverseProviderFromRoute(
+          universeBundle.registry,
+          universeBundle.configs,
+          universeBundle.routes
+        );
+        universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
+      } catch (err) {
+        structuredLog.warn("researchExecutor.run_research_universe_deps_unavailable", {
+          message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+      const provider = new PlatformResearchDataProvider(
+        this.env,
+        userLogin,
+        historyDeps,
+        universeDeps,
+        {
+          ...(req.brokerId ? { brokerId: req.brokerId } : {}),
+          ...(req.mode ? { mode: req.mode } : {}),
+          ...(req.feed ? { feed: req.feed } : {}),
+          ...(req.enrich ? { enrich: req.enrich } : {}),
+          chainFeed: {
+            datasetStore: createFeedDatasetAdapter(this.env),
+            maxAgeSeconds: config.quoteFreshnessSeconds,
+          },
+          chainRules: config,
+        }
       );
-      universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
-    } catch (err) {
-      structuredLog.warn("researchExecutor.run_research_universe_deps_unavailable", {
-        message: `[research-agent] universe deps unavailable, listings degrade to empty: ${err instanceof Error ? err.message : String(err)}`,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-    const provider = new PlatformResearchDataProvider(
-      this.env,
-      userLogin,
-      historyDeps,
-      universeDeps,
-      {
-        ...(req.brokerId ? { brokerId: req.brokerId } : {}),
-        ...(req.mode ? { mode: req.mode } : {}),
-        ...(req.feed ? { feed: req.feed } : {}),
-        ...(req.enrich ? { enrich: req.enrich } : {}),
-        chainFeed: {
-          datasetStore: createFeedDatasetAdapter(this.env),
-          maxAgeSeconds: config.quoteFreshnessSeconds,
-        },
-        chainRules: config,
-      },
-    );
     return provider;
   }
 
@@ -616,12 +705,9 @@ export class ResearchExecutor {
           const tuple = await getTenantAccountBinding(this.env, userLogin, {
             broker: req.brokerId,
             mode: req.mode,
-            accountType: resolveResearchJobConfig(
-              this.env as unknown as Record<string, string | undefined>,
-            ).accountBindingType,
+            accountType: resolveResearchJobConfig(this.env as unknown as Record<string, string | undefined>).accountBindingType,
           });
-          if (tuple)
-            accountBinding = { accountType: tuple.accountType, accountId: tuple.accountId };
+          if (tuple) accountBinding = { accountType: tuple.accountType, accountId: tuple.accountId };
         } catch (err) {
           structuredLog.warn("researchExecutor.account_binding_unavailable", {
             brokerId: req.brokerId,
@@ -644,7 +730,7 @@ export class ResearchExecutor {
           ...(req.feed ? { feed: req.feed } : {}),
           ...(req.enrich ? { enrich: req.enrich } : {}),
           ...(accountBinding ? accountBinding : {}),
-        },
+        }
       );
       await this.persistRun(report);
       // Issue #5909 — the report is published either way (it is the
@@ -678,7 +764,9 @@ export class ResearchExecutor {
    * path — a discovered goal becomes active only by a separate human
    * decision outside this agent.
    */
-  async runDiscovery(req: ResearchDiscoveryRunRequest): Promise<ResearchDiscoveryRunResult> {
+  async runDiscovery(
+    req: ResearchDiscoveryRunRequest
+  ): Promise<ResearchDiscoveryRunResult> {
     // Issue #2327: same discipline as runResearch — no identity, no run.
     const userLogin = explicitResearchLogin(req.userLogin);
     if (!userLogin) {
@@ -722,7 +810,7 @@ export class ResearchExecutor {
         const universeProvider = nasdaqUniverseProviderFromRoute(
           universeBundle.registry,
           universeBundle.configs,
-          universeBundle.routes,
+          universeBundle.routes
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
@@ -735,7 +823,7 @@ export class ResearchExecutor {
         this.env,
         userLogin,
         historyDeps,
-        universeDeps,
+        universeDeps
       );
       const out = await runGoalScenarioDiscovery({
         provider,
@@ -744,7 +832,11 @@ export class ResearchExecutor {
         ivRank: req.ivRank ?? null,
         eventsBySymbol: req.eventsBySymbol,
       });
-      const created = await persistDiscoveredGoals(this.env, userLogin, out.proposals);
+      const created = await persistDiscoveredGoals(
+        this.env,
+        userLogin,
+        out.proposals
+      );
       return {
         success: true,
         proposals: out.proposals,
@@ -774,13 +866,13 @@ export class ResearchExecutor {
    */
   async runDiscoveryIfDue(
     now: Date,
-    req: Omit<ResearchDiscoveryRunRequest, "trigger">,
+    req: Omit<ResearchDiscoveryRunRequest, "trigger">
   ): Promise<{ fired: boolean; dateKey: string; result?: ResearchDiscoveryRunResult }> {
     const store = this.discoveryMarkerStore();
     const decision = shouldFireResearchTick(
       now,
       await store.get(RESEARCH_DISCOVERY_LAST_RUN_KEY),
-      resolveResearchJobConfig(this.env as unknown as Record<string, string | undefined>),
+      resolveResearchJobConfig(this.env as unknown as Record<string, string | undefined>)
     );
     if (!decision.fire) return { fired: false, dateKey: decision.dateKey };
     const result = await this.runDiscovery({ ...req, trigger: "scheduled" });
@@ -792,9 +884,14 @@ export class ResearchExecutor {
 
   async getLatest(userLogin?: string): Promise<ResearchReport | null> {
     try {
-      const login = explicitResearchLogin(userLogin) ?? researchInstanceUserLogin(this.name);
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
       if (!login) return null;
-      const values = await this.researchPorts().runs.listReportJsonValuesForUser(login, 1);
+      const values = await this.researchPorts().runs.listReportJsonValuesForUser(
+        login,
+        1,
+      );
       return values.length === 0 ? null : parseResearchReportJson(values[0]);
     } catch {
       return null;
@@ -807,7 +904,10 @@ export class ResearchExecutor {
    * pattern (#361). #605: blobs go to R2 when bound, else legacy DO storage.
    * Best-effort — never throws.
    */
-  async storeResearchPdf(fileName: string, bytes: Uint8Array): Promise<string | null> {
+  async storeResearchPdf(
+    fileName: string,
+    bytes: Uint8Array
+  ): Promise<string | null> {
     try {
       const { putReportPdf } = await import("@supra/doc/storage");
       const perRunKey = `${RESEARCH_PDF_KEY_PREFIX}${fileName}`;
@@ -828,7 +928,7 @@ export class ResearchExecutor {
    * #605: reads from R2 when bound, else legacy DO storage.
    */
   async getResearchPdfByKey(
-    pdfKey: string,
+    pdfKey: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
       const { getReportPdf } = await import("@supra/doc/storage");
@@ -864,8 +964,7 @@ export class ResearchExecutor {
     const { putReportPdf } = await import("@supra/doc/storage");
     const { generateResearchReportXlsx, generateResearchReportCsv } = await import("@supra/doc");
     const { researchReportFileName } = await import("../../../trading");
-    const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry
-      .report;
+    const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const id = crypto.randomUUID().slice(0, 8);
     const outcome: import("../../../trading").ResearchWorkbookOutcome = {
       xlsxStatus: "failed",
@@ -890,41 +989,36 @@ export class ResearchExecutor {
       outcome.xlsxKey = key;
       outcome.xlsxStatus = "generated";
     } catch (err) {
-      outcome.xlsxError = codedMessage(
-        "FAILURE_REPORT_XLSX_GENERATION",
-        err instanceof Error ? err.message : String(err),
-      );
-      structuredLog.error(
-        "researchExecutor.generate_and_store_research_artifacts_xlsx_generation_failed",
-        {
-          message: "[ResearchExecutor] Research XLSX generation failed:",
-          error: outcome.xlsxError,
-        },
-      );
+      outcome.xlsxError = codedMessage("FAILURE_REPORT_XLSX_GENERATION", err instanceof Error ? err.message : String(err));
+      structuredLog.error("researchExecutor.generate_and_store_research_artifacts_xlsx_generation_failed", {
+        message: "[ResearchExecutor] Research XLSX generation failed:",
+        error: outcome.xlsxError,
+      });
     }
 
     try {
       const key = `report:csv:research:${id}`;
       const bytes = new TextEncoder().encode(generateResearchReportCsv(report));
       await withRetry(
-        () => putReportPdf(this.env, key, researchReportFileName(report, "csv"), bytes, "text/csv"),
+        () =>
+          putReportPdf(
+            this.env,
+            key,
+            researchReportFileName(report, "csv"),
+            bytes,
+            "text/csv",
+          ),
         policy,
         { label: "research-csv" },
       );
       outcome.csvKey = key;
       outcome.csvStatus = "generated";
     } catch (err) {
-      outcome.csvError = codedMessage(
-        "FAILURE_REPORT_CSV_GENERATION",
-        err instanceof Error ? err.message : String(err),
-      );
-      structuredLog.error(
-        "researchExecutor.generate_and_store_research_artifacts_csv_generation_failed",
-        {
-          message: "[ResearchExecutor] Research CSV generation failed:",
-          error: outcome.csvError,
-        },
-      );
+      outcome.csvError = codedMessage("FAILURE_REPORT_CSV_GENERATION", err instanceof Error ? err.message : String(err));
+      structuredLog.error("researchExecutor.generate_and_store_research_artifacts_csv_generation_failed", {
+        message: "[ResearchExecutor] Research CSV generation failed:",
+        error: outcome.csvError,
+      });
     }
 
     return outcome;
@@ -935,10 +1029,15 @@ export class ResearchExecutor {
    * #7152 — served through the one fetch (fetchSupraDocArtifact),
    * not a second read path.
    */
-  async getResearchXlsxByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  async getResearchXlsxByKey(
+    key: string
+  ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
       const { fetchSupraDocArtifact } = await import("@supra/doc");
-      const found = await fetchSupraDocArtifact({ env: this.env }, key);
+      const found = await fetchSupraDocArtifact(
+        { env: this.env },
+        key,
+      );
       return found ? { bytes: found.bytes, fileName: found.fileName } : null;
     } catch {
       return null;
@@ -950,10 +1049,15 @@ export class ResearchExecutor {
    * served through the one fetch (fetchSupraDocArtifact), not a
    * second read path.
    */
-  async getResearchCsvByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  async getResearchCsvByKey(
+    key: string
+  ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
       const { fetchSupraDocArtifact } = await import("@supra/doc");
-      const found = await fetchSupraDocArtifact({ env: this.env }, key);
+      const found = await fetchSupraDocArtifact(
+        { env: this.env },
+        key,
+      );
       return found ? { bytes: found.bytes, fileName: found.fileName } : null;
     } catch {
       return null;
@@ -968,8 +1072,10 @@ export class ResearchExecutor {
    */
   async refreshIdeaQuotes(
     report: ResearchReport,
-    userLogin?: string,
-  ): Promise<Array<{ symbol: string; status: "moved" | "stale"; detail: string }>> {
+    userLogin?: string
+  ): Promise<
+    Array<{ symbol: string; status: "moved" | "stale"; detail: string }>
+  > {
     const flags: Array<{
       symbol: string;
       status: "moved" | "stale";
@@ -979,11 +1085,11 @@ export class ResearchExecutor {
     // report's recorded owner — with neither, there is no identity to
     // attribute the provider reads to, so no refresh runs (no flags
     // is this method's honest degradation, never a default login).
-    const login = explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
+    const login =
+      explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
     if (!login) {
       structuredLog.warn("researchExecutor.refresh_idea_quotes_pre_entry_refresh_skipped", {
-        message:
-          "[ResearchExecutor] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
+        message: "[ResearchExecutor] Pre-entry refresh skipped: no explicit userLogin and the report records no owner.",
       });
       return flags;
     }
@@ -1020,7 +1126,7 @@ export class ResearchExecutor {
         const universeProvider = nasdaqUniverseProviderFromRoute(
           universeBundle.registry,
           universeBundle.configs,
-          universeBundle.routes,
+          universeBundle.routes
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
@@ -1029,7 +1135,12 @@ export class ResearchExecutor {
           error: err instanceof Error ? err.message : String(err),
         });
       }
-      const provider = new PlatformResearchDataProvider(this.env, login, historyDeps, universeDeps);
+      const provider = new PlatformResearchDataProvider(
+        this.env,
+        login,
+        historyDeps,
+        universeDeps
+      );
       for (const idea of (report.ideas ?? []).slice(0, 5)) {
         let quote: { price?: number | null } | null = null;
         try {
@@ -1068,7 +1179,9 @@ export class ResearchExecutor {
 
   async getHistory(userLogin?: string): Promise<ResearchRunSummary[]> {
     try {
-      const login = explicitResearchLogin(userLogin) ?? researchInstanceUserLogin(this.name);
+      const login =
+        explicitResearchLogin(userLogin) ??
+        researchInstanceUserLogin(this.name);
       if (!login) return [];
       const values = await this.researchPorts().runs.listReportJsonValuesForUser(
         login,
@@ -1103,7 +1216,7 @@ export class ResearchExecutor {
       };
       return buildTrackRecord(
         (await ports.runs.listReportJsonValues()).map(parse),
-        (await ports.evaluations.listEvaluationJsonValues()).map(parse),
+        (await ports.evaluations.listEvaluationJsonValues()).map(parse)
       );
     } catch {
       return buildTrackRecord([], []);
@@ -1125,7 +1238,8 @@ export class ResearchExecutor {
       // it names one, else to the run's recorded owner — never to a
       // default identity. With neither, decline (null, this method's
       // failure value) before any provider work happens.
-      const login = explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
+      const login =
+        explicitResearchLogin(userLogin) ?? explicitResearchLogin(report.userLogin);
       if (!login) return null;
       const ideas: StoredIdeaRecord[] = report.ideas.map((idea) => ({
         runId: report.runId,
@@ -1171,7 +1285,7 @@ export class ResearchExecutor {
         const universeProvider = nasdaqUniverseProviderFromRoute(
           universeBundle.registry,
           universeBundle.configs,
-          universeBundle.routes,
+          universeBundle.routes
         );
         universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
       } catch (err) {
@@ -1180,9 +1294,19 @@ export class ResearchExecutor {
           error: err instanceof Error ? err.message : String(err),
         });
       }
-      const provider = new PlatformResearchDataProvider(this.env, login, historyDeps, universeDeps);
+      const provider = new PlatformResearchDataProvider(
+        this.env,
+        login,
+        historyDeps,
+        universeDeps
+      );
       const config = await this.loadResearchConfigAsync();
-      const evaluation = await runResearchEvaluation({ provider }, ideas, runId, config);
+      const evaluation = await runResearchEvaluation(
+        { provider },
+        ideas,
+        runId,
+        config
+      );
       const id = `eval_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
       await this.researchPorts().evaluations.insertEvaluation({
         id,
@@ -1196,23 +1320,23 @@ export class ResearchExecutor {
       // is useless as a per-login stamp, so the meter uses the
       // account row (best-effort: no row stamps NULL).
       try {
-        const { recordUsageEvent } = await import("../../../services/scheduledReports");
-        const { resolveAccountTenantId } = await import("../../../services/accountTenant");
+        const { recordUsageEvent } = await import(
+          "../../../services/scheduledReports"
+        );
+        const { resolveAccountTenantId } = await import(
+          "../../../services/accountTenant"
+        );
         const tenantId = await resolveAccountTenantId(this.env, login);
         // Issue #6935 (slice 6, D9) — pass env so the D1 post runs
         // first (the row is the record), and the source instance
         // so the mirror row names its origin.
-        await recordUsageEvent(
-          {
-            userLogin: login,
-            runId,
-            category: "research_evaluation",
-            detail: { ideas: evaluation.ideas.length },
-            tenantId,
-          },
-          this.env,
-          `research:${login}`,
-        );
+        await recordUsageEvent({
+          userLogin: login,
+          runId,
+          category: "research_evaluation",
+          detail: { ideas: evaluation.ideas.length },
+          tenantId,
+        }, this.env, `research:${login}`);
       } catch {
         // Metering is advisory.
       }
@@ -1229,21 +1353,28 @@ export class ResearchExecutor {
         if (agentDb) {
           const { createTelemetryAdapter, ensureTelemetryTables } =
             await import("../../../telemetry/createTelemetryPorts");
-          const { resolveIaaaTenant } = await import("@supra/sec");
+          const { resolveIaaaTenant } = await import(
+            "@supra/sec"
+          );
           const adapter = createTelemetryAdapter({ AGENT_DB: agentDb });
           if (adapter) {
             await ensureTelemetryTables(adapter);
-            const { reportRegime } = await import("../../../services/researchTrackRecord");
-            const { projectEvaluationRealizations } =
-              await import("../../../telemetry/telemetryProjection");
+            const { reportRegime } = await import(
+              "../../../services/researchTrackRecord"
+            );
+            const { projectEvaluationRealizations } = await import(
+              "../../../telemetry/telemetryProjection"
+            );
             // Issue #1743: realization_recorded envelopes flow
             // to the observability stream (best-effort, inside
             // this block's try/catch — the stream never blocks
             // evaluateRun, and unbound degrades to local logs).
-            const { createObservabilitySink } =
-              await import("../../../observability/createObservabilityPorts");
-            const { writeEnvelopeToSink } =
-              await import("../../../observability/observabilityPorts");
+            const { createObservabilitySink } = await import(
+              "../../../observability/createObservabilityPorts"
+            );
+            const { writeEnvelopeToSink } = await import(
+              "../../../observability/observabilityPorts"
+            );
             const observabilitySink = createObservabilitySink(this.env);
             await projectEvaluationRealizations(
               adapter,
@@ -1284,7 +1415,7 @@ export class ResearchExecutor {
     userLogin?: string,
     minAgeMs = 24 * 3600 * 1000,
     nowMs = Date.now(),
-    limit = 5,
+    limit = 5
   ): Promise<{ evaluated: string[]; failed: string[] }> {
     const evaluated: string[] = [];
     const failed: string[] = [];
@@ -1293,22 +1424,23 @@ export class ResearchExecutor {
       const ports = this.researchPorts();
       const runs = await ports.runs.listRunRefs();
       const evaluatedIds = new Set(
-        (await ports.evaluations.listEvaluatedRunIds()).filter(
-          (id): id is string => typeof id === "string",
-        ),
+        (await ports.evaluations.listEvaluatedRunIds())
+          .filter((id): id is string => typeof id === "string")
       );
-      const { selectRunsDueForEvaluation } = await import("../../../services/researchPipeline");
+      const { selectRunsDueForEvaluation } = await import(
+        "../../../services/researchPipeline"
+      );
       const due = selectRunsDueForEvaluation(
         runs
           .filter(
             (r): r is { runId: string; createdAt: string } =>
-              typeof r.runId === "string" && typeof r.createdAt === "string",
+              typeof r.runId === "string" && typeof r.createdAt === "string"
           )
           .map((r) => ({ runId: r.runId, createdAt: r.createdAt })),
         evaluatedIds,
         nowMs,
         minAgeMs,
-        limit,
+        limit
       );
       for (const runId of due) {
         const res = await this.evaluateRun(runId, userLogin);
@@ -1354,7 +1486,10 @@ export const RESEARCH_DEFAULTS = RESEARCH_CONFIG_DEFAULTS;
  * no identity (#2327: missing/blank/retired-literal login fails
  * closed — callers refuse on the null, never a default identity).
  */
-export function researchExecutorForLogin(env: Env, userLogin?: string): ResearchExecutor | null {
+export function researchExecutorForLogin(
+  env: Env,
+  userLogin?: string,
+): ResearchExecutor | null {
   const login = explicitResearchLogin(userLogin);
   return login ? new ResearchExecutor(env, login) : null;
 }

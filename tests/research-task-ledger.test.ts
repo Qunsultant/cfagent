@@ -2,11 +2,8 @@
  * Issue #577 — durable research task ledger (transformation mandate §6;
  * design: docs/agents/agentic-architecture.md §5/§7).
  *
- * Issue #7895 — the ledger lives in D1 (`research_tasks`, SupraRec
- * run-ledger contract) behind the async ResearchTaskLedgerStore port.
- *
- * Unit tests run the real ResearchTaskLedger over the in-memory
- * adapter (the D1 adapter's test twin). The wiring tests pin the
+ * Unit tests run the real ResearchTaskLedger over an in-memory store
+ * (the ResearchConfigService test idiom). The wiring tests pin the
  * orchestrator/agent integration by source evidence, matching the
  * repo's extraction/conformance test style: the Durable Objects
  * cannot be instantiated under Node, so the pinned contract is that
@@ -19,17 +16,25 @@ import * as path from "node:path";
 import {
   ResearchTaskLedger,
   evaluateResearchOutcome,
-  type ResearchTaskLedgerStore,
+  type ResearchTaskStore,
 } from "../src/services/researchTaskLedger";
-import { InMemoryResearchTaskLedgerStore } from "../src/data/inMemoryResearchTaskLedgerAdapter";
 
-function memStore(): ResearchTaskLedgerStore {
-  return new InMemoryResearchTaskLedgerStore();
+function memStore(): ResearchTaskStore {
+  const raw = new Map<string, string>();
+  return {
+    get: (k) => (raw.has(k) ? raw.get(k)! : null),
+    set: (k, v) => void raw.set(k, v),
+    delete: (k) => void raw.delete(k),
+    list: (prefix) =>
+      [...raw.entries()]
+        .filter(([k]) => k.startsWith(prefix))
+        .map(([key, value]) => ({ key, value })),
+  };
 }
 
 let tick = 0;
 let ids = 0;
-function ledger(store: ResearchTaskLedgerStore): ResearchTaskLedger {
+function ledger(store: ResearchTaskStore): ResearchTaskLedger {
   tick = 0;
   ids = 0;
   return new ResearchTaskLedger(store, {
@@ -57,53 +62,49 @@ const GOOD_EVAL = evaluateResearchOutcome(
     watchlist: 2,
     rejected: 5,
   },
-  "2026-10-20T10:01:00.000Z",
+  "2026-10-20T10:01:00.000Z"
 );
 
 describe("ResearchTaskLedger lifecycle", () => {
-  it("creates a queued task with history and round-trips through the store", async () => {
+  it("creates a queued task with history and round-trips through the store", () => {
     const store = memStore();
-    const { task, created } = await ledger(store).create(INPUT);
+    const { task, created } = ledger(store).create(INPUT);
     expect(created).toBe(true);
     expect(task.status).toBe("queued");
     expect(task.history.map((h) => h.status)).toEqual(["queued"]);
     // A fresh ledger over the same store sees the same record.
-    expect((await ledger(store).get(task.id))?.idempotencyKey).toBe(INPUT.idempotencyKey);
+    expect(ledger(store).get(task.id)?.idempotencyKey).toBe(INPUT.idempotencyKey);
   });
 
-  it("dedups the record while a task for the idempotency key is active", async () => {
+  it("dedups the record while a task for the idempotency key is active", () => {
     const store = memStore();
     const l = ledger(store);
-    const first = await l.create(INPUT);
-    const dupe = await l.create(INPUT);
+    const first = l.create(INPUT);
+    const dupe = l.create(INPUT);
     expect(dupe.created).toBe(false);
     expect(dupe.task.id).toBe(first.task.id);
     // Once the task reaches a terminal state, a new create is a new task.
-    await l.claim(first.task.id);
-    await l.start(first.task.id);
-    await l.complete(first.task.id, {
-      path: "executor",
-      reportRunId: "run-1",
-      evaluation: GOOD_EVAL,
-    });
-    const next = await l.create(INPUT);
+    l.claim(first.task.id);
+    l.start(first.task.id);
+    l.complete(first.task.id, { path: "agent", reportRunId: "run-1", evaluation: GOOD_EVAL });
+    const next = l.create(INPUT);
     expect(next.created).toBe(true);
     expect(next.task.id).not.toBe(first.task.id);
   });
 
-  it("walks claimed → running → completed, recording path, report, evaluation", async () => {
+  it("walks claimed → running → completed, recording path, report, evaluation", () => {
     const l = ledger(memStore());
-    const { task } = await l.create(INPUT);
-    await l.claim(task.id);
-    await l.start(task.id);
-    await l.heartbeat(task.id);
-    const done = await l.complete(task.id, {
-      path: "executor",
+    const { task } = l.create(INPUT);
+    l.claim(task.id);
+    l.start(task.id);
+    l.heartbeat(task.id);
+    const done = l.complete(task.id, {
+      path: "agent",
       reportRunId: "run-1",
       evaluation: GOOD_EVAL,
     });
     expect(done.status).toBe("completed");
-    expect(done.path).toBe("executor");
+    expect(done.path).toBe("agent");
     expect(done.reportRunId).toBe("run-1");
     expect(done.evaluation?.verdict).toBe("pass");
     expect(done.history.map((h) => h.status)).toEqual([
@@ -114,40 +115,40 @@ describe("ResearchTaskLedger lifecycle", () => {
     ]);
   });
 
-  it("fail → escalate retains the error for a human", async () => {
+  it("fail → escalate retains the error for a human", () => {
     const l = ledger(memStore());
-    const { task } = await l.create(INPUT);
-    await l.claim(task.id);
-    await l.start(task.id);
-    await l.fail(task.id, "provider down");
-    const escalated = await l.escalate(task.id, "awaiting human review");
+    const { task } = l.create(INPUT);
+    l.claim(task.id);
+    l.start(task.id);
+    const escalated = (() => {
+      l.fail(task.id, "provider down");
+      return l.escalate(task.id, "awaiting human review");
+    })();
     expect(escalated.status).toBe("escalated");
     expect(escalated.error).toContain("provider down");
     expect(escalated.error).toContain("escalated:");
   });
 
-  it("cancel works from queued, and invalid transitions throw", async () => {
+  it("cancel works from queued, and invalid transitions throw", () => {
     const l = ledger(memStore());
-    const { task } = await l.create(INPUT);
-    await expect(l.start(task.id)).rejects.toThrow(/cannot move from queued to running/);
-    await expect(
-      l.complete(task.id, { path: "executor", reportRunId: "r", evaluation: GOOD_EVAL }),
-    ).rejects.toThrow();
-    expect((await l.cancel(task.id)).status).toBe("cancelled");
-    await expect(l.claim(task.id)).rejects.toThrow(/cannot move from cancelled to claimed/);
-    await expect(l.claim("task-999")).rejects.toThrow(/not found/);
-    expect(await l.get("task-999")).toBeNull();
+    const { task } = l.create(INPUT);
+    expect(() => l.start(task.id)).toThrow(/cannot move from queued to running/);
+    expect(() => l.complete(task.id, { path: "agent", reportRunId: "r", evaluation: GOOD_EVAL })).toThrow();
+    expect(l.cancel(task.id).status).toBe("cancelled");
+    expect(() => l.claim(task.id)).toThrow(/cannot move from cancelled to claimed/);
+    expect(() => l.claim("task-999")).toThrow(/not found/);
+    expect(l.get("task-999")).toBeNull();
   });
 });
 
 describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
-  it("passes a fresh, matching, complete report", async () => {
+  it("passes a fresh, matching, complete report", () => {
     expect(GOOD_EVAL.verdict).toBe("pass");
     expect(GOOD_EVAL.checks).toHaveLength(6);
     expect(GOOD_EVAL.checks.every((c) => c.ok)).toBe(true);
   });
 
-  it("fails a stale runId (the stale-report case from #543)", async () => {
+  it("fails a stale runId (the stale-report case from #543)", () => {
     const ev = evaluateResearchOutcome(
       {
         reportRunId: "run-0",
@@ -161,13 +162,13 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
         watchlist: 0,
         rejected: 0,
       },
-      "2026-10-20T10:02:00.000Z",
+      "2026-10-20T10:02:00.000Z"
     );
     expect(ev.verdict).toBe("fail");
     expect(ev.checks.find((c) => c.name === "run_id_fresh")?.ok).toBe(false);
   });
 
-  it("fails mismatched trigger/login, empty summary, and negative counts", async () => {
+  it("fails mismatched trigger/login, empty summary, and negative counts", () => {
     const ev = evaluateResearchOutcome(
       {
         reportRunId: "run-9",
@@ -181,7 +182,7 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
         watchlist: 0,
         rejected: 0,
       },
-      "2026-10-20T10:03:00.000Z",
+      "2026-10-20T10:03:00.000Z"
     );
     expect(ev.verdict).toBe("fail");
     const byName = Object.fromEntries(ev.checks.map((c) => [c.name, c.ok]));
@@ -199,32 +200,26 @@ describe("evaluateResearchOutcome (deterministic, not model-graded)", () => {
 describe("slice wiring (source evidence)", () => {
   const orchestrator = fs.readFileSync(
     path.resolve(__dirname, "../src/supra/suprares/adapters/researchPublish.ts"),
-    "utf8",
+    "utf8"
   );
   const researchAgent = fs.readFileSync(
     path.resolve(__dirname, "../src/supra/suprares/core/researchExecutor.ts"),
-    "utf8",
+    "utf8"
   );
   const section = orchestrator.slice(
     orchestrator.indexOf("function runResearchAndPublish("),
-    orchestrator.indexOf("export async function sendResearchSummaryEmail"),
+    orchestrator.indexOf("export async function sendResearchSummaryEmail")
   );
 
-  it("ResearchAgent delegates the ledger to D1 and defines no onStart (#7895)", async () => {
-    expect(researchAgent).toContain("createResearchTaskLedgerFromD1");
-    expect(researchAgent).not.toContain("research_task_store");
-    expect(researchAgent).not.toContain("onStart(");
-    for (const m of [
-      "createResearchTask",
-      "beginResearchTask",
-      "completeResearchTask",
-      "failResearchTask",
-    ]) {
+  it("ResearchExecutor persists the ledger in D1", () => {
+    expect(researchAgent).toContain("ResearchTaskLedger");
+    expect(researchAgent).toContain("research_task_store");
+    for (const m of ["createResearchTask", "beginResearchTask", "completeResearchTask", "failResearchTask"]) {
       expect(researchAgent).toContain(m);
     }
   });
 
-  it("the orchestrator creates + begins before dispatch, completes after publish, escalates on total failure", async () => {
+  it("the orchestrator creates + begins before dispatch, completes after publish, escalates on total failure", () => {
     const createAt = section.indexOf("createResearchTask");
     const dispatchAt = section.indexOf("agent.runResearch({");
     const completeAt = section.indexOf("completeResearchTask");
@@ -243,138 +238,109 @@ describe("slice wiring (source evidence)", () => {
   });
 });
 
-describe("stale detection and sweep (#615, R4; #7895 bounded sweep)", () => {
+describe("stale detection and sweep (#615, R4)", () => {
   const T0 = Date.parse("2026-10-20T10:00:00.000Z");
   const MIN = 60_000;
 
-  function clockLedger(store: ResearchTaskLedgerStore) {
+  function clockLedger(store: ResearchTaskStore) {
     let nowMs = T0;
     let n = 0;
     const l = new ResearchTaskLedger(store, {
       now: () => new Date(nowMs).toISOString(),
       newId: () => `task-${++n}`,
     });
-    return {
-      l,
-      advance: (ms: number) => {
-        nowMs += ms;
-      },
-    };
+    return { l, advance: (ms: number) => { nowMs += ms; } };
   }
 
-  async function runningTask(l: ResearchTaskLedger, key: string) {
-    const { task } = await l.create({ ...INPUT, idempotencyKey: key });
-    await l.claim(task.id);
-    await l.start(task.id);
+  function runningTask(l: ResearchTaskLedger, key: string) {
+    const { task } = l.create({ ...INPUT, idempotencyKey: key });
+    l.claim(task.id);
+    l.start(task.id);
     return task.id;
   }
 
-  it("does not flag a fresh active task", async () => {
+  it("does not flag a fresh active task", () => {
     const { l } = clockLedger(memStore());
-    await runningTask(l, "k-fresh");
-    expect(await l.findStale(30 * MIN)).toEqual([]);
+    runningTask(l, "k-fresh");
+    expect(l.findStale(30 * MIN)).toEqual([]);
   });
 
-  it("flags queued, claimed and running tasks whose heartbeat aged out", async () => {
+  it("flags queued, claimed and running tasks whose heartbeat aged out", () => {
     const { l, advance } = clockLedger(memStore());
-    const q = (await l.create({ ...INPUT, idempotencyKey: "k-q" })).task.id;
-    const c = (await l.create({ ...INPUT, idempotencyKey: "k-c" })).task.id;
-    await l.claim(c);
-    const r = await runningTask(l, "k-r");
+    const q = l.create({ ...INPUT, idempotencyKey: "k-q" }).task.id;
+    const c = l.create({ ...INPUT, idempotencyKey: "k-c" }).task.id;
+    l.claim(c);
+    const r = runningTask(l, "k-r");
     advance(31 * MIN);
-    expect((await l.findStale(30 * MIN)).map((t) => t.id).sort()).toEqual([c, q, r].sort());
+    expect(l.findStale(30 * MIN).map((t) => t.id).sort()).toEqual([c, q, r].sort());
   });
 
-  it("never flags terminal tasks, however old", async () => {
+  it("never flags terminal tasks, however old", () => {
     const { l, advance } = clockLedger(memStore());
-    const done = await runningTask(l, "k-done");
-    await l.complete(done, { path: "executor", reportRunId: "run-1", evaluation: GOOD_EVAL });
-    const dead = await runningTask(l, "k-dead");
-    await l.fail(dead, "boom");
+    const done = runningTask(l, "k-done");
+    l.complete(done, { path: "agent", reportRunId: "run-1", evaluation: GOOD_EVAL });
+    const dead = runningTask(l, "k-dead");
+    l.fail(dead, "boom");
     advance(24 * 60 * MIN);
-    expect(await l.findStale(30 * MIN)).toEqual([]);
+    expect(l.findStale(30 * MIN)).toEqual([]);
   });
 
-  it("a heartbeat refresh clears staleness", async () => {
+  it("a heartbeat refresh clears staleness", () => {
     const { l, advance } = clockLedger(memStore());
-    const id = await runningTask(l, "k-hb");
+    const id = runningTask(l, "k-hb");
     advance(20 * MIN);
-    await l.heartbeat(id);
+    l.heartbeat(id);
     advance(20 * MIN);
-    expect(await l.findStale(30 * MIN)).toEqual([]);
+    expect(l.findStale(30 * MIN)).toEqual([]);
   });
 
-  it("respects a custom threshold and findStale is read-only", async () => {
+  it("respects a custom threshold and findStale is read-only", () => {
     const { l, advance } = clockLedger(memStore());
-    const id = await runningTask(l, "k-th");
+    const id = runningTask(l, "k-th");
     advance(10 * MIN);
-    expect((await l.findStale(5 * MIN)).map((t) => t.id)).toEqual([id]);
-    expect(await l.findStale(30 * MIN)).toEqual([]);
-    expect((await l.get(id))?.status).toBe("running");
+    expect(l.findStale(5 * MIN).map((t) => t.id)).toEqual([id]);
+    expect(l.findStale(30 * MIN)).toEqual([]);
+    expect(l.get(id)?.status).toBe("running");
   });
 
-  it("sweepStale escalates stale tasks as interrupted, with the interruption recorded", async () => {
+  it("sweepStale escalates stale tasks with the stale reason recorded", () => {
     const { l, advance } = clockLedger(memStore());
-    const id = await runningTask(l, "k-sweep");
+    const id = runningTask(l, "k-sweep");
     advance(45 * MIN);
-    const { recovered: swept, remaining } = await l.sweepStale(30 * MIN);
+    const swept = l.sweepStale(30 * MIN);
     expect(swept.map((t) => t.id)).toEqual([id]);
-    expect(remaining).toBe(0);
-    const after = await l.get(id);
+    const after = l.get(id);
     expect(after?.status).toBe("escalated");
-    expect(after?.error).toContain("interrupted");
+    expect(after?.error).toContain("stale");
     expect(after?.error).toContain("1800000");
     expect(after?.history.map((h) => h.status)).toEqual([
-      "queued",
-      "claimed",
-      "running",
-      "failed",
-      "escalated",
+      "queued", "claimed", "running", "failed", "escalated",
     ]);
-    expect(after?.history.at(-1)?.note).toContain("interrupted run recovery");
   });
 
-  it("sweepStale is bounded and reports the remainder", async () => {
+  it("sweepStale leaves fresh and terminal tasks untouched and does not re-sweep", () => {
     const { l, advance } = clockLedger(memStore());
-    await runningTask(l, "k-b1");
-    await runningTask(l, "k-b2");
-    await runningTask(l, "k-b3");
+    const staleId = runningTask(l, "k-old");
     advance(31 * MIN);
-    const first = await l.sweepStale(30 * MIN, { limit: 2 });
-    expect(first.recovered).toHaveLength(2);
-    expect(first.remaining).toBe(1);
-    const second = await l.sweepStale(30 * MIN, { limit: 2 });
-    expect(second.recovered).toHaveLength(1);
-    expect(second.remaining).toBe(0);
-  });
-
-  it("sweepStale leaves fresh and terminal tasks untouched and does not re-sweep", async () => {
-    const { l, advance } = clockLedger(memStore());
-    const staleId = await runningTask(l, "k-old");
-    advance(31 * MIN);
-    const freshId = await runningTask(l, "k-new");
-    const doneId = await runningTask(l, "k-fin");
-    await l.complete(doneId, { path: "executor", reportRunId: "run-9", evaluation: GOOD_EVAL });
-    const { recovered: swept } = await l.sweepStale(30 * MIN);
+    const freshId = runningTask(l, "k-new");
+    const doneId = runningTask(l, "k-fin");
+    l.complete(doneId, { path: "agent", reportRunId: "run-9", evaluation: GOOD_EVAL });
+    const swept = l.sweepStale(30 * MIN);
     expect(swept.map((t) => t.id)).toEqual([staleId]);
-    expect((await l.get(freshId))?.status).toBe("running");
-    expect((await l.get(doneId))?.status).toBe("completed");
-    expect((await l.sweepStale(30 * MIN)).recovered).toEqual([]);
+    expect(l.get(freshId)?.status).toBe("running");
+    expect(l.get(doneId)?.status).toBe("completed");
+    expect(l.sweepStale(30 * MIN)).toEqual([]);
   });
 
-  it("the sweep runs as a service on the maintenance dispatch, not on the agent (source evidence)", async () => {
+  it("exposes the operations on ResearchExecutor (source evidence)", () => {
     const agent = fs.readFileSync(
       path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
-      "utf8",
+      "utf8"
     );
-    expect(agent).not.toContain("sweepStaleResearchTasks");
-    expect(agent).not.toContain("recoverInterruptedResearchTasks");
-    const orchestrator = fs.readFileSync(
-      path.join(process.cwd(), "src/agents/orchestrator.ts"),
-      "utf8",
-    );
-    expect(orchestrator).toContain("runResearchTaskRecoverySweep");
-    expect(orchestrator).not.toContain("sweepStaleResearchTasks()");
+    expect(agent).toContain("findStaleResearchTasks");
+    expect(agent).toContain("sweepStaleResearchTasks");
+    expect(agent).toContain(".findStale(");
+    expect(agent).toContain(".sweepStale(");
   });
 });
 
@@ -382,98 +348,89 @@ describe("record retention / pruneExpired (#635)", () => {
   const T0 = Date.parse("2026-10-20T10:00:00.000Z");
   const DAY = 24 * 60 * 60_000;
 
-  function clockLedger(store: ResearchTaskLedgerStore) {
+  function clockLedger(store: ResearchTaskStore) {
     let nowMs = T0;
     let n = 0;
     const l = new ResearchTaskLedger(store, {
       now: () => new Date(nowMs).toISOString(),
       newId: () => `task-${++n}`,
     });
-    return {
-      l,
-      advance: (ms: number) => {
-        nowMs += ms;
-      },
-    };
+    return { l, advance: (ms: number) => { nowMs += ms; } };
   }
 
-  async function completedTask(l: ResearchTaskLedger, key: string) {
-    const { task } = await l.create({ ...INPUT, idempotencyKey: key });
-    await l.claim(task.id);
-    await l.start(task.id);
-    await l.complete(task.id, { path: "executor", reportRunId: "run-1", evaluation: GOOD_EVAL });
+  function completedTask(l: ResearchTaskLedger, key: string) {
+    const { task } = l.create({ ...INPUT, idempotencyKey: key });
+    l.claim(task.id);
+    l.start(task.id);
+    l.complete(task.id, { path: "agent", reportRunId: "run-1", evaluation: GOOD_EVAL });
     return task.id;
   }
 
-  it("keeps terminal records younger than the retention window", async () => {
+  it("keeps terminal records younger than the retention window", () => {
     const { l, advance } = clockLedger(memStore());
-    const id = await completedTask(l, "k-young");
+    const id = completedTask(l, "k-young");
     advance(89 * DAY);
-    expect(await l.pruneExpired()).toEqual([]);
-    expect(await l.get(id)).not.toBeNull();
+    expect(l.pruneExpired()).toEqual([]);
+    expect(l.get(id)).not.toBeNull();
   });
 
-  it("prunes completed and cancelled records older than 90 days", async () => {
+  it("prunes completed and cancelled records older than 90 days", () => {
     const { l, advance } = clockLedger(memStore());
-    const done = await completedTask(l, "k-done");
-    const cancelled = (await l.create({ ...INPUT, idempotencyKey: "k-cx" })).task.id;
-    await l.cancel(cancelled);
+    const done = completedTask(l, "k-done");
+    const cancelled = l.create({ ...INPUT, idempotencyKey: "k-cx" }).task.id;
+    l.cancel(cancelled);
     advance(91 * DAY);
-    expect((await l.pruneExpired()).sort()).toEqual([cancelled, done].sort());
-    expect(await l.get(done)).toBeNull();
-    expect(await l.get(cancelled)).toBeNull();
+    expect(l.pruneExpired().sort()).toEqual([cancelled, done].sort());
+    expect(l.get(done)).toBeNull();
+    expect(l.get(cancelled)).toBeNull();
   });
 
-  it("keeps failed/escalated records at 100 days but prunes them after 365", async () => {
+  it("keeps failed/escalated records at 100 days but prunes them after 365", () => {
     const { l, advance } = clockLedger(memStore());
-    const { task } = await l.create({ ...INPUT, idempotencyKey: "k-esc" });
-    await l.claim(task.id);
-    await l.start(task.id);
-    await l.fail(task.id, "boom");
-    await l.escalate(task.id, "needs a human");
+    const { task } = l.create({ ...INPUT, idempotencyKey: "k-esc" });
+    l.claim(task.id);
+    l.start(task.id);
+    l.fail(task.id, "boom");
+    l.escalate(task.id, "needs a human");
     advance(100 * DAY);
-    expect(await l.pruneExpired()).toEqual([]);
+    expect(l.pruneExpired()).toEqual([]);
     advance(300 * DAY);
-    expect(await l.pruneExpired()).toEqual([task.id]);
+    expect(l.pruneExpired()).toEqual([task.id]);
   });
 
-  it("never prunes active records, however old", async () => {
+  it("never prunes active records, however old", () => {
     const { l, advance } = clockLedger(memStore());
-    const { task } = await l.create({ ...INPUT, idempotencyKey: "k-live" });
-    await l.claim(task.id);
-    await l.start(task.id);
+    const { task } = l.create({ ...INPUT, idempotencyKey: "k-live" });
+    l.claim(task.id);
+    l.start(task.id);
     advance(400 * DAY);
-    expect(await l.pruneExpired()).toEqual([]);
-    expect((await l.get(task.id))?.status).toBe("running");
+    expect(l.pruneExpired()).toEqual([]);
+    expect(l.get(task.id)?.status).toBe("running");
   });
 
-  it("the same key creates fresh after a prune", async () => {
+  it("cleans the idempotency entry so the same key creates fresh after a prune", () => {
     const { l, advance } = clockLedger(memStore());
-    const first = await completedTask(l, "k-reuse");
+    const first = completedTask(l, "k-reuse");
     advance(91 * DAY);
-    expect(await l.pruneExpired()).toEqual([first]);
-    const again = await l.create({ ...INPUT, idempotencyKey: "k-reuse" });
+    expect(l.pruneExpired()).toEqual([first]);
+    const again = l.create({ ...INPUT, idempotencyKey: "k-reuse" });
     expect(again.created).toBe(true);
     expect(again.task.id).not.toBe(first);
   });
 
-  it("respects custom retention values", async () => {
+  it("respects custom retention values", () => {
     const { l, advance } = clockLedger(memStore());
-    const id = await completedTask(l, "k-custom");
+    const id = completedTask(l, "k-custom");
     advance(10 * DAY);
-    expect(await l.pruneExpired({ retentionMs: 5 * DAY })).toEqual([id]);
+    expect(l.pruneExpired({ retentionMs: 5 * DAY })).toEqual([id]);
   });
 
-  it("pruning runs in the sweep service, not on ResearchAgent (source evidence)", async () => {
+  it("exposes pruning on ResearchExecutor (source evidence)", () => {
     const agent = fs.readFileSync(
       path.join(process.cwd(), "src/supra/suprares/core/researchExecutor.ts"),
-      "utf8",
+      "utf8"
     );
-    expect(agent).not.toContain("pruneExpiredResearchTasks");
-    const sweep = fs.readFileSync(
-      path.join(process.cwd(), "src/services/researchTaskRecoverySweep.ts"),
-      "utf8",
-    );
-    expect(sweep).toContain("pruneExpired(");
+    expect(agent).toContain("async pruneExpiredResearchTasks(");
+    expect(agent).toContain(".pruneExpired(");
   });
 });

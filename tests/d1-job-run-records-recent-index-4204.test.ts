@@ -118,14 +118,16 @@ function singleStatement(sql: string): string {
 
 describe("4204 — D1 job_run_records recent-read index", () => {
   it("4204-M1 externalized DDL carries the recent index", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-    ]);
-    expect(externalIndexSql("job_run_records_recent_idx")).toContain("job_run_records_recent_idx");
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(externalIndexSql("job_run_records_recent_idx")).toContain(
+      "job_run_records_recent_idx",
+    );
   });
 
   it("4204-M2 job_run_records_job_idx is also externalized", () => {
-    expect(externalIndexSql("job_run_records_job_idx")).toContain("job_run_records_job_idx");
+    expect(externalIndexSql("job_run_records_job_idx")).toContain(
+      "job_run_records_job_idx",
+    );
   });
 
   it("4204-D1 runtime ensure is a no-op on pre-deployed D1 (#7331) and indexes exist", async () => {
@@ -186,7 +188,12 @@ describe("4204 — D1 job_run_records recent-read index", () => {
 
   it("4204-P2 externalized D1 index SQL aligns with the DO half's index SQL", () => {
     const normalize = (s: string): string =>
-      s.replace(/[`"]/g, "").replace(/,\s*/g, ", ").replace(/\s+/g, " ").trim().toUpperCase();
+      s
+        .replace(/[`"]/g, "")
+        .replace(/,\s*/g, ", ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase();
     expect(JOB_RUN_RECORD_INDEXES).toHaveLength(1);
     expect(normalize(externalIndexSql("job_run_records_recent_idx"))).toContain(
       "ON JOB_RUN_RECORDS (STARTED DESC, ID DESC)",

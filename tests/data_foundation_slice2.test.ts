@@ -38,18 +38,30 @@ import {
   ensureShardJobSchema,
 } from "../src/data/d1ShardJobAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { applyMigrations } from "../src/data/migrationRunner";
+import {
+  applyMigrations,
+} from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentShardJobs } from "../src/data/drizzleSchema";
-import type { LegOutcome, ShardJobRow, ShardJobStore } from "../src/data/shardJobPorts";
+import type {
+  LegOutcome,
+  ShardJobRow,
+  ShardJobStore,
+} from "../src/data/shardJobPorts";
 import {
   projectLegOutcomes,
   reconcileShardJobs,
   SHARD_JOB_RESULT_JSON_MAX,
   type RailsJobState,
 } from "../src/data/shardJobProjection";
-import { projectRunLegs, readJobHistory } from "../src/data/createShardJobPorts";
-import { handleJobHistoryRoute, handleReconcileJobsRoute } from "../src/data/shardJobRoute";
+import {
+  projectRunLegs,
+  readJobHistory,
+} from "../src/data/createShardJobPorts";
+import {
+  handleJobHistoryRoute,
+  handleReconcileJobsRoute,
+} from "../src/data/shardJobRoute";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
@@ -134,7 +146,9 @@ function jobRow(
   };
 }
 
-function leg(overrides: Partial<LegOutcome> & { stepId: string }): LegOutcome {
+function leg(
+  overrides: Partial<LegOutcome> & { stepId: string },
+): LegOutcome {
   return {
     capabilityId: "feed-dataprovider",
     stage: "feed",
@@ -162,7 +176,9 @@ describe("shard job port / dialect suite (#1676)", () => {
         const store = await factory.make();
         expect(await store.latestJob("primary", "c1", "j1")).toBeNull();
         expect(await store.listJobsForChain("primary", "c1")).toEqual([]);
-        expect(await store.listJobsByStatus("primary", "submitted")).toEqual([]);
+        expect(await store.listJobsByStatus("primary", "submitted")).toEqual(
+          [],
+        );
       });
 
       it("latest version wins regardless of insert order", async () => {
@@ -186,37 +202,21 @@ describe("shard job port / dialect suite (#1676)", () => {
         await store.recordJob(
           jobRow({ chainId: "c1", jobKey: "j1", version: 1, status: "completed" }),
         );
-        expect((await store.latestJob("primary", "c1", "j1"))?.status).toBe("submitted");
+        expect((await store.latestJob("primary", "c1", "j1"))?.status).toBe(
+          "submitted",
+        );
       });
 
       it("listJobsForChain returns latest per job only", async () => {
         const store = await factory.make();
         await store.recordJob(
-          jobRow({
-            chainId: "c1",
-            jobKey: "j1",
-            version: 1,
-            status: "submitted",
-            updatedAtMs: 1000,
-          }),
+          jobRow({ chainId: "c1", jobKey: "j1", version: 1, status: "submitted", updatedAtMs: 1000 }),
         );
         await store.recordJob(
-          jobRow({
-            chainId: "c1",
-            jobKey: "j1",
-            version: 2,
-            status: "completed",
-            updatedAtMs: 2000,
-          }),
+          jobRow({ chainId: "c1", jobKey: "j1", version: 2, status: "completed", updatedAtMs: 2000 }),
         );
         await store.recordJob(
-          jobRow({
-            chainId: "c1",
-            jobKey: "j2",
-            version: 1,
-            status: "submitted",
-            updatedAtMs: 1500,
-          }),
+          jobRow({ chainId: "c1", jobKey: "j2", version: 1, status: "submitted", updatedAtMs: 1500 }),
         );
         await store.recordJob(
           jobRow({ chainId: "c2", jobKey: "j1", version: 1, status: "submitted" }),
@@ -244,7 +244,9 @@ describe("shard job port / dialect suite (#1676)", () => {
 
       it("tenant isolation: one tenant's rows are invisible to another", async () => {
         const store = await factory.make();
-        await store.recordJob(jobRow({ chainId: "c1", jobKey: "j1", tenantId: "tenant-a" }));
+        await store.recordJob(
+          jobRow({ chainId: "c1", jobKey: "j1", tenantId: "tenant-a" }),
+        );
         expect(await store.latestJob("tenant-b", "c1", "j1")).toBeNull();
         expect(await store.listJobsForChain("tenant-b", "c1")).toEqual([]);
         expect(await store.listJobsByStatus("tenant-b", "completed")).toEqual([]);
@@ -263,9 +265,11 @@ describe("migration 0003 (#1676)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(22); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7385 — version 14 (20261213172223 sessionstore exit) is recorded too. #7894 — version 15 (20261217144600 schedule settings) is recorded too. #7895 — version 16 (20261218001338 research tasks) is recorded too.
+    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     const found = mock.sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      )
       .all("agent_shard_jobs");
     expect(found).toHaveLength(1);
   });
@@ -274,7 +278,9 @@ describe("migration 0003 (#1676)", () => {
     const rawColumns = getTableConfig(agentShardJobs as any).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+      : Object.keys(rawColumns).map((s) =>
+          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+        );
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(externalTableSql("agent_shard_jobs"));
@@ -453,7 +459,9 @@ describe("shard job projection (#1676, R5)", () => {
     });
     const row = await store.latestJob("primary", "c1", "j-big");
     expect(row).not.toBeNull();
-    expect(row!.resultJson.length).toBeLessThanOrEqual(SHARD_JOB_RESULT_JSON_MAX + 20);
+    expect(row!.resultJson.length).toBeLessThanOrEqual(
+      SHARD_JOB_RESULT_JSON_MAX + 20,
+    );
     expect(row!.resultJson.endsWith("[truncated]")).toBe(true);
   });
 
@@ -552,12 +560,7 @@ describe("shard job reconciliation (#1676, R5)", () => {
       ...base,
       railsStates: [
         railsState({ jobKey: "rails-1", chainId: "c1" }),
-        railsState({
-          jobKey: "rails-2",
-          chainId: "c1",
-          status: "failed",
-          detail: "Rails job failed.",
-        }),
+        railsState({ jobKey: "rails-2", chainId: "c1", status: "failed", detail: "Rails job failed." }),
       ],
     });
     expect(report).toMatchObject({ checked: 2, reconciled: 1, alreadyCurrent: 1 });
@@ -566,7 +569,9 @@ describe("shard job reconciliation (#1676, R5)", () => {
 
   it("per-record failures are collected, never thrown", async () => {
     const inner = new InMemoryShardJobAdapter();
-    await inner.recordJob(jobRow({ chainId: "c1", jobKey: "rails-1", status: "submitted" }));
+    await inner.recordJob(
+      jobRow({ chainId: "c1", jobKey: "rails-1", status: "submitted" }),
+    );
     const failing: ShardJobStore = {
       ...inner,
       recordJob: async (row: ShardJobRow) => {
@@ -743,7 +748,10 @@ describe("jobs-reconcile route (#1676)", () => {
 describe("port purity (#1676, R1/R9)", () => {
   it("port and projection modules never import a store client or write SQL", () => {
     for (const file of ["shardJobPorts.ts", "shardJobProjection.ts"]) {
-      const text = readFileSync(resolve(__dirname, "../src/data", file), "utf8");
+      const text = readFileSync(
+        resolve(__dirname, "../src/data", file),
+        "utf8",
+      );
       expect(text).not.toMatch(/drizzle-orm/);
       expect(text).not.toMatch(/D1Database/);
       expect(text).not.toMatch(/env\.AGENT_DB/);
@@ -752,7 +760,10 @@ describe("port purity (#1676, R1/R9)", () => {
   });
 
   it("no projection writer accepts auth material of any kind", () => {
-    const text = readFileSync(resolve(__dirname, "../src/data/shardJobPorts.ts"), "utf8");
+    const text = readFileSync(
+      resolve(__dirname, "../src/data/shardJobPorts.ts"),
+      "utf8",
+    );
     expect(text).not.toMatch(/session|credential/i);
   });
 
@@ -769,87 +780,77 @@ describe("port purity (#1676, R1/R9)", () => {
 });
 
 describe("executor capture via runChain (#1676)", () => {
-  it(
-    "onLegOutcome receives completed + submitted legs, never skipped/unimplemented",
-    { timeout: TEST_TIMEOUTS.dataFoundationOnLegOutcomeMs },
-    async () => {
-      const { compileGoal } = await import("../src/orchestrate");
-      const { runChain } = await import("../src/services/goalChainRunner");
-      const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
-        budgetCents: 5000,
-        budgetCapCents: 10000,
-      });
-      expect(chain).not.toBeNull();
-      const seen: any[] = [];
-      const executeLeg = async (step: any) => {
-        if (step.stage === "serve") {
-          return {
-            chainLegOutcome: "submitted",
-            jobId: "rails-1",
-            detail: "Submitted to the rails.",
-            submission: { capability: "nlq.execute", payload: {} },
-          };
-        }
+  it("onLegOutcome receives completed + submitted legs, never skipped/unimplemented", { timeout: TEST_TIMEOUTS.dataFoundationOnLegOutcomeMs }, async () => {
+    const { compileGoal } = await import("../src/orchestrate");
+    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
+      budgetCents: 5000,
+      budgetCapCents: 10000,
+    });
+    expect(chain).not.toBeNull();
+    const seen: any[] = [];
+    const executeLeg = async (step: any) => {
+      if (step.stage === "serve") {
         return {
-          chainId: "c1",
-          shardJobIds: [`chain-exec:c1:${step.stage}:${step.id}`],
-          result: { ok: true },
+          chainLegOutcome: "submitted",
+          jobId: "rails-1",
+          detail: "Submitted to the rails.",
+          submission: { capability: "nlq.execute", payload: {} },
         };
-      };
-      const out = await runChain(chain!, {
-        executeLeg,
-        budgetCheck: async () => true,
-        onLegOutcome: (leg: any) => {
-          seen.push(leg);
-        },
-      });
-      expect(out.ok).toBe(true);
-      expect(seen.length).toBeGreaterThan(0);
-      expect(seen.every((l) => ["completed", "submitted"].includes(l.status))).toBe(true);
-      expect(seen.some((l) => l.status === "submitted")).toBe(true);
-      // Projecting exactly what the callback saw yields the rows.
-      const store = new InMemoryShardJobAdapter();
-      await projectLegOutcomes({
-        store,
-        tenantId: "primary",
-        workspaceId: "primary",
+      }
+      return {
         chainId: "c1",
-        legs: seen,
-        nowMs: 5000,
-        writer: "scheduled-agent:test",
-      });
-      const jobs = await store.listJobsForChain("primary", "c1");
-      expect(jobs.some((j) => j.jobKey === "rails-1" && j.status === "submitted")).toBe(true);
-      expect(jobs.some((j) => j.jobKey.startsWith("chain-exec:") && j.status === "completed")).toBe(
-        true,
-      );
-    },
-  );
+        shardJobIds: [`chain-exec:c1:${step.stage}:${step.id}`],
+        result: { ok: true },
+      };
+    };
+    const out = await runChain(chain!, {
+      executeLeg,
+      budgetCheck: async () => true,
+      onLegOutcome: (leg: any) => {
+        seen.push(leg);
+      },
+    });
+    expect(out.ok).toBe(true);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((l) => ["completed", "submitted"].includes(l.status))).toBe(true);
+    expect(seen.some((l) => l.status === "submitted")).toBe(true);
+    // Projecting exactly what the callback saw yields the rows.
+    const store = new InMemoryShardJobAdapter();
+    await projectLegOutcomes({
+      store,
+      tenantId: "primary",
+      workspaceId: "primary",
+      chainId: "c1",
+      legs: seen,
+      nowMs: 5000,
+      writer: "scheduled-agent:test",
+    });
+    const jobs = await store.listJobsForChain("primary", "c1");
+    expect(jobs.some((j) => j.jobKey === "rails-1" && j.status === "submitted")).toBe(true);
+    expect(jobs.some((j) => j.jobKey.startsWith("chain-exec:") && j.status === "completed")).toBe(true);
+  });
 
-  it(
-    "a throwing callback never fails the run; a failed leg is reported, later legs are not",
-    { timeout: TEST_TIMEOUTS.dataFoundationThrowingCallbackMs },
-    async () => {
-      const { compileGoal } = await import("../src/orchestrate");
-      const { runChain } = await import("../src/services/goalChainRunner");
-      const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
-        budgetCents: 5000,
-        budgetCapCents: 10000,
-      });
-      const seen: any[] = [];
-      const out = await runChain(chain!, {
-        executeLeg: async () => {
-          throw new Error("boom");
-        },
-        budgetCheck: async () => true,
-        onLegOutcome: (leg: any) => {
-          seen.push(leg);
-          throw new Error("projector down");
-        },
-      });
-      expect(out.ok).toBe(false);
-      expect(seen).toHaveLength(1);
-      expect(seen[0].status).toBe("failed");
-    },
-  );
+  it("a throwing callback never fails the run; a failed leg is reported, later legs are not", { timeout: TEST_TIMEOUTS.dataFoundationThrowingCallbackMs }, async () => {
+    const { compileGoal } = await import("../src/orchestrate");
+    const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
+    const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
+      budgetCents: 5000,
+      budgetCapCents: 10000,
+    });
+    const seen: any[] = [];
+    const out = await runChain(chain!, {
+      executeLeg: async () => {
+        throw new Error("boom");
+      },
+      budgetCheck: async () => true,
+      onLegOutcome: (leg: any) => {
+        seen.push(leg);
+        throw new Error("projector down");
+      },
+    });
+    expect(out.ok).toBe(false);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].status).toBe("failed");
+  });
 });

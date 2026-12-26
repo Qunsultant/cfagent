@@ -9,13 +9,11 @@
  * Pins, by area:
  *
  *  ResearchExecutor tables (research_settings / research_runs /
- *  research_evaluations in D1 — #7530 DO-exit, schema pre-deploy
- *  in the 0000 baseline; research_task_store retired by #7895 —
- *  the task ledger is D1 research_tasks):
- *   - ensureTables is idempotent and creates NOTHING at runtime
- *     (zero DDL; the three tables ship pre-deploy) and never any
- *     shared-schema (mas_*) table — the R-7 property in its
- *     post-DO-exit observable form.
+ *  research_evaluations / research_task_store):
+ *   - ensureTables creates exactly the four agent-private tables,
+ *     idempotently, and NEVER any shared-schema (mas_*) table — the
+ *     R-7 property from step 3a in its observable form: this agent's
+ *     storage setup touches only its own tables.
  *   - The settings/task KV stores are FAIL-SOFT on a fresh store
  *     (get → null, list → []) — runDiscoveryIfDue reads its marker
  *     before any ensure runs, so the property is load-bearing.
@@ -26,8 +24,7 @@
  *     complete, fail → escalate, stale sweep) over the agent's store.
  *   - persistRun upserts by run_id (one row, latest JSON wins) and
  *     stamps status published / no_qualifying from the idea count;
- *     history is derived from D1 research_runs on read (#8389:
- *     latest write wins, one summary per run).
+ *     the KV history list separately appends one summary per persist.
  *   - getTrackRecord orders runs newest-first and joins the LATEST
  *     evaluation per run.
  *   - evaluateDueRuns selects exactly the old, not-yet-evaluated runs;
@@ -37,15 +34,16 @@
  *     already-fired) read the durable marker from this agent's own
  *     settings store.
  *
- *  Screen-run lock module (services/screenRunLock.ts) over D1
- *  (MockD1Database, real sqlite statement semantics; #7530):
+ *  Screen-run lock module (services/screenRunLock.ts) over REAL
+ *  sqlite (the fake-based suites pin the statement logic; this pins
+ *  the same state machine against real statement semantics):
  *   - acquire → contention → release-by-token cycle, wrong/null token
  *     releases are no-ops, per (user, universe) scoping.
  *   - isScreenRunning boundary: exactly STALE_MS old still counts as
  *     running; one ms older does not (but startedAt is still reported).
  *   - stale takeover transfers ownership and reports tookOverStale.
- *   - release does NOT ensure/create the table (it rejects on an
- *     unmigrated D1 where screen_run_locks was never created).
+ *   - release does NOT ensure the table (as-found: it throws on a
+ *     store where the lock table was never created).
  *
  *  Screener lock wiring — RETIRED with the ScreenerAgent DO (#5828;
  *  the DO-private probe/runScreen this section originally pinned are
@@ -117,8 +115,10 @@ import { evaluateResearchOutcome } from "../src/services/researchTaskLedger";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
   acquireScreenRunLock,
+  ensureScreenRunLockTable,
   isScreenRunning,
   releaseScreenRunLock,
+  type ScreenRunLockSql,
 } from "../src/services/screenRunLock";
 
 /** node:sqlite-backed SqlStorage double (same shape as the step-4d harness). */
@@ -135,7 +135,7 @@ class SqliteTestStorage {
   }
   tableNames(): string[] {
     const rows = this.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
     ) as Array<{ name: string }>;
     return rows.map((r) => r.name);
   }
@@ -159,26 +159,16 @@ function makeCtx(sql: SqliteTestStorage): any {
 }
 
 function makeResearchExecutor(
-  _sql = new SqliteTestStorage(),
+  sql = new SqliteTestStorage(),
   env: Record<string, unknown> = {},
 ): ResearchExecutor {
-  // #7895/#7530: ledger + research stores are D1-owned; the agent
-  // delegates to AGENT_DB. Tests that assert/seed raw rows pass
-  // their own MockD1Database via env.AGENT_DB and share it.
-  return new ResearchExecutor({ AGENT_DB: new MockD1Database(), ...env } as any, "alice");
+  return new ResearchExecutor(env as any, "alice");
 }
 
-/** Raw rows from a MockD1Database's sqlite (assertions/seeds). */
-function d1Rows(db: MockD1Database, query: string, ...args: unknown[]): any[] {
-  return db.sqlite.prepare(query).all(...(args as any[])) as any[];
-}
-function d1Run(db: MockD1Database, query: string, ...args: unknown[]): void {
-  db.sqlite.prepare(query).run(...(args as any[]));
-}
-function d1TableNames(db: MockD1Database): string[] {
-  return d1Rows(db, "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map(
-    (r) => r.name,
-  );
+/** The lock module's callback shape, bound to a storage double. */
+function lockSqlOver(sql: SqliteTestStorage): ScreenRunLockSql {
+  return (query: string, params: unknown[]) =>
+    sql.exec(query, ...params) as Array<Record<string, unknown>>;
 }
 
 function reportFixture(over: Record<string, unknown> = {}): any {
@@ -219,50 +209,47 @@ function reportFixture(over: Record<string, unknown> = {}): any {
 }
 
 describe("characterization 4e: ResearchExecutor's private tables", () => {
-  it("ensureTables creates nothing at runtime, idempotently; the three tables ship pre-deploy in D1 (#7895/#7530)", async () => {
+  it("ensureTables creates exactly the four agent-private tables, idempotently, and no shared-schema tables", () => {
     const sql = new SqliteTestStorage();
-    const db = new MockD1Database();
-    const agent = makeResearchExecutor(sql, { AGENT_DB: db });
-    const before = d1TableNames(db);
-    await (agent as any).ensureTables();
-    await (agent as any).ensureTables();
-    // Zero runtime DDL: table set unchanged, DO storage untouched.
-    expect(d1TableNames(db)).toEqual(before);
-    expect(sql.tableNames()).toEqual([]);
-    for (const t of ["research_settings", "research_runs", "research_evaluations"]) {
-      expect(before).toContain(t);
+    const agent = makeResearchExecutor(sql);
+    (agent as any).ensureTables();
+    (agent as any).ensureTables();
+    const names = sql.tableNames();
+    for (const t of [
+      "research_settings",
+      "research_runs",
+      "research_evaluations",
+      "research_task_store",
+    ]) {
+      expect(names).toContain(t);
     }
-    // #7895: the task ledger is D1 research_tasks (pre-deploy too).
-    expect(before).toContain("research_tasks");
+    // R-7 observable form: nothing from the shared ORM schema appears.
+    expect(names.some((n) => n.startsWith("mas_"))).toBe(false);
+    expect(names.some((n) => n.startsWith("screener"))).toBe(false);
   });
 
-  it("discovery-marker store is fail-soft before any ensure; the D1 ledger reads empty (#7895)", async () => {
-    // Unmigrated D1 (no research_settings yet): marker read is
-    // fail-soft null, never a throw.
-    const unmigrated = makeResearchExecutor(new SqliteTestStorage(), {
-      AGENT_DB: new MockD1Database({ empty: true }),
-    });
-    expect(await (unmigrated as any).discoveryMarkerStore().get("anything")).toBeNull();
+  it("discovery-marker and task stores are fail-soft before any ensure (missing table reads as empty)", () => {
     const agent = makeResearchExecutor();
-    expect(await (agent as any).discoveryMarkerStore().get("anything")).toBeNull();
-    expect(await agent.getResearchTask("anything")).toBeNull();
-    expect(await agent.listResearchTasks()).toEqual([]);
+    expect((agent as any).discoveryMarkerStore().get("anything")).toBeNull();
+    expect((agent as any).taskStore().get("anything")).toBeNull();
+    expect((agent as any).taskStore().list("research:task:")).toEqual([]);
   });
 
-  it("discovery-marker writes are single-row overwrites carrying an updated_at stamp", async () => {
-    const db = new MockD1Database();
-    const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
-    await (agent as any).ensureTables();
+  it("discovery-marker writes are single-row overwrites carrying an updated_at stamp", () => {
+    const sql = new SqliteTestStorage();
+    const agent = makeResearchExecutor(sql);
+    (agent as any).ensureTables();
     const store = (agent as any).discoveryMarkerStore();
-    await store.set("k1", "v1");
-    await store.set("k1", "v2");
-    expect(await store.get("k1")).toBe("v2");
-    const rows = d1Rows(db, "SELECT value, updated_at FROM research_settings WHERE key = 'k1'");
+    store.set("k1", "v1");
+    store.set("k1", "v2");
+    expect(store.get("k1")).toBe("v2");
+    const rows = sql.exec(
+      "SELECT value, updated_at FROM research_settings WHERE key = 'k1'"
+    ) as Array<{ value: string; updated_at: string }>;
     expect(rows).toHaveLength(1);
-    expect(rows[0].value).toBe("v2");
     expect(rows[0].updated_at).toBeTruthy();
-    await store.set("k2", "other");
-    expect(d1Rows(db, "SELECT key FROM research_settings")).toHaveLength(2);
+    store.set("k2", "other");
+    expect((sql.exec("SELECT key FROM research_settings") as unknown[]).length).toBe(2);
   });
 
   it("config service round-trips through the public methods; an invalid patch is rejected atomically", async () => {
@@ -270,7 +257,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const agent = makeResearchExecutor(new SqliteTestStorage(), {
       AGENT_DB: new MockD1Database(),
     });
-    await (agent as any).ensureTables();
+    (agent as any).ensureTables();
     expect((await agent.getResearchConfig()).maxIdeas).toBe(5);
     const saved = await agent.saveConfig({ maxIdeas: 7 });
     expect(saved.errors).toEqual([]);
@@ -283,9 +270,8 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
 
   it("task lifecycle over the agent's own store: create (idempotent), begin, heartbeat, complete", async () => {
     const agent = makeResearchExecutor();
-    await (agent as any).ensureTables();
+    (agent as any).ensureTables();
     const first = await agent.createResearchTask({
-      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-1",
@@ -306,23 +292,15 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     expect(begun?.status).toBe("running");
     const beaten = await agent.heartbeatResearchTask(first.task.id);
     expect(beaten?.status).toBe("running");
-    const evaluation = evaluateResearchOutcome(
-      {
-        reportRunId: "run-1",
-        previousRunId: "run-0",
-        expectedTrigger: "manual",
-        expectedUserLogin: "alice",
-        reportTrigger: "manual",
-        reportUserLogin: "alice",
-        summary: "2 ideas",
-        ideas: 2,
-        watchlist: 0,
-        rejected: 0,
-      },
-      "2026-10-20T21:06:00.000Z",
-    );
+    const evaluation = evaluateResearchOutcome({
+      status: "produced",
+      ideaCount: 2,
+      evaluatedCount: 2,
+      minIdeas: 1,
+      checks: [],
+    } as any);
     const done = await agent.completeResearchTask(first.task.id, {
-      path: "executor",
+      path: "agent",
       reportRunId: "run-1",
       evaluation,
     });
@@ -334,9 +312,8 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
 
   it("fail escalates, and the stale sweep closes an abandoned active task as escalated", async () => {
     const agent = makeResearchExecutor();
-    await (agent as any).ensureTables();
+    (agent as any).ensureTables();
     const a = await agent.createResearchTask({
-      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-fail",
@@ -347,7 +324,6 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     expect(failed?.status).toBe("escalated");
 
     const b = await agent.createResearchTask({
-      trigger: "manual",
       kind: "goal_discovery",
       userLogin: "alice",
       idempotencyKey: "char-stale",
@@ -357,54 +333,58 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     // A negative threshold makes "staleness" a pure function of stored
     // state (any recorded heartbeat is older than now + 1ms) — no
     // wall-clock waiting, no flakiness.
-    // #7895: staleness + recovery run in the sweep service over
-    // the D1 ledger, not on the agent.
-    const ledger = (agent as any).taskLedger();
-    const stale = await ledger.findStale(-1);
-    expect(stale.map((t: any) => t.id)).toEqual([b.task.id]);
-    const { recovered: swept } = await ledger.sweepStale(-1);
-    expect(swept.map((t: any) => t.id)).toEqual([b.task.id]);
+    const stale = await agent.findStaleResearchTasks(-1);
+    expect(stale.map((t) => t.id)).toEqual([b.task.id]);
+    const swept = await agent.sweepStaleResearchTasks(-1);
+    expect(swept.map((t) => t.id)).toEqual([b.task.id]);
     expect((await agent.getResearchTask(b.task.id))?.status).toBe("escalated");
   });
 
-  it("persistRun upserts by run_id with status from the idea count; history derives from D1 on read (#8389)", async () => {
-    const db = new MockD1Database();
-    const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
-    await (agent as any).ensureTables();
+  it("persistRun upserts by run_id with status from the idea count; the KV history appends per persist", async () => {
+    const sql = new SqliteTestStorage();
+    const agent = makeResearchExecutor(sql);
+    (agent as any).ensureTables();
     await (agent as any).persistRun(reportFixture());
-    let rows = d1Rows(db, "SELECT status FROM research_runs WHERE run_id = 'run-1'");
-    expect(rows).toEqual([{ status: "published" }]);
+    let rows = sql.exec(
+      "SELECT status, ideas_count FROM research_runs WHERE run_id = 'run-1'"
+    ) as Array<{ status: string; ideas_count: number }>;
+    expect(rows).toEqual([{ status: "published", ideas_count: 2 }]);
 
-    await (agent as any).persistRun(reportFixture({ summary: "revised", ideas: [] }));
-    rows = d1Rows(db, "SELECT status FROM research_runs WHERE run_id = 'run-1'");
+    await (agent as any).persistRun(
+      reportFixture({ summary: "revised", ideas: [] })
+    );
+    rows = sql.exec(
+      "SELECT status, ideas_count FROM research_runs WHERE run_id = 'run-1'"
+    ) as Array<{ status: string; ideas_count: number }>;
     // Still exactly one row; the second write replaced it wholesale.
-    expect(rows).toEqual([{ status: "no_qualifying" }]);
-    // #8389: no DO KV history copy — history derives from the D1
-    // run rows, so the upserted run appears once, latest wins.
-    const history = await agent.getHistory("alice");
-    expect(history).toHaveLength(1);
+    // Still exactly one table row; the second write replaced it
+    // wholesale. The KV history is a separate append-per-persist list:
+    // both persists are recorded there, newest first.
+    expect(rows).toEqual([{ status: "no_qualifying", ideas_count: 0 }]);
+    const history = await agent.getHistory();
+    expect(history).toHaveLength(2);
     expect(history[0]).toMatchObject({ runId: "run-1", ideas: 0 });
+    expect(history[1]).toMatchObject({ runId: "run-1", ideas: 2 });
   });
 
   it("getTrackRecord: newest run first, and the LATEST evaluation per run wins the join", async () => {
-    const db = new MockD1Database();
-    const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
-    await (agent as any).ensureTables();
+    const sql = new SqliteTestStorage();
+    const agent = makeResearchExecutor(sql);
+    (agent as any).ensureTables();
     await (agent as any).persistRun(
-      reportFixture({ runId: "run-old", createdAt: "2026-10-19T21:05:00.000Z" }),
+      reportFixture({ runId: "run-old", createdAt: "2026-10-19T21:05:00.000Z" })
     );
     await (agent as any).persistRun(
       reportFixture({
         runId: "run-new",
         createdAt: "2026-10-21T21:05:00.000Z",
         ideas: [reportFixture().ideas[0]],
-      }),
+      })
     );
     // Two evaluations of run-old, inserted oldest-first (the agent's
     // read order); the later evaluatedAt must win.
     const seedEval = (id: string, evaluatedAt: string, pnl: number) =>
-      d1Run(
-        db,
+      sql.exec(
         "INSERT INTO research_evaluations (id, run_id, evaluated_at, evaluation_json) VALUES (?, ?, ?, ?)",
         id,
         "run-old",
@@ -423,7 +403,7 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
               notes: [],
             },
           ],
-        }),
+        })
       );
     seedEval("ev-1", "2026-10-22T21:00:00.000Z", -50);
     seedEval("ev-2", "2026-10-23T21:00:00.000Z", 75);
@@ -432,26 +412,28 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     expect(record.published).toBe(3);
     expect(record.evaluated).toBe(1);
     expect(record.ideas[0].runId).toBe("run-new");
-    const avgo = record.ideas.find((i) => i.runId === "run-old" && i.symbol === "AVGO");
+    const avgo = record.ideas.find(
+      (i) => i.runId === "run-old" && i.symbol === "AVGO"
+    );
     expect(avgo?.evaluation?.pnlEstimatePerUnit).toBe(75);
   });
 
   it("evaluateDueRuns selects exactly the old un-evaluated runs; an identity-less report fails without provider contact", async () => {
-    const db = new MockD1Database();
-    const agent = makeResearchExecutor(new SqliteTestStorage(), { AGENT_DB: db });
-    await (agent as any).ensureTables();
+    const sql = new SqliteTestStorage();
+    const agent = makeResearchExecutor(sql);
+    (agent as any).ensureTables();
     const now = Date.parse("2026-10-25T12:00:00.000Z");
     const seedRun = (runId: string, createdAt: string, report: unknown) =>
-      d1Run(
-        db,
-        "INSERT INTO research_runs (run_id, trigger, user_login, created_at, rules_version, status, report_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      sql.exec(
+        "INSERT INTO research_runs (run_id, trigger, user_login, created_at, rules_version, status, ideas_count, report_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         runId,
         "scheduled",
         "alice",
         createdAt,
         "1.0.0",
         "published",
-        JSON.stringify(report),
+        1,
+        JSON.stringify(report)
       );
     // Due: 4 days old, never evaluated, report carries NO userLogin —
     // evaluateRun declines on identity before any provider is built.
@@ -467,13 +449,12 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
       createdAt: "2026-10-21T21:05:00.000Z",
       ideas: [],
     });
-    d1Run(
-      db,
+    sql.exec(
       "INSERT INTO research_evaluations (id, run_id, evaluated_at, evaluation_json) VALUES (?, ?, ?, ?)",
       "ev-done",
       "done-1",
       "2026-10-22T21:00:00.000Z",
-      "{}",
+      "{}"
     );
     // Not due: only one hour old.
     seedRun("young-1", "2026-10-25T11:00:00.000Z", {
@@ -490,98 +471,105 @@ describe("characterization 4e: ResearchExecutor's private tables", () => {
     const sql = new SqliteTestStorage();
     const agent = makeResearchExecutor(sql);
     // Fresh store, no tables yet: the marker read must not throw.
-    const weekend = await agent.runDiscoveryIfDue(new Date("2026-10-31T22:00:00.000Z"), {
-      userLogin: "alice",
-    });
+    const weekend = await agent.runDiscoveryIfDue(
+      new Date("2026-10-31T22:00:00.000Z"),
+      { userLogin: "alice" }
+    );
     expect(weekend).toEqual({ fired: false, dateKey: "2026-10-31" });
-    const tooEarly = await agent.runDiscoveryIfDue(new Date("2026-11-02T10:00:00.000Z"), {
-      userLogin: "alice",
-    });
+    const tooEarly = await agent.runDiscoveryIfDue(
+      new Date("2026-11-02T10:00:00.000Z"),
+      { userLogin: "alice" }
+    );
     expect(tooEarly).toEqual({ fired: false, dateKey: "2026-11-02" });
     // Marker already written for the day → already-fired, at fire hour.
-    await (agent as any).ensureTables();
-    await (agent as any).discoveryMarkerStore().set(RESEARCH_DISCOVERY_LAST_RUN_KEY, "2026-11-02");
-    const already = await agent.runDiscoveryIfDue(new Date("2026-11-02T22:30:00.000Z"), {
-      userLogin: "alice",
-    });
+    (agent as any).ensureTables();
+    (agent as any)
+      .discoveryMarkerStore()
+      .set(RESEARCH_DISCOVERY_LAST_RUN_KEY, "2026-11-02");
+    const already = await agent.runDiscoveryIfDue(
+      new Date("2026-11-02T22:30:00.000Z"),
+      { userLogin: "alice" }
+    );
     expect(already).toEqual({ fired: false, dateKey: "2026-11-02" });
   });
 });
 
-describe("characterization 4e: screen-run lock module over D1 (#7530)", () => {
-  it("acquire / contention / token-release cycle with per-scope isolation", async () => {
-    const db = new MockD1Database() as any;
+describe("characterization 4e: screen-run lock module over real sqlite", () => {
+  it("acquire / contention / token-release cycle with per-scope isolation", () => {
+    const sql = new SqliteTestStorage();
+    const exec = lockSqlOver(sql);
+    ensureScreenRunLockTable(exec);
     const t0 = 1_700_000_000_000;
-    const first = await acquireScreenRunLock(db, "alice", "nasdaq100", t0);
+    const first = acquireScreenRunLock(exec, "alice", "nasdaq100", t0);
     expect(first.acquired).toBe(true);
     expect(first.tookOverStale).toBe(false);
     expect(first.startedAt).toBe(t0);
     expect(first.token).toBeTruthy();
 
-    const blocked = await acquireScreenRunLock(db, "alice", "nasdaq100", t0 + 1000);
+    const blocked = acquireScreenRunLock(exec, "alice", "nasdaq100", t0 + 1000);
     expect(blocked.acquired).toBe(false);
     expect(blocked.startedAt).toBe(t0);
 
     // Different universe and different user are independent scopes.
-    expect((await acquireScreenRunLock(db, "alice", "sp500", t0)).acquired).toBe(true);
-    expect((await acquireScreenRunLock(db, "bob", "nasdaq100", t0)).acquired).toBe(true);
+    expect(acquireScreenRunLock(exec, "alice", "sp500", t0).acquired).toBe(true);
+    expect(acquireScreenRunLock(exec, "bob", "nasdaq100", t0).acquired).toBe(true);
 
     // Wrong token and null token releases change nothing.
-    await releaseScreenRunLock(db, "alice", "nasdaq100", "not-the-token");
-    expect((await isScreenRunning(db, "alice", "nasdaq100", t0 + 2000)).running).toBe(true);
-    await releaseScreenRunLock(db, "alice", "nasdaq100", null);
-    expect((await isScreenRunning(db, "alice", "nasdaq100", t0 + 2000)).running).toBe(true);
+    releaseScreenRunLock(exec, "alice", "nasdaq100", "not-the-token");
+    expect(isScreenRunning(exec, "alice", "nasdaq100", t0 + 2000).running).toBe(true);
+    releaseScreenRunLock(exec, "alice", "nasdaq100", null);
+    expect(isScreenRunning(exec, "alice", "nasdaq100", t0 + 2000).running).toBe(true);
 
-    await releaseScreenRunLock(db, "alice", "nasdaq100", first.token);
-    expect(await isScreenRunning(db, "alice", "nasdaq100", t0 + 2000)).toEqual({
+    releaseScreenRunLock(exec, "alice", "nasdaq100", first.token);
+    expect(isScreenRunning(exec, "alice", "nasdaq100", t0 + 2000)).toEqual({
       running: false,
       startedAt: null,
     });
-    expect((await acquireScreenRunLock(db, "alice", "nasdaq100", t0 + 3000)).acquired).toBe(true);
+    expect(acquireScreenRunLock(exec, "alice", "nasdaq100", t0 + 3000).acquired).toBe(true);
   });
 
-  it("staleness boundary: exactly STALE_MS still runs; +1ms does not, and takeover transfers ownership", async () => {
-    const db = new MockD1Database() as any;
+  it("staleness boundary: exactly STALE_MS still runs; +1ms does not, and takeover transfers ownership", () => {
+    const sql = new SqliteTestStorage();
+    const exec = lockSqlOver(sql);
+    ensureScreenRunLockTable(exec);
     const t0 = 1_700_000_000_000;
-    const holder = await acquireScreenRunLock(db, "alice", "nasdaq100", t0);
+    const holder = acquireScreenRunLock(exec, "alice", "nasdaq100", t0);
     expect(holder.acquired).toBe(true);
-    expect(await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS)).toEqual({
+    expect(isScreenRunning(exec, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS)).toEqual({
       running: true,
       startedAt: t0,
     });
     expect(
-      await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1),
+      isScreenRunning(exec, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 1)
     ).toEqual({ running: false, startedAt: t0 });
 
-    const takeover = await acquireScreenRunLock(
-      db,
+    const takeover = acquireScreenRunLock(
+      exec,
       "alice",
       "nasdaq100",
-      t0 + SCREEN_RUN_LOCK_STALE_MS + 1,
+      t0 + SCREEN_RUN_LOCK_STALE_MS + 1
     );
     expect(takeover.acquired).toBe(true);
     expect(takeover.tookOverStale).toBe(true);
     expect(takeover.startedAt).toBe(t0 + SCREEN_RUN_LOCK_STALE_MS + 1);
     // The old holder's token no longer releases the lock.
-    await releaseScreenRunLock(db, "alice", "nasdaq100", holder.token);
+    releaseScreenRunLock(exec, "alice", "nasdaq100", holder.token);
     expect(
-      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
+      isScreenRunning(exec, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
+        .running
     ).toBe(true);
-    await releaseScreenRunLock(db, "alice", "nasdaq100", takeover.token);
+    releaseScreenRunLock(exec, "alice", "nasdaq100", takeover.token);
     expect(
-      (await isScreenRunning(db, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)).running,
+      isScreenRunning(exec, "alice", "nasdaq100", t0 + SCREEN_RUN_LOCK_STALE_MS + 2)
+        .running
     ).toBe(false);
   });
 
-  it("release does not ensure/create the table (rejects on unmigrated D1, #7530)", async () => {
-    const empty = new MockD1Database({ empty: true });
-    await expect(releaseScreenRunLock(empty as any, "alice", "nasdaq100", "tok")).rejects.toThrow(
-      /no such table/,
-    );
-    expect(d1TableNames(empty)).not.toContain("screen_run_locks");
-    // Unbound AGENT_DB fails closed by name, never a DO fallback.
-    await expect(acquireScreenRunLock(undefined, "alice", "nasdaq100", Date.now())).rejects.toThrow(
-      /FAILURE_SETTINGS_STORE_UNAVAILABLE|settings store is unavailable/i,
+  it("release does not ensure the table (as-found: throws when the lock table was never created)", () => {
+    const sql = new SqliteTestStorage();
+    const exec = lockSqlOver(sql);
+    expect(() => releaseScreenRunLock(exec, "alice", "nasdaq100", "tok")).toThrow(
+      /no such table/
     );
   });
 });
@@ -611,8 +599,9 @@ describe("characterization 4e: screener lock wiring — retired with the DO (#58
   });
 
   it("a held DO-era lock row does not gate admission — the D1 slot claim refuses by name when unbound", async () => {
-    const db = new MockD1Database() as any;
-    const held = await acquireScreenRunLock(db, "owner", "nasdaq100", Date.now());
+    const sql = new SqliteTestStorage();
+    const exec = lockSqlOver(sql);
+    const held = acquireScreenRunLock(exec, "owner", "nasdaq100", Date.now());
     expect(held.acquired).toBe(true);
     const stages = createScreenerStageServices({} as any)("owner");
     // Admission is the D1 scheduled-slot claim (#5828): with
@@ -634,12 +623,13 @@ describe("characterization 4e: screener lock wiring — retired with the DO (#58
   });
 
   it("a stale held lock row is inert; module staleness semantics are unchanged", async () => {
-    const db = new MockD1Database() as any;
+    const sql = new SqliteTestStorage();
+    const exec = lockSqlOver(sql);
     const staleAt = Date.now() - SCREEN_RUN_LOCK_STALE_MS - 1000;
-    const held = await acquireScreenRunLock(db, "owner", "nasdaq100", staleAt);
+    const held = acquireScreenRunLock(exec, "owner", "nasdaq100", staleAt);
     expect(held.acquired).toBe(true);
     // The module still characterizes the row as stale/not-running…
-    expect(await isScreenRunning(db, "owner", "nasdaq100", Date.now())).toEqual({
+    expect(isScreenRunning(exec, "owner", "nasdaq100", Date.now())).toEqual({
       running: false,
       startedAt: staleAt,
     });
@@ -667,19 +657,16 @@ describe("characterization 4e: lock module public surface", () => {
   it("services/screenRunLock.ts exports the pinned API", () => {
     const text = readFileSync(
       fileURLToPath(new URL("../src/services/screenRunLock.ts", import.meta.url)),
-      "utf8",
+      "utf8"
     );
     for (const name of [
       "SCREEN_RUN_LOCK_STALE_MS",
+      "ensureScreenRunLockTable",
       "acquireScreenRunLock",
       "releaseScreenRunLock",
       "isScreenRunning",
-      "ScreenRunLockAcquisition",
     ]) {
       expect(text).toContain(name);
     }
-    // #7530: the DO-era ensure export is deleted, not re-homed —
-    // DDL ships pre-deploy; do not resurrect it.
-    expect(text).not.toContain("ensureScreenRunLockTable");
   });
 });
