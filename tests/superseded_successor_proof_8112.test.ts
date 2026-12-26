@@ -1961,8 +1961,14 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
 // Consolidated from tests/pr_closure_watchdog_5741.test.ts (#8643 census retirement).
 describe("Issue #5741 — PR Closure Watchdog automation", () => {
-  const watchdogYml = fs.readFileSync(path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"), "utf8");
-  const verifyPy = fs.readFileSync(path.resolve(process.cwd(), "scripts/ci/verify_pr_closure.py"), "utf8");
+  const watchdogYml = fs.readFileSync(
+    path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"),
+    "utf8",
+  );
+  const verifyPy = fs.readFileSync(
+    path.resolve(process.cwd(), "scripts/ci/verify_pr_closure.py"),
+    "utf8",
+  );
   it("mints the trusted App token instead of reopening as github-actions[bot]", () => {
     expect(watchdogYml).toContain("actions/create-github-app-token@");
     expect(watchdogYml).toContain("AUTO_UPDATE_APP_CLIENT_ID");
@@ -1970,7 +1976,9 @@ describe("Issue #5741 — PR Closure Watchdog automation", () => {
     expect(watchdogYml).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
   });
   it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
-    expect(watchdogYml).not.toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
+    expect(watchdogYml).not.toContain(
+      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+    );
     expect(watchdogYml).toContain("delete_stale_branch");
     expect(verifyPy).toContain('run_git(["cherry", base_sha, sha])');
   });
