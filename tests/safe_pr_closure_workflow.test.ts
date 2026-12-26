@@ -4,8 +4,9 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
-  const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
+describe("Anti-Work-Loss Guardrail (scripts/ci/pr_closure, #8758)", () => {
+  process.env.PYTHONPATH = path.resolve(__dirname, "../scripts/ci");
+  const scriptArgs = ["-m", "pr_closure"];
   let tempRepoDir: string;
 
   function runGit(args: string[]) {
@@ -126,7 +127,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
   it("passes when comparing main against main (zero unmerged changes)", () => {
     const stdout = execFileSync(
       "python3",
-      [scriptPath, "main", "--base", "main", "--json"],
+      [...scriptArgs, "main", "--base", "main", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
     );
     const parsed = JSON.parse(stdout);
@@ -139,7 +140,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
   it("passes when comparing a branch that was fully merged into main", () => {
     const stdout = execFileSync(
       "python3",
-      [scriptPath, "absorbed-feature", "--base", "main", "--json"],
+      [...scriptArgs, "absorbed-feature", "--base", "main", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
     );
     const parsed = JSON.parse(stdout);
@@ -152,7 +153,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     try {
       execFileSync(
         "python3",
-        [scriptPath, "unmerged-feature", "--base", "main", "--json"],
+        [...scriptArgs, "unmerged-feature", "--base", "main", "--json"],
         { cwd: tempRepoDir, encoding: "utf-8" }
       );
     } catch (e) {
@@ -173,7 +174,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     const stdout = execFileSync(
       "python3",
       [
-        scriptPath,
+        ...scriptArgs,
         "unmerged-feature",
         "--base",
         "main",
@@ -192,7 +193,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     const stdout = execFileSync(
       "python3",
       [
-        scriptPath,
+        ...scriptArgs,
         "changelog-only-feature",
         "--base",
         "main",
@@ -210,7 +211,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     let stdout = ""; try { stdout = execFileSync(
       "python3",
       [
-        scriptPath,
+        ...scriptArgs,
         "feat/9999-superseded-r1",
         "--base",
         "main",
@@ -230,7 +231,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
       execFileSync(
         "python3",
         [
-          scriptPath,
+          ...scriptArgs,
           "feat/8888-with-lost-file",
           "--base",
           "main",
@@ -254,7 +255,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     const sha = runGit(["rev-parse", "bare-subject-superseded-r1"]);
     let stdout = ""; try { stdout = execFileSync(
       "python3",
-      [scriptPath, sha, "--base", "main", "--json"],
+      [...scriptArgs, sha, "--base", "main", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
       ); } catch (e:any) { stdout = e.stdout?.toString() ?? ""; }
     const parsed = JSON.parse(stdout);
@@ -273,7 +274,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     try {
       execFileSync(
         "python3",
-        [scriptPath, sha, "--base", "main", "--json"],
+        [...scriptArgs, sha, "--base", "main", "--json"],
         { cwd: tempRepoDir, encoding: "utf-8" }
       );
     } catch (e) {
@@ -286,7 +287,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     // With --head-ref the branch name is in the extraction text: safe.
     let stdout = ""; try { stdout = execFileSync(
       "python3",
-      [scriptPath, sha, "--base", "main", "--head-ref", "issue-9999-name-only-r1", "--json"],
+      [...scriptArgs, sha, "--base", "main", "--head-ref", "issue-9999-name-only-r1", "--json"],
       { cwd: tempRepoDir, encoding: "utf-8" }
       ); } catch (e:any) { stdout = e.stdout?.toString() ?? ""; }
     const parsed = JSON.parse(stdout);
@@ -302,7 +303,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     try {
       execFileSync(
         "python3",
-        [scriptPath, sha, "--base", "main", "--json"],
+        [...scriptArgs, sha, "--base", "main", "--json"],
         { cwd: tempRepoDir, encoding: "utf-8" }
       );
     } catch (e) {
@@ -323,7 +324,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     try {
       execFileSync(
         "python3",
-        [scriptPath, sha, "--base", "main", "--json"],
+        [...scriptArgs, sha, "--base", "main", "--json"],
         { cwd: tempRepoDir, encoding: "utf-8" }
       );
     } catch (e) {

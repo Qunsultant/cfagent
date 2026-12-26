@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 120. Documents listed in folder indexes: 816.
+Folders: 120. Documents listed in folder indexes: 817.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -262,11 +262,11 @@ Folders: 120. Documents listed in folder indexes: 816.
 | docs/architecture/domains/application/ | 11 | [architecture/domains/application/index.md](architecture/domains/application/index.md) |
 | docs/architecture/domains/business/ | 20 | [architecture/domains/business/index.md](architecture/domains/business/index.md) |
 | docs/architecture/domains/business/assessment/ | 2 | [architecture/domains/business/assessment/index.md](architecture/domains/business/assessment/index.md) |
-| docs/architecture/domains/cicd/ | 3 | [architecture/domains/cicd/index.md](architecture/domains/cicd/index.md) |
+| docs/architecture/domains/cicd/ | 5 | [architecture/domains/cicd/index.md](architecture/domains/cicd/index.md) |
 | docs/architecture/domains/code/ | 21 | [architecture/domains/code/index.md](architecture/domains/code/index.md) |
 | docs/architecture/domains/data/ | 19 | [architecture/domains/data/index.md](architecture/domains/data/index.md) |
 | docs/architecture/domains/data/assessment/ | 2 | [architecture/domains/data/assessment/index.md](architecture/domains/data/assessment/index.md) |
-| docs/architecture/domains/infrastructure/ | 4 | [architecture/domains/infrastructure/index.md](architecture/domains/infrastructure/index.md) |
+| docs/architecture/domains/infrastructure/ | 3 | [architecture/domains/infrastructure/index.md](architecture/domains/infrastructure/index.md) |
 | docs/architecture/domains/infrastructure/deployment/ | 1 | [architecture/domains/infrastructure/deployment/index.md](architecture/domains/infrastructure/deployment/index.md) |
 | docs/architecture/domains/integration/ | 3 | [architecture/domains/integration/index.md](architecture/domains/integration/index.md) |
 | docs/architecture/domains/network/ | 2 | [architecture/domains/network/index.md](architecture/domains/network/index.md) |
