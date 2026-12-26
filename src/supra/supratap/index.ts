@@ -59,4 +59,5 @@ export {
   type ETradeDataSurface,
 } from "./adapters/brokers/etrade/etradeDataProvider";
 export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
+export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";
 export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";

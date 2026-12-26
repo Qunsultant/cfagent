@@ -138,6 +138,13 @@ SupraPub conformance (#8446): approval ticket executor import repointed to Supra
 
 SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
 
+## Tastytrade execution home (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe.
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`
+(`TastytradeTradingPlatform`) composes the SupraTap data platform and
+adds the write path only: order preview (dry-run), human-approved
+execution, placement, and cancel. Human approval before any trade.
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 1 file(s) under `src/supra/supraexe/`
