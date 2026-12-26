@@ -86,17 +86,15 @@ def proof_markdown(result: Dict[str, object]) -> str:
             "\n\n### Generated obsolete evidence records (#8478)\n"
             + "\n".join(
                 f"- `{r.get('path')}` record={r.get('record_id')} "
-                f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')} — "
-                f"approve with `Obsolete-Approval: record={r.get('record_id')}` "
-                "by someone other than the old PR author "
-                "(approver != proposer; sensitive paths included), "
-                "or harvest the delta."
+                f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')}"
                 for r in (result.get("generated_obsolete") or [])[:50]
             )
             if result.get("generated_obsolete")
             else ""
         )
-        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or approve the generated record above)\n"
+        + (f"\n\n### Named failure reasons\n" + "\n".join(f"- {r}" for r in result.get("reasons") or []) if result.get("reasons") else "")
+        + (f"\n\n### One approval closes this exact bundle\nNon-proposer, non-bot, post exactly:\n\n`{result.get('bundle_approval_line')}`\n\nThen close once. Approval voids if head/successor/hash changes.\n" if not result["safe_to_close"] else f"\n\n- Bundle `{result.get('bundle_hash')}` approved by @{result.get('bundle_approved_by') or 'n/a (mechanical, no approval needed)'}\n")
+        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or post the one bundle approval above)\n"
         f"{bullets(result.get('unabsorbed_functional'))}"
         + "\n\n"
         f"*Verifier: `python3 -m pr_closure --successor-proof` "

@@ -12,6 +12,7 @@ proof_markdown.py. Policy: config/ci/pr-closure.json.
 """
 from typing import Dict, List
 
+from pr_closure.bundle_approval import approval_line, bundle_approver, bundle_hash
 from pr_closure.parsers import extract_issue_refs, is_allowance_file
 from pr_closure.proof_absorption import judge_absorption
 from pr_closure.proof_declaration import declaration_state
@@ -163,8 +164,8 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         reasons.append(
             "unabsorbed functional delta (no identical/moved/deleted/"
             "successor-evolved/main-absorbed/archived/moved-evolved/obsolete/"
-            "obsolete-generated evidence; harvest the delta or approve its "
-            "generated obsolete record): "
+            "obsolete-generated evidence; harvest the delta or post "
+            "one bundle approval): "
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
@@ -216,6 +217,9 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "absorption": absorbed,
         "unabsorbed_functional": unabsorbed,
         "generated_obsolete": list(generated_records.values()),
+        "bundle_hash": bundle_hash(bundle),
+        "bundle_approval_line": approval_line(bundle),
+        "bundle_approved_by": bundle_approver(bundle),
         "reasons": reasons,
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by {successor_label}; "
