@@ -1,5 +1,5 @@
 /**
- * Generated mirrored contract (#8679, #8735): every Docker image that
+ * Generated mirrored contract (#8679, #8735, #8738): every Docker image that
  * runs wrangler/workerd installs optional dependencies explicitly,
  * fails the image build if the platform workerd binary is absent, and
  * installs through the shared BuildKit npm cache mount with fetch and
@@ -50,6 +50,14 @@ describe("docker workerd optional dependency (#8679)", () => {
       }
       const loops = text.match(/for attempt in 1 2 3/g) ?? [];
       expect(loops.length).toBe(installs.length);
+      // #8738 regression: RUN shell form already runs under sh -c;
+      // an inner sh -c with escaped dollars is a dash syntax error
+      // (owner build 2026-12-25) and must never return.
+      expect(text).not.toContain("sh -c 'for attempt");
+      expect(text).not.toContain("\\$attempt");
+      expect(text).not.toContain("\\$((");
+      const backoffs = text.match(/sleep \$\(\(attempt \* 15\)\)/g) ?? [];
+      expect(backoffs.length).toBe(installs.length);
     });
 
     it(`${name}: runtime fails build if workerd platform binary absent`, () => {
