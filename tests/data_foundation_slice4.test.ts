@@ -39,7 +39,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { ChainRunCommand } from "../src/mcps/openaimp/goalChainCommands";
 import {
   chainStatusToMcpResult,
@@ -48,9 +48,7 @@ import {
   reportsToMcpResult,
 } from "../src/mcps/openaimp/agentDbReadCommands";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import {
-  API_ENDPOINT_CATALOG,
-} from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import {
   createD1ChainScheduleDb,
   D1ChainScheduleAdapter,
@@ -68,10 +66,7 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
-import type {
-  AuditEventRow,
-  CanonicalReportRow,
-} from "../src/data/auditReportPorts";
+import type { AuditEventRow, CanonicalReportRow } from "../src/data/auditReportPorts";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
@@ -271,11 +266,7 @@ function ctx(env: Partial<Env> = {}) {
   };
 }
 
-async function callTool(
-  name: string,
-  args: Record<string, unknown>,
-  env: Partial<Env> = {},
-) {
+async function callTool(name: string, args: Record<string, unknown>, env: Partial<Env> = {}) {
   const resp = await handleMCPRequest(
     { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
     ctx(env),
@@ -285,11 +276,7 @@ async function callTool(
   return JSON.parse(text);
 }
 
-async function callToolError(
-  name: string,
-  args: Record<string, unknown>,
-  env: Partial<Env> = {},
-) {
+async function callToolError(name: string, args: Record<string, unknown>, env: Partial<Env> = {}) {
   const resp = await handleMCPRequest(
     { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
     ctx(env),
@@ -308,11 +295,11 @@ const NEW_TOOLS = [
 describe("registration (#1697)", () => {
   it("registers exactly the four new read tools, each once", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name);
+      const tool = getPlatformMcpTool(name);
       expect(tool, `${name} registered`).toBeDefined();
       expect(tool!.name).toBe(name);
     }
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     for (const name of NEW_TOOLS) {
       expect(names.filter((n) => n === name)).toHaveLength(1);
     }
@@ -324,9 +311,9 @@ describe("registration (#1697)", () => {
   });
 
   it("leaves the pre-existing goal/chain tools registered and intact", () => {
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    const chainRun = McpToolFactory.getTool("chain.run");
+    expect(getPlatformMcpTool("goal.compile")).toBeDefined();
+    expect(getPlatformMcpTool("goal.schedule")).toBeDefined();
+    const chainRun = getPlatformMcpTool("chain.run");
     expect(chainRun).toBeInstanceOf(ChainRunCommand);
   });
 
@@ -340,11 +327,7 @@ describe("registration (#1697)", () => {
 
 describe("validation (#1697)", () => {
   it("chain-scoped tools require a non-empty chainId", async () => {
-    for (const name of [
-      "agentdb.chain.status",
-      "agentdb.jobs.history",
-      "agentdb.audit.history",
-    ]) {
+    for (const name of ["agentdb.chain.status", "agentdb.jobs.history", "agentdb.audit.history"]) {
       const err = await callToolError(name, { chainId: "" });
       expect(err.message).toMatch(/chainId/);
       const err2 = await callToolError(name, {});
@@ -519,11 +502,7 @@ describe("tenancy (#1697, R7)", () => {
   it("a caller-supplied tenant in the arguments is ignored", async () => {
     const { mock } = await seed();
     const env = { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT };
-    const forged = await callTool(
-      "agentdb.chain.status",
-      { chainId: "c1", tenantId: "evil" },
-      env,
-    );
+    const forged = await callTool("agentdb.chain.status", { chainId: "c1", tenantId: "evil" }, env);
     const plain = await callTool("agentdb.chain.status", { chainId: "c1" }, env);
     expect(forged).toEqual(plain);
     expect(forged.chain.chainId).toBe("c1");
@@ -531,8 +510,10 @@ describe("tenancy (#1697, R7)", () => {
 
   it("tool input schemas carry no tenant field", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name)!;
-      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
+      const tool = getPlatformMcpTool(name)!;
+      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain(
+        "tenantId",
+      );
     }
   });
 });

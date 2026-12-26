@@ -19,8 +19,9 @@ import type {
   SlackBlockKitPayload,
   PreTradeApprovalDraft,
 } from "../../types";
+import { etradeEnvironment } from "../../config/envBindings";
 import { DatabaseORM, requireOrm } from "../../orm";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService, createETradeService } from "../../services/etrade";
 import { executeNaturalLanguageQuery, planNLQ } from "../../agents/nlq";
 import { AGENT_DIDS } from "../../agents/did";
 import {
@@ -62,13 +63,17 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;",
-  })[character] || character);
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character] || character,
+  );
 }
 
 export { timingSafeEqual, verifySlackSignature } from "@supra/sec";
@@ -90,7 +95,7 @@ export class ETradeSlackTradingService {
     private sessionId: string = "slack_agent_session",
     private principal?: ChannelPrincipal | null,
     private linkStore?: SlackPrincipalLinkStore,
-    private nlqDeps?: ChannelNlqDeps
+    private nlqDeps?: ChannelNlqDeps,
   ) {}
 
   /** The login trading/NLQ work runs under: the principal's, never a fallback. */
@@ -104,8 +109,15 @@ export class ETradeSlackTradingService {
    * inbound content unconditionally (#880) — Slack's NLQ call was the
    * one channel call missing the flag.
    */
-  private nlqOptions(): { untrustedContent: true } & ChannelNlqDeps {
-    return { ...this.nlqDeps, untrustedContent: true };
+  private nlqOptions(): Parameters<typeof executeNaturalLanguageQuery>[6] {
+    // ChannelNlqDeps carries the erased port shapes (queryPorts
+    // leaf); the composition root binds the concrete stores, so
+    // the cast at the executor boundary is the one narrowing.
+    return {
+      ...this.nlqDeps,
+      untrustedContent: true,
+      etradeServiceFactory: createETradeService,
+    } as Parameters<typeof executeNaturalLanguageQuery>[6];
   }
 
   private links(): SlackPrincipalLinkStore {
@@ -122,9 +134,13 @@ export class ETradeSlackTradingService {
     threadTs: string | undefined,
     text: string,
     orderId: string | undefined,
-    timestamp: string
+    timestamp: string,
   ): Promise<SlackEventResult> {
-    const refusalPayload: SlackBlockKitPayload = { channel, thread_ts: threadTs, text };
+    const refusalPayload: SlackBlockKitPayload = {
+      channel,
+      thread_ts: threadTs,
+      text,
+    };
     await this.postSlackMessage(refusalPayload);
     return {
       handled: true,
@@ -161,7 +177,12 @@ export class ETradeSlackTradingService {
         text: "🔒 Account linking starts in a direct message — DM me `link` and I'll issue your connect code there, where only you can see it.",
       };
       await this.postSlackMessage(hintPayload);
-      return { handled: true, actionType: "link", response: hintPayload, timestamp };
+      return {
+        handled: true,
+        actionType: "link",
+        response: hintPayload,
+        timestamp,
+      };
     }
 
     const { code, expiresAt } = await this.links().issueLinkCode(teamId, user);
@@ -175,7 +196,12 @@ export class ETradeSlackTradingService {
         `Confirming binds THIS Slack user to the account you are signed in as — never share the code.`,
     };
     await this.postSlackMessage(codePayload);
-    return { handled: true, actionType: "link", response: codePayload, timestamp };
+    return {
+      handled: true,
+      actionType: "link",
+      response: codePayload,
+      timestamp,
+    };
   }
 
   /**
@@ -211,7 +237,9 @@ export class ETradeSlackTradingService {
       // marker-defuse + control-strip — before it reaches NLQ or
       // any prompt assembly. Legitimate text passes through verbatim.
       const rawText = sanitizeInboundText((event.text || "").replace(/<@[^>]+>/g, "").trim());
-      const emailMatch = rawText.match(/\bemail(?:\s+(?:the\s+)?(?:results?|response))?\s+(?:to\s+)?<?([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})>?/i);
+      const emailMatch = rawText.match(
+        /\bemail(?:\s+(?:the\s+)?(?:results?|response))?\s+(?:to\s+)?<?([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})>?/i,
+      );
       const emailTo = typeof event.email_to === "string" ? event.email_to.trim() : emailMatch?.[1];
       const queryText = emailMatch ? rawText.replace(emailMatch[0], "").trim() : rawText;
       const channel = event.channel;
@@ -266,7 +294,9 @@ export class ETradeSlackTradingService {
       const authorizerDid = this.principal?.authorizerDid ?? `did:user:slack:${user}`;
 
       // 2a. Direct Conversational Pre-Trade Approval: "approve <orderId>" or "authorize <orderId>"
-      const approveMatch = rawText.match(/^(?:approve|authorize|confirm|execute)\s+([a-zA-Z0-9_\-]+)$/i);
+      const approveMatch = rawText.match(
+        /^(?:approve|authorize|confirm|execute)\s+([a-zA-Z0-9_\-]+)$/i,
+      );
       if (approveMatch) {
         const targetOrderId = approveMatch[1].trim();
         // Issue #1262 Phase 3: approval runs through the shared engine
@@ -301,7 +331,13 @@ export class ETradeSlackTradingService {
           timestamp,
         });
         if (outcome.kind === "tier_refused") {
-          return this.refuseSlackEvent(channel, threadTs, `🔒 ${outcome.reason}`, targetOrderId, timestamp);
+          return this.refuseSlackEvent(
+            channel,
+            threadTs,
+            `🔒 ${outcome.reason}`,
+            targetOrderId,
+            timestamp,
+          );
         }
         if (outcome.kind === "not_found") {
           const notFoundPayload: SlackBlockKitPayload = {
@@ -360,9 +396,15 @@ export class ETradeSlackTradingService {
             {
               type: "section",
               fields: [
-                { type: "mrkdwn", text: `*Action:*\n${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}` },
+                {
+                  type: "mrkdwn",
+                  text: `*Action:*\n${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}`,
+                },
                 { type: "mrkdwn", text: `*Broker Order ID:*\n\`${execId}\`` },
-                { type: "mrkdwn", text: `*Execution Total:*\n$${Number(targetTrade.totalValue || 0).toFixed(2)} USD` },
+                {
+                  type: "mrkdwn",
+                  text: `*Execution Total:*\n$${Number(targetTrade.totalValue || 0).toFixed(2)} USD`,
+                },
                 { type: "mrkdwn", text: `*Authorizer:*\n<@${user}>` },
               ],
             },
@@ -384,21 +426,24 @@ export class ETradeSlackTradingService {
         if (isSuccess) {
           try {
             const browserService = new BrowserService(this.env);
-            await browserService.sendTransactionSnapToSlack({
-              transactionId: targetTrade.id,
-              symbol: targetTrade.symbol,
-              action: targetTrade.action,
-              quantity: targetTrade.quantity,
-              price: targetTrade.price,
-              orderType: targetTrade.orderType,
-              status: "EXECUTED",
-              totalValue: targetTrade.totalValue,
-              environment: (this.env.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
-              timestamp,
-              // This handler IS the human's conversational approval — the
-              // receipt may claim HITL verification (issue #120).
-              humanApproved: true,
-            }, { channel });
+            await browserService.sendTransactionSnapToSlack(
+              {
+                transactionId: targetTrade.id,
+                symbol: targetTrade.symbol,
+                action: targetTrade.action,
+                quantity: targetTrade.quantity,
+                price: targetTrade.price,
+                orderType: targetTrade.orderType,
+                status: "EXECUTED",
+                totalValue: targetTrade.totalValue,
+                environment: etradeEnvironment(this.env),
+                timestamp,
+                // This handler IS the human's conversational approval — the
+                // receipt may claim HITL verification (issue #120).
+                humanApproved: true,
+              },
+              { channel },
+            );
           } catch (snapErr) {
             structuredLog.warn("slackAgent.snap_receipt_delivery_failed", {
               message: "[ETradeSlackAgent] Could not deliver snap receipt",
@@ -437,7 +482,13 @@ export class ETradeSlackTradingService {
           timestamp,
         });
         if (cancelOutcome.kind === "tier_refused") {
-          return this.refuseSlackEvent(channel, threadTs, `🔒 ${cancelOutcome.reason}`, targetOrderId, timestamp);
+          return this.refuseSlackEvent(
+            channel,
+            threadTs,
+            `🔒 ${cancelOutcome.reason}`,
+            targetOrderId,
+            timestamp,
+          );
         }
 
         const cancelPayload: SlackBlockKitPayload = {
@@ -447,7 +498,11 @@ export class ETradeSlackTradingService {
           blocks: [
             {
               type: "header",
-              text: { type: "plain_text", text: "❌ ORDER DRAFT CANCELLED", emoji: true },
+              text: {
+                type: "plain_text",
+                text: "❌ ORDER DRAFT CANCELLED",
+                emoji: true,
+              },
             },
             {
               type: "section",
@@ -459,7 +514,10 @@ export class ETradeSlackTradingService {
             {
               type: "context",
               elements: [
-                { type: "mrkdwn", text: `Status: *CANCELLED* • Authorizer: \`${authorizerDid}\` • ${timestamp}` },
+                {
+                  type: "mrkdwn",
+                  text: `Status: *CANCELLED* • Authorizer: \`${authorizerDid}\` • ${timestamp}`,
+                },
               ],
             },
           ],
@@ -483,22 +541,27 @@ export class ETradeSlackTradingService {
       if (snapMatch) {
         const target = snapMatch[1].trim();
         const browserService = new BrowserService(this.env);
-        const trade = (await orm.trades?.findById(target.toLowerCase())) || (await orm.trades?.findById(target));
+        const trade =
+          (await orm.trades?.findById(target.toLowerCase())) ||
+          (await orm.trades?.findById(target));
 
         if (trade) {
-          const snapRes = await browserService.sendTransactionSnapToSlack({
-            transactionId: trade.id,
-            symbol: trade.symbol,
-            action: trade.action,
-            quantity: trade.quantity,
-            price: trade.price,
-            orderType: trade.orderType,
-            status: trade.status,
-            totalValue: trade.totalValue,
-            environment: (this.env.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
-            timestamp: trade.updatedAt || trade.createdAt,
-            humanApproved: Boolean((trade as any).authorizerDid),
-          }, { channel });
+          const snapRes = await browserService.sendTransactionSnapToSlack(
+            {
+              transactionId: trade.id,
+              symbol: trade.symbol,
+              action: trade.action,
+              quantity: trade.quantity,
+              price: trade.price,
+              orderType: trade.orderType,
+              status: trade.status,
+              totalValue: trade.totalValue,
+              environment: etradeEnvironment(this.env),
+              timestamp: trade.updatedAt || trade.createdAt,
+              humanApproved: Boolean((trade as any).authorizerDid),
+            },
+            { channel },
+          );
 
           const snapMsg: SlackBlockKitPayload = {
             channel,
@@ -514,10 +577,13 @@ export class ETradeSlackTradingService {
             timestamp,
           };
         } else {
-          const snapRes = await browserService.captureAndSendToSlack(`https://finance.yahoo.com/quote/${target.toUpperCase()}`, {
-            channel,
-            caption: `Market chart snapshot for ${target.toUpperCase()} requested by <@${user}>`,
-          });
+          const snapRes = await browserService.captureAndSendToSlack(
+            `https://finance.yahoo.com/quote/${target.toUpperCase()}`,
+            {
+              channel,
+              caption: `Market chart snapshot for ${target.toUpperCase()} requested by <@${user}>`,
+            },
+          );
           const snapMsg: SlackBlockKitPayload = {
             channel,
             thread_ts: threadTs,
@@ -537,7 +603,9 @@ export class ETradeSlackTradingService {
       // paid actions (all tiers, v1) and tier-gated trading actions
       // BEFORE anything executes, exactly as on the email seam.
       if (this.principal) {
-        const peek = await planNLQ(this.env, queryText, { untrustedContent: true });
+        const peek = await planNLQ(this.env, queryText, {
+          untrustedContent: true,
+        });
         const refusal = channelPlanRefusal(peek, this.principal);
         if (refusal) {
           return this.refuseSlackEvent(channel, threadTs, `🔒 ${refusal}`, undefined, timestamp);
@@ -562,16 +630,30 @@ export class ETradeSlackTradingService {
       // Issue #5148: every card below names the broker this surface resolves,
       // not the first broker in the catalogue. Resolved once per event.
       const brokerLabel = (await resolveChannelBroker(this.env)).presentation.label;
-      const rowText = nlqRes.rows.slice(0, 50).map((row) => JSON.stringify(row)).join("\n");
-      const responseText = [nlqRes.summary || "NLQ request processed.", rowText].filter(Boolean).join("\n\n");
-      const responseHtml = `<h2>NLQ research response</h2><p>${escapeHtml(nlqRes.summary || "NLQ request processed.")}</p>` +
+      const rowText = nlqRes.rows
+        .slice(0, 50)
+        .map((row) => JSON.stringify(row))
+        .join("\n");
+      const responseText = [nlqRes.summary || "NLQ request processed.", rowText]
+        .filter(Boolean)
+        .join("\n\n");
+      const responseHtml =
+        `<h2>NLQ research response</h2><p>${escapeHtml(nlqRes.summary || "NLQ request processed.")}</p>` +
         (nlqRes.rows.length > 0
-          ? `<pre style="white-space:pre-wrap">${escapeHtml(nlqRes.rows.slice(0, 50).map((row) => JSON.stringify(row, null, 2)).join("\n\n"))}</pre>`
+          ? `<pre style="white-space:pre-wrap">${escapeHtml(
+              nlqRes.rows
+                .slice(0, 50)
+                .map((row) => JSON.stringify(row, null, 2))
+                .join("\n\n"),
+            )}</pre>`
           : "");
-      const deliveryAllowed = !["preview_order", "execute_order"].includes(action) &&
+      const deliveryAllowed =
+        !["preview_order", "execute_order"].includes(action) &&
         !["create", "update", "delete"].includes(plan.operation);
       const emailRequested = Boolean(emailTo) || /\bemail\b/i.test(rawText);
-      let emailStatus = emailRequested ? "not sent (add `email results to you@example.com`)" : "not requested";
+      let emailStatus = emailRequested
+        ? "not sent (add `email results to you@example.com`)"
+        : "not requested";
       if (deliveryAllowed && emailTo) {
         // Issue #143 P0: emailTo domain allowlist (EMAIL_TO_ALLOWED_DOMAINS).
         // When configured, only listed domains are accepted; when unset,
@@ -580,34 +662,50 @@ export class ETradeSlackTradingService {
         if (!emailCheck.ok) {
           emailStatus = `failed (${emailCheck.reason})`;
         } else {
-          const emailAgent = new ETradeEmailTradingService(this.env, orm, this.sessionId, this.principal);
-          emailStatus = await emailAgent.sendOutboundEmail(
+          const emailAgent = new ETradeEmailTradingService(
+            this.env,
+            orm,
+            this.sessionId,
+            this.principal,
+          );
+          emailStatus = (await emailAgent.sendOutboundEmail(
             emailTo,
             "NLQ response",
             responseHtml,
             responseText,
-          ) ? `sent to ${emailTo}` : `failed for ${emailTo}`;
+          ))
+            ? `sent to ${emailTo}`
+            : `failed for ${emailTo}`;
         }
       }
       const webhook = new ETradeWebhookService(this.orm, this.env, this.sessionId);
-      const webhookResult: { success: boolean; error?: string; status?: number } =
+      const webhookResult: {
+        success: boolean;
+        error?: string;
+        status?: number;
+      } =
         deliveryAllowed && this.env.OUTBOUND_WEBHOOK_URL && this.env.OUTBOUND_WEBHOOK_SECRET
-        ? await webhook.dispatchOutboundWebhook("nlq.response", {
-          query: queryText,
-          domain: nlqRes.domain,
-          action,
-          result: {
-            count: nlqRes.count,
-            status: nlqRes.status,
-            summary: nlqRes.summary,
-            rows: nlqRes.rows.slice(0, 50),
-            executedAt: nlqRes.executedAt,
-          },
-          source: "slack",
-          channel,
-          user: event.user,
-        })
-        : { success: false, error: deliveryAllowed ? "Outbound webhook is not configured." : "Not sent for a state-changing action." };
+          ? await webhook.dispatchOutboundWebhook("nlq.response", {
+              query: queryText,
+              domain: nlqRes.domain,
+              action,
+              result: {
+                count: nlqRes.count,
+                status: nlqRes.status,
+                summary: nlqRes.summary,
+                rows: nlqRes.rows.slice(0, 50),
+                executedAt: nlqRes.executedAt,
+              },
+              source: "slack",
+              channel,
+              user: event.user,
+            })
+          : {
+              success: false,
+              error: deliveryAllowed
+                ? "Outbound webhook is not configured."
+                : "Not sent for a state-changing action.",
+            };
       const deliveryStatus = `Email: ${emailStatus}. Signed webhook: ${webhookResult.success ? "sent" : webhookResult.error || `HTTP ${webhookResult.status}`}.`;
 
       let blockKitMessage: SlackBlockKitPayload;
@@ -631,12 +729,24 @@ export class ETradeSlackTradingService {
             {
               type: "section",
               fields: [
-                { type: "mrkdwn", text: `*Last Price:*\n*${q.lastPrice || "$0.00"}*` },
-                { type: "mrkdwn", text: `*24h Change:*\n${q.change || "0.00%"}` },
+                {
+                  type: "mrkdwn",
+                  text: `*Last Price:*\n*${q.lastPrice || "$0.00"}*`,
+                },
+                {
+                  type: "mrkdwn",
+                  text: `*24h Change:*\n${q.change || "0.00%"}`,
+                },
                 { type: "mrkdwn", text: `*Bid / Ask:*\n${q.bidAsk || "N/A"}` },
                 { type: "mrkdwn", text: `*Volume:*\n${q.volume || "N/A"}` },
-                { type: "mrkdwn", text: `*52-Week Range:*\n${q.range52Week || "N/A"}` },
-                { type: "mrkdwn", text: `*Market Cap:*\n${q.marketCap || "N/A"}` },
+                {
+                  type: "mrkdwn",
+                  text: `*52-Week Range:*\n${q.range52Week || "N/A"}`,
+                },
+                {
+                  type: "mrkdwn",
+                  text: `*Market Cap:*\n${q.marketCap || "N/A"}`,
+                },
               ],
             },
             {
@@ -668,14 +778,17 @@ export class ETradeSlackTradingService {
         const topStocks = stocks.slice(0, 5);
 
         const stockFields = topStocks.flatMap((s: any) => [
-          { type: "mrkdwn", text: `*${s.symbol}* (${s.exchange || "N/A"})\n${s.price} (${s.change})` },
+          {
+            type: "mrkdwn",
+            text: `*${s.symbol}* (${s.exchange || "N/A"})\n${s.price} (${s.change})`,
+          },
           { type: "mrkdwn", text: `*Market cap:* ${s.marketCap || "N/A"}` },
         ]);
 
         blockKitMessage = {
           channel,
           thread_ts: threadTs,
-              text: `Live Stock Listings: ${stocks.length} equities matched`,
+          text: `Live Stock Listings: ${stocks.length} equities matched`,
           blocks: [
             {
               type: "header",
@@ -694,7 +807,10 @@ export class ETradeSlackTradingService {
             },
             {
               type: "section",
-              fields: stockFields.length > 0 ? stockFields : [{ type: "mrkdwn", text: "No equities matched criteria." }],
+              fields:
+                stockFields.length > 0
+                  ? stockFields
+                  : [{ type: "mrkdwn", text: "No equities matched criteria." }],
             },
             {
               type: "context",
@@ -770,14 +886,22 @@ export class ETradeSlackTradingService {
               elements: [
                 {
                   type: "button",
-                  text: { type: "plain_text", text: "✓ Approve & Submit", emoji: true },
+                  text: {
+                    type: "plain_text",
+                    text: "✓ Approve & Submit",
+                    emoji: true,
+                  },
                   style: "primary",
                   action_id: "etrade_approve_order",
                   value: orderId,
                 },
                 {
                   type: "button",
-                  text: { type: "plain_text", text: "✕ Cancel Draft", emoji: true },
+                  text: {
+                    type: "plain_text",
+                    text: "✕ Cancel Draft",
+                    emoji: true,
+                  },
                   style: "danger",
                   action_id: "etrade_cancel_order",
                   value: orderId,
@@ -855,23 +979,36 @@ export class ETradeSlackTradingService {
 
       if (domain === "research") {
         const rows: Array<Record<string, unknown>> = nlqRes.rows || [];
-        const details = rows.slice(0, 5).map((row) => {
-          const label = String(row.symbol || row.company || row.companyName || "Research result");
-          const fields = Object.entries(row)
-            .filter(([key]) => !["symbol", "company", "companyName"].includes(key))
-            .slice(0, 6)
-            .map(([key, value]) => `${key}: ${String(value)}`)
-            .join(" · ");
-          return `• *${label}*${fields ? ` — ${fields}` : ""}`;
-        }).join("\n");
+        const details = rows
+          .slice(0, 5)
+          .map((row) => {
+            const label = String(row.symbol || row.company || row.companyName || "Research result");
+            const fields = Object.entries(row)
+              .filter(([key]) => !["symbol", "company", "companyName"].includes(key))
+              .slice(0, 6)
+              .map(([key, value]) => `${key}: ${String(value)}`)
+              .join(" · ");
+            return `• *${label}*${fields ? ` — ${fields}` : ""}`;
+          })
+          .join("\n");
         const reportText = `${nlqRes.summary || "Market research completed."}${details ? `\n\n${details}` : ""}`;
         blockKitMessage = {
           channel,
           thread_ts: threadTs,
           text: reportText.slice(0, 3000),
           blocks: [
-            { type: "header", text: { type: "plain_text", text: "Market Research Results", emoji: true } },
-            { type: "section", text: { type: "mrkdwn", text: reportText.slice(0, 2900) } },
+            {
+              type: "header",
+              text: {
+                type: "plain_text",
+                text: "Market Research Results",
+                emoji: true,
+              },
+            },
+            {
+              type: "section",
+              text: { type: "mrkdwn", text: reportText.slice(0, 2900) },
+            },
           ],
         };
         await this.postSlackMessage(blockKitMessage, deliveryStatus);
@@ -884,14 +1021,31 @@ export class ETradeSlackTradingService {
         };
       }
 
-      if (domain === "trading" && ["options_screen", "options_strategies", "options_best_trade", "options_opportunities"].includes(action)) {
+      if (
+        domain === "trading" &&
+        [
+          "options_screen",
+          "options_strategies",
+          "options_best_trade",
+          "options_opportunities",
+        ].includes(action)
+      ) {
         const rows: Array<Record<string, unknown>> = nlqRes.rows || [];
-        const details = rows.slice(0, 5).map((row, index) => {
-          const label = String(row.label || row.strategy || row.contractSymbol || row.symbol || `Result ${index + 1}`);
-          const score = row.score ?? row.compositeScore;
-          const reason = row.reason || row.summary || row.status;
-          return `• *${label}*${score !== undefined ? ` — score ${score}` : ""}${reason ? `\n  ${String(reason).slice(0, 250)}` : ""}`;
-        }).join("\n");
+        const details = rows
+          .slice(0, 5)
+          .map((row, index) => {
+            const label = String(
+              row.label ||
+                row.strategy ||
+                row.contractSymbol ||
+                row.symbol ||
+                `Result ${index + 1}`,
+            );
+            const score = row.score ?? row.compositeScore;
+            const reason = row.reason || row.summary || row.status;
+            return `• *${label}*${score !== undefined ? ` — score ${score}` : ""}${reason ? `\n  ${String(reason).slice(0, 250)}` : ""}`;
+          })
+          .join("\n");
         const reportText = `${nlqRes.summary || "Options research completed."}${details ? `\n\n${details}` : ""}\n\nResearch only — no orders were placed.`;
         blockKitMessage = {
           channel,
@@ -900,7 +1054,11 @@ export class ETradeSlackTradingService {
           blocks: [
             {
               type: "header",
-              text: { type: "plain_text", text: "Options Research Results", emoji: true },
+              text: {
+                type: "plain_text",
+                text: "Options Research Results",
+                emoji: true,
+              },
             },
             {
               type: "section",
@@ -928,7 +1086,9 @@ export class ETradeSlackTradingService {
             type: "section",
             text: {
               type: "mrkdwn",
-              text: nlqRes.summary || "Hello! Ask about quotes (e.g. `quote NVDA`), screening (`screen oversold tech`), or portfolio (`show positions`).",
+              text:
+                nlqRes.summary ||
+                "Hello! Ask about quotes (e.g. `quote NVDA`), screening (`screen oversold tech`), or portfolio (`show positions`).",
             },
           },
         ],
@@ -1003,10 +1163,10 @@ export class ETradeSlackTradingService {
               actionId === "etrade_approve_options_order" ||
               actionId === "etrade_preview_options"
             ? "preview"
-            // Issue #2041 S2: the journey gate authorizes proposals,
-            // not execution — preview tier. Per-order trade tier
-            // still applies at trade approval.
-            : actionId === "saga_journey_approve" || actionId === "saga_journey_deny"
+            : // Issue #2041 S2: the journey gate authorizes proposals,
+              // not execution — preview tier. Per-order trade tier
+              // still applies at trade approval.
+              actionId === "saga_journey_approve" || actionId === "saga_journey_deny"
               ? "preview"
               : "read";
       if (!tierAtLeast(this.principal.tier, requiredTier)) {
@@ -1107,7 +1267,10 @@ export class ETradeSlackTradingService {
       try {
         result = await deliverJourneyDecision(
           this.env.SAGA_WORKFLOW as unknown as SagaJourneyBinding,
-          { sagaId, decision: { sagaId, decision, deciderLogin, surface: "slack" } },
+          {
+            sagaId,
+            decision: { sagaId, decision, deciderLogin, surface: "slack" },
+          },
         );
       } catch (err) {
         return {
@@ -1212,9 +1375,15 @@ export class ETradeSlackTradingService {
         {
           type: "section",
           fields: [
-            { type: "mrkdwn", text: `*Action:*\n${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}` },
+            {
+              type: "mrkdwn",
+              text: `*Action:*\n${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}`,
+            },
             { type: "mrkdwn", text: `*Broker Order ID:*\n\`${execId}\`` },
-            { type: "mrkdwn", text: `*Execution Total:*\n$${targetTrade.totalValue.toFixed(2)} USD` },
+            {
+              type: "mrkdwn",
+              text: `*Execution Total:*\n$${targetTrade.totalValue.toFixed(2)} USD`,
+            },
             { type: "mrkdwn", text: `*Authorizer:*\n<@${user.id}>` },
           ],
         },
@@ -1233,21 +1402,24 @@ export class ETradeSlackTradingService {
       if (isSuccess) {
         try {
           const browserService = new BrowserService(this.env);
-          await browserService.sendTransactionSnapToSlack({
-            transactionId: targetTrade.id,
-            symbol: targetTrade.symbol,
-            action: targetTrade.action,
-            quantity: targetTrade.quantity,
-            price: targetTrade.price,
-            orderType: targetTrade.orderType,
-            status: "EXECUTED",
-            totalValue: targetTrade.totalValue,
-            environment: (this.env.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
-            timestamp,
-            // This dispatch follows the human's approve interaction — a
-            // recorded HITL approval (issue #120).
-            humanApproved: true,
-          }, { channel: payload.channel?.id });
+          await browserService.sendTransactionSnapToSlack(
+            {
+              transactionId: targetTrade.id,
+              symbol: targetTrade.symbol,
+              action: targetTrade.action,
+              quantity: targetTrade.quantity,
+              price: targetTrade.price,
+              orderType: targetTrade.orderType,
+              status: "EXECUTED",
+              totalValue: targetTrade.totalValue,
+              environment: etradeEnvironment(this.env),
+              timestamp,
+              // This dispatch follows the human's approve interaction — a
+              // recorded HITL approval (issue #120).
+              humanApproved: true,
+            },
+            { channel: payload.channel?.id },
+          );
         } catch (snapErr) {
           structuredLog.warn("slackAgent.snap_receipt_delivery_failed", {
             message: "[ETradeSlackAgent] Could not deliver snap receipt",
@@ -1260,7 +1432,9 @@ export class ETradeSlackTradingService {
       // Update message in Slack if response_url is available
       if (payload.response_url) {
         await this.postResponseUrl(payload.response_url, {
-          text: isSuccess ? `✅ Order ${orderId} executed on ${channelBroker.presentation.label}` : `❌ Execution failed for order ${orderId}`,
+          text: isSuccess
+            ? `✅ Order ${orderId} executed on ${channelBroker.presentation.label}`
+            : `❌ Execution failed for order ${orderId}`,
           blocks: replacementBlocks,
           replace_original: true,
         });
@@ -1271,7 +1445,9 @@ export class ETradeSlackTradingService {
         actionId,
         orderId,
         status: isSuccess ? "executed" : "error",
-        message: isSuccess ? `Order successfully routed to ${channelBroker.presentation.label} (Ref: ${execId})` : (execMessage || "Failed"),
+        message: isSuccess
+          ? `Order successfully routed to ${channelBroker.presentation.label} (Ref: ${execId})`
+          : execMessage || "Failed",
         replacementBlocks,
         proposerDid: AGENT_DIDS.TRADING,
         authorizerDid,
@@ -1287,26 +1463,31 @@ export class ETradeSlackTradingService {
       }
       if (targetTrade) {
         const browserService = new BrowserService(this.env);
-        const snapRes = await browserService.sendTransactionSnapToSlack({
-          transactionId: targetTrade.id,
-          symbol: targetTrade.symbol,
-          action: targetTrade.action,
-          quantity: targetTrade.quantity,
-          price: targetTrade.price,
-          orderType: targetTrade.orderType,
-          status: targetTrade.status,
-          totalValue: targetTrade.totalValue,
-          environment: (this.env.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
-          timestamp: targetTrade.updatedAt || targetTrade.createdAt,
-          humanApproved: Boolean((targetTrade as any).authorizerDid),
-        }, { channel: payload.channel?.id });
+        const snapRes = await browserService.sendTransactionSnapToSlack(
+          {
+            transactionId: targetTrade.id,
+            symbol: targetTrade.symbol,
+            action: targetTrade.action,
+            quantity: targetTrade.quantity,
+            price: targetTrade.price,
+            orderType: targetTrade.orderType,
+            status: targetTrade.status,
+            totalValue: targetTrade.totalValue,
+            environment: etradeEnvironment(this.env),
+            timestamp: targetTrade.updatedAt || targetTrade.createdAt,
+            humanApproved: Boolean((targetTrade as any).authorizerDid),
+          },
+          { channel: payload.channel?.id },
+        );
 
         return {
           success: snapRes.success,
           actionId,
           orderId,
           status: "executed",
-          message: snapRes.success ? `Snapshot for ${targetTrade.symbol} delivered to Slack!` : `Not delivered — ${snapRes.error || "Failed"}`,
+          message: snapRes.success
+            ? `Snapshot for ${targetTrade.symbol} delivered to Slack!`
+            : `Not delivered — ${snapRes.error || "Failed"}`,
           timestamp,
         };
       }
@@ -1432,9 +1613,7 @@ export class ETradeSlackTradingService {
         // #6102: the row writes to D1 now; a null port (AGENT_DB
         // unbound) skips, a failed write warns via the catch below.
         try {
-          const port = await auditEventPort(
-            this.env as unknown as { AGENT_DB?: unknown },
-          );
+          const port = await auditEventPort(this.env as unknown as { AGENT_DB?: unknown });
           if (port) {
             await port.create({
               id: crypto.randomUUID(),
@@ -1638,7 +1817,8 @@ export class ETradeSlackTradingService {
 
       const trades = this.orm?.trades;
       if (isOrderId && trades) {
-        const trade = (await trades.findById(target.toLowerCase())) || (await trades.findById(target));
+        const trade =
+          (await trades.findById(target.toLowerCase())) || (await trades.findById(target));
         if (trade) {
           const snapRes = await browserService.sendTransactionSnapToSlack(
             {
@@ -1656,7 +1836,7 @@ export class ETradeSlackTradingService {
               // an approval was actually recorded for this trade.
               humanApproved: Boolean((trade as any).authorizerDid),
             },
-            { channel: channelId }
+            { channel: channelId },
           );
           return Response.json({
             response_type: "in_channel",
@@ -1690,7 +1870,7 @@ export class ETradeSlackTradingService {
         this.env,
         this.identityLogin(),
         did,
-        this.nlqOptions()
+        this.nlqOptions(),
       );
       const q = result.rows?.[0] || {};
       const payload: SlackBlockKitPayload = {
@@ -1699,12 +1879,19 @@ export class ETradeSlackTradingService {
         blocks: [
           {
             type: "header",
-            text: { type: "plain_text", text: `📈 ${commandBrokerLabel} Quote: ${symbol}`, emoji: true },
+            text: {
+              type: "plain_text",
+              text: `📈 ${commandBrokerLabel} Quote: ${symbol}`,
+              emoji: true,
+            },
           },
           {
             type: "section",
             fields: [
-              { type: "mrkdwn", text: `*Last Price:*\n*${q.lastPrice || "$0.00"}*` },
+              {
+                type: "mrkdwn",
+                text: `*Last Price:*\n*${q.lastPrice || "$0.00"}*`,
+              },
               { type: "mrkdwn", text: `*24h Change:*\n${q.change || "0.00%"}` },
               { type: "mrkdwn", text: `*Bid / Ask:*\n${q.bidAsk || "N/A"}` },
               { type: "mrkdwn", text: `*Volume:*\n${q.volume || "N/A"}` },
@@ -1713,7 +1900,10 @@ export class ETradeSlackTradingService {
           {
             type: "context",
             elements: [
-              { type: "mrkdwn", text: `Requested by <@${userId}> • Attested by Slack Agent (\`${AGENT_DIDS.TRADING}\`)` },
+              {
+                type: "mrkdwn",
+                text: `Requested by <@${userId}> • Attested by Slack Agent (\`${AGENT_DIDS.TRADING}\`)`,
+              },
             ],
           },
         ],
@@ -1734,7 +1924,7 @@ export class ETradeSlackTradingService {
         this.env,
         this.identityLogin(),
         did,
-        this.nlqOptions()
+        this.nlqOptions(),
       );
       const row = result.rows?.[0] || {};
       const orderId = String(row.orderId || `ord_${Date.now()}`);
@@ -1750,7 +1940,11 @@ export class ETradeSlackTradingService {
         blocks: [
           {
             type: "header",
-            text: { type: "plain_text", text: `⚠️ Order Preview Ticket: ${action} ${symbol}`, emoji: true },
+            text: {
+              type: "plain_text",
+              text: `⚠️ Order Preview Ticket: ${action} ${symbol}`,
+              emoji: true,
+            },
           },
           {
             type: "section",
@@ -1766,21 +1960,33 @@ export class ETradeSlackTradingService {
             elements: [
               {
                 type: "button",
-                text: { type: "plain_text", text: "✓ Approve & Submit", emoji: true },
+                text: {
+                  type: "plain_text",
+                  text: "✓ Approve & Submit",
+                  emoji: true,
+                },
                 style: "primary",
                 value: orderId,
                 action_id: "approve_trade",
               },
               {
                 type: "button",
-                text: { type: "plain_text", text: "✕ Reject Draft", emoji: true },
+                text: {
+                  type: "plain_text",
+                  text: "✕ Reject Draft",
+                  emoji: true,
+                },
                 style: "danger",
                 value: orderId,
                 action_id: "reject_trade",
               },
               {
                 type: "button",
-                text: { type: "plain_text", text: "📸 Snap Receipt", emoji: true },
+                text: {
+                  type: "plain_text",
+                  text: "📸 Snap Receipt",
+                  emoji: true,
+                },
                 value: orderId,
                 action_id: "snap_trade",
               },
@@ -1803,7 +2009,7 @@ export class ETradeSlackTradingService {
         this.env,
         this.identityLogin(),
         did,
-        this.nlqOptions()
+        this.nlqOptions(),
       );
       return Response.json({
         response_type: "ephemeral",
@@ -1826,7 +2032,7 @@ export class ETradeSlackTradingService {
         this.env,
         this.identityLogin(),
         did,
-        this.nlqOptions()
+        this.nlqOptions(),
       );
       return Response.json({
         response_type: "in_channel",
@@ -1837,7 +2043,8 @@ export class ETradeSlackTradingService {
     // Default /help
     return Response.json({
       response_type: "ephemeral",
-      text: `🤖 *${commandBrokerLabel} Slack Trading Agent Commands:*\n` +
+      text:
+        `🤖 *${commandBrokerLabel} Slack Trading Agent Commands:*\n` +
         "• `/trade buy 10 NVDA limit 130.00` - Create interactive order preview with HITL approval buttons\n" +
         "• `/quote AAPL` - Live market quote card\n" +
         "• `/snap SPY` or `/snap ORD_123` - Command Browser Agent to take visual snapshot & deliver to Slack\n" +
@@ -1853,19 +2060,28 @@ export class ETradeSlackTradingService {
    */
   async sendPreTradeApprovalTicket(
     draft: PreTradeApprovalDraft,
-    options: { channel?: string; threadTs?: string; webhookUrl?: string } = {}
-  ): Promise<{ success: boolean; payload: SlackBlockKitPayload; orderId: string }> {
+    options: { channel?: string; threadTs?: string; webhookUrl?: string } = {},
+  ): Promise<{
+    success: boolean;
+    payload: SlackBlockKitPayload;
+    orderId: string;
+  }> {
     const orderId = draft.orderId;
     const actionStr = (draft.action || "BUY").toUpperCase();
     const symbol = (draft.symbol || "EQUITY").toUpperCase();
     const qty = Number(draft.quantity) || 1;
     const orderType = draft.orderType || "MARKET";
-    const priceStr = typeof draft.estimatedPrice === "number"
-      ? `$${draft.estimatedPrice.toFixed(2)}`
-      : String(draft.estimatedPrice || (draft.limitPrice ? `$${draft.limitPrice.toFixed(2)}` : "Market"));
-    const totalStr = typeof draft.estimatedTotal === "number"
-      ? `$${draft.estimatedTotal.toFixed(2)}`
-      : String(draft.estimatedTotal || "$0.00");
+    const priceStr =
+      typeof draft.estimatedPrice === "number"
+        ? `$${draft.estimatedPrice.toFixed(2)}`
+        : String(
+            draft.estimatedPrice ||
+              (draft.limitPrice ? `$${draft.limitPrice.toFixed(2)}` : "Market"),
+          );
+    const totalStr =
+      typeof draft.estimatedTotal === "number"
+        ? `$${draft.estimatedTotal.toFixed(2)}`
+        : String(draft.estimatedTotal || "$0.00");
     const proposerDid = draft.proposerDid || AGENT_DIDS.TRADING;
     const channel = options.channel || draft.channel;
     // Issue #5131: the shared HITL card names the broker the approval path will
@@ -1909,7 +2125,11 @@ export class ETradeSlackTradingService {
           elements: [
             {
               type: "button",
-              text: { type: "plain_text", text: "✓ Approve & Submit", emoji: true },
+              text: {
+                type: "plain_text",
+                text: "✓ Approve & Submit",
+                emoji: true,
+              },
               style: "primary",
               action_id: "etrade_approve_order",
               value: orderId,
@@ -1923,7 +2143,11 @@ export class ETradeSlackTradingService {
             },
             {
               type: "button",
-              text: { type: "plain_text", text: "📸 Snap Receipt", emoji: true },
+              text: {
+                type: "plain_text",
+                text: "📸 Snap Receipt",
+                emoji: true,
+              },
               action_id: "snap_trade",
               value: orderId,
             },
@@ -2019,7 +2243,8 @@ export class ETradeSlackTradingService {
     // 3. Deliver via cfpay A2A Slack agent if configured
     if (cfpay) {
       try {
-        const channel = (payload as any).channel ||
+        const channel =
+          (payload as any).channel ||
           (this.env as any).SLACK_CHANNEL ||
           (this.env as any).SCREENER_SLACK_CHANNEL;
         const res = await cfpayPostToSlack(cfpay, payload.text, channel);
@@ -2071,7 +2296,7 @@ export class ETradeSlackTradingService {
     ].join(",");
 
     return `https://slack.com/oauth/v2/authorize?client_id=${encodeURIComponent(
-      clientId
+      clientId,
     )}&scope=${encodeURIComponent(scopes)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
   }
 
@@ -2082,8 +2307,13 @@ export class ETradeSlackTradingService {
     code: string,
     clientId: string,
     clientSecret: string,
-    redirectUri: string
-  ): Promise<{ accessToken: string; teamId: string; teamName: string; botUserId: string }> {
+    redirectUri: string,
+  ): Promise<{
+    accessToken: string;
+    teamId: string;
+    teamName: string;
+    botUserId: string;
+  }> {
     const res = await fetch("https://slack.com/api/oauth.v2.access", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },

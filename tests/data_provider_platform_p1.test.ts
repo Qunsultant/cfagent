@@ -6,12 +6,16 @@
  *    etrade, public, yahoo, nasdaq, alpaca — and the capability list is
  *    exactly quotes / optionsChains / screenUniverse / historicalBars /
  *    fundamentals / news. No fourth spelling creeps in.
- *  - The provider-config store (mas_data_providers) round-trips a config
- *    record (write → read, update → read, §17.3), holds credential
- *    REFERENCES only, and seeds the five providers in the owner
- *    precedence order (alpaca 1, etrade 2, public 3, yahoo 4, nasdaq 5 — #7743)
- *    with lifecycle states reflecting reality: the existing four are
- *    "configured", public is "registered" (descriptor only, no adapter).
+ *  - The provider-config store (D1 agent_data_providers, via the
+ *    ProviderConfigStore port — the DO-SQLite free functions retired
+ *    with #7530) round-trips a config record (write → read, update →
+ *    read, §17.3), holds credential REFERENCES only, and seeds the
+ *    nine census providers (#7827 item 1) in owner precedence order
+ *    (alpaca 1, etrade 2, public 3, yahoo 4, nasdaq 5 — #7743) with
+ *    lifecycle states reflecting reality (#8547): adapter-backed
+ *    providers seed "enabled" so a fresh DB resolves immediately;
+ *    descriptor-only rows (public, tastytrade, ibkr) seed
+ *    "registered" and never resolve.
  *  - The registry resolves a capability to the highest-precedence
  *    provider whose config-store state is "enabled" (state AND flag),
  *    and fails EXPLICITLY (DataProviderNotFoundError) otherwise — the
@@ -38,36 +42,21 @@
  *    stub (mutation evidence that the kit actually checks shapes).
  */
 import { describe, it, expect } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import {
   DATA_PROVIDER_IDS,
   DATA_PROVIDER_CAPABILITIES,
 } from "../src/trading/dataProviders/contract";
-import type {
-  DataProvider,
-  DataProviderCapability,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataProviderCapability } from "../src/trading/dataProviders/contract";
 import {
   DataProviderRegistry,
   DataProviderNotFoundError,
 } from "../src/trading/dataProviders/registry";
 import {
-  PROVIDER_CONFIG_TABLE,
-  PROVIDER_ROUTING_TABLE,
-  ensureProviderConfigTable,
-  ensureProviderRoutingTable,
-  upsertProviderConfig,
-  getProviderConfig,
-  listProviderConfigs,
-  setProviderLifecycleState,
-  setProviderEnabled,
-  seedProviderConfigs,
-  upsertCapabilityRoute,
-  getCapabilityRoute,
-  listCapabilityRoutes,
-  seedCapabilityRoutes,
-} from "../src/trading/dataProviders/providerConfigStore";
-import type { ProviderConfigRecord } from "../src/trading/dataProviders/providerConfigStore";
+  createD1ProviderConfigDb,
+  D1ProviderConfigAdapter,
+} from "../src/data/d1ProviderConfigAdapter";
+import type { ProviderConfigRecord, ProviderConfigStore } from "../src/data/providerConfigPorts";
 import {
   createETradeDataProvider,
   createYahooDataProvider,
@@ -189,14 +178,11 @@ function fakeETradeService(configured = true) {
   return {
     getQuoteAsync: async (_symbol: string) => etradeQuoteFixture,
     getOptionChains: async (_params: unknown) => etradeChainFixture,
-    getStatus: () =>
-      ({ broker: "etrade", configured }) as unknown as ETradeBrokerStatus,
+    getStatus: () => ({ broker: "etrade", configured }) as unknown as ETradeBrokerStatus,
   };
 }
 
-function fakeMarketDataProvider(
-  providerId: "yfinance" | "alpaca"
-): IMarketDataProvider {
+function fakeMarketDataProvider(providerId: "yfinance" | "alpaca"): IMarketDataProvider {
   return {
     providerId,
     name: `fake-${providerId}`,
@@ -207,21 +193,43 @@ function fakeMarketDataProvider(
   };
 }
 
-function freshSql() {
-  return new MockSqlStorage() as any;
+function freshStore(): { mock: MockD1Database; store: ProviderConfigStore } {
+  const mock = new MockD1Database();
+  const store = new D1ProviderConfigAdapter(createD1ProviderConfigDb(mock as never), mock as never);
+  return { mock, store };
 }
 
-function seededStore() {
-  const sql = freshSql();
-  seedProviderConfigs(sql);
-  return sql;
+/** Seeded exactly as the seeding job leaves a fresh DB (#8547 enabled rows). */
+async function seededStoreRaw(): Promise<ProviderConfigStore> {
+  const { store } = freshStore();
+  await store.seedProviderConfigs();
+  await store.seedCapabilityRoutes();
+  return store;
+}
+
+/**
+ * Seeded, then the four adapter providers are returned to
+ * "configured" + disabled so registry/routing tests control
+ * enablement explicitly (the seeded state itself is pinned by the
+ * seed test over seededStoreRaw).
+ */
+async function seededStore(): Promise<ProviderConfigStore> {
+  const store = await seededStoreRaw();
+  for (const id of ["alpaca", "etrade", "yahoo", "nasdaq"]) {
+    await store.setProviderLifecycleState(id, "configured");
+    await store.setProviderEnabled(id, false);
+  }
+  return store;
 }
 
 /** Promote a provider to the only state the registry will resolve: state "enabled" AND flag on. */
-function enableProvider(sql: any, id: string): ProviderConfigRecord[] {
-  setProviderLifecycleState(sql, id, "enabled");
-  setProviderEnabled(sql, id, true);
-  return listProviderConfigs(sql);
+async function enableProvider(
+  store: ProviderConfigStore,
+  id: string,
+): Promise<ProviderConfigRecord[]> {
+  await store.setProviderLifecycleState(id, "enabled");
+  await store.setProviderEnabled(id, true);
+  return store.listProviderConfigs();
 }
 
 // ---------------------------------------------------------------------------
@@ -230,13 +238,7 @@ function enableProvider(sql: any, id: string): ProviderConfigRecord[] {
 
 describe("data provider vocabulary (issue #1118)", () => {
   it("pins the five owner-set provider ids in precedence order", () => {
-    expect(DATA_PROVIDER_IDS).toEqual([
-      "alpaca",
-      "etrade",
-      "public",
-      "yahoo",
-      "nasdaq",
-    ]);
+    expect(DATA_PROVIDER_IDS).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
   });
 
   it("pins the capability vocabulary", () => {
@@ -256,27 +258,22 @@ describe("data provider vocabulary (issue #1118)", () => {
 // ---------------------------------------------------------------------------
 
 describe("provider-config store (issue #1118)", () => {
-  it("creates the mas_data_providers table", () => {
-    const sql = freshSql();
-    const executed: string[] = [];
-    const recording = {
-      exec: (q: string, ...args: any[]) => {
-        executed.push(q);
-        return sql.exec(q, ...args);
-      },
+  it("provider rows live in the D1 agent_data_providers table (#7530)", async () => {
+    const { mock, store } = freshStore();
+    await store.seedProviderConfigs();
+    const tables = mock.sqlite
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_data_providers'")
+      .all() as Array<{ name: string }>;
+    expect(tables).toHaveLength(1);
+    const count = mock.sqlite.prepare("SELECT COUNT(*) AS n FROM agent_data_providers").get() as {
+      n: number;
     };
-    ensureProviderConfigTable(recording as any);
-    expect(PROVIDER_CONFIG_TABLE).toBe("mas_data_providers");
-    expect(
-      executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS `?mas_data_providers`?\b/i.test(q)
-      )
-    ).toBe(true);
+    expect(count.n).toBe(9);
   });
 
-  it("config write → read round-trip, credential reference only", () => {
-    const sql = freshSql();
-    const written = upsertProviderConfig(sql, {
+  it("config write → read round-trip, credential reference only", async () => {
+    const store = freshStore().store;
+    const written = await store.upsertProviderConfig({
       id: "etrade",
       adapterKind: "etrade-service",
       lifecycleState: "configured",
@@ -285,7 +282,7 @@ describe("provider-config store (issue #1118)", () => {
       credentialRef: "sessionstore:etrade:token",
       config: { tokenNamespace: "etrade", environments: ["TEST", "PROD"] },
     });
-    const back = getProviderConfig(sql, "etrade");
+    const back = await store.getProviderConfig("etrade");
     expect(back).not.toBeNull();
     expect(back).toEqual(written);
     expect(back?.adapterKind).toBe("etrade-service");
@@ -299,46 +296,52 @@ describe("provider-config store (issue #1118)", () => {
     });
   });
 
-  it("upsert updates in place — still one row, created_at preserved", () => {
-    const sql = freshSql();
-    const first = upsertProviderConfig(sql, {
+  it("upsert updates in place — still one row, created_at preserved", async () => {
+    const store = freshStore().store;
+    const first = await store.upsertProviderConfig({
       id: "yahoo",
       adapterKind: "yahoo-finance",
       lifecycleState: "configured",
       precedence: 3,
     });
-    const second = upsertProviderConfig(sql, {
+    const second = await store.upsertProviderConfig({
       id: "yahoo",
       adapterKind: "yahoo-finance",
       lifecycleState: "verified",
       precedence: 3,
     });
-    expect(listProviderConfigs(sql)).toHaveLength(1);
+    expect(await store.listProviderConfigs()).toHaveLength(1);
     expect(second.lifecycleState).toBe("verified");
     expect(second.createdAt).toBe(first.createdAt);
-    expect(getProviderConfig(sql, "yahoo")?.lifecycleState).toBe("verified");
+    expect((await store.getProviderConfig("yahoo"))?.lifecycleState).toBe("verified");
   });
 
-  it("seeds the five providers in owner precedence order with honest lifecycle states", () => {
-    const sql = seededStore();
-    const rows = listProviderConfigs(sql);
+  it("seeds the nine census providers (#7827 item 1) in owner precedence order with honest lifecycle states", async () => {
+    const store = await seededStoreRaw();
+    const rows = await store.listProviderConfigs();
     expect(rows.map((r) => r.id)).toEqual([
       "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
+      "tastytrade",
+      "ibkr",
+      "ishares",
+      "wikipedia",
     ]);
-    expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5]);
+    expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    // Existing providers exist and are configured; none is silently "enabled".
-    for (const id of ["etrade", "yahoo", "nasdaq", "alpaca"] as const) {
-      expect(byId.get(id)?.lifecycleState).toBe("configured");
+    // #8547: adapter-backed providers seed enabled so a fresh DB
+    // resolves immediately; descriptor-only rows seed registered.
+    for (const id of ["alpaca", "etrade", "yahoo", "nasdaq", "ishares", "wikipedia"] as const) {
+      expect(byId.get(id)?.lifecycleState).toBe("enabled");
+      expect(byId.get(id)?.enabled).toBe(true);
+    }
+    for (const id of ["public", "tastytrade", "ibkr"] as const) {
+      expect(byId.get(id)?.lifecycleState).toBe("registered");
       expect(byId.get(id)?.enabled).toBe(false);
     }
-    // public is a descriptor only in this slice.
-    expect(byId.get("public")?.lifecycleState).toBe("registered");
-    expect(byId.get("public")?.enabled).toBe(false);
     // Credential references, never values.
     expect(byId.get("etrade")?.credentialRef).toBe("sessionstore:etrade:token");
     expect(byId.get("alpaca")?.credentialRef).toBe("env:ALPACA_API_KEY");
@@ -347,67 +350,63 @@ describe("provider-config store (issue #1118)", () => {
     expect(byId.get("public")?.credentialRef).toBeNull();
   });
 
-  it("seeding is idempotent", () => {
-    const sql = seededStore();
-    seedProviderConfigs(sql);
-    expect(listProviderConfigs(sql)).toHaveLength(5);
+  it("seeding is idempotent", async () => {
+    const store = await seededStore();
+    await store.seedProviderConfigs();
+    expect(await store.listProviderConfigs()).toHaveLength(9);
   });
 
-  it("lifecycle + enabled transitions read back", () => {
-    const sql = seededStore();
-    setProviderLifecycleState(sql, "yahoo", "verified");
-    expect(getProviderConfig(sql, "yahoo")?.lifecycleState).toBe("verified");
-    setProviderEnabled(sql, "yahoo", true);
-    expect(getProviderConfig(sql, "yahoo")?.enabled).toBe(true);
-    expect(setProviderLifecycleState(sql, "public", "configured")?.id).toBe(
-      "public"
-    );
-    expect(setProviderEnabled(sql, "missing" as any, true)).toBeNull();
+  it("lifecycle + enabled transitions read back", async () => {
+    const store = await seededStore();
+    await store.setProviderLifecycleState("yahoo", "verified");
+    expect((await store.getProviderConfig("yahoo"))?.lifecycleState).toBe("verified");
+    await store.setProviderEnabled("yahoo", true);
+    expect((await store.getProviderConfig("yahoo"))?.enabled).toBe(true);
+    expect((await store.setProviderLifecycleState("public", "configured"))?.id).toBe("public");
+    expect(await store.setProviderEnabled("missing" as any, true)).toBeNull();
   });
 
-  it("creates the mas_data_provider_routes table", () => {
-    const sql = freshSql();
-    const executed: string[] = [];
-    const recording = {
-      exec: (q: string, ...args: any[]) => {
-        executed.push(q);
-        return sql.exec(q, ...args);
-      },
-    };
-    ensureProviderRoutingTable(recording as any);
-    expect(PROVIDER_ROUTING_TABLE).toBe("mas_data_provider_routes");
-    expect(
-      executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS `?mas_data_provider_routes`?\b/i.test(q)
+  it("capability routes live in the D1 agent_data_provider_routes table (#7530)", async () => {
+    const { mock, store } = freshStore();
+    await store.seedProviderConfigs();
+    await store.seedCapabilityRoutes();
+    const tables = mock.sqlite
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_data_provider_routes'",
       )
-    ).toBe(true);
+      .all() as Array<{ name: string }>;
+    expect(tables).toHaveLength(1);
+    const count = mock.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM agent_data_provider_routes")
+      .get() as { n: number };
+    expect(count.n).toBe(5);
   });
 
-  it("capability route write → read round-trip", () => {
-    const sql = freshSql();
-    const written = upsertCapabilityRoute(sql, {
+  it("capability route write → read round-trip", async () => {
+    const store = freshStore().store;
+    const written = await store.upsertCapabilityRoute({
       capability: "quotes",
       primaryProviderId: "etrade",
       gapFillProviderId: "yahoo",
     });
-    expect(getCapabilityRoute(sql, "quotes")).toEqual(written);
+    expect(await store.getCapabilityRoute("quotes")).toEqual(written);
     expect(written.primaryProviderId).toBe("etrade");
     expect(written.gapFillProviderId).toBe("yahoo");
     // Re-route in place: still one row for the capability.
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "quotes",
       primaryProviderId: "yahoo",
       gapFillProviderId: null,
     });
-    expect(listCapabilityRoutes(sql)).toHaveLength(1);
-    expect(getCapabilityRoute(sql, "quotes")?.primaryProviderId).toBe("yahoo");
-    expect(getCapabilityRoute(sql, "quotes")?.gapFillProviderId).toBeNull();
-    expect(getCapabilityRoute(sql, "news")).toBeNull();
+    expect(await store.listCapabilityRoutes()).toHaveLength(1);
+    expect((await store.getCapabilityRoute("quotes"))?.primaryProviderId).toBe("yahoo");
+    expect((await store.getCapabilityRoute("quotes"))?.gapFillProviderId).toBeNull();
+    expect(await store.getCapabilityRoute("news")).toBeNull();
   });
 
-  it("seeds TODAY's screening composition as capability routes", () => {
-    const sql = seededStore();
-    const routes = listCapabilityRoutes(sql);
+  it("seeds TODAY's screening composition as capability routes", async () => {
+    const store = await seededStore();
+    const routes = await store.listCapabilityRoutes();
     const byCapability = new Map(routes.map((r) => [r.capability, r]));
     // The stock screener composes: Nasdaq listings + Yahoo bars +
     // Alpaca quotes/chains with E*TRADE gap-fill (#7743 Alpaca paper
@@ -428,11 +427,11 @@ describe("provider-config store (issue #1118)", () => {
     expect(routes).toHaveLength(5);
   });
 
-  it("route seeding is idempotent and separable", () => {
-    const sql = freshSql();
-    seedCapabilityRoutes(sql);
-    seedCapabilityRoutes(sql);
-    expect(listCapabilityRoutes(sql)).toHaveLength(5);
+  it("route seeding is idempotent and separable", async () => {
+    const store = freshStore().store;
+    await store.seedCapabilityRoutes();
+    await store.seedCapabilityRoutes();
+    expect(await store.listCapabilityRoutes()).toHaveLength(5);
   });
 });
 
@@ -446,78 +445,69 @@ describe("data provider registry (issue #1118)", () => {
     registry.register(createETradeDataProvider(fakeETradeService() as any));
     registry.register(createYahooDataProvider(fakeMarketDataProvider("yfinance")));
     registry.register(createAlpacaDataProvider(fakeMarketDataProvider("alpaca")));
-    registry.register(
-      createNasdaqDataProvider(async () => nasdaqListingsFixture)
-    );
+    registry.register(createNasdaqDataProvider(async () => nasdaqListingsFixture));
     return registry;
   }
 
-  it("duplicate registration throws — provenance ids stay unambiguous", () => {
+  it("duplicate registration throws — provenance ids stay unambiguous", async () => {
     const registry = new DataProviderRegistry();
     registry.register(createYahooDataProvider(fakeMarketDataProvider("yfinance")));
     expect(() =>
-      registry.register(createYahooDataProvider(fakeMarketDataProvider("yfinance")))
+      registry.register(createYahooDataProvider(fakeMarketDataProvider("yfinance"))),
     ).toThrow(/already registered/);
   });
 
-  it("resolves a capability to the highest-precedence ENABLED provider", () => {
-    const sql = seededStore();
+  it("resolves a capability to the highest-precedence ENABLED provider", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "yahoo");
-    expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
-      "yahoo"
-    );
+    await enableProvider(store, "yahoo");
+    expect(registry.resolve("quotes", await store.listProviderConfigs()).id).toBe("yahoo");
     // etrade outranks yahoo once enabled (precedence 2 < 4).
-    enableProvider(sql, "etrade");
-    let configs = enableProvider(sql, "nasdaq");
+    await enableProvider(store, "etrade");
+    let configs = await enableProvider(store, "nasdaq");
     expect(registry.resolve("quotes", configs).id).toBe("etrade");
     expect(registry.resolve("optionsChains", configs).id).toBe("etrade");
     // #7743: alpaca (precedence 1) outranks etrade once enabled.
-    configs = enableProvider(sql, "alpaca");
+    configs = await enableProvider(store, "alpaca");
     expect(registry.resolve("quotes", configs).id).toBe("alpaca");
     expect(registry.resolve("optionsChains", configs).id).toBe("alpaca");
     // nasdaq is the only screenUniverse declarer; it resolves once enabled.
     expect(registry.resolve("screenUniverse", configs).id).toBe("nasdaq");
   });
 
-  it("skips a disabled provider and falls to the next precedence — by config, never silently", () => {
-    const sql = seededStore();
+  it("skips a disabled provider and falls to the next precedence — by config, never silently", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "etrade");
-    enableProvider(sql, "yahoo");
-    setProviderEnabled(sql, "etrade", false);
-    expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
-      "yahoo"
-    );
+    await enableProvider(store, "etrade");
+    await enableProvider(store, "yahoo");
+    await store.setProviderEnabled("etrade", false);
+    expect(registry.resolve("quotes", await store.listProviderConfigs()).id).toBe("yahoo");
   });
 
-  it("lifecycle gating: configured / verified states never resolve", () => {
-    const sql = seededStore();
+  it("lifecycle gating: configured / verified states never resolve", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    // Seeded state: everything "configured" — nothing may resolve.
-    expect(() => registry.resolve("quotes", listProviderConfigs(sql))).toThrow(
-      DataProviderNotFoundError
-    );
+    // seededStore premise: adapter providers "configured" — nothing may resolve.
+    let configs = await store.listProviderConfigs();
+    expect(() => registry.resolve("quotes", configs)).toThrow(DataProviderNotFoundError);
     // "verified" + flag on is still not "enabled".
-    setProviderLifecycleState(sql, "yahoo", "verified");
-    setProviderEnabled(sql, "yahoo", true);
-    expect(() => registry.resolve("quotes", listProviderConfigs(sql))).toThrow(
-      DataProviderNotFoundError
-    );
+    await store.setProviderLifecycleState("yahoo", "verified");
+    await store.setProviderEnabled("yahoo", true);
+    configs = await store.listProviderConfigs();
+    expect(() => registry.resolve("quotes", configs)).toThrow(DataProviderNotFoundError);
     // State "enabled" with the flag OFF does not resolve either.
-    setProviderLifecycleState(sql, "yahoo", "enabled");
-    setProviderEnabled(sql, "yahoo", false);
-    expect(() => registry.resolve("quotes", listProviderConfigs(sql))).toThrow(
-      DataProviderNotFoundError
-    );
+    await store.setProviderLifecycleState("yahoo", "enabled");
+    await store.setProviderEnabled("yahoo", false);
+    configs = await store.listProviderConfigs();
+    expect(() => registry.resolve("quotes", configs)).toThrow(DataProviderNotFoundError);
   });
 
-  it("explicit failure for a capability nobody enabled serves — typed error, no fallback", () => {
-    const sql = seededStore();
+  it("explicit failure for a capability nobody enabled serves — typed error, no fallback", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "etrade");
-    enableProvider(sql, "yahoo");
-    enableProvider(sql, "alpaca");
+    await enableProvider(store, "etrade");
+    await enableProvider(store, "yahoo");
+    await enableProvider(store, "alpaca");
     // #3932: "news" is no longer the unserved capability — the
     // Yahoo adapter declares it now, so resolving it succeeds
     // with yahoo enabled. "screenUniverse" is served only by
@@ -525,7 +515,7 @@ describe("data provider registry (issue #1118)", () => {
     // capability this test pins.
     let caught: unknown;
     try {
-      registry.resolve("screenUniverse", listProviderConfigs(sql));
+      registry.resolve("screenUniverse", await store.listProviderConfigs());
     } catch (err) {
       caught = err;
     }
@@ -539,12 +529,12 @@ describe("data provider registry (issue #1118)", () => {
   // protective assertion is unchanged: public still cannot resolve
   // while its lifecycle state is not "enabled". (This test-local
   // registry registers no public adapter, exactly as before.)
-  it("public never resolves while not enabled — the registered lifecycle state gates it", () => {
-    const sql = seededStore();
+  it("public never resolves while not enabled — the registered lifecycle state gates it", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
     // Every real provider enabled; public still cannot resolve anything.
     for (const id of ["etrade", "yahoo", "nasdaq", "alpaca"]) {
-      enableProvider(sql, id);
+      await enableProvider(store, id);
     }
     expect(registry.get("public")).toBeUndefined();
     // Even with a stub adapter registered under public's id, its seeded
@@ -561,17 +551,13 @@ describe("data provider registry (issue #1118)", () => {
       }),
     };
     registry.register(stub);
-    expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
-      "alpaca"
-    );
+    expect(registry.resolve("quotes", await store.listProviderConfigs()).id).toBe("alpaca");
     // And an artificially enabled public config with NO adapter registered
     // fails explicitly instead of inventing a provider.
     const bare = new DataProviderRegistry();
-    const pubSql = seededStore();
-    enableProvider(pubSql, "public");
-    expect(() =>
-      bare.resolve("quotes", listProviderConfigs(pubSql))
-    ).toThrow(DataProviderNotFoundError);
+    const pubStore = await seededStore();
+    const pubConfigs = await enableProvider(pubStore, "public");
+    expect(() => bare.resolve("quotes", pubConfigs)).toThrow(DataProviderNotFoundError);
   });
 });
 
@@ -585,23 +571,24 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     registry.register(createETradeDataProvider(fakeETradeService() as any));
     registry.register(createYahooDataProvider(fakeMarketDataProvider("yfinance")));
     registry.register(createAlpacaDataProvider(fakeMarketDataProvider("alpaca")));
-    registry.register(
-      createNasdaqDataProvider(async () => nasdaqListingsFixture)
-    );
+    registry.register(createNasdaqDataProvider(async () => nasdaqListingsFixture));
     return registry;
   }
 
-  function enableAll(sql: any) {
+  async function enableAll(store: ProviderConfigStore) {
     for (const id of ["etrade", "yahoo", "nasdaq", "alpaca"]) {
-      enableProvider(sql, id);
+      await enableProvider(store, id);
     }
-    return { configs: listProviderConfigs(sql), routes: listCapabilityRoutes(sql) };
+    return {
+      configs: await store.listProviderConfigs(),
+      routes: await store.listCapabilityRoutes(),
+    };
   }
 
-  it("returns the full routed assignment per capability — primary + declared gap-fill", () => {
-    const sql = seededStore();
+  it("returns the full routed assignment per capability — primary + declared gap-fill", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    const { configs, routes } = enableAll(sql);
+    const { configs, routes } = await enableAll(store);
 
     const quotes = registry.resolveRoute("quotes", configs, routes);
     expect(quotes.capability).toBe("quotes");
@@ -629,10 +616,10 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     expect(fundamentals.gapFill).toBeUndefined();
   });
 
-  it("gap-fill appears ONLY where declared — and never for quotes (issue #2144)", () => {
-    const sql = seededStore();
+  it("gap-fill appears ONLY where declared — and never for quotes (issue #2144)", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    const { configs } = enableAll(sql);
+    const { configs } = await enableAll(store);
     // Quotes: a stored route DOES declare yahoo as gap-fill, but the
     // owner ruling suppresses it — live quote rows are never
     // gap-filled. The policy is quotes-scoped: historicalBars still
@@ -643,123 +630,110 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     // ADR 0019 — so the registry omits the unservable gap-fill,
     // never fatal). No provider other than the yahoo primary declares
     // fundamentals, so there is no servable gap-fill for it at all.
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "quotes",
       primaryProviderId: "etrade",
       gapFillProviderId: "yahoo",
     });
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "fundamentals",
       primaryProviderId: "yahoo",
       gapFillProviderId: "alpaca",
     });
-    const routes = listCapabilityRoutes(sql);
+    const routes = await store.listCapabilityRoutes();
     expect(registry.resolveRoute("quotes", configs, routes).gapFill).toBeUndefined();
-    expect(
-      registry.resolveRoute("fundamentals", configs, routes).gapFill
-    ).toBeUndefined();
-    expect(
-      registry.resolveRoute("historicalBars", configs, routes).gapFill
-    ).toBeUndefined();
+    expect(registry.resolveRoute("fundamentals", configs, routes).gapFill).toBeUndefined();
+    expect(registry.resolveRoute("historicalBars", configs, routes).gapFill).toBeUndefined();
   });
 
-  it("a declared route overrides precedence for the primary slot", () => {
-    const sql = seededStore();
+  it("a declared route overrides precedence for the primary slot", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    const { configs } = enableAll(sql);
+    const { configs } = await enableAll(store);
     // Re-route quotes primary to yahoo (precedence still says alpaca=1).
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "quotes",
       primaryProviderId: "yahoo",
       gapFillProviderId: null,
     });
-    const assignment = registry.resolveRoute(
-      "quotes",
-      configs,
-      listCapabilityRoutes(sql)
-    );
+    const assignment = registry.resolveRoute("quotes", configs, await store.listCapabilityRoutes());
     expect(assignment.primary.id).toBe("yahoo");
     expect(assignment.gapFill).toBeUndefined();
     // ... while the precedence-only resolve() still answers alpaca (#7743).
     expect(registry.resolve("quotes", configs).id).toBe("alpaca");
   });
 
-  it("an unservable gap-fill is omitted from the assignment, visibly — not fatal, not substituted", () => {
-    const sql = seededStore();
+  it("an unservable gap-fill is omitted from the assignment, visibly — not fatal, not substituted", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "yahoo");
+    await enableProvider(store, "yahoo");
     // alpaca (the declared fundamentals gap-fill) stays "configured" —
     // not enabled. (Quotes no longer exercises this path: its gap-fill
     // is suppressed by policy, issue #2144, whether servable or not.)
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "fundamentals",
       primaryProviderId: "yahoo",
       gapFillProviderId: "alpaca",
     });
     const assignment = registry.resolveRoute(
       "fundamentals",
-      listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      await store.listProviderConfigs(),
+      await store.listCapabilityRoutes(),
     );
     expect(assignment.primary.id).toBe("yahoo");
     expect(assignment.gapFill).toBeUndefined();
   });
 
-  it("an unservable routed primary fails EXPLICITLY — the gap-fill is never silently promoted", () => {
-    const sql = seededStore();
+  it("an unservable routed primary fails EXPLICITLY — the gap-fill is never silently promoted", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "yahoo"); // yahoo enabled, primary (alpaca) not
-    expect(() =>
-      registry.resolveRoute(
-        "quotes",
-        listProviderConfigs(sql),
-        listCapabilityRoutes(sql)
-      )
-    ).toThrow(DataProviderNotFoundError);
+    await enableProvider(store, "yahoo"); // yahoo enabled, primary (alpaca) not
+    const configs = await store.listProviderConfigs();
+    const routes = await store.listCapabilityRoutes();
+    expect(() => registry.resolveRoute("quotes", configs, routes)).toThrow(
+      DataProviderNotFoundError,
+    );
   });
 
-  it("with no route declared, precedence is the routing default (primary only, no gap-fill)", () => {
-    const sql = freshSql();
+  it("with no route declared, precedence is the routing default (primary only, no gap-fill)", async () => {
+    const store = freshStore().store;
     // Configs without any routes (seedCapabilityRoutes never called).
-    upsertProviderConfig(sql, {
+    await store.upsertProviderConfig({
       id: "etrade",
       adapterKind: "etrade-service",
       precedence: 2,
     });
-    upsertProviderConfig(sql, {
+    await store.upsertProviderConfig({
       id: "yahoo",
       adapterKind: "yahoo-finance",
       precedence: 4,
     });
-    enableProvider(sql, "etrade");
-    enableProvider(sql, "yahoo");
+    await enableProvider(store, "etrade");
+    await enableProvider(store, "yahoo");
     const registry = registryWithRealAdapters();
     const assignment = registry.resolveRoute(
       "quotes",
-      listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      await store.listProviderConfigs(),
+      await store.listCapabilityRoutes(),
     );
     expect(assignment.primary.id).toBe("etrade");
     expect(assignment.gapFill).toBeUndefined();
   });
 
-  it("a routed provider that does not declare the capability fails explicitly", () => {
-    const sql = seededStore();
+  it("a routed provider that does not declare the capability fails explicitly", async () => {
+    const store = await seededStore();
     const registry = registryWithRealAdapters();
-    const { configs } = enableAll(sql);
+    const { configs } = await enableAll(store);
     // Mis-route screenUniverse to etrade, which declares no such capability.
-    upsertCapabilityRoute(sql, {
+    await store.upsertCapabilityRoute({
       capability: "screenUniverse",
       primaryProviderId: "etrade",
       gapFillProviderId: null,
     });
-    expect(() =>
-      registry.resolveRoute(
-        "screenUniverse",
-        configs,
-        listCapabilityRoutes(sql)
-      )
-    ).toThrow(DataProviderNotFoundError);
+    const routes = await store.listCapabilityRoutes();
+    expect(() => registry.resolveRoute("screenUniverse", configs, routes)).toThrow(
+      DataProviderNotFoundError,
+    );
   });
 });
 
@@ -769,23 +743,30 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
 
 describe("data provider adapters (issue #1118)", () => {
   it("declare the capabilities their wrapped implementations actually serve", () => {
-    expect(
-      createETradeDataProvider(fakeETradeService() as any).capabilities
-    ).toEqual(["quotes", "optionsChains"]);
-    expect(
-      createYahooDataProvider(fakeMarketDataProvider("yfinance")).capabilities
-    ).toEqual(["quotes", "historicalBars", "fundamentals", "news"]);
+    expect(createETradeDataProvider(fakeETradeService() as any).capabilities).toEqual([
+      "quotes",
+      "optionsChains",
+    ]);
+    expect(createYahooDataProvider(fakeMarketDataProvider("yfinance")).capabilities).toEqual([
+      "quotes",
+      "historicalBars",
+      "fundamentals",
+      "news",
+    ]);
     // #3932: the Yahoo adapter declares news (Yahoo News search);
     // #4674: Alpaca declares news via `/v1beta1/news` (`fetchAlpacaNewsArticles`).
     // #3990: Alpaca declares optionsChains (the repo's own Alpaca
     // options read path) and NOT fundamentals — its getFundamentals
     // throws (ADR 0019: Yahoo covers fundamentals, never faked).
-    expect(
-      createAlpacaDataProvider(fakeMarketDataProvider("alpaca")).capabilities
-    ).toEqual(["quotes", "historicalBars", "news", "optionsChains"]);
-    expect(
-      createNasdaqDataProvider(async () => nasdaqListingsFixture).capabilities
-    ).toEqual(["screenUniverse"]);
+    expect(createAlpacaDataProvider(fakeMarketDataProvider("alpaca")).capabilities).toEqual([
+      "quotes",
+      "historicalBars",
+      "news",
+      "optionsChains",
+    ]);
+    expect(createNasdaqDataProvider(async () => nasdaqListingsFixture).capabilities).toEqual([
+      "screenUniverse",
+    ]);
   });
 
   it("etrade adapter returns the wrapped service's results unchanged, provenance-tagged", async () => {
@@ -804,12 +785,8 @@ describe("data provider adapters (issue #1118)", () => {
   });
 
   it("etrade adapter isConfigured reflects the service status", () => {
-    expect(
-      createETradeDataProvider(fakeETradeService(true) as any).isConfigured()
-    ).toBe(true);
-    expect(
-      createETradeDataProvider(fakeETradeService(false) as any).isConfigured()
-    ).toBe(false);
+    expect(createETradeDataProvider(fakeETradeService(true) as any).isConfigured()).toBe(true);
+    expect(createETradeDataProvider(fakeETradeService(false) as any).isConfigured()).toBe(false);
   });
 
   it("yahoo + alpaca adapters return the wrapped market-data results unchanged, provenance-tagged", async () => {
@@ -836,9 +813,7 @@ describe("data provider adapters (issue #1118)", () => {
   });
 
   it("nasdaq adapter returns the listings unchanged, provenance-tagged", async () => {
-    const provider = createNasdaqDataProvider(
-      async () => nasdaqListingsFixture
-    );
+    const provider = createNasdaqDataProvider(async () => nasdaqListingsFixture);
     const universe = await provider.getScreenUniverse!();
     expect(universe.providerId).toBe("nasdaq");
     expect(universe.capability).toBe("screenUniverse");
@@ -900,9 +875,9 @@ describe("data provider conformance kit (issue #1118)", () => {
     for (const adapter of adapters) {
       const report = await runDataProviderConformance(adapter);
       expect(report.providerId).toBe(adapter.id);
-      expect(
-        report.checks.map((c) => c.capability).sort()
-      ).toEqual([...adapter.capabilities].sort());
+      expect(report.checks.map((c) => c.capability).sort()).toEqual(
+        [...adapter.capabilities].sort(),
+      );
       expect(report.ok, JSON.stringify(report.checks)).toBe(true);
     }
   });
@@ -924,20 +899,17 @@ describe("data provider conformance kit (issue #1118)", () => {
           providerId: "alpaca",
           capability: "screenUniverse",
           result: [{ nope: 1 }],
-        }) as unknown as Awaited<
-          ReturnType<NonNullable<DataProvider["getScreenUniverse"]>>
-        >,
+        }) as unknown as Awaited<ReturnType<NonNullable<DataProvider["getScreenUniverse"]>>>,
     };
     const report = await runDataProviderConformance(bad);
     expect(report.ok).toBe(false);
     const quotes = report.checks.find(
-      (c: { capability: DataProviderCapability }) => c.capability === "quotes"
+      (c: { capability: DataProviderCapability }) => c.capability === "quotes",
     );
     expect(quotes?.ok).toBe(false);
     expect(quotes!.failures.length).toBeGreaterThan(0);
     const universe = report.checks.find(
-      (c: { capability: DataProviderCapability }) =>
-        c.capability === "screenUniverse"
+      (c: { capability: DataProviderCapability }) => c.capability === "screenUniverse",
     );
     expect(universe?.ok).toBe(false);
   });

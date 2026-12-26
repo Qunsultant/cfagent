@@ -57,7 +57,7 @@ import type { OtelJobPipelineObservers } from "../observability/otelJobPipelineO
 import {
   jobRunRecorderFromStore,
   type JobRunRecorder,
-} from "../supra/supraflo/core/jobPipelineEngine";
+} from "../supra/supraflo/ports/jobRunRecorder";
 import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import { newRunId, shardScanRunId } from "../services/executionTreeIds";
 import {
@@ -69,8 +69,15 @@ import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import {
   createOptionsScreenPorts,
   optionsArtifactKey,
-  type OptionsStageStorage,
+  optionsStageStorageFromArtifacts,
+  optionsStageStorageFromArtifactsDeferred,
 } from "./optionsScreenPorts";
+export {
+  COMPARISON_RESULT_ARTIFACT,
+  optionsStageStorageFromArtifacts,
+  optionsStageStorageFromArtifactsDeferred,
+} from "./optionsScreenPorts";
+import type { OptionsStageStorage } from "./optionsScreenPortTypes";
 import {
   memoryStageClaims,
   memoryStageStorage,
@@ -82,40 +89,32 @@ import {
   type OptionsStageRecord,
 } from "./optionsScreenWorkflow";
 import {
+  createPlainOptionsScreener,
   createScannerScreenPorts,
+  createStrategyScreenAgents,
   createStrategyScreenPorts,
   panelResultToPipelineResult,
-  type StrategyScreenAgents,
-} from "./strategyScreenPorts";
-import type { StageMessage } from "../supra/supraflo/core/stageMessage";
-import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
-import type { PanelDiscoveryResult } from "../services/recommendationKernel";
-import type { ProductionComparisonResult } from "../services/comparisonRunner";
-import type { ScanRunStore } from "../data/scanRunPorts";
-import type { EtapiScreenerConfig } from "../config/etapiConfig";
-import type { OptionScreenFetchError, OptionScreenResult, OptionScreenerFilter } from "../types";
-// Issue #4066: these values come from the trading barrel
-// (src/trading/index.ts), the sole public import surface under the
-// #290 boundary — leaf imports of trading internals trip the
-// boundary test. The barrel is already client-reachable on main
-// (NLQ execution -> nlqOptionsStrategy imports values from it), so
-// importing values from it here adds no new client-bundle surface.
-import {
-  DynamicOptionsScreener,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  sanitizeOptionScreenerFilter,
-  type OptionChainSource,
   type NasdaqUniverseDeps,
   type OpportunityScanOptions,
   type OpportunityScanResult,
+  type OptionChainSource,
   type PipelineOptions,
   type PipelineResult,
   type ScanRequestRecord,
   type ScanRequestTemplate,
   type StrategyRequest,
-} from "../trading";
+  type StrategyScreenAgents,
+} from "./strategyScreenPorts";
+import type { StageMessage } from "../supra/supraflo/core/stageMessage";
+import {
+  OPTIONS_PIPELINE_STAGES,
+  type OptionsPipelineStage,
+} from "../supra/supraflo/core/stageRuntimeIds";
+import type { PanelDiscoveryResult } from "../services/recommendationKernel";
+import type { ProductionComparisonResult } from "../services/comparisonRunner";
+import type { ScanRunStore } from "../data/scanRunPorts";
+import type { EtapiScreenerConfig } from "../config/etapiConfig";
+import type { OptionScreenFetchError, OptionScreenResult, OptionScreenerFilter } from "../types";
 
 /** The engine job id prefix: one job per options run (see the module doc). */
 export const OPTIONS_SCREEN_JOB_ID_PREFIX = "options-screen";
@@ -168,7 +167,11 @@ export const STRATEGY_SCREEN_JOB_ID_PREFIX = "strategy-screen";
  * the same stages run over the same ports; only the job identity
  * changes.
  */
-export function strategyScreenJobDefinition(jobId: string, request?: unknown, userLogin?: string): Record<string, unknown> {
+export function strategyScreenJobDefinition(
+  jobId: string,
+  request?: unknown,
+  userLogin?: string,
+): Record<string, unknown> {
   return {
     jobId,
     name: `Strategy screen ${jobId}`,
@@ -252,7 +255,11 @@ export function isInnerShardScanJobId(jobId: string | null | undefined): boolean
  * OPTIONS_SCREEN_ROOT_STEP): without it the root produces a null
  * hand-off and no stage operation can execute on this job.
  */
-export function optionsScreenJobDefinition(jobId: string, request?: unknown, userLogin?: string): Record<string, unknown> {
+export function optionsScreenJobDefinition(
+  jobId: string,
+  request?: unknown,
+  userLogin?: string,
+): Record<string, unknown> {
   return {
     jobId,
     name: `Options screen ${jobId}`,
@@ -286,16 +293,6 @@ export const COMPARISON_JOB_ID_PREFIX = "comparison";
 export const COMPARISON_STEP = "comparison.run";
 
 /**
- * Issue #4896 — the stage-storage artifact kind under which the
- * resolving comparison step writes the comparison result: the
- * legs read the result back under this key after awaiting the
- * run, since a comparison view carries no shapeReport. The step's
- * output contract stays `{ runId }`; this key is the leg-side
- * read-back, not a view field.
- */
-export const COMPARISON_RESULT_ARTIFACT = "comparisonResult";
-
-/**
  * The comparison job definition, as raw configuration for
  * JobPipelineControl.defineJob: a root-only tree — the root carries
  * the single `comparison.run` step and there are no children. The
@@ -314,7 +311,11 @@ export const COMPARISON_RESULT_ARTIFACT = "comparisonResult";
  * owner-scoped ports per invocation. Absent, the definition is
  * byte-identical to before (the resolver ignores both fields).
  */
-export function comparisonJobDefinition(jobId: string, request?: unknown, userLogin?: string): Record<string, unknown> {
+export function comparisonJobDefinition(
+  jobId: string,
+  request?: unknown,
+  userLogin?: string,
+): Record<string, unknown> {
   return {
     jobId,
     name: `Comparison ${jobId}`,
@@ -373,9 +374,7 @@ export function optionsEngineStoresFromD1(
 }
 
 /** Require the shared D1 binding for persistent runtime engine state. */
-export function optionsEngineStoresFromEnv(
-  env?: OptionsEngineEnv | null,
-): OptionsEngineStores {
+export function optionsEngineStoresFromEnv(env?: OptionsEngineEnv | null): OptionsEngineStores {
   if (!env?.AGENT_DB) {
     throw new Error(
       "Options engine requires the AGENT_DB D1 binding for persistent job-pipeline state",
@@ -412,22 +411,8 @@ export function optionsEngineStoresInMemory(): OptionsEngineStores {
  * the job config), the workflow deps the stage executes against, and the
  * per-dispatch holder the wrapper reads the outcome from.
  */
-export interface OptionsScreenStepDeps {
-  runId: string;
-  userLogin?: string;
-  request: unknown;
-  workflow: OptionsScreenWorkflowDeps;
-  /** The stage records + published messages, in pipeline order. */
-  stageRecords: OptionsStageRecord[];
-  published: StageMessage[];
-  /**
-   * Issue #4400 — the deferred stage-storage scope the closure
-   * registration binds per step invocation (the step context's
-   * engine run id). Absent, steps execute with the storage their
-   * ports closed over, exactly as before.
-   */
-  stageStorageScope?: DeferredStageStorageScope;
-}
+export type { DeferredStageStorageScope, OptionsScreenStepDeps } from "./optionsScreenWorkflow";
+import type { DeferredStageStorageScope, OptionsScreenStepDeps } from "./optionsScreenWorkflow";
 
 const optionsBlocks = new Map(OPTIONS_BLOCKS.map((block) => [block.id, block]));
 
@@ -440,7 +425,10 @@ const optionsBlocks = new Map(OPTIONS_BLOCKS.map((block) => [block.id, block]));
  */
 export function resolveOptionsStageId(params: unknown): OptionsPipelineStage {
   const stageId = (params as { stageId?: unknown } | null)?.stageId;
-  if (typeof stageId !== "string" || !(OPTIONS_PIPELINE_STAGES as readonly string[]).includes(stageId)) {
+  if (
+    typeof stageId !== "string" ||
+    !(OPTIONS_PIPELINE_STAGES as readonly string[]).includes(stageId)
+  ) {
     throw new Error(
       `options.runStage: params.stageId must be one of ${OPTIONS_PIPELINE_STAGES.join(", ")}; got ${JSON.stringify(stageId)}`,
     );
@@ -462,13 +450,18 @@ export function resolveOptionsStageId(params: unknown): OptionsPipelineStage {
 export async function runOptionsScreenStep(
   ctx: JobStepContext,
   deps: OptionsScreenStepDeps,
-): Promise<{ output: { stageId: string; artifactKeys: string[] }; descriptor: string }> {
+): Promise<{
+  output: { stageId: string; artifactKeys: string[] };
+  descriptor: string;
+}> {
   const stageId = resolveOptionsStageId(ctx.params);
   const input: OptionsStageInput = {
     runId: deps.runId,
     userLogin: deps.userLogin,
     stageId,
-    artifactKeys: ((ctx.input as { artifactKeys?: unknown } | null)?.artifactKeys as string[] | undefined) ?? [],
+    artifactKeys:
+      ((ctx.input as { artifactKeys?: unknown } | null)?.artifactKeys as string[] | undefined) ??
+      [],
     request: deps.request,
   };
   const result = await runOptionsStageOnce(
@@ -500,82 +493,6 @@ export async function runOptionsScreenStep(
     ...(result.nextArtifactKeys.length > 0
       ? { refs: { artifactIds: [...result.nextArtifactKeys] } }
       : {}),
-  };
-}
-
-/**
- * Issue #4289 — the stage storage over the engine's artifact store:
- * the durable home for stage artifacts in the workflow residency.
- * The adapter is scoped by the ENGINE run id (the artifact store's
- * scoping — a resumed run re-uses its engine run id, so its
- * artifacts stay readable across executions); the keys are the
- * options-scoped `options:<optionsRunId>:<stageId>` keys the ports
- * already use. Values are JSON-shaped data, as the artifact store
- * requires.
- */
-export function optionsStageStorageFromArtifacts(
-  artifacts: JobArtifactStore,
-  engineRunId: string,
-): OptionsStageStorage {
-  return {
-    put: async (key, value) => {
-      await artifacts.putArtifact(engineRunId, key, value);
-    },
-    get: async <T>(key: string): Promise<T | undefined> => {
-      // The artifact store reports a missing key as null; the
-      // stage-storage contract is undefined-for-missing, and the
-      // stages branch on it — a null read crashes readers that
-      // iterate the value's fields.
-      const value = await artifacts.getArtifact(engineRunId, key);
-      return (value ?? undefined) as T | undefined;
-    },
-  };
-}
-
-/**
- * Issue #4400 — the engine-run scope a deferred stage storage
- * resolves against. The scope is bound at step-execution time (the
- * closure registration sets it from the step context's engine run
- * id before the shared step body runs): the dispatch path builds
- * its ports before the engine mints the run id, so the scope the
- * artifacts land under is unknowable at construction. One scope
- * object per dispatch; the binding is the step's own run id, never
- * a guess.
- */
-export interface DeferredStageStorageScope {
-  engineRunId?: string;
-}
-
-/**
- * Issue #4400 — the stage storage over the engine's artifact store
- * with a LATE-BOUND engine-run scope: the same adapter as
- * optionsStageStorageFromArtifacts, resolving its scope per call
- * instead of closing over it. The panel dispatch uses it: the
- * stages write their artifacts into the artifact store under the
- * executing run id, so a later control action over the same stores
- * reads them back through the fixed-scope adapter. An access
- * before any step bound the scope throws — storage outside a step
- * execution has no run to scope by, and inventing one would strand
- * the artifacts.
- */
-export function optionsStageStorageFromArtifactsDeferred(
-  artifacts: JobArtifactStore,
-  scope: DeferredStageStorageScope,
-): OptionsStageStorage {
-  const resolve = (): OptionsStageStorage => {
-    const engineRunId = scope.engineRunId;
-    if (!engineRunId) {
-      throw new Error(
-        "options stage storage accessed before its engine-run scope was bound — a stage must execute through the engine step for its artifacts to resolve; refusing to read or write unscoped artifacts",
-      );
-    }
-    return optionsStageStorageFromArtifacts(artifacts, engineRunId);
-  };
-  return {
-    put: async (key, value) => {
-      await resolve().put(key, value);
-    },
-    get: async <T>(key: string): Promise<T | undefined> => resolve().get<T>(key),
   };
 }
 
@@ -691,7 +608,8 @@ export async function runOptionsPanelViaEngineWithAgents(
   request: StrategyRequest,
   options: PanelViaEngineOptions = {},
 ): Promise<PipelineResult> {
-  const runId = options.runId ?? `options-panel:service:${request.symbol}:${new Date().toISOString()}`;
+  const runId =
+    options.runId ?? `options-panel:service:${request.symbol}:${new Date().toISOString()}`;
   // Issue #4767 — the panel run's dispatch trigger, fail-closed
   // through normalize (absent ⇒ "manual", the contract default).
   const trigger = normalizeJobRunTrigger(options.trigger);
@@ -702,12 +620,11 @@ export async function runOptionsPanelViaEngineWithAgents(
   // Without engine stores there is no durable record to thread
   // into, so the per-call storage stands exactly as before.
   const engineStores = options.engineStores ?? null;
-  const stageStorageScope: DeferredStageStorageScope | undefined = engineStores
-    ? {}
-    : undefined;
-  const storage = engineStores && stageStorageScope
-    ? optionsStageStorageFromArtifactsDeferred(engineStores.stores.artifacts, stageStorageScope)
-    : memoryStageStorage();
+  const stageStorageScope: DeferredStageStorageScope | undefined = engineStores ? {} : undefined;
+  const storage =
+    engineStores && stageStorageScope
+      ? optionsStageStorageFromArtifactsDeferred(engineStores.stores.artifacts, stageStorageScope)
+      : memoryStageStorage();
   // Issue #4271: the panel is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   const outcome = await runStrategyScreenViaEngine(
@@ -740,9 +657,7 @@ export async function runOptionsPanelViaEngineWithAgents(
     },
   );
   if (outcome.outcome !== "completed") {
-    throw new Error(
-      `Options strategy screen failed at ${outcome.failedStage}: ${outcome.reason}`,
-    );
+    throw new Error(`Options strategy screen failed at ${outcome.failedStage}: ${outcome.reason}`);
   }
   const panelResult = await storage.get<PanelDiscoveryResult>(
     optionsArtifactKey(runId, "shapeReport"),
@@ -790,13 +705,7 @@ export async function runOptionsPanelViaEngine(
   engineStores?: OptionsEngineStores | null,
 ): Promise<PipelineResult> {
   return runOptionsPanelViaEngineWithAgents(
-    {
-      data: new OptionsDataAgent(
-        new DynamicOptionsScreener(source, undefined, universeDeps),
-      ),
-      risk: new StrategyRiskAgent(),
-      recommender: new RecommendationAgent(),
-    },
+    createStrategyScreenAgents(source, universeDeps),
     request,
     { ...options, userLogin, engineStores },
   );
@@ -825,12 +734,14 @@ export async function runOptionsPlainScreenViaEngine(
   engineStores?: OptionsEngineStores | null,
 ): Promise<OptionScreenResult> {
   if (!userLogin) {
-    throw new Error("options plain screen: a real userLogin is required (the plain ports are owner-scoped)");
+    throw new Error(
+      "options plain screen: a real userLogin is required (the plain ports are owner-scoped)",
+    );
   }
   if (!engineStores) {
     throw new Error("options plain screen requires shared D1 engine stores");
   }
-  const screener = new DynamicOptionsScreener(source, config);
+  const { screener, sanitize } = createPlainOptionsScreener(source, config);
   // Issue #4068 (fix): the direct screen (DynamicOptionsScreener.screenOptions)
   // answers a fetch/validation failure with an ERROR RESULT, never a throw —
   // and the paid/premium callers (PaidOptionsScreenerCommand,
@@ -842,7 +753,7 @@ export async function runOptionsPlainScreenViaEngine(
   // fetchChains throws) and the no-chains screen failure (translated from
   // the persisted chainFetch artifact below). Any other engine failure
   // still throws, as before.
-  const { filter: saneFilter, warnings } = sanitizeOptionScreenerFilter(filter, screener.config);
+  const { filter: saneFilter, warnings } = sanitize(filter);
   if (saneFilter.sector && !["all", "any"].includes(saneFilter.sector.toLowerCase())) {
     return {
       ...screener.evaluateChains([], saneFilter, 0, { warnings }),
@@ -887,7 +798,10 @@ export async function runOptionsPlainScreenViaEngine(
         // The bare screen's report IS the screen result; delivery is
         // deferred to the caller (no Slack/email from a raw screen).
         shapeReport: async ({ screen }) => screen,
-        deliver: async () => ({ terminal: "completed", deliveryState: "deferred-to-caller" }),
+        deliver: async () => ({
+          terminal: "completed",
+          deliveryState: "deferred-to-caller",
+        }),
       }),
       claims: memoryStageClaims(),
       queue: null,
@@ -919,9 +833,10 @@ export async function runOptionsPlainScreenViaEngine(
     }
     throw new Error(`Options screen failed at ${outcome.failedStage}: ${outcome.reason}`);
   }
-  const screened = await storage.get<{ terminal: string; result: OptionScreenResult }>(
-    optionsArtifactKey(runId, "screen"),
-  );
+  const screened = await storage.get<{
+    terminal: string;
+    result: OptionScreenResult;
+  }>(optionsArtifactKey(runId, "screen"));
   if (!screened || screened.result === undefined) {
     throw new Error(`Options screen completed without a screen artifact for run ${runId}`);
   }
@@ -962,12 +877,13 @@ export async function runOptionsScanViaEngine(
 ): Promise<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }> {
   const runId = `options-scan:service:${new Date().toISOString()}`;
   const stageStorageScope = options.engineStores ? {} : undefined;
-  const storage = options.engineStores && stageStorageScope
-    ? optionsStageStorageFromArtifactsDeferred(
-        options.engineStores.stores.artifacts,
-        stageStorageScope,
-      )
-    : memoryStageStorage();
+  const storage =
+    options.engineStores && stageStorageScope
+      ? optionsStageStorageFromArtifactsDeferred(
+          options.engineStores.stores.artifacts,
+          stageStorageScope,
+        )
+      : memoryStageStorage();
   // Issue #4271: the scan is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   const outcome = await runStrategyScreenViaEngine(
@@ -993,11 +909,7 @@ export async function runOptionsScanViaEngine(
     },
     {
       stages: createScannerScreenPorts({
-        agents: {
-          data: new OptionsDataAgent(new DynamicOptionsScreener(source)),
-          risk: new StrategyRiskAgent(),
-          recommender: new RecommendationAgent(),
-        },
+        agents: createStrategyScreenAgents(source),
         storage,
         ...(options.scanRunStore ? { scanRunStore: options.scanRunStore } : {}),
       }),
@@ -1014,7 +926,9 @@ export async function runOptionsScanViaEngine(
     OpportunityScanResult & { scanRunId?: string; persisted?: boolean }
   >(optionsArtifactKey(runId, "shapeReport"));
   if (!shaped) {
-    throw new Error(`Options opportunity scan completed without a report artifact for run ${runId}`);
+    throw new Error(
+      `Options opportunity scan completed without a report artifact for run ${runId}`,
+    );
   }
   return shaped;
 }
@@ -1097,20 +1011,30 @@ async function dispatchScreenViaEngine(
   // caller's `otel` set (the #6179 seam) rides the factory's `otel`
   // option instead of the control's seams, so the wiring stays in
   // one place. Absent `otel`, the control runs exactly as before.
-  const control = createJobPipelineControl({
-    stores: engineStores.stores,
-    runRecorder: engineStores.runRecorder,
-    publisher: null,
-    steps: registry,
-    invocation: "sync",
-  }, { ...(deps.otel ? { otel: deps.otel } : {}) });
+  const control = createJobPipelineControl(
+    {
+      stores: engineStores.stores,
+      runRecorder: engineStores.runRecorder,
+      publisher: null,
+      steps: registry,
+      invocation: "sync",
+    },
+    { ...(deps.otel ? { otel: deps.otel } : {}) },
+  );
   // Issue #4066: the dispatch request rides the job definition's
   // rawConfig (persisted by defineJob) so a later per-stage control
   // action can rebuild this run's step ports from it.
   await control.defineJob(definition);
-  const dispatch = await control.runJob(jobId, { trigger: params.trigger ?? "manual" });
+  const dispatch = await control.runJob(jobId, {
+    trigger: params.trigger ?? "manual",
+  });
   if (dispatch.state === "completed") {
-    return { outcome: "completed", runId: params.runId, stages: stageRecords, published };
+    return {
+      outcome: "completed",
+      runId: params.runId,
+      stages: stageRecords,
+      published,
+    };
   }
   // Failed (or paused/cancelled by a control-plane action mid-run): the
   // holder carries the failed stage + reason; fall back to the engine's
@@ -1299,7 +1223,5 @@ export async function runComparisonViaEngine(
   if (holder.error !== undefined) {
     throw holder.error;
   }
-  throw new Error(
-    `comparison run ${params.runId} ended ${dispatch.state} without a result`,
-  );
+  throw new Error(`comparison run ${params.runId} ended ${dispatch.state} without a result`);
 }

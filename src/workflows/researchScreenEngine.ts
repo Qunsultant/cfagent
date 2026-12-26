@@ -15,12 +15,11 @@ import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { type JobPipelineDeps, type JobStageView } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   jobRunRecorderFromStore,
-  type JobPipelineDeps,
   type JobRunRecorder,
-  type JobStageView,
-} from "../supra/supraflo/core/jobPipelineEngine";
+} from "../supra/supraflo/ports/jobRunRecorder";
 import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 import {
@@ -37,7 +36,7 @@ import {
   type ResearchPipelineStage,
   type ResearchStepDeps,
 } from "../supra/supraflo/adapters/researchPipelineJobs";
-import type { ResearchReport } from "../services/researchPipeline";
+import type { ResearchReport } from "../services/researchTypes";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
 import {
@@ -60,7 +59,7 @@ import {
 // here — the browser-bundle ban binds the factory, not this module.
 import { getOtelJobPipelineObserverDeps } from "../observability/otelJobPipelineObservers";
 import { newRunId } from "../services/executionTreeIds";
-import { researchEngineJobId } from "./researchDataPorts";
+import { researchEngineJobId } from "./researchJobId";
 import { codedMessage } from "../outcomes/outcomeAspects";
 
 /**
@@ -72,14 +71,7 @@ import { codedMessage } from "../outcomes/outcomeAspects";
  * the run it belongs to, while a replay mints a separate execution and
  * leaves the original run's records untouched.
  */
-export type ResearchStageOp =
-  | "status"
-  | "run"
-  | "rerun"
-  | "stop"
-  | "resume"
-  | "cancel"
-  | "replay";
+export type ResearchStageOp = "status" | "run" | "rerun" | "stop" | "resume" | "cancel" | "replay";
 
 /**
  * Issue #6040 — the one refusal code a dispatch answers when its host cannot
@@ -171,11 +163,17 @@ export interface DispatchResearchEngineInput {
     timeoutMs?: number;
     sleep?: (ms: number) => Promise<void>;
     now?: () => number;
-    readJob?: (engineJobId: string) => Promise<
-      { instance: { state: string } | null } & Record<string, unknown>
-    >;
+    readJob?: (
+      engineJobId: string,
+    ) => Promise<{ instance: { state: string } | null } & Record<string, unknown>>;
   };
-  execute: (ctx?: { runId: string; engineJobId: string; feed?: ResearchFeedStageOutput; enrich?: ResearchEnrichStageOutput; deferPublication?: boolean }) => Promise<Record<string, unknown>>;
+  execute: (ctx?: {
+    runId: string;
+    engineJobId: string;
+    feed?: ResearchFeedStageOutput;
+    enrich?: ResearchEnrichStageOutput;
+    deferPublication?: boolean;
+  }) => Promise<Record<string, unknown>>;
 }
 
 export interface DispatchResearchEngineResult {
@@ -213,16 +211,14 @@ export function resolveResearchEngineAdapters(input: {
   stores: JobPipelineDeps["stores"];
   runRecorder: JobRunRecorder;
 } {
-  const configuredMode =
-    input.storageMode ?? resolveResearchJobConfig(input.env).storageMode;
+  const configuredMode = input.storageMode ?? resolveResearchJobConfig(input.env).storageMode;
   const hasDurableBacking = Boolean(input.stores || input.d1);
   if (configuredMode === "in-memory") {
     return {
       storageMode: "in-memory",
       ephemeralFallback: false,
       stores: input.stores ?? createInMemoryJobPipelineStores(),
-      runRecorder:
-        input.runRecorder ?? jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
+      runRecorder: input.runRecorder ?? jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
     };
   }
   if (!hasDurableBacking) {
@@ -235,8 +231,7 @@ export function resolveResearchEngineAdapters(input: {
       ephemeralFallback: true,
       ephemeralReason: "no_durable_store_reachable",
       stores: createInMemoryJobPipelineStores(),
-      runRecorder:
-        input.runRecorder ?? jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
+      runRecorder: input.runRecorder ?? jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
     };
   }
   const stores = input.stores ?? createJobPipelineStoresFromD1(input.d1);
@@ -279,17 +274,18 @@ function stageVisibilityFrom(stages: JobStageView[]): ResearchStageVisibility[] 
       startedAt: sv?.startedAt ?? null,
       finishedAt: sv?.endedAt ?? null,
       durationMs: sv?.durationMs ?? null,
-      status: !sv || statuses.length === 0
-        ? "unknown"
-        : failed
-          ? "failed"
-          : completed
-            ? "completed"
-            : running
-              ? "running"
-              : pending
-                ? "pending"
-                : "unknown",
+      status:
+        !sv || statuses.length === 0
+          ? "unknown"
+          : failed
+            ? "failed"
+            : completed
+              ? "completed"
+              : running
+                ? "running"
+                : pending
+                  ? "pending"
+                  : "unknown",
     };
   });
 }
@@ -396,10 +392,7 @@ export async function dispatchResearchEngineRun(
     // Issue #5975 - the stored configuration wins over the deployment
     // default, per stage and per axis, so a run started from the settings
     // page and a run started by the tick resolve the same modes.
-    stageModes: mergeResearchStageModes(
-      resolveResearchStageModes(input.env),
-      input.stageModes,
-    ),
+    stageModes: mergeResearchStageModes(resolveResearchStageModes(input.env), input.stageModes),
     // Issue #5109, Fix 2 — the per-stage deadlines and retry buckets
     // resolve from the deployment carriers (defaults when absent),
     // mirroring the stageModes resolution above. Issue #6466 part 4 — a
@@ -492,27 +485,30 @@ export async function dispatchResearchEngineRun(
   // Issue #6250 — the OODA dispatch builds its control through the
   // ONE factory, with the caller's env: the OTel run-settled
   // observers ride the control, so this run emits `job.run.settled`.
-  const control = createJobPipelineControl({
-    stores,
-    runRecorder,
-    // The OODA job and its durable J-stack execution are one run. Reuse
-    // JobPipelineControl's existing ID factory seam so the report/run ID
-    // minted above is also the engine's persisted workflow run ID.
-    newRunId: () => runId,
-    publisher: null,
-    // Issue #6028 — the stage-level terminal rows persist in D1
-    // `job_stage_events`, so a past run's stages survive its
-    // checkpoint. Issue #6101 (step 7): D1 is the writer now — the
-    // DO leg and the #6388 mirror are deleted; the mirror was
-    // already wired and is now the writer, not re-wired.
-    ...(input.d1 ? { stageEvents: createD1JobStageEventStore(input.d1) } : {}),
-    steps: registerResearchSteps(createBuiltinStepRegistry(), wiredDeps),
-    invocation: "sync",
-    // Issue #4782 S3 — the retry policy resolves from the
-    // caller's env (platform default); input.env is already
-    // string-valued, so it passes through as-is.
-    ...(input.env ? { env: input.env } : {}),
-  }, { ...(input.env ? { env: input.env } : {}) });
+  const control = createJobPipelineControl(
+    {
+      stores,
+      runRecorder,
+      // The OODA job and its durable J-stack execution are one run. Reuse
+      // JobPipelineControl's existing ID factory seam so the report/run ID
+      // minted above is also the engine's persisted workflow run ID.
+      newRunId: () => runId,
+      publisher: null,
+      // Issue #6028 — the stage-level terminal rows persist in D1
+      // `job_stage_events`, so a past run's stages survive its
+      // checkpoint. Issue #6101 (step 7): D1 is the writer now — the
+      // DO leg and the #6388 mirror are deleted; the mirror was
+      // already wired and is now the writer, not re-wired.
+      ...(input.d1 ? { stageEvents: createD1JobStageEventStore(input.d1) } : {}),
+      steps: registerResearchSteps(createBuiltinStepRegistry(), wiredDeps),
+      invocation: "sync",
+      // Issue #4782 S3 — the retry policy resolves from the
+      // caller's env (platform default); input.env is already
+      // string-valued, so it passes through as-is.
+      ...(input.env ? { env: input.env } : {}),
+    },
+    { ...(input.env ? { env: input.env } : {}) },
+  );
   await control.defineJob(definition as never);
 
   const dispatch = await control.runJob(engineJobId, { trigger: input.trigger });
@@ -730,7 +726,9 @@ export async function readResearchStages(
   // fallback are deleted with the DO leg; a run with no D1 rows
   // has no persisted stages.
   const persistedRows = input.d1
-    ? await createD1JobStageEventStore(input.d1).listByRun(input.runId).catch(() => [])
+    ? await createD1JobStageEventStore(input.d1)
+        .listByRun(input.runId)
+        .catch(() => [])
     : [];
   const persistedByStage = new Map(
     persistedRows
@@ -883,19 +881,22 @@ export async function executeResearchStageControl(
   // Issue #6250 — the stage re-run builds through the ONE factory,
   // with the caller's env: a re-run that executes emits
   // `job.run.settled` like the dispatch.
-  const control = createJobPipelineControl({
-    stores,
-    runRecorder,
-    publisher: null,
-    steps: registerResearchSteps(createBuiltinStepRegistry(), deps),
-    invocation: "sync",
-    // Issue #6101 (step 7): D1 `job_stage_events` is the writer;
-    // the DO leg and the mirror are deleted (see the dispatch site).
-    ...(input.d1 ? { stageEvents: createD1JobStageEventStore(input.d1) } : {}),
-    // Issue #4782 S3 — as the dispatch control above: the stage
-    // re-run resolves its retry policy from the caller's env.
-    ...(input.env ? { env: input.env } : {}),
-  }, { ...(input.env ? { env: input.env } : {}) });
+  const control = createJobPipelineControl(
+    {
+      stores,
+      runRecorder,
+      publisher: null,
+      steps: registerResearchSteps(createBuiltinStepRegistry(), deps),
+      invocation: "sync",
+      // Issue #6101 (step 7): D1 `job_stage_events` is the writer;
+      // the DO leg and the mirror are deleted (see the dispatch site).
+      ...(input.d1 ? { stageEvents: createD1JobStageEventStore(input.d1) } : {}),
+      // Issue #4782 S3 — as the dispatch control above: the stage
+      // re-run resolves its retry policy from the caller's env.
+      ...(input.env ? { env: input.env } : {}),
+    },
+    { ...(input.env ? { env: input.env } : {}) },
+  );
 
   const existingDef = await stores.definitions.getDefinition(validated.engineJobId);
   if (!existingDef) {
@@ -973,11 +974,7 @@ export async function executeResearchStageControl(
         `Research run "${validated.runId}" has no recorded engine run to replay — its job "${validated.engineJobId}" never ran.`,
       );
     }
-    const dispatch = await control.replayStage(
-      validated.engineJobId,
-      replayRunId,
-      nodePath,
-    );
+    const dispatch = await control.replayStage(validated.engineJobId, replayRunId, nodePath);
     if (dispatch.completion) await dispatch.completion;
   } else if (validated.op === "stop") {
     await control.stopStage(validated.engineJobId, nodePath);

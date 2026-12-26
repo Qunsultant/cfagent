@@ -150,18 +150,28 @@ function makeMapBlobStorage(failPut = false): CaptureBlobStorage & {
 
 function providerConfigSuite(label: string, makeStore: () => Promise<ProviderConfigStore>) {
   describe(`provider config port — ${label}`, () => {
-    it("bootstrap seeds the five providers and the default routes", async () => {
+    it("bootstrap seeds the nine census providers (#7827 item 1) and the default routes", async () => {
       const store = await makeStore();
       const first = await store.bootstrapDataProviders();
       await store.seedCapabilityRoutes();
-      expect(first).toHaveLength(5);
+      expect(first).toHaveLength(9);
       // Five default routes (providerConfigPorts
       // DEFAULT_CAPABILITY_ROUTES).
       expect((await store.listCapabilityRoutes()).length).toBe(5);
       const configs = await store.listProviderConfigs();
       // Precedence order (#7743 Alpaca paper first):
       // alpaca, etrade, public, yahoo, nasdaq.
-      expect(configs.map((c) => c.id)).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
+      expect(configs.map((c) => c.id)).toEqual([
+        "alpaca",
+        "etrade",
+        "public",
+        "yahoo",
+        "nasdaq",
+        "tastytrade",
+        "ibkr",
+        "ishares",
+        "wikipedia",
+      ]);
       const quotes = await store.getCapabilityRoute("quotes");
       expect(quotes?.primaryProviderId).toBe("alpaca");
       // #7743: alpaca primary + etrade gap-fill on quotes
@@ -170,12 +180,12 @@ function providerConfigSuite(label: string, makeStore: () => Promise<ProviderCon
       const chains = await store.getCapabilityRoute("optionsChains");
       expect(chains?.primaryProviderId).toBe("alpaca");
       expect(chains?.gapFillProviderId).toBe("etrade");
-      // Bootstrap enables alpaca + etrade, nothing else.
+      // #8547: adapter-backed providers seed enabled (fresh DB
+      // resolves immediately); descriptor-only rows stay registered.
+      const seededEnabled = ["alpaca", "etrade", "yahoo", "nasdaq", "ishares", "wikipedia"];
       for (const c of configs) {
-        expect(c.enabled).toBe(c.id === "alpaca" || c.id === "etrade");
-        if (c.id === "alpaca" || c.id === "etrade") {
-          expect(c.lifecycleState).toBe("enabled");
-        }
+        expect(c.enabled).toBe(seededEnabled.includes(c.id));
+        expect(c.lifecycleState).toBe(seededEnabled.includes(c.id) ? "enabled" : "registered");
       }
       const universe = await store.getCapabilityRoute("screenUniverse");
       expect(universe?.primaryProviderId).toBe("nasdaq");
@@ -193,7 +203,7 @@ function providerConfigSuite(label: string, makeStore: () => Promise<ProviderCon
       ]);
       const second = await store.bootstrapDataProviders();
       await store.seedCapabilityRoutes();
-      expect(second).toHaveLength(5);
+      expect(second).toHaveLength(9);
       expect((await store.getCapabilityRoute("quotes"))?.minTier).toBe("premium");
     });
 
@@ -589,7 +599,7 @@ describe("#2303 structural pins", () => {
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
     expect(versions).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
   });
 
@@ -606,6 +616,7 @@ describe("#2303 structural pins", () => {
       const db = new DatabaseSync(":memory:");
       db.exec("PRAGMA foreign_keys = OFF;");
       db.exec(externalTableSql(table));
+      // #7827: externalDdl folds provenance ALTERs into the create shape.
       const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
       db.close();
       expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
