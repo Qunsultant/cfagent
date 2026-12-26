@@ -23,7 +23,7 @@ not from reading 13 YAML files.
 
 ## PR-closure package (#8758 slice 1)
 
-`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
 
 ## Workflow census
 

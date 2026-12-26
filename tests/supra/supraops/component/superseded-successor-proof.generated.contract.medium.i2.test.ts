@@ -1,3 +1,8 @@
+/**
+ * Generated mirrored contract (#8112): superseded successor proof,
+ * retired from flat manual tests/superseded_successor_proof_8112.test.ts
+ * with every title and assertion preserved; manual census -1.
+ */
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +16,7 @@ import path from "node:path";
 // the union over a possibly joint successor set. Successor file-subset
 // alone, a `superseded` label, any unmerged joint successor, or a single
 // uncovered old-delta hunk never passes.
-process.env.PYTHONPATH = path.resolve(__dirname, "../scripts/ci");
+process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
 const scriptArgs = ["-m", "pr_closure"];
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
@@ -735,7 +740,7 @@ describe("successor-proof verifier (#8112)", () => {
     }
   });
 
-  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self/non-member fails", () => {
+  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self-superseded passes, plain self/non-member fails", () => {
     const runDisposition = (bundle: Record<string, unknown>) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
       const file = path.join(dir, "bundle.json");
@@ -779,6 +784,19 @@ describe("successor-proof verifier (#8112)", () => {
       expect(res.status).toBe(1);
       expect(JSON.parse(res.stdout).safe_to_close).toBe(false);
     }
+    const selfSuperseded = runDisposition({
+      old_pr: 8579,
+      old_author: "OpenAIMP",
+      old_comments: [
+        {
+          author: "OpenAIMP",
+          author_association: "COLLABORATOR",
+          body: "Closure-Disposition: rejected reason=superseded-by-joint-8707-8717-verified-no-loss",
+        },
+      ],
+    });
+    expect(selfSuperseded.status).toBe(0);
+    expect(JSON.parse(selfSuperseded.stdout).safe_to_close).toBe(true);
     const none = runDisposition({
       old_pr: 8402,
       old_author: "bdhmrs73",
@@ -1899,7 +1917,7 @@ describe("multiline census/import evolved (#8112)", () => {
 // Consolidated verbatim from tests/pr_closure_watchdog_workflow.test.ts
 // (retired flat manual suite, #8478 census retirement; archive copy at
 // archive/tests/pr_closure_watchdog_workflow.test.deprecated.ts).
-const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml");
+const workflowPath = path.resolve(__dirname, "../../../../.github/workflows/pr-closed.yml");
 
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
   it("exists in .github/workflows", () => {
@@ -1908,7 +1926,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
   const content = fs.readFileSync(workflowPath, "utf-8");
   const pkg = (name: string) =>
-    fs.readFileSync(path.resolve(__dirname, `../scripts/ci/pr_closure/${name}`), "utf-8");
+    fs.readFileSync(path.resolve(__dirname, `../../../../scripts/ci/pr_closure/${name}`), "utf-8");
   const watchdog = pkg("workflow_watchdog.py");
   const close = pkg("workflow_close.py");
   const main = pkg("__main__.py");
@@ -1987,7 +2005,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 // pre-split verifier must be identical from the pr_closure
 // entrypoint. Fixtures live in tests/ci/pr_closure/fixtures/.
 describe("pr_closure replay fixtures (#8758)", () => {
-  const fixture = (name: string) => path.resolve(__dirname, "ci/pr_closure/fixtures", name);
+  const fixture = (name: string) => path.resolve(__dirname, "../../../ci/pr_closure/fixtures", name);
   const run = (args: string[]) => {
     try {
       const stdout = execFileSync("python3", [...scriptArgs, ...args], {
@@ -2025,11 +2043,11 @@ describe("pr_closure replay fixtures (#8758)", () => {
 
   it("policy externalized; every pr_closure module at most 300 lines", () => {
     const policy = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, "../config/ci/pr-closure.json"), "utf-8"),
+      fs.readFileSync(path.resolve(__dirname, "../../../../config/ci/pr-closure.json"), "utf-8"),
     );
     expect(policy.version).toBe(1);
     expect(policy.absorption_kinds).toContain("obsolete-generated");
-    const dir = path.resolve(__dirname, "../scripts/ci/pr_closure");
+    const dir = path.resolve(__dirname, "../../../../scripts/ci/pr_closure");
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".py"))) {
       const lines = fs.readFileSync(path.join(dir, file), "utf-8").split("\n").length;
       expect(lines, file).toBeLessThanOrEqual(301);
