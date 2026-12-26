@@ -72,7 +72,7 @@
       "kind": "pin",
       "triggers": [
         "src/agents/orchestrator",
-        "docs/architecture/planning/transition/deprecations.md",
+        "docs/architecture/adr/deprecations/consolidated-deprecations.md",
         "src/mcps/openaimp/commands.ts",
         "src/services/platformDomainCommands.ts",
         "src/services/platformCommandRegistry.ts"
