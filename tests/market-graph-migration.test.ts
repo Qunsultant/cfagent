@@ -15,14 +15,9 @@ import {
   createD1MarketGraphDb,
   ensureMarketGraphSchema,
 } from "../src/retrieval/d1MarketGraphAdapter";
-import {
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  agentMarketEdges,
-  agentMarketNodes,
-} from "../src/data/drizzleSchema";
+import { agentMarketEdges, agentMarketNodes } from "../src/data/drizzleSchema";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3). */
 class MockD1Database {
@@ -84,12 +79,10 @@ describe("migration 0005 (#1740)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(24); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
     for (const table of ["agent_market_nodes", "agent_market_edges"]) {
       const found = mock.sqlite
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-        )
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
         .all(table);
       expect(found).toHaveLength(1);
     }
@@ -104,9 +97,7 @@ describe("migration 0005 (#1740)", () => {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const db = new DatabaseSync(":memory:");
       db.exec("PRAGMA foreign_keys = OFF;");
       db.exec(externalTableSql(table));

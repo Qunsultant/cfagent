@@ -32,7 +32,7 @@ import {
   setVocabulary,
   vocabularyDefaults,
   type Vocabulary,
-} from "../src/config/vocabulary";
+} from "../src/supra/supraflo/seeds/vocabulary";
 import {
   buildSchedulePayload,
   defaultBrokerId,
@@ -73,7 +73,9 @@ describe("#5516 run-level defaults are externalized", () => {
   });
 
   it("D2 a seam change moves every resolved surface", () => {
-    setVocabulary(withDefaults({ provider: "etrade", broker: "public", mode: "live", universe: "sp500" }));
+    setVocabulary(
+      withDefaults({ provider: "etrade", broker: "public", mode: "live", universe: "sp500" }),
+    );
 
     // The readers themselves.
     expect(defaultFor("universe")).toBe("sp500");
@@ -96,7 +98,10 @@ describe("#5516 run-level defaults are externalized", () => {
 
     // The tenant default table and its client mirror are views, not copies.
     expect(DEFAULT_TENANT_PROVIDERS).toEqual({ dataProviderId: "etrade", brokerId: "public" });
-    expect(DEFAULT_TENANT_PROVIDERS_STATE).toEqual({ dataProviderId: "etrade", brokerId: "public" });
+    expect(DEFAULT_TENANT_PROVIDERS_STATE).toEqual({
+      dataProviderId: "etrade",
+      brokerId: "public",
+    });
   });
 
   it("D3 an explicit selection is untouched by the default", () => {
@@ -180,13 +185,17 @@ describe("#5516 run-level defaults are externalized", () => {
     setVocabulary(withDefaults({ universe: "dow" }));
     expect(defaultUniverseId()).toBe("DOW");
     // Issue #6032 — the refusal is coded and names the accepted set.
-    expect(() => resolveUniverse(defaultUniverseId(), [])).toThrow(/"DOW" is not a research universe/);
+    expect(() => resolveUniverse(defaultUniverseId(), [])).toThrow(
+      /"DOW" is not a research universe/,
+    );
     expect(() => resolveUniverse(defaultUniverseId(), [])).toThrow(/research_universe_unknown/);
     expect(() => resolveUniverse(defaultUniverseId(), [])).toThrow(/Accepted:/);
 
     setVocabulary(withDefaults({ provider: "nasdaq" }));
     expect(() => defaultStockScreenProvider()).toThrow(/configured default provider "nasdaq"/);
-    expect(() => defaultStockScreenProvider()).toThrow(new RegExp(STOCK_SCREEN_PROVIDERS.join(", ")));
+    expect(() => defaultStockScreenProvider()).toThrow(
+      new RegExp(STOCK_SCREEN_PROVIDERS.join(", ")),
+    );
   });
 
   it("D7 the registry no longer holds TECH — it is a sector, not a universe (#6683)", () => {

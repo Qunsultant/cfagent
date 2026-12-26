@@ -49,10 +49,7 @@ vi.mock("@supra/doc", async (importOriginal) => ({
 }));
 
 import { createFeedDatasetAdapter } from "@supra/tap";
-import {
-  buildFeedJobRegistry,
-  readPersistedTechnicalsBars,
-} from "@supra/tap";
+import { buildFeedJobRegistry, readPersistedTechnicalsBars } from "@supra/tap";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { runReportPipeline } from "@supra/doc";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
@@ -65,19 +62,14 @@ import {
   JOB_DEFINITION_SPECS,
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
-} from "../src/supra/supraflo/core/jobDefinitionCatalog";
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
-import {
-  OpportunityHuntResultSchema,
-} from "../src/api/opportunityHuntSchemas";
+import { OpportunityHuntResultSchema } from "../src/api/opportunityHuntSchemas";
 import type { OpportunityHuntResult } from "../src/services/opportunityHunt";
 import type { YahooDailyBar } from "../src/trading/technicals";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditReportDb,
-  D1AuditReportAdapter,
-} from "../src/data/d1AuditReportAdapter";
+import { createD1AuditReportDb, D1AuditReportAdapter } from "../src/data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
@@ -134,10 +126,7 @@ function bars(closes: number[]): YahooDailyBar[] {
   }));
 }
 
-function mockBars(
-  bySymbol: Map<string, YahooDailyBar[]>,
-  stale = false,
-) {
+function mockBars(bySymbol: Map<string, YahooDailyBar[]>, stale = false) {
   vi.mocked(readPersistedTechnicalsBars).mockResolvedValue({
     barsBySymbol: bySymbol,
     label: "Persisted technicals bars",
@@ -232,11 +221,9 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
     // (the same three the DO-route suite pins for these bars); the
     // sma_crossover rule never fires here — fast == slow == 100 on
     // every bar before the dip, so fast is never above slow.
-    expect(body.setups.map((s: { symbol: string; strategy: string }) => `${s.symbol}:${s.strategy}`)).toEqual([
-      "AAAA:breakout",
-      "AAAA:mean_reversion",
-      "AAAA:rsi_reversal",
-    ]);
+    expect(
+      body.setups.map((s: { symbol: string; strategy: string }) => `${s.symbol}:${s.strategy}`),
+    ).toEqual(["AAAA:breakout", "AAAA:mean_reversion", "AAAA:rsi_reversal"]);
     const familyLevels = {
       entryLow: 97.51,
       entryHigh: 98.49,
@@ -320,11 +307,7 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
   });
 
   it("returns null for a non-hunt path so dispatch falls through", async () => {
-    const res = await handleHuntApiRoutes(
-      huntReq("GET", "/api/v2/me"),
-      HUNT_ENV,
-      "/api/v2/me",
-    );
+    const res = await handleHuntApiRoutes(huntReq("GET", "/api/v2/me"), HUNT_ENV, "/api/v2/me");
     expect(res).toBeNull();
   });
 });
@@ -350,10 +333,9 @@ describe("POST /api/opportunity-hunt/run with immutable request headers (issue #
   it("runs the hunt when the incoming request's headers refuse mutation", async () => {
     mockDipBars();
     const res = await handleHuntApiRoutes(
-      new ImmutableHeadersRequest(
-        "https://agent.openaimp.com/api/opportunity-hunt/run",
-        { method: "POST" },
-      ),
+      new ImmutableHeadersRequest("https://agent.openaimp.com/api/opportunity-hunt/run", {
+        method: "POST",
+      }),
       HUNT_ENV,
       "/api/opportunity-hunt/run",
     );
@@ -366,14 +348,22 @@ describe("POST /api/opportunity-hunt/run with immutable request headers (issue #
 describe("replay parity: Hono route vs DO route (issue #6731)", () => {
   it("returns the same result for the same bars", async () => {
     mockDipBars();
-    const doRes = await handleOpportunityHuntRoutes(undefined, undefined, doCtx, new Request("https://agent.internal/opportunity-hunt/run", {
+    const doRes = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      doCtx,
+      new Request("https://agent.internal/opportunity-hunt/run", {
         method: "POST",
         // Production always sets this header (the Worker fallthrough
         // sets it from the verified session); the Hono route sets it
         // from the resolved caller. Parity compares the two with the
         // same caller identity.
         headers: { "x-user-login": "test-user" },
-      }), new URL("https://agent.internal/opportunity-hunt/run"), "/opportunity-hunt/run", "s1");
+      }),
+      new URL("https://agent.internal/opportunity-hunt/run"),
+      "/opportunity-hunt/run",
+      "s1",
+    );
     expect(doRes).not.toBeNull();
     expect(doRes!.status).toBe(200);
     const doBody = await doRes!.json();
@@ -421,12 +411,9 @@ describe("POST /api/opportunity-hunt/report (Hono, issue #6731)", () => {
       ok: true,
       pdfKey: "report:pdf:opportunity-hunt:gen-1",
       generationId: "gen-1",
-      reportUrl:
-        "/api/opportunity-hunt/report.pdf?key=report%3Apdf%3Aopportunity-hunt%3Agen-1",
+      reportUrl: "/api/opportunity-hunt/report.pdf?key=report%3Apdf%3Aopportunity-hunt%3Agen-1",
     });
-    const adapter = new D1AuditReportAdapter(
-      createD1AuditReportDb(mockDb as never),
-    );
+    const adapter = new D1AuditReportAdapter(createD1AuditReportDb(mockDb as never));
     const row = await adapter.latestReportByGeneration(
       resolveIaaaTenant(env as never),
       "gen-1",
@@ -435,9 +422,7 @@ describe("POST /api/opportunity-hunt/report (Hono, issue #6731)", () => {
     expect(row).not.toBeNull();
     expect(row!.source).toBe("opportunity-hunt");
     expect(row!.runId).toBe(`opportunity-hunt:manual:${result.asOf}`);
-    expect(row!.title).toBe(
-      `Opportunity Hunt report — ${result.asOf.slice(0, 10)}`,
-    );
+    expect(row!.title).toBe(`Opportunity Hunt report — ${result.asOf.slice(0, 10)}`);
     expect(row!.generationId).toBe("gen-1");
     const storedBody = JSON.parse(row!.body);
     expect(storedBody.setups).toHaveLength(2);
@@ -504,9 +489,7 @@ describe("GET /api/opportunity-hunt/report.pdf (Hono, issue #6731)", () => {
     );
     expect(res!.status).toBe(200);
     expect(res!.headers.get("content-type")).toBe("application/pdf");
-    expect(res!.headers.get("content-disposition")).toContain(
-      "opportunity-hunt-2026-11-24.pdf",
-    );
+    expect(res!.headers.get("content-disposition")).toContain("opportunity-hunt-2026-11-24.pdf");
     expect(new Uint8Array(await res!.arrayBuffer())).toEqual(pdfBytes);
   });
 
@@ -522,10 +505,7 @@ describe("GET /api/opportunity-hunt/report.pdf (Hono, issue #6731)", () => {
 
   it("refuses an out-of-namespace key with invalid_key", async () => {
     const res = await handleHuntApiRoutes(
-      huntReq(
-        "GET",
-        "/api/opportunity-hunt/report.pdf?key=report%3Apdf%3Ascreener%3Ax",
-      ),
+      huntReq("GET", "/api/opportunity-hunt/report.pdf?key=report%3Apdf%3Ascreener%3Ax"),
       HUNT_ENV,
       "/api/opportunity-hunt/report.pdf",
     );
@@ -577,18 +557,14 @@ describe("GET /opportunity-hunt/report.pdf (DO route, issue #6935 S1 D31)", () =
       undefined,
       doCtx,
       doDownloadReq(),
-      new URL(
-        `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
-      ),
+      new URL(`https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`),
       "/opportunity-hunt/report.pdf",
       "s1",
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(res!.headers.get("content-type")).toBe("application/pdf");
-    expect(res!.headers.get("content-disposition")).toContain(
-      "opportunity-hunt-2026-11-24.pdf",
-    );
+    expect(res!.headers.get("content-disposition")).toContain("opportunity-hunt-2026-11-24.pdf");
     expect(new Uint8Array(await res!.arrayBuffer())).toEqual(pdfBytes);
   });
 
@@ -598,9 +574,7 @@ describe("GET /opportunity-hunt/report.pdf (DO route, issue #6935 S1 D31)", () =
       undefined,
       doCtx,
       doDownloadReq(),
-      new URL(
-        `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
-      ),
+      new URL(`https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`),
       "/opportunity-hunt/report.pdf",
       "s1",
     );
@@ -659,9 +633,7 @@ describe("hunt job definition + catalog + spec (issue #6731)", () => {
     expect(spec.executionMode?.delivery).toBe("sync");
     expect(spec.executionMode?.concurrency).toBe("sequential");
     expect(spec.schedule?.enabled).toBe(false);
-    expect(
-      listJobDefinitionSpecs().some((s) => s.id === "opportunity-hunt"),
-    ).toBe(true);
+    expect(listJobDefinitionSpecs().some((s) => s.id === "opportunity-hunt")).toBe(true);
   });
 
   it("registers the three hunt routes in the endpoint catalog", () => {
@@ -684,30 +656,18 @@ describe("hunt job definition + catalog + spec (issue #6731)", () => {
     const paths = spec.paths as Record<string, Record<string, any>>;
     const run = paths["/api/opportunity-hunt/run"];
     expect(run.post).toBeDefined();
-    expect(JSON.stringify(run.post)).not.toContain(
-      "schema: not yet specified",
-    );
-    expect(
-      run.post.requestBody.content["application/json"].schema,
-    ).toBeDefined();
-    expect(
-      run.post.responses["200"].content["application/json"].schema,
-    ).toBeDefined();
+    expect(JSON.stringify(run.post)).not.toContain("schema: not yet specified");
+    expect(run.post.requestBody.content["application/json"].schema).toBeDefined();
+    expect(run.post.responses["200"].content["application/json"].schema).toBeDefined();
     expect(paths["/api/opportunity-hunt/report"].post).toBeDefined();
     expect(paths["/api/opportunity-hunt/report.pdf"].get).toBeDefined();
-    expect(
-      paths["/api/opportunity-hunt/report.pdf"].get.requestBody,
-    ).toBeUndefined();
+    expect(paths["/api/opportunity-hunt/report.pdf"].get.requestBody).toBeUndefined();
   });
 
   it("the zod result schema accepts the panel's result and refuses a malformed one", () => {
-    expect(OpportunityHuntResultSchema.safeParse(huntResult()).success).toBe(
-      true,
-    );
+    expect(OpportunityHuntResultSchema.safeParse(huntResult()).success).toBe(true);
     const malformed = huntResult();
     delete (malformed.setups[0] as Record<string, unknown>).detail;
-    expect(OpportunityHuntResultSchema.safeParse(malformed).success).toBe(
-      false,
-    );
+    expect(OpportunityHuntResultSchema.safeParse(malformed).success).toBe(false);
   });
 });

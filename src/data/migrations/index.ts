@@ -30,6 +30,8 @@ import m20261224140000 from "./20261224140000_eneo_s5_derived_counters_6120.sql"
 import m20261224150000 from "./20261224150000_eneo_s6_tenant_fk_6122.sql";
 import m20261224230000 from "./20261224230000_preset_scope_8015.sql";
 import m20261225160000 from "./20261225160000_eneo_s8_json_6128.sql";
+import m20261218001338 from "./20261218001338_research_tasks_7895.sql";
+import m20261225235900 from "./20261225235900_supraset_seed_provenance_7827.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -87,6 +89,8 @@ const SQL_BY_TAG: Record<string, string> = {
   "20261224150000_eneo_s6_tenant_fk_6122": m20261224150000,
   "20261224230000_preset_scope_8015": m20261224230000,
   "20261225160000_eneo_s8_json_6128": m20261225160000,
+  "20261218001338_research_tasks_7895": m20261218001338,
+  "20261225235900_supraset_seed_provenance_7827": m20261225235900,
 };
 
 export const DRIZZLE_JOURNAL: {

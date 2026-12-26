@@ -17,7 +17,7 @@
  *    it is never treated as zero and never blocks a flag from other tiers.
  */
 
-import type { PortfolioRiskReport } from "./portfolioRisk";
+import type { PortfolioRiskReport } from "./portfolioRiskTypes";
 import { sectorOf, type CorrelationEstimate } from "./correlationService";
 
 export const CONCENTRATION_POLICY = {
@@ -59,7 +59,12 @@ export interface ConcentrationFlag {
 export interface CandidateConcentrationAssessment {
   symbol: string;
   sector: string | null;
-  correlations: Array<{ heldSymbol: string; value: number | null; source: CorrelationEstimate["source"]; observations: number }>;
+  correlations: Array<{
+    heldSymbol: string;
+    value: number | null;
+    source: CorrelationEstimate["source"];
+    observations: number;
+  }>;
   flags: ConcentrationFlag[];
   /** "assessed" when every candidate correlation is measured or proxied;
    *  "partial-unknown" when at least one is unknown. */
@@ -82,7 +87,9 @@ export async function assessPortfolioConcentration(
   const totalAbsDelta = rows.reduce((sum, r) => sum + Math.abs(r.deltaDollars ?? 0), 0);
   const shareOf = (symbol: string): number => {
     if (totalAbsDelta <= 0) return 0;
-    const mine = rows.filter((r) => r.symbol === symbol).reduce((sum, r) => sum + Math.abs(r.deltaDollars ?? 0), 0);
+    const mine = rows
+      .filter((r) => r.symbol === symbol)
+      .reduce((sum, r) => sum + Math.abs(r.deltaDollars ?? 0), 0);
     return (mine / totalAbsDelta) * 100;
   };
 
@@ -104,12 +111,22 @@ export async function assessPortfolioConcentration(
     .sort((a, b) => b.sharePct - a.sharePct);
 
   // Pairwise correlations among held names.
-  const heldSymbols = [...new Set(rows.map((r) => r.symbol))].slice(0, CONCENTRATION_POLICY.maxSymbols);
+  const heldSymbols = [...new Set(rows.map((r) => r.symbol))].slice(
+    0,
+    CONCENTRATION_POLICY.maxSymbols,
+  );
   const heldCorrelations: PairwiseCorrelation[] = [];
   for (let i = 0; i < heldSymbols.length; i++) {
     for (let j = i + 1; j < heldSymbols.length; j++) {
       const est = await estimate(heldSymbols[i], heldSymbols[j]);
-      heldCorrelations.push({ a: heldSymbols[i], b: heldSymbols[j], value: est.value, source: est.source, observations: est.observations, sector: est.sector });
+      heldCorrelations.push({
+        a: heldSymbols[i],
+        b: heldSymbols[j],
+        value: est.value,
+        source: est.source,
+        observations: est.observations,
+        sector: est.sector,
+      });
     }
   }
 
@@ -125,10 +142,20 @@ export async function assessPortfolioConcentration(
     for (const held of heldSymbols) {
       if (held === symbol) continue;
       const est = await estimate(symbol, held);
-      correlations.push({ heldSymbol: held, value: est.value, source: est.source, observations: est.observations });
+      correlations.push({
+        heldSymbol: held,
+        value: est.value,
+        source: est.source,
+        observations: est.observations,
+      });
       if (est.source === "unknown") sawUnknown = true;
 
-      if (est.source === "measured" && est.value !== null && est.value >= CONCENTRATION_POLICY.highCorrelation && shareOf(held) >= CONCENTRATION_POLICY.materialSharePct) {
+      if (
+        est.source === "measured" &&
+        est.value !== null &&
+        est.value >= CONCENTRATION_POLICY.highCorrelation &&
+        shareOf(held) >= CONCENTRATION_POLICY.materialSharePct
+      ) {
         flags.push({
           kind: "high-correlation",
           message: `${symbol} has measured correlation ${est.value} with held position ${held} (${shareOf(held).toFixed(1)}% of book delta) — adding it materially duplicates existing exposure.`,

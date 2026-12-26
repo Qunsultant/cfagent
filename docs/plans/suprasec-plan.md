@@ -26,3 +26,17 @@ Solution: [`docs/architecture/solution/suprasec-solution.md`](../architecture/so
   `FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE` with the exact
   cause. Owner Docker screener proof owed after merge; production
   deploy held, merged is not live.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/suprasec/`
+(core/authz, index.ts, seeds/index.ts). Seed definitions live in `src/supra/suprasec/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

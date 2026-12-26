@@ -29,7 +29,7 @@
  *
  * The fix was migration 0002; #7654 moves it to the one seeding
  * mechanism: the row is a spine seed row (seedRows.ts), inserted
- * empty->insert by the seeding job after DDL-only migration.
+ * smart-seeded by the seeding job after DDL-only migration.
  * A re-run skips the non-empty table, never clobbers the row.
  */
 import { createRequire } from "node:module";
@@ -42,11 +42,7 @@ import {
   migrateD1Database,
   type MigrationDb,
 } from "../src/data/migrationRunner";
-import {
-  INITIAL_SCHEMA_SQL,
-  SEEDS_SQL,
-  splitSqlBreakpoints,
-} from "../src/data/migrations/index";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL, splitSqlBreakpoints } from "../src/data/migrations/index";
 import { etToUtcCron } from "../src/client/options/cronTime";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -108,13 +104,9 @@ interface ScheduleRow {
   updated_at: string;
 }
 
-function readScheduleRow(
-  db: TestMigrationDb,
-  id: string,
-): ScheduleRow | undefined {
-  return db.sqlite
-    .prepare("SELECT * FROM unified_schedules WHERE id = ?")
-    .get(id) as ScheduleRow | undefined;
+function readScheduleRow(db: TestMigrationDb, id: string): ScheduleRow | undefined {
+  return db.sqlite.prepare("SELECT * FROM unified_schedules WHERE id = ?").get(id) as
+    ScheduleRow | undefined;
 }
 
 /** The restored row's definition, parsed. */
@@ -136,7 +128,9 @@ const EXPECTED_CRON = etToUtcCron(
 
 describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
   it("migration 0002 exists as Drizzle version 3", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     const restore = DRIZZLE_MIGRATIONS.find((m) => m.version === 3);
     expect(restore?.tag).toBe("0002_restore_stock_market_screen");
     // #7654 DDL-only: the row lives in the seeding mechanism.
@@ -145,9 +139,11 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     expect(schedules.rows.some((r) => r[0] === "36T9yF2WQ")).toBe(true);
   });
 
-  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] and the row exists with the #7353 definition", async () => {
+  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] and the row exists with the #7353 definition", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await migrateD1Database(db)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     seedSchedules(db);
 
     const row = readScheduleRow(db, "36T9yF2WQ");
@@ -190,23 +186,25 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     const mock = new MockD1Database({ empty: true });
     const db = createD1UnifiedScheduleDb(mock as never);
     expect(await migrateD1Database(db as unknown as MigrationDb)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
-    seedSchedules({ sqlite: (mock as never as { sqlite: TestMigrationDb["sqlite"] }).sqlite } as TestMigrationDb);
+    seedSchedules({
+      sqlite: (mock as never as { sqlite: TestMigrationDb["sqlite"] }).sqlite,
+    } as TestMigrationDb);
     const adapter = new D1UnifiedScheduleAdapter(db);
     const record = await adapter.get("36T9yF2WQ");
     expect(record).toBeDefined();
     expect(record!.kind).toBe("screen");
     expect(record!.callback).toBe("autonomousMarketScreen");
     expect(record!.state).toBe("paused");
-    expect(
-      (await adapter.list()).some((r) => r.id === "36T9yF2WQ"),
-    ).toBe(true);
+    expect((await adapter.list()).some((r) => r.id === "36T9yF2WQ")).toBe(true);
   });
 
   it("idempotent: a second migration run applies nothing and the row is unchanged", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await migrateD1Database(db)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     seedSchedules(db);
     const before = readScheduleRow(db, "36T9yF2WQ");
     expect(await migrateD1Database(db)).toEqual([]);
@@ -225,9 +223,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     db.sqlite.exec(
       "CREATE TABLE IF NOT EXISTS _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at_ms INTEGER NOT NULL);",
     );
-    db.sqlite.exec(
-      "INSERT INTO _migrations VALUES (115, '0115_mas_reports', 1);",
-    );
+    db.sqlite.exec("INSERT INTO _migrations VALUES (115, '0115_mas_reports', 1);");
     db.sqlite.exec(
       "CREATE TABLE IF NOT EXISTS __drizzle_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL, created_at NUMERIC);",
     );
@@ -241,9 +237,11 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     // #6117 adds migration 0006 (atomic keys) after that,
     // #7146 (seed fix) adds migration 0007 (job-definition seeds)
     // after that, and #7402 S3 adds migration 0008 (profile broker)
-    // after that, so the pre-cutover run applies [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+    // after that, so the pre-cutover run applies [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
     // the row itself still comes from 0002 alone. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
-    expect(await migrateD1Database(db)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await migrateD1Database(db)).toEqual([
+      3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     seedSchedules(db);
     const row = readScheduleRow(db, "36T9yF2WQ");
     expect(row).toBeDefined();

@@ -2018,6 +2018,12 @@ DO batch extraction (#8143): budget guard allowlist now consumed from the Paymen
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
 
 Declared-task observe split (#7406): generic declared-task seeding/filtering and occurrence recording moved into `core/declaredTaskObserve.ts` behind the barrel; the strategy-scan product declaration (task, schedule, screener context gate, audit) stays in `src/agents/orchestrator/scheduledTasksObserve.ts` (180 to 131 lines), delegating to SupraTik. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines. Behaviour unchanged: observe-only, stored row is source of truth, paused/deleted tasks stay undeclared.
+## Schema home (#7895)
+
+SupraTik tables live in the per-capability schema file
+`src/data/schema/opshub/supratik.ts` behind the
+`src/data/drizzleSchema.ts` barrel.
+
 ## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 
@@ -2073,3 +2079,12 @@ SupraTik Worker runtime over D1 (host schedule surface delegates to
 `RESEARCH_TASK_HEARTBEAT_MS` from the Worker host. Wrangler v25
 deletes the last DO class; zero DO bindings remain. Deploy held —
 merged is not live-proven.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 5 file(s) under `src/supra/supratik/`
+(adapters/serviceRuntime.ts, config/catalogue.ts, doors/research.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/supratik/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

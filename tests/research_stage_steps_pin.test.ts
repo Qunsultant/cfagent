@@ -13,7 +13,7 @@
  * divergence between them fails here first.
  */
 import { describe, it, expect } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 
 const definition = buildResearchJobDefinition("r-stage-pin", {

@@ -1,20 +1,5 @@
-/**
- * Generated mirrored contract (#8621/#8643): cases generated from
- * the one SupraSec operation registry definitions — retires flat
- * manual tests/suprasec_registry_parity_7877.test.ts on generated
- * equivalence, titles preserved.
- */
-/**
- * #7877 — SupraSec registry completion parity pin (under #7666,
- * naming #7843): every /api/v2/sec/* route is a registered
- * operation (immutable operationId, api_sec_/mcp_sec_ identical
- * remainder, one zod schema pair, direct in-process handler) or
- * a named exclusion with reason. Inventory on fresh main
- * 2026-12-17: 72 routes = 70 registered (5 service + 65 route)
- * + 2 deprecated role-grants aliases excluded (#6165).
- */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync as existsSync7827 } from "node:fs";
 import {
   SUPRASEC_API_ENDPOINTS,
   SUPRASEC_API_NAMES,
@@ -32,8 +17,33 @@ import { carryResolvedCaller } from "../../../../src/supra/suprasec/doors/caller
 import { resolveApiCaller } from "../../../../src/supra/suprasec/doors/resolveApiCaller";
 import { requireAuth } from "../../../../src/supra/suprasec/doors/auth";
 import type { Env } from "../../../../src/types";
+import { resolveToolScope } from "../../../../src/supra/suprasec/core/authz/mcpPermissionPorts";
+import { SUPRAPUB_OPERATION_ACCESS } from "../../../../src/supra/suprapub/core/operationAccess";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
+/**
+ * Generated mirrored contract (#8621/#8643): cases generated from
+ * the one SupraSec operation registry definitions — retires flat
+ * manual tests/suprasec_registry_parity_7877.test.ts on generated
+ * equivalence, titles preserved.
+ */
+/**
+ * #7877 — SupraSec registry completion parity pin (under #7666,
+ * naming #7843): every /api/v2/sec/* route is a registered
+ * operation (immutable operationId, api_sec_/mcp_sec_ identical
+ * remainder, one zod schema pair, direct in-process handler) or
+ * a named exclusion with reason. Inventory on fresh main
+ * 2026-12-17: 72 routes = 70 registered (5 service + 65 route)
+ * + 2 deprecated role-grants aliases excluded (#6165).
+ */
 
 describe("suprasec registry parity (#7877)", () => {
+  it("SupraPub static scopes derive from the one access declaration (#8741)", () => {
+    for (const [operation, access] of Object.entries(SUPRAPUB_OPERATION_ACCESS)) {
+      expect(resolveToolScope(`pub_${operation}`)).toBe(access.scope);
+    }
+  });
+
   it("72 sec routes: 70 registered operations + 2 named exclusions", () => {
     expect(SUPRASEC_DOOR_OPERATIONS).toHaveLength(70);
     expect(SUPRASEC_EXCLUDED_SEC_ROUTES).toHaveLength(2);
@@ -130,5 +140,13 @@ describe("suprasec registry parity (#7877)", () => {
     const caller = await resolveApiCaller(sessionReq, env);
     expect(caller?.userLogin).toBe("someone");
     expect(caller?.principalKind).toBe("session");
+  });
+});
+
+describe("suprasec seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "suprasec");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

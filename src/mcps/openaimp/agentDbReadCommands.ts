@@ -3,7 +3,7 @@
  * routes, sub-issue of #1546) — read-only MCP tools over the
  * slices 1–3 AgentDB projections.
  *
- * Exactly four tools, registered in McpToolFactory alongside
+ * Exactly four tools, listed in PLATFORM_MCP_TOOLS alongside
  * (never instead of, never duplicating) the goal/chain tools:
  *   - `agentdb.chain.status`  — latest chain + schedule rows
  *   - `agentdb.jobs.history`  — shard jobs for one chain
@@ -49,23 +49,13 @@ import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type { Env } from "../../types";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import {
-  readChainStatus,
-  type ChainRow,
-  type ScheduleRow,
-} from "@supra/tik";
+import { readChainStatus, type ChainRow, type ScheduleRow } from "@supra/tik";
 import { readJobHistory } from "../../data/createShardJobPorts";
-import {
-  readAuditHistory,
-  readReports,
-} from "../../data/createAuditReportPorts";
+import { readAuditHistory, readReports } from "../../data/createAuditReportPorts";
 import { readTraceHops } from "../../data/createMeshTracePorts";
 import { assembleMeshTrace } from "../../observability/meshTrace";
 import type { ShardJobRow } from "../../data/shardJobPorts";
-import type {
-  AuditEventRow,
-  CanonicalReportRow,
-} from "../../data/auditReportPorts";
+import type { AuditEventRow, CanonicalReportRow } from "../../data/auditReportPorts";
 
 /* ------------------------------------------------------------------ */
 /* Result shapes (mirror the dashboard route bodies)                   */
@@ -160,10 +150,7 @@ export function chainStatusToMcpResult(status: {
 }
 
 /** Map projection rows to the job-history result shape. */
-export function jobsToMcpResult(
-  chainId: string,
-  jobs: ShardJobRow[],
-): AgentDbJobsHistoryResult {
+export function jobsToMcpResult(chainId: string, jobs: ShardJobRow[]): AgentDbJobsHistoryResult {
   return {
     chainId,
     jobs: jobs.map((job) => ({
@@ -201,9 +188,7 @@ export function auditToMcpResult(
  * Map projection rows to the reports-list result shape.
  * Bodies stay out — the durable object holds the full copy.
  */
-export function reportsToMcpResult(
-  reports: CanonicalReportRow[],
-): AgentDbReportsListResult {
+export function reportsToMcpResult(reports: CanonicalReportRow[]): AgentDbReportsListResult {
   return {
     reports: reports.map((report) => ({
       reportId: report.reportId,
@@ -236,9 +221,7 @@ export async function chainStatusForMcp(
   const tenantId = resolveIaaaTenant(env);
   const status = await readChainStatus(env, tenantId, chainId);
   if (status === null) {
-    throw new Error(
-      "agentdb.chain.status unavailable: AgentDB is not bound.",
-    );
+    throw new Error("agentdb.chain.status unavailable: AgentDB is not bound.");
   }
   return chainStatusToMcpResult(status);
 }
@@ -250,9 +233,7 @@ export async function jobsHistoryForMcp(
   const tenantId = resolveIaaaTenant(env);
   const jobs = await readJobHistory(env, tenantId, chainId);
   if (jobs === null) {
-    throw new Error(
-      "agentdb.jobs.history unavailable: AgentDB is not bound.",
-    );
+    throw new Error("agentdb.jobs.history unavailable: AgentDB is not bound.");
   }
   return jobsToMcpResult(chainId, jobs);
 }
@@ -264,9 +245,7 @@ export async function auditHistoryForMcp(
   const tenantId = resolveIaaaTenant(env);
   const events = await readAuditHistory(env, tenantId, chainId);
   if (events === null) {
-    throw new Error(
-      "agentdb.audit.history unavailable: AgentDB is not bound.",
-    );
+    throw new Error("agentdb.audit.history unavailable: AgentDB is not bound.");
   }
   return auditToMcpResult(chainId, events);
 }
@@ -278,9 +257,7 @@ export async function reportsListForMcp(
   const tenantId = resolveIaaaTenant(env);
   const reports = await readReports(env, tenantId, reportId ?? null);
   if (reports === null) {
-    throw new Error(
-      "agentdb.reports.list unavailable: AgentDB is not bound.",
-    );
+    throw new Error("agentdb.reports.list unavailable: AgentDB is not bound.");
   }
   return reportsToMcpResult(reports);
 }
@@ -380,11 +357,7 @@ export class AgentDbReportsListCommand implements IMcpToolCommand<{
   readonly description =
     "List canonical reports from AgentDB (latest row per report, newest first; with reportId, that one report — projection only, never durable-object state). Read-only: it writes nothing, and report bodies are never included (the durable object holds the full copy). The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition.";
   readonly zodSchema = z.object({
-    reportId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("Optional canonical report id"),
+    reportId: z.string().min(1).optional().describe("Optional canonical report id"),
   });
 
   async execute(
@@ -392,9 +365,7 @@ export class AgentDbReportsListCommand implements IMcpToolCommand<{
     context: McpToolContext,
   ): Promise<AgentDbReportsListResult> {
     const reportId =
-      typeof input.reportId === "string" && input.reportId.trim() !== ""
-        ? input.reportId
-        : null;
+      typeof input.reportId === "string" && input.reportId.trim() !== "" ? input.reportId : null;
     const result = await reportsListForMcp(context.env, reportId);
     context.audit("agentdb.reports.list", "mcp", {
       reportId,

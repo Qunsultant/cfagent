@@ -73,30 +73,18 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 160; // #7884: -2 hand Slack commands (pub_slack_* registry ops) from main 162; 151+9
-const DIRECT_REGISTRATION_BASELINE = 2;
+const REGISTRATION_BASELINE = 0; // #7827/#7829: explicit tool arrays, no self/bootstrap registration
+const DIRECT_REGISTRATION_BASELINE = 0; // #7829: registry deleted, explicit arrays
 
-const REGISTRY_CONSUMER_ALLOWLIST = [
-  "src/mcps/openaimp/commands.ts",
-  "src/mcps/openaimp/index.ts",
-  "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
-  "src/server/routes/handlers/restToolBridge.ts",
-  "src/services/platformDomainCommands.ts",
-  "src/services/platformTurnTools.ts",
-  "src/supra/supraflo/core/asyncJobs.ts",
-];
+const REGISTRY_CONSUMER_ALLOWLIST: string[] = []; // #7829: platformCommandRegistry deleted
 
 const AGENT_TURN_TOOLS_ALLOWLIST = [
-  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
+  "src/agents/orchestrator/chatTurnContext.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
 ];
 
@@ -106,16 +94,10 @@ const AGENT_TURN_TOOLS_ALLOWLIST = [
  * and the built-in MCP client. Shrink-only; retired when
  * manage_session_memory moves behind its capability door (#7793).
  */
-const AGENT_COMMAND_FACTORY_ALLOWLIST = ["src/agents/mcpAdapter.ts"];
+const AGENT_COMMAND_FACTORY_ALLOWLIST: string[] = [];
 
 /** Files importing executePlatformCommand — exact, shrink-only. */
-const EXECUTE_PLATFORM_COMMAND_ALLOWLIST = [
-  "src/mcps/openaimp/index.ts",
-  "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
-  "src/services/platformTurnTools.ts",
-  "src/supra/supraflo/core/asyncJobs.ts",
-];
+const EXECUTE_PLATFORM_COMMAND_ALLOWLIST: string[] = []; // #7829: direct gated dispatch
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -137,18 +119,17 @@ function countMatches(text: string, re: RegExp): number {
 }
 
 function importersOf(moduleName: string): string[] {
-  const re = new RegExp(
-    `(?:from\\s+|import\\s*\\(\\s*)["'][^"']*${moduleName}["']`,
-  );
-  return FILES.filter((f) => re.test(f.text)).map((f) => f.rel).sort();
+  const re = new RegExp(`(?:from\\s+|import\\s*\\(\\s*)["'][^"']*${moduleName}["']`);
+  return FILES.filter((f) => re.test(f.text))
+    .map((f) => f.rel)
+    .sort();
 }
 
 function symbolImportersOf(symbol: string): string[] {
-  const re = new RegExp(
-    `import\\s*\\{[^}]*\\b${symbol}\\b[^}]*\\}\\s*from\\s*["']`,
-    "s",
-  );
-  return FILES.filter((f) => re.test(f.text)).map((f) => f.rel).sort();
+  const re = new RegExp(`import\\s*\\{[^}]*\\b${symbol}\\b[^}]*\\}\\s*from\\s*["']`, "s");
+  return FILES.filter((f) => re.test(f.text))
+    .map((f) => f.rel)
+    .sort();
 }
 
 describe("issue #7793 — command registry deprecation pin", () => {
@@ -158,8 +139,7 @@ describe("issue #7793 — command registry deprecation pin", () => {
       0,
     );
     const bootstrapRegistrations = FILES.reduce(
-      (n, f) =>
-        n + countMatches(f.text, /\bregisterBootstrapDomainCommand\(\s*"/g),
+      (n, f) => n + countMatches(f.text, /\bregisterBootstrapDomainCommand\(\s*"/g),
       0,
     );
     const total = selfRegistrations + bootstrapRegistrations;
@@ -173,8 +153,7 @@ describe("issue #7793 — command registry deprecation pin", () => {
 
   it("direct PlatformCommandRegistry.registerTool sites only shrink", () => {
     const direct = FILES.reduce(
-      (n, f) =>
-        n + countMatches(f.text, /\bPlatformCommandRegistry\.registerTool\(/g),
+      (n, f) => n + countMatches(f.text, /\bPlatformCommandRegistry\.registerTool\(/g),
       0,
     );
     expect(
@@ -192,8 +171,8 @@ describe("issue #7793 — command registry deprecation pin", () => {
   });
 
   it("no agent imports the command registry (baseline zero)", () => {
-    const agentImporters = importersOf("platformCommandRegistry").filter(
-      (c) => c.startsWith("src/agents/"),
+    const agentImporters = importersOf("platformCommandRegistry").filter((c) =>
+      c.startsWith("src/agents/"),
     );
     expect(
       agentImporters,

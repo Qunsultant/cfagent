@@ -10,13 +10,17 @@
 import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createD1BreakerStateStoreDb, D1BreakerStateStoreAdapter, ensureBreakerStateSchema } from "../src/data/d1BreakerStateStoreAdapter";
-import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
-import type { BreakerPersistedState, BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
+  createD1BreakerStateStoreDb,
+  D1BreakerStateStoreAdapter,
+  ensureBreakerStateSchema,
+} from "../src/data/d1BreakerStateStoreAdapter";
+import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
+import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import type {
+  BreakerPersistedState,
+  BreakerStateStore,
+} from "../src/breakers/breakerStateStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */
 class MockD1Database {
@@ -71,7 +75,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 async function adapters(): Promise<Array<{ name: string; store: BreakerStateStore }>> {
@@ -86,7 +89,10 @@ async function adapters(): Promise<Array<{ name: string; store: BreakerStateStor
   ];
 }
 
-function row(providerId = "yahoo", over: Partial<BreakerPersistedState> = {}): BreakerPersistedState {
+function row(
+  providerId = "yahoo",
+  over: Partial<BreakerPersistedState> = {},
+): BreakerPersistedState {
   return {
     providerId,
     state: "open",
@@ -160,7 +166,9 @@ describe("breaker state store port contract (#2000 slice 2)", () => {
     const mock = new MockD1Database(true);
     const db = createD1BreakerStateStoreDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     const store = new D1BreakerStateStoreAdapter(db);
     await store.save(row("yahoo"));
     expect((await store.load("yahoo"))?.transitionSeq).toBe(4);

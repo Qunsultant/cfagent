@@ -53,10 +53,9 @@ describe("4565-P01 both slugs and a bare ref are closing references", () => {
   });
 
   it("dedupes a ref named twice and keeps first-mention order", () => {
-    const refs = parseClosingRefs(
-      "Closes #5 and Fixes OpenAIMP/cfagent#9\nFixes #5 again",
-      { repo: REPO },
-    );
+    const refs = parseClosingRefs("Closes #5 and Fixes OpenAIMP/cfagent#9\nFixes #5 again", {
+      repo: REPO,
+    });
     expect(refs.map((r) => r.issue)).toEqual([5, 9]);
   });
 });
@@ -95,7 +94,12 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
 
   it("comments with the merge commit, then closes", async () => {
     const fake = api({
-      pull: { merged: true, merge_commit_sha: "abc123", title: "feat: thing", body: "Fixes OpenAIMP/cfagent#4532" },
+      pull: {
+        merged: true,
+        merge_commit_sha: "abc123",
+        title: "feat: thing",
+        body: "Fixes OpenAIMP/cfagent#4532",
+      },
       issues: { 4532: { state: "open", number: 4532 } },
     });
     const result = await reconcileClosingRefs({ api: fake }, { repo: REPO, prNumber: 4560 });
@@ -113,7 +117,10 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
         title: "t",
         body: "Closes #1\nCloses #2\nCloses #3",
       },
-      issues: { 1: { state: "closed", number: 1 }, 2: { state: "open", number: 2, pull_request: {} } },
+      issues: {
+        1: { state: "closed", number: 1 },
+        2: { state: "open", number: 2, pull_request: {} },
+      },
     });
     const result = await reconcileClosingRefs({ api: fake }, { repo: REPO, prNumber: 10 });
     expect(result.closed).toEqual([]);
@@ -122,7 +129,10 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
   });
 
   it("does nothing for a non-merged PR", async () => {
-    const fake = api({ pull: { merged: false, body: "Fixes #1" }, issues: { 1: { state: "open" } } });
+    const fake = api({
+      pull: { merged: false, body: "Fixes #1" },
+      issues: { 1: { state: "open" } },
+    });
     const result = await reconcileClosingRefs({ api: fake }, { repo: REPO, prNumber: 10 });
     expect(result).toMatchObject({ merged: false, closed: [] });
     expect(fake.calls).toEqual([]);
@@ -131,17 +141,20 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
 
 describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
   const workflow = readFileSync(".github/workflows/pr-closed.yml", "utf8");
-  const gitops = readFileSync("docs/agents/gitops.md", "utf8") + readFileSync("docs/agents/supraops/release.md", "utf8");
+  const gitops =
+    readFileSync("docs/agents/gitops.md", "utf8") + readFileSync("docs/supra/supraops.md", "utf8");
 
   it("runs on a merged PR and on a replay, and never on an unmerged close", () => {
     expect(workflow).toContain("pull_request_target:");
-    expect(workflow).toContain("types: [closed]");
+    expect(workflow).toContain("types: [opened, reopened, edited, closed]");
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("github.event.pull_request.merged == true");
   });
 
   it("calls the one script with the PR number and the repository", () => {
-    expect(workflow).toContain("node scripts/ci/closeMergedIssueRefs.mjs --pr \"$PR_NUMBER\" --repo \"$REPO\"");
+    expect(workflow).toContain(
+      'node scripts/ci/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"',
+    );
     expect(workflow).toContain("issues: write");
   });
 
@@ -158,7 +171,12 @@ describe("4565-P04 a re-run is a no-op", () => {
     const state = { 1: { state: "open", number: 1 } };
     const calls = [];
     const api = {
-      getPull: async () => ({ merged: true, merge_commit_sha: "abc", title: "t", body: "Fixes #1" }),
+      getPull: async () => ({
+        merged: true,
+        merge_commit_sha: "abc",
+        title: "t",
+        body: "Fixes #1",
+      }),
       getIssue: async (n) => state[n] ?? null,
       comment: async (n, body) => calls.push(["comment", n, body]),
       close: async (n) => {

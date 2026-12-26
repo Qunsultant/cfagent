@@ -26,7 +26,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { compileGoal } from "../src/orchestrate";
 import { VectorMemory } from "../src/memory/vector-memory";
 import {
@@ -34,10 +34,7 @@ import {
   runChain,
   synthesizePendingForMcp,
 } from "../src/mcps/openaimp/goalChainCommands";
-import {
-  approveSynthesizedRecord,
-  shouldFireSynthesized,
-} from "../src/agentic/jobSynthesis";
+import { approveSynthesizedRecord, shouldFireSynthesized } from "../src/agentic/jobSynthesis";
 import { recordPlanOutcome } from "../src/agentic/compositionMemory";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -57,11 +54,7 @@ const FULL_CHAIN_IDS = [
   "serve-report-pdf",
   "deliver-slack",
 ];
-const SERVE_DELIVER_IDS = [
-  "serve-options-latest",
-  "serve-report-pdf",
-  "deliver-email",
-];
+const SERVE_DELIVER_IDS = ["serve-options-latest", "serve-report-pdf", "deliver-email"];
 
 function ctx(env: Partial<Env> = {}) {
   const orm = new DatabaseORM(new FakeD1Database() as never);
@@ -114,8 +107,7 @@ class FakeVectorize {
 }
 
 const fakeAi = () => ({ run: async () => ({ data: [[0.1, 0.2, 0.3]] }) });
-const memoryWith = (fake: FakeVectorize) =>
-  new VectorMemory(fakeAi(), fake, undefined);
+const memoryWith = (fake: FakeVectorize) => new VectorMemory(fakeAi(), fake, undefined);
 
 /**
  * MCP-context env carrying the AI + Vectorize bindings, built by key
@@ -134,10 +126,7 @@ function memoryCtxEnv(fake: FakeVectorize): Partial<Env> {
 
 describe("mcp goal/chain tools (#1466) — tools/list", () => {
   it("lists goal.compile, goal.schedule, and chain.run exactly once each", async () => {
-    const resp = await handleMCPRequest(
-      { jsonrpc: "2.0", id: 1, method: "tools/list" },
-      ctx(),
-    );
+    const resp = await handleMCPRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ctx());
     const names = (resp.result?.tools ?? []).map((t: any) => t.name);
     for (const tool of ["goal.compile", "goal.schedule", "chain.run"]) {
       expect(names.filter((n: string) => n === tool)).toEqual([tool]);
@@ -147,10 +136,7 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
   });
 
   it("leaves every pre-existing tool listed and callable", async () => {
-    const resp = await handleMCPRequest(
-      { jsonrpc: "2.0", id: 1, method: "tools/list" },
-      ctx(),
-    );
+    const resp = await handleMCPRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ctx());
     const names = (resp.result?.tools ?? []).map((t: any) => t.name);
     for (const tool of [
       "knowledge_search",
@@ -163,9 +149,9 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
     }
     // Factory definitions and the JSON-RPC list agree, and no tool
     // name was duplicated by registration.
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    expect(McpToolFactory.getTool("chain.run")).toBeDefined();
+    expect(getPlatformMcpTool("goal.compile")).toBeDefined();
+    expect(getPlatformMcpTool("goal.schedule")).toBeDefined();
+    expect(getPlatformMcpTool("chain.run")).toBeDefined();
   });
 });
 

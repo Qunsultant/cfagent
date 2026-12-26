@@ -22,7 +22,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import {
   GOAL_COMPOSITION_STEPS,
   buildScreenerJobDefinition,
@@ -35,10 +35,7 @@ import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
-import type {
-  MarketDataResearchHistoricalBar,
-  MarketDataResearchQuote,
-} from "../src/types";
+import type { MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 import type { ScreeningResult } from "../src/trading";
 
 // The run clock: today at midnight UTC (never a fixed calendar date).
@@ -169,11 +166,13 @@ interface CompositionHarness {
   optionsLegCalls: unknown[];
 }
 
-async function makeHarness(opts: {
-  quotaCharge?: ScreenerStepDeps["goalQuotaCharge"];
-  stockLeg?: ScreenerStepDeps["goalStockLeg"];
-  optionsLeg?: ScreenerStepDeps["goalOptionsLeg"];
-} = {}): Promise<CompositionHarness> {
+async function makeHarness(
+  opts: {
+    quotaCharge?: ScreenerStepDeps["goalQuotaCharge"];
+    stockLeg?: ScreenerStepDeps["goalStockLeg"];
+    optionsLeg?: ScreenerStepDeps["goalOptionsLeg"];
+  } = {},
+): Promise<CompositionHarness> {
   const stores = createInMemoryJobPipelineStores();
   const runStore = new InMemoryJobRunRecordStore();
   const messaging = new InMemoryMessagingAdapter();
@@ -273,9 +272,7 @@ describe("goal definition builder (#6072)", () => {
       "serve",
       "deliver",
     ]);
-    expect(spec.stages.find((s) => s.kind === "analyze")?.steps).toEqual(
-      GOAL_COMPOSITION_STEPS,
-    );
+    expect(spec.stages.find((s) => s.kind === "analyze")?.steps).toEqual(GOAL_COMPOSITION_STEPS);
 
     const raw = buildScreenerJobDefinition(goalCommand()) as any;
     expect(raw.name).toBe("Goal screen — goal-6072");
@@ -284,7 +281,10 @@ describe("goal definition builder (#6072)", () => {
     let node = raw.root;
     while (node) {
       kinds.push(node.kind);
-      stepsByKind.set(node.kind, (node.steps ?? []).map((s: any) => s.step));
+      stepsByKind.set(
+        node.kind,
+        (node.steps ?? []).map((s: any) => s.step),
+      );
       node = node.children?.[0];
     }
     expect(kinds).toEqual(["feed", "enrich", "analyze", "store", "serve", "deliver"]);

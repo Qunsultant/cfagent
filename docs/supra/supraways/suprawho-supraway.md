@@ -2,7 +2,7 @@
 
 Ways owned by SupraWho. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`suprawho-SW-<n>`) so lanes updating concurrently cannot collide.
 
-Owner: CISO-bhdm / SecHub (owner-ratified 2026-12-15; program #7682). Capability doc: [`../suprawho.md`](../suprawho.md). Hub doc: [`../hubs/sechub.md`](../hubs/sechub.md). Catalogue index: [`../supraway.md`](../supraway.md).
+Capability doc: [`../suprawho.md`](../suprawho.md). Catalogue index: [`../supraway.md`](../supraway.md).
 
 ## Governing ways
 

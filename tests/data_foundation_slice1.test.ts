@@ -34,14 +34,9 @@ import {
   ensureChainScheduleSchema,
 } from "../src/supra/supratik/adapters/d1ChainScheduleAdapter";
 import { InMemoryChainScheduleAdapter } from "../src/supra/supratik/adapters/inMemoryChainScheduleAdapter";
-import {
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  agentChains,
-  agentSynthesizedSchedules,
-} from "../src/data/drizzleSchema";
+import { agentChains, agentSynthesizedSchedules } from "../src/data/drizzleSchema";
 import type {
   ChainRow,
   ChainScheduleStore,
@@ -137,9 +132,7 @@ function chainRow(overrides: Partial<ChainRow> & { chainId: string }): ChainRow 
   };
 }
 
-function scheduleRow(
-  overrides: Partial<ScheduleRow> & { scheduleId: string },
-): ScheduleRow {
+function scheduleRow(overrides: Partial<ScheduleRow> & { scheduleId: string }): ScheduleRow {
   return {
     tenantId: "primary",
     workspaceId: "primary",
@@ -157,9 +150,7 @@ function scheduleRow(
   };
 }
 
-function doRecord(
-  overrides: Partial<DoScheduleRecord> & { id: string },
-): DoScheduleRecord {
+function doRecord(overrides: Partial<DoScheduleRecord> & { id: string }): DoScheduleRecord {
   return {
     goal: "test goal",
     kind: "one-shot",
@@ -193,12 +184,8 @@ describe("chain/schedule port / dialect suite (#1651)", () => {
 
       it("latest version wins regardless of insert order", async () => {
         const store = await factory.make();
-        await store.recordChain(
-          chainRow({ chainId: "c1", version: 2, status: "approved" }),
-        );
-        await store.recordChain(
-          chainRow({ chainId: "c1", version: 1, status: "pending" }),
-        );
+        await store.recordChain(chainRow({ chainId: "c1", version: 2, status: "approved" }));
+        await store.recordChain(chainRow({ chainId: "c1", version: 1, status: "pending" }));
         const latest = await store.latestChain("primary", "c1");
         expect(latest?.status).toBe("approved");
         expect(latest?.version).toBe(2);
@@ -206,23 +193,15 @@ describe("chain/schedule port / dialect suite (#1651)", () => {
 
       it("replaying the same (tenant, chain, version) is a no-op", async () => {
         const store = await factory.make();
-        await store.recordChain(
-          chainRow({ chainId: "c1", version: 1, status: "pending" }),
-        );
-        await store.recordChain(
-          chainRow({ chainId: "c1", version: 1, status: "approved" }),
-        );
+        await store.recordChain(chainRow({ chainId: "c1", version: 1, status: "pending" }));
+        await store.recordChain(chainRow({ chainId: "c1", version: 1, status: "approved" }));
         const latest = await store.latestChain("primary", "c1");
         expect(latest?.status).toBe("pending");
         await store.recordSchedule(
           scheduleRow({ scheduleId: "c1", version: 1, status: "pending" }),
         );
-        await store.recordSchedule(
-          scheduleRow({ scheduleId: "c1", version: 1, status: "killed" }),
-        );
-        expect((await store.latestSchedule("primary", "c1"))?.status).toBe(
-          "pending",
-        );
+        await store.recordSchedule(scheduleRow({ scheduleId: "c1", version: 1, status: "killed" }));
+        expect((await store.latestSchedule("primary", "c1"))?.status).toBe("pending");
       });
 
       it("tenant isolation: one tenant's rows are invisible to another", async () => {
@@ -230,9 +209,7 @@ describe("chain/schedule port / dialect suite (#1651)", () => {
         await store.recordChain(
           chainRow({ chainId: "c1", tenantId: "tenant-a", status: "approved" }),
         );
-        await store.recordSchedule(
-          scheduleRow({ scheduleId: "c1", tenantId: "tenant-a" }),
-        );
+        await store.recordSchedule(scheduleRow({ scheduleId: "c1", tenantId: "tenant-a" }));
         expect(await store.latestChain("tenant-b", "c1")).toBeNull();
         expect(await store.latestSchedule("tenant-b", "c1")).toBeNull();
         expect(await store.latestChain("primary", "c1")).toBeNull();
@@ -240,9 +217,7 @@ describe("chain/schedule port / dialect suite (#1651)", () => {
 
       it("chain and schedule rows are independent projections", async () => {
         const store = await factory.make();
-        await store.recordChain(
-          chainRow({ chainId: "c1", version: 1, status: "approved" }),
-        );
+        await store.recordChain(chainRow({ chainId: "c1", version: 1, status: "approved" }));
         expect(await store.latestSchedule("primary", "c1")).toBeNull();
       });
     });
@@ -258,12 +233,10 @@ describe("migration 0002 (#1651)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(24); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
     for (const table of ["agent_chains", "agent_synthesized_schedules"]) {
       const found = mock.sqlite
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-        )
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
         .all(table);
       expect(found).toHaveLength(1);
     }
@@ -278,9 +251,7 @@ describe("migration 0002 (#1651)", () => {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const db = new DatabaseSync(":memory:");
       db.exec("PRAGMA foreign_keys = OFF;");
       db.exec(externalTableSql(table));
@@ -409,15 +380,9 @@ describe("projection transitions (#1651, R5)", () => {
 describe("reconciliation (#1651, R5)", () => {
   it("re-projects missing rows and stale statuses; leaves current rows alone", async () => {
     const store = new InMemoryChainScheduleAdapter();
-    await store.recordChain(
-      chainRow({ chainId: "stale", version: 1, status: "pending" }),
-    );
-    await store.recordSchedule(
-      scheduleRow({ scheduleId: "stale", version: 1, status: "pending" }),
-    );
-    await store.recordChain(
-      chainRow({ chainId: "current", version: 1, status: "approved" }),
-    );
+    await store.recordChain(chainRow({ chainId: "stale", version: 1, status: "pending" }));
+    await store.recordSchedule(scheduleRow({ scheduleId: "stale", version: 1, status: "pending" }));
+    await store.recordChain(chainRow({ chainId: "current", version: 1, status: "approved" }));
     await store.recordSchedule(
       scheduleRow({ scheduleId: "current", version: 1, status: "approved" }),
     );
@@ -437,9 +402,7 @@ describe("reconciliation (#1651, R5)", () => {
       reconciled: 2,
       alreadyCurrent: 1,
     });
-    expect((await store.latestChain("primary", "missing"))?.status).toBe(
-      "pending",
-    );
+    expect((await store.latestChain("primary", "missing"))?.status).toBe("pending");
     expect((await store.latestChain("primary", "stale"))?.status).toBe("killed");
     expect((await store.latestChain("primary", "stale"))?.version).toBe(2);
     expect((await store.latestChain("primary", "current"))?.version).toBe(1);
@@ -515,12 +478,8 @@ describe("chain-status route (#1651)", () => {
 
   it("returns the tenant-scoped latest chain + schedule status, projection only", async () => {
     const store = new InMemoryChainScheduleAdapter();
-    await store.recordChain(
-      chainRow({ chainId: "c1", version: 2, status: "approved" }),
-    );
-    await store.recordSchedule(
-      scheduleRow({ scheduleId: "c1", version: 2, status: "approved" }),
-    );
+    await store.recordChain(chainRow({ chainId: "c1", version: 2, status: "approved" }));
+    await store.recordSchedule(scheduleRow({ scheduleId: "c1", version: 2, status: "approved" }));
     const res = await handleChainStatusRoute({
       session: adminSession,
       method: "GET",
@@ -540,9 +499,7 @@ describe("chain-status route (#1651)", () => {
 
   it("a tenant with no rows sees projected:false and no other tenant's data", async () => {
     const store = new InMemoryChainScheduleAdapter();
-    await store.recordChain(
-      chainRow({ chainId: "c1", tenantId: "tenant-a", status: "approved" }),
-    );
+    await store.recordChain(chainRow({ chainId: "c1", tenantId: "tenant-a", status: "approved" }));
     const res = await handleChainStatusRoute({
       session: adminSession,
       method: "GET",
@@ -647,17 +604,14 @@ describe("port purity (#1651, R1/R9)", () => {
     // composition root (the slice-0 readAgentDbHalt pattern); the
     // pin is that it never imports the ORM itself.
     for (const file of [
-      "../src/agents/scheduled-agent.ts",
+      "../src/supra/supratik/core/goalExecution.ts",
       "../src/agentic/jobSynthesis.ts",
       "../src/agentic/chainGovernance.ts",
     ]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
     }
-    for (const file of [
-      "../src/agentic/jobSynthesis.ts",
-      "../src/agentic/chainGovernance.ts",
-    ]) {
+    for (const file of ["../src/agentic/jobSynthesis.ts", "../src/agentic/chainGovernance.ts"]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/env\.AGENT_DB/);
     }

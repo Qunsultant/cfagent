@@ -19,11 +19,7 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  applyMigrations,
-  DRIZZLE_MIGRATIONS,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 
 import { createD1ProductDb, D1ProductAdapter } from "../src/data/d1ProductAdapter";
 import {
@@ -102,7 +98,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 function makeDraft(overrides: Partial<RunsPackDraft> = {}): RunsPackDraft {
@@ -153,7 +148,9 @@ describe("runs-pack input validation (#3246 slice 3)", () => {
   it("runs must be a positive integer", () => {
     expect(assertRunsPackRuns(10)).toBe(10);
     for (const bad of [0, -1, 1.5, "10", null, undefined, NaN]) {
-      expect(() => assertRunsPackRuns(bad)).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
+      expect(() => assertRunsPackRuns(bad)).toThrowError(
+        expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+      ); // #5606 (G-3)
     }
   });
 
@@ -234,8 +231,18 @@ describe("runs-pack versions (in-memory)", () => {
 
   it("version numbers increment per product+segment, never across them", async () => {
     const store = new InMemoryRunsPackVersionAdapter();
-    const a1 = await store.createVersion({ productId: "prod-a", runs: 10, priceUSD: 4.99, effectiveFromMs: NOW - 3000 });
-    const a2 = await store.createVersion({ productId: "prod-a", runs: 20, priceUSD: 8.99, effectiveFromMs: NOW - 2000 });
+    const a1 = await store.createVersion({
+      productId: "prod-a",
+      runs: 10,
+      priceUSD: 4.99,
+      effectiveFromMs: NOW - 3000,
+    });
+    const a2 = await store.createVersion({
+      productId: "prod-a",
+      runs: 20,
+      priceUSD: 8.99,
+      effectiveFromMs: NOW - 2000,
+    });
     const aEnt = await store.createVersion({
       productId: "prod-a",
       segment: "enterprise",
@@ -243,7 +250,12 @@ describe("runs-pack versions (in-memory)", () => {
       priceUSD: 4.99,
       effectiveFromMs: NOW - 1000,
     });
-    const b1 = await store.createVersion({ productId: "prod-b", runs: 10, priceUSD: 4.99, effectiveFromMs: NOW });
+    const b1 = await store.createVersion({
+      productId: "prod-b",
+      runs: 10,
+      priceUSD: 4.99,
+      effectiveFromMs: NOW,
+    });
     expect([a1.version, a2.version, aEnt.version, b1.version]).toEqual([1, 2, 1, 1]);
     // No segment filter reads every segment of the product, in
     // effectiveFromMs order.
@@ -259,7 +271,11 @@ describe("runs-pack versions (in-memory)", () => {
 
   it("approve makes the price buyable and records the approver; deactivate blocks new purchases", async () => {
     const store = new InMemoryRunsPackVersionAdapter();
-    const version = await store.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
+    const version = await store.createVersion({
+      productId: "prod-pack-10",
+      runs: 10,
+      priceUSD: 4.99,
+    });
     const approved = await store.approveVersion(version.id, "op1");
     expect(approved).toMatchObject({
       approvalStatus: "approved",
@@ -269,8 +285,12 @@ describe("runs-pack versions (in-memory)", () => {
     const deactivated = await store.deactivateVersion(version.id);
     expect(deactivated.active).toBe(false);
     expect(deactivated.approvalStatus).toBe("approved");
-    await expect(store.approveVersion("packver-missing", "op1")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
-    await expect(store.deactivateVersion("packver-missing")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
+    await expect(store.approveVersion("packver-missing", "op1")).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_NOT_FOUND",
+    }); // #5606 (G-3)
+    await expect(store.deactivateVersion("packver-missing")).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_NOT_FOUND",
+    }); // #5606 (G-3)
   });
 
   it("createVersion rejects invalid terms (runs <= 0, price <= 0 or > 2 decimals)", async () => {
@@ -342,8 +362,12 @@ describe("runs-pack balance (in-memory)", () => {
 
   it("addPackRuns rejects non-positive runs", async () => {
     const balance = new InMemoryRunsPackBalanceAdapter();
-    await expect(balance.addPackRuns("u1", 0)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-    await expect(balance.addPackRuns("u1", -5)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(balance.addPackRuns("u1", 0)).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+    }); // #5606 (G-3)
+    await expect(balance.addPackRuns("u1", -5)).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+    }); // #5606 (G-3)
   });
 });
 
@@ -376,7 +400,11 @@ describe("runs-pack drafts (in-memory)", () => {
     expect(marked.paymentIntentId).toBe("pi_test_1");
     await expect(drafts.claimForCredit("pack-1")).rejects.toThrowError(RunsPackClaimRefusedError);
     await expect(
-      drafts.markCredited("pack-1", { creditedAtMs: NOW + 2000, paymentIntentId: null, checkoutSessionId: null }),
+      drafts.markCredited("pack-1", {
+        creditedAtMs: NOW + 2000,
+        paymentIntentId: null,
+        checkoutSessionId: null,
+      }),
     ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
   });
 
@@ -395,16 +423,24 @@ describe("runs-pack drafts (in-memory)", () => {
     const drafts = new InMemoryRunsPackDraftAdapter();
     await drafts.createDraft(makeDraft());
     await expect(
-      drafts.markCredited("pack-1", { creditedAtMs: NOW, paymentIntentId: null, checkoutSessionId: null }),
+      drafts.markCredited("pack-1", {
+        creditedAtMs: NOW,
+        paymentIntentId: null,
+        checkoutSessionId: null,
+      }),
     ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
-    await expect(drafts.claimForCredit("pack-missing")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(drafts.claimForCredit("pack-missing")).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+    }); // #5606 (G-3)
   });
 });
 
 describe("migration 0063 — runs packs (#3246 slice 3)", () => {
   it("is registered in DRIZZLE_MIGRATIONS, in order, with the three pack tables", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(externalTableSql("agent_runs_pack_versions")).toContain("agent_runs_pack_versions");
     expect(externalTableSql("agent_runs_pack_balances")).toContain("agent_runs_pack_balances");
     expect(externalTableSql("agent_runs_pack_drafts")).toContain("agent_runs_pack_drafts");
@@ -462,7 +498,9 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const released = await drafts.releaseClaim("pack-1");
     expect(released.status).toBe("minted");
     expect((await drafts.claimForCredit("pack-1")).status).toBe("crediting");
-    await expect(drafts.releaseClaim("pack-missing")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(drafts.releaseClaim("pack-missing")).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+    }); // #5606 (G-3)
   });
 
   it("ensureRunsPackSchema alone on an empty store applies 0063 (carries 0058's prerequisites)", async () => {
@@ -477,7 +515,11 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const applied = await ensureRunsPackSchema(db);
     expect(applied).toEqual([]);
     const versions = new D1RunsPackVersionAdapter(db);
-    const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
+    const version = await versions.createVersion({
+      productId: "prod-pack-10",
+      runs: 10,
+      priceUSD: 4.99,
+    });
     expect(version.version).toBe(1);
   });
 
@@ -489,7 +531,11 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const second = await ensureRunsPackSchema(db);
     expect(second).toEqual([]);
     const versions = new D1RunsPackVersionAdapter(db);
-    const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
+    const version = await versions.createVersion({
+      productId: "prod-pack-10",
+      runs: 10,
+      priceUSD: 4.99,
+    });
     await ensureRunsPackSchema(db);
     expect(await versions.getVersion(version.id)).toEqual(version);
   });
@@ -509,7 +555,11 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     const versions = new D1RunsPackVersionAdapter(db);
-    const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
+    const version = await versions.createVersion({
+      productId: "prod-pack-10",
+      runs: 10,
+      priceUSD: 4.99,
+    });
     expect(version.version).toBe(1);
   });
 });

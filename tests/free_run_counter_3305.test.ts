@@ -18,20 +18,10 @@ import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
 import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index";
-import {
-  agentFreeRunAllowances,
-  agentFreeRunCounts,
-} from "../src/data/drizzleSchema";
-import {
-  freeRunMonthKey,
-  type FreeRunCounter,
-} from "../src/data/freeRunCounterPorts";
+import { agentFreeRunAllowances, agentFreeRunCounts } from "../src/data/drizzleSchema";
+import { freeRunMonthKey, type FreeRunCounter } from "../src/data/freeRunCounterPorts";
 import {
   createD1FreeRunCounterDb,
   D1FreeRunCounterAdapter,
@@ -96,7 +86,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 describe("free-run counter: month key (#3305)", () => {
@@ -110,7 +99,9 @@ describe("free-run counter: month key (#3305)", () => {
 
 describe("free-run counter: externalized seed rows (#3315)", () => {
   it("registers generated Drizzle migrations", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
   });
 
   it("seeds every family via the seeding mechanism (#7654, migration DDL-only)", () => {
@@ -125,7 +116,14 @@ describe("free-run counter: externalized DDL schema", () => {
     expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_allowances");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_counts");
     const allowanceColumns = Object.keys(getTableColumns(agentFreeRunAllowances));
-    expect(allowanceColumns).toEqual(["family", "runs", "updatedAtMs"]);
+    expect(allowanceColumns).toEqual([
+      "seedHash",
+      "seedVersion",
+      "operatorModified",
+      "family",
+      "runs",
+      "updatedAtMs",
+    ]); // #7827 item 5 provenance
     const countColumns = Object.keys(getTableColumns(agentFreeRunCounts));
     expect(countColumns).toEqual(["userLogin", "family", "month", "used", "updatedAtMs"]);
   });
@@ -152,13 +150,26 @@ describe.each([
   // The in-memory adapter starts empty (#3315: no hardcoded
   // defaults), so the fixture passes the decided allowances
   // explicitly; the D1 fixture seeds them via migration 0044.
-  ["in-memory", (): CounterFixture => ({ counter: new InMemoryFreeRunCounterAdapter({ stock: 10, goal: 10, options: 10, strategy: 10 }) })],
+  [
+    "in-memory",
+    (): CounterFixture => ({
+      counter: new InMemoryFreeRunCounterAdapter({
+        stock: 10,
+        goal: 10,
+        options: 10,
+        strategy: 10,
+      }),
+    }),
+  ],
   [
     "D1",
     (): CounterFixture => {
       const mock = new MockD1Database();
       const db = createD1FreeRunCounterDb(mock as unknown as D1Database);
-      return { counter: new D1FreeRunCounterAdapter(db), setup: () => ensureFreeRunCounterSchema(db) };
+      return {
+        counter: new D1FreeRunCounterAdapter(db),
+        setup: () => ensureFreeRunCounterSchema(db),
+      };
     },
   ],
 ])("free-run counter: port contract (%s)", (_label, make) => {
@@ -176,7 +187,11 @@ describe.each([
     const input = { login: "u1", family: "goal", month: "2026-11" };
     expect(await consumeTimes(counter, 10, input)).toEqual(Array(10).fill(true));
     expect(await counter.getUsed(input)).toBe(10);
-    expect(await counter.consumeFreeRun(input)).toEqual({ allowed: false, used: 10, allowance: 10 });
+    expect(await counter.consumeFreeRun(input)).toEqual({
+      allowed: false,
+      used: 10,
+      allowance: 10,
+    });
     expect(await counter.getUsed(input)).toBe(10);
   });
 
@@ -206,7 +221,9 @@ describe.each([
     const { counter, setup } = make();
     if (setup) await setup();
     // #5606 (G-3): the family assert throws a typed BusinessError now.
-    await expect(counter.getUsed({ login: "u1", family: "nope", month: "2026-11" })).rejects.toMatchObject({
+    await expect(
+      counter.getUsed({ login: "u1", family: "nope", month: "2026-11" }),
+    ).rejects.toMatchObject({
       code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
     });
     await expect(counter.setAllowance({ family: "goal", runs: -1 })).rejects.toMatchObject({
@@ -239,7 +256,10 @@ describe("free-run counter: D1 ensure", () => {
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'agent_free_run%'")
       .all() as Array<{ name: string }>;
-    expect(tables.map((t) => t.name).sort()).toEqual(["agent_free_run_allowances", "agent_free_run_counts"]);
+    expect(tables.map((t) => t.name).sort()).toEqual([
+      "agent_free_run_allowances",
+      "agent_free_run_counts",
+    ]);
     const counter = new D1FreeRunCounterAdapter(db);
     expect(await counter.getAllowance("goal")).toBe(10);
     // An operator edit survives re-ensure (INSERT OR IGNORE seeding).

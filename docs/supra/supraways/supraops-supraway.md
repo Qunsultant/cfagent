@@ -20,7 +20,7 @@ and named working folders. The one layout registry is
 trusted base; residuals are named with owner/blocker, move on touch,
 and only shrink. Never add a root file/folder to make a tool
 discover it — point the tool at its config home explicitly, or name
-the workflow-GUI residual under CTO #8516.
+the workflow-GUI residual under CTO #8516. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 Generation drift way (#8645): `gen:all`/`gen:check` name one
 generator set; the required build runs `gen:check` before
 bundling, so stale generated outputs fail CI by name.

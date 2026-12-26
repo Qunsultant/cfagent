@@ -1,11 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineDoor } from "../../../../src/supra/supravia/doors/defineDoor";
+import { readFileSync, existsSync as existsSync7827 } from "node:fs";
+import { join } from "node:path";
+import {
+  SCREENER_DOOR_DEFINITIONS,
+  SCREENER_OPERATIONS,
+} from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Generated mirrored contract (#8621): cases generated from the
  * defineDoor validation matrix (#7800 import-cycle hardening) —
  * declaration validation is identical under every import order.
  */
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
-import { defineDoor } from "../../../../src/supra/supravia/doors/defineDoor";
 
 const base = {
   capability: "supradoc",
@@ -55,13 +64,6 @@ describe("defineDoor generated contract (#7800/#8621)", () => {
  * hand-written MCP input except the screen_run tool envelope
  * declared inside the same definition).
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import {
-  SCREENER_DOOR_DEFINITIONS,
-  SCREENER_OPERATIONS,
-} from "../../../../src/supra/suprares/doors/screenerRoutes";
-import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
 
 const probe = () =>
   defineDoor({
@@ -188,5 +190,12 @@ describe("one definition (#8578)", () => {
     expect(src).not.toContain("ScreenerOperationDef");
     expect(src).not.toContain("SCREENER_OPERATION_DEFS");
     expect(src).toContain("defineDoor<");
+  });
+});
+
+describe("supravia seeding conformance (#7827)", () => {
+  it("no seed home and no seed-index entry (one seeding place)", () => {
+    expect(SEED_INDEX_7827.some((e) => e.owner === "supravia")).toBe(false);
+    expect(existsSync7827("src/supra/supravia/seeds/index.ts")).toBe(false);
   });
 });

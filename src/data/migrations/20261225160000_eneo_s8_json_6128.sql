@@ -1,6 +1,11 @@
 -- ENEO S8 (#6128): transactional JSON columns to structured tables.
 -- agent_billing_policy EAV key/value_json -> typed singleton + child tables.
 -- agent_subscription_plans.features_json -> agent_subscription_plan_features.
+-- #7827 item 2 structure-only: the INSERT..SELECT statements are
+-- the data-preserving rebuild (existing rows move to the new
+-- shape); no seed VALUES live here. Default periods/dunning rows
+-- for a policy with no EAV source rows are seeded by
+-- ensureBillingPolicySchema from PROPOSED_SEED_BILLING_POLICY.
 PRAGMA foreign_keys=OFF;
 --> statement-breakpoint
 CREATE TABLE "agent_billing_policy__s8" (
@@ -57,13 +62,9 @@ CREATE TABLE "agent_billing_policy_periods" (`period` text PRIMARY KEY NOT NULL)
 --> statement-breakpoint
 INSERT OR IGNORE INTO "agent_billing_policy_periods" SELECT je.value FROM agent_billing_policy, json_each(agent_billing_policy.value_json) je WHERE agent_billing_policy.key='billing_periods_allowed';
 --> statement-breakpoint
-INSERT OR IGNORE INTO "agent_billing_policy_periods" VALUES ('monthly'),('annual');
---> statement-breakpoint
 CREATE TABLE "agent_billing_policy_dunning" (`position` integer PRIMARY KEY NOT NULL, `delay_days` integer NOT NULL);
 --> statement-breakpoint
 INSERT INTO "agent_billing_policy_dunning" SELECT je.key, je.value FROM agent_billing_policy, json_each(agent_billing_policy.value_json) je WHERE agent_billing_policy.key='dunning_retry_schedule';
---> statement-breakpoint
-INSERT OR IGNORE INTO "agent_billing_policy_dunning" VALUES (0,1),(1,3),(2,7);
 --> statement-breakpoint
 CREATE TABLE "agent_billing_policy_stripe_prices" (`kind` text NOT NULL, `item_id` text NOT NULL, `stripe_price_id` text NOT NULL, PRIMARY KEY(`kind`,`item_id`));
 --> statement-breakpoint

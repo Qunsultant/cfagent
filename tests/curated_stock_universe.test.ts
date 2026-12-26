@@ -5,7 +5,6 @@ import {
   setCuratedStockUniverse,
   getCuratedStockBySymbol,
   getCuratedStockListings,
-  YFINANCE_MARKET_UNIVERSE,
 } from "../src/config/curatedStockUniverse";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import curatedJson from "../src/config/curatedStockUniverse.json";
@@ -57,11 +56,12 @@ describe("Externalized Curated Stock Universe", () => {
       // curatedUniverseEnabled / curatedUniversePath / providerPreference.
       // The universe itself still loads via the code import (other tests
       // in this file prove that); only the config preference is gone.
-      const screenerConfig = (envConfig.defaults.etapi.screener as Record<string, any>);
+      const screenerConfig = envConfig.defaults.etapi.screener as Record<string, any>;
       expect(screenerConfig.curatedUniversePath).toBeUndefined();
       expect(screenerConfig.curatedUniverseEnabled).toBeUndefined();
 
-      const stockScreenerConfig = ((envConfig.defaults.etapi as Record<string, any>).stockScreener as Record<string, any>);
+      const stockScreenerConfig = (envConfig.defaults.etapi as Record<string, any>)
+        .stockScreener as Record<string, any>;
       expect(stockScreenerConfig.curatedUniversePath).toBeUndefined();
       expect(stockScreenerConfig.curatedUniverseEnabled).toBeUndefined();
       expect(stockScreenerConfig.providerPreference).toBeUndefined();
@@ -89,8 +89,18 @@ describe("Externalized Curated Stock Universe", () => {
 
     it("allows runtime modification and clean resetting via setCuratedStockUniverse", () => {
       const customList = [
-        { symbol: "TEST1", companyName: "Test 1 Corp", sector: "Tech", exchange: "nasdaq" as const },
-        { symbol: "TEST2", companyName: "Test 2 Inc", sector: "Finance", exchange: "nyse" as const },
+        {
+          symbol: "TEST1",
+          companyName: "Test 1 Corp",
+          sector: "Tech",
+          exchange: "nasdaq" as const,
+        },
+        {
+          symbol: "TEST2",
+          companyName: "Test 2 Inc",
+          sector: "Finance",
+          exchange: "nyse" as const,
+        },
       ];
       setCuratedStockUniverse(customList);
       expect(getCuratedStockUniverse()).toHaveLength(2);
@@ -101,9 +111,8 @@ describe("Externalized Curated Stock Universe", () => {
       expect(getCuratedStockBySymbol("TEST1")).toBeUndefined();
     });
 
-    it("maintains backward compatibility alias YFINANCE_MARKET_UNIVERSE", () => {
-      expect(YFINANCE_MARKET_UNIVERSE).toBe(CURATED_STOCK_UNIVERSE);
-      expect(YFINANCE_MARKET_UNIVERSE.length).toBe(CURATED_STOCK_UNIVERSE.length);
+    it("has one curated list home (#7956: no YFINANCE alias)", () => {
+      expect(getCuratedStockUniverse().length).toBe(CURATED_STOCK_UNIVERSE.length);
     });
   });
 

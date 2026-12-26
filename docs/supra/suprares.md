@@ -173,7 +173,7 @@ landed-vs-open evidence in this document.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
+[`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -344,6 +344,7 @@ no Think turn, no runAgentTool, no DO storage, no data migration
 the executor in-process for an explicit login, fail-closed without
 one. Interrupted-task recovery is the periodic stale sweep, never
 agent startup. Deploy held: merged is not live.
+Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; no DO task store in the live path.
 Paid-screen tenant is account-derived for manual and scheduled callers alike (#3179 mechanism): stored account tenant wins, env default only with audited fallback when no account row exists. A fixed env tenant mismatches login-derived personal tenants and refuses pristine users 403; refusals always carry error+code through door projection.
 
 ## Screener one definition (#8578 slice 1, 2026-12-25)
@@ -365,3 +366,39 @@ seam reserves `FAILURE_SCREENER_QUOTA_UNAVAILABLE` for quota-counter
 causes; any other payment-workflow start failure answers
 `FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE` with the exact cause
 in `detail`, never a masked quota label.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 25 file(s) under `src/supra/suprares/`
+(adapters/researchPublish.ts, assets/equity, core/researchA2aDispatch.ts, core/researchExecutor.ts, core/screenerNames.ts, core/screenerOperations.ts, core/screenerPersona.ts, core/screenerSchemas.ts). Seed definitions live in `src/supra/suprares/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Options + goal latest/history (#8033, 2026-12-25)
+
+The one parent/child collation (`core/screenerCollation.ts`) is
+generalized by run kind — stock (`screener`), goal (`goal_screen`),
+options (`options_scanner` + `options_strategy`) — through
+`collateRunHistory` / `latestRunHistoryFromD1`
+(`collateScreenerRuns` / `latestScreenerRunsFromD1` remain the
+stock wrappers, behavior unchanged). Parent runs surface with
+child opportunities merged, referenced shards are absorbed,
+standalone canonical rows are runs (goal `body.result` hits;
+options scanner opportunities / strategy ranked), and unreadable
+rows are skipped, never fabricated. Artifact status is generated
+only with a stored key for every kind and format, resolved
+through the one SupraDoc status vocabulary
+(`resolveStockReportFormatStatus`, consumed via
+`@supra/doc/client` — SupraDoc owns the vocabulary; no SupraRes
+copy exists). A recorded "generated" without a key is the named
+failure `ARTIFACT_KEY_MISSING`. Options latest delegates to
+`latestOptionsRunHistory` (canonical collated runs plus absorbed
+legacy storage rows, deduped by timestamp); goal/options history
+are SupraRes service reads (`goalHistory`/`optionsHistory`).
+Deterministic options-run history code moved whole-file into
+`core/optionsRunHistory.ts`; `src/agents/optionsRuns.ts` is a
+delegate re-export only, archived after importers move to the
+barrel (named follow-on). Retiring the legacy `options:last_runs`
+writer cache is likewise a named follow-on, not claimed here.

@@ -111,12 +111,11 @@ declared. Threat detection and containment are incomplete.
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone SecHub service (#7781, extraction PR 3): the same doors
-  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
-  own D1 `sechubdb` with the security tables, zero DO bindings,
-  `sechub` compose service). SupraHub consumes it behind the
-  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
-  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
+- Standalone service mode (#7781, extraction PR 3): the same doors
+  served alone by a dedicated service entry (own D1 with the security
+  tables, zero DO bindings, profile-gated compose service). SupraHub
+  consumes it behind a mode switch (`in-process` default; `standalone`
+  proxies security paths via the client port, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
@@ -129,8 +128,7 @@ declared. Threat detection and containment are incomplete.
   with candidate count + reason class, and login verifies read-back
   of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (execution context, MCP, PDP checks);
-  see `docs/supra/hubs/sechub.md`.
+  in-process (execution context, MCP, PDP checks).
 
 **Open:**
 
@@ -280,3 +278,17 @@ row with the same id; ambiguous or absent identity still fails closed
 (`FAILURE_SCREENER_QUOTA_UNAVAILABLE`), and no identity is ever
 invented. The quota partition and ledger FK are unchanged. Evidence:
 `tests/supra/suprasec/component/quota-identity-reconciliation.generated.functional.small.i2.test.ts`.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/suprasec/`
+(core/authz, index.ts, seeds/index.ts). Seed definitions live in `src/supra/suprasec/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

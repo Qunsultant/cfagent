@@ -1,7 +1,7 @@
 # SupraIVV design — independent verification & validation
 
 Status: design record, 2026-12-15. Capability: [`docs/supra/supraivv.md`](../../supra/supraivv.md).
-Program #7770 (SecHub/CISO-bhdm) under #7665; SupraPod #7697 base;
+Program #7770 under #7665; SupraPod #7697 base;
 mechanism #7748/PR #7761; governing way suprahub-SW-21.
 
 ## Problem
@@ -91,3 +91,32 @@ partials, strict fail-closed until they land.
   evidence + issue-ready failure summary for the CI failure loop.
   Workflow wiring rides SupraOps Docker CI (#8548/#8549); no second
   gate, generator, or hand-maintained endpoint list.
+
+## Surface testing map — where each surface is actually tested (#8744)
+
+Owner question 2026-12-25: where does actual surface testing happen —
+Copilot, autopilot, scheduler, UX, webhooks — and does live proof check
+every URL? Answer, plainly: **no**. Live proof is server-side surface
+proof over generated surfaces only. It does not drive customer journeys,
+does not call every advertised operation, and does not exercise
+Copilot/autopilot/scheduler/webhook flows. Counts below are a filename
+census at main `00ef6bf1f`, not coverage proof.
+
+| Surface | Mechanism today | Required? | Gap / owner |
+|---|---|---|---|
+| API (REST/OpenAPI/Scalar) | Live-proof `api` suite: generated OpenAPI document, Scalar Try-It cookie/bearer schemes, catalogue path documented. Generated operation-contract tests (#8612) per definition. | Live proof on Docker rebuild; contract tests in CI | ~8 live routes missing from spec and request-body examples (Scalar audit 2026-12-24); legacy remainder 524 api unmigrated to definitions |
+| MCP | Live-proof `mcp` suite: served catalogue set-equal MCP protocol listing (tools/resources/prompts advertised == callable), auth fail-closed. MCP Explorer perform proof (#8534) called every advertised endpoint in tests | Live proof on Docker rebuild | Live proof lists, does not call each tool against Docker; legacy remainder 316 mcp unmigrated |
+| UX / rendered pages | Playwright `e2e/rendered-conformance.spec.ts`, route universe generated from nav config, selection in `config/quality-gates.json` `ci.playwright`: related+smoke on PR/merge-group, all on nightly/dispatch (#8168). Live-proof `ux` suite: app shell + Scalar UI serve only | Playwright **advisory**, not required | No required customer-journey proof (login -> screener run -> result, Copilot chat, schedule create) in CI or Docker proof |
+| Copilot (chat) | Flat manual tests (67 files matching `copilot` in `tests/`+`e2e/`), MCP protocol-only boundary pinned | Related tests in Fast gates when selected | No journey/live proof of a Copilot conversation end-to-end; flat tests retire family-by-family under check (r) |
+| Autopilot | Flat manual tests (21 files matching `autopilot`) + rendered snapshot | Related tests when selected | No live autopilot run proof; no journey suite |
+| Scheduler (SupraTik) | Mirrored `tests/supra/supratik/` suites + 2 flat files matching `scheduler`; SupraTik is the one scheduler service | Related tests when selected | No live schedule-fire proof in Docker harness; cron/deploy cutover still owner decision |
+| Webhooks (inbound/outbound, Slack) | Flat manual tests (14 files matching `webhook`: fail-closed, SSRF, replay, settlement) | Related tests when selected | No live webhook delivery/ingress proof in Docker harness |
+| Journeys (all/one/some) | Spec recorded on #8614; CISO verdict: `ci.ivv` in `config/quality-gates.json`, suites journeys/api/mcp, selection all/only/except/related+smoke, related+smoke required PR/merge, all nightly/manual/docker-live | **Not landed** | `ci.ivv` config + Playwright journey inventory + required-ness are the closing mechanism, CISO #7770/#7772 verdict, COO plug-in |
+
+Selectable proof now (#8744): `npm run proof:live -- --suites api,mcp,ux`
+(all default; one or some by naming them; unknown/empty fails closed
+named). Evidence JSON records the selected suites and tags every check
+with its suite, so a partial proof can never read as a full one. This
+is the harness leg of the all/one/some direction; the profile config
+(`ci.ivv`) and journey suites remain the CISO-owned closing leg — no
+parallel harness, gate, or hand-maintained endpoint/route list.

@@ -10,13 +10,10 @@
  */
 
 import type { ResearchConfig } from "./researchConfig";
-import type {
-  ResearchLeg,
-  StructureEconomics,
-} from "./researchEconomics";
+export type { ChainProvenance, IdeaStatus, Outlook } from "./researchTypes";
+import type { ChainProvenance, IdeaStatus, Outlook } from "./researchTypes";
+import type { ResearchLeg, StructureEconomics } from "./researchEconomics";
 import { verticalSpreadEconomics } from "./researchEconomics";
-
-export type IdeaStatus = "qualified" | "watchlist" | "unverified" | "rejected";
 
 export type GateId =
   | "data_integrity"
@@ -34,15 +31,6 @@ export interface GateResult {
   action: string;
   reasons: string[];
 }
-
-export type Outlook =
-  | "bullish"
-  | "bearish"
-  | "range_bound"
-  | "volatile"
-  | "unknown";
-
-export type ChainProvenance = "live" | "calibrated" | "unavailable";
 
 export interface GateQuote {
   price: number;
@@ -97,10 +85,7 @@ function pass(gate: GateId): GateResult {
 }
 
 /** Gate 1 — data integrity: provider, timestamp, session, consistent snapshot. */
-export function gateDataIntegrity(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateResult {
+export function gateDataIntegrity(candidate: GateCandidate, ctx: GateContext): GateResult {
   const reasons: string[] = [];
   const q = candidate.quote;
   if (!q) {
@@ -114,7 +99,7 @@ export function gateDataIntegrity(
       reasons.push("Quote timestamp missing or in the future.");
     } else if (ageSec > ctx.config.maxQuoteAgeSeconds) {
       reasons.push(
-        `Quote is ${Math.round(ageSec)}s old (limit ${ctx.config.maxQuoteAgeSeconds}s).`
+        `Quote is ${Math.round(ageSec)}s old (limit ${ctx.config.maxQuoteAgeSeconds}s).`,
       );
     }
     if (!q.source) reasons.push("Quote source not recorded.");
@@ -124,7 +109,7 @@ export function gateDataIntegrity(
     const drift = Math.abs(chain.underlyingPrice - q.price) / q.price;
     if (drift > 0.02) {
       reasons.push(
-        `Chain underlying ${chain.underlyingPrice} drifts ${(drift * 100).toFixed(1)}% from quote ${q.price}.`
+        `Chain underlying ${chain.underlyingPrice} drifts ${(drift * 100).toFixed(1)}% from quote ${q.price}.`,
       );
     }
   }
@@ -135,10 +120,7 @@ export function gateDataIntegrity(
 }
 
 /** Gate 2 — contract integrity: correct type/expiry/multiplier, no ambiguity. */
-export function gateContractIntegrity(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateResult {
+export function gateContractIntegrity(candidate: GateCandidate, ctx: GateContext): GateResult {
   const reasons: string[] = [];
   if (candidate.legs.length === 0) {
     reasons.push("No contracts selected.");
@@ -151,7 +133,7 @@ export function gateContractIntegrity(
     if (!(leg.strike > 0)) reasons.push(`Leg has invalid strike ${leg.strike}.`);
     if (!(leg.dte >= ctx.config.minDte)) {
       reasons.push(
-        `Leg ${leg.optionType} ${leg.strike} expires in ${leg.dte} DTE (minimum ${ctx.config.minDte}).`
+        `Leg ${leg.optionType} ${leg.strike} expires in ${leg.dte} DTE (minimum ${ctx.config.minDte}).`,
       );
     }
     if (leg.quantity !== 1 && leg.quantity !== -1 && leg.quantity !== -2 && leg.quantity !== 2) {
@@ -159,14 +141,10 @@ export function gateContractIntegrity(
     }
   }
   // Vertical-family structures require a single expiry; condors/butterflies too.
-  const multiExpiryStructures = new Set([
-    "vertical_spread",
-    "iron_condor",
-    "butterfly",
-  ]);
+  const multiExpiryStructures = new Set(["vertical_spread", "iron_condor", "butterfly"]);
   if (multiExpiryStructures.has(candidate.structure) && expiries.size > 1) {
     reasons.push(
-      `${candidate.structure} legs span multiple expiries (${[...expiries].join(", ")}).`
+      `${candidate.structure} legs span multiple expiries (${[...expiries].join(", ")}).`,
     );
   }
   if (reasons.length > 0) {
@@ -176,10 +154,7 @@ export function gateContractIntegrity(
 }
 
 /** Gate 3 — quote quality: valid bid/ask, freshness, spread/activity thresholds. */
-export function gateQuoteQuality(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateResult {
+export function gateQuoteQuality(candidate: GateCandidate, ctx: GateContext): GateResult {
   const reasons: string[] = [];
   const cfg = ctx.config;
   const chain = candidate.chain;
@@ -212,25 +187,23 @@ export function gateQuoteQuality(
     const spreadPct = ((leg.ask - leg.bid) / mid) * 100;
     if (spreadPct > cfg.maxSpreadPct) {
       reasons.push(
-        `${label}: spread ${spreadPct.toFixed(1)}% exceeds ${cfg.maxSpreadPct.toFixed(0)}%.`
+        `${label}: spread ${spreadPct.toFixed(1)}% exceeds ${cfg.maxSpreadPct.toFixed(0)}%.`,
       );
     }
     if (leg.quoteTimestamp) {
       const ageSec = (ctx.now - leg.quoteTimestamp) / 1000;
       if (ageSec > cfg.quoteFreshnessSeconds) {
         reasons.push(
-          `${label}: quote ${Math.round(ageSec)}s old (limit ${cfg.quoteFreshnessSeconds}s).`
+          `${label}: quote ${Math.round(ageSec)}s old (limit ${cfg.quoteFreshnessSeconds}s).`,
         );
       }
     }
     if (leg.volume != null && leg.volume < cfg.minOptionVolume) {
-      reasons.push(
-        `${label}: volume ${leg.volume} below minimum ${cfg.minOptionVolume}.`
-      );
+      reasons.push(`${label}: volume ${leg.volume} below minimum ${cfg.minOptionVolume}.`);
     }
     if (leg.openInterest != null && leg.openInterest < cfg.minOpenInterest) {
       reasons.push(
-        `${label}: open interest ${leg.openInterest} below minimum ${cfg.minOpenInterest}.`
+        `${label}: open interest ${leg.openInterest} below minimum ${cfg.minOpenInterest}.`,
       );
     }
   }
@@ -253,10 +226,7 @@ export function structureFamily(structure: string): string {
   return structure;
 }
 
-function gateThesisCoherence(
-  candidate: GateCandidate,
-  _ctx: GateContext
-): GateResult {
+function gateThesisCoherence(candidate: GateCandidate, _ctx: GateContext): GateResult {
   const reasons: string[] = [];
   if (!candidate.thesis || candidate.thesis.trim().length < 20) {
     reasons.push("Thesis missing or too thin to evaluate.");
@@ -282,9 +252,13 @@ function gateThesisCoherence(
   // evidence, and the kernel's falsify stage caps such candidates at
   // Unverified. Every named family keeps the check.
   const allowed = compatible[candidate.outlook] ?? [];
-  if (candidate.outlook !== "unknown" && candidate.structure !== "llm_idea" && !allowed.includes(structureFamily(candidate.structure))) {
+  if (
+    candidate.outlook !== "unknown" &&
+    candidate.structure !== "llm_idea" &&
+    !allowed.includes(structureFamily(candidate.structure))
+  ) {
     reasons.push(
-      `Structure ${candidate.structure} does not express a ${candidate.outlook} outlook.`
+      `Structure ${candidate.structure} does not express a ${candidate.outlook} outlook.`,
     );
   }
   if (reasons.length > 0) {
@@ -298,10 +272,7 @@ function gateThesisCoherence(
  * verified calculations. The economics are recomputed from the legs here
  * and must match the candidate's figures within tolerance.
  */
-export function gateStrategyIntegrity(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateResult {
+export function gateStrategyIntegrity(candidate: GateCandidate, ctx: GateContext): GateResult {
   const reasons: string[] = [];
   const econ = candidate.economics;
   if (!econ) {
@@ -309,10 +280,7 @@ export function gateStrategyIntegrity(
   }
   try {
     if (candidate.structure === "vertical_spread") {
-      const recomputed = verticalSpreadEconomics(
-        candidate.legs,
-        candidate.quote?.price ?? 100
-      );
+      const recomputed = verticalSpreadEconomics(candidate.legs, candidate.quote?.price ?? 100);
       const tol = 0.05;
       if (
         Math.abs(recomputed.maxLoss - econ.maxLoss) > tol ||
@@ -320,14 +288,14 @@ export function gateStrategyIntegrity(
         Math.abs(recomputed.netCredit - econ.netCredit) > tol
       ) {
         reasons.push(
-          `Independent recomputation disagrees: maxLoss ${recomputed.maxLoss} vs ${econ.maxLoss}.`
+          `Independent recomputation disagrees: maxLoss ${recomputed.maxLoss} vs ${econ.maxLoss}.`,
         );
       }
     }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (err) {
     reasons.push(
-      `Economics recomputation failed: ${err instanceof Error ? err.message : String(err)}.`
+      `Economics recomputation failed: ${err instanceof Error ? err.message : String(err)}.`,
     );
   }
   if (!(econ.maxLoss >= 0) || !Number.isFinite(econ.maxLoss)) {
@@ -344,14 +312,11 @@ export function gateStrategyIntegrity(
 }
 
 /** Gate 6 — risk review: assignment, expiration, event, concentration, loss scenarios. */
-export function gateRiskReview(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateResult {
+export function gateRiskReview(candidate: GateCandidate, ctx: GateContext): GateResult {
   const reasons: string[] = [];
   if (candidate.hasNearTermShortLeg) {
     reasons.push(
-      `Short leg within ${ctx.config.assignmentRiskDte} DTE — American-exercise assignment risk.`
+      `Short leg within ${ctx.config.assignmentRiskDte} DTE — American-exercise assignment risk.`,
     );
   }
   if (candidate.eventRisk) {
@@ -369,10 +334,7 @@ export function gateRiskReview(
 }
 
 /** Gate 7 — publication: sources, limitations, reproducible evidence present. */
-export function gatePublication(
-  candidate: GateCandidate,
-  _ctx: GateContext
-): GateResult {
+export function gatePublication(candidate: GateCandidate, _ctx: GateContext): GateResult {
   const reasons: string[] = [];
   if (candidate.sources.length === 0) {
     reasons.push("No sources recorded.");
@@ -395,10 +357,7 @@ export interface GateRunOutcome {
 }
 
 /** Run all seven gates in order; map the first decisive failure to a status. */
-export function runStageGates(
-  candidate: GateCandidate,
-  ctx: GateContext
-): GateRunOutcome {
+export function runStageGates(candidate: GateCandidate, ctx: GateContext): GateRunOutcome {
   const gateResults: GateResult[] = [
     gateDataIntegrity(candidate, ctx),
     gateContractIntegrity(candidate, ctx),

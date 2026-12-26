@@ -47,23 +47,25 @@ Social landed as the fourth channel in #7579 slice 4 (#7647):
 registry, `pub_social_channel` door, zero old-path imports pinned by
 `tests/suprapub_social_7647.test.ts`.
 
-Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
-door operation is ONE entry in the operations registry
-(`src/supra/suprapub/doors/operations.ts`) carrying one strict
-field-level Zod input schema and one strict output schema. The REST
-route + OpenAPI and the MCP tool registration + inputSchema are both
-generated from that entry (`registerSupraPubMcpTools`); the door
-catalogue is derived from the registry. No hand-registered `pub_*`
-tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
-by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) added
+Door mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
+operation is declared ONCE with `defineDoor`
+(`src/supra/suprapub/doors/operations.ts`): schema (one strict
+field-level Zod per direction), permission (SupraSec scope + HITL
+from the one access declaration in `core/operationAccess.ts`,
+which SupraSec static scopes also derive from), named service,
+execution, audit — frozen, retired spellings refused at load. REST
+route + OpenAPI, MCP registration (through `registerDoors`:
+SupraSec gate/audit/span once), catalogue, metadata and SupraReg
+registrations are derived projections of the definitions. No
+hand-registered `pub_*` tools, no hand-listed doors array — pinned
+by `tests/supra/suprapub/component/operations-definition.generated.contract.small.i2.test.ts`. Slice 6 (#7858) added
 the real `pub_send` delivery-send door; registry completion slice A
 (#7884) converged social, Slack, and webhook endpoints onto the same
 registry and deleted the legacy hand routes/commands (thin HMAC
-ingress adapter only for external callback URLs). The tekhub worker serving
+ingress adapter only for external callback URLs). The worker serving
 `/api/v2/pub/door` is internal-only (no published port, no subdomain,
-`workers_dev: false`); authentication is enforced at the suprahub
-composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
-caller) — pinned in the same test.
+`workers_dev: false`); authentication is enforced at the composition
+entry (401 without a caller) — pinned in the same test.
 
 **Intent:** channels stay interchangeable transports so the delivery
 contract never forks per channel. **Determinism:** deterministic registry
@@ -118,7 +120,6 @@ migration and schemas, the registry entry, the ledger measures.
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
-
 ## Slice 5 remainder (SW-59/SW-60)
 
 The delivery way now covers the whole remainder: no agent or
@@ -168,6 +169,7 @@ confirmations are D1; scheduling is Tik, execution is Flo;
 unbound D1 fails closed by name; old DO rows are abandoned, never
 migrated. One `pub` SupraSet family carries every pub setting.
 Enforcement: `tests/suprapub_zero_do_7884.test.ts`.
+
 ## Snap Declared Doors way (#8388)
 
 Dispatch declares once as the SupraPub registry operation
@@ -177,10 +179,18 @@ delivery targets are env configuration only. Correction (Mars,
 2026-12-23): snap/capture/scrape are SupraRSI Browser doors, never
 SupraPub doors; approval ticket is SupraExe.
 
-
 ## Conformance way (#8446)
 
 One root barrel; compositions in doors/core/ports/client.
 Research orchestration is SupraRes's way — never import it
 through SupraPub, never call an agent/DO from the home.
 Prove alone: `npm run proof:suprapub`.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 4 file(s) under `src/supra/suprapub/`
+(adapters/deliverPipelineJobs.ts, adapters/orderExecutionNotifier.ts, doors/emailDoors.ts, seeds/index.ts). Seed definitions live in `src/supra/suprapub/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

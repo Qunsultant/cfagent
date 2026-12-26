@@ -58,7 +58,9 @@ function stubFetch(handler: (url: string, init?: RequestInit) => Response) {
 
 describe("migration 0042 — onboarding state (#3256)", () => {
   it("is registered with a CREATE TABLE for agent_onboarding_state, and the table exists in the drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     const ddl = externalTableSql("agent_onboarding_state");
     expect(ddl).toContain("CREATE TABLE IF NOT EXISTS `agent_onboarding_state`");
     expect(ddl).toContain("`user_login` text PRIMARY KEY NOT NULL");
@@ -133,9 +135,20 @@ async function call(
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
+  const res = await handlePlatformAccountRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  );
   if (!res) return null;
-  return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  return {
+    status: res.status,
+    body: (await res.json().catch(() => ({}))) as Record<string, unknown>,
+  };
 }
 
 describe("onboarding state routes (#3256)", () => {
@@ -516,7 +529,12 @@ describe("fetchETradeStatus (#3256)", () => {
 
   it("parses an unauthenticated status as not connected", async () => {
     stubFetch(() =>
-      Response.json({ authenticated: false, userLogin: "onb-api-user", environment: "TEST", tokenScopes: {} }),
+      Response.json({
+        authenticated: false,
+        userLogin: "onb-api-user",
+        environment: "TEST",
+        tokenScopes: {},
+      }),
     );
     expect((await fetchETradeStatus()).authenticated).toBe(false);
   });

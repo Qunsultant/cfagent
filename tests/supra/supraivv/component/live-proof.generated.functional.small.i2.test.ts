@@ -65,6 +65,33 @@ describe("IVV live proof harness (#8614)", () => {
     expect(issue).toContain("close only on a passing verdict");
   });
 
+  it("runs only the selected suite and records the selection (#8744)", async () => {
+    const evidence = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: fakeFetch(["a"], ["a"]),
+      token: "test-token",
+      suites: ["mcp"],
+    });
+    expect(evidence.verdict).toBe("pass");
+    expect(evidence.suites).toEqual(["mcp"]);
+    expect(evidence.checks.length).toBeGreaterThan(0);
+    expect(evidence.checks.every((c: { suite: string }) => c.suite === "mcp")).toBe(true);
+  });
+
+  it("fails closed on unknown or empty suite selection (#8744)", async () => {
+    for (const suites of [["journeys"], []]) {
+      const evidence = await runLiveProof({
+        baseUrl: "http://localhost:8787",
+        fetchImpl: fakeFetch(["a"], ["a"]),
+        token: "test-token",
+        suites,
+      });
+      expect(evidence.verdict).toBe("fail");
+      expect(evidence.checks).toHaveLength(1);
+      expect(evidence.checks[0]).toMatchObject({ suite: "selection", pass: false });
+    }
+  });
+
   it("fails closed without a credential instead of skipping the catalogue", async () => {
     const evidence = await runLiveProof({
       baseUrl: "http://localhost:8787",
@@ -80,7 +107,7 @@ describe("IVV live proof harness (#8614)", () => {
 const read = (relativePath: string) =>
   readFileSync(path.resolve(__dirname, "../../../..", relativePath), "utf8");
 
-const gitops = read("docs/agents/gitops.md") + read("docs/agents/supraops/release.md");
+const gitops = read("docs/agents/gitops.md") + read("docs/supra/supraops.md");
 const issueTemplates = [
   ".github/ISSUE_TEMPLATE/task.md",
   ".github/ISSUE_TEMPLATE/task.yml",
@@ -233,5 +260,46 @@ describe("gitops SupraHub title governance (#7017)", () => {
       expect(template).toContain("Owning hub");
       expect(template).toContain("No existing implementation duplicated");
     }
+  });
+});
+
+// Generated-equivalence successor: flat tests/preflight_gate_7748.test.ts
+// retired into this mirrored generated suite, titles preserved (#8744).
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+// @ts-expect-error plain .mjs CI script, no types
+import { staleBaseVerdict, formatPinImpact } from "../../../../scripts/ci/preflight.mjs";
+// @ts-expect-error plain .mjs CI script, no types
+import { pinImpact } from "../../../../scripts/ci/select-affected-tests.mjs";
+
+describe("stale-base check", () => {
+  it("current base passes, stale base fails, --allow-stale overrides", () => {
+    expect(staleBaseVerdict(0).ok).toBe(true);
+    expect(staleBaseVerdict(3).ok).toBe(false);
+    expect(staleBaseVerdict(3).reason).toContain("rebase");
+    expect(staleBaseVerdict(3, true).ok).toBe(true);
+  });
+});
+
+describe("pin impact preview", () => {
+  const root = mkdtempSync(join(tmpdir(), "preflight-7748-"));
+  mkdirSync(join(root, "config"), { recursive: true });
+  writeFileSync(join(root, "config/pin-registry.json"), JSON.stringify({
+    entries: [
+      { test: "tests/a_pin.test.ts", triggers: ["src/security", "docs/supra/supraway.md"] },
+      { test: "tests/b_census.test.ts", triggers: ["src/client"] },
+    ],
+  }));
+  it("maps changed paths to triggered pin suites with matched triggers", () => {
+    const hits = pinImpact(["src/security/auth.ts", "docs/supra/supraway.md"], root);
+    expect(hits).toEqual([
+      { test: "tests/a_pin.test.ts", triggers: ["src/security", "docs/supra/supraway.md"] },
+    ]);
+    expect(formatPinImpact(hits)).toContain("tests/a_pin.test.ts");
+  });
+  it("no trigger, no impact", () => {
+    expect(pinImpact(["src/other.ts"], root)).toEqual([]);
+    expect(formatPinImpact([])).toContain("no pin/census suite");
   });
 });

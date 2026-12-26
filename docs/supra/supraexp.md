@@ -326,7 +326,7 @@ PortThink's products are the shared platform products the fleet stands on (#3700
 
 | Class | What it is | Enabled beyond the fleet defaults |
 |---|---|---|
-| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (CBO price-catalogue gate). |
+| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (price-catalogue gate). |
 | **ResearchAgent** | Research. | Fleet defaults. |
 | **TradingAgent** | Trading execution. | Fleet defaults. |
 | **PaymentsAgent** | Payments. | payments (DID-attested drafts, x402/MPP premium legs, BudgetGuard, price-catalogue gate). |
@@ -831,7 +831,7 @@ their own issue/PR, not a docs PR.**
   a named risk refusal was found in `src/client` (closest: a coded 409 message in the
   checkout panel). The contract stands; the rendering is an open verification item.
 - **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
-  survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
+  survey is not yet published (issue open, part of #3046); zero in code.
   A2A exists server-side only (`src/a2a/`) with no UI surface.
 - **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
   `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
@@ -855,7 +855,7 @@ later slices, files move into the structure on touch.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
+[`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -920,3 +920,12 @@ First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/supraexp/`
+(hubs/exphub, seeds/index.ts). Seed definitions live in `src/supra/supraexp/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

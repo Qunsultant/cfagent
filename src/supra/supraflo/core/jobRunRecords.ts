@@ -25,10 +25,15 @@ import {
   isMissingIdLiteral,
   normalizeLedgerLinkage,
   resolveLedgerTrigger,
-} from "../../../services/consolidatedScheduling";
-import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON, RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "../../../services/heartbeatDueChecks";
-import { SCHEDULE_WATCHDOG_RECORD_ID } from "../../../services/sweepWatchdogSchedule";
-import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
+} from "../../../services/ledgerLinkage";
+import {
+  RENEWAL_DISPATCH_CRON,
+  RETENTION_DISPATCH_CRON,
+  RETENTION_RECORD_ID,
+  SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
+  SCHEDULE_WATCHDOG_RECORD_ID,
+  TOKEN_RENEWAL_RECORD_ID,
+} from "../../../services/scheduleRecordIds";
 import { DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP } from "@supra/tik/config";
 
 export type {
@@ -41,7 +46,7 @@ export type {
 
 // Issue #3650 — the one missing-id-literal definition, re-exported
 // for the ledger cell (the panel's only import surface for it).
-export { isMissingIdLiteral } from "../../../services/consolidatedScheduling";
+export { isMissingIdLiteral } from "../../../services/ledgerLinkage";
 
 export { JOB_RUN_RECORDS_PER_JOB_CAP } from "../../../data/jobRunRecordPorts";
 
@@ -78,13 +83,7 @@ const SYSTEMS: readonly string[] = [
   "worker-api",
 ];
 const OUTCOMES: readonly string[] = ["success", "failure", "skipped"];
-const TRIGGERS: readonly string[] = [
-  "scheduled",
-  "manual",
-  "triggered",
-  "copilot",
-  "autopilot",
-];
+const TRIGGERS: readonly string[] = ["scheduled", "manual", "triggered", "copilot", "autopilot"];
 
 /**
  * Build and validate a run record. Throws on: unknown system /
@@ -175,7 +174,14 @@ export function buildJobRunRecord(input: JobRunRecordInput): JobRunRecord {
   // real id, never a poisoned literal (#3650). Optional on the
   // input (legacy call sites omit them); when present they must be
   // real values, never stringified missing ids.
-  for (const key of ["tenantId", "platformId", "userId", "sessionId", "correlationId", "traceId"] as const) {
+  for (const key of [
+    "tenantId",
+    "platformId",
+    "userId",
+    "sessionId",
+    "correlationId",
+    "traceId",
+  ] as const) {
     const value = input[key];
     if (value !== undefined && value !== null && typeof value !== "string") {
       throw new Error(`Job run ${key} must be a string or null.`);
@@ -311,9 +317,7 @@ export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
     workflowId: record.workflowId,
   });
   const jobId =
-    typeof record.jobId === "string" &&
-    record.jobId.trim() &&
-    !isMissingIdLiteral(record.jobId)
+    typeof record.jobId === "string" && record.jobId.trim() && !isMissingIdLiteral(record.jobId)
       ? record.jobId
       : "";
   const kind = normalizeJobRunKind(record.kind);
@@ -337,9 +341,7 @@ export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
   // binding; a stored value that is not a real non-empty id reads
   // as null, never as a link.
   const binding = (value: unknown): string | null =>
-    typeof value === "string" && value.trim() && !isMissingIdLiteral(value)
-      ? value
-      : null;
+    typeof value === "string" && value.trim() && !isMissingIdLiteral(value) ? value : null;
   const accountType = binding(record.accountType);
   const accountId = binding(record.accountId);
   const bindingScope = binding(record.bindingScope);
@@ -358,9 +360,7 @@ export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
   // state (see the function doc above): a success row carrying a
   // failure error reads as a failure.
   const outcome =
-    record.outcome === "success" &&
-    typeof record.error === "string" &&
-    record.error.trim() !== ""
+    record.outcome === "success" && typeof record.error === "string" && record.error.trim() !== ""
       ? "failure"
       : record.outcome;
   return {

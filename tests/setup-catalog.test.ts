@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listSetups, getSetup } from "../src/trading/setupCatalog";
+import { listSetups, getSetup } from "../src/supra/suprares/seeds/setups";
 
 /**
  * #435: market setup catalog.
@@ -8,9 +8,7 @@ import { listSetups, getSetup } from "../src/trading/setupCatalog";
 describe("#435 setup catalog", () => {
   it("ships the stock families (options families dissolved into the catalog, #7543)", () => {
     const setups = listSetups();
-    expect(setups.map((s) => s.id).sort()).toEqual(
-      ["pullback_reversion", "trend_breakout"].sort()
-    );
+    expect(setups.map((s) => s.id).sort()).toEqual(["pullback_reversion", "trend_breakout"].sort());
   });
 
   it("every setup has a signature, paired strategies, and risk notes", () => {

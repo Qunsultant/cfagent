@@ -32,7 +32,7 @@ global `fetch`; the wrapper validates payload shape before the
 panel sees it. **Enforcement:** pin tests fail the build on direct
 `fetch(` in a panel, `apiFetch` outside the legacy allow-list
 (deprecated #7390), an MCP client in the browser, or an unvalidated
-payload. Steward: API programme (#6439), CTO lane.
+payload. Steward: API programme (#6439).
 
 ### Screener surface way (supraexp-SW-3)
 
@@ -148,3 +148,12 @@ never up. Live moves create no archive copy (git rename is the
 record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/supraexp/`
+(hubs/exphub, seeds/index.ts). Seed definitions live in `src/supra/supraexp/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

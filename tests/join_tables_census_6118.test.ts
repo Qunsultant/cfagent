@@ -36,8 +36,7 @@ function pkColumns(table: Table): string[] {
 /** Every column name on the table, in Drizzle order. */
 function columnNames(table: Table): string[] {
   const raw = (getTableConfig(table) as unknown as { columns: unknown }).columns as
-    | Array<{ name: string }>
-    | Record<string, string>;
+    Array<{ name: string }> | Record<string, string>;
   return Array.isArray(raw)
     ? raw.map((c) => c.name)
     : Object.keys(raw).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
@@ -46,10 +45,7 @@ function columnNames(table: Table): string[] {
 describe("S4 join tables census pin (#6118)", () => {
   it("the three join tables have their composite PKs", () => {
     expect(pkColumns(agentBundleMembers)).toEqual(["bundle_id", "product_id"]);
-    expect(pkColumns(agentCalibrationFalsifyingOutcomes)).toEqual([
-      "decision_id",
-      "outcome_id",
-    ]);
+    expect(pkColumns(agentCalibrationFalsifyingOutcomes)).toEqual(["decision_id", "outcome_id"]);
     expect(pkColumns(agentBulkMoveTargets)).toEqual(["bulk_move_id", "segment"]);
   });
 
@@ -69,9 +65,7 @@ describe("S4 join tables census pin (#6118)", () => {
 
   it("the three JSON FK columns are gone from the parent tables", () => {
     expect(columnNames(agentProductBundles)).not.toContain("member_product_ids");
-    expect(columnNames(agentCalibrationDecisions)).not.toContain(
-      "falsifying_outcome_ids_json",
-    );
+    expect(columnNames(agentCalibrationDecisions)).not.toContain("falsifying_outcome_ids_json");
     expect(columnNames(agentBulkMoves)).not.toContain("target_version_ids_json");
   });
 
@@ -83,10 +77,14 @@ describe("S4 join tables census pin (#6118)", () => {
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_bundle_members`");
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_calibration_falsifying_outcomes`");
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_bulk_move_targets`");
-    // The parent rebuilds copy every column except the dropped JSON column.
+    // #7827 item 2: structure only — no copy in the migration; the
+    // legacy parents are retained for the seeding transform, which
+    // copies every column except the dropped JSON column.
     expect(sql).not.toContain("member_product_ids");
     expect(sql).not.toContain("falsifying_outcome_ids_json");
     expect(sql).not.toContain("target_version_ids_json");
+    expect(sql.replace(/--.*$/gm, "")).not.toMatch(/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/im);
+    expect(sql).not.toMatch(/DROP TABLE[^;]*_6118_legacy/);
     // No backfill: nothing inserts rows into the join tables.
     expect(sql).not.toContain("INSERT INTO `agent_bundle_members`");
     expect(sql).not.toContain("INSERT INTO `agent_calibration_falsifying_outcomes`");

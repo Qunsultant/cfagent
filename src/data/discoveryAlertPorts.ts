@@ -31,8 +31,8 @@
  * which is now a re-export shim.
  */
 
-import type { DiscoverySignalType } from "../trading";
-import type { OptionThesis } from "../trading";
+import type { DiscoverySignalType } from "../trading/options/discoverySignalTypes";
+import type { OptionThesis } from "../trading/options/strategyRequest";
 
 export interface DiscoveryAlertRecord {
   id: string;

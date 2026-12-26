@@ -5,6 +5,7 @@
 > SupraOne — one implementation, the operating model every process below implements — is defined in [`../supra/supraone.md`](../supra/supraone.md) (programme #8287 under SupraPod #7697); SupraOne identification is required on every issue and PR from 2026-12-23, and proving SupraOne today is the sole agentic duty (operating plan).
 > No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
 - [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
+- [`fleet-memory/cio-aimp.md`](fleet-memory/cio-aimp.md) — temporary per-lane input to the fleet memory consolidation: CIO lane role, decisions, lessons and mistakes seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 - [`fleet-memory/clo-arsi.md`](fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 - [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — temporary per-lane input to the fleet memory consolidation: CTO-mbshr lane role, programmes, boundaries and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 
@@ -32,6 +33,7 @@
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
 - [`skills.md`](skills.md) — skills.
+- [`suprahub-development-process.md`](../architecture/solution/suprahub-solution.md) — the one single full-stack full-generation baseline standard (owner direction 2026-12-26, #8773; moved from docs/agents/, originally #8757).
 
 ## Classification of former docs/agents documents (#7724)
 

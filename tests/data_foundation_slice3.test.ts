@@ -35,23 +35,15 @@ import {
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
 import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapter";
-import {
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  agentChainAudit,
-  agentReports,
-} from "../src/data/drizzleSchema";
+import { agentChainAudit, agentReports } from "../src/data/drizzleSchema";
 import type {
   AuditEventDraft,
   AuditReportStore,
   CanonicalReportRow,
 } from "../src/data/auditReportPorts";
-import {
-  deleteCanonicalReport,
-  recordAuditEvent,
-} from "../src/data/auditReportProjection";
+import { deleteCanonicalReport, recordAuditEvent } from "../src/data/auditReportProjection";
 import {
   isChainOperationAllowed,
   type ChainOperation,
@@ -190,8 +182,18 @@ describe("audit + report port / dialect suite (#1688)", () => {
 
       it("audit rows are row-per-event, newest first", async () => {
         const store = await factory.make();
-        await recordAuditEvent(store, auditDraft({ eventKind: "synthesize", occurredAtMs: 1000 }), "evt-s", 1000);
-        await recordAuditEvent(store, auditDraft({ eventKind: "approve", occurredAtMs: 2000 }), "evt-a", 2000);
+        await recordAuditEvent(
+          store,
+          auditDraft({ eventKind: "synthesize", occurredAtMs: 1000 }),
+          "evt-s",
+          1000,
+        );
+        await recordAuditEvent(
+          store,
+          auditDraft({ eventKind: "approve", occurredAtMs: 2000 }),
+          "evt-a",
+          2000,
+        );
         const rows = await store.listAuditForChain("primary", "chain-1");
         expect(rows).toHaveLength(2);
         expect(rows[0].eventKind).toBe("approve");
@@ -212,7 +214,7 @@ describe("audit + report port / dialect suite (#1688)", () => {
         await store.recordReport(reportRow({ reportId: "r1", version: 1, title: "v1" }));
         const latest = await store.latestReport("primary", "r1");
         expect(latest?.title).toBe("v2");
-        expect((await store.listReports("primary"))).toHaveLength(1);
+        expect(await store.listReports("primary")).toHaveLength(1);
       });
 
       it("replaying the same report version is a no-op", async () => {
@@ -224,7 +226,12 @@ describe("audit + report port / dialect suite (#1688)", () => {
 
       it("tenant isolation: one tenant's audit + reports are invisible to another", async () => {
         const store = await factory.make();
-        await recordAuditEvent(store, auditDraft({ tenantId: "tenant-a", eventKind: "synthesize" }), "evt-t", 1000);
+        await recordAuditEvent(
+          store,
+          auditDraft({ tenantId: "tenant-a", eventKind: "synthesize" }),
+          "evt-t",
+          1000,
+        );
         await store.recordReport(reportRow({ tenantId: "tenant-a", reportId: "r1" }));
         expect(await store.listAuditForChain("tenant-b", "chain-1")).toEqual([]);
         expect(await store.latestReport("tenant-b", "r1")).toBeNull();
@@ -252,12 +259,10 @@ describe("migration 0004 (#1688)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(24); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
     for (const table of ["agent_chain_audit", "agent_reports"]) {
       const found = mock.sqlite
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-        )
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
         .all(table);
       expect(found).toHaveLength(1);
     }
@@ -272,9 +277,7 @@ describe("migration 0004 (#1688)", () => {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const db = new DatabaseSync(":memory:");
       db.exec("PRAGMA foreign_keys = OFF;");
       db.exec(externalTableSql(table));
@@ -333,9 +336,7 @@ describe("chain authority matrix (#1688)", () => {
     };
     for (const op of Object.keys(expected) as ChainOperation[]) {
       for (const role of roles) {
-        expect(isChainOperationAllowed(role, op)).toBe(
-          expected[op].includes(role),
-        );
+        expect(isChainOperationAllowed(role, op)).toBe(expected[op].includes(role));
       }
     }
   });
@@ -356,9 +357,7 @@ describe("canonical reports (#1688)", () => {
   it("deleteCanonicalReport refuses non-admin callers and deletes nothing", async () => {
     const store = new InMemoryAuditReportAdapter();
     await store.recordReport(reportRow({ reportId: "r1" }));
-    await expect(
-      deleteCanonicalReport(store, "primary", "r1", "signed-in"),
-    ).rejects.toThrow();
+    await expect(deleteCanonicalReport(store, "primary", "r1", "signed-in")).rejects.toThrow();
     expect((await store.latestReport("primary", "r1"))?.reportId).toBe("r1");
   });
 
@@ -483,17 +482,26 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
 describe("audit + report routes (#1688)", () => {
   it("audit history: 401 unauthenticated; 405 non-GET; 400 without chainId", async () => {
     const unauth = await handleAuditHistoryRoute({
-      session: null, method: "GET", tenantId: "primary", chainId: "c1",
+      session: null,
+      method: "GET",
+      tenantId: "primary",
+      chainId: "c1",
       readHistory: async () => [],
     });
     expect(unauth.status).toBe(401);
     const wrongMethod = await handleAuditHistoryRoute({
-      session: { internalUserId: "u" }, method: "POST", tenantId: "primary", chainId: "c1",
+      session: { internalUserId: "u" },
+      method: "POST",
+      tenantId: "primary",
+      chainId: "c1",
       readHistory: async () => [],
     });
     expect(wrongMethod.status).toBe(405);
     const noChain = await handleAuditHistoryRoute({
-      session: { internalUserId: "u" }, method: "GET", tenantId: "primary", chainId: "",
+      session: { internalUserId: "u" },
+      method: "GET",
+      tenantId: "primary",
+      chainId: "",
       readHistory: async () => [],
     });
     expect(noChain.status).toBe(400);
@@ -503,11 +511,14 @@ describe("audit + report routes (#1688)", () => {
     const store = new InMemoryAuditReportAdapter();
     await recordAuditEvent(store, auditDraft({ eventKind: "approve" }), "e1", 1000);
     const res = await handleAuditHistoryRoute({
-      session: { internalUserId: "u" }, method: "GET", tenantId: "primary", chainId: "chain-1",
+      session: { internalUserId: "u" },
+      method: "GET",
+      tenantId: "primary",
+      chainId: "chain-1",
       readHistory: async () => store.listAuditForChain("primary", "chain-1"),
     });
     expect(res.status).toBe(200);
-    const body = await res.json() as any;
+    const body = (await res.json()) as any;
     expect(body.chainId).toBe("chain-1");
     expect(body.events).toHaveLength(1);
     expect(body.events[0].eventKind).toBe("approve");
@@ -516,8 +527,13 @@ describe("audit + report routes (#1688)", () => {
 
   it("audit history: 500 on read failure, never a partial body", async () => {
     const res = await handleAuditHistoryRoute({
-      session: { internalUserId: "u" }, method: "GET", tenantId: "primary", chainId: "c1",
-      readHistory: async () => { throw new Error("boom"); },
+      session: { internalUserId: "u" },
+      method: "GET",
+      tenantId: "primary",
+      chainId: "c1",
+      readHistory: async () => {
+        throw new Error("boom");
+      },
     });
     expect(res.status).toBe(500);
   });
@@ -527,36 +543,76 @@ describe("audit + report routes (#1688)", () => {
     await store.recordReport(reportRow({ reportId: "r1", title: "one" }));
     await store.recordReport(reportRow({ reportId: "r2", title: "two" }));
     const unauth = await handleReportsRoute({
-      session: null, method: "GET", tenantId: "primary", reportId: null,
+      session: null,
+      method: "GET",
+      tenantId: "primary",
+      reportId: null,
       readReports: async () => [],
     });
     expect(unauth.status).toBe(401);
     const list = await handleReportsRoute({
-      session: { internalUserId: "u" }, method: "GET", tenantId: "primary", reportId: null,
+      session: { internalUserId: "u" },
+      method: "GET",
+      tenantId: "primary",
+      reportId: null,
       readReports: async () => store.listReports("primary"),
     });
-    const listBody = await list.json() as any;
+    const listBody = (await list.json()) as any;
     expect(listBody.reports).toHaveLength(2);
     expect(listBody.reports[0]).not.toHaveProperty("body");
     const one = await handleReportsRoute({
-      session: { internalUserId: "u" }, method: "GET", tenantId: "primary", reportId: "r1",
+      session: { internalUserId: "u" },
+      method: "GET",
+      tenantId: "primary",
+      reportId: "r1",
       readReports: async () => {
         const row = await store.latestReport("primary", "r1");
         return row ? [row] : [];
       },
     });
-    const oneBody = await one.json() as any;
+    const oneBody = (await one.json()) as any;
     expect(oneBody.reports).toHaveLength(1);
     expect(oneBody.reports[0].reportId).toBe("r1");
   });
 
   it("seed route: 401 / 405 / 403 unwired / 403 non-admin / 410 Gone for admins (retired #6101)", async () => {
     const base = { method: "POST", tenantId: "primary" };
-    expect((await handleSeedReportsRoute({ ...base, session: null, isPlatformAdmin: false })).status).toBe(401);
-    expect((await handleSeedReportsRoute({ ...base, session: { internalUserId: "u" }, method: "GET", isPlatformAdmin: true })).status).toBe(405);
-    expect((await handleSeedReportsRoute({ ...base, session: { githubLogin: "op" }, isPlatformAdmin: true })).status).toBe(403);
-    expect((await handleSeedReportsRoute({ ...base, session: { internalUserId: "u" }, isPlatformAdmin: false })).status).toBe(403);
-    const gone = await handleSeedReportsRoute({ ...base, session: { internalUserId: "u", githubLogin: "op" }, isPlatformAdmin: true });
+    expect(
+      (await handleSeedReportsRoute({ ...base, session: null, isPlatformAdmin: false })).status,
+    ).toBe(401);
+    expect(
+      (
+        await handleSeedReportsRoute({
+          ...base,
+          session: { internalUserId: "u" },
+          method: "GET",
+          isPlatformAdmin: true,
+        })
+      ).status,
+    ).toBe(405);
+    expect(
+      (
+        await handleSeedReportsRoute({
+          ...base,
+          session: { githubLogin: "op" },
+          isPlatformAdmin: true,
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await handleSeedReportsRoute({
+          ...base,
+          session: { internalUserId: "u" },
+          isPlatformAdmin: false,
+        })
+      ).status,
+    ).toBe(403);
+    const gone = await handleSeedReportsRoute({
+      ...base,
+      session: { internalUserId: "u", githubLogin: "op" },
+      isPlatformAdmin: true,
+    });
     expect(gone.status).toBe(410);
     expect(((await gone.json()) as any).reason).toBe("reports-seed-retired-6101");
   });
@@ -564,7 +620,10 @@ describe("audit + report routes (#1688)", () => {
 
 describe("retention + catalog contract (#1688)", () => {
   it("storageRetention names both new tables", () => {
-    const text = readFileSync(resolve(__dirname, "../src/supra/suprasec/core/audit/storageRetention.ts"), "utf8");
+    const text = readFileSync(
+      resolve(__dirname, "../src/supra/suprasec/core/audit/storageRetention.ts"),
+      "utf8",
+    );
     expect(text).toContain("agent_chain_audit");
     expect(text).toContain("agent_reports");
   });
@@ -601,9 +660,7 @@ describe("port purity (#1688, R1/R9)", () => {
     // #6101 step 8: canonicalReportSeed.ts is deleted with the
     // retired seed (see the retirement describe above); only the
     // route module remains in this list.
-    for (const file of [
-      "../src/data/auditReportRoute.ts",
-    ]) {
+    for (const file of ["../src/data/auditReportRoute.ts"]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
     }

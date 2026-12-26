@@ -14,22 +14,14 @@ import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
 import { resolveStoredIndexList } from "./indexListConsumer";
 import { INDEX_REFRESH_INDICES } from "./indexListJob";
+import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
-import {
-  SANDBOX_STRATEGY_IDS,
-  type SandboxStrategyId,
-} from "./patternSignals";
+import { SANDBOX_STRATEGY_IDS, type SandboxStrategyId } from "./patternSignals";
 
 export const COPILOT_UNIVERSE_SETTING_KEY = "stock_copilot:universe";
 export const COPILOT_STRATEGIES_SETTING_KEY = "stock_copilot:strategies";
 
-export const DEFAULT_COPILOT_UNIVERSE: readonly string[] = [
-  "SPY",
-  "QQQ",
-  "AAPL",
-  "MSFT",
-  "NVDA",
-];
+export const DEFAULT_COPILOT_UNIVERSE: readonly string[] = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"];
 
 export const DEFAULT_COPILOT_STRATEGIES: readonly SandboxStrategyId[] = [
   "sma_crossover",
@@ -45,12 +37,16 @@ export const DEFAULT_COPILOT_STRATEGIES: readonly SandboxStrategyId[] = [
  * index's members. `DOW`/`SP500` fall back to the tracking ETF rather than an
  * invented membership — a small, honest universe beats a fabricated 30/500.
  */
-export const INDEX_PRESETS: Record<"NASDAQ100" | "SP100" | "SP500" | "DOW", IndexId> = {
-  NASDAQ100: "nasdaq100",
-  SP100: "sp100",
-  SP500: "sp500",
-  DOW: "dow",
-};
+/** #7956 — preset spellings selected here; alias → id derived from
+ * the one universe definition list, never restated. */
+const INDEX_PRESET_SPELLINGS = ["NASDAQ100", "SP100", "SP500", "DOW"] as const;
+export const INDEX_PRESETS: Record<(typeof INDEX_PRESET_SPELLINGS)[number], IndexId> =
+  Object.fromEntries(
+    INDEX_PRESET_SPELLINGS.map((spelling) => [
+      spelling,
+      UNIVERSE_DEFINITIONS.find((d) => d.alias === spelling)?.id,
+    ]),
+  ) as Record<(typeof INDEX_PRESET_SPELLINGS)[number], IndexId>;
 
 export type IndexPresetName = keyof typeof INDEX_PRESETS;
 
@@ -91,25 +87,8 @@ export const INDEX_PRESET_FALLBACKS: Record<IndexPresetName, readonly string[]> 
 
 /** Presets that are explicit symbol lists — they claim no index membership. */
 export const SYMBOL_PRESETS: Record<string, readonly string[]> = {
-  MEGA_TECH: [
-    "AAPL",
-    "MSFT",
-    "GOOGL",
-    "AMZN",
-    "NVDA",
-    "META",
-    "TSLA",
-  ],
-  SEMIS: [
-    "NVDA",
-    "AMD",
-    "AVGO",
-    "TSM",
-    "QCOM",
-    "INTC",
-    "MU",
-    "ARM",
-  ],
+  MEGA_TECH: ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"],
+  SEMIS: ["NVDA", "AMD", "AVGO", "TSM", "QCOM", "INTC", "MU", "ARM"],
 };
 
 /**
@@ -127,14 +106,15 @@ export function isIndexPreset(name: string | null | undefined): name is IndexPre
 }
 
 function normalizePresetKey(key: string): string {
-  return key.trim().toUpperCase().replace(/[-_\s]/g, "");
+  return key
+    .trim()
+    .toUpperCase()
+    .replace(/[-_\s]/g, "");
 }
 
 export function parseUniverseInput(input: string | readonly string[]): string[] {
   if (Array.isArray(input)) {
-    const list = input
-      .map((s) => s.trim().toUpperCase())
-      .filter((s) => s.length > 0);
+    const list = input.map((s) => s.trim().toUpperCase()).filter((s) => s.length > 0);
     return list.length > 0 ? Array.from(new Set(list)) : [...DEFAULT_COPILOT_UNIVERSE];
   }
 
@@ -173,9 +153,7 @@ export function parseUniverseInput(input: string | readonly string[]): string[] 
   return symbols.length > 0 ? Array.from(new Set(symbols)) : [...DEFAULT_COPILOT_UNIVERSE];
 }
 
-export function parseStrategiesInput(
-  input: string | readonly string[],
-): SandboxStrategyId[] {
+export function parseStrategiesInput(input: string | readonly string[]): SandboxStrategyId[] {
   if (Array.isArray(input)) {
     const valid = input.filter((id): id is SandboxStrategyId =>
       (SANDBOX_STRATEGY_IDS as readonly string[]).includes(id),
@@ -208,9 +186,7 @@ export function parseStrategiesInput(
     .toLowerCase()
     .split(/[,;\s]+/)
     .map((t) => t.trim())
-    .filter((t): t is SandboxStrategyId =>
-      (SANDBOX_STRATEGY_IDS as readonly string[]).includes(t),
-    );
+    .filter((t): t is SandboxStrategyId => (SANDBOX_STRATEGY_IDS as readonly string[]).includes(t));
 
   return tokens.length > 0 ? Array.from(new Set(tokens)) : [...DEFAULT_COPILOT_STRATEGIES];
 }
@@ -226,7 +202,8 @@ export async function resolveCopilotUniverse(opts?: {
     }
   }
 
-  const envRaw = (opts?.env as unknown as Record<string, string | undefined>)?.STOCK_COPILOT_UNIVERSE;
+  const envRaw = (opts?.env as unknown as Record<string, string | undefined>)
+    ?.STOCK_COPILOT_UNIVERSE;
   if (envRaw && envRaw.trim().length > 0) {
     return parseUniverseInput(envRaw);
   }
@@ -255,10 +232,7 @@ export async function resolveCopilotUniverse(opts?: {
  *   (`source: "configured"`); the index store is never read, so a non-index
  *   universe cannot fail on it.
  */
-export type CopilotUniverseResolutionSource =
-  | "configured"
-  | "stored-index"
-  | "preset-fallback";
+export type CopilotUniverseResolutionSource = "configured" | "stored-index" | "preset-fallback";
 
 export interface CopilotUniverseResolution {
   symbols: string[];
@@ -340,10 +314,7 @@ export async function resolveCopilotUniverseFull(opts?: {
     // snapshot loads best-effort from opts.env.
     const budgets =
       opts?.maxAgeDays ??
-      (opts?.env
-        ? (await loadFeedJobConfigSnapshotOrDefaults(opts.env))
-            .maxAgeDays
-        : undefined);
+      (opts?.env ? (await loadFeedJobConfigSnapshotOrDefaults(opts.env)).maxAgeDays : undefined);
     const budgetForIndex =
       budgets === undefined
         ? undefined
@@ -373,9 +344,7 @@ export async function resolveCopilotUniverseFull(opts?: {
   }
   const stored = Array.from(
     new Set(
-      membership.symbols
-        .map((m) => m.symbol.trim().toUpperCase())
-        .filter((s) => s.length > 0),
+      membership.symbols.map((m) => m.symbol.trim().toUpperCase()).filter((s) => s.length > 0),
     ),
   );
   if (stored.length === 0) {
@@ -426,7 +395,8 @@ export async function resolveCopilotStrategies(opts?: {
     }
   }
 
-  const envRaw = (opts?.env as unknown as Record<string, string | undefined>)?.STOCK_COPILOT_STRATEGIES;
+  const envRaw = (opts?.env as unknown as Record<string, string | undefined>)
+    ?.STOCK_COPILOT_STRATEGIES;
   if (envRaw && envRaw.trim().length > 0) {
     return parseStrategiesInput(envRaw);
   }

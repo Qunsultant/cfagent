@@ -6,10 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
-import {
-  handleCatalogRoutes,
-  type CatalogRouteDeps,
-} from "@supra/reg";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "@supra/reg";
 
 class MockD1Database {
   readonly db = new DatabaseSync(":memory:");
@@ -38,7 +35,10 @@ class MockD1Database {
           },
           async run() {
             const info = stmt.run(...(args as never[]));
-            return { success: true, meta: { changes: info.changes, last_row_id: Number(info.lastInsertRowid) } };
+            return {
+              success: true,
+              meta: { changes: info.changes, last_row_id: Number(info.lastInsertRowid) },
+            };
           },
         };
       },
@@ -58,7 +58,9 @@ class MockD1Database {
   }
 }
 
-function ctx(overrides: { db?: MockD1Database; userLogin?: string | null; env?: Record<string, unknown> } = {}): CatalogRouteDeps {
+function ctx(
+  overrides: { db?: MockD1Database; userLogin?: string | null; env?: Record<string, unknown> } = {},
+): CatalogRouteDeps {
   const db = overrides.db ?? new MockD1Database();
   return {
     env: overrides.env ?? { AGENT_DB: db },
@@ -84,14 +86,21 @@ describe("options catalog slice 2 (#7543)", () => {
       activate: true,
     });
     expect(load?.status).toBe(200);
-    const loadBody = (await load?.json()) as { created: number; activated: number; entries: Array<{ id: string; status: string; version: number }> };
+    const loadBody = (await load?.json()) as {
+      created: number;
+      activated: number;
+      entries: Array<{ id: string; status: string; version: number }>;
+    };
     expect(loadBody.created).toBe(73);
     expect(loadBody.activated).toBe(73);
     expect(loadBody.entries).toHaveLength(73);
     expect(loadBody.entries.every((e) => e.status === "active" && e.version === 1)).toBe(true);
 
     const entriesRes = await call(deps, "GET", "/api/catalog/entries?kind=options");
-    const entriesBody = (await entriesRes?.json()) as { entries: Array<{ id: string; status: string; version: number }>; catalogVersion?: string };
+    const entriesBody = (await entriesRes?.json()) as {
+      entries: Array<{ id: string; status: string; version: number }>;
+      catalogVersion?: string;
+    };
     expect(entriesBody.entries).toHaveLength(73);
     expect(entriesBody.catalogVersion).toBeTruthy();
 
@@ -102,8 +111,12 @@ describe("options catalog slice 2 (#7543)", () => {
       strategies: Array<{ id: string; legs: unknown[]; specs: unknown[]; version: number }>;
     };
     expect(trading.count).toBe(73);
-    expect(trading.strategies.map((s) => s.id).sort()).toEqual(entriesBody.entries.map((e) => e.id).sort());
-    expect(trading.strategies.every((s) => s.version === 1 && s.legs.length > 0 && s.specs.length > 0)).toBe(true);
+    expect(trading.strategies.map((s) => s.id).sort()).toEqual(
+      entriesBody.entries.map((e) => e.id).sort(),
+    );
+    expect(
+      trading.strategies.every((s) => s.version === 1 && s.legs.length > 0 && s.specs.length > 0),
+    ).toBe(true);
     expect(trading.strategies.map((s) => s.id)).not.toContain("long_call");
     expect(trading.strategies.map((s) => s.id)).not.toContain("short_put");
   });
@@ -111,8 +124,16 @@ describe("options catalog slice 2 (#7543)", () => {
   it("is idempotent on a second file load", async () => {
     const deps = ctx();
     await call(deps, "POST", "/api/catalog/definitions/load", { kind: "options", activate: true });
-    const second = await call(deps, "POST", "/api/catalog/definitions/load", { kind: "options", activate: true });
-    const body = (await second?.json()) as { created: number; updated: number; skipped: number; entries: unknown[] };
+    const second = await call(deps, "POST", "/api/catalog/definitions/load", {
+      kind: "options",
+      activate: true,
+    });
+    const body = (await second?.json()) as {
+      created: number;
+      updated: number;
+      skipped: number;
+      entries: unknown[];
+    };
     expect(body).toMatchObject({ created: 0, updated: 0, skipped: 73 });
     expect(body.entries).toHaveLength(73);
   });
@@ -132,7 +153,6 @@ describe("options catalog slice 2 (#7543)", () => {
     const handler = readFileSync("src/supra/suprareg/api/catalogRoutes.ts", "utf8");
     const ops = readFileSync("src/server/routes/opsDataApi.ts", "utf8");
     const dispatch = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
-    const doors = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
     const etrade = readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8");
     for (const source of [handler, ops]) {
       expect(source).not.toContain("getScreenerExecutionContext");
@@ -140,7 +160,8 @@ describe("options catalog slice 2 (#7543)", () => {
       expect(source).not.toContain("OrchestratorAgent");
     }
     expect(dispatch).not.toContain("handleCatalogRoutes");
-    expect(doors).not.toContain('"handleCatalogRoutes"');
+    // #7829: catalogue derives from dispatch handlers; no doorCatalogue file.
+    expect(dispatch).not.toContain('"handleCatalogRoutes"');
     expect(etrade).not.toContain('path.endsWith("/trading/options/catalog")');
   });
 

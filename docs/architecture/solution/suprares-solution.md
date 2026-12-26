@@ -63,6 +63,7 @@ researchPublish calls `runResearch` directly (feed/enrich when the
 engine supplied them); executionPath records `executor`. A2A
 research is a workerHandler surface. Registry records ResearchAgent
 retired with this successor; agent-as-a-tool door not-exposed.
+Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; recovery is the periodic stale sweep.
 Paid-screen submission resolves tenant from the stored commercial account (resolveTickTenant) for every caller; door projection preserves error-only refusal bodies instead of stripping to {}.
 
 ## Screener old-naming/door removal (#7949)
@@ -91,3 +92,33 @@ causes keep `FAILURE_SCREENER_QUOTA_UNAVAILABLE`; all other
 `src/outcomes/outcomeCatalog.json`) with the exact cause in
 `detail`. Quota identity reconciliation lives in the one SupraSec
 quota port, consumed by every screener charge caller.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 25 file(s) under `src/supra/suprares/`
+(adapters/researchPublish.ts, assets/equity, core/researchA2aDispatch.ts, core/researchExecutor.ts, core/screenerNames.ts, core/screenerOperations.ts, core/screenerPersona.ts, core/screenerSchemas.ts). Seed definitions live in `src/supra/suprares/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Options + goal latest/history solution (#8033, 2026-12-25)
+
+One collation mechanism serves every screen kind: the SupraRes
+core collation is parameterized by run kind (stock / goal /
+options) over the canonical ledger sources per kind, instead of
+a per-screen read copy. Composition: canonical rows (parent
+collation rows + standalone result rows) resolve through the
+existing ledger adapter and blob-pointer resolution; child
+opportunities merge into parents; referenced shards are
+absorbed; legacy options storage rows are absorbed by timestamp
+dedupe on the options latest read only. Artifact honesty is
+consumed, not reimplemented: the SupraDoc status vocabulary
+resolver decides generated/failed/missing/never-attempted/
+skipped, with generated trusted only alongside a stored key and
+a keyless recorded "generated" surfaced as the named
+`ARTIFACT_KEY_MISSING` failure. Consumers outside the capability
+delegate only (route handler, agent re-export); the service
+exposes `goalHistory`/`optionsHistory` beside the stock
+latest/history reads. No new route, door, schema, or durable
+object is added; live proof is owed after merge/deploy.

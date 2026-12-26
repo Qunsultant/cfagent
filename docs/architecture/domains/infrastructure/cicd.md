@@ -8,6 +8,8 @@ wins on policy; this document wins on machinery facts (and the census pin,
 `tests/cicd_docs_census.test.ts`, fails CI when this document's facts drift
 from the files on disk).
 
+Development sequence: [`suprahub-development-process.md`](../../solution/suprahub-solution.md) — where generation drift, gates, and Docker live proof sit in the one process.
+
 **Issue:** #7712 (parameterized delivery machinery, under SupraPod program
 #7697). **Last verified:** 2026-12-13.
 
@@ -447,6 +449,21 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+Capability-definition gate conformance (#8743): Policy Gate check
+(u) content-scans added lines in `src/**` at any path for net-new
+hand operation registries (`*_DOOR_OPERATIONS`/`*_OPERATIONS`,
+`scope: 'mcp:'` entries with inputSchema/handler, fake
+`*_GENERATED_DEFINITIONS`), with proven generated/definition
+exemptions only and a manual-surface census that never increases;
+check (q) requires `Generation: behavior`/`not-applicable` on
+`src/supra/**` to name a residue issue and why. Planted-bypass
+proof lives in the generated mirrored guard suite
+`tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts`;
+the mechanism PR itself shrinks the manual-test census under
+check (r). `registerTool` (CBO #8333), check (p) (CEO #8450), and
+residency (COO #8716) remain their owners' gates, serial after
+this slice where they touch the same file.
+
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and
 head — net/per-family manual growth fails named with counts,
@@ -481,8 +498,10 @@ fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
 `config/root-layout.json` is the externalized allowlist/residual
 registry; check (t) reads it from the trusted base, rejects new
 root files/top-level folders outside it, and residual root files
-move on touch. Residuals: `changelog.d/` + `e2e/` real-git
-renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
-eslint/playwright) via workflow GUI under CTO #8516.
+move on touch. Residuals finish (#8708): eslint/playwright/
+drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays
+archived. Remaining residuals: `changelog.d/` + `e2e/` baseline
+PNGs (real-git renames), `.gitleaks.toml` + `drizzle.config.ts`
+(workflow default-discovery, GUI edit CTO #8516).
 
-Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.

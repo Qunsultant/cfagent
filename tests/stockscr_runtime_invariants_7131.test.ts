@@ -59,7 +59,7 @@ describe("stockscr runtime invariants (#7131)", () => {
     // The binding stays retired (#6836): no SCREENER_WORKFLOW binding.
     expect(read("wrangler.jsonc")).not.toContain("SCREENER_WORKFLOW");
     // Exactly one job:screener definition in the catalogue.
-    const catalog = read("src/supra/supraflo/core/jobDefinitionCatalog.ts");
+    const catalog = read("src/supra/supraflo/seeds/jobDefinitionSpecs.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
     expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain(
@@ -79,10 +79,11 @@ describe("stockscr runtime invariants (#7131)", () => {
     );
     expect(latest).not.toContain("getScreenerDoors");
     expect(latest).not.toContain("getHistory");
-    // The D1 reader is the canonical-report adapter, source "screener".
-    const collation = read("src/supra/suprares/core/screenerCollation.ts");
-    expect(collation).toContain("createAuditReportAdapter");
-    expect(collation).toContain('source: "screener"');
+    // The D1 reader is the canonical-report adapter; #8033
+    // generalizes sources by kind (stock stays "screener").
+    expect(handler).toContain("createAuditReportAdapter");
+    expect(handler).toContain('stock: ["screener"]');
+    expect(handler).toContain("RUN_HISTORY_SOURCES[kind]");
     // The seam reads its history back from the same D1 rows.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("readScreenerRunHistoryFromD1");

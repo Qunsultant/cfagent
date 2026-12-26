@@ -23,14 +23,10 @@ import type {
   ETradeQuote,
 } from "../../types";
 import { DatabaseORM, requireOrm } from "../../orm";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService, createETradeService } from "../../services/etrade";
 import { executeNaturalLanguageQuery, planNLQ, type NLQSchedulingPort } from "../../agents/nlq";
 import { AGENT_DIDS } from "../../agents/did";
-import {
-  channelPlanRefusal,
-  type ChannelNlqDeps,
-  type ChannelPrincipal,
-} from "../channels/intake";
+import { channelPlanRefusal, type ChannelNlqDeps, type ChannelPrincipal } from "../channels/intake";
 import {
   approvePreviewedOrder,
   cancelPreviewedOrder,
@@ -68,7 +64,10 @@ export function normalizeVoiceTradingTranscript(raw: string, env?: Env): string 
     "tech talks": "tech stocks",
     "text stocks": "tech stocks",
   };
-  const phonetic = { ...defaultPhonetic, ...(voiceCfg.phoneticCorrections || {}) };
+  const phonetic = {
+    ...defaultPhonetic,
+    ...(voiceCfg.phoneticCorrections || {}),
+  };
   for (const [misheard, corrected] of Object.entries(phonetic)) {
     const reg = new RegExp(`\\b${misheard}\\b`, "gi");
     text = text.replace(reg, corrected);
@@ -121,13 +120,16 @@ export function tuneFinancialPronunciation(text: string): string {
   out = out.replace(/\bP\/E(?:\s+ratio)?\b/gi, "P to E ratio");
 
   // 4. Order ID pronunciation: space out alphanumeric characters for clear speech and avoid stuttering
-  out = out.replace(/\b(?:order\s+id\s+is\s+|order\s+id\s*:?\s*)?(ord_[a-zA-Z0-9_-]{4,12})\b/gi, (match, ordId) => {
-    const chars = ordId.replace(/^ord_/, "").split("").join(" ");
-    if (/order\s+id/i.test(match)) {
-      return `Order ID is ${chars}`;
-    }
-    return `order ${chars}`;
-  });
+  out = out.replace(
+    /\b(?:order\s+id\s+is\s+|order\s+id\s*:?\s*)?(ord_[a-zA-Z0-9_-]{4,12})\b/gi,
+    (match, ordId) => {
+      const chars = ordId.replace(/^ord_/, "").split("").join(" ");
+      if (/order\s+id/i.test(match)) {
+        return `Order ID is ${chars}`;
+      }
+      return `order ${chars}`;
+    },
+  );
   // Clean up any double "order order"
   out = out.replace(/\border\s+order\b/gi, "order");
 
@@ -156,11 +158,14 @@ export class ETradeVoiceTradingService {
     private sessionId: string = "voice_agent_session",
     schedulingPort?: NLQSchedulingPort,
     principal?: ChannelPrincipal,
-    private nlqDeps?: ChannelNlqDeps
+    private nlqDeps?: ChannelNlqDeps,
   ) {
     this.schedulingPort = schedulingPort;
     this.principal = principal;
-    if (envOrOrm instanceof DatabaseORM || (envOrOrm && ("initializeSchema" in (envOrOrm as any) || "watchlists" in (envOrOrm as any)))) {
+    if (
+      envOrOrm instanceof DatabaseORM ||
+      (envOrOrm && ("initializeSchema" in (envOrOrm as any) || "watchlists" in (envOrOrm as any)))
+    ) {
       this.orm = envOrOrm as DatabaseORM;
       this.env = ormOrEnv as Env;
     } else {
@@ -212,7 +217,9 @@ export class ETradeVoiceTradingService {
     // -----------------------------------------------------------------------
     // 1. Detect Voice Approval Intent: "Confirm execution of order <id>" or "Approve order"
     // -----------------------------------------------------------------------
-    const approveMatch = cleanTranscript.match(/\b(CONFIRM|APPROVE|EXECUTE|SUBMIT)\b(?:\s+(?:THE\s+)?(?:EXECUTION\s+(?:OF\s+)?)?(?:ORDER|TRADE))?(?:\s+(ord_[a-zA-Z0-9_-]+|[a-zA-Z0-9]{6,}))?/i);
+    const approveMatch = cleanTranscript.match(
+      /\b(CONFIRM|APPROVE|EXECUTE|SUBMIT)\b(?:\s+(?:THE\s+)?(?:EXECUTION\s+(?:OF\s+)?)?(?:ORDER|TRADE))?(?:\s+(ord_[a-zA-Z0-9_-]+|[a-zA-Z0-9]{6,}))?/i,
+    );
     if (approveMatch) {
       // Issue #4664 (Gap 10): resolve the selected broker's platform instead
       // of refusing non-E*TRADE by name, so voice approvals work across brokers.
@@ -221,7 +228,12 @@ export class ETradeVoiceTradingService {
       const executor: ApprovalExecutor =
         turnBroker === "etrade"
           ? tradingService
-          : (TradingPlatformRegistry.getPlatform(turnBroker, this.env, this.orm, this.sessionId) as unknown as ApprovalExecutor);
+          : (TradingPlatformRegistry.getPlatform(
+              turnBroker,
+              this.env,
+              this.orm,
+              this.sessionId,
+            ) as unknown as ApprovalExecutor);
       const rawId = approveMatch[2];
       const explicitId = rawId ? (rawId.startsWith("ord_") ? rawId : `ord_${rawId}`) : undefined;
       return this.handleVoiceApproval(explicitId, authorizerDid, executor, timestamp, turnBroker);
@@ -231,9 +243,11 @@ export class ETradeVoiceTradingService {
     // 2. Detect Voice Rejection Intent: "Cancel order <id>" or "Discard draft"
     // -----------------------------------------------------------------------
     const isScheduleIntent = /\b(schedule|timer|reminder|task)\b/i.test(cleanTranscript);
-    const rejectMatch = !isScheduleIntent && cleanTranscript.match(
-      /\b(CANCEL|DISCARD|REJECT|ABORT|STOP)\b(?:\s+(?:THE\s+)?(?:ORDER|TRADE|DRAFT))?(?:\s+(ord_[a-zA-Z0-9_-]+|[a-zA-Z0-9]{6,}))?/i
-    );
+    const rejectMatch =
+      !isScheduleIntent &&
+      cleanTranscript.match(
+        /\b(CANCEL|DISCARD|REJECT|ABORT|STOP)\b(?:\s+(?:THE\s+)?(?:ORDER|TRADE|DRAFT))?(?:\s+(ord_[a-zA-Z0-9_-]+|[a-zA-Z0-9]{6,}))?/i,
+      );
     if (rejectMatch) {
       const rawId = rejectMatch[2];
       const explicitId = rawId ? (rawId.startsWith("ord_") ? rawId : `ord_${rawId}`) : undefined;
@@ -288,7 +302,8 @@ export class ETradeVoiceTradingService {
       };
     }
     if (outcome.kind === "not_found" || outcome.kind === "not_previewed") {
-      const spoken = "I could not find an active pending order preview awaiting authorization. Any previous orders may have already been executed or cancelled.";
+      const spoken =
+        "I could not find an active pending order preview awaiting authorization. Any previous orders may have already been executed or cancelled.";
       return {
         success: false,
         spokenText: spoken,
@@ -309,7 +324,7 @@ export class ETradeVoiceTradingService {
     const brokerLabel = brokerPresentation(brokerId).label;
     const spokenText = isSuccess
       ? tuneFinancialPronunciation(
-          `Order ${targetTrade.id} has been successfully executed on ${brokerLabel}. Broker reference is ${execId}. Your trade to ${targetTrade.action} ${targetTrade.quantity} shares of ${targetTrade.symbol} has been placed.`
+          `Order ${targetTrade.id} has been successfully executed on ${brokerLabel}. Broker reference is ${execId}. Your trade to ${targetTrade.action} ${targetTrade.quantity} shares of ${targetTrade.symbol} has been placed.`,
         )
       : `${brokerLabel} order execution failed. The broker returned: ${execMessage || "Unknown rejection"}. No capital was moved.`;
 
@@ -337,7 +352,7 @@ export class ETradeVoiceTradingService {
   private async handleVoiceRejection(
     specifiedOrderId: string | undefined,
     authorizerDid: string,
-    timestamp: string
+    timestamp: string,
   ): Promise<VoiceTradingTurnResponse> {
     // Issue #1262 Phase 3: cancellation runs through the shared
     // engine (preview-tier gate + previewed-only update). The spoken
@@ -362,11 +377,13 @@ export class ETradeVoiceTradingService {
       };
     }
     const targetTrade =
-      outcome.kind === "cancelled" || outcome.kind === "not_previewed" ? outcome.trade ?? null : null;
+      outcome.kind === "cancelled" || outcome.kind === "not_previewed"
+        ? (outcome.trade ?? null)
+        : null;
 
     const orderId = targetTrade?.id || specifiedOrderId || "draft";
     const spokenText = tuneFinancialPronunciation(
-      `Order ${orderId} has been cancelled. The draft was discarded and no funds or equities were moved.`
+      `Order ${orderId} has been cancelled. The draft was discarded and no funds or equities were moved.`,
     );
     const displayMarkdown = `### ✕ Order Draft Cancelled\n\nOrder draft \`${orderId}\` has been discarded safely. No capital moved.`;
 
@@ -395,7 +412,7 @@ export class ETradeVoiceTradingService {
     // Issue #5131: the broker's own name, resolved once for the turn by
     // processVoiceTurn through `brokerPresentation`. Result headings print it
     // instead of inventing "E*TRADE" for every tenant.
-    brokerLabel: string
+    brokerLabel: string,
   ): Promise<VoiceTradingTurnResponse> {
     try {
       // Issue #781: NLQ execution reads and writes through the ORM
@@ -410,7 +427,9 @@ export class ETradeVoiceTradingService {
       // peek gate — and the NLQ call itself is untrusted inbound
       // content (#880) with the full web-chat deps.
       if (this.principal) {
-        const peek = await planNLQ(this.env, cleanTranscript, { untrustedContent: true });
+        const peek = await planNLQ(this.env, cleanTranscript, {
+          untrustedContent: true,
+        });
         const refusal = channelPlanRefusal(peek, this.principal);
         if (refusal) {
           return {
@@ -434,7 +453,8 @@ export class ETradeVoiceTradingService {
           untrustedContent: true,
           ...this.nlqDeps,
           schedulingPort: this.nlqDeps?.schedulingPort ?? this.schedulingPort,
-        },
+          etradeServiceFactory: createETradeService,
+        } as Parameters<typeof executeNaturalLanguageQuery>[6],
       );
 
       const domain = plan.domain;
@@ -455,22 +475,32 @@ export class ETradeVoiceTradingService {
 
       if (domain === "research") {
         const rows: Array<Record<string, unknown>> = nlqRes.rows || [];
-        const topResults = rows.slice(0, 3).map((row) => {
-          const symbol = String(row.symbol || row.company || row.companyName || "Research result");
-          const price = row.currentPrice || row.price || row.lastPrice;
-          const rating = row.analystRating || row.recommendation || row.recommendationKey;
-          return `${symbol}${price ? ` at ${price}` : ""}${rating ? `, rating ${rating}` : ""}`;
-        }).join("; ");
+        const topResults = rows
+          .slice(0, 3)
+          .map((row) => {
+            const symbol = String(
+              row.symbol || row.company || row.companyName || "Research result",
+            );
+            const price = row.currentPrice || row.price || row.lastPrice;
+            const rating = row.analystRating || row.recommendation || row.recommendationKey;
+            return `${symbol}${price ? ` at ${price}` : ""}${rating ? `, rating ${rating}` : ""}`;
+          })
+          .join("; ");
         const spokenText = tuneFinancialPronunciation(
-          `${nlqRes.summary || "Market research completed."}${topResults ? ` Key results: ${topResults}.` : ""}`
+          `${nlqRes.summary || "Market research completed."}${topResults ? ` Key results: ${topResults}.` : ""}`,
         );
-        const details = rows.slice(0, 10).map((row) =>
-          `| ${String(row.symbol || row.company || row.companyName || "Research result")} | ${String(row.currentPrice || row.price || row.lastPrice || "—")} | ${String(row.analystRating || row.recommendation || row.recommendationKey || "—")} |`
-        ).join("\n");
+        const details = rows
+          .slice(0, 10)
+          .map(
+            (row) =>
+              `| ${String(row.symbol || row.company || row.companyName || "Research result")} | ${String(row.currentPrice || row.price || row.lastPrice || "—")} | ${String(row.analystRating || row.recommendation || row.recommendationKey || "—")} |`,
+          )
+          .join("\n");
         return {
           success: true,
           spokenText,
-          displayMarkdown: `### Market Research Results\n\n${nlqRes.summary || "Market research completed."}\n\n` +
+          displayMarkdown:
+            `### Market Research Results\n\n${nlqRes.summary || "Market research completed."}\n\n` +
             (details ? `| Symbol / Company | Price | Rating |\n|---|---:|---|\n${details}` : ""),
           actionType: "general",
           proposerDid: AGENT_DIDS.TRADING,
@@ -478,35 +508,66 @@ export class ETradeVoiceTradingService {
         };
       }
 
-      if (domain === "trading" && ["options_screen", "options_strategies", "options_best_trade", "options_opportunities"].includes(action)) {
+      if (
+        domain === "trading" &&
+        [
+          "options_screen",
+          "options_strategies",
+          "options_best_trade",
+          "options_opportunities",
+        ].includes(action)
+      ) {
         const rows: Array<Record<string, unknown>> = nlqRes.rows || [];
         if (action === "options_screen") {
           const spokenRaw = `I screened ${nlqRes.count} option contracts. ${nlqRes.summary || ""} No orders were placed.`;
-          const tableRows = rows.slice(0, 10).map((row) =>
-            `| ${String(row.contractSymbol || row.symbol || "Contract")} | ${String(row.optionType || row.type || "—")} | ${String(row.strike ?? "—")} | ${String(row.expiration || row.expirationDate || "—")} | ${String(row.delta ?? "—")} |`
-          ).join("\n");
+          const tableRows = rows
+            .slice(0, 10)
+            .map(
+              (row) =>
+                `| ${String(row.contractSymbol || row.symbol || "Contract")} | ${String(row.optionType || row.type || "—")} | ${String(row.strike ?? "—")} | ${String(row.expiration || row.expirationDate || "—")} | ${String(row.delta ?? "—")} |`,
+            )
+            .join("\n");
           return {
             success: true,
             spokenText: tuneFinancialPronunciation(spokenRaw),
-            displayMarkdown: `### ${brokerLabel} Options Screener (${nlqRes.count} Contracts)\n\n${nlqRes.summary || "Options screen completed."}\n\n` +
-              (tableRows ? `| Contract | Type | Strike | Expiration | Delta |\n|---|---|---:|---|---:|\n${tableRows}` : ""),
+            displayMarkdown:
+              `### ${brokerLabel} Options Screener (${nlqRes.count} Contracts)\n\n${nlqRes.summary || "Options screen completed."}\n\n` +
+              (tableRows
+                ? `| Contract | Type | Strike | Expiration | Delta |\n|---|---|---:|---|---:|\n${tableRows}`
+                : ""),
             actionType: "options_screener",
             proposerDid: AGENT_DIDS.TRADING,
             timestamp,
           };
         }
-        const topResults = rows.slice(0, 3).map((row, index) => {
-          const label = String(row.label || row.strategy || row.contractSymbol || row.symbol || `result ${index + 1}`);
-          const score = row.score ?? row.compositeScore;
-          return `${label}${score !== undefined ? `, score ${score}` : ""}`;
-        }).join("; ");
+        const topResults = rows
+          .slice(0, 3)
+          .map((row, index) => {
+            const label = String(
+              row.label ||
+                row.strategy ||
+                row.contractSymbol ||
+                row.symbol ||
+                `result ${index + 1}`,
+            );
+            const score = row.score ?? row.compositeScore;
+            return `${label}${score !== undefined ? `, score ${score}` : ""}`;
+          })
+          .join("; ");
         const spokenRaw = `${nlqRes.summary || "Options research completed."}${topResults ? ` Top results: ${topResults}.` : ""} This is research only; no orders were placed.`;
         const spokenText = tuneFinancialPronunciation(spokenRaw);
-        const displayRows = rows.slice(0, 10).map((row) =>
-          `| ${String(row.label || row.strategy || row.contractSymbol || row.symbol || "Result")} | ${String(row.rank ?? "—")} | ${String(row.score ?? row.compositeScore ?? "—")} | ${String(row.reason || row.summary || row.status || "—")} |`
-        ).join("\n");
-        const displayMarkdown = `### Options Research Results\n\n${nlqRes.summary || "Options research completed."}\n\n` +
-          (displayRows ? `| Strategy / Contract | Rank | Score | Reason |\n|---|---:|---:|---|\n${displayRows}\n\n` : "") +
+        const displayRows = rows
+          .slice(0, 10)
+          .map(
+            (row) =>
+              `| ${String(row.label || row.strategy || row.contractSymbol || row.symbol || "Result")} | ${String(row.rank ?? "—")} | ${String(row.score ?? row.compositeScore ?? "—")} | ${String(row.reason || row.summary || row.status || "—")} |`,
+          )
+          .join("\n");
+        const displayMarkdown =
+          `### Options Research Results\n\n${nlqRes.summary || "Options research completed."}\n\n` +
+          (displayRows
+            ? `| Strategy / Contract | Rank | Score | Reason |\n|---|---:|---:|---|\n${displayRows}\n\n`
+            : "") +
           `> Research only — no orders were placed.`;
         return {
           success: true,
@@ -571,7 +632,9 @@ export class ETradeVoiceTradingService {
         const minRsi = filters.minRsi;
 
         if (nlqRes.validationError) {
-          const spokenText = tuneFinancialPronunciation(`I could not apply that stock screen. ${nlqRes.validationError}`);
+          const spokenText = tuneFinancialPronunciation(
+            `I could not apply that stock screen. ${nlqRes.validationError}`,
+          );
           return {
             success: true,
             spokenText,
@@ -618,8 +681,10 @@ export class ETradeVoiceTradingService {
           }
 
           let filterDesc = "";
-          if (sector && maxRsi !== undefined) filterDesc = `${sector} stocks with an R-S-I under ${maxRsi}`;
-          else if (sector && minRsi !== undefined) filterDesc = `${sector} stocks with an R-S-I over ${minRsi}`;
+          if (sector && maxRsi !== undefined)
+            filterDesc = `${sector} stocks with an R-S-I under ${maxRsi}`;
+          else if (sector && minRsi !== undefined)
+            filterDesc = `${sector} stocks with an R-S-I over ${minRsi}`;
           else if (sector) filterDesc = `${sector} stocks`;
           else if (maxRsi !== undefined) filterDesc = `stocks with an R-S-I under ${maxRsi}`;
           else filterDesc = "equities matching your criteria";
@@ -627,9 +692,12 @@ export class ETradeVoiceTradingService {
           const spokenRaw = `I screened the universe, but no ${filterDesc} currently meet that threshold. ${closestHint} You can say "Screen all ${sector || "tech"} stocks", or ask for a quote on a specific symbol.`;
           const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-          const displayMarkdown = `### 🔍 ${brokerLabel} Screener (0 Equities Matched)\n\n` +
+          const displayMarkdown =
+            `### 🔍 ${brokerLabel} Screener (0 Equities Matched)\n\n` +
             `> ⚠️ **No Matches Found**: No equities in the universe satisfied the criteria: **${nlqRes.summary || filterDesc}**.\n\n` +
-            (closestSymbol ? `**Closest Candidate in Sector:**\n- **${closestSymbol}**: Price: $${closestPrice.toFixed(2)} | RSI(14): **${closestRsi.toFixed(1)}**\n\n` : "") +
+            (closestSymbol
+              ? `**Closest Candidate in Sector:**\n- **${closestSymbol}**: Price: $${closestPrice.toFixed(2)} | RSI(14): **${closestRsi.toFixed(1)}**\n\n`
+              : "") +
             `*💡 Voice Desk Tips:* Say *"Screen all ${sector || "tech"} stocks"* to broaden your screen, or say *"Quote ${closestSymbol || "AAPL"}"* for full metrics.`;
 
           return {
@@ -643,19 +711,45 @@ export class ETradeVoiceTradingService {
           };
         }
 
-        const isMovers = filters.gainersLosers === "movers" || (Boolean(filters.gainersOnly) && Boolean(filters.losersOnly));
-        if (isMovers && (stocks.length > 0 || (nlqRes.movers?.gainers?.length || 0) > 0 || (nlqRes.movers?.losers?.length || 0) > 0)) {
+        const isMovers =
+          filters.gainersLosers === "movers" ||
+          (Boolean(filters.gainersOnly) && Boolean(filters.losersOnly));
+        if (
+          isMovers &&
+          (stocks.length > 0 ||
+            (nlqRes.movers?.gainers?.length || 0) > 0 ||
+            (nlqRes.movers?.losers?.length || 0) > 0)
+        ) {
           const movers = nlqRes.movers;
-          const gainers = (movers?.gainers && movers.gainers.length > 0)
-            ? movers.gainers.slice(0, 3)
-            : stocks.filter((s) => (s.changePercent ?? 0) > 0).sort((a, b) => b.changePercent - a.changePercent).slice(0, 3);
-          const losers = (movers?.losers && movers.losers.length > 0)
-            ? movers.losers.slice(0, 3)
-            : stocks.filter((s) => (s.changePercent ?? 0) < 0).sort((a, b) => a.changePercent - b.changePercent).slice(0, 3);
+          const gainers =
+            movers?.gainers && movers.gainers.length > 0
+              ? movers.gainers.slice(0, 3)
+              : stocks
+                  .filter((s) => (s.changePercent ?? 0) > 0)
+                  .sort((a, b) => b.changePercent - a.changePercent)
+                  .slice(0, 3);
+          const losers =
+            movers?.losers && movers.losers.length > 0
+              ? movers.losers.slice(0, 3)
+              : stocks
+                  .filter((s) => (s.changePercent ?? 0) < 0)
+                  .sort((a, b) => a.changePercent - b.changePercent)
+                  .slice(0, 3);
 
-          const formatPrice = (p: any) => typeof p === "number" ? `$${p.toFixed(2)}` : String(p || "N/A");
-          const gainersSpoken = gainers.map((s) => `${s.symbol} at ${formatPrice(s.price)}, up ${Math.abs(s.changePercent || 0).toFixed(2)} percent`).join(", and ");
-          const losersSpoken = losers.map((s) => `${s.symbol} at ${formatPrice(s.price)}, down ${Math.abs(s.changePercent || 0).toFixed(2)} percent`).join(", and ");
+          const formatPrice = (p: any) =>
+            typeof p === "number" ? `$${p.toFixed(2)}` : String(p || "N/A");
+          const gainersSpoken = gainers
+            .map(
+              (s) =>
+                `${s.symbol} at ${formatPrice(s.price)}, up ${Math.abs(s.changePercent || 0).toFixed(2)} percent`,
+            )
+            .join(", and ");
+          const losersSpoken = losers
+            .map(
+              (s) =>
+                `${s.symbol} at ${formatPrice(s.price)}, down ${Math.abs(s.changePercent || 0).toFixed(2)} percent`,
+            )
+            .join(", and ");
 
           let spokenRaw = "";
           if (gainers.length > 0 && losers.length > 0) {
@@ -667,10 +761,21 @@ export class ETradeVoiceTradingService {
           }
           const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-          const gainersTable = gainers.map((s) => `| **${s.symbol}** | ${s.exchange || "N/A"} | ${formatPrice(s.price)} | +${Math.abs(s.changePercent || 0).toFixed(2)}% | ${s.marketCap || "N/A"} |`).join("\n");
-          const losersTable = losers.map((s) => `| **${s.symbol}** | ${s.exchange || "N/A"} | ${formatPrice(s.price)} | -${Math.abs(s.changePercent || 0).toFixed(2)}% | ${s.marketCap || "N/A"} |`).join("\n");
+          const gainersTable = gainers
+            .map(
+              (s) =>
+                `| **${s.symbol}** | ${s.exchange || "N/A"} | ${formatPrice(s.price)} | +${Math.abs(s.changePercent || 0).toFixed(2)}% | ${s.marketCap || "N/A"} |`,
+            )
+            .join("\n");
+          const losersTable = losers
+            .map(
+              (s) =>
+                `| **${s.symbol}** | ${s.exchange || "N/A"} | ${formatPrice(s.price)} | -${Math.abs(s.changePercent || 0).toFixed(2)}% | ${s.marketCap || "N/A"} |`,
+            )
+            .join("\n");
 
-          const displayMarkdown = `### 📊 Market Movers: Top Gainers & Losers\n\n` +
+          const displayMarkdown =
+            `### 📊 Market Movers: Top Gainers & Losers\n\n` +
             `#### 📈 Top Daily Gainers\n| Symbol | Exchange | Price | Daily Change | Market Cap |\n|---|---|---|---|---|\n${gainersTable || "| None | - | - | - | - |"}\n\n` +
             `#### 📉 Top Daily Losers\n| Symbol | Exchange | Price | Daily Change | Market Cap |\n|---|---|---|---|---|\n${losersTable || "| None | - | - | - | - |"}\n\n` +
             `*💡 Voice Desk Tips: Say "Quote <symbol>" for detailed metrics, "Options on <symbol>" for strategy ideas, or "Buy <qty> <symbol>" to draft an order.*`;
@@ -695,9 +800,13 @@ export class ETradeVoiceTradingService {
         const spokenRaw = `I screened ${stocks.length} ${sectorPrefix}listed stocks. Top results include ${topSpoken}. Say "Quote symbol" for full metrics, or specify an order to preview.`;
         const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-        const tableRows = stocks.slice(0, 5).map((stock) =>
-          `| **${stock.symbol}** | ${stock.exchange || "N/A"} | ${stock.price} | ${stock.change} | ${stock.marketCap || "N/A"} |`
-        ).join("\n");
+        const tableRows = stocks
+          .slice(0, 5)
+          .map(
+            (stock) =>
+              `| **${stock.symbol}** | ${stock.exchange || "N/A"} | ${stock.price} | ${stock.change} | ${stock.marketCap || "N/A"} |`,
+          )
+          .join("\n");
         const displayMarkdown = `### 🔍 ${sectorPrefix}Market Listings (${stocks.length} Matched)\n\n| Symbol | Exchange | Price | Daily Change | Market Cap |\n|---|---|---|---|---|\n${tableRows}\n\n*Say "Quote <symbol>" for detailed quote data, or "Buy <qty> <symbol>" to draft an order.*`;
 
         return {
@@ -720,10 +829,19 @@ export class ETradeVoiceTradingService {
         const qty: number = Number(row.quantity) || 1;
         const total: string = String(row.estimatedTotal || "$0.00");
         const price: string = String(row.estimatedPrice || "$0.00");
-        const orderType: string = String(row.orderType || plan.tradingData?.orderType || "MARKET").toUpperCase();
-        const limitPriceStr: string | undefined = row.limitPrice && row.limitPrice !== "N/A (Market Order)" ? String(row.limitPrice) : undefined;
-        const marketPriceStr: string | undefined = row.prevailingMarketPrice && row.prevailingMarketPrice !== "N/A" ? String(row.prevailingMarketPrice) : undefined;
-        const relativeDesc: string | undefined = row.relativePricing || plan.tradingData?.relativePriceDescription;
+        const orderType: string = String(
+          row.orderType || plan.tradingData?.orderType || "MARKET",
+        ).toUpperCase();
+        const limitPriceStr: string | undefined =
+          row.limitPrice && row.limitPrice !== "N/A (Market Order)"
+            ? String(row.limitPrice)
+            : undefined;
+        const marketPriceStr: string | undefined =
+          row.prevailingMarketPrice && row.prevailingMarketPrice !== "N/A"
+            ? String(row.prevailingMarketPrice)
+            : undefined;
+        const relativeDesc: string | undefined =
+          row.relativePricing || plan.tradingData?.relativePriceDescription;
         const constraints = getTradingConstraints(this.env);
         if (qty > constraints.maxOrderQuantity) {
           const spoken = `Order rejected by safety constraints. Requested quantity of ${qty} exceeds the maximum limit of ${constraints.maxOrderQuantity} shares.`;
@@ -758,9 +876,14 @@ export class ETradeVoiceTradingService {
           orderId,
           symbol,
           action: actionStr === "SELL" ? "SELL" : "BUY",
-          orderAction: (["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"].includes(actionStr) ? actionStr : "BUY") as any,
+          orderAction: (["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"].includes(actionStr)
+            ? actionStr
+            : "BUY") as any,
           orderType: (orderType === "LIMIT" ? "LIMIT" : "MARKET") as any,
-          limitPrice: orderType === "LIMIT" ? parseFloat(price.replace(/[^0-9.]/g, "")) || undefined : undefined,
+          limitPrice:
+            orderType === "LIMIT"
+              ? parseFloat(price.replace(/[^0-9.]/g, "")) || undefined
+              : undefined,
           quantity: qty,
           estimatedPrice: parseFloat(price.replace(/[^0-9.]/g, "")) || 0,
           term: "GOOD_FOR_DAY",
@@ -775,11 +898,14 @@ export class ETradeVoiceTradingService {
           placedAt: timestamp,
         };
 
-        const displayMarkdown = `### 🛡️ Order Preview Awaiting Verbal Confirmation\n\n` +
+        const displayMarkdown =
+          `### 🛡️ Order Preview Awaiting Verbal Confirmation\n\n` +
           `- **Action:** **${actionStr}**\n` +
           `- **Symbol:** **${symbol}**\n` +
           `- **Order Type:** **${orderType}**\n` +
-          (orderType === "LIMIT" ? `- **Limit Price:** **${price}**${relativeDesc ? ` *(${relativeDesc})*` : ""}\n` : "") +
+          (orderType === "LIMIT"
+            ? `- **Limit Price:** **${price}**${relativeDesc ? ` *(${relativeDesc})*` : ""}\n`
+            : "") +
           (marketPriceStr ? `- **Prevailing Market Price:** **${marketPriceStr}**\n` : "") +
           `- **Quantity:** **${qty} ${shareWord}**\n` +
           `- **Estimated Total:** **${total}**\n` +
@@ -828,7 +954,7 @@ export class ETradeVoiceTradingService {
         // success the executor did not confirm.
         if (nlqRes.status === "error") {
           const spokenText = tuneFinancialPronunciation(
-            nlqRes.summary || "Scheduling is unavailable right now, so nothing was scheduled."
+            nlqRes.summary || "Scheduling is unavailable right now, so nothing was scheduled.",
           );
           return {
             success: false,
@@ -843,7 +969,7 @@ export class ETradeVoiceTradingService {
         if (scheduleAction === "cancel" && nlqRes.status === "not_found") {
           const schedId = String(row.scheduleId || plan.scheduleData?.scheduleId || "the task");
           const spokenText = tuneFinancialPronunciation(
-            `I could not find a schedule with ID ${schedId}. It may have already fired or been cancelled, so nothing was removed. Say "Show scheduled tasks" to see the active ones.`
+            `I could not find a schedule with ID ${schedId}. It may have already fired or been cancelled, so nothing was removed. Say "Show scheduled tasks" to see the active ones.`,
           );
           return {
             success: false,
@@ -864,9 +990,13 @@ export class ETradeVoiceTradingService {
 
           let timeDesc = "";
           if (delaySec > 0) {
-            timeDesc = delaySec >= 60 ? `in ${Math.round(delaySec / 60)} minutes` : `in ${delaySec} seconds`;
+            timeDesc =
+              delaySec >= 60 ? `in ${Math.round(delaySec / 60)} minutes` : `in ${delaySec} seconds`;
           } else if (intervalSec > 0) {
-            timeDesc = intervalSec >= 60 ? `every ${Math.round(intervalSec / 60)} minutes` : `every ${intervalSec} seconds`;
+            timeDesc =
+              intervalSec >= 60
+                ? `every ${Math.round(intervalSec / 60)} minutes`
+                : `every ${intervalSec} seconds`;
           }
 
           let spokenRaw = "";
@@ -877,7 +1007,8 @@ export class ETradeVoiceTradingService {
           }
           const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-          const displayMarkdown = `### ⏰ Scheduled Task Activated\n\n` +
+          const displayMarkdown =
+            `### ⏰ Scheduled Task Activated\n\n` +
             `- **Task:** **${desc}**\n` +
             `- **Type:** \`${row.type || "delayed"}\`\n` +
             `- **Trigger:** **${timeDesc}**\n` +
@@ -901,7 +1032,8 @@ export class ETradeVoiceTradingService {
           const spokenRaw = `Task schedule ${schedId} has been cancelled successfully.`;
           const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-          const displayMarkdown = `### 🛑 Task Schedule Cancelled\n\n` +
+          const displayMarkdown =
+            `### 🛑 Task Schedule Cancelled\n\n` +
             `- **Schedule ID:** \`${schedId}\`\n` +
             `- **Status:** **CANCELLED**\n\n` +
             `*The timer has been removed from active background queues.*`;
@@ -919,13 +1051,22 @@ export class ETradeVoiceTradingService {
         // Listing schedules
         const total = nlqRes.count || (nlqRes.rows?.length ?? 0);
         const rows = nlqRes.rows || [];
-        const taskDescriptions = rows.slice(0, 3).map((r: any) => `${r.description || r.callback} (${r.status})`).join(", and ");
-        const spokenRaw = total > 0
-          ? `You have ${total} active scheduled tasks, including ${taskDescriptions}. Say "Cancel schedule ID" to remove a timer.`
-          : `You currently have no active background scheduled tasks. Say "Remind me to check symbol in ten minutes" or "Schedule market screen every five minutes" to create one.`;
+        const taskDescriptions = rows
+          .slice(0, 3)
+          .map((r: any) => `${r.description || r.callback} (${r.status})`)
+          .join(", and ");
+        const spokenRaw =
+          total > 0
+            ? `You have ${total} active scheduled tasks, including ${taskDescriptions}. Say "Cancel schedule ID" to remove a timer.`
+            : `You currently have no active background scheduled tasks. Say "Remind me to check symbol in ten minutes" or "Schedule market screen every five minutes" to create one.`;
         const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-        const tableRows = rows.map((r: any) => `| \`${r.id || r.scheduleId}\` | ${r.callback} | ${r.status} | ${r.description || "N/A"} |`).join("\n");
+        const tableRows = rows
+          .map(
+            (r: any) =>
+              `| \`${r.id || r.scheduleId}\` | ${r.callback} | ${r.status} | ${r.description || "N/A"} |`,
+          )
+          .join("\n");
         const displayMarkdown = `### ⏱️ Active Scheduled Tasks (${total})\n\n| Schedule ID | Callback | Status | Description |\n|---|---|---|---|\n${tableRows || "| None | - | - | - |"}\n\n*Say "Cancel schedule <id>" to remove a timer.*`;
 
         return {
@@ -942,7 +1083,8 @@ export class ETradeVoiceTradingService {
       if (domain === "trading" && action === "options_screen") {
         const contracts = nlqRes.rows || [];
         if (contracts.length === 0) {
-          const spokenRaw = "I evaluated the options universe, but no contracts matched your specified delta, volume, or volatility criteria. Try relaxing your filters or scanning another underlying.";
+          const spokenRaw =
+            "I evaluated the options universe, but no contracts matched your specified delta, volume, or volatility criteria. Try relaxing your filters or scanning another underlying.";
           return {
             success: true,
             spokenText: tuneFinancialPronunciation(spokenRaw),
@@ -955,16 +1097,24 @@ export class ETradeVoiceTradingService {
 
         const topC = contracts.slice(0, 3);
         const topDesc = topC
-          .map((c: any) => `${c.underlying} ${c.strike} ${c.type} at ${c.bidAsk} with delta ${c.delta}`)
+          .map(
+            (c: any) =>
+              `${c.underlying} ${c.strike} ${c.type} at ${c.bidAsk} with delta ${c.delta}`,
+          )
           .join(", and ");
         const spokenRaw = `I screened ${contracts.length} option contracts. Top candidates include ${topDesc}. Would you like to review an option order?`;
         const spokenText = tuneFinancialPronunciation(spokenRaw);
 
-        const tableRows = contracts.slice(0, 5).map((c: any) =>
-          `| **${c.underlying}** | ${c.type} | ${c.strike} | ${c.bidAsk} | ${c.delta} | ${c.iv} | ${c.volume} | ${c.dte} | \`${c.technicalSignal}\` |`
-        ).join("\n");
+        const tableRows = contracts
+          .slice(0, 5)
+          .map(
+            (c: any) =>
+              `| **${c.underlying}** | ${c.type} | ${c.strike} | ${c.bidAsk} | ${c.delta} | ${c.iv} | ${c.volume} | ${c.dte} | \`${c.technicalSignal}\` |`,
+          )
+          .join("\n");
 
-        const displayMarkdown = `### 📊 ${brokerLabel} Options Screener (${contracts.length} Contracts Matched)\n\n` +
+        const displayMarkdown =
+          `### 📊 ${brokerLabel} Options Screener (${contracts.length} Contracts Matched)\n\n` +
           `| Symbol | Type | Strike | Bid/Ask | Delta | IV | Volume | DTE | Signal |\n` +
           `|---|---|---|---|---|---|---|---|---|\n` +
           `${tableRows}\n\n` +
@@ -988,15 +1138,21 @@ export class ETradeVoiceTradingService {
         let tableRows = "";
         if (action === "watchlist_list") {
           tableRows = (nlqRes.rows || [])
-            .map((w: any) => `| **${w.name}** | ${w.symbolCount} | ${w.symbols} | \`${w.source}\` |`)
+            .map(
+              (w: any) => `| **${w.name}** | ${w.symbolCount} | ${w.symbols} | \`${w.source}\` |`,
+            )
             .join("\n");
         } else {
           tableRows = (nlqRes.rows || [])
-            .map((w: any) => `| **${w.name}** | ${w.symbolCount} symbols | ${w.symbols} | \`${w.source}\` |`)
+            .map(
+              (w: any) =>
+                `| **${w.name}** | ${w.symbolCount} symbols | ${w.symbols} | \`${w.source}\` |`,
+            )
             .join("\n");
         }
 
-        const displayMarkdown = `### 📋 ${brokerLabel} Watchlists\n\n` +
+        const displayMarkdown =
+          `### 📋 ${brokerLabel} Watchlists\n\n` +
           `${nlqRes.summary}\n\n` +
           `| Watchlist | Symbols Count | Tickers | Storage |\n` +
           `|---|---|---|---|\n` +
@@ -1018,9 +1174,13 @@ export class ETradeVoiceTradingService {
         const spokenText = tuneFinancialPronunciation(spokenRaw);
 
         const rows = nlqRes.rows || [];
-        const details = rows.map((r: any) =>
-          Object.entries(r).map(([k, v]) => `- **${k}:** ${v}`).join("\n")
-        ).join("\n\n");
+        const details = rows
+          .map((r: any) =>
+            Object.entries(r)
+              .map(([k, v]) => `- **${k}:** ${v}`)
+              .join("\n"),
+          )
+          .join("\n\n");
 
         const displayMarkdown = `### 💳 Agentic Micropayments (x402 & MPP Protocol)\n\n${nlqRes.summary}\n\n${details}`;
 
@@ -1065,12 +1225,13 @@ export class ETradeVoiceTradingService {
    * the one shared channel-broker resolution, so a tenant on another broker is
    * greeted by the broker it actually trades on.
    */
-  async getWelcomeGreeting(): Promise<{ spokenText: string; displayMarkdown: string }> {
+  async getWelcomeGreeting(): Promise<{
+    spokenText: string;
+    displayMarkdown: string;
+  }> {
     const deskName = (await resolveChannelBroker(this.env)).presentation.deskName;
-    const spokenText =
-      `Welcome to the ${deskName}. You can ask for real-time market quotes, technical screening, portfolio status, schedule automated tasks, or draft trade order tickets. How can I assist your portfolio today?`;
-    const displayMarkdown =
-      `### 🎙️ ${deskName} Connected\n\n*Speak freely to query market data, run screener scans, schedule recurring alerts, or propose trade tickets with Human-in-the-Loop protection.*`;
+    const spokenText = `Welcome to the ${deskName}. You can ask for real-time market quotes, technical screening, portfolio status, schedule automated tasks, or draft trade order tickets. How can I assist your portfolio today?`;
+    const displayMarkdown = `### 🎙️ ${deskName} Connected\n\n*Speak freely to query market data, run screener scans, schedule recurring alerts, or propose trade tickets with Human-in-the-Loop protection.*`;
     return { spokenText, displayMarkdown };
   }
 }
@@ -1084,7 +1245,7 @@ export class ETradeVoiceTradingService {
  * OrchestratorAgent DO forward is retired.
  */
 export type VoiceTurnForwarder = (
-  request: VoiceTradingTurnRequest
+  request: VoiceTradingTurnRequest,
 ) => Promise<VoiceTradingTurnResponse>;
 
 /**
@@ -1101,7 +1262,7 @@ export async function handleVoiceWebSocketConnection(
   env: Env,
   orm?: DatabaseORM,
   sessionId: string = "voice_ws_trader",
-  forwardTurn?: VoiceTurnForwarder
+  forwardTurn?: VoiceTurnForwarder,
 ): Promise<void> {
   const service = new ETradeVoiceTradingService(env, orm, sessionId);
 
@@ -1120,7 +1281,7 @@ export async function handleVoiceWebSocketConnection(
               status: "speaking",
               message: welcome.spokenText,
               markdown: welcome.displayMarkdown,
-            })
+            }),
           );
           return;
         }
@@ -1142,9 +1303,10 @@ export async function handleVoiceWebSocketConnection(
             // rides the forwarder to the DO route unchanged.
             ...(typeof msg.sourceTab === "string" ? { sourceTab: msg.sourceTab } : {}),
           };
-          const turnRes = !orm && forwardTurn
-            ? await forwardTurn(turnRequest)
-            : await service.processVoiceTurn(turnRequest);
+          const turnRes =
+            !orm && forwardTurn
+              ? await forwardTurn(turnRequest)
+              : await service.processVoiceTurn(turnRequest);
 
           ws.send(
             JSON.stringify({
@@ -1161,7 +1323,7 @@ export async function handleVoiceWebSocketConnection(
               screenedStocks: turnRes.screenedStocks,
               proposerDid: turnRes.proposerDid,
               timestamp: turnRes.timestamp,
-            })
+            }),
           );
           return;
         }
@@ -1184,7 +1346,7 @@ export async function handleVoiceWebSocketConnection(
         JSON.stringify({
           type: "error",
           error: err.message || "Failed to process voice WebSocket frame",
-        })
+        }),
       );
     }
   });

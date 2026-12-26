@@ -54,7 +54,12 @@ const DEFINITION = {
     inputs: { sources: [], datasets: [], items: [] },
     processing: { inMemory: false, checkpointEverySteps: 1, shards: [] },
     outputs: { reports: [], formats: [], channels: [] },
-    executionMode: { concurrency: "sequential", pacing: "batch", delivery: "async", shape: "monolith" },
+    executionMode: {
+      concurrency: "sequential",
+      pacing: "batch",
+      delivery: "async",
+      shape: "monolith",
+    },
     schedule: { enabled: false },
   },
   version: 1,
@@ -73,7 +78,7 @@ describe("3310-D1 stage addressing is the engine's own vocabulary", () => {
     expect(WORKFLOW_STAGE_CALLBACK).toBe("runWorkflowStage");
   });
 
-  it("resolveStageNode walks the child-index path; the root is \"\"", () => {
+  it('resolveStageNode walks the child-index path; the root is ""', () => {
     expect(resolveStageNode(DEFINITION.root, "")).toBe(DEFINITION.root);
     expect(resolveStageNode(DEFINITION.root, "0")).toBe(DEFINITION.root.children[0]);
     expect(resolveStageNode(DEFINITION.root, "1")).toBe(DEFINITION.root.children[1]);
@@ -86,9 +91,7 @@ describe("3310-D1 stage addressing is the engine's own vocabulary", () => {
     expect(isExternalSendStage(DEFINITION.root.children[1])).toBe(true);
     expect(isExternalSendStage(DEFINITION.root.children[0])).toBe(false);
     expect(isExternalSendStage(DEFINITION.root)).toBe(false);
-    expect(
-      isExternalSendStage({ kind: "feed", outputs: { channels: ["email"] } }),
-    ).toBe(true);
+    expect(isExternalSendStage({ kind: "feed", outputs: { channels: ["email"] } })).toBe(true);
   });
 });
 
@@ -103,13 +106,29 @@ describe("3310-D2 stage-schedule input validation (fail-closed, named refusals)"
   it("accepts a 5-field cron and a positive interval", () => {
     expect(validateWorkflowStageScheduleInput(base)).toEqual({
       ok: true,
-      value: { jobId: "two-child", nodePath: "0", stageId: "job:0", type: "cron", cron: "0 21 * * *" },
+      value: {
+        jobId: "two-child",
+        nodePath: "0",
+        stageId: "job:0",
+        type: "cron",
+        cron: "0 21 * * *",
+      },
     });
     expect(
-      validateWorkflowStageScheduleInput({ ...base, scheduleType: "interval", intervalSeconds: 3600 }),
+      validateWorkflowStageScheduleInput({
+        ...base,
+        scheduleType: "interval",
+        intervalSeconds: 3600,
+      }),
     ).toEqual({
       ok: true,
-      value: { jobId: "two-child", nodePath: "0", stageId: "job:0", type: "interval", intervalSeconds: 3600 },
+      value: {
+        jobId: "two-child",
+        nodePath: "0",
+        stageId: "job:0",
+        type: "interval",
+        intervalSeconds: 3600,
+      },
     });
   });
 
@@ -140,7 +159,13 @@ describe("3310-C1 classifier: the workflow-stage kind", () => {
 
   it("an external-send stage is approval-bound and names the reason", () => {
     const out = classifyAgentScheduleRequest(
-      { kind: "workflow-stage", jobId: "two-child", nodePath: "1", cron: "0 21 * * *", isExternalSend: true },
+      {
+        kind: "workflow-stage",
+        jobId: "two-child",
+        nodePath: "1",
+        cron: "0 21 * * *",
+        isExternalSend: true,
+      },
       CONFIG,
     );
     expect(out.schedulable).toBe(true);
@@ -162,7 +187,8 @@ describe("3310-C1 classifier: the workflow-stage kind", () => {
       CONFIG,
     );
     expect(fastCron.schedulable).toBe(false);
-    if (!fastCron.schedulable) expect(fastCron.denialReason).toContain("SCHEDULE_BELOW_FREQUENCY_FLOOR");
+    if (!fastCron.schedulable)
+      expect(fastCron.denialReason).toContain("SCHEDULE_BELOW_FREQUENCY_FLOOR");
     const unparsable = classifyAgentScheduleRequest(
       { kind: "workflow-stage", jobId: "two-child", nodePath: "0", cron: "not a cron" },
       CONFIG,
@@ -192,7 +218,10 @@ import {
   type JobPipelineControl,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+import {
+  createBuiltinStepRegistry,
+  type JobStepContext,
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 
@@ -289,9 +318,7 @@ describe("3310-D4 a scoped firing threads the schedule id into the terminal run 
     });
     expect(outcome.state).toBe("completed");
     const record = h.runStore.latestByJob("two-child");
-    expect(record?.asyncJobId).toBe(
-      "screener:chat:NASDAQ100:2026-11-13T10:22:40.000Z:abcd1234",
-    );
+    expect(record?.asyncJobId).toBe("screener:chat:NASDAQ100:2026-11-13T10:22:40.000Z:abcd1234");
     expect(record?.scheduleId).toBeNull();
     expect(record?.workflowId).toBe("run-1");
   });
@@ -354,7 +381,12 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
     expect(dispatcher.calls).toHaveLength(1);
     expect(dispatcher.calls[0]).toEqual({
       jobId: "two-child",
-      opts: { nodePath: "0", userLogin: "owner-login", scheduleId: "sched-1", trigger: "scheduled" },
+      opts: {
+        nodePath: "0",
+        userLogin: "owner-login",
+        scheduleId: "sched-1",
+        trigger: "scheduled",
+      },
     });
   });
 
@@ -375,7 +407,9 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
   it("a retired stage fails the firing with the named refusal, never a silent skip", async () => {
     const dispatcher = makeDispatcher();
     dispatcher.runPipelineStage = async () => {
-      throw new Error('Stage "job:0" of job "two-child" is retired; a retired stage never runs again.');
+      throw new Error(
+        'Stage "job:0" of job "two-child" is retired; a retired stage never runs again.',
+      );
     };
     const ctx = makeCallbackCtx(dispatcher);
     const outcome = await runWorkflowStage(undefined, undefined, ctx, {
@@ -432,7 +466,10 @@ import {
   type AgentWorkflowStageScheduleAdapter,
   type PendingScheduleApproval,
 } from "../src/services/agentScheduleCapability";
-import type { ScheduleAlarmLike, UnifiedManagementDeps } from "../src/services/unifiedScheduleManagement";
+import type {
+  ScheduleAlarmLike,
+  UnifiedManagementDeps,
+} from "../src/services/unifiedScheduleManagement";
 import { listUnifiedScheduleItems } from "../src/services/unifiedScheduleManagement";
 
 const RETIRED_DEFINITION = {
@@ -443,7 +480,7 @@ const RETIRED_DEFINITION = {
     ...DEFINITION.root,
     children: [{ kind: "feed", steps: [{ step: "stepB" }], retired: true }],
   },
-} as unknown as (typeof DEFINITION);
+} as unknown as typeof DEFINITION;
 
 interface StageHarness {
   store: InMemoryUnifiedScheduleStore;
@@ -462,13 +499,19 @@ function makeStageHarness(): StageHarness {
     list: async () => [...alarms.values()],
     get: async (id: string) => alarms.get(id),
     cancel: async (id: string) => alarms.delete(id),
-    arm: async (timing: { type: string; cron?: string; intervalSeconds?: number; time?: number }, callback: string, payload: unknown) => {
+    arm: async (
+      timing: { type: string; cron?: string; intervalSeconds?: number; time?: number },
+      callback: string,
+      payload: unknown,
+    ) => {
       const alarm: ScheduleAlarmLike = {
         id: `alarm-${++seq}`,
         callback,
         type: timing.type,
         ...(timing.cron !== undefined ? { cron: timing.cron } : {}),
-        ...(timing.intervalSeconds !== undefined ? { intervalSeconds: timing.intervalSeconds } : {}),
+        ...(timing.intervalSeconds !== undefined
+          ? { intervalSeconds: timing.intervalSeconds }
+          : {}),
         payload,
       };
       alarms.set(alarm.id, alarm);
@@ -567,7 +610,9 @@ describe("3310-E executor: workflow-stage actions through the stages adapter", (
     // Issue #6482 — paused by default: creation arms nothing.
     expect(h.alarms.size).toBe(0);
     expect(ledger.length).toBeGreaterThan(0);
-    expect(audits.some((a) => a.type === "schedule.created" && a.payload.jobId === "two-child")).toBe(true);
+    expect(
+      audits.some((a) => a.type === "schedule.created" && a.payload.jobId === "two-child"),
+    ).toBe(true);
   });
 
   it("E2 an external-send stage is approval-bound; the approved creation then succeeds PAUSED", async () => {
@@ -748,7 +793,12 @@ describe("3310-E executor: workflow-stage actions through the stages adapter", (
     // change: a manual trigger stamps "triggered", not "manual"
     // (JobRunTrigger is manual|scheduled; the triggered dispatch
     // mode is "triggered"). The pin moves with the vocabulary.
-    expect(h.runs[0]?.payload).toMatchObject({ jobId: "two-child", nodePath: "0", trigger: "triggered", scheduleId });
+    expect(h.runs[0]?.payload).toMatchObject({
+      jobId: "two-child",
+      nodePath: "0",
+      trigger: "triggered",
+      scheduleId,
+    });
     const deleted = await executeAgentScheduleAction(deps as never, {
       action: "delete",
       kind: "workflow-stage",
@@ -783,7 +833,8 @@ describe("3310-M the one management service serves the workflow-stage kind", () 
     expect(row?.jobId).toBe("two-child");
     expect(row?.stageId).toBe("job:0");
     expect(
-      ((created.definition as Record<string, unknown>).payload as Record<string, unknown>)?.executionMode,
+      ((created.definition as Record<string, unknown>).payload as Record<string, unknown>)
+        ?.executionMode,
     ).toBe("deterministic");
     const paused = await h.adapter.pause!(created.id);
     expect(paused.state).toBe("paused");
@@ -795,7 +846,12 @@ describe("3310-M the one management service serves the workflow-stage kind", () 
     await h.adapter.trigger!(created.id);
     // Issue #6503 step 1 — "triggered", not "manual": the deliberate
     // dispatch-mode vocabulary change (see the E6 pin above).
-    expect(h.runs[0]?.payload).toMatchObject({ jobId: "two-child", nodePath: "0", trigger: "triggered", scheduleId: created.id });
+    expect(h.runs[0]?.payload).toMatchObject({
+      jobId: "two-child",
+      nodePath: "0",
+      trigger: "triggered",
+      scheduleId: created.id,
+    });
     const cancelled = await h.adapter.cancel(created.id);
     expect(cancelled).toBe(true);
     expect(await h.store.get(created.id)).toBeUndefined();
@@ -816,7 +872,9 @@ describe("3310-M the one management service serves the workflow-stage kind", () 
     // Issue #6482 — the re-time is monthly (the old 7200s value is
     // below the monthly floor); a paused record re-times in place
     // without arming, so no opt-in is needed.
-    const updated = await h.adapter.update!(created.id, { timing: { type: "interval", intervalSeconds: 2_592_000 } });
+    const updated = await h.adapter.update!(created.id, {
+      timing: { type: "interval", intervalSeconds: 2_592_000 },
+    });
     expect(updated.id).toBe(created.id);
     expect((updated.definition as Record<string, unknown>).jobId).toBe("two-child");
     expect((updated.definition as Record<string, unknown>).nodePath).toBe("0");
@@ -928,23 +986,30 @@ describe("Schedules home stage-schedule rows (issue #3121 #3310)", () => {
     expect(
       scheduleDisplayName({ id: "s-1", type: "cron", callback: "autonomousMarketScreen" }),
     ).toBe("Stock Market Screen");
+    expect(scheduleDisplayName({ id: "s-2", type: "cron", callback: "mysteryJob" })).toBe(
+      "mysteryJob",
+    );
     expect(
-      scheduleDisplayName({ id: "s-2", type: "cron", callback: "mysteryJob" }),
-    ).toBe("mysteryJob");
-    expect(categorizeSchedule({ id: "stage-1", type: "cron", callback: "runWorkflowStage", kind: "workflow-stage", jobId: "two-child", stageId: "job:0" })).toBe("system");
+      categorizeSchedule({
+        id: "stage-1",
+        type: "cron",
+        callback: "runWorkflowStage",
+        kind: "workflow-stage",
+        jobId: "two-child",
+        stageId: "job:0",
+      }),
+    ).toBe("system");
   });
 });
 
 describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
   it("3310-M1 run_schedule_id column is present in externalized DDL for job_pipeline_instances", async () => {
-    const { DRIZZLE_MIGRATIONS } = await import(
-      "../src/data/migrationRunner"
-    );
+    const { DRIZZLE_MIGRATIONS } = await import("../src/data/migrationRunner");
     const { externalTableSql } = await import("../src/data/externalDdl");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-    expect(externalTableSql("job_pipeline_instances")).toContain(
-      "run_schedule_id",
-    );
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
+    expect(externalTableSql("job_pipeline_instances")).toContain("run_schedule_id");
     // DDL/schema parity: the drizzle table carries the same column.
     const { jobPipelineInstances } = await import("../src/data/drizzleSchema");
     expect(jobPipelineInstances.runScheduleId).toBeDefined();

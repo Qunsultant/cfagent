@@ -440,9 +440,11 @@ in `src/supra/suprares/doors/optionsRoutes.ts` generates
 door only — nothing built for agents or Durable Objects; the
 thin agent consumes the MCP door like any caller. Execution
 delegates to the existing options engine; no new logic outside
-`src/supra/`. Enforcement: `tests/options_doors_8031.test.ts`
-(parity, catalogue=definitions, OpenAPI, named refusal,
-structure pin).
+`src/supra/`. Enforcement: `tests/supra/suprares/component/options-operation-contract.generated.contract.small.i2.test.ts`
+(generated contract cases + parity, catalogue=definitions,
+OpenAPI, named refusal, structure pin; the flat
+`tests/options_doors_8031.test.ts` retired on generated
+equivalence, titles preserved).
 OODA/hunt context way (#7743): research consumers resolve the
 one PlatformContext through the SupraRes doors barrel
 (`@supra/res/doors`); universe/sector/provider selections come
@@ -488,3 +490,25 @@ Never mask a payment-workflow start failure as quota-unavailable:
 the quota code names only quota-counter causes, every other start
 failure carries its exact cause under the payment-workflow code
 (#8711).
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 25 file(s) under `src/supra/suprares/`
+(adapters/researchPublish.ts, assets/equity, core/researchA2aDispatch.ts, core/researchExecutor.ts, core/screenerNames.ts, core/screenerOperations.ts, core/screenerPersona.ts, core/screenerSchemas.ts). Seed definitions live in `src/supra/suprares/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Options + goal latest/history way (#8033)
+
+One collation for every screen kind: latest/history reads go
+through `collateRunHistory` / `latestRunHistoryFromD1` in
+`src/supra/suprares/core/screenerCollation.ts`, parameterized by
+kind over `RUN_HISTORY_SOURCES` — never a per-screen read copy,
+never a new hand-built door (doors deprecated, #8523; a future
+generated operation declares via SupraVia `defineDoor`).
+Artifact status is consumed from the one SupraDoc vocabulary;
+"generated" only with a stored key. Per-user reads fail closed
+without a verified login. Enforcement:
+`tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.

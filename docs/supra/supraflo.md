@@ -320,6 +320,11 @@ the platform image. Per-hub bundle budgets live in
 
 ## onStart evacuation (#7893)
 
+Research stage deps (#7895): `researchWorkflowStageDeps` composes
+the D1 research task ledger alongside the research store ports and
+fails closed when either is unbound; SupraFlo executes the stages,
+the ledger record lives in D1 under SupraRec.
+
 Async-job queued recovery and stale-running recovery ride the
 stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
 SupraFlo service trigger. They no longer run as agent onStart wake
@@ -446,3 +451,12 @@ runInputs.params carrier through dispatch and the workflow
 payload into each step's ctx.params; the pre-clean census
 rides the step hand-off to verify. No new engine, scheduler,
 or residency: SupraTik never fires it.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 49 file(s) under `src/supra/supraflo/`
+(adapters/chainPipelineJobs.ts, adapters/inMemoryWorkflowAdapter.ts, adapters/optionsChainPipelineJobs.ts, adapters/optionsPipelineJobs.ts, adapters/optionsWorkflowHost.ts, adapters/researchPipelineJobs.ts, adapters/researchWorkflowHost.ts, adapters/screenerPipelineJobs.ts). Seed definitions live in `src/supra/supraflo/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

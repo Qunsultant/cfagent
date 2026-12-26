@@ -54,3 +54,9 @@ Docker system by the one harness (`npm run proof:live`), evidence is
 machine-readable, failures become owned issues automatically, and a
 failure closes only on a passing re-proof — recursive self-improvement
 is mechanical, not chat verification.
+
+Surface-testing way (#8744): state per surface where it is actually
+tested, required vs advisory, and the named gap — never imply journey
+coverage from server-side proof. Proof selection is all/one/some and
+fail-closed; a partial proof records its suites in evidence and never
+reads as a full one.

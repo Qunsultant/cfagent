@@ -109,6 +109,11 @@ Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP perm
 
 - #8628: envPort/envAdapter carry no OrchestratorAgent accessor; identity/config reads are Worker/D1 only.
 
+Platform identity resolution: callers resolve the deployment platform id
+through `resolvePlatformIdFromEnv` (config leaf, re-exported by the
+attribution envelope) rather than reading `env.PLATFORM_ID` directly
+(Policy Gate AOP m4, #7895 re-conform).
+
 ## Broker credential seam design (issue 8042)
 
 Identity owns credential storage, token session, and verification;
@@ -130,3 +135,17 @@ stamp `tenantId=userLogin`; first-run canonical rows live under
 identity from the canonical row when unambiguous, otherwise fails
 closed. Generated mirrored evidence:
 `tests/supra/suprasec/component/quota-identity-reconciliation.generated.functional.small.i2.test.ts`.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/suprasec/`
+(core/authz, index.ts, seeds/index.ts). Seed definitions live in `src/supra/suprasec/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

@@ -39,7 +39,12 @@
 import { D1ComparisonLedgerStore } from "@supra/lin";
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { runStageGates, type ChainProvenance, type IdeaStatus, type Outlook } from "./researchGates";
+import {
+  runStageGates,
+  type ChainProvenance,
+  type IdeaStatus,
+  type Outlook,
+} from "./researchGates";
 import { RESEARCH_CONFIG_DEFAULTS, type ResearchConfig } from "./researchConfig";
 import {
   composedStructureEconomics,
@@ -56,7 +61,7 @@ import {
   repairVerticalToButterfly,
   transformStraddleToStrangle,
 } from "./strategyComposition";
-import type { ChainSnapshot } from "./researchPipeline";
+import type { ChainSnapshot } from "./researchTypes";
 import type { DiscoveryCandidate, NameFit } from "./researchDiscovery";
 import type { ScreenedOptionContractItem } from "../types";
 // Trading boundary (#290): outside src/trading/, engine types come
@@ -98,7 +103,12 @@ export interface KernelCandidate {
   builderId: string;
   model?: string;
   temperature?: number;
-  scenario?: { worstPnlTotal: number; meanPnlTotal: number; bestPnlTotal: number; withinConstraints: boolean };
+  scenario?: {
+    worstPnlTotal: number;
+    meanPnlTotal: number;
+    bestPnlTotal: number;
+    withinConstraints: boolean;
+  };
   engineScore?: number;
   /** The wrapped source candidate (engine / discovery / fit), for route-shape mapping. */
   source?: unknown;
@@ -119,7 +129,16 @@ export interface KernelSnapshot {
   /** Raw chains passthrough (e.g. for the LLM generator's input). */
   chains?: unknown;
   /** Snapshot quotes keyed by contract symbol (the LLM builder's price source). */
-  quotes?: Record<string, { bid: number; ask: number; iv?: number | null; volume?: number | null; openInterest?: number | null }>;
+  quotes?: Record<
+    string,
+    {
+      bid: number;
+      ask: number;
+      iv?: number | null;
+      volume?: number | null;
+      openInterest?: number | null;
+    }
+  >;
   underlyingPrice?: number;
   quote?: { price: number; timestamp: number; source: string };
   /** ResearchPipeline chain snapshot, when the caller has one (composition operators). */
@@ -147,7 +166,12 @@ export interface KernelDiscoveryResult {
    *  that still need it (the /compare pool counts the full built set;
    *  the panel pipeline's PipelineResult.strategies IS this object). Never
    *  recomputed by the kernel. */
-  legacy?: { evaluations?: unknown; nameLedger?: unknown; excluded?: unknown; buildResult?: EngineBuildResult };
+  legacy?: {
+    evaluations?: unknown;
+    nameLedger?: unknown;
+    excluded?: unknown;
+    buildResult?: EngineBuildResult;
+  };
 }
 
 /** Severity order: qualified 0 < watchlist 1 < unverified 2 < rejected 3. */
@@ -236,7 +260,9 @@ export interface MinimalEngineCandidate {
 }
 
 function requestField(request: unknown, field: string): unknown {
-  return request && typeof request === "object" ? (request as Record<string, unknown>)[field] : undefined;
+  return request && typeof request === "object"
+    ? (request as Record<string, unknown>)[field]
+    : undefined;
 }
 
 /** Adapter: a D1 engine candidate → the kernel contract (Composite leg-graph). */
@@ -248,7 +274,9 @@ export function mapStrategyCandidateToKernelCandidate(
   const legs: ResearchLeg[] = [];
   for (const leg of candidate.legs) {
     if (leg.optionType === "STOCK") {
-      limitations.push(`Stock leg ${leg.strike} omitted from the kernel leg-graph (options-only contract).`);
+      limitations.push(
+        `Stock leg ${leg.strike} omitted from the kernel leg-graph (options-only contract).`,
+      );
       continue;
     }
     legs.push({
@@ -308,7 +336,10 @@ export class ViewStructureBuilder implements CandidateBuilder {
   lastResult?: EngineBuildResult;
   constructor(
     private readonly opts: {
-      buildFn: (contracts: ScreenedOptionContractItem[], request: unknown) => EngineBuildResult | Promise<EngineBuildResult>;
+      buildFn: (
+        contracts: ScreenedOptionContractItem[],
+        request: unknown,
+      ) => EngineBuildResult | Promise<EngineBuildResult>;
     },
   ) {}
 
@@ -326,7 +357,10 @@ export class NoViewStructureBuilder implements CandidateBuilder {
   lastResult?: EngineBuildResult;
   constructor(
     private readonly opts: {
-      buildFn: (contracts: ScreenedOptionContractItem[], request: unknown) => EngineBuildResult | Promise<EngineBuildResult>;
+      buildFn: (
+        contracts: ScreenedOptionContractItem[],
+        request: unknown,
+      ) => EngineBuildResult | Promise<EngineBuildResult>;
     },
   ) {}
 
@@ -361,7 +395,8 @@ export class CatalogFitBuilder implements CandidateBuilder {
   ) {}
 
   async build(input: BuilderInput): Promise<KernelCandidate[]> {
-    const symbol = (requestField(input.request, "symbol") as string | undefined) ?? input.snapshot.symbol;
+    const symbol =
+      (requestField(input.request, "symbol") as string | undefined) ?? input.snapshot.symbol;
     const outlook = (requestField(input.request, "outlook") as Outlook | undefined) ?? "unknown";
     const result = await this.opts.discoverFn({ symbol, outlook });
     this.limitations = [...(result.limitations ?? [])];
@@ -399,10 +434,7 @@ export class CatalogFitBuilder implements CandidateBuilder {
 }
 
 export type CompositionOperatorName =
-  | "overlay"
-  | "combine"
-  | "transformStraddleToStrangle"
-  | "repairVerticalToButterfly";
+  "overlay" | "combine" | "transformStraddleToStrangle" | "repairVerticalToButterfly";
 
 /**
  * ComposedStructureBuilder: applies ONE named strategyComposition operator
@@ -426,9 +458,12 @@ export class ComposedStructureBuilder implements CandidateBuilder {
 
   async build(input: BuilderInput): Promise<KernelCandidate[]> {
     this.limitations = [];
-    const bases = this.opts.bases ?? (this.opts.baseBuilder ? await this.opts.baseBuilder.build(input) : []);
+    const bases =
+      this.opts.bases ?? (this.opts.baseBuilder ? await this.opts.baseBuilder.build(input) : []);
     if (bases.length === 0) {
-      this.limitations.push(`ComposedStructureBuilder (${this.opts.operator}): no base candidates to compose from.`);
+      this.limitations.push(
+        `ComposedStructureBuilder (${this.opts.operator}): no base candidates to compose from.`,
+      );
       return [];
     }
     const chain = this.opts.chain ?? input.snapshot.chain;
@@ -440,7 +475,9 @@ export class ComposedStructureBuilder implements CandidateBuilder {
     switch (this.opts.operator) {
       case "overlay": {
         if (!chain) {
-          this.limitations.push("ComposedStructureBuilder (overlay): no chain snapshot available for wing selection.");
+          this.limitations.push(
+            "ComposedStructureBuilder (overlay): no chain snapshot available for wing selection.",
+          );
           return [];
         }
         outcome = overlay(graphOf(bases[0]), chain);
@@ -448,7 +485,9 @@ export class ComposedStructureBuilder implements CandidateBuilder {
       }
       case "combine": {
         if (bases.length < 2) {
-          this.limitations.push("ComposedStructureBuilder (combine): two base candidates are required.");
+          this.limitations.push(
+            "ComposedStructureBuilder (combine): two base candidates are required.",
+          );
           return [];
         }
         const a = graphOf(bases[0]);
@@ -460,7 +499,9 @@ export class ComposedStructureBuilder implements CandidateBuilder {
       }
       case "transformStraddleToStrangle": {
         if (!chain) {
-          this.limitations.push("ComposedStructureBuilder (transformStraddleToStrangle): no chain snapshot available.");
+          this.limitations.push(
+            "ComposedStructureBuilder (transformStraddleToStrangle): no chain snapshot available.",
+          );
           return [];
         }
         outcome = transformStraddleToStrangle(graphOf(bases[0]), chain);
@@ -469,13 +510,18 @@ export class ComposedStructureBuilder implements CandidateBuilder {
       }
       case "repairVerticalToButterfly": {
         if (!chain) {
-          this.limitations.push("ComposedStructureBuilder (repairVerticalToButterfly): no chain snapshot available.");
+          this.limitations.push(
+            "ComposedStructureBuilder (repairVerticalToButterfly): no chain snapshot available.",
+          );
           return [];
         }
         const pnl =
-          this.opts.currentPnlPerUnit ?? (requestField(input.request, "currentPnlPerUnit") as number | undefined);
+          this.opts.currentPnlPerUnit ??
+          (requestField(input.request, "currentPnlPerUnit") as number | undefined);
         if (pnl === undefined) {
-          this.limitations.push("ComposedStructureBuilder (repairVerticalToButterfly): currentPnlPerUnit is required (repair refuses non-losing positions).");
+          this.limitations.push(
+            "ComposedStructureBuilder (repairVerticalToButterfly): currentPnlPerUnit is required (repair refuses non-losing positions).",
+          );
           return [];
         }
         outcome = repairVerticalToButterfly(graphOf(bases[0]), chain, { currentPnlPerUnit: pnl });
@@ -622,7 +668,9 @@ export class LlmIdeaBuilder implements CandidateBuilder {
             );
           }
         } else {
-          this.limitations.push(`LlmIdeaBuilder: no spot price for ${symbol}; economics left null.`);
+          this.limitations.push(
+            `LlmIdeaBuilder: no spot price for ${symbol}; economics left null.`,
+          );
         }
       } else {
         this.limitations.push(
@@ -630,7 +678,15 @@ export class LlmIdeaBuilder implements CandidateBuilder {
         );
       }
       const legs = leg ? [leg] : [];
-      const graph = legs.length > 0 ? graphFromResearchLegs({ id: `llm:${symbol}`, label: `LLM idea: ${symbol}`, source: "composed", legs }) : null;
+      const graph =
+        legs.length > 0
+          ? graphFromResearchLegs({
+              id: `llm:${symbol}`,
+              label: `LLM idea: ${symbol}`,
+              source: "composed",
+              legs,
+            })
+          : null;
       const risk = graph ? analyzeRisk(graph) : null;
       out.push({
         id: `llm:${symbol}`,
@@ -646,7 +702,9 @@ export class LlmIdeaBuilder implements CandidateBuilder {
         marginEstimate: risk && risk.definedRisk && economics ? economics.maxLoss * 100 : null,
         assignmentRisk: risk ? risk.nearTermShortLegs.length > 0 : false,
         gateReasons: [],
-        limitations: hasQuote ? [] : [`No quote for ${symbol} in snapshot; economics not computed.`],
+        limitations: hasQuote
+          ? []
+          : [`No quote for ${symbol} in snapshot; economics not computed.`],
         rationale: response.answer || `LLM idea citing ${symbol}.`,
         builderId: this.id,
         model: response.model ?? this.opts.model,
@@ -766,8 +824,10 @@ export class ResearchGatesHandler implements GateHandler {
     if (outcome.status === "unverified") return { cap: "unverified", reasons };
     // Rejected — unless every failing gate is a deferred (price/falsify) gate.
     const deferred = failing.every((g) => {
-      if (g.gate === "strategy_integrity") return g.reasons.some((r) => r.includes("Economics not computed"));
-      if (g.gate === "risk_review") return g.reasons.some((r) => r.includes("No economics to review"));
+      if (g.gate === "strategy_integrity")
+        return g.reasons.some((r) => r.includes("Economics not computed"));
+      if (g.gate === "risk_review")
+        return g.reasons.some((r) => r.includes("No economics to review"));
       if (g.gate === "publication") return g.reasons.some((r) => r.includes("Falsification"));
       return false;
     });
@@ -777,7 +837,10 @@ export class ResearchGatesHandler implements GateHandler {
 
 /** Panel configuration: D1 fit first, then the research gates. */
 export function createPanelGateHandlers(input: {
-  screenFn: (candidates: StrategyCandidate[], filter?: StrategyScreenFilter) => { matched: StrategyCandidate[]; rejected: Array<{ id: string; reason: string }> };
+  screenFn: (
+    candidates: StrategyCandidate[],
+    filter?: StrategyScreenFilter,
+  ) => { matched: StrategyCandidate[]; rejected: Array<{ id: string; reason: string }> };
   strategyFilter?: StrategyScreenFilter;
   researchConfig?: ResearchConfig;
   now?: number;
@@ -789,7 +852,9 @@ export function createPanelGateHandlers(input: {
 }
 
 /** Research configuration: the research gates alone. */
-export function createResearchGateHandlers(input: { config?: ResearchConfig; now?: number } = {}): GateHandler[] {
+export function createResearchGateHandlers(
+  input: { config?: ResearchConfig; now?: number } = {},
+): GateHandler[] {
   return [new ResearchGatesHandler(input)];
 }
 
@@ -807,7 +872,10 @@ export interface RankingPolicy {
   rank(candidates: KernelCandidate[], ctx: RankingContext): KernelCandidate[];
 }
 
-function withRank(candidates: KernelCandidate[], scoreOf: (c: KernelCandidate) => number): KernelCandidate[] {
+function withRank(
+  candidates: KernelCandidate[],
+  scoreOf: (c: KernelCandidate) => number,
+): KernelCandidate[] {
   return candidates.map((c, i) => ({ ...c, score: scoreOf(c), rank: i + 1 }));
 }
 
@@ -830,7 +898,8 @@ export class RiskProfileComposite implements RankingPolicy {
   ) {}
 
   rank(candidates: KernelCandidate[], ctx: RankingContext): KernelCandidate[] {
-    const request = ctx.request as { maxPlannedLoss?: unknown; minRewardRisk?: unknown } | undefined;
+    const request = ctx.request as
+      { maxPlannedLoss?: unknown; minRewardRisk?: unknown } | undefined;
     const profile = ctx.riskProfile ?? "balanced";
     const composites = new Map<string, number>();
     const wrapped = candidates.filter((c) => isWrappedEngineCandidate(c.source));
@@ -843,7 +912,10 @@ export class RiskProfileComposite implements RankingPolicy {
       try {
         for (const r of this.opts.rankFn(
           wrapped.map((c) => c.source as StrategyCandidate),
-          { maxPlannedLoss: request.maxPlannedLoss as number, minRewardRisk: request.minRewardRisk as number },
+          {
+            maxPlannedLoss: request.maxPlannedLoss as number,
+            minRewardRisk: request.minRewardRisk as number,
+          },
           profile,
         )) {
           composites.set(r.candidate.id, r.compositeScore);
@@ -998,18 +1070,27 @@ export class RecommendationKernel {
     const priced = this.priceCandidatesStage(gated.survivors);
     const falsified = this.falsifyCandidatesStage(priced.survivors);
     const ranked = this.rankCandidatesStage(input, falsified.survivors);
-    return this.assembleStage(input, snapshot, ranked, gated.rejected, {
-      generated: built.candidates.length,
-      gatePassed: gated.survivors.length,
-      priced: priced.priced,
-      falsified: falsified.falsified,
-      ranked: ranked.length,
-    }, built.limitations);
+    return this.assembleStage(
+      input,
+      snapshot,
+      ranked,
+      gated.rejected,
+      {
+        generated: built.candidates.length,
+        gatePassed: gated.survivors.length,
+        priced: priced.priced,
+        falsified: falsified.falsified,
+        ranked: ranked.length,
+      },
+      built.limitations,
+    );
   }
 
   protected async loadSnapshotStage(input: KernelRunInput): Promise<KernelSnapshot> {
     try {
-      const snapshot = this.config.snapshotLoader ? await this.config.snapshotLoader(input) : input.snapshot;
+      const snapshot = this.config.snapshotLoader
+        ? await this.config.snapshotLoader(input)
+        : input.snapshot;
       if (!snapshot || !snapshot.symbol) {
         throw new Error("snapshot is missing (a symbol is required)");
       }
@@ -1055,7 +1136,8 @@ export class RecommendationKernel {
     const gateCtx: KernelGateContext = {
       config: input.gateContext?.config ?? RESEARCH_CONFIG_DEFAULTS,
       now: input.gateContext?.now ?? Date.now(),
-      outlook: input.gateContext?.outlook ?? outlookForThesis(requestField(input.request, "thesis")),
+      outlook:
+        input.gateContext?.outlook ?? outlookForThesis(requestField(input.request, "thesis")),
       quote: input.gateContext?.quote,
       chain: input.gateContext?.chain,
     };
@@ -1090,13 +1172,20 @@ export class RecommendationKernel {
           reason: reasons.join(" ") || "Rejected by gate chain.",
         });
       } else {
-        survivors.push({ ...candidate, status, gateReasons: [...candidate.gateReasons, ...reasons] });
+        survivors.push({
+          ...candidate,
+          status,
+          gateReasons: [...candidate.gateReasons, ...reasons],
+        });
       }
     }
     return { survivors, rejected };
   }
 
-  protected priceCandidatesStage(candidates: KernelCandidate[]): { survivors: KernelCandidate[]; priced: number } {
+  protected priceCandidatesStage(candidates: KernelCandidate[]): {
+    survivors: KernelCandidate[];
+    priced: number;
+  } {
     let priced = 0;
     const survivors = candidates.map((candidate) => {
       if (candidate.economics) {
@@ -1145,7 +1234,10 @@ export class RecommendationKernel {
     return { survivors, priced };
   }
 
-  protected falsifyCandidatesStage(candidates: KernelCandidate[]): { survivors: KernelCandidate[]; falsified: number } {
+  protected falsifyCandidatesStage(candidates: KernelCandidate[]): {
+    survivors: KernelCandidate[];
+    falsified: number;
+  } {
     let falsified = 0;
     const survivors = candidates.map((candidate) => {
       const hasEvidence = Boolean(candidate.falsificationEvidence);
@@ -1169,7 +1261,10 @@ export class RecommendationKernel {
     return { survivors, falsified };
   }
 
-  protected rankCandidatesStage(input: KernelRunInput, candidates: KernelCandidate[]): KernelCandidate[] {
+  protected rankCandidatesStage(
+    input: KernelRunInput,
+    candidates: KernelCandidate[],
+  ): KernelCandidate[] {
     const rankingCtx: RankingContext = {
       request: input.request,
       ...(input.rankingContext ?? {}),
@@ -1198,7 +1293,11 @@ export class RecommendationKernel {
     return ranked;
   }
 
-  private assertSameCandidateSet(stage: string, before: KernelCandidate[], after: KernelCandidate[]): void {
+  private assertSameCandidateSet(
+    stage: string,
+    before: KernelCandidate[],
+    after: KernelCandidate[],
+  ): void {
     const beforeIds = [...before.map((c) => c.id)].sort();
     const afterIds = [...after.map((c) => c.id)].sort();
     if (beforeIds.length !== afterIds.length || beforeIds.some((id, i) => id !== afterIds[i])) {
@@ -1242,16 +1341,26 @@ export interface PanelSnapshotData {
 }
 
 export interface PanelRiskAgent {
-  buildStrategies: (contracts: ScreenedOptionContractItem[], request: StrategyRequest) => EngineBuildResult | Promise<EngineBuildResult>;
+  buildStrategies: (
+    contracts: ScreenedOptionContractItem[],
+    request: StrategyRequest,
+  ) => EngineBuildResult | Promise<EngineBuildResult>;
   screenStrategies: (
     candidates: StrategyCandidate[],
     filter?: StrategyScreenFilter,
   ) => { matched: StrategyCandidate[]; rejected: Array<{ id: string; reason: string }> };
-  riskReport: (candidate: StrategyCandidate, request: Pick<StrategyRequest, "maxPlannedLoss">) => unknown;
+  riskReport: (
+    candidate: StrategyCandidate,
+    request: Pick<StrategyRequest, "maxPlannedLoss">,
+  ) => unknown;
 }
 
 export interface PanelRecommender {
-  rank: (candidates: StrategyCandidate[], request: Pick<StrategyRequest, "maxPlannedLoss" | "minRewardRisk">, profile?: RiskProfile) => RankedStrategy[];
+  rank: (
+    candidates: StrategyCandidate[],
+    request: Pick<StrategyRequest, "maxPlannedLoss" | "minRewardRisk">,
+    profile?: RiskProfile,
+  ) => RankedStrategy[];
   pickBestTrade: (
     candidates: StrategyCandidate[],
     request: Pick<StrategyRequest, "maxPlannedLoss" | "minRewardRisk" | "thesis" | "symbol">,
@@ -1325,7 +1434,8 @@ export async function runPanelScreen(
   input: PanelDiscoveryInput,
 ): Promise<PanelScreenArtifact> {
   const viewBuilder = new ViewStructureBuilder({
-    buildFn: (contracts, request) => input.riskAgent.buildStrategies(contracts, request as StrategyRequest),
+    buildFn: (contracts, request) =>
+      input.riskAgent.buildStrategies(contracts, request as StrategyRequest),
   });
   const kernel = new RecommendationKernel({
     builders: [viewBuilder],
@@ -1334,7 +1444,8 @@ export async function runPanelScreen(
       strategyFilter: input.strategyFilter,
     }),
     rankingPolicy: new RiskProfileComposite({
-      rankFn: (candidates, request, profile) => input.recommender.rank(candidates, request, profile),
+      rankFn: (candidates, request, profile) =>
+        input.recommender.rank(candidates, request, profile),
     }),
   });
   const profile = input.riskProfile ?? "balanced";
@@ -1355,17 +1466,19 @@ export async function runPanelScreen(
     wrapped,
     ranked,
     legacy: last
-      ? { evaluations: last.evaluations, nameLedger: last.nameLedger, excluded: last.excluded, buildResult: last }
+      ? {
+          evaluations: last.evaluations,
+          nameLedger: last.nameLedger,
+          excluded: last.excluded,
+          buildResult: last,
+        }
       : undefined,
     profile,
   };
 }
 
 /** The risk stage: one risk report per ranked candidate. */
-export function panelRiskReports(
-  ranked: RankedStrategy[],
-  input: PanelDiscoveryInput,
-): unknown[] {
+export function panelRiskReports(ranked: RankedStrategy[], input: PanelDiscoveryInput): unknown[] {
   return ranked.map((r) => input.riskAgent.riskReport(r.candidate, input.request));
 }
 
@@ -1507,7 +1620,9 @@ export class RecommendationService {
       now: input.now,
     });
     const fits: KernelCandidate[] = result.ranked.map((fit) => {
-      const absent = fit.missingComponents.map((c) => `Fit component ABSENT: ${c} (excluded from fitScore, never estimated).`);
+      const absent = fit.missingComponents.map(
+        (c) => `Fit component ABSENT: ${c} (excluded from fitScore, never estimated).`,
+      );
       return {
         id: `fit:${fit.symbol}:${fit.structure}`,
         symbol: fit.symbol,
@@ -1526,7 +1641,9 @@ export class RecommendationService {
               maxLoss: fit.economics.maxLoss,
               maxGain: fit.economics.maxGain,
               breakevens: [],
-              derivationNotes: ["Mapped from NameFit economics summary; fit-level result, no structure legs."],
+              derivationNotes: [
+                "Mapped from NameFit economics summary; fit-level result, no structure legs.",
+              ],
             }
           : null,
         status: fit.status,
@@ -1563,7 +1680,11 @@ export class RecommendationService {
       ...kernelResult,
       rejected: [
         ...kernelResult.rejected,
-        ...result.rejected.map((r) => ({ id: r.symbol, structure: result.structure, reason: r.reason })),
+        ...result.rejected.map((r) => ({
+          id: r.symbol,
+          structure: result.structure,
+          reason: r.reason,
+        })),
       ],
       limitations: [...kernelResult.limitations, ...(result.limitations ?? [])],
     };
@@ -1675,11 +1796,17 @@ export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
 
 function comparisonLedgerStore(env?: AgentDbEnv): D1ComparisonLedgerStore {
   const db = resolveAgentDbBinding(env);
-  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)" });
+  if (!db)
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)",
+    });
   return new D1ComparisonLedgerStore(db);
 }
 
-export async function ensureComparisonLedgerTable(_sql: ComparisonLedgerSink, env?: AgentDbEnv): Promise<void> {
+export async function ensureComparisonLedgerTable(
+  _sql: ComparisonLedgerSink,
+  env?: AgentDbEnv,
+): Promise<void> {
   // Schema is pre-deploy in D1 (#7530); resolving the store is the
   // fail-closed check.
   comparisonLedgerStore(env);
@@ -1707,16 +1834,8 @@ export async function recordComparisonArmOutcome(
   });
 }
 
-/**
- * The comparison run id mint: `cmp-<millis>-<random>` — the single
- * source of truth for the format. Issue #4276: the NLQ runner mints
- * the id before dispatch so the engine job (`comparison:<runId>`)
- * and the artifact carry one id; runComparison mints only when the
- * caller did not supply one.
- */
-export function mintComparisonRunId(): string {
-  return `cmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
+export { mintComparisonRunId } from "./comparisonRunId";
+import { mintComparisonRunId } from "./comparisonRunId";
 
 /**
  * runComparison: a run mode of the kernel. The three arms differ ONLY in
@@ -1736,7 +1855,9 @@ export async function runComparison(input: ComparisonInput): Promise<ComparisonA
   const armNames: ComparisonArm[] = ["llm", "quant", "hybrid"];
   const missing = armNames.filter((arm) => !rawArms[arm]);
   if (missing.length > 0) {
-    throw new Error(`runComparison requires all three arms (llm, quant, hybrid); missing: ${missing.join(", ")}.`);
+    throw new Error(
+      `runComparison requires all three arms (llm, quant, hybrid); missing: ${missing.join(", ")}.`,
+    );
   }
   const runId = input.runId ?? mintComparisonRunId();
   const arms = {} as ComparisonArtifact["arms"];

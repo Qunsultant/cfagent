@@ -1,7 +1,6 @@
 # SupraIVV — independent verification & validation
 
-**Status:** Capability document, 2026-12-15. Hub: **SecHub** (quality/assurance).
-Owner: **CISO-bhdm**. Program: #7770 under Composable Platform Program
+**Status:** Capability document, 2026-12-15. Program: #7770 under Composable Platform Program
 parent #7665; extension capability composing on SupraPod base #7697
 (base-17 unchanged). Design: [`docs/architecture/solution/supraivv-solution.md`](../architecture/solution/supraivv-solution.md).
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
@@ -182,3 +181,12 @@ Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
 re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
 verdict, CTO generation owns the definitions/catalogue, SupraOps owns
 CI execution; lanes contribute harness slices, never a parallel gate.
+
+Surface map (#8744): live proof is server-side only (api/mcp/ux suites,
+selectable all/one/some, unknown/empty fails closed) — it does not
+drive Copilot/autopilot/scheduler/webhook/UX customer journeys. Where
+each surface is actually tested, required vs advisory, and the gap
+owner are stated in
+`docs/architecture/solution/supraivv-solution.md` (Surface testing
+map). Closing mechanism: `ci.ivv` profiles + generated journey
+inventory, CISO verdict; no parallel harness.

@@ -2,6 +2,7 @@
 
 **Status:** Capability document, 2026-12-01. Issue: #7033.
 **Capability map:** [`supralab.md`](supralab.md).
+**Identity:** `src/supra/supraaud/core/identity.ts` is the capability identity record; its allocation fields conform to [`suprahub.md`](suprahub.md) §1.
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 

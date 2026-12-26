@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
@@ -62,7 +62,11 @@ describe("6682-P01 feed spec symbols parameter", () => {
 
 describe("6682-P02 dispatch carrier", () => {
   it("binds explicit symbols into the feed.pull step params", async () => {
-    const built = buildFeedRunInputDefinition("alpaca-quotes", { symbols: FIVE }, "owner@example.com");
+    const built = buildFeedRunInputDefinition(
+      "alpaca-quotes",
+      { symbols: FIVE },
+      "owner@example.com",
+    );
     expect(built).not.toBeNull();
     expect(built?.targetJobId).toBe("alpaca-quotes");
     const step = (built?.config.root.steps as Array<Record<string, unknown>>)[0];
@@ -120,7 +124,9 @@ describe("6682-P03 manual screen tickers reach the shard table", () => {
 describe("6682-P04 run_feed_job declares the carrier inputs", () => {
   it("schema carries universe and symbols", async () => {
     const cmd = new RunFeedJobCommand();
-    const props = ((zodSchemaToJsonSchema(cmd.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
+    const props = (
+      zodSchemaToJsonSchema(cmd.zodSchema) as any as { properties: Record<string, unknown> }
+    ).properties;
     expect(props).toHaveProperty("universe");
     expect(props).toHaveProperty("symbols");
   });

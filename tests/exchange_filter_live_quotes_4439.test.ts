@@ -26,11 +26,8 @@ import {
 } from "../src/trading/screenerPipeline";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { createYahooStockScreener } from "../src/services/screeningRuntime";
-import { YFINANCE_MARKET_UNIVERSE } from "../src/config/curatedStockUniverse";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
+import type { DataProvider, DataRunContext } from "../src/trading/dataProviders/contract";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
 
 const RUN: DataRunContext = { runId: "run-4439", userLogin: "trader1" };
@@ -47,7 +44,7 @@ const listings = (entries: Array<[string, string]>) =>
         exchange,
         change: 0,
         changePercent: 0,
-      }) as any
+      }) as any,
   );
 const MIXED = listings([
   ["JPM", "nyse"],
@@ -109,7 +106,7 @@ type ProviderStub = {
 /** Provider stub: serves `served`, throws for the rest, counts calls. */
 function stubProvider(
   id: string,
-  served: Record<string, ETradeQuote | MarketDataResearchQuote>
+  served: Record<string, ETradeQuote | MarketDataResearchQuote>,
 ): ProviderStub {
   const calls = { single: [] as string[], batch: [] as string[][] };
   const provider = {
@@ -216,12 +213,7 @@ describe("exchange scope in acquireUniverse (#4439)", () => {
       symbols: MIXED,
       quoteDeps,
     });
-    expect(acquired.quotes.map((q) => q.symbol).sort()).toEqual([
-      "AAPL",
-      "ABT",
-      "JPM",
-      "XOM",
-    ]);
+    expect(acquired.quotes.map((q) => q.symbol).sort()).toEqual(["AAPL", "ABT", "JPM", "XOM"]);
     // Without a requested exchange every quote still carries its
     // listing exchange, stamped from the listing row.
     const bySym = new Map(acquired.quotes.map((q) => [q.symbol, q.listingExchange]));
@@ -258,7 +250,7 @@ describe("exchange scope in acquireUniverse (#4439)", () => {
         symbols: NASDAQ_ONLY,
         quoteDeps,
         exchange: "NYSE",
-      })
+      }),
     ).rejects.toThrow(/in exchange scope NYSE/);
   });
 
@@ -272,7 +264,7 @@ describe("exchange scope in acquireUniverse (#4439)", () => {
         symbols: NASDAQ_ONLY,
         yahooDeps,
         exchange: "NYSE",
-      })
+      }),
     ).rejects.toThrow(/in exchange scope NYSE/);
   });
 
@@ -309,11 +301,8 @@ describe("exchange gate in the filter stage (#4439)", () => {
     expect(result.filterSummary).toContain("Exchange: NYSE");
     expect(result.filterApplied.exchange).toBe("NYSE");
     const reasons = (result.ledger?.rejections ?? []).map((r) => r.reason);
-    expect(reasons).toContainEqual(expect.stringContaining("does not match requested \"NYSE\""));
-    expect(result.ledger?.rejections.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "ABT",
-    ]);
+    expect(reasons).toContainEqual(expect.stringContaining('does not match requested "NYSE"'));
+    expect(result.ledger?.rejections.map((r) => r.symbol).sort()).toEqual(["AAPL", "ABT"]);
   });
 
   it("no exchange requested leaves the screen unchanged and the summary unstamped", () => {
@@ -348,9 +337,9 @@ describe("goal-screen Yahoo leg threads the exchange (#4439)", () => {
     const result = await screener.screenMarkets({ exchange: "NYSE" });
 
     const nyse = new Set(
-      YFINANCE_MARKET_UNIVERSE.filter((i) => i.exchange === "nyse").map((i) =>
-        i.symbol.toUpperCase()
-      )
+      CURATED_STOCK_UNIVERSE.filter((i) => i.exchange === "nyse").map((i) =>
+        i.symbol.toUpperCase(),
+      ),
     );
     expect(result.stocks.length).toBeGreaterThan(0);
     expect(result.stocks.every((s) => nyse.has(s.symbol.toUpperCase()))).toBe(true);

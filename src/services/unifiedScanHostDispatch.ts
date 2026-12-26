@@ -40,11 +40,8 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { createStructuredLogger } from "../observability/structuredLogger";
 import type { OpportunityScanResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
-import {
-  readTenantBrokerSelection,
-  type TenantBrokerSelectionRead,
-} from "./providerConnections";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
+import { readTenantBrokerSelection, type TenantBrokerSelectionRead } from "./providerConnections";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -118,9 +115,7 @@ export async function resolveUnifiedScanHostDispatch(
 ): Promise<{ decision: UnifiedScanDispatchDecision; broker: BrokerStageInput | null }> {
   const read = await readSelection(env);
   const broker =
-    read.status === "ok"
-      ? discoveryBrokerStageInput(read.brokerId, env, requestedEnv)
-      : null;
+    read.status === "ok" ? discoveryBrokerStageInput(read.brokerId, env, requestedEnv) : null;
   return { decision: unifiedScanDispatchRoute({ broker, env }), broker };
 }
 
@@ -196,8 +191,7 @@ export async function runUnifiedScanViaHost(args: {
     throw new Error(`Unified options scan run ${args.runId} ended ${view.state} without a result`);
   }
   const report = view.shapeReport as
-    | (OpportunityScanResult & { scanRunId?: string; persisted?: boolean })
-    | undefined;
+    (OpportunityScanResult & { scanRunId?: string; persisted?: boolean }) | undefined;
   if (!report) {
     throw new Error(
       "Unified options scan completed without a report artifact; refusing to answer from nothing.",

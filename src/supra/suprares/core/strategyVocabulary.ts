@@ -14,7 +14,7 @@
  * @supra/res/taxonomy (a re-export of this module) or this core
  * entry — one implementation, two doors.
  */
-import { listFileDefinitions } from "@supra/reg/seeding";
+import { listFileDefinitions } from "../seeds/definitions";
 
 export type StrategyThesis = "bullish" | "bearish" | "range_bound" | "large_move";
 
@@ -72,10 +72,8 @@ export function buildOptionsStrategyVocabulary(
         ),
         researchNames: strings(details.researchNames),
         researchOutlooks: strings(details.researchOutlooks),
-        researchOrder:
-          typeof details.researchOrder === "number" ? details.researchOrder : 0,
-        researchGate:
-          typeof details.researchGate === "string" ? details.researchGate : null,
+        researchOrder: typeof details.researchOrder === "number" ? details.researchOrder : 0,
+        researchGate: typeof details.researchGate === "string" ? details.researchGate : null,
         specs: Array.isArray(details.legs) ? details.legs.map(record) : [],
       };
     })
@@ -92,9 +90,7 @@ export function indexVocabularyByResearchName(
   entries: ReadonlyArray<OptionsStrategyVocabularyEntry>,
 ): Map<string, OptionsStrategyVocabularyEntry> {
   return new Map(
-    entries.flatMap((entry) =>
-      entry.researchNames.map((name) => [name, entry] as const),
-    ),
+    entries.flatMap((entry) => entry.researchNames.map((name) => [name, entry] as const)),
   );
 }
 
@@ -139,9 +135,7 @@ export const OPTIONS_STRATEGY_VOCABULARY: readonly OptionsStrategyVocabularyEntr
 const BY_ID = indexVocabularyById(OPTIONS_STRATEGY_VOCABULARY);
 const BY_RESEARCH_NAME = indexVocabularyByResearchName(OPTIONS_STRATEGY_VOCABULARY);
 
-export function strategyVocabularyById(
-  id: string,
-): OptionsStrategyVocabularyEntry | undefined {
+export function strategyVocabularyById(id: string): OptionsStrategyVocabularyEntry | undefined {
   return vocabularyEntryById(BY_ID, id);
 }
 

@@ -23,15 +23,11 @@ import {
   externalIndexSql,
   externalTableSql,
 } from "../externalDdl";
-import {
-  GENERATED_SQL_MIGRATIONS,
-  splitSqlBreakpoints,
-} from "../migrations/index";
+import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../migrations/index";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 
 /** @deprecated Derived from `src/data/migrations/*.sql` (#7279). */
-export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
-  buildExternalD1CatalogueEntries();
+export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = buildExternalD1CatalogueEntries();
 
 /**
  * Normalize a DDL statement for comparison: the catalogue injects
@@ -60,6 +56,23 @@ function normalizeDdlStatement(statement: string): string {
  * version's list, as before.
  */
 const codesByVersion: Record<number, readonly string[]> = {};
+// Tables whose current shape comes from a rebuild rename
+// (ENEO S8 #6128) belong to the renaming migration, not to
+// version 1's name-only create match.
+const rebuildRenameTargets = new Set(
+  GENERATED_SQL_MIGRATIONS.filter(
+    (migration) =>
+      migration.tag !== "0006_key_atomization_6117" &&
+      migration.tag !== "0011_join_tables_6118" &&
+      migration.tag !== "20261220044000_job_enriched_datasets_7838" &&
+      migration.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
+  ).flatMap((migration) =>
+    splitSqlBreakpoints(migration.sql)
+      .map((s) => s.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i))
+      .filter((m) => m !== null)
+      .map((m) => (m as RegExpMatchArray)[2]),
+  ),
+);
 for (const migration of GENERATED_SQL_MIGRATIONS) {
   if (
     migration.tag === "0006_key_atomization_6117" ||
@@ -70,29 +83,45 @@ for (const migration of GENERATED_SQL_MIGRATIONS) {
     codesByVersion[migration.version] = [];
     continue;
   }
-  const statements = new Set(
-    splitSqlBreakpoints(migration.sql).map(normalizeDdlStatement),
-  );
+  const statements = new Set(splitSqlBreakpoints(migration.sql).map(normalizeDdlStatement));
+  // A rebuild rename's final-table create entry (ENEO S8
+  // #6128: agent_billing_policy__s8 -> agent_billing_policy)
+  // belongs to the migration that renames it; its statement
+  // carries the final name, so it cannot match by text.
+  const renameTargets = splitSqlBreakpoints(migration.sql)
+    .map((s) => s.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i))
+    .filter((m) => m !== null)
+    .map((m) => (m as RegExpMatchArray)[2]);
   codesByVersion[migration.version] = D1_CATALOGUE_ENTRIES.filter(
     (entry) =>
       statements.has(normalizeDdlStatement(entry.statement)) ||
-      (migration.tag.includes("eneo_s5") && entry.code.includes(".alter_table_drop_column_") &&
+      (entry.code.endsWith(".create_table") && renameTargets.includes(entry.table)) ||
+      (migration.tag.includes("eneo_s5") &&
+        entry.code.includes(".alter_table_drop_column_") &&
         [...statements].some((s) =>
           s.toLowerCase().includes(entry.code.split("_drop_column_")[1]),
         )) ||
-      (migration.version === 1 &&
-        entry.code.endsWith(".create_table") &&
+      // A create entry's folded current shape (ALTER-added
+      // columns, rebuild FKs) need not match its creating
+      // migration's text; it belongs to the version that
+      // creates the table. Rename targets belong to the
+      // renaming version above, not their legacy create.
+      (entry.code.endsWith(".create_table") &&
+        !rebuildRenameTargets.has(entry.table) &&
         [...statements].some((s) =>
-          new RegExp(`CREATE TABLE\\s+["\x60]?${entry.table}["\x60]?\\s*\\(`, "i").test(s),
+          new RegExp(
+            `CREATE TABLE\\s+(?:IF NOT EXISTS\\s+)?["\x60]?${entry.table}["\x60]?\\s*\\(`,
+            "i",
+          ).test(s),
         )),
   ).map((entry) => entry.code);
 }
-export const D1_MIGRATION_CODES: Record<number, readonly string[]> =
-  codesByVersion;
+export const D1_MIGRATION_CODES: Record<number, readonly string[]> = codesByVersion;
 
 /** @deprecated Derived from the Drizzle journal (#7279, #7320 slice 2) — superseded by src/data/migrations/*.sql. */
-export const D1_MIGRATION_VERSIONS: readonly number[] =
-  GENERATED_SQL_MIGRATIONS.map((migration) => migration.version);
+export const D1_MIGRATION_VERSIONS: readonly number[] = GENERATED_SQL_MIGRATIONS.map(
+  (migration) => migration.version,
+);
 
 /** @deprecated Kept for recreate / diagnostic API compatibility. */
 export interface D1MigrationSqlShape {
@@ -109,9 +138,7 @@ export const DEFAULT_D1_MIGRATION_SQL_SHAPE: D1MigrationSqlShape = {
 };
 
 /** @deprecated Empty shape override map post-Drizzle cutover (#7279). */
-export const D1_MIGRATION_SQL_SHAPES: Readonly<
-  Partial<Record<number, D1MigrationSqlShape>>
-> = {};
+export const D1_MIGRATION_SQL_SHAPES: Readonly<Partial<Record<number, D1MigrationSqlShape>>> = {};
 
 /** @deprecated Build a catalogue backed by `src/data/migrations/*.sql`. */
 export function buildD1Catalogue(): SchemaCatalogue {
@@ -156,9 +183,7 @@ function stripForeignKeyConstraints(sqlText: string): string {
  * Look up the externalized `create_table` entry for a table, stripping
  * cross-table FK constraints for single-table DO/SQLite fallback callers.
  */
-export function findLatestD1CreateTableEntry(
-  table: string,
-): CatalogueEntry | undefined {
+export function findLatestD1CreateTableEntry(table: string): CatalogueEntry | undefined {
   for (let i = D1_CATALOGUE_ENTRIES.length - 1; i >= 0; i--) {
     const candidate = D1_CATALOGUE_ENTRIES[i];
     if (candidate.table === table && candidate.code.endsWith(".create_table")) {

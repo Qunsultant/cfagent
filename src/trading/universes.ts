@@ -11,7 +11,7 @@
  */
 
 import {
-  UNIVERSES as CATALOGUE_UNIVERSES,
+  SCREENER_UNIVERSES as CATALOGUE_UNIVERSES,
   type UniverseSlug,
 } from "../supra/suprareg/catalogue/universes";
 import type { NasdaqStockListing } from "@supra/tap";
@@ -77,10 +77,7 @@ export function researchUniverseIds(): UniverseId[] {
 
 /** Narrowing guard over the accepted set (a string from stored config). */
 export function isResearchUniverseId(value: unknown): value is UniverseId {
-  return (
-    typeof value === "string" &&
-    (RESEARCH_UNIVERSE_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (RESEARCH_UNIVERSE_IDS as readonly string[]).includes(value);
 }
 
 /**
@@ -88,9 +85,7 @@ export function isResearchUniverseId(value: unknown): value is UniverseId {
  * return it only when it is in the accepted set. `null` is the refusal
  * signal: no caller resolves a universe it cannot name.
  */
-export function normalizeResearchUniverseId(
-  raw: string | null | undefined,
-): UniverseId | null {
+export function normalizeResearchUniverseId(raw: string | null | undefined): UniverseId | null {
   if (raw == null) return null;
   const normalized = raw.trim().toUpperCase();
   return isResearchUniverseId(normalized) ? normalized : null;
@@ -126,9 +121,22 @@ export function isResearchUniverseRefusal(error: unknown): error is ResearchUniv
 }
 
 export function shardableUniverses(): UniverseId[] {
-  return (Object.keys(UNIVERSES) as UniverseId[]).filter(
-    (id) => UNIVERSES[id].shardable
-  );
+  return (Object.keys(UNIVERSES) as UniverseId[]).filter((id) => UNIVERSES[id].shardable);
+}
+
+/**
+ * Issue #2867 (Phase 2 Slice 7 under #2764) — the one shard policy,
+ * shared by the REST broker, the NLQ chat-screen command builder,
+ * the mesh door's command builder, and the job-definition param
+ * derivation: universe "ALL" fans out to every shardable universe,
+ * any other universe is its own single shard. Lives with the
+ * universe registry (leaf) so seed/param consumers derive shards
+ * without importing the execution broker graph.
+ */
+export function shardsForUniverse(universe: string): Array<{ shardId: string; universe: string }> {
+  return universe === "ALL"
+    ? shardableUniverses().map((u) => ({ shardId: u, universe: u }))
+    : [{ shardId: universe, universe }];
 }
 
 function byMarketCapDesc(a: NasdaqStockListing, b: NasdaqStockListing): number {
@@ -149,7 +157,9 @@ function isEtfListing(l: NasdaqStockListing): boolean {
 function isLeveragedEtfListing(l: NasdaqStockListing): boolean {
   if (!isEtfListing(l)) return false;
   const metadata = `${l.companyName} ${l.industry || ""} ${l.sector || ""}`;
-  return /\b(?:1\.5|2|3|4|5|-1|-2|-3)x\b|\bleveraged?\b|\bultra(?:pro)?\b|\binverse\b|\bdaily\s+(?:bull|bear)\b/i.test(metadata);
+  return /\b(?:1\.5|2|3|4|5|-1|-2|-3)x\b|\bleveraged?\b|\bultra(?:pro)?\b|\binverse\b|\bdaily\s+(?:bull|bear)\b/i.test(
+    metadata,
+  );
 }
 
 /**
@@ -159,7 +169,7 @@ function isLeveragedEtfListing(l: NasdaqStockListing): boolean {
 export function resolveUniverse(
   id: UniverseId,
   allListings: NasdaqStockListing[],
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG,
 ): NasdaqStockListing[] {
   const u = config.universes;
   const sorted = [...allListings].sort(byMarketCapDesc);

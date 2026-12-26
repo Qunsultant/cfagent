@@ -44,21 +44,23 @@ import {
   createOptionsDiscoveryPorts,
   buildOptionsDiscoveryPorts,
 } from "../src/data/createOptionsDiscoveryPorts";
-import {
-  registerTransactionRunner,
-} from "../src/data/transactionRunnerProvider";
+import { registerTransactionRunner } from "../src/data/transactionRunnerProvider";
 import { aspectTransactionRunner } from "../src/data/transactionRunner";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
 import type { DiscoveryRunStore } from "../src/data/discoveryRunPorts";
-import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "../src/data/d1DiscoverySetupAdapter";
-import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "../src/data/d1DiscoveryAlertAdapter";
+import {
+  createD1DiscoverySetupDb,
+  D1DiscoverySetupStore,
+} from "../src/data/d1DiscoverySetupAdapter";
+import {
+  createD1DiscoveryAlertDb,
+  D1DiscoveryAlertStore,
+} from "../src/data/d1DiscoveryAlertAdapter";
 import { InMemoryDiscoveryRunStore } from "../src/data/inMemoryDiscoveryRunAdapter";
 import type { DiscoverySetupStore } from "../src/data/discoverySetupPorts";
 import { InMemoryDiscoverySetupStore } from "../src/data/inMemoryDiscoverySetupAdapter";
-import type {
-  DiscoveryAlertStore,
-} from "../src/data/discoveryAlertPorts";
+import type { DiscoveryAlertStore } from "../src/data/discoveryAlertPorts";
 import { InMemoryDiscoveryAlertStore } from "../src/data/inMemoryDiscoveryAlertAdapter";
 import type { IvHistoryStore } from "../src/data/ivHistoryPorts";
 import { computeIvStats } from "../src/data/ivHistoryPorts";
@@ -69,22 +71,17 @@ import {
   D1IvHistoryStore,
   ensureIvHistorySchema,
 } from "../src/data/d1IvHistoryAdapter";
-import {
-  createD1ScanRunDb,
-  D1ScanRunStore,
-} from "../src/data/d1ScanRunAdapter";
-import {
-  createD1DiscoveryRunDb,
-  D1DiscoveryRunStore,
-} from "../src/data/d1DiscoveryRunAdapter";
+import { createD1ScanRunDb, D1ScanRunStore } from "../src/data/d1ScanRunAdapter";
+import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
 import type { StrategyProfileStore } from "@supra/res";
-import { createD1StrategyProfileDb, D1StrategyProfileStore } from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
+import {
+  createD1StrategyProfileDb,
+  D1StrategyProfileStore,
+} from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
 import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "../src/data/d1FeedSnapshotAdapter";
 import { existsSync } from "node:fs";
 import { InMemoryStrategyProfileStore } from "../src/data/inMemoryStrategyProfileAdapter";
-import type {
-  FeedSnapshotStore,
-} from "../src/data/feedSnapshotPorts";
+import type { FeedSnapshotStore } from "../src/data/feedSnapshotPorts";
 import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
@@ -264,8 +261,14 @@ function scanRunSuite(label: string, makeStore: () => ScanRunStore) {
     it("save/get/list honour #103 visibility incl. the legacy-NULL rule", async () => {
       const store = makeStore();
       await store.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "legacy" });
-      await store.save(scanResult("2026-10-22T15:00:00.000Z"), { id: "alice-run", userLogin: "alice" });
-      expect((await store.list({ userLogin: "alice" })).map((r) => r.id)).toEqual(["alice-run", "legacy"]);
+      await store.save(scanResult("2026-10-22T15:00:00.000Z"), {
+        id: "alice-run",
+        userLogin: "alice",
+      });
+      expect((await store.list({ userLogin: "alice" })).map((r) => r.id)).toEqual([
+        "alice-run",
+        "legacy",
+      ]);
       expect((await store.list({ userLogin: "bob" })).map((r) => r.id)).toEqual(["legacy"]);
       expect((await store.list()).map((r) => r.id)).toEqual(["legacy"]);
       expect(await store.get("alice-run", { userLogin: "bob" })).toBeNull();
@@ -337,10 +340,18 @@ describe("conformance scanRuns — D1 prune failure semantics (#7530)", () => {
         if (/delete from/i.test(sql)) {
           return {
             bind: () => ({
-              run: async () => { throw new Error("injected failure on DELETE"); },
-              all: async () => { throw new Error("injected failure on DELETE"); },
-              first: async () => { throw new Error("injected failure on DELETE"); },
-              raw: async () => { throw new Error("injected failure on DELETE"); },
+              run: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              all: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              first: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              raw: async () => {
+                throw new Error("injected failure on DELETE");
+              },
             }),
           };
         }
@@ -478,7 +489,9 @@ function discoverySetupSuite(label: string, makeStore: () => DiscoverySetupStore
   describe(`conformance discoverySetupRuns — ${label}`, () => {
     it("an unreconciled run is rejected before any write", async () => {
       const store = makeStore();
-      const bad = setupInput("2026-10-22T14:00:00.000Z") as unknown as { counts: { considered: number } };
+      const bad = setupInput("2026-10-22T14:00:00.000Z") as unknown as {
+        counts: { considered: number };
+      };
       bad.counts.considered = 5;
       await expect(store.save(bad as never)).rejects.toThrow(/rejected|counts do not reconcile/);
       expect(await store.list({ limit: 10 })).toEqual([]);
@@ -495,7 +508,10 @@ function discoverySetupSuite(label: string, makeStore: () => DiscoverySetupStore
   });
 }
 
-discoverySetupSuite("D1 adapter", () => new D1DiscoverySetupStore(createD1DiscoverySetupDb(new MockD1Database() as never)));
+discoverySetupSuite(
+  "D1 adapter",
+  () => new D1DiscoverySetupStore(createD1DiscoverySetupDb(new MockD1Database() as never)),
+);
 discoverySetupSuite("in-memory adapter", () => new InMemoryDiscoverySetupStore());
 
 /* ------------------------------------------------------------------ */
@@ -529,15 +545,22 @@ function discoveryAlertSuite(label: string, makeStore: () => DiscoveryAlertStore
       const store = makeStore();
       await store.record(alertInput("AAA"));
       await store.record(alertInput("BBB"));
-      expect(await store.hasAlerted("sched:morning", "AAA", "bullish" as never, "2026-10-22")).toBe(true);
-      expect(await store.hasAlerted("sched:morning", "CCC", "bullish" as never, "2026-10-22")).toBe(false);
+      expect(await store.hasAlerted("sched:morning", "AAA", "bullish" as never, "2026-10-22")).toBe(
+        true,
+      );
+      expect(await store.hasAlerted("sched:morning", "CCC", "bullish" as never, "2026-10-22")).toBe(
+        false,
+      );
       expect(await store.countForDay("sched:morning", "2026-10-22")).toBe(2);
       expect(await store.countForDay("sched:morning", "2026-10-23")).toBe(0);
     });
   });
 }
 
-discoveryAlertSuite("D1 adapter", () => new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(new MockD1Database() as never)));
+discoveryAlertSuite(
+  "D1 adapter",
+  () => new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(new MockD1Database() as never)),
+);
 discoveryAlertSuite("in-memory adapter", () => new InMemoryDiscoveryAlertStore());
 
 /* ------------------------------------------------------------------ */
@@ -599,7 +622,10 @@ function ivSuite(label: string, makeStore: () => Promise<IvHistoryStore> | IvHis
       const store = await makeStore();
       await store.record(ivRecord("AAPL", "2026-10-20", 0.3));
       await store.record(ivRecord("AAPL", "2026-10-21", 0.34));
-      const stats = computeIvStats(await store.listSeries("AAPL"), new Date("2026-10-21T15:00:00.000Z"));
+      const stats = computeIvStats(
+        await store.listSeries("AAPL"),
+        new Date("2026-10-21T15:00:00.000Z"),
+      );
       expect(stats.observations).toBe(2);
       expect(stats.warmingUp).toBe(true);
       expect(stats.latest?.atmIv).toBe(0.34);
@@ -712,10 +738,7 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
 /* Strategy profiles                                                   */
 /* ------------------------------------------------------------------ */
 
-function profileSuite(
-  label: string,
-  makeStore: () => StrategyProfileStore,
-) {
+function profileSuite(label: string, makeStore: () => StrategyProfileStore) {
   describe(`conformance strategyProfiles — ${label}`, () => {
     it("create enforces per-user case-insensitive trimmed name uniqueness", async () => {
       const store = makeStore();
@@ -755,24 +778,27 @@ function profileSuite(
   });
 }
 
-profileSuite("D1 adapter", () =>
-  new D1StrategyProfileStore(createD1StrategyProfileDb(new MockD1Database() as never), {
-    now: () => new Date("2026-10-22T14:00:00.000Z"),
-  }),
+profileSuite(
+  "D1 adapter",
+  () =>
+    new D1StrategyProfileStore(createD1StrategyProfileDb(new MockD1Database() as never), {
+      now: () => new Date("2026-10-22T14:00:00.000Z"),
+    }),
 );
-profileSuite("in-memory adapter", () =>
-  new InMemoryStrategyProfileStore({
-    now: () => new Date("2026-10-22T14:00:00.000Z"),
-  }),
+profileSuite(
+  "in-memory adapter",
+  () =>
+    new InMemoryStrategyProfileStore({
+      now: () => new Date("2026-10-22T14:00:00.000Z"),
+    }),
 );
 
 describe("conformance strategyProfiles — D-E.2 affected-row verification (R-3)", () => {
   it("an UPDATE that silently lands on no row now throws instead of reporting success", async () => {
     const mock = new MockD1Database();
-    const honest = new D1StrategyProfileStore(
-      createD1StrategyProfileDb(mock as never),
-      { now: () => new Date("2026-10-22T14:00:00.000Z") },
-    );
+    const honest = new D1StrategyProfileStore(createD1StrategyProfileDb(mock as never), {
+      now: () => new Date("2026-10-22T14:00:00.000Z"),
+    });
     const created = await honest.create("alice", "Alpha", profileSpec());
     // A store over a D1 handle that swallows UPDATE statements:
     // the legacy code returned a "successful" profile; the port
@@ -794,10 +820,9 @@ describe("conformance strategyProfiles — D-E.2 affected-row verification (R-3)
       },
       batch: mock.batch.bind(mock),
     };
-    const store = new D1StrategyProfileStore(
-      createD1StrategyProfileDb(swallowing as never),
-      { now: () => new Date("2026-10-22T15:00:00.000Z") },
-    );
+    const store = new D1StrategyProfileStore(createD1StrategyProfileDb(swallowing as never), {
+      now: () => new Date("2026-10-22T15:00:00.000Z"),
+    });
     await expect(store.update("alice", created.id, profileSpec())).rejects.toThrow(
       /write verification failed/,
     );
@@ -882,28 +907,35 @@ function feedSuite(label: string, makeStore: () => any) {
   });
 }
 
-feedSuite("D1 adapter", () => new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never)));
+feedSuite(
+  "D1 adapter",
+  () => new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never)),
+);
 feedSuite("in-memory adapter", () => new InMemoryFeedSnapshotStore());
 
 describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", () => {
   it("only the newest keepPerSymbol artifacts survive a store", async () => {
     const stores: any[] = [
-      new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never), { keepPerSymbol: 2 }),
+      new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never), {
+        keepPerSymbol: 2,
+      }),
       new InMemoryFeedSnapshotStore({ keepPerSymbol: 2 }),
     ];
     for (const store of stores) {
       const ids: string[] = [];
       for (let i = 1; i <= 3; i++) {
         ids.push(
-          (await store.store({
-            userLogin: "alice",
-            symbol: "AAPL",
-            snapshot: snapshot("AAPL", `2026-10-22T1${i}:00:00.000Z`),
-            asOf: `2026-10-22T1${i}:00:00.000Z`,
-            dataSource: "etrade-live",
-            loadParams: {},
-            nowIso: `2026-10-22T1${i}:00:00.000Z`,
-          })).id,
+          (
+            await store.store({
+              userLogin: "alice",
+              symbol: "AAPL",
+              snapshot: snapshot("AAPL", `2026-10-22T1${i}:00:00.000Z`),
+              asOf: `2026-10-22T1${i}:00:00.000Z`,
+              dataSource: "etrade-live",
+              loadParams: {},
+              nowIso: `2026-10-22T1${i}:00:00.000Z`,
+            })
+          ).id,
         );
       }
       expect(await store.byId("alice", ids[0])).toBeUndefined();
@@ -934,16 +966,16 @@ describe("#2337 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns", () => {
     const rawColumns = getTableConfig(agentIvHistory).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const ddlColumns = [
       ...externalTableSql("agent_iv_history").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
     ].map((m) => m[1]);

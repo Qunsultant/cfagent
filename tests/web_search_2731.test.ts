@@ -25,7 +25,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { WebSearchCommand } from "../src/mcps/openaimp/webSearchCommands";
 import {
@@ -82,22 +82,31 @@ afterEach(() => {
 
 describe("web_search catalog registration (#2731)", () => {
   it("is registered in the factory with the mcp:read scope", () => {
-    expect(McpToolFactory.getTool("web_search")).toBeDefined();
+    expect(getPlatformMcpTool("web_search")).toBeDefined();
     expect(MCP_TOOL_SCOPES.web_search).toBe("mcp:read");
   });
 
   it("carries no identity input — login rides the context, never a tool argument", () => {
     const cmd = new WebSearchCommand();
-    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties).sort()).toEqual(["count", "query"]);
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties).sort()).toEqual([
+      "count",
+      "query",
+    ]);
     expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).required).toEqual(["query"]);
-    const parsed = cmd.zodSchema.parse({ query: "x", login: "mallory", actingLogin: "mallory" }) as Record<string, unknown>;
+    const parsed = cmd.zodSchema.parse({
+      query: "x",
+      login: "mallory",
+      actingLogin: "mallory",
+    }) as Record<string, unknown>;
     expect("login" in parsed).toBe(false);
     expect("actingLogin" in parsed).toBe(false);
   });
 
   it("rejects an empty query", async () => {
     const ctx = makeContext({ BRAVE_SEARCH_API_KEY: "k" });
-    await expect(new WebSearchCommand().execute({ query: "   " }, ctx)).rejects.toThrow(/query is required/);
+    await expect(new WebSearchCommand().execute({ query: "   " }, ctx)).rejects.toThrow(
+      /query is required/,
+    );
   });
 });
 
@@ -114,7 +123,9 @@ describe("web_search provider resolution (#2731)", () => {
     // #3935: the default chain is keyless-first, so "no provider
     // configured" is now expressed as an explicitly empty chain.
     const ctx = makeContext({ WEB_SEARCH_PROVIDERS: "" });
-    const err = await new WebSearchCommand().execute({ query: "cloudflare workers" }, ctx).catch((e) => e);
+    const err = await new WebSearchCommand()
+      .execute({ query: "cloudflare workers" }, ctx)
+      .catch((e) => e);
     expect(err).toBeInstanceOf(WebSearchError);
     expect(err.code).toBe("web_search_provider_not_configured");
     expect(err.message).toContain("BRAVE_SEARCH_API_KEY");
@@ -127,7 +138,9 @@ describe("web_search provider resolution (#2731)", () => {
   });
 
   it("an unknown WEB_SEARCH_PROVIDER value fails loud, naming the value", async () => {
-    const err = await executeWebSearch({ WEB_SEARCH_PROVIDER: "altavista" }, "q", 5).catch((e) => e);
+    const err = await executeWebSearch({ WEB_SEARCH_PROVIDER: "altavista" }, "q", 5).catch(
+      (e) => e,
+    );
     expect(err).toBeInstanceOf(WebSearchError);
     expect(err.code).toBe("web_search_provider_unknown");
     expect(err.message).toContain("altavista");
@@ -192,17 +205,32 @@ describe("web_search with a configured Brave provider (#2731)", () => {
       },
     };
     const { fn, calls } = braveFetch(many);
-    const outcome = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 50, fn);
+    const outcome = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      50,
+      fn,
+    );
     expect(outcome.count).toBe(10);
     expect(new URL(calls[0].url).searchParams.get("count")).toBe("10");
     const { fn: fn2 } = braveFetch(many);
-    const outcome2 = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 0, fn2);
+    const outcome2 = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      0,
+      fn2,
+    );
     expect(outcome2.count).toBe(1);
   });
 
   it("an honestly-empty provider response is a real count: 0, not an error", async () => {
     const { fn } = braveFetch({ web: { results: [] } });
-    const outcome = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "obscure query", 5, fn);
+    const outcome = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "obscure query",
+      5,
+      fn,
+    );
     expect(outcome.provider).toBe("brave");
     expect(outcome.count).toBe(0);
     expect(outcome.results).toEqual([]);
@@ -210,7 +238,12 @@ describe("web_search with a configured Brave provider (#2731)", () => {
 
   it("an HTTP failure is a named provider error — never an empty success", async () => {
     const { fn } = braveFetch({ error: "rate limited" }, 429);
-    const err = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 5, fn).catch((e) => e);
+    const err = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      5,
+      fn,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(WebSearchError);
     // #3935: an exhausted chain surfaces ONE aggregate error that
     // carries the provider's own named code and reason.
@@ -225,7 +258,12 @@ describe("web_search with a configured Brave provider (#2731)", () => {
     const fn = vi.fn(async () => {
       throw new Error("socket boom");
     }) as unknown as typeof fetch;
-    const err = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 5, fn).catch((e) => e);
+    const err = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      5,
+      fn,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(WebSearchError);
     expect(err.code).toBe("web_search_all_providers_failed");
     expect(err.attempts[0].reason).toContain("socket boom");
@@ -233,7 +271,12 @@ describe("web_search with a configured Brave provider (#2731)", () => {
 
   it("a contract-breaking payload is a named provider error, not empty results", async () => {
     const { fn } = braveFetch({ unexpected: true });
-    const err = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 5, fn).catch((e) => e);
+    const err = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      5,
+      fn,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(WebSearchError);
     expect(err.code).toBe("web_search_all_providers_failed");
     expect(err.attempts[0]).toMatchObject({ provider: "brave", code: "web_search_provider_error" });
@@ -249,7 +292,12 @@ describe("web_search with a configured Brave provider (#2731)", () => {
         ],
       },
     });
-    const outcome = await executeWebSearch({ WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" }, "q", 5, fn);
+    const outcome = await executeWebSearch(
+      { WEB_SEARCH_PROVIDERS: "brave", BRAVE_SEARCH_API_KEY: "k" },
+      "q",
+      5,
+      fn,
+    );
     expect(outcome.count).toBe(1);
     expect(outcome.results[0].url).toBe("https://kept.example/");
   });

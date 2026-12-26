@@ -1,8 +1,7 @@
 # SupraSrv — the one serve (pull) capability
 
 **Status:** Capability document, 2026-12-15 (owner direction). Issue:
-#7779. **Owner: OpsHub (COO)** — shared substrate, consumed by all hubs,
-stewarded/owned by OpsHub. **Capability map:** [`suprahub.md`](suprahub.md).
+#7779. Shared substrate, consumed by all hubs. **Capability map:** [`suprahub.md`](suprahub.md).
 **SupraWay:** [`supraways/suprasrv-supraway.md`](supraways/suprasrv-supraway.md).
 No design document and no build in this slice: this document names the
 capability, its boundary, and how it will be created by leveraging
@@ -109,15 +108,11 @@ successor named. The serve ledger (§2) is created then, in D1, from the
 Drizzle schema as single source of truth; no data migration from any DO,
 ever — logic and schema move, data does not.
 
-Until that slice, SupraSrv is a named, owned capability with a governing
-way and no implementation home. That is deliberate: naming it now, with
-OpsHub ownership, is what prevents the second serve from being built
-inside another capability.
+Until that slice, SupraSrv is a named capability with a governing
+way and no implementation home. That is deliberate: naming it now is
+what prevents the second serve from being built inside another
+capability.
 
-## 7. Ownership
+## 7. Standing
 
-Shared substrate consumed by all hubs; owned and stewarded by **OpsHub
-(COO)** (owner ruling 2026-12-15) — serving is service-delivery, the
-OpsHub domain, beside SupraExe and SupraTik. SupraSrv is the 32nd
-ownable capability (SupraRSI 30th, SupraIVV 31st, both recorded in
-[`suprahub.md`](suprahub.md) §1).
+Shared substrate consumed by all hubs.

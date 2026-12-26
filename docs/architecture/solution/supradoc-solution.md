@@ -1,6 +1,6 @@
 # SupraDoc generation design
 
-Program: #7591. Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`;
+Program: #7591. Capability: SupraDoc (allocation in `docs/supra/suprahub.md` §1;
 capability definition: `docs/supra/supradoc.md`).
 This document is the living design record for the report-generation
 consolidation. Every slice PR updates the status table below in the same PR
@@ -168,3 +168,12 @@ Research DO exit (#8468): consumption/import-path only for this capability — S
 Screener report PDF rendering consumes the conforming screener door ids/paths from the one SupraRes definition (#7949 old-naming/door removal); no old dispatch path is referenced.
 
 SupraDoc Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 10 file(s) under `src/supra/supradoc/`
+(core/generateApply.ts, core/generateJobs.ts, core/renderers, core/reportAssets.ts, core/reportPipeline.ts, core/types.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/supradoc/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

@@ -7,29 +7,42 @@ import type {
   DiscoveryAlertRecordInput,
   DiscoveryAlertStore,
 } from "./discoveryAlertPorts";
-import type { OptionThesis } from "../trading";
+import type { OptionThesis } from "../trading/options/strategyRequest";
 
-export type DiscoveryAlertDb = DrizzleD1Database<{ masDiscoveryAlerts: typeof masDiscoveryAlerts }>;
+export type DiscoveryAlertDb = DrizzleD1Database<{
+  masDiscoveryAlerts: typeof masDiscoveryAlerts;
+}>;
 export function createD1DiscoveryAlertDb(d1: D1Database): DiscoveryAlertDb {
   return createDrizzleD1Db(d1, { schema: { masDiscoveryAlerts } });
 }
 
 export class D1DiscoveryAlertStore implements DiscoveryAlertStore {
   constructor(private readonly db: DiscoveryAlertDb) {}
-  async hasAlerted(scopeKey: string, symbol: string, thesis: OptionThesis, day: string): Promise<boolean> {
-    const rows = await this.db.select({ id: masDiscoveryAlerts.id }).from(masDiscoveryAlerts).where(and(
-      eq(masDiscoveryAlerts.scopeKey, scopeKey),
-      eq(masDiscoveryAlerts.symbol, symbol),
-      eq(masDiscoveryAlerts.thesis, thesis),
-      eq(masDiscoveryAlerts.day, day),
-    )).limit(1);
+  async hasAlerted(
+    scopeKey: string,
+    symbol: string,
+    thesis: OptionThesis,
+    day: string,
+  ): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: masDiscoveryAlerts.id })
+      .from(masDiscoveryAlerts)
+      .where(
+        and(
+          eq(masDiscoveryAlerts.scopeKey, scopeKey),
+          eq(masDiscoveryAlerts.symbol, symbol),
+          eq(masDiscoveryAlerts.thesis, thesis),
+          eq(masDiscoveryAlerts.day, day),
+        ),
+      )
+      .limit(1);
     return rows.length > 0;
   }
   async countForDay(scopeKey: string, day: string): Promise<number> {
-    const [row] = await this.db.select({ value: count() }).from(masDiscoveryAlerts).where(and(
-      eq(masDiscoveryAlerts.scopeKey, scopeKey),
-      eq(masDiscoveryAlerts.day, day),
-    ));
+    const [row] = await this.db
+      .select({ value: count() })
+      .from(masDiscoveryAlerts)
+      .where(and(eq(masDiscoveryAlerts.scopeKey, scopeKey), eq(masDiscoveryAlerts.day, day)));
     return Number(row?.value ?? 0);
   }
   async record(input: DiscoveryAlertRecordInput): Promise<DiscoveryAlertRecord> {
@@ -49,8 +62,12 @@ export class D1DiscoveryAlertStore implements DiscoveryAlertStore {
     return { ...input, id };
   }
   async list(scopeKey: string, options: { limit?: number } = {}): Promise<DiscoveryAlertRecord[]> {
-    const rows = await this.db.select().from(masDiscoveryAlerts).where(eq(masDiscoveryAlerts.scopeKey, scopeKey))
-      .orderBy(desc(masDiscoveryAlerts.createdAt)).limit(options.limit ?? 25);
+    const rows = await this.db
+      .select()
+      .from(masDiscoveryAlerts)
+      .where(eq(masDiscoveryAlerts.scopeKey, scopeKey))
+      .orderBy(desc(masDiscoveryAlerts.createdAt))
+      .limit(options.limit ?? 25);
     return rows.map((row) => ({
       id: row.id,
       runId: row.runId,

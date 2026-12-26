@@ -89,7 +89,7 @@ import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "./jobPipelineSteps";
 import { JobPipelineError } from "./jobPipelineConfig";
 import type { Env } from "../../../types";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
+import type { OptionsStageStorage } from "../../../workflows/optionsScreenPortTypes";
 import type { DynamicOptionsScreener, OptionChainSource } from "../../../trading";
 import type { ScanRunStore } from "../../../data/scanRunPorts";
 import {
@@ -107,12 +107,8 @@ import {
   strategyScreenJobId,
   type OptionsEngineStores,
 } from "../../../workflows/optionsScreenEngine";
-import {
-  optionsArtifactKey,
-} from "../../../workflows/optionsScreenPorts";
-import {
-  memoryStageStorage,
-} from "../../../workflows/optionsScreenWorkflow";
+import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import { memoryStageStorage } from "../../../workflows/optionsScreenWorkflow";
 import {
   BROKER_STAGE_INPUT_KEY,
   decodeBrokerStageInput,
@@ -123,12 +119,7 @@ import {
 } from "../../../workflows/optionsStepPorts";
 import { envStrings } from "./envStrings";
 
-export type OptionsStageControlOperation =
-  | "run"
-  | "rerun"
-  | "stop"
-  | "resume"
-  | "cancel";
+export type OptionsStageControlOperation = "run" | "rerun" | "stop" | "resume" | "cancel";
 
 export type OptionsStageControlRequestShape = OptionsRequestShape;
 
@@ -143,9 +134,7 @@ export type OptionsStageControlRequestShape = OptionsRequestShape;
  * whose definition carries no request (the operation needs no ports,
  * so the shape does not matter there).
  */
-export type OptionsStageControlDecodedShape =
-  | OptionsDecodedRequestShape
-  | "unknown";
+export type OptionsStageControlDecodedShape = OptionsDecodedRequestShape | "unknown";
 
 export interface OptionsStageControlInput {
   /** @deprecated Ignored; stage artifacts are read from the D1 engine store. */
@@ -265,7 +254,11 @@ async function resolveScreenJobId(
   reader: JobPipelineControl,
   runId: string,
 ): Promise<{ jobId: string; view: Awaited<ReturnType<JobPipelineControl["getJob"]>> }> {
-  for (const jobId of [optionsScreenJobId(runId), strategyScreenJobId(runId), comparisonJobId(runId)]) {
+  for (const jobId of [
+    optionsScreenJobId(runId),
+    strategyScreenJobId(runId),
+    comparisonJobId(runId),
+  ]) {
     try {
       const view = await reader.getJob(jobId);
       return { jobId, view };
@@ -367,8 +360,7 @@ export async function controlOptionsStage(
     const { stores: engineStores, jobId, view, reader } = resolved;
     const rawConfig = (view.definition as { rawConfig?: unknown }).rawConfig;
     const request = (rawConfig as { request?: unknown } | null)?.request;
-    const needsExecution =
-      operation === "run" || operation === "rerun" || operation === "resume";
+    const needsExecution = operation === "run" || operation === "rerun" || operation === "resume";
     if (needsExecution && request === undefined) {
       throw new OptionsStageControlError(
         "stage_request_missing",
@@ -393,11 +385,7 @@ export async function controlOptionsStage(
     // ScreenerAgent-bound delivery builders: refuse by name before
     // any execution, rather than running a shape that is not the
     // manual route's.
-    if (
-      shape === "manual" &&
-      needsExecution &&
-      (stage === "shapeReport" || stage === "deliver")
-    ) {
+    if (shape === "manual" && needsExecution && (stage === "shapeReport" || stage === "deliver")) {
       throw new OptionsStageControlError(
         "stage_port_unavailable",
         `options run ${runId}: stage ${stage} of a manual-shape run needs the manual route's delivery builders (PDF/XLSX/CSV via getScreenerDoors), which a chat/MCP turn cannot bind — re-dispatch the screen from the manual route`,
@@ -417,9 +405,8 @@ export async function controlOptionsStage(
     // invalid descriptor refuses rather than guessing.
     let chainSource = input.etradeClient;
     if (needsExecution) {
-      const brokerValue = (
-        request as { classInput?: Record<string, unknown> } | null | undefined
-      )?.classInput?.[BROKER_STAGE_INPUT_KEY];
+      const brokerValue = (request as { classInput?: Record<string, unknown> } | null | undefined)
+        ?.classInput?.[BROKER_STAGE_INPUT_KEY];
       if (brokerValue !== undefined && typeof brokerValue === "object" && brokerValue !== null) {
         const brokerInput = decodeBrokerStageInput(request, runId);
         if (brokerInput !== undefined) {
@@ -443,10 +430,9 @@ export async function controlOptionsStage(
     // downstream (stage_no_run); the fresh store stands in only so
     // that refusal, not a storage error, is what surfaces.
     const engineRunId = view.instance?.currentRunId ?? null;
-    const storage =
-      (engineRunId
-        ? optionsStageStorageFromArtifacts(engineStores.stores.artifacts, engineRunId)
-        : memoryStageStorage());
+    const storage = engineRunId
+      ? optionsStageStorageFromArtifacts(engineStores.stores.artifacts, engineRunId)
+      : memoryStageStorage();
     // Issue #4400 — a run whose artifacts were never threaded
     // refuses by name before any execution: every stage after the
     // first reads an earlier stage's artifact, and with no threaded
@@ -455,11 +441,7 @@ export async function controlOptionsStage(
     // exempt — it re-executes from the request and threads its own
     // artifact. Caller-supplied storage is the caller's explicit
     // contract and is never probed.
-    if (
-      needsExecution &&
-      engineRunId !== null &&
-      stage !== OPTIONS_PIPELINE_STAGES[0]
-    ) {
+    if (needsExecution && engineRunId !== null && stage !== OPTIONS_PIPELINE_STAGES[0]) {
       const keys = await engineStores.stores.artifacts.listArtifactKeys(engineRunId);
       const threaded = OPTIONS_PIPELINE_STAGES.some((stageId) =>
         keys.includes(optionsArtifactKey(runId, stageId)),
@@ -475,35 +457,38 @@ export async function controlOptionsStage(
     // factory, with the caller's env: a stage re-run that executes
     // emits `job.run.settled`.
     const control = needsExecution
-      ? createJobPipelineControl({
-          stores: engineStores.stores,
-          runRecorder: engineStores.runRecorder,
-          publisher: null,
-          steps: registerOptionsScreenStep(
-            createBuiltinStepRegistry(),
-            // Narrowed by the guards above: an execution op has its
-            // request, and the goal and comparison shapes refused,
-            // so the shape is one of the three rebuildable shapes here.
-            // The rebuild is the shared one (optionsStepPorts.ts):
-            // the same decode + port construction the workflow host's
-            // resolving steps use per invocation.
-            rebuildOptionsStepDeps({
-              runId: input.runId,
-              ...(input.userLogin ? { userLogin: input.userLogin } : {}),
-              request,
-              shape: shape as OptionsStageControlRequestShape,
-              storage,
-              ...(input.env ? { env: input.env } : {}),
-              ...(chainSource ? { chainSource } : {}),
-              ...(input.scanRunStore ? { scanRunStore: input.scanRunStore } : {}),
-            }),
-          ),
-          invocation: "sync",
-          // Issue #4782 S3 — the stage re-run resolves its retry
-          // policy from the caller's env (platform default);
-          // the step deps above already carry the same env.
-          ...(input.env ? { env: envStrings(input.env) } : {}),
-        }, { ...(input.env ? { env: input.env } : {}) })
+      ? createJobPipelineControl(
+          {
+            stores: engineStores.stores,
+            runRecorder: engineStores.runRecorder,
+            publisher: null,
+            steps: registerOptionsScreenStep(
+              createBuiltinStepRegistry(),
+              // Narrowed by the guards above: an execution op has its
+              // request, and the goal and comparison shapes refused,
+              // so the shape is one of the three rebuildable shapes here.
+              // The rebuild is the shared one (optionsStepPorts.ts):
+              // the same decode + port construction the workflow host's
+              // resolving steps use per invocation.
+              rebuildOptionsStepDeps({
+                runId: input.runId,
+                ...(input.userLogin ? { userLogin: input.userLogin } : {}),
+                request,
+                shape: shape as OptionsStageControlRequestShape,
+                storage,
+                ...(input.env ? { env: input.env } : {}),
+                ...(chainSource ? { chainSource } : {}),
+                ...(input.scanRunStore ? { scanRunStore: input.scanRunStore } : {}),
+              }),
+            ),
+            invocation: "sync",
+            // Issue #4782 S3 — the stage re-run resolves its retry
+            // policy from the caller's env (platform default);
+            // the step deps above already carry the same env.
+            ...(input.env ? { env: envStrings(input.env) } : {}),
+          },
+          { ...(input.env ? { env: input.env } : {}) },
+        )
       : reader;
     let state: string;
     if (operation === "run") {

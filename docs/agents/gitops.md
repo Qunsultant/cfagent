@@ -1937,7 +1937,8 @@ SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supr
 
 Legacy batch #8142 (2026-12-23): Policy Gate AOP (m1/m2) counts net-new raw throws/console.logs across src/ on a --no-renames diff, so a pure rename/cutover of live code to its canonical home does not fail as new code; any net excess still fails named.
 
-Merge queue only (#8523): no merge windows. Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
+Merge process (queue only, no merge windows) is owned by SupraOps:
+[`docs/supra/supraops.md`](../supra/supraops.md). Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
 
 ## Derived zero-DO invariant (#8477)
 
@@ -1951,14 +1952,37 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
-## Capability-definition manual-surface gate (#8695)
+## Capability-definition manual-surface gate (#8695/#8743)
 
-Policy Gate check (u) rejects a PR that adds a hand-maintained
-catalogue/registry/door file under `src/` outside generated
-(`.generated.`/`generated/`) or definition paths. Author the surface
-once in the capability definition
-(`docs/architecture/standards/application-integration-standard.md`)
-and generate it through the one CTO pipeline (#8116); drift proof is
-#8646. Existing manual surfaces retire only by deprecation proof
-(successor consumed, zero callers both ways, archive), never by
-gate deletion.
+Policy Gate check (u) rejects a PR that adds, renames, copies, or
+expands a hand-maintained catalogue/registry/door surface under
+`src/`: filename/dir (`catalogue`/`catalog`/`registry`/`doors`,
+`*Catalogue`/`*Registry`/`*Door(s)`) and content scan of added lines
+in `src/**` at any path for net-new `*_DOOR_OPERATIONS`/
+`*_OPERATIONS` hand arrays, `scope: 'mcp:'` operation entries with
+inputSchema/handler, and fake `*_GENERATED_DEFINITIONS` projections.
+Removal passes; renaming a hand registry outside `doors/` does not.
+Exemption is proven only: `@generated`/DO NOT EDIT header for
+generated, exact `definition`/`definitions` name or `definition/`
+directory declaring identity/operations/data/ui/test markers, or
+`defineDoor`/`defineOperation` in the same file. The derived
+manual-surface census never increases. Check (q): `Generation:
+behavior`/`not-applicable` on `src/supra/**` capability code names a
+residue issue and why generation does not cover it, else it fails.
+Author the surface once in the capability definition
+(`docs/architecture/standards/application-integration-standard.md`,
+mapping in `docs/architecture/standards/index.md`) and generate it
+through the one CTO pipeline (#8116); drift proof is #8646. Residue
+not duplicated here: check (v) `registerTool` ratchet (#8333,
+derived census outside `registerDoors.ts`, only shrinks),
+check (p) CEO #8450,
+residency COO #8716. Existing manual surfaces retire only by
+deprecation proof (successor consumed, zero callers both ways,
+archive), never by gate deletion.
+
+Light access-declaration modules (`operationAccess.ts`,
+`screenerNames.ts`) are the one cross-capability import exception in
+`config/dependency-cruiser.cjs`: they declare permission/name data
+only, import nothing heavy, and exist so SupraSec derives static
+scopes from the capability definition without loading its barrel
+(#8741).

@@ -12,10 +12,7 @@
 import { describe, it, expect } from "vitest";
 import { BROKER_CATALOG, type BrokerAssetAccountRegistry } from "../src/trading";
 import { buildDefaultBrokerAssetAccountRegistry } from "../src/trading/accountBindings";
-import {
-  brokerOptions,
-  brokerOptionsFromRegistry,
-} from "../src/client/brokerOptions";
+import { brokerOptions, brokerOptionsFromRegistry } from "../src/client/brokerOptions";
 
 describe("Issue #6147 (S1, item 3) — registry-derived broker picker with execution gating", () => {
   it("6147-S1-P01: the default registry yields IBKR visible-but-unavailable with a reason", () => {
@@ -24,13 +21,15 @@ describe("Issue #6147 (S1, item 3) — registry-derived broker picker with execu
     expect(ibkr).toBeDefined();
     expect(ibkr?.label).toBe("Interactive Brokers");
     expect(ibkr?.selectable).toBe(false);
-    expect(ibkr?.unavailableReason).toBe("Interactive Brokers has no execution adapter yet — read-only");
+    expect(ibkr?.unavailableReason).toBe(
+      "Interactive Brokers has no execution adapter yet — read-only",
+    );
   });
 
   it("6147-S1-P02: the four catalog brokers stay selectable from the registry", () => {
     const options = brokerOptionsFromRegistry(buildDefaultBrokerAssetAccountRegistry());
     const ids = options.map((opt) => opt.id);
-    expect(ids).toEqual(["etrade", "alpaca", "public", "tastytrade", "ibkr"]);
+    expect(ids).toEqual(["alpaca", "etrade", "public", "tastytrade", "ibkr"]); // #7952 precedence order from the one definition list
     for (const opt of options.filter((o) => o.id !== "ibkr")) {
       expect(opt.selectable).toBe(true);
       expect(opt.unavailableReason).toBeUndefined();
@@ -69,10 +68,20 @@ describe("Issue #6147 (S1, item 3) — registry-derived broker picker with execu
   });
 
   it("6147-S1-P05: the catalog path is unchanged — four brokers, all selectable — and IBKR is not in the catalog", () => {
-    expect(Object.keys(BROKER_CATALOG).sort()).toEqual(["alpaca", "etrade", "public", "tastytrade"]);
+    expect(Object.keys(BROKER_CATALOG).sort()).toEqual([
+      "alpaca",
+      "etrade",
+      "public",
+      "tastytrade",
+    ]);
     expect("ibkr" in BROKER_CATALOG).toBe(false);
     const options = brokerOptions();
-    expect(options.map((opt) => opt.id).sort()).toEqual(["alpaca", "etrade", "public", "tastytrade"]);
+    expect(options.map((opt) => opt.id).sort()).toEqual([
+      "alpaca",
+      "etrade",
+      "public",
+      "tastytrade",
+    ]);
     expect(options.every((opt) => opt.selectable === true)).toBe(true);
   });
 });

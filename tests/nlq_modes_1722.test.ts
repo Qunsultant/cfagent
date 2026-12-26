@@ -95,16 +95,9 @@ import {
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import {
-  resolveNlqMode,
-  levelsForNlq,
-  nlqConfigErrorEvent,
-} from "../src/config/nlqModes";
-import {
-  submitAsyncJob,
-  executeAsyncJob,
-} from "../src/supra/supraflo/index";
+import { executePlatformMcpTool } from "../src/mcps/openaimp/commands";
+import { resolveNlqMode, levelsForNlq, nlqConfigErrorEvent } from "../src/config/nlqModes";
+import { submitAsyncJob, executeAsyncJob } from "../src/supra/supraflo/index";
 
 const nlqMock = () => executeNaturalLanguageQuery as unknown as ReturnType<typeof vi.fn>;
 
@@ -127,7 +120,11 @@ const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteDeps =>
     // 500), same as tests/mcp_chat_nlq_routes_extraction.test.ts.
     env: { AGENT_DB: new MockD1Database() },
     audit: vi.fn(),
-    submitAsyncJob: vi.fn(async () => ({ jobId: "j1", status: "queued" as const, statusUrl: "/jobs/j1" })),
+    submitAsyncJob: vi.fn(async () => ({
+      jobId: "j1",
+      status: "queued" as const,
+      statusUrl: "/jobs/j1",
+    })),
     getAsyncJob: vi.fn(() => undefined),
     listAsyncJobs: vi.fn(() => []),
     extractMessageText: () => "",
@@ -143,8 +140,21 @@ const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteDeps =>
     ...overrides,
   }) as McpChatNlqRouteDeps;
 
-const postNlq = (ctx: McpChatNlqRouteDeps, body: Record<string, unknown>, headers: Record<string, string> = {}, universal?: UniversalEnvContext) =>
-  handleMcpChatNlqRoutes(undefined, universal, ctx, req("POST", "/nlq", body, { "x-user-login": "bob", ...headers }), new URL("https://agent.internal/nlq"), "/nlq", "sess");
+const postNlq = (
+  ctx: McpChatNlqRouteDeps,
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+  universal?: UniversalEnvContext,
+) =>
+  handleMcpChatNlqRoutes(
+    undefined,
+    universal,
+    ctx,
+    req("POST", "/nlq", body, { "x-user-login": "bob", ...headers }),
+    new URL("https://agent.internal/nlq"),
+    "/nlq",
+    "sess",
+  );
 
 const toolCtx = (overrides: Record<string, any> = {}) => {
   const sql = new MockSqlStorage();
@@ -157,34 +167,69 @@ const toolCtx = (overrides: Record<string, any> = {}) => {
     // #6503 — the async-job nlq.execute path builds the
     // agent-schedule capability over the D1 unified store
     // (fail-closed without AGENT_DB).
-    ctx: { env: { AGENT_DB: new MockD1Database() }, orm, sessionId: "sess-1", audit, ...overrides } as any,
+    ctx: {
+      env: { AGENT_DB: new MockD1Database() },
+      orm,
+      sessionId: "sess-1",
+      audit,
+      ...overrides,
+    } as any,
   };
 };
 
 describe("resolver: run > session > user > env > builtin(rest)", () => {
   it("defaults to rest when every level is blank", () => {
-    expect(resolveNlqMode({})).toEqual({ mode: "rest", invalid: false, raw: undefined, source: "builtin" });
+    expect(resolveNlqMode({})).toEqual({
+      mode: "rest",
+      invalid: false,
+      raw: undefined,
+      source: "builtin",
+    });
   });
   it("is case-insensitive and trims", () => {
     expect(resolveNlqMode({ env: "  MCP " }).mode).toBe("mcp");
     expect(resolveNlqMode({ env: "Rest" }).mode).toBe("rest");
   });
   it("run wins over session/user/env", () => {
-    expect(resolveNlqMode({ run: "mcp", session: "rest", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", source: "run" });
+    expect(
+      resolveNlqMode({ run: "mcp", session: "rest", user: "rest", env: "rest" }),
+    ).toMatchObject({ mode: "mcp", source: "run" });
   });
   it("session wins over user/env; user wins over env", () => {
-    expect(resolveNlqMode({ session: "mcp", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", source: "session" });
-    expect(resolveNlqMode({ user: "mcp", env: "rest" })).toMatchObject({ mode: "mcp", source: "user" });
+    expect(resolveNlqMode({ session: "mcp", user: "rest", env: "rest" })).toMatchObject({
+      mode: "mcp",
+      source: "session",
+    });
+    expect(resolveNlqMode({ user: "mcp", env: "rest" })).toMatchObject({
+      mode: "mcp",
+      source: "user",
+    });
   });
   it("a blank run falls through to session", () => {
-    expect(resolveNlqMode({ run: "  ", session: "mcp" })).toMatchObject({ mode: "mcp", source: "session" });
+    expect(resolveNlqMode({ run: "  ", session: "mcp" })).toMatchObject({
+      mode: "mcp",
+      source: "session",
+    });
   });
   it("an invalid winning value fails closed to rest without falling through", () => {
-    expect(resolveNlqMode({ run: "bogus", env: "mcp" })).toEqual({ mode: "rest", invalid: true, raw: "bogus", source: "run" });
-    expect(resolveNlqMode({ env: "bogus" })).toMatchObject({ mode: "rest", invalid: true, source: "env" });
+    expect(resolveNlqMode({ run: "bogus", env: "mcp" })).toEqual({
+      mode: "rest",
+      invalid: true,
+      raw: "bogus",
+      source: "run",
+    });
+    expect(resolveNlqMode({ env: "bogus" })).toMatchObject({
+      mode: "rest",
+      invalid: true,
+      source: "env",
+    });
   });
   it("a non-string winning value is invalid, not silently rest", () => {
-    expect(resolveNlqMode({ run: 42 as any })).toMatchObject({ mode: "rest", invalid: true, source: "run" });
+    expect(resolveNlqMode({ run: 42 as any })).toMatchObject({
+      mode: "rest",
+      invalid: true,
+      source: "run",
+    });
   });
   it("levelsForNlq maps the scoped carrier + run + env", () => {
     expect(levelsForNlq({ session: "mcp", user: "rest" }, undefined, "rest")).toEqual({
@@ -217,7 +262,11 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
     expect(args[6].fitDiscoveryRunner).toBeDefined();
     expect(args[6].stockScreenPort).toBeUndefined();
     expect(args[6].validateWithLLM).toBe(true);
-    expect(audit).toHaveBeenCalledWith("nlq.executed", "nlq", expect.objectContaining({ query: "show me trades" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.executed",
+      "nlq",
+      expect.objectContaining({ query: "show me trades" }),
+    );
   });
   it("body mode mcp threads storage only (capture): ports/stores/runners stay absent", async () => {
     nlqMock().mockClear();
@@ -237,7 +286,11 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
     expect(args[6].fitDiscoveryRunner).toBeUndefined();
     expect(args[6].scanRunStore).toBeUndefined();
     expect(args[6].profileStore).toBeUndefined();
-    expect(audit).toHaveBeenCalledWith("nlq.executed", "nlq", expect.objectContaining({ query: "show me trades" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.executed",
+      "nlq",
+      expect.objectContaining({ query: "show me trades" }),
+    );
   });
   it("env NLQ_MODE=mcp selects mcp without a body mode (storage threaded)", async () => {
     nlqMock().mockClear();
@@ -279,7 +332,15 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
   it("the x-user-login gate stands in mcp mode (401, no execution)", async () => {
     nlqMock().mockClear();
     const ctx = routeCtx();
-    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/nlq", { query: "show me trades", mode: "mcp" }), new URL("https://agent.internal/nlq"), "/nlq", "sess");
+    const res = await handleMcpChatNlqRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/nlq", { query: "show me trades", mode: "mcp" }),
+      new URL("https://agent.internal/nlq"),
+      "/nlq",
+      "sess",
+    );
     expect(res!.status).toBe(401);
     expect(nlqMock()).not.toHaveBeenCalled();
   });
@@ -289,7 +350,11 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
     const ctx = routeCtx({ audit });
     await postNlq(ctx, { query: "show me trades", mode: "bogus" });
     expect(nlqMock().mock.calls[0][6].schedulingPort).toEqual({ id: "scheduling" });
-    expect(audit).toHaveBeenCalledWith("nlq.config_error", "nlq", expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.config_error",
+      "nlq",
+      expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }),
+    );
   });
 });
 
@@ -297,26 +362,34 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
   it("direct, default rest: full function, no options, sessionId identity, audit", async () => {
     nlqMock().mockClear();
     const { ctx, audit } = toolCtx();
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    const result = await executePlatformMcpTool("execute_nlq", { query: "show me trades" }, ctx);
     expect(result.domain).toBe("test");
     const args = nlqMock().mock.calls[0];
     expect(args[1]).toBe("sess-1");
     expect(args[4]).toBe("sess-1");
     expect(args[5]).toBeUndefined();
     expect(args[6]).toBeUndefined();
-    expect(audit).toHaveBeenCalledWith("nlq.executed", "nlq", expect.objectContaining({ query: "show me trades" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.executed",
+      "nlq",
+      expect.objectContaining({ query: "show me trades" }),
+    );
   });
   it("direct, mode mcp: legacy direct verbatim (full function, no options)", async () => {
     nlqMock().mockClear();
     const { ctx } = toolCtx();
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
+    await executePlatformMcpTool("execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
     expect(nlqMock().mock.calls[0][6]).toBeUndefined();
   });
   it("facade, mode mcp: legacy plan+async via the facade, full function NOT called", async () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade });
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
+    const result = await executePlatformMcpTool(
+      "execute_nlq",
+      { query: "show me trades", mode: "mcp" },
+      ctx,
+    );
     expect(facade.executeNlq).toHaveBeenCalledWith("show me trades");
     expect(result.domain).toBe("facade");
     expect(nlqMock()).not.toHaveBeenCalled();
@@ -325,17 +398,21 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx, audit } = toolCtx({ facade });
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    const result = await executePlatformMcpTool("execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).not.toHaveBeenCalled();
     expect(nlqMock()).toHaveBeenCalledTimes(1);
     expect(result.domain).toBe("test");
-    expect(audit).toHaveBeenCalledWith("nlq.executed", "nlq", expect.objectContaining({ query: "show me trades" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.executed",
+      "nlq",
+      expect.objectContaining({ query: "show me trades" }),
+    );
   });
   it("facade, env NLQ_MODE=mcp: legacy facade path", async () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade, env: { NLQ_MODE: "mcp" } });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    await executePlatformMcpTool("execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).toHaveBeenCalledTimes(1);
     expect(nlqMock()).not.toHaveBeenCalled();
   });
@@ -343,17 +420,21 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade, scopedNlqModes: { session: "mcp" } });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    await executePlatformMcpTool("execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).toHaveBeenCalledTimes(1);
   });
   it("invalid mode fails closed to rest and audits nlq.config_error", async () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx, audit } = toolCtx({ facade });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "bogus" }, ctx);
+    await executePlatformMcpTool("execute_nlq", { query: "show me trades", mode: "bogus" }, ctx);
     expect(facade.executeNlq).not.toHaveBeenCalled();
     expect(nlqMock()).toHaveBeenCalledTimes(1);
-    expect(audit).toHaveBeenCalledWith("nlq.config_error", "orchestrator", expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.config_error",
+      "orchestrator",
+      expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }),
+    );
   });
 });
 
@@ -363,15 +444,25 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
   // claim (rowsWritten !== 1 → return) would silently skip the job.
   class FakeJobSql {
     rows: Array<Record<string, unknown>> = [];
-    exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+    exec(
+      query: string,
+      ...args: unknown[]
+    ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
       const q = query.trim().replace(/\s+/g, " ");
       const done = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
         Object.assign([...rows], { rowsWritten });
-      if (/^CREATE TABLE/i.test(q) || /^CREATE INDEX/i.test(q) || /^PRAGMA/i.test(q)) return done([]);
+      if (/^CREATE TABLE/i.test(q) || /^CREATE INDEX/i.test(q) || /^PRAGMA/i.test(q))
+        return done([]);
       if (/^DELETE FROM/i.test(q)) return done([]);
       if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-        const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-        const valueTokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+        const cols = q
+          .match(/\(([^)]+)\)/)![1]
+          .split(",")
+          .map((c) => c.trim());
+        const valueTokens = q
+          .match(/VALUES \(([^)]+)\)/i)![1]
+          .split(",")
+          .map((c) => c.trim());
         const row: Record<string, unknown> = {};
         let argIndex = 0;
         cols.forEach((col, i) => {
@@ -396,7 +487,10 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
         const condValues: Array<{ col: string; value: unknown }> = [];
         for (const c of conditions) {
           const [col, token] = c.split("=").map((s) => s.trim());
-          condValues.push({ col, value: token === "?" ? args[argIndex++] : token.replace(/^'|'$/g, "") });
+          condValues.push({
+            col,
+            value: token === "?" ? args[argIndex++] : token.replace(/^'|'$/g, ""),
+          });
         }
         let written = 0;
         for (const row of this.rows) {
@@ -451,7 +545,10 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob" } } as any);
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "nlq.execute",
+      payload: { query: "show me trades", userLogin: "bob" },
+    } as any);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
     expect(nlqMock()).toHaveBeenCalledTimes(1);
     const args = nlqMock().mock.calls[0];
@@ -469,7 +566,10 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "mcp" } } as any);
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "nlq.execute",
+      payload: { query: "show me trades", userLogin: "bob", mode: "mcp" },
+    } as any);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
     const args = nlqMock().mock.calls[0];
     expect(args[4]).toBe("bob");
@@ -480,9 +580,16 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "bogus" } } as any);
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
+      capability: "nlq.execute",
+      payload: { query: "show me trades", userLogin: "bob", mode: "bogus" },
+    } as any);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
     expect(nlqMock().mock.calls[0][6].schedulingPort).toEqual({ id: "scheduling" });
-    expect(audit).toHaveBeenCalledWith("nlq.config_error", "orchestrator", expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }));
+    expect(audit).toHaveBeenCalledWith(
+      "nlq.config_error",
+      "orchestrator",
+      expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }),
+    );
   });
 });

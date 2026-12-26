@@ -26,7 +26,7 @@ import {
   writeSupraSetSettings,
   type SupraSetSettingsStore,
 } from "@supra/set";
-import { SUPRASET_DOOR_ENTRY } from "../src/supra/supravia/doorCatalogue";
+import { SUPRASET_DOOR_ENTRY } from "@supra/set";
 
 function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
   const rows = new Map<string, string>();
@@ -44,6 +44,12 @@ function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
     },
     async setSetting(scopeId, key, value) {
       rows.set(`${scopeId}:${key}`, value);
+    },
+    async listSettingSeedRows() {
+      return [];
+    },
+    async applySeedSettings() {
+      return { insert: [], update: [], delete: [], preserve: [] };
     },
   };
 }
@@ -86,19 +92,26 @@ describe("SupraSet foundation (#7627)", () => {
   it("alias map carries @supra/set in tsconfig and vite", () => {
     expect(readFileSync("tsconfig.json", "utf8")).toContain('"@supra/set"');
     expect(readFileSync("vite.config.ts", "utf8")).toContain('"@supra/set"');
-    expect(readFileSync("eslint.config.mjs", "utf8")).toContain("SET_BOUNDARY_PATTERNS");
+    expect(readFileSync("config/eslint.config.mjs", "utf8")).toContain("SET_BOUNDARY_PATTERNS");
   });
 
   it("families declare the one key lists", () => {
-    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "pub", "startupGate", "quota", "persona"]);
+    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual([
+      "pipeline",
+      "pub",
+      "startupGate",
+      "quota",
+      "persona",
+    ]);
     expect(resolveSettingFamily("pipeline").keys).toBe(PIPELINE_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("quota").keys).toBe(QUOTA_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("persona").keys).toBe(PERSONA_SETTING_KEYS);
     expect(resolveSettingFamily("persona").owner).toBe("SupraExp");
-    expect(resolveSettingFamily("pub").keys).toEqual([...PUB_RETRY_SETTING_KEYS, ...PUB_DELIVER_JOB_SETTING_KEYS]);
-    expect(() => resolveSettingFamily("nope")).toThrow(
-      "unknown SupraSet settings family: nope",
-    );
+    expect(resolveSettingFamily("pub").keys).toEqual([
+      ...PUB_RETRY_SETTING_KEYS,
+      ...PUB_DELIVER_JOB_SETTING_KEYS,
+    ]);
+    expect(() => resolveSettingFamily("nope")).toThrow("unknown SupraSet settings family: nope");
   });
 
   it("door read/write round-trips and refuses by name, writing nothing", async () => {

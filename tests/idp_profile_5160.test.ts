@@ -33,31 +33,32 @@
  */
 import { describe, expect, it } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
-import {
-  DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import * as drizzleSchema from "../src/data/drizzleSchema";
-import {
-  agentIdentityAttributeIndex,
-  agentUserProfiles,
-} from "../src/data/drizzleSchema";
-import {
-  createD1ProfileDb,
-  D1ProfileAdapter,
-  ensureUserProfileSchema,
-} from "@supra/sec";
+import { agentIdentityAttributeIndex, agentUserProfiles } from "../src/data/drizzleSchema";
+import { createD1ProfileDb, D1ProfileAdapter, ensureUserProfileSchema } from "@supra/sec";
 import { InMemoryProfileAdapter } from "@supra/sec";
-import type {
-  IdpRefreshInput,
-  UserProfile,
-  UserProfileStore,
-} from "@supra/sec";
-import { IDP_ATTRIBUTE_MAX_BYTES, effectiveProfileValue, idpFieldValue, mergeIdpAttributes, normalizeLookupValue, sanitizeIdpAttributes } from "@supra/sec/identity/idpAttributes";
-import { DEFAULT_IDP_PROFILE_CONFIG, loadIdpProfileConfig, validateIdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
+import type { IdpRefreshInput, UserProfile, UserProfileStore } from "@supra/sec";
+import {
+  IDP_ATTRIBUTE_MAX_BYTES,
+  effectiveProfileValue,
+  idpFieldValue,
+  mergeIdpAttributes,
+  normalizeLookupValue,
+  sanitizeIdpAttributes,
+} from "@supra/sec/identity/idpAttributes";
+import {
+  DEFAULT_IDP_PROFILE_CONFIG,
+  loadIdpProfileConfig,
+  validateIdpProfileConfig,
+} from "@supra/sec/config/idpProfileConfig";
 import type { SettingsPort } from "../src/data/settingsReadPorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
-import { createMemoryIdentityBindingStore, deriveInternalUserId } from "@supra/sec/identity/identityBinding";
+import {
+  createMemoryIdentityBindingStore,
+  deriveInternalUserId,
+} from "@supra/sec/identity/identityBinding";
 import { createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
 import { runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
@@ -238,7 +239,12 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
       name: { source: "user" as const, updatedAtMs: NOW - 1000 },
       email: { source: "idp" as const, updatedAtMs: NOW - 1000 },
     };
-    const merged = mergeIdpAttributes(current, provenance, { name: "IDP Name", email: "new@b.c" }, NOW);
+    const merged = mergeIdpAttributes(
+      current,
+      provenance,
+      { name: "IDP Name", email: "new@b.c" },
+      NOW,
+    );
     expect(merged.attributes.name).toBe("User Name");
     expect(merged.attributes.email).toBe("new@b.c");
     expect(merged.diverged).toEqual(["name"]);
@@ -258,10 +264,19 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
   it("derives effective values: user wins, else IDP, else null", () => {
     const attrs = { name: "IDP Name", phone_number: "+15550102030", email: "idp@b.c" };
     expect(effectiveProfileValue("displayName", null, undefined, attrs)).toBe("IDP Name");
-    expect(effectiveProfileValue("displayName", "User Name", { source: "user", updatedAtMs: NOW }, attrs)).toBe("User Name");
+    expect(
+      effectiveProfileValue(
+        "displayName",
+        "User Name",
+        { source: "user", updatedAtMs: NOW },
+        attrs,
+      ),
+    ).toBe("User Name");
     expect(effectiveProfileValue("phone", null, undefined, attrs)).toBe("+15550102030");
     expect(effectiveProfileValue("email", null, undefined, attrs)).toBe("idp@b.c");
-    expect(effectiveProfileValue("email", "contact@b.c", { source: "user", updatedAtMs: NOW }, attrs)).toBe("contact@b.c");
+    expect(
+      effectiveProfileValue("email", "contact@b.c", { source: "user", updatedAtMs: NOW }, attrs),
+    ).toBe("contact@b.c");
     expect(effectiveProfileValue("displayName", null, undefined, {})).toBeNull();
     expect(idpFieldValue("displayName", attrs)).toBe("IDP Name");
     expect(idpFieldValue("phone", attrs)).toBe("+15550102030");
@@ -273,7 +288,9 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
 
 describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
   it("carries the rebuilt profile + lookup-index table, and both tables exist in the drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
     const indexSql = externalTableSql("agent_identity_attribute_index");
     const profileSql = externalTableSql("agent_user_profiles");
     expect(indexSql).toContain("agent_identity_attribute_index");
@@ -322,7 +339,9 @@ describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
     const applied = await ensureUserProfileSchema(db);
     expect(applied).toEqual([]);
     const rows = mock.sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_identity_attribute_index'")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_identity_attribute_index'",
+      )
       .all();
     expect(rows.length).toBe(1);
   });
@@ -367,7 +386,9 @@ describe.each([
     if (setup) await setup();
     const id = await githubId();
     const doc = { ...GITHUB_DOC, hireable: true };
-    const result = await store.refreshFromIdp(refreshInput({ internalUserId: id, attributes: doc }));
+    const result = await store.refreshFromIdp(
+      refreshInput({ internalUserId: id, attributes: doc }),
+    );
     expect(result.diverged).toEqual([]);
     expect(result.profile.internalUserId).toBe(id);
     expect(result.profile.tenantId).toBe("primary");
@@ -420,7 +441,11 @@ describe.each([
     const id = await githubId();
     await store.refreshFromIdp(refreshInput({ internalUserId: id }));
     await store.refreshFromIdp(
-      refreshInput({ internalUserId: id, attributes: { ...GITHUB_DOC, email: "new@example.com" }, nowMs: NOW + 1000 }),
+      refreshInput({
+        internalUserId: id,
+        attributes: { ...GITHUB_DOC, email: "new@example.com" },
+        nowMs: NOW + 1000,
+      }),
     );
     const read = await store.getProfile(id, "primary");
     expect(read?.internalUserId).toBe(id);
@@ -469,7 +494,11 @@ describe.each([
     if (setup) await setup();
     const id = await githubId();
     await store.refreshFromIdp(
-      refreshInput({ internalUserId: id, attributes: { ...GOOGLE_DOC, login: "x" }, idpIssuer: GOOGLE_ISSUER }),
+      refreshInput({
+        internalUserId: id,
+        attributes: { ...GOOGLE_DOC, login: "x" },
+        idpIssuer: GOOGLE_ISSUER,
+      }),
     );
     await store.saveProfile(
       emptyProfile({
@@ -529,9 +558,7 @@ describe.each([
     if (setup) await setup();
     const id = await githubId();
     // Legacy row: written by the pre-#5160 profile save (login key only).
-    await store.saveProfile(
-      emptyProfile({ userLogin: "OpenAIMP", displayName: "Legacy Name" }),
-    );
+    await store.saveProfile(emptyProfile({ userLogin: "OpenAIMP", displayName: "Legacy Name" }));
     const result = await store.refreshFromIdp(refreshInput({ internalUserId: id }));
     expect(result.profile.internalUserId).toBe(id);
     expect(result.profile.tenantId).toBe("primary");
@@ -623,7 +650,9 @@ describe("multi-tenant — one identity, one row per tenant (#5160)", () => {
     expect(await store.lookupByAttribute("primary", "email", "tenant1-only@example.com")).toEqual([
       { internalUserId: id, tenantId: "primary", source: "user" },
     ]);
-    expect(await store.lookupByAttribute("tenant-2", "email", "tenant1-only@example.com")).toEqual([]);
+    expect(await store.lookupByAttribute("tenant-2", "email", "tenant1-only@example.com")).toEqual(
+      [],
+    );
     expect(await store.lookupByAttribute("tenant-2", "email", "octo@example.com")).toEqual([
       { internalUserId: id, tenantId: "tenant-2", source: "idp" },
     ]);
@@ -834,10 +863,12 @@ describe("lookup access control — tenant scoping is enforced (#5160)", () => {
       tenantId: "tenant-1",
     });
     // Platform-admin may search one tenant or cross-tenant.
-    expect(scopeLookupRequest({ role: "platform-admin", tenantId: "primary" }, "tenant-2")).toEqual({
-      ok: true,
-      tenantId: "tenant-2",
-    });
+    expect(scopeLookupRequest({ role: "platform-admin", tenantId: "primary" }, "tenant-2")).toEqual(
+      {
+        ok: true,
+        tenantId: "tenant-2",
+      },
+    );
     expect(scopeLookupRequest({ role: "platform-admin", tenantId: "primary" }, null)).toEqual({
       ok: true,
       tenantId: null,
@@ -886,7 +917,10 @@ describe("config — attribute set + retention are externalized, default store-a
   it("runtime overrides come from mas_settings keys", () => {
     const loaded = loadIdpProfileConfig(
       memorySettings({
-        "idp_profile.attribute_set": JSON.stringify({ storeAll: false, excludedAttributes: ["company"] }),
+        "idp_profile.attribute_set": JSON.stringify({
+          storeAll: false,
+          excludedAttributes: ["company"],
+        }),
         "idp_profile.retention_days": "90",
       }),
     );
@@ -900,11 +934,23 @@ describe("config — attribute set + retention are externalized, default store-a
       memorySettings({ "idp_profile.retention_days": "not-a-number" }),
     );
     expect(bad.retentionDays).toBe(0);
-    const invalid = validateIdpProfileConfig({ storeAll: true, excludedAttributes: [], retentionDays: -1 });
+    const invalid = validateIdpProfileConfig({
+      storeAll: true,
+      excludedAttributes: [],
+      retentionDays: -1,
+    });
     expect(invalid.ok).toBe(false);
-    const invalid2 = validateIdpProfileConfig({ storeAll: "yes", excludedAttributes: [], retentionDays: 0 });
+    const invalid2 = validateIdpProfileConfig({
+      storeAll: "yes",
+      excludedAttributes: [],
+      retentionDays: 0,
+    });
     expect(invalid2.ok).toBe(false);
-    const invalid3 = validateIdpProfileConfig({ storeAll: true, excludedAttributes: "company", retentionDays: 0 });
+    const invalid3 = validateIdpProfileConfig({
+      storeAll: true,
+      excludedAttributes: "company",
+      retentionDays: 0,
+    });
     expect(invalid3.ok).toBe(false);
     expect(validateIdpProfileConfig(DEFAULT_IDP_PROFILE_CONFIG).ok).toBe(true);
   });
