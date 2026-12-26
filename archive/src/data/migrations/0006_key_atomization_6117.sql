@@ -1,3 +1,4 @@
+-- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- #7827 item 2: structure-only. Legacy tables are retained;
 -- the seeding job copies + count-verifies + drops them
 -- (src/data/legacySeedTransforms.ts). No DML in migrations.
