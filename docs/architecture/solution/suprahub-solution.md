@@ -1142,7 +1142,7 @@ conformance, enroll only required-green serial work, close own superseded
 work on proof; no scope/ownership decisions, no merging another lane's work
 unbidden, no weakening gates. Return handover: post state, decisions taken,
 open blockers, and next slice in #agentic-org and on the owning issue when
-CTO returns. Roster home: `docs/supra/supraone.md` §5 with operating-plan
+CTO returns. Fully-generative plan coordination/implementation follow-through is a task on the existing rotating duty roster, not a new roster or blanket takeover: rostered lead checks plan slice state, co-leads act only in chain when lead proof absent, handoff on owning issue + #agentic-org, authority limits above, quota/away handled by rostered chain. Roster home: `docs/supra/supraone.md` §5 with operating-plan
 pointer; scheduled-job changes only on owner approval of the exact change
 under #8292.
 

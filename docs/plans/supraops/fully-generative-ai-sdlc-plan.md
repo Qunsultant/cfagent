@@ -378,8 +378,7 @@ coordinate named slices, review conformance, enroll only required-green
 serial work, close own superseded work on proof; no scope/ownership
 decisions, no merging another lane's work unbidden, no weakening gates.
 Return handover: state, decisions, blockers, next slice posted in
-`#agentic-org` and on the owning issue. Roster home:
-`docs/supra/supraone.md` §5 with `docs/plans/agentic-fleet-operating-plan.md`
+`#agentic-org` and on the owning issue. Fully-generative plan coordination/implementation follow-through is a task on the existing rotating duty roster, not a new roster or blanket takeover: rostered lead checks plan slice state, co-leads act only in chain when lead proof absent, handoff on owning issue + #agentic-org, authority limits above, quota/away handled by rostered chain. Fully-generative plan coordination/implementation follow-through is a task on the existing rotating duty roster, not a new roster or blanket takeover: rostered lead checks plan slice state, co-leads act only in chain when lead proof absent, handoff on owning issue + #agentic-org, authority limits above, quota/away handled by rostered chain. Roster home: `docs/supra/supraone.md` §5 with `docs/plans/agentic-fleet-operating-plan.md`
 pointer; exact roster/job update is implemented by the team under #8292 only
 on owner approval of the exact scheduled-job change — this slice does not
 silently change any scheduled job.
