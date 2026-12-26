@@ -736,7 +736,7 @@ describe("successor-proof verifier (#8112)", () => {
     }
   });
 
-  it("rejected disposition: MEMBER approver != PR author passes, self/non-member fails", () => {
+  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self/non-member fails", () => {
     const runDisposition = (bundle: Record<string, unknown>) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
       const file = path.join(dir, "bundle.json");
@@ -764,6 +764,13 @@ describe("successor-proof verifier (#8112)", () => {
     });
     expect(ok.status).toBe(0);
     expect(JSON.parse(ok.stdout).safe_to_close).toBe(true);
+    const collaborator = runDisposition({
+      old_pr: 8036,
+      old_author: "agenticrsi-commits",
+      old_comments: [comment("mha786sh-droid", "COLLABORATOR")],
+    });
+    expect(collaborator.status).toBe(0);
+    expect(JSON.parse(collaborator.stdout).safe_to_close).toBe(true);
     for (const bad of [comment("bdhmrs73", "MEMBER"), comment("someone", "CONTRIBUTOR")]) {
       const res = runDisposition({
         old_pr: 8402,
@@ -1900,10 +1907,6 @@ describe("multiline census/import evolved (#8112)", () => {
 const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml");
 
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
-  it("exists in .github/workflows", () => {
-    expect(fs.existsSync(workflowPath)).toBe(true);
-  });
-
   const content = fs.readFileSync(workflowPath, "utf-8");
 
   it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
@@ -1953,5 +1956,30 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
     expect(content).toContain("gh pr reopen");
     expect(content).toContain("unmerged-work-detected");
     expect(content).toContain("repos/$GITHUB_REPOSITORY/issues");
+  });
+});
+
+// Consolidated from tests/pr_closure_watchdog_5741.test.ts (#8643 census retirement).
+describe("Issue #5741 — PR Closure Watchdog automation", () => {
+  const watchdogYml = fs.readFileSync(
+    path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"),
+    "utf8",
+  );
+  const verifyPy = fs.readFileSync(
+    path.resolve(process.cwd(), "scripts/ci/verify_pr_closure.py"),
+    "utf8",
+  );
+  it("mints the trusted App token instead of reopening as github-actions[bot]", () => {
+    expect(watchdogYml).toContain("actions/create-github-app-token@");
+    expect(watchdogYml).toContain("AUTO_UPDATE_APP_CLIENT_ID");
+    expect(watchdogYml).toContain("AUTO_UPDATE_APP_PRIVATE_KEY");
+    expect(watchdogYml).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
+  });
+  it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
+    expect(watchdogYml).not.toContain(
+      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+    );
+    expect(watchdogYml).toContain("delete_stale_branch");
+    expect(verifyPy).toContain('run_git(["cherry", base_sha, sha])');
   });
 });
