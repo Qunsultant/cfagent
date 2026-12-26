@@ -2000,3 +2000,5 @@ Light access-declaration modules (`operationAccess.ts`,
 only, import nothing heavy, and exist so SupraSec derives static
 scopes from the capability definition without loading its barrel
 (#8741).
+
+CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
