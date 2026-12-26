@@ -237,3 +237,16 @@ File classes as Appendix A: Hand / Generated / Script-written.
 - One validator generator at most:`drizzle-zod` or an alternative, never several. Today it is none; Zod is hand-written.
 - Unused stays unused: adopted only by a deliberate decision naming its step, under #7372.
 > **End state:**`drizzle-orm` defines, Git versions, `drizzle-kit` generates inside the one Node.js script, that script validates, applies through Workers to D1, records in one table, verifies, and rolls back. Everything else either has exactly one named step or no step at all.
+
+
+## Data-layer mechanism (owner 2026-12-25)
+
+Schema owner: capability owning the table, definition in its folder.
+Drizzle: canonical table, query, migration generation.
+Drizzle-Zod: derive validation schema from canonical table,
+pick/omit/extend inside the one definition, never raw stored row;
+table-less operations plain Zod. Implemented once in SupraOps
+generation pipeline (#8163), consumed by every capability;
+capabilities do not import drizzle-zod directly. Conformance:
+pipeline CI drift gate. SupraTap is ingestion/normalization,
+not the whole data layer.
