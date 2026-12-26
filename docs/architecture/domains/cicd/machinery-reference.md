@@ -529,10 +529,3 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
-
-Archive census (#8290): `scripts/ci/archive-census.mjs` ratchets
-successor-less/unmarked/missing-successor counts against the generated
-`config/archive-census-baseline.json`; counts may only fall, and a PR
-that shrinks them regenerates the baseline in the same PR. A marker
-naming a moved successor is corrected to the existing successor path,
-never by raising the baseline (#8721).
