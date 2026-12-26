@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-        run: node scripts/ci/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
+        run: node scripts/ci/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"
 
   closure-watchdog:
     name: Check for unmerged work on closed PR
@@ -241,7 +241,7 @@ jobs:
           Closing without integrating this delta results in lost engineering effort.
 
           ### Required action
-          1. **Update and merge**: Update this branch onto latest main and merge via the queue (method per config/auto-merge.json mergeMethod) to merge the additive changes, OR
+          1. **Update and merge**: Update this branch onto latest main and merge via the queue (method per config/ci/enrollment.json mergeMethod) to merge the additive changes, OR
           2. **Harvest the delta**: Carve out the unmerged files into a follow-up issue before closure.
 
           *Automated check performed by PR Closure Watchdog (#3444).*
