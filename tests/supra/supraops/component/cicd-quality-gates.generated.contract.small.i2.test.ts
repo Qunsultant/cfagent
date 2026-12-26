@@ -9,7 +9,7 @@ import {
   evaluateCoverageThresholds,
   mergeCoverageReports,
   summarizeCoverage,
-} from "../../../../scripts/ci/aggregate-coverage.mjs";
+} from "../../../../scripts/ci/reporting/coverage.mjs";
 import { validateQuarantine } from "../../../../scripts/ci/validate-quarantine.mjs";
 
 describe("6941 CI quality gates", () => {

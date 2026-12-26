@@ -84,12 +84,6 @@
       "path": "eslint.config.mjs"
     },
     {
-      "blocker": "playwright default discovery in CI workflow; workflow GUI edit",
-      "home": "config/playwright.config.ts",
-      "owner": "CTO-mbshr #8516",
-      "path": "playwright.config.ts"
-    },
-    {
       "blocker": "stray terminal dump; no archive/delete without proven successor or owner disposition",
       "home": "archive",
       "owner": "COO-spr9 #8698",

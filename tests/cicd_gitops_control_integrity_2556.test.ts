@@ -37,8 +37,8 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     const content = readFileSync(policyGatePath, "utf-8");
 
     // Must evaluate from origin/main to prevent candidate PRs from tampering with evaluator
-    expect(content).toMatch(/origin\/main:scripts\/ci\/policy_gate\.py/);
-    expect(content).not.toMatch(/run:\s*python3 scripts\/ci\/policy_gate\.py/);
+    expect(content).toMatch(/git archive origin\/main scripts\/ci\/policy_gate scripts\/ci\/shared config\/ci/);
+    expect(content).not.toMatch(/run:\s*python3 scripts\/ci\/policy_gate\//);
   });
 
   it("removes broker secrets from PR CI test shards in ci.yml", () => {

@@ -62,7 +62,7 @@ describe("4565-P01 both slugs and a bare ref are closing references", () => {
 });
 
 describe("4565-P02 the grammar is the Policy Gate's, and prose is not a reference", () => {
-  const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+  const gate = readFileSync("scripts/ci/policy_gate/checks/check_a_linked_issue.py", "utf8");
 
   it("uses the same three verbs and both slugs the gate accepts", () => {
     for (const verb of ["close", "fix", "resolve"]) {

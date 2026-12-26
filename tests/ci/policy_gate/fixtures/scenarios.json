@@ -1,0 +1,13 @@
+{
+  "_comment": "Replay fixtures for the Policy Gate package (#8758 slice 3). Expected failure prefixes were recorded from the pre-split scripts/ci/policy_gate.py on identical fixture trees; the package must reproduce them exactly, in order.",
+  "good_body": "Qunsultant/cfagent#8758 #cio-aimp lane:cio-aimp\nProcess documentation impact: none — fixture\nOut of scope: none\nReuse class: reuse\nDependencies: none\nGeneration: behavior — no new manual pin/census\nDecision documentation: none — no decision made here\nRelevant documents: none beyond minimum — fixture\nADD.md conformance: fixture — replay test\n",
+  "scenarios": [
+    { "name": "empty-body", "files": { "src/x.ts": "export const y = 2;\n", "changelog.d/1.md": "### Fixed\n- x\n" }, "body": "", "labels": [], "expected_prefixes": ["(a)", "(b)", "(c)", "(h)", "(k)", "(l)", "(l)", "(q)", "(q)", "(m3)"] },
+    { "name": "good", "files": { "src/x.ts": "export const y = 2;\n", "changelog.d/1.md": "### Fixed\n- x\n" }, "body": "GOOD", "labels": ["lane:cio-aimp"], "expected_prefixes": [] },
+    { "name": "no-changelog", "files": { "src/x.ts": "export const y = 2;\n" }, "body": "GOOD", "labels": ["lane:cio-aimp"], "expected_prefixes": ["(d)"] },
+    { "name": "deletion", "files": {}, "delete": ["keep.ts"], "body": "GOOD", "labels": ["lane:cio-aimp"], "expected_prefixes": ["(d)", "(i)"] },
+    { "name": "pure-docs", "files": { "docs/b.md": "b\n" }, "body": "", "labels": [], "expected_prefixes": [] },
+    { "name": "docs-scope", "files": { "src/x.ts": "export const y = 2;\n", "changelog.d/1.md": "### Fixed\n- x\n" }, "body": "GOOD", "labels": ["lane:cio-aimp"], "title": "docs: update", "expected_prefixes": ["(e)"] },
+    { "name": "root-file", "files": { "newroot.txt": "hi\n", "changelog.d/1.md": "### Fixed\n- x\n" }, "body": "GOOD", "labels": ["lane:cio-aimp"], "expected_prefixes": ["(t)"] }
+  ]
+}

@@ -1,3 +1,4 @@
+# @deprecated superseded-by: scripts/ci/policy_gate/ package (#8758 slice 3)
 #!/usr/bin/env python3
 """Policy Gate for cfagent (issue #1487, #1684).
 

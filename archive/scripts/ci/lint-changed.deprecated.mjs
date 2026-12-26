@@ -1,3 +1,4 @@
+// @deprecated superseded-by: scripts/ci/selection/lint-changed.mjs (#8758 slice 3)
 /**
  * Issue #3926 (slice: lint + coverage) — lint the files a PR changes.
  *

@@ -727,7 +727,7 @@ Run the Tier 1 fast gate before publishing (see §7 Step 5):
 - `npx tsc --noEmit -p tsconfig.json` — typecheck clean.
 - Affected suites, not only the touched files.
 - Pin suites (`npm run test:pins`) and the migration-pin lint.
-- The **full** Policy Gate on the exact PR body/title/labels (`scripts/ci/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
+- The **full** Policy Gate on the exact PR body/title/labels (`scripts/ci/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate/__main__.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
 - The production build.
 - The repository gates the change touches (see §7, the pin rule): `node scripts/qa/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every pin the change alters is updated in the same change.
 
@@ -1855,7 +1855,7 @@ implement.
   `changelog.d/`, `src/`, `tests/`, `scripts/`, or `.github/` — is a
   pure documentation PR: the gate bypasses the linked-issue, lane
   label, agent-hashtag, §23 process-line, and CHANGELOG requirements
-  for it (the `is_pure_docs` test in `scripts/ci/policy_gate.py` is
+  for it (the `is_pure_docs` test in `scripts/ci/policy_gate/context.py` is
   the operative definition). The docs-scope rule and the no-deletion
   rule above remain strictly enforced for pure documentation PRs.
 - **Gate evaluation (owner direction 2026-10-27, #1894).** The gate
@@ -1925,7 +1925,7 @@ Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process docume
 
 CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
-nightly checks, parameters in `config/quality-gates.json`, deployment
+nightly checks, parameters in `config/ci/quality-gates.json`, deployment
 disabled and Docker only. The doc-sync gate (#8255) is already merged.
 
 SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supraflo/core/jobCatalogue.ts import paths updated to the SupraFlo capability home (`src/supra/supraflo/core/`); no CI/CD, process, or configuration rule change.

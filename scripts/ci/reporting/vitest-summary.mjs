@@ -82,7 +82,7 @@ export function formatVitestSummary(report, title, { maxFailures, maxMessageLeng
 async function main() {
   const inputPath = process.env.VITEST_REPORT_PATH || process.argv[2] || "vitest-results.json";
   const title = process.env.VITEST_REPORT_TITLE || "Vitest results";
-  const config = JSON.parse(await readFile("config/quality-gates.json", "utf8"));
+  const config = JSON.parse(await readFile("config/ci/quality-gates.json", "utf8"));
   const summaryOptions = {
     maxFailures: config.vitestFailureSummaryMaxTests,
     maxMessageLength: config.vitestFailureSummaryMaxMessageChars,

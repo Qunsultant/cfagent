@@ -1,0 +1,8 @@
+{
+  "_comment": "Policy Gate thresholds externalized from the former scripts/ci/policy_gate.py (#8758 slice 3). Values are the pre-existing literals; changing one changes gate behavior and needs the same review as a gate change. The trusted-base evaluator reads this file from the trusted tree, so a PR cannot weaken its own gate.",
+  "version": 1,
+  "test_title_fuzzy_ratio": 0.55,
+  "rename_threshold_percent": 20,
+  "max_single_file_delete_commits": 5,
+  "pin_literal_min_count": 2
+}

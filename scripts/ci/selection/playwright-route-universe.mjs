@@ -1,7 +1,7 @@
 // Playwright route universe (#8168, #3837).
 //
 // ONE catalogue/register generates the whole route universe: the route
-// source named in config/quality-gates.json `ci.playwright.routeSource`
+// source named in config/ci/quality-gates.json `ci.playwright.routeSource`
 // (nav-config routes). Every route is dispositioned by its catalogue
 // state — template / hub / shell / exception — with the catalogue's
 // named reason and the config profile's owner (exceptions carry their
@@ -13,8 +13,8 @@
 // Selection modes, workers, shards, waits, timeouts, screenshot
 // threshold, server mode, URL overrides, exceptions and the duration
 // budget all live in the same one CI config home
-// (config/quality-gates.json `ci.playwright`). Consumers: the e2e spec,
-// scripts/ci/select-playwright-routes.mjs (CI), and the behaviour tests.
+// (config/ci/quality-gates.json `ci.playwright`). Consumers: the e2e spec,
+// scripts/ci/selection/playwright-routes.mjs (CI), and the behaviour tests.
 // Playwright is advisory, separate from the blocking screener tests.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -28,12 +28,12 @@ import { dirname, join } from "node:path";
 export const REPO_ROOT = process.cwd();
 
 export function loadCiConfig(root = REPO_ROOT) {
-  return JSON.parse(readFileSync(join(root, "config/quality-gates.json"), "utf8"));
+  return JSON.parse(readFileSync(join(root, "config/ci/quality-gates.json"), "utf8"));
 }
 
 export function loadPlaywrightConfig(root = REPO_ROOT) {
   const cfg = loadCiConfig(root)?.ci?.playwright;
-  if (!cfg) throw new Error("config/quality-gates.json: ci.playwright missing");
+  if (!cfg) throw new Error("config/ci/quality-gates.json: ci.playwright missing");
   return cfg;
 }
 

@@ -3,7 +3,7 @@
 // stdin: changed paths, one per line. --event <github event name>.
 // stdout: JSON {needed, mode, routes, related, smoke, shards,
 // shardList, reason, budget} generated from the one route catalogue
-// and config/quality-gates.json ci.playwright (see
+// and config/ci/quality-gates.json ci.playwright (see
 // playwright-route-universe.mjs). Nightly: all configured routes.
 // PR/merge-group: related routes only + shared/global critical smoke.
 import {

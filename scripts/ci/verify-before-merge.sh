@@ -77,7 +77,7 @@ npm run test:pins || fail "pin suites failed (accounting, censuses, router inven
 npm run test:ci || fail "test suite failed"
 
 echo "--- Policy gate regression check ---"
-python3 scripts/ci/policy_gate.py --diff-only --base origin/main --head HEAD || fail "policy gate regression check failed"
+python3 scripts/ci/policy_gate/__main__.py --diff-only --base origin/main --head HEAD || fail "policy gate regression check failed"
 
 echo "VERIFY-BEFORE-MERGE OK: $BRANCH @ $(git rev-parse --short HEAD) is verified against origin/main (branchUpdateMode=$BRANCH_UPDATE_MODE) and passes typecheck + full suite."
 echo "Next (gitops §17.4): merge, then verify the CI run on main for the merged commit before marking this issue Done. Unrelated work may continue in parallel."

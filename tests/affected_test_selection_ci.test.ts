@@ -11,7 +11,7 @@ import {
   selectAffected,
   shardPartition,
   DOCUMENT_INDEX_PIN,
-} from "../scripts/ci/select-affected-tests.mjs";
+} from "../scripts/ci/selection/affected-tests.mjs";
 
 describe("classify: affected-only, no full fallback (#8168)", () => {
   it("src/tests/docs diff is affected", () => {
@@ -23,8 +23,8 @@ describe("classify: affected-only, no full fallback (#8168)", () => {
     "package-lock.json",
     "tsconfig.json",
     "vite.config.ts",
-    "config/quality-gates.json",
-    "scripts/ci/policy_gate.py",
+    "config/ci/quality-gates.json",
+    "scripts/ci/policy_gate/__main__.py",
     "src/config/genesisConfig.ts",
     "drizzle/0001.sql",
     "public/app.js",

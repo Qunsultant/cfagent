@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { formatVitestSummary } from "../scripts/ci/summarize-vitest.mjs";
+import { formatVitestSummary } from "../scripts/ci/reporting/vitest-summary.mjs";
 
 const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const preflight = readFileSync(new URL("../scripts/ci/preflight.mjs", import.meta.url), "utf8");
@@ -10,7 +10,7 @@ const packageJson = JSON.parse(
   scripts: Record<string, string>;
 };
 const qualityGates = JSON.parse(
-  readFileSync(new URL("../config/quality-gates.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../config/ci/quality-gates.json", import.meta.url), "utf8"),
 ) as {
   coverageShardCount: number;
   vitestFailureSummaryMaxTests: number;
@@ -24,8 +24,8 @@ const summaryLimits = {
 describe("first-pass CI preflight and diagnostics (#6941)", () => {
   it("provides one local command that runs the configured fast gates and every CI shard once", () => {
     expect(packageJson.scripts.preflight).toBe("node scripts/ci/preflight.mjs");
-    expect(preflight).toContain('"scripts/ci/lint-changed.mjs"');
-    expect(preflight).toContain('"scripts/ci/policy_gate.py"');
+    expect(preflight).toContain('"scripts/ci/selection/lint-changed.mjs"');
+    expect(preflight).toContain('"scripts/ci/policy_gate/__main__.py"');
     expect(preflight).toContain("readPullRequest(prNumber)");
     expect(preflight).toContain('"scripts/ci/validate-quarantine.mjs"');
     expect(preflight).toContain("config.coverageShardCount");

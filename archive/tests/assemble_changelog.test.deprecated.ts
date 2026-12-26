@@ -1,8 +1,9 @@
+// @deprecated superseded-by: tests/ci/reporting/reporting_replay_test.mjs + tests/release_notes_script.test.ts (#8758 slice 3)
 /**
  * tests/assemble_changelog.test.ts
  *
  * The release PR folds changelog.d fragments into CHANGELOG.md with
- * scripts/ci/assemble-changelog.mjs (issue #1801). These tests pin the
+ * scripts/ci/reporting/changelog.mjs (issue #1801). These tests pin the
  * fold contract:
  * - fragment bullets merge under the matching existing `### ` header and
  *   append new headers after the existing ones;
@@ -15,7 +16,7 @@
  *   loudly instead of publishing a half-folded changelog.
  */
 import { describe, it, expect } from "vitest";
-import { foldChangelog, parseArgs } from "../scripts/ci/assemble-changelog.mjs";
+import { foldChangelog, parseArgs } from "../scripts/ci/reporting/changelog.mjs";
 
 const CHANGELOG = [
   "# Changelog",

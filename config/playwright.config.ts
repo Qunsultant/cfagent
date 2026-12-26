@@ -10,20 +10,20 @@ import { readFileSync } from "node:fs";
  *
  * Every parameter — workers, waits, timeouts, retries, fail-fast,
  * screenshot threshold, server mode/host/port — is externalized in
- * the one CI config home, config/quality-gates.json `ci.playwright`.
+ * the one CI config home, config/ci/quality-gates.json `ci.playwright`.
  * No hardcoded waits/workers/timeouts here; no repository variables.
  *
  * Route universe is generated from the one catalogue/register named
- * in that config (scripts/ci/playwright-route-universe.mjs): nightly
+ * in that config (scripts/ci/selection/playwright-route-universe.mjs): nightly
  * all configured routes, PR related routes + critical smoke.
  * Parallelism/sharding plus the config duration budget keep the
  * worst case inside the job timeout instead of cancelling at it.
  */
-const cfg = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci.playwright;
+const cfg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci.playwright;
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: "../e2e",
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },
   workers: cfg.workers,

@@ -1,0 +1,97 @@
+"""Policy Gate check registry (#8758 slice 3).
+
+Order is the original evaluate_policy order, preserved exactly so
+failure lists are byte-identical: body checks (a, b, c, h, k, l, o, q)
+gated on not-diff-only and not-pure-docs, then (d), (e), (f), (i),
+(j), (m), (n), (p), (r), (s), (t), (u), (v). (g) is superseded by
+(i) and registered as a no-op so the letter census stays complete.
+"""
+from __future__ import annotations
+
+from typing import List, Optional
+
+from .checks import (
+    check_a_linked_issue,
+    check_b_lane_label,
+    check_c_agent_hashtag,
+    check_d_changelog,
+    check_e_docs_scope,
+    check_f_stale_base,
+    check_g_superseded,
+    check_h_process_documentation,
+    check_i_no_deletion,
+    check_j_deprecation,
+    check_k_out_of_scope,
+    check_l_reuse_dependencies,
+    check_m_aop,
+    check_n_pin_discipline,
+    check_o_doc_sync,
+    check_p_client_boundary,
+    check_q_generation,
+    check_r_mirrored_tests,
+    check_s_do_growth,
+    check_t_root_layout,
+    check_u_manual_surface,
+    check_v_register_tool,
+)
+from .context import build_context
+
+# Body/attribution checks: skipped for diff-only and pure-docs PRs.
+BODY_CHECKS = [
+    check_a_linked_issue.check,
+    check_b_lane_label.check,
+    check_c_agent_hashtag.check,
+    check_h_process_documentation.check,
+    check_k_out_of_scope.check,
+    check_l_reuse_dependencies.check,
+    check_o_doc_sync.check,
+    check_q_generation.check,
+]
+
+# Diff checks, in original order. (g) sits between (f) and (i) as the
+# superseded no-op; each check carries its own pure-docs gating, as
+# the original sections did.
+DIFF_CHECKS = [
+    check_d_changelog.check,
+    check_e_docs_scope.check,
+    check_f_stale_base.check,
+    check_g_superseded.check,
+    check_i_no_deletion.check,
+    check_j_deprecation.check,
+    check_m_aop.check,
+    check_n_pin_discipline.check,
+    check_p_client_boundary.check,
+    check_r_mirrored_tests.check,
+    check_s_do_growth.check,
+    check_t_root_layout.check,
+    check_u_manual_surface.check,
+    check_v_register_tool.check,
+]
+
+
+def evaluate_policy(
+    base: str = "origin/main",
+    head: str = "HEAD",
+    title: str = "",
+    body: str = "",
+    labels: Optional[List[str]] = None,
+    diff_only: bool = False,
+    skip_stale_base: bool = False,
+) -> List[str]:
+    """Run all policy gate evaluations and return any failure reasons."""
+    ctx = build_context(
+        base=base,
+        head=head,
+        title=title,
+        body=body,
+        labels=labels,
+        diff_only=diff_only,
+        skip_stale_base=skip_stale_base,
+    )
+    failures: List[str] = []
+    if not diff_only and not ctx.is_pure_docs:
+        for check in BODY_CHECKS:
+            failures.extend(check(ctx))
+    for check in DIFF_CHECKS:
+        failures.extend(check(ctx))
+    return failures

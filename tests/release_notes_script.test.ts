@@ -1,7 +1,7 @@
 /**
  * tests/release_notes_script.test.ts
  *
- * The Release body for a deploy is composed by scripts/ci/release-notes.mjs,
+ * The Release body for a deploy is composed by scripts/ci/reporting/release-notes.mjs,
  * which deploy.yml's tag-release job calls between "ask GitHub for the commit
  * list" and "gh release create". These tests pin the parts that decide what a
  * reader actually sees on the Releases page:
@@ -27,7 +27,7 @@ import {
   parseArgs,
   readFragmentDir,
   renderFragments,
-} from "../scripts/ci/release-notes.mjs";
+} from "../scripts/ci/reporting/release-notes.mjs";
 
 const CHANGELOG = [
   "# Changelog",

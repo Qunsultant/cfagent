@@ -174,7 +174,7 @@
       "kind": "pin",
       "triggers": [
         "config/doc-sync-map.json",
-        "scripts/ci/policy_gate.py",
+        "scripts/ci/policy_gate/",
         "src/supra/",
         ".github/workflows/"
       ]

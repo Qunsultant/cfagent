@@ -1,3 +1,4 @@
+// @deprecated superseded-by: scripts/ci/reporting/release-notes.mjs (#8758 slice 3)
 #!/usr/bin/env node
 /**
  * Build the body of a GitHub Release from the curated CHANGELOG.md.
