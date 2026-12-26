@@ -62,21 +62,30 @@ export default defineConfig({
         find: /^(\.\/|\.\.\/.*\/)schedulesHome$/,
         replacement: configPath("./src/client/schedulesHome.ts"),
       },
+<<<<<<< HEAD
       {
         find: "@supra/via/doors",
         replacement: configPath("./src/supra/supravia/doors/index.ts"),
       },
+=======
+      { find: "@supra/via/gateway", replacement: configPath("./src/supra/supravia/gateway/index.ts") },
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
       {
         find: "@supra/via/door-identity",
         replacement: configPath("./src/supra/supravia/core/doorIdentity.ts"),
       },
       {
+<<<<<<< HEAD
         find: "@supra/via/path-grammar",
         replacement: configPath("./src/supra/supravia/core/pathGrammar.ts"),
       },
       {
         find: "@supra/via/define-door",
         replacement: configPath("./src/supra/supravia/doors/defineDoor.ts"),
+=======
+        find: "@supra/via/define-operation",
+        replacement: configPath("./src/supra/supravia/gateway/defineOperation.ts"),
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
       },
       {
         find: "@supra/via",
@@ -1003,11 +1012,16 @@ export default defineConfig({
     // under Node resolves `cloudflare:workers` — a scheme the ESM loader cannot
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
-      "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
+      "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
       "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
+<<<<<<< HEAD
       "@supra/via/path-grammar": configPath("./src/supra/supravia/core/pathGrammar.ts"),
       "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
       "@supra/via/define-door": configPath("./src/supra/supravia/doors/defineDoor.ts"),
+=======
+      "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
+      "@supra/via/define-operation": configPath("./src/supra/supravia/gateway/defineOperation.ts"),
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),

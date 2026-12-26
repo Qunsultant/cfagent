@@ -1964,7 +1964,7 @@ manual-surface census never increases. Check (q): `Generation:
 behavior`/`not-applicable` on `src/supra/**` capability code names a
 residue issue and why generation does not cover it, else it fails.
 Author the surface once in the capability definition
-(`docs/architecture/standards/application-integration-standard.md`,
+(`docs/architecture/standards/suprahub-development-process.md`,
 mapping in `docs/architecture/standards/index.md`) and generate it
 through the one CTO pipeline (#8116); drift proof is #8646. Residue
 not duplicated here: check (v) `registerTool` ratchet (#8333,

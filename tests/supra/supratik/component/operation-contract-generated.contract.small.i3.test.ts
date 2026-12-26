@@ -39,8 +39,24 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
+<<<<<<< HEAD
+=======
+import { describe, expect, it } from "vitest";
+import {
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  missingSecurityMetadata,
+  type OperationDefinition,
+} from "../../../../src/supra/supraops/generation";
+import {
+  SUPRATIK_CATALOGUE,
+  SUPRATIK_OPERATIONS,
+} from "../../../../src/supra/supratik/doors/operations";
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
-const definitions: OperationDefinition[] = SUPRATIK_DOOR_OPERATIONS.map((op) => ({
+const definitions: OperationDefinition[] = SUPRATIK_OPERATIONS.map((op) => ({
   method: op.method,
   path: op.path,
   description: op.description,
@@ -56,20 +72,20 @@ const options = { seed: 8643, validCasesPerOperation: 4, strictSecurityMetadata:
 
 describe("SupraTik one-schema doors parity (#7853)", () => {
   it("has 48 operations with identical api/mcp remainder", () => {
-    expect(definitions.length).toBe(SUPRATIK_DOOR_CATALOGUE.length);
+    expect(definitions.length).toBe(SUPRATIK_CATALOGUE.length);
     expect(generatedOperationInvariants(definitions)).toEqual([]);
-    for (const op of SUPRATIK_DOOR_OPERATIONS) {
+    for (const op of SUPRATIK_OPERATIONS) {
       expect(op.path).toBe("/api/v2/tik/" + op.apiName);
       expect(op.apiName.replace("api_tik_", "")).toBe(op.mcpName.replace("mcp_tik_", ""));
     }
   });
   it("every API operation has a same-remainder MCP tool and vice versa", () => {
-    expect(catalogueParityViolations(definitions, SUPRATIK_DOOR_CATALOGUE)).toEqual([]);
-    const remainders = SUPRATIK_DOOR_CATALOGUE.map((o) => o.apiName.replace("api_tik_", ""));
+    expect(catalogueParityViolations(definitions, SUPRATIK_CATALOGUE)).toEqual([]);
+    const remainders = SUPRATIK_CATALOGUE.map((o) => o.apiName.replace("api_tik_", ""));
     expect(new Set(remainders).size).toBe(remainders.length);
   });
   it("keeps goal and schedule doors separate", () => {
-    const ops = SUPRATIK_DOOR_OPERATIONS.map((o) => o.operation);
+    const ops = SUPRATIK_OPERATIONS.map((o) => o.operation);
     const goals = ops.filter((o) => o.startsWith("goal_"));
     const schedules = ops.filter((o) => o.startsWith("schedule_"));
     expect(goals).toContain("goal_create");
@@ -77,7 +93,7 @@ describe("SupraTik one-schema doors parity (#7853)", () => {
     expect(goals.filter((o) => schedules.includes(o))).toEqual([]);
   });
   it("catalogue and health handlers answer without legacy", async () => {
-    const catalogue = SUPRATIK_DOOR_OPERATIONS.find((o) => o.operation === "catalogue");
+    const catalogue = SUPRATIK_OPERATIONS.find((o) => o.operation === "catalogue");
     const out = await catalogue?.handler({} as never, {});
     expect(out?.apiName).toBe("api_tik_catalogue");
     expect(out?.mcpName).toBe("mcp_tik_catalogue");

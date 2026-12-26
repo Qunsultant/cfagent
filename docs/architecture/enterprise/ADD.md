@@ -977,7 +977,7 @@ unique structural points are recorded with the pointer:
 | Agentic AI | `docs/architecture/standards/agentic-ai-standard.md` | Agentic structure is `docs/architecture/domains/agentic/agentic-architecture.md` §11 |
 | UX and accessibility | `docs/architecture/standards/ux-accessibility-standard.md` | UX structure is `docs/architecture/domains/UX/ux-architecture.md`; UX design is `docs/architecture/solution/ux-solution.md` |
 | Privacy and regulatory | `docs/architecture/standards/privacy-regulatory-standard.md` | — |
-| Application and integration | `docs/architecture/standards/application-integration-standard.md` | Contracts are §16.7 |
+| Application and integration | `docs/architecture/standards/suprahub-development-process.md` | Contracts are §16.7 |
 | Enterprise architecture | `docs/architecture/standards/enterprise-architecture-standard.md` | This document is the overall architecture |
 
 ### 16.9 Emerging technology adoption gate

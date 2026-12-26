@@ -13,7 +13,7 @@
  * family adapter between definition and generation (owner ruling
  * 2026-12-21). On this base the migrated set is SupraDoc's
  * SUPRADOC_OPERATIONS plus SupraTap's index-list definition
- * (SUPRATAP_DOOR_OPERATIONS, #8045 on main) plus SupraRes options
+ * (SUPRATAP_OPERATIONS, #8045 on main) plus SupraRes options
  * screens (OPTIONS_OPERATIONS, #8031 on main) plus SupraPub doors
  * (SUPRAPUB_DOOR_OPERATIONS, COO coordination 2026-12-24, served
  * mcp:trade scope preserved end-to-end): a new operation
@@ -37,7 +37,7 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import { SUPRADOC_OPERATIONS } from "../../../../src/supra/supradoc/doors/schema";
-import { SUPRATAP_DOOR_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import {
@@ -50,7 +50,7 @@ import * as operationClient from "../../../../src/client/v2/operationClient.gene
 /** The one definitions, read directly from their door homes. */
 const DEFINITIONS = [
   ...Object.values(SUPRADOC_OPERATIONS),
-  ...SUPRATAP_DOOR_OPERATIONS,
+  ...SUPRATAP_OPERATIONS,
   ...OPTIONS_OPERATIONS,
   ...SUPRAPUB_DOOR_OPERATIONS,
 ] as readonly {

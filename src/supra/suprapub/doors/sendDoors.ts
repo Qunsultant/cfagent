@@ -126,7 +126,7 @@ export type SupraPubSendOutput = z.infer<typeof SupraPubSendOutputSchema>;
  * Only the identity fields the door authorizes on — never a
  * session or credential.
  */
-export interface SupraPubDoorCaller {
+export interface SupraPubOperationCaller {
   userLogin: string;
   principalKind: string;
   /**
@@ -211,7 +211,7 @@ function escapeHtml(text: string): string {
  */
 async function supraSetDefaultDestination(
   env: unknown,
-  caller: SupraPubDoorCaller,
+  caller: SupraPubOperationCaller,
   channel: "slack" | "email",
 ): Promise<string | undefined> {
   const db = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
@@ -244,7 +244,7 @@ async function supraSetDefaultDestination(
 export async function supraPubSend(
   env: unknown,
   input: SupraPubSendInput,
-  caller: SupraPubDoorCaller | null | undefined,
+  caller: SupraPubOperationCaller | null | undefined,
   deps?: SupraPubSendDeps,
 ): Promise<SupraPubSendOutput> {
   const { channel } = input;

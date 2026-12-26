@@ -1,6 +1,6 @@
 # SupraVia — the one ingress discipline
 
-**Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
+**Status:** Capability document, updated 2026-12-26 (#8769 Hono middleware gateway build, SupraVia programme #7677). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
 #6924 (open). **Design:**
 [`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
@@ -29,28 +29,71 @@ No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
 over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
 through this gateway replaces it, no direct service calls.
 
-### Hono middleware gateway migration plan (#8530)
+### Hono middleware gateway — where we are (#8769, 2026-12-26)
 
-Owner direction 2026-12-24. This is the plan SupraVia owns; coordinate CTO
-(SupraVia owner) before building. SupraTik doors are the first proving slice.
+Owner direction 2026-12-24 (#8523): doors deprecated/archived, replaced by
+one Hono middleware gateway built once, lossless/additive. #8530/#8575/#8523
+closed on the plan, the REST registrar and documentation; the middleware
+chain itself was not built. #8769 (sub-issue of #8167, CFO mechanisms lead,
+CTO SupraVia owner) builds it by evolving the merged survivor — no parallel
+gateway, no second definition.
 
-1. **Generated definitions replace doors.** One generated definition per
-   operation — operation, schema, permission, service — generates the API
-   endpoint and the MCP tool with the same name and schema. No hand-built
-   door per operation.
-2. **Middleware checks once.** One Hono middleware gateway, built once and
-   lossless/additive, does validation, user/tenant/broker checks, limits,
-   rate limit, audit, and error format once for every generated operation.
-   Existing door checks migrate into that middleware; they are not rewritten
-   per door.
-3. **Callers migrate to API/MCP.** UI, API, MCP, Copilot, and Autopilot call
-   the generated API/MCP surface through the gateway — no direct service
-   calls. Copilot uses MCP client -> MCP server over MCP protocol only,
-   never in-process communication.
-4. **Doors deprecated/archived.** After callers migrate and zero callers are
-   proven both ways, each door is deprecated/archived via the deprecation
-   lifecycle (`.deprecated.ts` with superseded-by marker, then `archive/`
-   path-mirrored). No new hand-built doors.
+**Built in #8769 (proving slice):**
+
+- One definition: `defineOperation`
+  (`src/supra/supravia/gateway/defineOperation.ts`, evolved from
+  `defineDoor`) — operation, field-level Zod schema, permission, named
+  service, execution, audit, limits, tenant/broker context requirement.
+  Frozen; `api_<slug>_<operation>` / `mcp_<slug>_<operation>` generated with
+  identical remainder; grandfathered names recorded once.
+- One gateway: `registerApiOperations`
+  (`src/supra/supravia/gateway/registerApiOperations.ts`) generates
+  REST/OpenAPI through the modular Hono middleware chain
+  (`src/supra/supravia/gateway/middleware.ts`): error format, requestId
+  (Hono built-in), audit once, user/tenant/broker check, rate limit,
+  input-size limit (Hono built-in bodyLimit), JSON validation, then
+  schema validation and dispatch — parameterized from the definition.
+  `registerMcpOperations` generates MCP tools from the same definitions
+  with the SupraSec gate, audit and trace once. Copilot reaches MCP only
+  over MCP protocol.
+- Proving families migrated: SupraTik (48 operations) and SupraTap
+  (index-list) REST+MCP on the one definition; their hand
+  `server.registerTool` loops retired (check (v) census shrinks).
+  SupraPub, SupraDoc, SupraExe, SupraRes options-copilot, SupraRSI and
+  screener definitions renamed onto `defineOperation` /
+  `registerMcpOperations`, names/scopes/HITL/execution unchanged.
+- Survivor naming: no door terminology in the gateway framework
+  (`src/supra/supravia/gateway/`, `@supra/via/gateway`,
+  `@supra/via/define-operation`); callers migrated in the same PR, no
+  aliases. Replaced door framework files are archived path-mirrored under
+  `archive/src/supra/supravia/doors/` with superseded-by markers after
+  successor-consumed + zero-caller proof. Naming conforms to
+  `docs/architecture/domains/code/11-coding-and-naming.md` (code naming),
+  `09-api-standards.md` / `10-mcp-standards.md` (operation/tool naming);
+  platform capability/table/operation naming is CDO's naming-standard
+  draft (not yet on main) — coordinated with CDO/CTO, no parallel home.
+- SupraReg catalogue entries for migrated families are generated
+  projections of the one definition (`operationCatalogueDeclaration`),
+  never a parallel declaration. Legacy census shrinks as families migrate
+  (generator-pruned, never hand-edited).
+
+**Family migration order / residue (owners named):**
+
+1. Done in #8769: gateway mechanism, SupraTik, SupraTap, definition
+   rename for SupraPub/SupraDoc/SupraExe/SupraRes/SupraRSI/screener.
+2. CTO: Application Integration Standard integration, #8578
+   definition-schema alignment, catalogue projection for remaining
+   families, #8706 Hono built-ins disposition after #8769.
+3. CBO: gateway singularity, check (v) registerTool ratchet (approved
+   registrar `gateway/registerMcpOperations.ts`, ceiling derived/shrinking).
+4. COO: SupraTik/SupraPub consumer verification, remaining door families
+   in COO homes. Remaining hand `registerTool` families (SupraLin,
+   SupraSet, SupraSec, SupraSoc, SupraRes options/stock, platform
+   commands, MCP server catalogue tools) migrate family by family onto
+   definitions; each family archives its door files only on
+   successor-consumed + zero-callers-both-ways proof.
+5. Merged is not live-proven: Scalar/runtime proof owed until exercised
+   on Docker.
 
 ## 1. Ingress contract
 
@@ -304,7 +347,7 @@ resolves first, refusals stay coded and fail-closed, no behaviour change.
 
 SupraPub operations registered in the Via door catalogue from the one registry; hand Slack commands deleted in favour of `pub_slack_*` registry operations (#7884).
 
-## Declared Doors mechanism (supravia-SW-11) (#8167, 2026-12-23)
+## Gateway operation mechanism (supravia-SW-11) (#8167, evolved #8769)
 
 One declaration, one wrapper: a capability declares each MCP
 operation once with `defineDoor` (`src/supra/supravia/doors/defineDoor.ts`)
@@ -466,7 +509,7 @@ is not live-proven.
 
 ## One operation definition (#8578 slice 1, 2026-12-25)
 
-`defineDoor` is the one operation definition: `schema`
+`defineOperation` is the one operation definition (evolved from `defineDoor`, #8769): `schema`
 (input params/query/body/tool + output + successStatus/binary),
 `permission` (SupraSec scope or public-with-reason, HITL,
 persona, audience), named `service { name, execute }`, and an
@@ -477,7 +520,7 @@ handler are derived projections. Retired parallel spellings
 (top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
 caller-supplied `operationId`) are refused at load. First family:
 the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
-`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+`SCREENER_OPERATIONS` is a derived view. Existing families
 (SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
 browser) migrated onto the same definition, names/scopes/HITL/
 execution unchanged. MCP input derives from schema.input;
@@ -486,17 +529,16 @@ differs (screener screen_run). Generation CI drift proof remains
 CISO #8116 — not claimed here.
 
 SupraPub family migrated onto the one definition (#8741): the 13
-`pub_*` operations are `defineDoor` definitions (grandfathered
+`pub_*` operations are `defineOperation` definitions (grandfathered
 names, permission from the one access declaration SupraSec static
-scopes derive from), MCP registration through `registerDoors`;
-REST/catalogue are derived projections until the gateway registrar
-family migration (CTO #7677 sequence).
+scopes derive from), MCP registration through `registerMcpOperations`;
+REST/catalogue are derived projections.
 
 ## Seeding conformance delta (#7827, #8070 successor)
 
-Touched in this slice: 9 file(s) under `src/supra/supravia/`
-(adapters/orchestratorWorkerHost.ts, core/pathGrammar.ts, dispatchCatalogue.ts, dispatchContract.ts, doors/defineDoor.ts, doors/index.ts, doors/pathGrammar.ts, index.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
-slice stay archived path-mirrored with superseded-by markers
-(SupraOne); merged is not delivered — owner Docker proof
-(readiness ready, catalogue/provider/route counts, clean-reseed
-stages > 0, FK 0) is owed after merge before #7827 closes.
+No seed home in this capability: definitions it consumes are seeded
+once from the owning capability's `seeds/` through the SupraReg
+seeding engine; no second seeding place. Duplicates removed stay
+archived path-mirrored with superseded-by markers (SupraOne);
+merged is not delivered — owner Docker proof owed after merge
+before #7827 closes.

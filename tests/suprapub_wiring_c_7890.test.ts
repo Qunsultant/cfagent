@@ -22,7 +22,7 @@ import {
   createAsyncDeliverySuppressor,
   supraPubSend,
   consumeDeliveryRetry,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
 } from "@supra/pub";
 import {
   deliveryOutcomeRecordId,
@@ -40,7 +40,7 @@ import {
   SUPRASET_SETTING_FAMILIES,
 } from "@supra/set";
 
-const caller: SupraPubDoorCaller = {
+const caller: SupraPubOperationCaller = {
   userLogin: "octocat",
   principalKind: "session",
   executionContext: {

@@ -25,7 +25,7 @@
  */
 import { z } from "zod";
 import { SupraPubDoorError } from "./doorError";
-import type { SupraPubDoorCaller } from "./sendDoors";
+import type { SupraPubOperationCaller } from "./sendDoors";
 
 export const SupraPubSlackTransactionSnapInputSchema = z
   .object({
@@ -80,8 +80,8 @@ export const SupraPubSlackTransactionSnapOutputSchema = z
 type SnapInput = z.infer<typeof SupraPubSlackTransactionSnapInputSchema>;
 
 function requireCaller(
-  caller: SupraPubDoorCaller | null | undefined,
-): SupraPubDoorCaller {
+  caller: SupraPubOperationCaller | null | undefined,
+): SupraPubOperationCaller {
   if (!caller) {
     throw new SupraPubDoorError(
       401,
@@ -95,7 +95,7 @@ function requireCaller(
 export async function supraPubSlackTransactionSnap(
   env: unknown,
   input: SnapInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   const who = requireCaller(caller);
   const { dispatchTransactionSnapViaDoor } = await import("./snapDoor");

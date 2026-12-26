@@ -16,10 +16,14 @@
     "baseUrl": ".",
     "paths": {
       "@supra/via": ["./src/supra/supravia/index.ts"],
-      "@supra/via/doors": ["./src/supra/supravia/doors/index.ts"],
+      "@supra/via/gateway": ["./src/supra/supravia/gateway/index.ts"],
       "@supra/via/door-identity": ["./src/supra/supravia/core/doorIdentity.ts"],
+<<<<<<< HEAD
       "@supra/via/path-grammar": ["./src/supra/supravia/core/pathGrammar.ts"],
       "@supra/via/define-door": ["./src/supra/supravia/doors/defineDoor.ts"],
+=======
+      "@supra/via/define-operation": ["./src/supra/supravia/gateway/defineOperation.ts"],
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
       "@supra/tap/doors": ["src/supra/supratap/doors/index.ts"],
       "@supra/tap/commands": ["./src/supra/supratap/feed/commands/feedJobCommands.ts"],
       "@supra/tap/registry": ["./src/supra/supratap/feed/registry.ts"],

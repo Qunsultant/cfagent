@@ -193,7 +193,7 @@ export {
   supraPubEmailChannel,
   supraPubSend,
   type SupraPubCatalogueOperation,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubDoorCatalogue,
   type SupraPubDoorOperation,
   type SupraPubSendDeps,

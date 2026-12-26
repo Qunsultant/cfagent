@@ -2090,10 +2090,10 @@ describe("rewritten wrapper", () => {
     expect(fakeProjection.stdout).toContain("fake *_GENERATED_DEFINITIONS");
   });
 
-  it("(u) passes defineDoor/defineOperation conforming declarations (#8743)", () => {
+  it("(u) passes defineOperation/defineOperation conforming declarations (#8743)", () => {
     const door = manualSurfaceFixture(
       "src/things/operations.ts",
-      "export const ops = [defineDoor({ scope: 'mcp:read', inputSchema: S, handler: () => 1 })];\n",
+      "export const ops = [defineOperation({ scope: 'mcp:read', inputSchema: S, handler: () => 1 })];\n",
     );
     expect(door.status).toBe(0);
     const operation = manualSurfaceFixture(

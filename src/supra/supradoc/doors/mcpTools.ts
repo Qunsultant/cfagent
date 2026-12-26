@@ -1,5 +1,5 @@
 /** SupraDoc report MCP doors — Declared Doors (supravia-SW-11, #8358).
- * The three report tools declare once here; registerDoors owns
+ * The three report tools declare once here; registerMcpOperations owns
  * direct registerTool, the SupraSec gate, audit-once, OTEL span.
  * Parity: same names, descriptions, schemas, scopes
  * (list/get mcp:read, generate mcp:write — static SupraSec
@@ -14,11 +14,11 @@ import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+} from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { supraDocMcpDoor } from "./index";
@@ -59,8 +59,8 @@ function handlerFor(name: "list_report_assets" | "get_report_asset" | "generate_
   };
 }
 
-export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
-  defineDoor({
+export const SUPRADOC_DOORS: readonly AnyOperationDeclaration[] = [
+  defineOperation({
     ...base,
     operation: "list_report_assets",
     apiName: "list_report_assets",
@@ -73,7 +73,7 @@ export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
     audit: { event: "list_report_assets" },
     service: { name: "supradoc.list_report_assets", execute: handlerFor("list_report_assets") },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "get_report_asset",
     apiName: "get_report_asset",
@@ -86,7 +86,7 @@ export const SUPRADOC_DOORS: readonly AnyDoorDeclaration[] = [
     audit: { event: "get_report_asset" },
     service: { name: "supradoc.get_report_asset", execute: handlerFor("get_report_asset") },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "generate_report_asset",
     apiName: "generate_report_asset",
@@ -134,7 +134,7 @@ export const supraDocMcpTools = SUPRADOC_MCP_OPERATIONS.map((op) => ({
   execute: (input: Record<string, unknown>, context: McpToolContext) => op.execute(input, context),
 }));
 
-export const SUPRADOC_MCP_TOOL_METADATA = doorMcpToolMetadata(SUPRADOC_DOORS);
+export const SUPRADOC_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRADOC_DOORS);
 
 export function isSupraDocTool(name: string): boolean {
   return SUPRADOC_DOORS.some((door) => door.mcpName === name);
@@ -155,5 +155,5 @@ export function registerSupraDocMcpTools(
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
-  registerDoors(server, env, caller, SUPRADOC_DOORS);
+  registerMcpOperations(server, env, caller, SUPRADOC_DOORS);
 }

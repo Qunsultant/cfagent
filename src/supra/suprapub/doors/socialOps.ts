@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 import { SupraPubDoorError } from "./doorError";
-import type { SupraPubDoorCaller } from "./sendDoors";
+import type { SupraPubOperationCaller } from "./sendDoors";
 import { SOCIAL_BRIEF_MAX_CHARS } from "../ports/socialBriefStore";
 import { isBriefDate } from "../core/socialDraft";
 
@@ -183,8 +183,8 @@ type ApprovalDecideInput = z.infer<
 >;
 
 function requireCaller(
-  caller: SupraPubDoorCaller | null | undefined,
-): SupraPubDoorCaller {
+  caller: SupraPubOperationCaller | null | undefined,
+): SupraPubOperationCaller {
   if (!caller) {
     throw new SupraPubDoorError(
       401,
@@ -208,7 +208,7 @@ async function socialDateOrToday(date: string | undefined): Promise<string> {
 export async function supraPubSocialBriefRead(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
@@ -238,7 +238,7 @@ export async function supraPubSocialBriefRead(
 export async function supraPubSocialBriefWrite(
   env: unknown,
   input: BriefWriteInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   if (!input.text.trim()) {
@@ -297,7 +297,7 @@ async function socialStores(env: unknown) {
 export async function supraPubSocialApprovals(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
@@ -331,7 +331,7 @@ export async function supraPubSocialApprovals(
 export async function supraPubSocialApprovalDecide(
   env: unknown,
   input: ApprovalDecideInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   const who = requireCaller(caller);
   const { date, channel, action } = input;
@@ -432,7 +432,7 @@ export async function supraPubSocialApprovalDecide(
 export async function supraPubSocialPosts(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
@@ -468,7 +468,7 @@ export async function supraPubSocialPosts(
 export async function supraPubSocialTokenHealth(
   env: unknown,
   _input: Record<string, never>,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const rawEnv = env as Record<string, string | undefined>;
