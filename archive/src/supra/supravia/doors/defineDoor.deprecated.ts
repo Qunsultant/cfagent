@@ -71,7 +71,7 @@
 import { z } from "zod";
 import type { McpScope } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../../../patterns/interfaces";
-import type { ResourceDecl } from "./pathGrammar";
+import type { ResourceDecl } from "../core/pathGrammar";
 
 export type { ResourceDecl };
 

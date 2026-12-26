@@ -36,6 +36,14 @@ export {
   type ApiRegistrarDeps,
 } from "./gateway/registerApiOperations";
 export {
+<<<<<<< HEAD
+  registerDoors,
+  type DoorAuditEvent,
+  type DoorCaller,
+  type RegisterDoorsDeps,
+  type SubmitQueuedDoorJob,
+} from "./doors/registerDoors";
+=======
   registerMcpOperations,
   type OperationAuditEvent,
   type OperationCaller,
@@ -44,11 +52,19 @@ export {
 } from "./gateway/registerMcpOperations";
 export { routeRequest, type RouteRequestDeps } from "./routeDispatch";
 export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 export {
+  routeRequest,
+  SUPRAVIA_DISPATCH_TABLE,
+  SUPRAVIA_DISPATCH_HANDLERS,
   SUPRAVIA_DISPATCH_GROUPS,
-  SupraViaDoorCatalogueSchema,
   supraViaDoorCatalogue,
+  SUPRAPUB_REGISTRY_ENTRY,
   SUPRAVIA_REGISTRY_ENTRY,
-  type SupraViaDoorCatalogue,
-} from "./doorCatalogue";
+  type RouteRequestDeps,
+  type SupraViaDispatchContext,
+  type SupraViaDispatchEntry,
+} from "./routeDispatch";
+export { SupraViaDoorCatalogueSchema, type SupraViaDoorCatalogue } from "./dispatchContract";
+export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
 export { MeshDoorError, requireActingLogin, type MeshDoorErrorCode } from "./core/doorIdentity";

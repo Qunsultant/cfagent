@@ -175,5 +175,5 @@ terminology in new framework code; renamed symbols get no aliases,
 callers migrate in the same PR. Platform capability/table/operation
 naming is CDO's naming-standard draft (PR #8772), not this file;
 process baseline is
-[`full-stack-generation-standard.md`](../../standards/full-stack-generation-standard.md).
+[`application-integration-standard.md`](../../standards/application-integration-standard.md).
 **Status.** DOCUMENTED (#8769).

@@ -1,4 +1,20 @@
 // @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  missingSecurityMetadata,
+  type OperationDefinition,
+} from "../../../../src/supra/supraops/generation";
+import {
+  SUPRATIK_DOOR_CATALOGUE,
+  SUPRATIK_DOOR_OPERATIONS,
+} from "../../../../src/supra/supratik/doors/operations";
+import { existsSync as existsSync7827 } from "node:fs";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * SupraTik generated operation-contract family (#8643), second
  * consumer of the one generator (#8612, pipeline #8163, CTO owner
@@ -23,6 +39,8 @@
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
+<<<<<<< HEAD
+=======
 import { describe, expect, it } from "vitest";
 import {
   catalogueParityViolations,
@@ -36,6 +54,7 @@ import {
   SUPRATIK_CATALOGUE,
   SUPRATIK_OPERATIONS,
 } from "../../../../src/supra/supratik/doors/operations";
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
 const definitions: OperationDefinition[] = SUPRATIK_OPERATIONS.map((op) => ({
   method: op.method,
@@ -90,5 +109,13 @@ describe("SupraTik one-schema doors parity (#7853)", () => {
       expect(entry.expected).toBe(entry.persona === "exact-scope" ? "allow" : "deny");
     }
     expect(missingSecurityMetadata(definitions).some((e) => e.includes("missing hitl"))).toBe(true);
+  });
+});
+
+describe("supratik seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "supratik");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

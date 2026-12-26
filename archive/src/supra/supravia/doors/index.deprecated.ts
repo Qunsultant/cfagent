@@ -54,4 +54,12 @@ export {
   type GatewayOperation,
   type GatewayRegistrarDeps,
 } from "./gatewayRegistrar";
+export {
+  checkPathGrammar,
+  resourcePath,
+  CUSTOM_METHOD_ALLOWLIST,
+  GRAMMAR_CENSUS_MOUNTS,
+  GRAMMAR_MOUNT_OWNERS,
+  type ResourceDecl,
+} from "../core/pathGrammar";
 export const SUPRAVIA_DOORS = ["defineDoor", "registerDoors", "registerGatewayOperations"] as const;

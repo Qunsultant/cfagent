@@ -1,102 +1,50 @@
 /**
- * Issue #7835 — stock screener operations, defined ONCE
- * (SupraVia reference implementation; supravia-SW-2/3/5).
- *
- * SCREENER_OPERATIONS is the one definition per operation: the
- * REST route registration (registerScreenerRoutes), the OpenAPI
- * document, the generated MCP `mcp_screener_*` tools, the
- * catalogue derivation in SupraReg OPERATION_CATALOGUE
- * and the generated typed client all derive from it. Every door
- * name derives mechanically from the one registry remainder
- * (screenerNames.ts, owner-approved convention #7843): API
- * operation id = api_<remainder>, MCP tool = mcp_<remainder>
- * (identical remainder), route path generated from the typed
- * resource declaration under /api/v2/screener (plural
- * collections, reports:regenerate, reports.pdf, runs?view=latest).
- * Persona/audience/scope are declared once in the definition
- * (SCREENER_OPERATION_ACCESS, #7949) and enforced by the PDP at
- * both doors — no second access table anywhere.
- *
- * Direct consumption: caller -> generated door -> SupraRes
- * service (core/screenerService.ts, #7838). The door
- * authenticates once (resolveApiCaller — identity never comes
- * from a caller header), classifies the caller's persona and
- * enforces the declared access, audits at the door, executes
- * the typed service method directly — (input, userLogin), no
- * Request/path/header crosses into the service — and projects
- * the JSON response to the declared schema (undeclared fields
- * stripped). No domainBridge wrapper, no prefix dispatch, no
- * legacy dispatch and no hand catalogue entry serves these 13
- * operations.
- *
- * Homes: screening/research is SupraRes. Report regenerate +
- * downloads ride this reference complete; report generation
- * itself is the SupraDoc boundary (flagged in the PR body, not
- * split). The broker-spelled screen operation is a distinct
- * SupraTap operation and is not defined here.
+ * SupraRes screener doors: REST route + MCP tool registration
+ * generated from the one operation definition set
+ * (core/screenerOperations.ts). Registration only — operation
+ * definitions, execution, and projection live in core so
+ * non-door consumers (chat turn tools) consume them without
+ * importing a door module.
  */
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Context } from "hono";
-import type { Env } from "../../../types";
+import type { ScreenerCaller } from "../core/screenerPersona";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
+<<<<<<< HEAD
+=======
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { defineOperation, type OperationDefinition, type OperationSchema } from "@supra/via/gateway";
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { unauthorizedJson } from "../../../server/routes/apiRefusals";
-import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import type { Env } from "../../../types";
 import {
-  createScreenerService,
-  ScreenerServiceError,
-  type ScreenerService,
-} from "../core/screenerService";
-import {
-  classifyScreenerCaller,
-  personaMeetsAudience,
-  SCREENER_AUDIENCE_FORBIDDEN,
-  type ScreenerCaller,
-} from "./screenerPersona";
-import type { PersonaId } from "../../supraset/core/personaSettings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import {
-  createFeatureDisabledResponse,
-  isFeatureEnabled,
-  matchFeatureForRoute,
-} from "../../../config/featureFlags";
-import {
-  screenerMcpToolName,
-  screenerApiOperationId,
-  screenerRoutePath,
-  SCREENER_OPERATION_ACCESS,
-  SCREENER_OPERATION_METHODS,
-  SCREENER_OPERATION_RESOURCES,
-  type ResourceDecl,
-  type ScreenerOperationAccess,
-  type ScreenerOperationName,
-} from "./screenerNames";
-import {
-  MarketScreenQuerySchema,
-  PresetCreateRequestPartialSchema,
-  PresetCreateResponseSchema,
-  PresetDeleteResponseSchema,
-  PresetIdParamsSchema,
-  PresetsListResponseSchema,
-  RegenerateReportResponseSchema,
-  ScreenerScreenRunInputSchema,
-  ScreenerErrorResponseSchema,
-  ScreenerHistoryResponseSchema,
-  ScreenerLatestResponseSchema,
-  ScreenerRunIdParamsSchema,
-  ScreenerRunLookupResponseSchema,
-  ScreenerLimitQuerySchema,
-  ScreenerRunsQuerySchema,
-  ScreenerReportDownloadQuerySchema,
-  ScreenerReportDownloadResponseSchema,
-  ScreenerTasksResponseSchema,
-  StockScreenRequestSchema,
-  StockScreenResponseSchema,
-} from "./screenerSchemas";
+  SCREENER_OPERATIONS,
+  executeScreenerInput,
+  executeScreenerOperation,
+  mcpInputToScreenerInput,
+  type ScreenerOperationId,
+} from "../core/screenerOperations";
+import { ScreenerErrorResponseSchema } from "../core/screenerSchemas";
 
+<<<<<<< HEAD
+export {
+  SCREENER_DOOR_DEFINITIONS,
+  SCREENER_OPERATIONS,
+  executeScreenerInput,
+  executeScreenerOperation,
+  mcpInputToScreenerInput,
+  projectScreenerResponse,
+  screenerCatalogue,
+  type ScreenerDoorDefinition,
+  type ScreenerDoorDeps,
+  type ScreenerOperation,
+  type ScreenerOperationId,
+  type ScreenerOperationInput,
+  type ScreenerServiceContext,
+} from "../core/screenerOperations";
+=======
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
 /** The API operation id: api_ + registry remainder (screenerNames.ts). */
@@ -610,11 +558,13 @@ export async function executeScreenerOperation(
   }
   return executeScreenerInput(id, input, env, executionWaiter, caller, deps);
 }
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
 /**
  * Authenticated dispatch pin (#7949): the REST door entry —
  * same implementation as executeScreenerOperation with the
- * caller resolved at the boundary, never from a header.
+ * caller resolved at the boundary, never from a header. The
+ * door binds the resolver; core consumes it as a port.
  */
 export async function dispatchScreenerOperation(
   id: ScreenerOperationId,
@@ -622,125 +572,12 @@ export async function dispatchScreenerOperation(
   env: Env,
   executionWaiter?: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
-  return executeScreenerOperation(id, request, env, executionWaiter);
-}
-
-/**
- * Execute one operation from its typed input: persona/audience
- * PDP from the one definition, audit, direct service call,
- * schema projection. The REST door and the generated MCP tools
- * both land here — MCP input is translated to the same typed
- * input, never dropped and never re-wrapped in a fabricated
- * Request.
- */
-export async function executeScreenerInput(
-  id: ScreenerOperationId,
-  input: ScreenerOperationInput,
-  env: Env,
-  executionWaiter: ((promise: Promise<unknown>) => void) | undefined,
-  caller: ScreenerCaller,
-  deps: ScreenerDoorDeps = {},
-): Promise<Response> {
-  const op = operationById(id);
-  const { userLogin, principalKind } = caller;
-
-  // PDP at the door (#7949): persona/audience/scope are declared
-  // in the one definition; a principal kind outside the declared
-  // audience, or a persona below the declared minimum, is
-  // refused by name, identical on REST and MCP.
-  if (!(op.access.audience as readonly string[]).includes(principalKind)) {
-    return Response.json(
-      {
-        error: `Forbidden: operation ${op.id} does not admit ${principalKind} callers.`,
-        code: SCREENER_AUDIENCE_FORBIDDEN,
-      },
-      { status: 403 },
-    );
-  }
-  const persona = await (deps.classifyCaller ?? classifyScreenerCaller)(env, caller);
-  if (!personaMeetsAudience(persona, op.access.persona)) {
-    return Response.json(
-      {
-        error: `Forbidden: operation ${op.id} requires the ${op.access.persona} audience; the caller's persona is ${persona ?? "unclassified"}.`,
-        code: SCREENER_AUDIENCE_FORBIDDEN,
-      },
-      { status: 403 },
-    );
-  }
-
-  const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
-  audit(id, "research", {
-    operation: id,
-    method: op.method.toUpperCase(),
-    path: op.path,
-    resource: op.resource,
-    principalKind,
-    persona,
-    scope: op.access.scope,
+  return executeScreenerOperation(id, request, env, executionWaiter, undefined, {
+    resolveCaller: resolveApiCaller,
   });
-
-  let res: Response;
-  try {
-    // Dispatch through the one definition's named service entry.
-    res = await op.definition.service.execute(input, { env, userLogin, audit, deps });
-  } catch (err) {
-    if (err instanceof ScreenerServiceError) {
-      res = Response.json(err.toBody(), { status: err.status });
-    } else {
-      const message = err instanceof Error ? err.message : String(err);
-      // #8018: never a codeless 500 — the page surfaces catalogued
-      // codes by name; a generic failure names itself too.
-      res = Response.json({ error: message, code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
-    }
-  }
-  return projectResponse(id, res);
 }
 
-/**
- * MCP input translation: the generated tool's input becomes the
- * same typed service input the REST door builds. screen_run's
- * filters/presetId/executionMode/receiptEmail/screenMode/
- * screenIntent/universe are carried through and honored by the
- * service — never dropped in translation.
- */
-export function mcpInputToScreenerInput(
-  id: ScreenerOperationId,
-  input: Record<string, unknown>,
-): ScreenerOperationInput {
-  const op = operationById(id);
-  switch (op.name) {
-    case "screener_screen_run":
-      return {
-        universe: input.universe as string | undefined,
-        filters: input.filters as Record<string, unknown> | undefined,
-        presetId: input.presetId as string | undefined,
-        executionMode: input.executionMode as
-          import("../core/screenerService").ScreenRunInput["executionMode"] | undefined,
-        receiptEmail: input.receiptEmail as string | undefined,
-        screenMode: input.screenMode as "deterministic" | "non-deterministic" | undefined,
-        screenIntent: input.screenIntent as string | undefined,
-      };
-    case "screener_screen_read":
-      return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, String(v)]));
-    case "screener_presets_create":
-      return input;
-    case "screener_presets_delete":
-      return { id: String(input.id ?? "") };
-    case "screener_run_read":
-      return { runId: String(input.runId ?? "") };
-    case "screener_report_pdf_download":
-    case "screener_report_xlsx_download":
-    case "screener_report_csv_download":
-      return { key: input.key as string | undefined };
-    case "screener_history_list":
-    case "screener_tasks_list":
-      return {
-        limit: input.limit !== undefined ? Number(input.limit) : undefined,
-      };
-    default:
-      return {};
-  }
-}
+const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
 const TAG = "Market data & screens";
 
@@ -776,7 +613,9 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     };
     const error = (description: string) => ({
       description,
-      content: { "application/json": { schema: asSchema(ScreenerErrorResponseSchema) } },
+      content: {
+        "application/json": { schema: asSchema(ScreenerErrorResponseSchema) },
+      },
     });
     const routeDef = createRoute({
       method: op.method,
@@ -877,9 +716,14 @@ export function registerScreenerMcpTools(
           /* binary downloads surface status */
         }
         const value = op.binary
-          ? { httpStatus: res.status, contentType: res.headers.get("content-type") }
+          ? {
+              httpStatus: res.status,
+              contentType: res.headers.get("content-type"),
+            }
           : body;
-        return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(value) }],
+        };
       },
     );
   }

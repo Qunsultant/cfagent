@@ -1,11 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineDoor } from "../../../../src/supra/supravia/doors/defineDoor";
+import { readFileSync, existsSync as existsSync7827 } from "node:fs";
+import { join } from "node:path";
+import {
+  SCREENER_DOOR_DEFINITIONS,
+  SCREENER_OPERATIONS,
+} from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Generated mirrored contract (#8621): cases generated from the
  * defineOperation validation matrix (#7800 import-cycle hardening) —
  * declaration validation is identical under every import order.
  */
+<<<<<<< HEAD
+=======
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineOperation } from "../../../../src/supra/supravia/gateway/defineOperation";
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
 const base = {
   capability: "supradoc",
@@ -55,13 +70,6 @@ describe("defineOperation generated contract (#7800/#8621)", () => {
  * hand-written MCP input except the screen_run tool envelope
  * declared inside the same definition).
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import {
-  SCREENER_DOOR_DEFINITIONS,
-  SCREENER_OPERATIONS,
-} from "../../../../src/supra/suprares/doors/screenerRoutes";
-import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
 
 const probe = () =>
   defineOperation({
@@ -188,5 +196,12 @@ describe("one definition (#8578)", () => {
     expect(src).not.toContain("ScreenerOperationDef");
     expect(src).not.toContain("SCREENER_OPERATION_DEFS");
     expect(src).toContain("defineOperation<");
+  });
+});
+
+describe("supravia seeding conformance (#7827)", () => {
+  it("no seed home and no seed-index entry (one seeding place)", () => {
+    expect(SEED_INDEX_7827.some((e) => e.owner === "supravia")).toBe(false);
+    expect(existsSync7827("src/supra/supravia/seeds/index.ts")).toBe(false);
   });
 });

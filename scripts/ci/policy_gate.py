@@ -128,7 +128,7 @@ messages are not fallback context.
     DO NOT EDIT header, definition only for an exact
     definition/definitions filename or definition/ directory whose
     content declares identity/operations/data/ui/test markers, or
-    defineOperation/defineOperation used in the same file. Content scan
+    defineOperation used in the same file. Content scan
     (#8743): added lines in src/** at any path carrying net-new
     *_DOOR_OPERATIONS/*_OPERATIONS hand arrays, scope: 'mcp:'
     operation entries with inputSchema/handler, or fake
@@ -975,7 +975,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "Exemption is proven only: @generated/DO NOT EDIT header, "
                 "exact definition name/dir declaring "
                 "identity/operations/data/ui/test markers, or "
-                "defineOperation/defineOperation in the same file"
+                "defineOperation in the same file"
             )
         elif _definition_exact_name(path) and _missing_definition_markers(content):
             failures.append(
@@ -1052,7 +1052,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 f"(u) capability definition: hand operation registry in "
                 f"{path} ({pattern}) — declare operations once via "
-                "defineOperation/defineOperation in the capability definition "
+                "defineOperation in the capability definition "
                 "and generate API/MCP/catalogue/tests via the one CTO "
                 "pipeline (#8116/#8695/#8743); expanding or renaming a "
                 "manual registry is not a bypass, removing it passes. "
@@ -1168,7 +1168,7 @@ def _register_tool_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 "(v) registerTool ratchet: hand registerTool in "
                 f"{path} {allowed}->{head_census[path]} — declare the "
-                "operation once with defineOperation/defineOperation and "
+                "operation once with defineOperation and "
                 "register through registerMcpOperations/the generated gateway "
                 "(#8333, supravia-SW-11); hand registerTool outside "
                 f"{_APPROVED_REGISTRAR} only shrinks, no allowlist"

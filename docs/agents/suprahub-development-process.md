@@ -9,7 +9,7 @@ issue: "#8757"
 
 Pointer only (#8769): the one single full-stack, full-generation
 baseline document is
-[`docs/architecture/standards/full-stack-generation-standard.md`](../architecture/standards/full-stack-generation-standard.md).
+[`docs/architecture/standards/application-integration-standard.md`](../architecture/standards/application-integration-standard.md).
 It contains the problem, end state, sequence, one definition, naming,
 data, generation, gateway, security, UI, tests, gates, migration,
 delivery, live proof, owners, status/gaps and optimization loop.

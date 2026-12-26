@@ -1,4 +1,11 @@
 /**
+<<<<<<< HEAD:src/supra/supravia/doors/pathGrammar.ts
+ * Re-export shim: the resource-path grammar lives in core
+ * (supravia/core/pathGrammar.ts) so non-door consumers and the
+ * doors barrel consume it without a door-module edge.
+ */
+export * from "../core/pathGrammar";
+=======
  * Issue #7925 — resource-path grammar (SupraVia; supravia-SW-10).
  *
  * One grammar platform-wide (Google AIP-121/122/136 shape):
@@ -210,3 +217,4 @@ export const GRAMMAR_MOUNT_OWNERS: Readonly<Record<string, string>> = {
   "/api/v2/supradoc/": "CLO-arsi",
   "/api/v2/screener/": "CTO-mbshr",
 };
+>>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769)):src/supra/supravia/gateway/pathGrammar.ts
