@@ -15,8 +15,11 @@ proof.
 This is a sequencing and distribution plan only. It is not a third baseline
 and not a standard:
 
-- [`docs/architecture/solution/suprahub-solution.md`](../../architecture/solution/suprahub-solution.md)
-  defines the fully generative lifecycle.
+- [`docs/architecture/solution/suprahub-solution.md`](../../architecture/solution/suprahub-solution.md),
+  the CFO-created SupraHub solution, is the authoritative complete
+  definition/solution and defines the fully generative lifecycle. The
+  definition already exists; this plan does not debate, replace, or invent a
+  competing definition. Work is conformance, completion, and distribution.
 - [`docs/supra/supraops.md`](../../supra/supraops.md) executes and enforces it.
 - This plan sequences and assigns the gap closure.
 
@@ -132,16 +135,17 @@ Documentation sync per change: capability document, SupraWay document, plan,
 and solution document are the minimum, never a cap; every other relevant
 document is identified and updated in the same PR.
 
-## 4. Definition architecture
+## 4. Definition implementation representation — consistent with the solution
 
-### 4.1 One joined capability definition
+### 4.1 One joined capability definition (solution §5)
 
-Every capability is authored once, in its capability home behind its barrel,
+The shorthand below is an implementation representation of solution §5 only,
+not a new or competing definition. Every capability is authored once, in its capability home behind its barrel,
 as one joined definition. Each section is declared or explicitly `none`;
 silence never means not applicable.
 
 ```text
-defineCapability({
+capabilityDefinition({  // solution §5 representation, not a new definition
   identity,        // slug, name, hub, capability, owner lane, product, SupraOne ID
   operations,      // defineOperation per operation (below)
   data,            // owned tables, adapters, ports; schema authored once
@@ -254,6 +258,54 @@ catalogue, registry, definition shape, or document.
 | Closure automation | SupraOps | CFO/CLO/successor creators | Mechanism merged; remaining queues vary | RUN + MIGRATE |
 | Docker/Scalar/MCP live proof | SupraOps + SupraIVV | COO/CPO; verdict owner pending | #8800 | EXTEND + RUN |
 | SupraIVV verdict ownership | SupraIVV | Pending owner reconciliation | #8800 | Decision required, not technology |
+
+## 5A. Solution section-by-section conformance map
+
+Every aspect of the authoritative CFO-created solution is mapped to current
+state, gap, capability, owner/collaborator, issue, sequence step (§6), and
+acceptance/proof. A section with no gap still carries its proof duty; no
+section is silently assumed conforming.
+
+| Solution section | Current state / gap | Capability | Owner / collaborator | Issue | Seq | Acceptance / proof |
+|---|---|---|---|---|---:|---|
+| §1 Purpose, scope, precedence | Baseline merged; blueprint absorbed/archived; conformance incomplete platform-wide | SupraOps | CTO; all lanes | #8838, #8865 | 1–6 | Every slice cites solution section; governing-doc conflicts corrected in same PR |
+| §2 Principles | One-of-everything, deterministic-first, externalized config stated; hand surfaces/DO residue remain in places | SupraOps + Policy Gate | CTO; family owners | #8116, #8117 | 1–5 | Manual-surface and residency censuses only shrink; no parallel mechanism merges |
+| §3 Composition — substrate | Five substrate capabilities named; consumption not uniform across capabilities | SupraPod + SupraOps | CTO; capability owners | #8116 | 2, 4 | Each capability declares substrate consumption or explicit none; validator fails omission |
+| §3 Composition — shared | Shared surfaces partly hand-consumed; generated client has no production consumer | SupraReg + SupraExp | CTO/CPO | #8157, #8720 | 4 | Consumers bind generated surfaces by immutable ID; hand seams zero callers |
+| §3 Composition — runtime/delivery | Execution/timing/transport exist; definition-driven registration incomplete | SupraFlo + SupraTik + SupraVia | COO/CAIO; CTO | #8117, #8721 | 3–4 | Schedules/workflows registered from definition; protocol-only consumption proven |
+| §3 Composition — domain | Domain capabilities composed per solution; definitions absent for most | Capability homes | Family owners; CTO review | #8116 | 1, 4 | One definition per capability home; denominator reconciled and complete |
+| §4 Composition manifest | Manifest standard exists; machine denominator/consumption incomplete | SupraReg + SupraOps | CTO/CDO | #8116, #8823 | 1–2 | Generated manifest census covers every capability/surface exactly once |
+| §5 One definition | Authoritative definition exists in solution; instances 1/32–33, shapes unjoined, validator denominator missing | SupraOps + SupraVia + SupraReg | CTO; CDO/CISO/CPO | #8578, #8823, #8116 | 1 | Every capability definition validates fail-closed; planted invalid definitions fail by coded error |
+| §6 Naming | Naming standard merged; rename/census residue remains, grandfathered names recorded | SupraReg + Policy Gate | CDO; CTO | #8772, #7949 | 1, 4–5 | Generated naming census shrinks to zero old names; no aliases |
+| §7 Data | 248 tables/28 schema files; drizzle-zod 3 production files; derivation outside gen:all | SupraOps + data homes | CTO; CDO/CIO | #8695, #8116 | 2, 4 | Schema authored once; migrations/Zod generated; drift fails CI per table |
+| §8 Generation pipeline and surfaces | gen:all six generators; registry has one; many surfaces missing (§2) | SupraOps | CTO; CDO/CISO/CPO | #8116, #8718, #8720 | 2 | One registry, gen:all = gen:check set; every surface generated or named residue with owner |
+| §8.1 Generated layers | Operations/client/nav partial; UI/data/docs/CLI/SDK/events/admin incomplete | SupraOps + SupraExp + SupraReg | CTO/CPO/CDO | #8116, #8157, #8720 | 2, 4 | Layer census before/after per slice; hand form retired at zero callers |
+| §8.2 Applicable standards | Standards exist; conformance proof uneven per surface | SupraOps + Policy Gate | Standards owners; CTO | #8116 | 5 | Each generator names standard, gate, census; planted violation fails |
+| §9 One Hono middleware gateway | Survivor #8778/#8842 unmerged; registrars absent on main; hand routes/tools remain | SupraVia + SupraSec | CFO builds; CTO owns/reviews; CBO singularity | #8769, #8008, #8706 | 3 | Authenticated API+MCP dispatch, verified caller to named service, audit allow/deny, spoof/malformed refusal |
+| §10 Experience | StockHub definition/sections exist; generated UI consumption and hand seam retirement incomplete | SupraExp + SupraReg | CPO; CTO | #8823, #8720, #8157 | 4, 6 | 114/114 sections, generated-vs-custom named, rendered proof, Run scanned > 0 or exact coded error |
+| §11 Runtime — execution | SupraFlo exists; stages not uniformly definition-registered operations | SupraFlo | CAIO/COO; CTO | #8721, #8117 | 4 | Workflow stages are generated operations; retry/cancel/replay and ledger proof |
+| §11 Runtime — timing | SupraTik exists; schedule registration from definition incomplete | SupraTik + SupraFlo | COO; CTO | #8117 | 4 | Schedule defined once, fires Worker to workflow, broker/mode/version shown |
+| §11 Runtime — records/data | Record/envelope/provenance standards exist; per-family proof uneven | SupraRec + capability homes | CDO/family owners | #8116 | 4, 6 | Latest/history one shape; missing provenance fails explicitly in journeys |
+| §11 Runtime — reports | SupraDoc/SupraSrv/SupraPub exist; generated delivery proof incomplete | SupraDoc + SupraPub | CPO/COO; CTO | #8800 | 4, 6 | Report generated from recorded run; delivery evidence per channel |
+| §11 Runtime — payment | Payment seam defined; definition payment/free declaration not universal | SupraPay + SupraVia | CFO; CTO | #8116 | 1, 3–4 | Every operation declares payment/free; gate/charge/verify/receipt/compensate proof |
+| §11 Runtime — errors | Coded-error direction exists; generic/silent-zero residue named | SupraVia + SupraOps | CFO/CTO; CISO proof | #8769, #8823 | 3, 5–6 | One refusal envelope; unregistered refuses by name; silent zero fails journey |
+| §12 SupraOps homes/mechanism | Pipeline partial; registry one generator; drift proof planted-CI owed | SupraOps | CTO; CDO/CISO | #8116 | 2, 5 | Named gen:check/validator steps required; planted drift fails CI |
+| §12.2 Quality ownership | Generated tests partial; SupraIVV verdict owner pending | SupraOps + SupraIVV | CTO; CISO security proof | #8714, #8715, #8800 | 5 | Generated contract/property/mirrored suites; manual census shrinks; verdict owner reconciled |
+| §12.3 Delivery/merge queue | Serial queue, enrollment and closure mechanisms merged; auto-enroll proof owed | SupraOps | COO/CTO; CFO/CLO closure | #8619, #8290 | 5 | Clean green labelled PR auto-enrolls with no click; predecessor stayed-closed proof |
+| §12.4 Docker live proof | Docker-only, deploys held; live journeys owed | SupraOps + SupraIVV | COO/CPO | #8800 | 6 | Docker build/run both images where affected; Scalar/MCP/UI proof named |
+| §12.5 Blueprint producer gates/metrics/journeys | Substance absorbed; producer gates, metrics, journeys completing | SupraOps + SupraIVV | CPO builds; COO Docker; CTO | #8800, #8823 | 5–6 | Generated proof journeys selected/run in CI; metrics derived, never hand-reported |
+| §13 Technology matrix | Technologies exist; adoption uneven (Hono built-ins, drizzle-zod, QA tools) | SupraOps + SupraVia | CTO; collaborators | #8706, #8695, #8116 | 2–3 | Adopt-or-not-applicable recorded per slice; custom named/justified only |
+| §14 Mechanical enforcement | Policy Gate checks exist; manual-surface/evidence gates completing | Policy Gate + SupraOps | CFO gate; CTO generation | #8743, #8116 | 5 | Added manual surface fails by name; generation declaration and census delta required |
+| §14.1 Manual-surface gate | Check (u) direction landed; denominator/residue remains | Policy Gate | CFO; family owners | #8116 | 5 | Manual census derived at base/head, never up, zero end state |
+| §14.2 Generation declaration | Declaration required; producer metadata completing | Policy Gate + SupraOps | CFO | #8743 | 5 | PR metadata generated/verified; hand prose not the proof |
+| §14.3 Evidence/conformance | Evidence shape defined; unmeasured rows remain | SupraOps + SupraIVV | CTO; verdict owner pending | #8116, #8800 | 5–6 | Derived before-count, source/ref/date, delta, live owed named per slice |
+| §15 Foundations and named gaps | Gap table authoritative; many rows unmeasured residue | All named capabilities | Row owners in §5 table | #8116 and row issues | 1–6 | Every row measured, owned, sequenced; unmeasured residue reaches zero |
+| §16 Sequence — every change | Stage gates defined; fleet conformance uneven | SupraOps | CTO; every lane | #8865, #8116 | 1–6 | Slice records stage outputs/proof; failed gate fixed in code/definition, never weakened |
+| §17 Migration/deprecation/archive | Closure optimized; archive 621 entries/530 successor-less, census failing | SupraOps + Policy Gate | CFO mechanism, CLO verdict, successor creators | #8290, #8719 | 4–5 | Archive only zero-caller evidence; successor self-close stayed-closed; census green |
+| §18 Ownership | CTO generation owner; collaborators build; SupraIVV owner pending | SupraOps | CTO; all lanes | #8865, #8800 | 1–6 | Acceptance/date/blocker evidenced per lane; silence never acceptance |
+| §19 Optimization loop | Daily proof/failure-class loop defined; mechanically generated proof incomplete | SupraOps | CTO; duty lanes | #8719, #8290 | 5 | Daily generated proof, root cause, mechanism fix filed same day |
+| §20 References | ADR/governing-doc pointers exist; index drift regenerated in this slice | SupraDoc + SupraOps | CDO; CTO | #8718, #8685 | 2, 5 | Docs index check green; references resolve; no duplicate normative home |
+
 
 ## 6. Sequence
 
