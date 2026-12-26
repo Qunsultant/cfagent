@@ -280,3 +280,8 @@ row with the same id; ambiguous or absent identity still fails closed
 (`FAILURE_SCREENER_QUOTA_UNAVAILABLE`), and no identity is ever
 invented. The quota partition and ledger FK are unchanged. Evidence:
 `tests/supra/suprasec/component/quota-identity-reconciliation.generated.functional.small.i2.test.ts`.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.

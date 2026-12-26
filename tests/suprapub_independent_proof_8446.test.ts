@@ -46,19 +46,24 @@ describe("suprapub independent proof (#8446)", () => {
     );
   });
 
-  it("gateway generated definitions derive from one registry (#8523)", () => {
+  it("gateway generated definitions are the one definition (#8523/#8741)", () => {
     expect(SUPRAPUB_GENERATED_DEFINITIONS).toHaveLength(
       SUPRAPUB_DOOR_OPERATIONS.length,
     );
     for (const [i, def] of SUPRAPUB_GENERATED_DEFINITIONS.entries()) {
       const op = SUPRAPUB_DOOR_OPERATIONS[i];
+      // #8741: the generated definitions ARE the one defineDoor
+      // definitions (grandfathered pub_* names), not a projection
+      // with invented api_/mcp_ names.
+      expect(def).toBe(op.definition);
       expect(def.operationId).toBe(op.name);
-      expect(def.apiName).toBe(`api_pub_${op.operation}`);
-      expect(def.mcpName).toBe(`mcp_pub_${op.operation}`);
-      expect(def.schema.input).toBe(op.inputSchema);
-      expect(def.schema.output).toBe(op.outputSchema);
-      expect(def.permission).toBe(op.scope);
-      expect(def.service).toBe(op.handler);
+      expect(def.apiName).toBe(op.name);
+      expect(def.mcpName).toBe(op.name);
+      expect(def.inputSchema).toBe(op.inputSchema);
+      expect(def.outputSchema).toBe(op.outputSchema);
+      expect(def.permission.scope).toBe(op.scope);
+      expect(def.service.name).toMatch(/^suprapub\./);
+      expect(Object.isFrozen(def)).toBe(true);
     }
     // No NLQ/direct-service surface in home: Copilot MCP only.
     for (const file of walk("src/supra/suprapub")) {

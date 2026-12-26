@@ -111,6 +111,10 @@ import {
   SCREENER_OPERATION_NAMES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
+import {
+  SUPRAPUB_OPERATION_ACCESS,
+  supraPubMcpToolName,
+} from "../../../suprapub/core/operationAccess";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */
 export const MCP_PERMISSION_DENIED_CODE = "FAILURE_MCP_PERMISSION_DENIED";
@@ -145,7 +149,12 @@ export type McpScope = (typeof MCP_SCOPES)[number];
  * be resolved — always denied, never defaulted to system.
  */
 export type McpPrincipalKind =
-  "session" | "api-key" | "agent-turn" | "system" | "scanner-payment" | "unknown";
+  | "session"
+  | "api-key"
+  | "agent-turn"
+  | "system"
+  | "scanner-payment"
+  | "unknown";
 
 export interface McpPrincipal {
   login: string | null;
@@ -162,9 +171,15 @@ export interface PermissionDecision {
 export interface ToolPermissionPort {
   requiredScope(toolName: string): McpScope | null;
   scopesFor(principal: McpPrincipal): Promise<readonly McpScope[]>;
-  authorize(principal: McpPrincipal, toolName: string): Promise<PermissionDecision>;
+  authorize(
+    principal: McpPrincipal,
+    toolName: string,
+  ): Promise<PermissionDecision>;
   beginExecution(principal: McpPrincipal, toolName: string): ExecutionSeal;
-  openExecution(executionId: string, executionKey: string): ExecutionRecord | null;
+  openExecution(
+    executionId: string,
+    executionKey: string,
+  ): ExecutionRecord | null;
   endExecution(executionId: string, executionKey: string): boolean;
 }
 
@@ -369,9 +384,15 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // outbound side effect; no caller-supplied webhook is accepted).
   browser_snap_transaction: "mcp:write",
   browser_capture_page: "mcp:write",
-  // #8388: Slack dispatch (SupraPub registry) posts a snap — write;
-  // approval ticket (SupraExe Declared Door) is trade-gated below.
-  pub_slack_transaction_snap: "mcp:write",
+  // #8741: all 13 SupraPub MCP doors declare permission in the
+  // one access declaration (SUPRAPUB_OPERATION_ACCESS) consumed
+  // by defineDoor — generated here, never hand-listed.
+  ...Object.fromEntries(
+    Object.entries(SUPRAPUB_OPERATION_ACCESS).map(([operation, access]) => [
+      supraPubMcpToolName(operation),
+      access.scope,
+    ]),
+  ),
   // #7949: all 12 screener MCP doors declare scope in the one
   // definition (SCREENER_OPERATION_ACCESS) — generated here,
   // never hand-listed.
@@ -519,7 +540,9 @@ export function resolveToolScope(toolName: string): McpScope | null {
 }
 
 /** Default scope assignment (see the header: current behavior, explicitly recorded). */
-export function defaultScopesForKind(kind: McpPrincipalKind): readonly McpScope[] {
+export function defaultScopesForKind(
+  kind: McpPrincipalKind,
+): readonly McpScope[] {
   switch (kind) {
     case "system":
     case "session":
@@ -550,7 +573,10 @@ export function defaultScopesForKind(kind: McpPrincipalKind): readonly McpScope[
  * adapter reads it from the compiled snapshot every call, so a
  * CISO change to ROLE_GRANTS moves the derivation with it.
  */
-export const MCP_SCOPE_PERMISSION_SOURCES: Record<McpScope, readonly Permission[]> = {
+export const MCP_SCOPE_PERMISSION_SOURCES: Record<
+  McpScope,
+  readonly Permission[]
+> = {
   "mcp:read": ["task:read", "artifact:read"],
   "mcp:write": ["task:create", "artifact:edit", "task:cancel"],
   "mcp:execute": ["action:execute"],
@@ -574,10 +600,13 @@ export function scopesForIaaaRoles(
 ): readonly McpScope[] {
   const held = new Set<Permission>();
   for (const role of roles) {
-    for (const permission of snapshot.roleGrants[role] ?? []) held.add(permission);
+    for (const permission of snapshot.roleGrants[role] ?? [])
+      held.add(permission);
   }
   return MCP_SCOPES.filter((scope) =>
-    MCP_SCOPE_PERMISSION_SOURCES[scope].some((permission) => held.has(permission)),
+    MCP_SCOPE_PERMISSION_SOURCES[scope].some((permission) =>
+      held.has(permission),
+    ),
   );
 }
 
@@ -649,7 +678,11 @@ function basePort(
     async authorize(principal, toolName) {
       const scope = resolveToolScope(toolName);
       if (scope === null) {
-        return { allowed: false, scope: null, reason: `unknown tool: ${toolName}` };
+        return {
+          allowed: false,
+          scope: null,
+          reason: `unknown tool: ${toolName}`,
+        };
       }
       const scopes = await resolveScopes(principal);
       if (scopes.includes(scope)) return { allowed: true, scope };
@@ -711,7 +744,8 @@ export interface InMemoryPermissionPortOptions {
    * overrides remain the mechanism tests use to build restricted
    * principals, and they take precedence over the adapter.
    */
-  overrides?: Map<string, readonly McpScope[]> | Record<string, readonly McpScope[]>;
+  overrides?:
+    Map<string, readonly McpScope[]> | Record<string, readonly McpScope[]>;
   /** GAP-4 (#5468) — injected IAAA role resolver; see the production adapter. */
   resolveRoles?: McpRoleResolver;
 }
@@ -792,7 +826,11 @@ export interface PermissionGateOptions {
   principal: McpPrincipal;
   toolName: string;
   sessionId?: string;
-  audit: (type: string, agent: unknown, payload: Record<string, unknown>) => void;
+  audit: (
+    type: string,
+    agent: unknown,
+    payload: Record<string, unknown>,
+  ) => void;
   /** Optional #1743 stream sink; denials only. Never fails the call. */
   decisionSink?: ObservabilitySink;
   /** Optional #2171 agent-grant enforcement (see McpAgentAccessOptions). */

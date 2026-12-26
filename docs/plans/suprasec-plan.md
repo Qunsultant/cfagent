@@ -26,3 +26,8 @@ Solution: [`docs/architecture/solution/suprasec-solution.md`](../architecture/so
   `FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE` with the exact
   cause. Owner Docker screener proof owed after merge; production
   deploy held, merged is not live.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.

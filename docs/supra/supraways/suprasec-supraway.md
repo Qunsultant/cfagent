@@ -91,3 +91,8 @@ home.
   then the canonical `users` row for the login when it names exactly
   one stable identity; ambiguous/absent fails closed, never invented,
   never a second counter or a weakened FK.
+
+SupraPub static MCP scopes derive from the one access declaration
+`src/supra/suprapub/core/operationAccess.ts` (#8741, screener
+precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
+so the gate cannot drift from the `defineDoor` permission.
