@@ -6,15 +6,12 @@ Capability doc: [`../suprares.md`](../suprares.md). Catalogue index: [`../supraw
 
 ### Deterministic screen way (suprares-SW-1)
 
-
 The default stock/options screen way is deterministic: registered definition,
 SupraFlo stages, D1 checkpoints, report generation, SupraPub delivery. The
 mesh screen door refuses unknown screen modes and refuses a screen intent on
 a deterministic run, because the intent would otherwise be silently ignored.
 
-
 ### Non-deterministic screen way (suprares-SW-2)
-
 
 The non-deterministic screen way is a per-run selection:
 `screenMode: "non-deterministic"` plus a required screen intent. It is gated
@@ -25,9 +22,7 @@ deterministic legs remain deterministic services. This way is landed as a
 door mode; broader non-deterministic ways are defined only where a door or
 definition names them.
 
-
 ### Residency-agnostic code way (suprares-SW-3)
-
 
 Handlers depend on ports, not on the host: the same code deploys on a Durable
 Object and/or a Worker without change, and residency is configuration.
@@ -41,9 +36,7 @@ by configuration, with R2 the preferred default"); the engine's journal ports
 Landed as directive plus ports; R1 still hosts the scheduled pipeline today
 and is low priority, so the way is proven on R2 evidence only.
 
-
 ### Full-deps, no `as never` way (suprares-SW-4)
-
 
 A dispatcher passes the full handler deps, typed; a cast hiding missing deps
 is forbidden. Intent: a missing dependency fails at build/review time, never
@@ -59,9 +52,7 @@ function". This way prevents the #7047 bug class. Landed as a rule with the
 (`src/workflows/manualOptionsResidency.ts`), so the way is enforced by review
 at each dispatch seam, not by a lint gate.
 
-
 ### Failed-load-is-never-an-empty-state way (suprares-SW-5)
-
 
 A failed load shows error + Retry, never an empty-state text. Intent: the
 user can tell "nothing ran" from "the load failed". Determinism:
@@ -77,9 +68,7 @@ The remaining run tables still render their `EmptyState` ("No runs yet")
 underneath the notice when the load fails; the way lands for them when the
 empty state is suppressed on failed load the same way.
 
-
 ### One-implementation-irrespective-of-dispatch-mode way (suprares-SW-6)
-
 
 Manual and scheduled dispatch run the same pipeline on the same residency:
 one implementation, two doors. Intent: dispatch mode changes when and who,
@@ -93,9 +82,7 @@ host and the same registered definition (`screener` in
 `src/supra/supraflo/core/jobDefinitionCatalog.ts`). Landed for the screener by #6836
 (manual) and #7131 (scheduled joins the same job).
 
-
 ### Run-ledger-as-the-one-record way (suprares-SW-7)
-
 
 The run record in SupraRec D1 is the one record of a run. Intent: one run,
 one row, one place to look. Determinism: deterministic. Dispatch: any.
@@ -109,9 +96,7 @@ the same-named DO table is frozen pre-cutover history. **No migration in
 frozen in place and is read as history, never merged into the D1 ledger.
 Landed.
 
-
 ### Thin-agent way (suprares-SW-8)
-
 
 An agent owns the turn and the improvement loop, and delegates logic, data,
 and execution to the platform; it never executes domain logic itself. Intent:
@@ -128,9 +113,7 @@ delegated run's checkpoints. Mechanism: the orchestrator pattern
 is agent-backed (`tests/workflow_residency_no_agent_calls_6699.test.ts`).
 Landed.
 
-
 ### Copilot way (suprares-SW-9)
-
 
 Human-in-the-loop, assisted: the agent proposes, the human approves each
 consequential step or approves the plan; the loop pauses at decision points.
@@ -146,9 +129,7 @@ per-step approval pause relies on flow-specific waits — a general SupraFlo
 HITL stage type is #6844 (open), and the MCP trade path has no HITL gate
 today (#3661).
 
-
 ### Autopilot way (suprares-SW-10)
-
 
 Fully autonomous: the agent runs the loop 24/7, decides within its mandate
 and budget; humans approve only the exceptions — money movement, order
@@ -163,9 +144,7 @@ resumable autonomous loop entity on main — no mandate/budget record, no
 24/7 loop runner — so the way has no mechanism yet. It is the Autopilot mode
 of the loop way below, not a second system.
 
-
 ### Loop way (suprares-SW-11)
-
 
 The loop is a named, resumable entity, not a one-shot run. Intent: a standing
 research/strategy loop the user starts, pauses, resumes, and stops.
@@ -179,9 +158,7 @@ configuration in D1 today. "Resume the loop" must continue from recorded
 state, never restart — that continuation has no mechanism until the loop
 record lands.
 
-
 ### One-loop-two-modes way (suprares-SW-12)
-
 
 Copilot and Autopilot are modes of the SAME loop, not two systems; mode is
 configuration in SupraSet, switchable without changing logic or data. Intent:
@@ -193,9 +170,7 @@ with no loop entity and no mode value in SupraSet, the switch has nothing to
 switch. Mode is configuration (SW-14 the configured way) once the loop
 record exists.
 
-
 ### RSI self-learning way (suprares-SW-13)
-
 
 The loop improves over agentic loops: outcomes recorded in SupraRec, judged
 by SupraAud, evaluated by SupraSim; learning feeds back into strategy;
@@ -211,9 +186,7 @@ loop exists (SupraAud verdicts, the improvement plane in
 measures the improvement, or pins the evaluation criteria against
 self-rewrite. RSI is Phase 6, last, per the governed sequence.
 
-
 ### Engine-improvement way (suprares-SW-14)
-
 
 A fix lands in SupraFlo so all jobs benefit, not in a job; the screener is
 the first consumer, not the only one. Intent: one fix, every job improved.
@@ -225,9 +198,7 @@ only new engine capability, sync-await, lands in SupraFlo for every job, with
 the screener as first consumer. Landed as the pattern; each instance names
 its engine change.
 
-
 ### Definition-as-data way (suprares-SW-15)
-
 
 A job is a registered definition in SupraReg; the engine executes it; the
 pipeline is config, not code. Intent: the definition is the job. Determinism:
@@ -240,9 +211,7 @@ definitions are defined/stored through the job-definition API into D1
 ([`supraflo.md`](supraflo.md) §3). Landed. Catalogue→D1 seeding and UX stage
 editing remain #6897 (open).
 
-
 ### Idempotent-start way (suprares-SW-16)
-
 
 The same run id returns the same run; safe to retry; a SupraFlo run contract
 for every job. Intent: a retried start never mints a second run.
@@ -255,9 +224,7 @@ repeat start returns the existing instance; `src/workflows/sagaLegPort.ts`
 mirrors the same contract. Steps are idempotent at their boundaries
 (`src/services/jobPipelineSteps.ts`). Landed.
 
-
 ### Sync-await way (suprares-SW-17)
-
 
 A manual door can await a workflow run synchronously and return its result,
 as well as fire-and-forget for scheduled doors. Intent: the manual caller
@@ -273,9 +240,7 @@ started instance to `complete`/`errored`/`terminated` under a named deadline
 Note the engine guard: online+sync is refused (`src/services/jobPipelineConfig.ts`),
 because sync cannot await an unbounded stream's terminal state.
 
-
 ### One-workflow way (suprares-SW-18)
-
 
 One host per job; all doors dispatch to it. Intent: one job, one host, no
 parallel hosts to drift. Determinism: as the job's. Dispatch: any door to the
@@ -287,9 +252,7 @@ wrangler binding) so screens dispatch through `JobPipelineWorkflow`;
 for the remaining hosts (discrete-job, payment, trade, saga) is the #7131
 follow-on, not this way's claim.
 
-
 ### Merge-into-the-engine way (suprares-SW-19)
-
 
 Unifying implementations merges capabilities into the engine — lossless and
 additive; the survivor is the host that carries the union. Intent: retirement
@@ -303,9 +266,7 @@ generic host) and #7131 (three stockscr implementations merged into
 only once. A capability with no home in the survivor is a defect, not a
 dropped feature. Landed as the pattern.
 
-
 ### Two-questions-plus-singularity way (suprares-SW-20)
-
 
 The governance gate every change must pass. Intent: no change proceeds
 unless it is the right platform change, done the platform-right way, and
@@ -322,10 +283,7 @@ checks each resolve through existing mechanisms (§10, §15, supralab §1) and
 are recorded in the §15 completion report (gitops §15). Landed as a gate;
 first applied as the named gate in #7131.
 
-
-
 ### D1 read-back way (suprares-SW-21)
-
 
 A completed run is visible through the one D1 read path. Intent: the
 EquityHub and `GET /api/v2/screener/runs` show the runs the engine
@@ -427,6 +385,7 @@ refuses every run before it starts. Delivery defaults are externalized
 config + UX selection, never a hardcoded literal on a surface; coded
 failures resolve in the one outcome catalog and surface by name.
 Enforcement: `tests/stock_screener_v2_e2e_8018.test.ts`.
+
 ### The DO-exit adapter way (suprares-SW-DOEXIT)
 
 SupraRes persistence adapters live in `src/supra/suprares/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts`.
@@ -450,7 +409,9 @@ Options Copilot tools register directly from the capability home (server.registe
 Stock Copilot door and tools follow the same way (#8129, 6d-1): door in `src/supra/suprares/doors/stockCopilotDoor.ts`, schemas in the capability core, five direct doors from one operations registry (catalogue, /mcp/v2, chat turn tools and SupraReg derived), scopes/HITL/synchronous execution preserved, original archived identical apart from header with a SupraOne evidence record. A tool that is not the capability's behaviour (platform remediation under a Stock name) is identify-and-filed under its owning capability program, never moved into the wrong home.
 
 **Enforcement:** `tests/stock_copilot_doors_home_8129.test.ts`, `tests/stock_copilot_mcp_client_activation_3721.test.ts`.
+
 ## Way: providers read, brokers execute (#8055)
+
 Provider folders hold read-only data code; broker folders hold
 account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
@@ -469,6 +430,7 @@ the one generated `ScreenerCriteriaPanel`; stock/options panels are
 thin bindings. Enforcement:
 `tests/screener_filter_parity_8015.test.ts` (client fields == server
 fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
+
 ## Options one-definition doors (#8031, 2026-12-20)
 
 Options operations follow the screener reference: one definition
@@ -521,3 +483,8 @@ permission (scope/persona/audience), named
 REST routes and MCP tools derive from the definitions; dispatch
 executes `definition.service.execute`. Paths/names/scopes/
 persona minimums unchanged (tasks stays tenant-minimum).
+
+Never mask a payment-workflow start failure as quota-unavailable:
+the quota code names only quota-counter causes, every other start
+failure carries its exact cause under the payment-workflow code
+(#8711).

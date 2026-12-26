@@ -25,11 +25,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
+import { PUBLIC_DATA_TOOL_ALLOWLIST, PublicMcpClient } from "../src/mcps/public/publicMcp";
 import {
-  PUBLIC_DATA_TOOL_ALLOWLIST,
-  PublicMcpClient,
-} from "../src/mcps/public/publicMcp";
-import { PublicTradingMcpClient, PUBLIC_TRADING_TOOL_ALLOWLIST } from "../src/mcps/public/publicTradingMcp";
+  PublicTradingMcpClient,
+  PUBLIC_TRADING_TOOL_ALLOWLIST,
+} from "../src/mcps/public/publicTradingMcp";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import {
   BROKER_CATALOG,
@@ -83,11 +83,19 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
     required: ["symbol", "instrument_type", "order_side", "order_type", "quantity"],
   },
   place_multileg_order: {
-    properties: { legs: { type: "array" }, quantity: { type: "number" }, limit_price: { type: "number" } },
+    properties: {
+      legs: { type: "array" },
+      quantity: { type: "number" },
+      limit_price: { type: "number" },
+    },
     required: ["legs", "quantity"],
   },
   preflight_multileg_order: {
-    properties: { legs: { type: "array" }, quantity: { type: "number" }, limit_price: { type: "number" } },
+    properties: {
+      legs: { type: "array" },
+      quantity: { type: "number" },
+      limit_price: { type: "number" },
+    },
     required: ["legs", "quantity"],
   },
   cancel_order: {
@@ -103,17 +111,32 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
 };
 
 const TOOL_RESULTS: Record<string, unknown> = {
-  get_accounts: { accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual" }] },
+  get_accounts: {
+    accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual" }],
+  },
   get_portfolio: {
     positions: [{ symbol: "AAPL", quantity: 10, market_value: 3423.7, average_cost: 300 }],
     buying_power: 5000,
   },
   get_orders: {
     orders: [
-      { order_id: "ord-1", symbol: "AAPL", side: "BUY", quantity: 1, status: "FILLED", filled_quantity: 1, average_price: 342.37 },
+      {
+        order_id: "ord-1",
+        symbol: "AAPL",
+        side: "BUY",
+        quantity: 1,
+        status: "FILLED",
+        filled_quantity: 1,
+        average_price: 342.37,
+      },
     ],
   },
-  preflight_order: { valid: true, estimated_total: 342.37, estimated_fees: 0, buying_power_after: 4657.63 },
+  preflight_order: {
+    valid: true,
+    estimated_total: 342.37,
+    estimated_fees: 0,
+    buying_power_after: 4657.63,
+  },
   place_order: { order_id: "ord-99", status: "NEW" },
   place_multileg_order: { order_id: "ord-100", status: "NEW" },
   cancel_order: { order_id: "ord-1", status: "CANCELLED" },
@@ -177,7 +200,11 @@ function stubDataProvider() {
       capability: "optionsChains",
       result: { symbol: "AAPL", underlyingPrice: 342.37, pairs: [] },
     }),
-    getOptionExpiryDates: async () => ({ providerId: "public", capability: "optionsChains", result: [] }),
+    getOptionExpiryDates: async () => ({
+      providerId: "public",
+      capability: "optionsChains",
+      result: [],
+    }),
   };
 }
 
@@ -187,11 +214,17 @@ function makePlatform(calls: RpcCall[], overrideEnv: "paper" | "live", orm?: unk
   // the D1 broker adapter, so the env carries a MockD1Database
   // (no token is stored here, so no encryption key is needed
   // for the read: an empty broker table reads as absent).
-  return new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, orm as never, "test-login", overrideEnv, {
-    accessTokenProvider: tokenProvider,
-    fetchImpl: fakePublicFetch(calls) as typeof fetch,
-    dataProvider: stubDataProvider() as never,
-  });
+  return new PublicTradingPlatform(
+    { AGENT_DB: new MockD1Database() } as Env,
+    orm as never,
+    "test-login",
+    overrideEnv,
+    {
+      accessTokenProvider: tokenProvider,
+      fetchImpl: fakePublicFetch(calls) as typeof fetch,
+      dataProvider: stubDataProvider() as never,
+    },
+  );
 }
 
 describe("Slice C — the trading client is a second allow-list over the same transport", () => {
@@ -242,7 +275,9 @@ describe("Slice C — the trading client is a second allow-list over the same tr
       accessTokenProvider: tokenProvider,
       fetchImpl: fakePublicFetch(calls) as typeof fetch,
     });
-    await expect(dataClient.callToolText("place_order", {})).rejects.toThrow(/not on the Public data allow-list/);
+    await expect(dataClient.callToolText("place_order", {})).rejects.toThrow(
+      /not on the Public data allow-list/,
+    );
     expect(calls).toEqual([]);
     expect([...PUBLIC_DATA_TOOL_ALLOWLIST]).toEqual([
       "get_accounts",
@@ -256,7 +291,9 @@ describe("Slice C — the trading client is a second allow-list over the same tr
   it("a trading client refuses data-only tools, and probes tools/list at first use", async () => {
     const calls: RpcCall[] = [];
     const client = makeClient(calls);
-    await expect(client.callTradingTool("get_option_chain", {})).rejects.toThrow(/not on the Public trading allow-list/);
+    await expect(client.callTradingTool("get_option_chain", {})).rejects.toThrow(
+      /not on the Public trading allow-list/,
+    );
     expect(calls).toEqual([]);
     const accounts = await client.callTradingTool("get_accounts", {});
     expect(calls[0].method).toBe("tools/list");
@@ -271,7 +308,7 @@ describe("Slice C — the trading client is a second allow-list over the same tr
     // server's tools/list does not offer it: the probe must refuse it
     // by name, never guess the call through.
     await expect(client.callTradingTool("place_call_credit_spread", {})).rejects.toThrow(
-      /not offered by this Public MCP server/
+      /not offered by this Public MCP server/,
     );
   });
 });
@@ -286,10 +323,16 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(status.configured).toBe(true);
     expect(status.protocol).toBe("mcp_json_rpc");
     expect(status.activeEnvironment).toBe("paper");
-    const noToken = new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, "test-login", "paper", {
-      accessTokenProvider: async () => null,
-      fetchImpl: fakePublicFetch(calls) as typeof fetch,
-    });
+    const noToken = new PublicTradingPlatform(
+      { AGENT_DB: new MockD1Database() } as Env,
+      undefined,
+      "test-login",
+      "paper",
+      {
+        accessTokenProvider: async () => null,
+        fetchImpl: fakePublicFetch(calls) as typeof fetch,
+      },
+    );
     expect((await noToken.getStatus()).configured).toBe(false);
   });
 
@@ -431,8 +474,16 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     const platform = makePlatform(calls, "paper");
     (platform as unknown as { dataProvider: unknown }).dataProvider = {
       getQuote: async () => ({ providerId: "public", capability: "quotes", result: quote }),
-      getOptionsChain: async () => ({ providerId: "public", capability: "optionsChains", result: chain }),
-      getOptionExpiryDates: async () => ({ providerId: "public", capability: "optionsChains", result: [] }),
+      getOptionsChain: async () => ({
+        providerId: "public",
+        capability: "optionsChains",
+        result: chain,
+      }),
+      getOptionExpiryDates: async () => ({
+        providerId: "public",
+        capability: "optionsChains",
+        result: [],
+      }),
     };
     const got = await platform.getQuote("AAPL");
     expect(got.symbol).toBe("AAPL");
@@ -446,7 +497,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
 
 describe("Slice C — catalog, registry, presentation, identities carry public", () => {
   it("the catalog carries public: personal_token, equity+options, honest supports, copilot block", () => {
-    expect((BROKER_IDS as readonly string[])).toContain("public");
+    expect(BROKER_IDS as readonly string[]).toContain("public");
     expect(isBrokerId("public")).toBe(true);
     const entry = BROKER_CATALOG.public as (typeof BROKER_CATALOG)["alpaca"];
     expect(entry.id).toBe("public");
@@ -495,7 +546,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect(registered).toContain("public");
     expect(() => assertBrokerCatalogComplete(registered)).not.toThrow();
     for (const id of ROUTED_BROKER_IDS) expect(registered).toContain(id);
-    expect((ROUTED_BROKER_IDS as readonly string[])).toContain("public");
+    expect(ROUTED_BROKER_IDS as readonly string[]).toContain("public");
   });
 
   it("presentation names Public in its own words — preview-only in paper mode, never paper trading", () => {
@@ -539,7 +590,9 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     // FAILURE_IDENTITY_READ_FAILED) + 4 (#5119 research codes) + 2
     // (#5229: SUCCESS_REFERRAL_RULES_READ +
     // SUCCESS_REFERRAL_RULES_UPDATED).
-    expect(Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes)).toHaveLength(343); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +13 (#8018: FAILURE_SCREENER_* run-path codes)
+    expect(
+      Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes),
+    ).toHaveLength(346); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +13 (#8018: FAILURE_SCREENER_* run-path codes); +2 (#8559: FAILURE_CORPUS_SYNC_NO_WORKER_HOME, FAILURE_ADAPTATION_ROUTE_UNAVAILABLE); +1 (#8711: FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE)
   });
 
   it("the OAuth scopes request trading.write (the connect grant must cover placement)", () => {
@@ -570,7 +623,12 @@ describe("Slice C — the neutral Public connect read", () => {
       idFromName: (name: string) => ({ name }),
       get: () => ({
         fetch: async (request: Request): Promise<Response> => {
-          const payload = (await request.json()) as { op: string; ns: string; key: string; value?: string };
+          const payload = (await request.json()) as {
+            op: string;
+            ns: string;
+            key: string;
+            value?: string;
+          };
           const key = `${payload.ns}${payload.key}`;
           if (payload.op === "get") return Response.json({ value: rows.get(key) ?? null });
           if (payload.op === "put") {
