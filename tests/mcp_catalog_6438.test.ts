@@ -3,7 +3,7 @@
  *
  * One server catalogue, consumed by every surface: the Tools tab, the
  * chat Endpoints tab (McpApiExplorer), and the IAAA admin MCP tab all
- * read the served catalogue (GET /api/v2/mcp/catalog) instead of the
+ * read the served catalogue (GET /api/v2/mcp/catalogs) instead of the
  * hand-maintained `src/client/mcpEndpointsData.ts`. The pins below are
  * the completeness contract for that move:
  *
@@ -28,7 +28,14 @@ import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   GENERATED_SCREENER_TOOLS,
+  GENERATED_SUPRASOC_TOOLS,
+  GENERATED_OPTIONS_COPILOT_TOOLS,
+  GENERATED_STOCK_COPILOT_TOOLS,
+  GENERATED_TRADING_TOOLS,
+  GENERATED_SUPRADOC_TOOLS,
   GENERATED_SOC_TOOLS,
+  GENERATED_SUPRAPUB_SNAP_TOOLS,
+  GENERATED_SUPRARSI_BROWSER_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -36,10 +43,7 @@ import {
 } from "../src/mcps/openaimp/index";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import {
-  buildMcpCatalog,
-  type ServedMcpCatalog,
-} from "../src/mcps/openaimp/catalog";
+import { buildMcpCatalog, type ServedMcpCatalog } from "../src/mcps/openaimp/catalog";
 import {
   fetchMcpCatalog,
   parseMcpCatalog,
@@ -129,13 +133,27 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated screener + SupraSoc tools, never platform commands.
+    // the generated door tools (screener, count derived from
+    // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
+    // commands (#7793 shrink-only).
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
-      sortedNames(catalog.tools.map((t) => t.name).filter(
-        (n) => !factory.some((t) => t.name === n),
-      )),
-    ).toEqual(sortedNames([...GENERATED_SCREENER_TOOLS, ...GENERATED_SOC_TOOLS].map((t) => t.name)));
+      sortedNames(
+        catalog.tools.map((t) => t.name).filter((n) => !factory.some((t) => t.name === n)),
+      ),
+    ).toEqual(
+      sortedNames([
+        ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
+        ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
+        ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
+        ...GENERATED_TRADING_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRADOC_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRAPUB_SNAP_TOOLS.map((t) => t.name),
+        ...GENERATED_SUPRARSI_BROWSER_TOOLS.map((t) => t.name),
+        ...GENERATED_SOC_TOOLS.map((t) => t.name),
+      ]),
+    );
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
@@ -194,10 +212,7 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       for (const prop of required) {
         expect(tool.sampleArgs).toHaveProperty(prop);
         expect(
-          typeMatches(
-            tool.sampleArgs[prop],
-            served.inputSchema.properties[prop]?.type ?? "string",
-          ),
+          typeMatches(tool.sampleArgs[prop], served.inputSchema.properties[prop]?.type ?? "string"),
         ).toBe(true);
       }
       for (const prop of Object.keys(tool.sampleArgs)) {
@@ -281,7 +296,7 @@ describe("mcp catalog 6438 — fetch + parse fail closed", () => {
     });
     const catalog = await fetchMcpCatalog();
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalog");
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalogs");
     expect(catalog.tools[0].name).toBe("knowledge_search");
     expect(catalog.tools[0].category).toBe("mcp:read");
   });

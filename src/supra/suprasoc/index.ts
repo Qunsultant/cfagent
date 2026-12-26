@@ -10,6 +10,15 @@
  * no deep imports into capability internals.
  */
 export { SUPRASOC_IDENTITY } from "./core/identity";
+export {
+  SUPRASOC_BIZCOPILOT_OPERATIONS,
+  SUPRASOC_MCP_TOOL_METADATA,
+  executeSupraSocBizCopilotTool,
+  isSupraSocBizCopilotTool,
+  registerSupraSocMcpTools,
+} from "./doors/bizCopilotMcpTools";
+
+export { registerSupraSocCommercialRoutes, SUPRASOC_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
 // #7793 BIZ/TENANT slice: one operations array deriving api_soc_*
 // REST routes + mcp_soc_* MCP tools over the core biz service.
 export * from "./doors/operations";

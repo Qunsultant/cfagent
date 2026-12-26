@@ -41,6 +41,7 @@ import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { SUPRARSI_BROWSER_OPERATIONS } from "../../suprarsi/doors/browserToolMcpTools";
 import {
   SUPRASEC_DOOR_OPERATIONS,
   deriveSupraSecApiName,
@@ -49,11 +50,18 @@ import {
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
 import { SUPRASET_DOOR_OPERATIONS } from "@supra/set";
+import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
+import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
+import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
+import { TRADING_OPERATIONS } from "../../supraexe/doors/tradingMcpTools";
+import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
 import {
   defineOperation,
   type OperationDeclaration,
+  type OperationScope,
 } from "./operations";
 
 export type { OperationDeclaration } from "./operations";
@@ -84,21 +92,43 @@ const tikOperations = (): OperationDeclaration[] =>
     }),
   );
 
-const pubOperations = (): OperationDeclaration[] =>
-  SUPRAPUB_DOOR_OPERATIONS.map((op) =>
+const tapOperations = (): OperationDeclaration[] =>
+  SUPRATAP_DOOR_OPERATIONS.map((op) =>
     defineOperation({
-      capability: "suprapub",
-      slug: "pub",
-      operation: op.name.replace(/^pub_/, ""),
-      apiName: op.name,
-      mcpName: op.name,
-      scope: op.scope === "mcp:write" ? "write" : "read",
+      // Uniform fields live on the one definition in the door home
+      // (#7793); this catalogue reads them, never restates them.
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
       method: op.method,
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+      source: op.source,
+    }),
+  );
+
+const pubOperations = (): OperationDeclaration[] =>
+  SUPRAPUB_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      // Preserve served scope semantics: mcp:trade stays trade,
+      // never downgraded to write/read.
+      scope: op.scope.replace(/^mcp:/, "") as OperationScope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
     }),
   );
 
@@ -127,6 +157,113 @@ const screenerOperations = (): OperationDeclaration[] =>
       capability: "suprares",
       slug: "screener",
       operation: op.name.replace(/^screener_/, ""),
+      operationId: op.id,
+      apiName: op.id,
+      mcpName: op.mcpTool,
+      scope: op.access.scope.replace(/^mcp:/, "") as "read" | "write",
+      method: op.method,
+      path: op.path,
+      description: op.summary,
+      inputSchema: op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
+      outputSchema: op.responseSchema,
+      source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
+    }),
+  );
+
+const docOperations = (): OperationDeclaration[] =>
+  // Uniform fields live on the one definition in the door home
+  // (#7800); this catalogue reads them, never restates them.
+  Object.values(SUPRADOC_OPERATIONS).map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
+
+const socOperations = (): OperationDeclaration[] =>
+  SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprasoc",
+      slug: "soc",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: "write",
+      method: "post",
+      path: `/api/v2/soc/bizcopilot/${op.name.replace(/^manage_/, "")}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
+    }),
+  );
+
+const optionsCopilotOperations = (): OperationDeclaration[] =>
+  OPTIONS_COPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "res",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: "write",
+      method: "post",
+      path: `/api/v2/res/options-copilot/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_OPERATIONS",
+    }),
+  );
+
+const stockCopilotOperations = (): OperationDeclaration[] =>
+  STOCK_COPILOT_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "res",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.scope === "mcp:write" ? "post" : "get",
+      path: `/api/v2/res/stock-copilot/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprares/doors/stockCopilotMcpTools.ts:STOCK_COPILOT_OPERATIONS",
+    }),
+  );
+
+const tradingOperations = (): OperationDeclaration[] =>
+  TRADING_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supraexe",
+      slug: "exe",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:trade" ? "write" : "read",
+      method: op.scope === "mcp:trade" ? "post" : "get",
+      path: `/api/v2/exe/trading/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "supraexe/doors/tradingMcpTools.ts:TRADING_OPERATIONS",
+    }),
+  );
+
+const optionsOperations = (): OperationDeclaration[] =>
+  OPTIONS_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "options",
+      operation: op.name.replace(/^options_/, ""),
       operationId: op.operationId,
       apiName: op.apiName,
       mcpName: op.mcpName,
@@ -134,33 +271,14 @@ const screenerOperations = (): OperationDeclaration[] =>
       method: op.method,
       path: op.path,
       description: op.summary,
-      inputSchema:
-        op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
+      inputSchema: op.requestBody ?? op.requestQuery,
       outputSchema: op.responseSchema,
-      source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
-    }),
-  );
-
-const docOperations = (): OperationDeclaration[] =>
-  Object.entries(SUPRADOC_OPERATIONS).map(([operation, op]) =>
-    defineOperation({
-      capability: "supradoc",
-      slug: "doc",
-      operation,
-      apiName: operation,
-      mcpName: operation,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.input,
-      outputSchema: op.output,
-      source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
+      source: "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS",
     }),
   );
 
 
-const socOperations = (): OperationDeclaration[] =>
+const socBizOperations = (): OperationDeclaration[] =>
   SUPRASOC_DOOR_OPERATIONS.map((op) =>
     defineOperation({
       capability: "suprasoc",
@@ -185,20 +303,41 @@ const socOperations = (): OperationDeclaration[] =>
  */
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
+  ...tapOperations(),
   ...pubOperations(),
+  ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprarsi",
+      slug: "rsi",
+      operation: op.name,
+      apiName: op.name,
+      mcpName: op.name,
+      // Preserve served scope semantics: mcp:trade stays trade,
+      // never downgraded to write/read.
+      scope: op.scope.replace(/^mcp:/, "") as OperationScope,
+      method: "post",
+      path: `/api/v2/rsi/browser/${op.name}`,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "suprarsi/doors/browserToolMcpTools.ts:SUPRARSI_BROWSER_OPERATIONS",
+    }),
+  ),
   ...secOperations(),
   ...screenerOperations(),
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
   ...socOperations(),
+  ...socBizOperations(),
+  ...optionsCopilotOperations(),
+  ...stockCopilotOperations(),
+  ...tradingOperations(),
+  ...optionsOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */
 export function operationEntries(slug?: string): OperationDeclaration[] {
-  return slug
-    ? OPERATION_CATALOGUE.filter((op) => op.slug === slug)
-    : [...OPERATION_CATALOGUE];
+  return slug ? OPERATION_CATALOGUE.filter((op) => op.slug === slug) : [...OPERATION_CATALOGUE];
 }
 
 /** Look up by actual or canonical api/mcp name; null when absent. */

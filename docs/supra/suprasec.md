@@ -11,11 +11,19 @@ and scoped issuance of credentials to capabilities through its port.
 No capability holds its own secret store; a secret a capability needs is
 issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
 cannot be overruled by an agent seeking release — that is the CISO boundary
-(platforms.md §2), and it holds for every lane.
+(hubs/README.md §2), and it holds for every lane.
 
 SupraSec does not execute jobs, decide when work fires, or carry the
 execution context. It decides trust; SupraWho carries the context that trust
 decision travels in.
+
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Permission decisions, identity/access policy, credential references and custody | Adapters, data, execution context carriage |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 ## 1. Trust contract
 
@@ -110,8 +118,18 @@ declared. Threat detection and containment are incomplete.
   `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
   security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
+  Session resolution follows the same switch (#8463):
+  `authenticateRequest` in standalone mode resolves through the
+  existing `sessionRemoteVerdict` door (login created the session in
+  `sechubdb`, so the local store can never read it), fail-closed
+  named on transport failure, verdict mapped to `SessionData`
+  verbatim; a request already carrying the valid internal token is
+  on the authority side and resolves locally (no recursion). The
+  root `session_unreadable` redirect logs `core.session_unreadable`
+  with candidate count + reason class, and login verifies read-back
+  of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (caller resolution, execution context, MCP, PDP checks);
+  in-process (execution context, MCP, PDP checks);
   see `docs/supra/hubs/sechub.md`.
 
 **Open:**
@@ -143,6 +161,7 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 ## Future technology evaluation (#7736, after extraction)
 
 Existing-only extraction first; the following are evaluation candidates
@@ -171,3 +190,69 @@ none is adopted by this record:
 - **PIP** (policy information): shared — Zitadel identity attributes
   (store-all, #5160), our membership/subscription/quota data.
 - **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
+
+
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+
+## SupraPub one-job wiring (#7884)
+
+Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry doors `pub_slack_*` under registry authz (#7884). Served MCP total 170.
+
+CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
+
+- #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
+Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+and slack_send_pre_trade_approval mcp:trade declared in
+mcpPermissionPorts for chat authorization and catalogue grouping.
+## Experience boundary — SupraExp owns sign-in experience (#8514)
+
+SupraExp owns every experience; SupraSec is server-only and has no
+client entry. Sign-in outcome and return-target vocabulary live in
+SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
+browser code and SupraSec both consume that door. Quota families
+reach the browser through the approved-free-quota API door response,
+never a SupraSec import. The client-graph gate
+(`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
+change) fails by name on any `node:` specifier or `@supra/sec*`
+import reachable from `src/client/main.tsx`. #CAIO-quns
+## IdP profile config D1 fix (#8471)
+
+`/api/v2/sec/iaaa/identity-profile/config` reads/writes D1 via
+`resolveSupraSec(env)` (`readIdpProfileConfig`/`writeIdpProfileConfig`,
+same keys/validator). The prior OrchestratorAgent RPC methods did not
+exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+## Tenant parent ensure (#8541)
+
+Profile writes ensure the `tenants` parent row first
+(`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
+login-derived tenant never FK-fails first-run; FK never relaxed.
+## Profile door projection (#8556)
+
+The `accountProfile` GET/POST response schema
+(`src/supra/suprasec/doors/profileSchemas.ts`, drizzle-zod-derived
+from `agentUserProfiles`, #8457) declares the full profile view
+(userLogin, nullable fields, tenant, IdP fields, diverged,
+provenance); door projection strips undeclared fields, so an
+incomplete schema removed userLogin and the client rendered the
+generic could-not-load fallback on a 200.
+The @supra/sec barrel is the server surface (doors, MCP tools,
+adapters) and reaches `node:async_hooks` through the transaction
+aspect; importing it from client code crashes the browser at import
+time (`AsyncLocalStorage is not a constructor`, blank page after
+sign-in — #8328 defect class, regressed via the barrel in #8382).
+Client-reachable code imports pure vocabulary only from
+`@supra/sec/client` (`src/supra/suprasec/client.ts`:
+APPROVED_FREE_QUOTA_FAMILIES, auth-outcome and return-target
+helpers), the same mechanism as @supra/pub/client and
+@supra/set/client (#8335). Mechanical gate:
+`tests/client_graph_no_node_8328.test.ts` walks the value-import
+graph from `src/client/main.tsx` and is selected on every `src/`
+change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+
+**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
+
+- #8628: dead SupraSec envPort `orchestratorAgent` accessor deleted (zero consumers; Worker/D1 execution needs no DO binding accessor).
+
+Scope note (#7793 suprasoc slice, 2026-12-25): permission scopes for the generated suprasoc doors are declared statically in SupraSec with legacy parity; generator scope vocabulary maps admin/execute to write and preserves trade.

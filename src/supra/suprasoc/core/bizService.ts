@@ -55,7 +55,7 @@ import {
 } from "../../../services/bizCopilotTenants";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import type { StoreOperators } from "@supra/sec";
 import { axisIds, resolveValue } from "../../../config/vocabulary";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 
@@ -371,7 +371,7 @@ export async function getRevenueSummary(context: SocDoorDeps): Promise<any> {
   return computeMarketplaceRevenueSummary(
     mp,
     context.orm ? context.orm.transactions : EMPTY_LEDGER_PORT,
-    context.orm?.usageEvents?.listAllWithDetail() ?? [],
+    (await context.orm?.usageEvents?.listAllWithDetail()) ?? [],
   );
 }
 

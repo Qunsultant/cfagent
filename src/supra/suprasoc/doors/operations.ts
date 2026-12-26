@@ -44,12 +44,18 @@ export const socOutputSchema = z.object({
 export type SocOutput = z.infer<typeof socOutputSchema>;
 
 export interface SocDoorOperation {
+  /** Uniform operation definition fields (#8394 generator). */
+  capability: "suprasoc";
+  slug: "soc";
   operation: string;
   apiName: string;
   mcpName: string;
+  source: "suprasoc/doors/operations.ts:SUPRASOC_DOOR_OPERATIONS";
   description: string;
+  /** Generator scope vocabulary (read/write/trade axis); admin maps to write. */
+  scope: "mcp:read" | "mcp:write" | "mcp:trade";
   /** Permission scope declared for the MCP tool (legacy parity). */
-  scope: McpScope;
+  permissionScope: McpScope;
   method: "post";
   path: string;
   inputSchema: z.ZodTypeAny;
@@ -72,11 +78,15 @@ function define(
   run: (input: any, context: SocDoorDeps) => Promise<unknown>,
 ): SocDoorOperation {
   return {
+    capability: "suprasoc",
+    slug: "soc",
     operation,
     apiName: socApiNameFor(operation),
     mcpName: socMcpNameFor(operation),
+    source: "suprasoc/doors/operations.ts:SUPRASOC_DOOR_OPERATIONS",
     description,
-    scope,
+    scope: scope === "mcp:admin" || scope === "mcp:execute" || scope === "mcp:payments" ? "mcp:write" : scope,
+    permissionScope: scope,
     method: "post",
     path: "/api/v2/soc/" + socApiNameFor(operation),
     inputSchema,
@@ -125,7 +135,7 @@ export const SUPRASOC_DOOR_OPERATIONS: SocDoorOperation[] = [
 
 
 /** MCP metadata derived from the registry (v2 scope vocabulary). */
-export const SUPRASOC_MCP_TOOL_METADATA = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
+export const SUPRASOC_BIZ_MCP_TOOL_METADATA = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,
   scope: op.scope,
   executionMode: "sync" as const,
@@ -135,7 +145,7 @@ export const SUPRASOC_MCP_TOOL_METADATA = SUPRASOC_DOOR_OPERATIONS.map((op) => (
 /** Declare every soc tool scope once (legacy scope parity). */
 export function declareSupraSocToolScopes(): void {
   for (const op of SUPRASOC_DOOR_OPERATIONS) {
-    if (!resolveToolScope(op.mcpName)) declareToolScope(op.mcpName, op.scope);
+    if (!resolveToolScope(op.mcpName)) declareToolScope(op.mcpName, op.permissionScope);
   }
 }
 
@@ -148,7 +158,7 @@ export interface SocMcpCaller {
  * Register every SupraSoc MCP tool directly from the capability
  * home — the one registration path on the v2 MCP server.
  */
-export function registerSupraSocMcpTools(
+export function registerSupraSocBizMcpTools(
   server: McpServer,
   env: Env,
   caller: SocMcpCaller,

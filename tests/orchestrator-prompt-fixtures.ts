@@ -1,6 +1,6 @@
 /** GENERATED FIXTURES — issue #668 (step 3a), captured 2026-10-20 from the
  * PRE-EXTRACTION system-prompt template in OrchestratorAgent.runAgenticChatTurn
- * (src/agents/orchestrator.ts) by mechanically substituting fixture inputs into
+ * (src/supra/supravia/adapters/orchestratorWorkerHost.ts) by mechanically substituting fixture inputs into
  * the template literal. These strings are the byte-identity contract for
  * buildOrchestratorSystemPrompt: if the builder (or a future edit) drifts from
  * what the live turn produced before extraction, this file's consumers fail.
@@ -40,6 +40,12 @@
  * Verified the same way against `plain`: the ONLY differences are
  * the route line, the delimited biz context + narration line, and
  * the appended RETRIEVED_CONTENT_RULE.
+ *
+ * #7466 re-point: the three bizCopilot* entries were removed with the
+ * deterministic BizCopilot branches (results now return as MCP tool
+ * outcomes, not prompt context); remaining entries gained the two
+ * manage_accounts/manage_channels steering lines by mechanical
+ * transformation, everything else byte-identical.
  *
  * #4741 re-point: all six entries were updated by mechanical
  * transformation of the captured strings — the one steering line

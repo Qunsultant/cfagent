@@ -1,6 +1,6 @@
 /**
  * Issue #1763 — tool-attribution audit pin. The audit doc
- * (docs/architecture/security/tool-attribution-audit-1763.md) must
+ * (docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md) must
  * name every factory tool (from #1843's MCP_TOOL_SCOPES, pinned
  * against the live registry) and every scanner tool, so a future
  * tool added without an audit row fails loudly instead of silently
@@ -13,6 +13,14 @@ import { join } from "node:path";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+import { SUPRASOC_BIZ_MCP_TOOL_METADATA } from "@supra/soc";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA } from "../src/supra/suprarsi/doors/browserToolMcpTools";
+import { SUPRAPUB_MCP_TOOL_METADATA } from "../src/supra/suprapub/doors/operations";
+import { SUPRADOC_MCP_TOOL_METADATA } from "@supra/doc";
+import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
+import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -25,14 +33,30 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // #7838: the 12 mcp_screener_* tools are generated door tools, not
     // factory commands; their scope declarations derive from the one
     // operation definition and the v2 MCP server registers them.
-    const generated = SCREENER_MCP_TOOL_METADATA.map((t) => t.name);
+    // #7466: manage_accounts/manage_channels are SupraSoc door tools,
+    // likewise not factory commands (#7793 shrink-only).
+    const generated = [
+      ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8127: Options Copilot tools are SupraRes direct doors.
+      ...OPTIONS_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8129: Stock Copilot tools are SupraRes direct doors
+      // (pre-existing omission on main, fixed in this slice).
+      ...STOCK_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8340: trading tools are SupraExe Declared Doors.
+      ...TRADING_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRASOC_BIZ_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRARSI_BROWSER_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRAPUB_MCP_TOOL_METADATA.filter((t) => t.name.startsWith("pub_slack_")).map((t) => t.name),
+      ...SUPRADOC_MCP_TOOL_METADATA.map((t) => t.name),
+    ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
 
 
   it("audit doc names every factory tool and the 4 scanner tools", () => {
     const doc = readFileSync(
-      join(__dirname, "../docs/architecture/security/tool-attribution-audit-1763.md"),
+      join(__dirname, "../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md"),
       "utf8",
     );
     const tools = Object.keys(MCP_TOOL_SCOPES);

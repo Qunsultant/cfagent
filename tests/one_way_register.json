@@ -186,7 +186,8 @@
       "doors": {
         "v2Api": [
           "src/api/v2/routes/dataProvidersRoutes.ts",
-          "src/api/v2/routes/marketDataRoutes.ts"
+          "src/api/v2/routes/marketDataRoutes.ts",
+          "src/api/v2/routes/supratapRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/marketDataCommands.ts",
@@ -373,7 +374,7 @@
         "doors": true,
         "barrel": true
       },
-      "doc": "docs/architecture/design/suprarsi-design.md",
+      "doc": "docs/architecture/solution/suprarsi-solution.md",
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
       "doors": {
         "v2Api": [
@@ -609,7 +610,6 @@
           "src/supra/suprapub/adapters/optionsRunEmail.ts",
           "src/supra/suprapub/adapters/provisioningWelcome.ts",
           "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
-          "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
           "src/supra/suprapub/adapters/slackFiles.ts",
           "src/supra/suprapub/adapters/slackTransport.ts",
           "src/supra/suprapub/adapters/slackWebhookRateLimit.ts",
@@ -682,7 +682,7 @@
       "doc": "docs/supra/suprawho.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/identityRoutes.ts"
+          "src/supra/suprasec/doors/identityRoutes.ts"
         ],
         "mcp": [],
         "service": [
@@ -815,16 +815,16 @@
       "doc": "docs/supra/suprasec.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/authPublicRoutes.ts",
-          "src/api/v2/routes/iaaaRoutes.ts",
-          "src/api/v2/routes/identityRoutes.ts",
-          "src/api/v2/routes/oauthRoutes.ts",
+          "src/supra/suprasec/doors/authPublicRoutes.ts",
+          "src/supra/suprasec/doors/iaaaRoutes.ts",
+          "src/supra/suprasec/doors/identityRoutes.ts",
+          "src/supra/suprasec/doors/oauthRoutes.ts",
           "src/api/v2/routes/privacyUserRoutes.ts",
-          "src/api/v2/routes/securitySettingsRoutes.ts"
+          "src/supra/suprasec/doors/securitySettingsRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/accountBindingCommands.ts",
-          "src/mcps/openaimp/mcpPermissionPorts.ts"
+          "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"
         ],
         "service": [
           "src/supra/suprasec/core/seedingDispatch.ts"
@@ -975,7 +975,9 @@
           "src/api/v2/routes/suprasocRoutes.ts"
         ],
         "mcp": [
-          "src/supra/suprasoc/doors/operations.ts"
+          "src/supra/suprasoc/doors/operations.ts",
+          "src/mcps/openaimp/bizCopilotAccountCommands.ts",
+          "src/mcps/openaimp/bizCopilotChannelCommands.ts"
         ],
         "service": [],
         "missing": [
@@ -1597,7 +1599,7 @@
       {
         "id": "social",
         "surface": "shell",
-        "surfaceFile": "src/client/SocialPostingPanel.tsx"
+        "surfaceFile": "src/supra/suprapub/client/SocialPostingPanel.tsx"
       },
       {
         "id": "stock-hub",

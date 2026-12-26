@@ -37,12 +37,23 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * Shrink 2026-12-21 (#8127 Options Copilot direct doors): the two
+ * options command registrations left commands.ts; both tools
+ * register directly from the SupraRes home, baseline 164 -> 162.
+ *
+ * Shrink 2026-12-20 (#7800 SupraDoc direct MCP registration): the three
+ * report-asset command registrations left commands.ts; SupraDoc tools
+ * register directly from the capability home through one adapter call
+ * site, so self.registerTool sites drop 157 -> 155 and the baseline
+ * ratchets 166 -> 164 in the same PR.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (152) plus
- *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (8) = 160.
- *    #7793 BIZ/TENANT slice lowered 166 -> 160: five commands
+ *    src/** (129) plus `registerBootstrapDomainCommand("` calls in
+ *    src/services/platformDomainCommands.ts (8) = 137 exact recount
+ *    2026-12-25 (successor of #8008; main actual was 143 against a
+ *    stale 160 baseline — ratchet lowered to exact, never raised).
+ *    #7793 BIZ/TENANT slice: five commands
  *    (manage_categories/manage_referrals/manage_external_ads/
  *    get_revenue_summary/manage_tenants) moved to SupraSoc direct
  *    doors (mcp_soc_ + api_soc_ names) plus the get_revenue_summary
@@ -76,7 +87,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 160;
+const REGISTRATION_BASELINE = 137; // exact recount 2026-12-25 successor of #8008: main actual 143 (baseline 160 stale) -5 commands -1 bootstrap
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [
@@ -91,7 +102,7 @@ const REGISTRY_CONSUMER_ALLOWLIST = [
 ];
 
 const AGENT_TURN_TOOLS_ALLOWLIST = [
-  "src/agents/orchestrator.ts",
+  "src/agents/orchestrator/chatTurnContext.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
 ];
 

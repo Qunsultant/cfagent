@@ -109,6 +109,25 @@ scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusabl
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
+**BizCopilot MCP-only administration (issue 7466):** tenant, account, and
+channel administration in BizCopilot chat runs only through the
+`manage_tenants`, `manage_accounts`, and `manage_channels` MCP tools over
+the existing page-route executors. The deterministic branches and regex
+parsers in the Orchestrator turn are deleted; the Orchestrator is a thin
+think wrapper for this capability. `manage_accounts`/`manage_channels`
+are SupraSoc capability-service doors
+(`src/supra/suprasoc/doors/bizCopilotMcpTools.ts`, direct
+`server.registerTool` on /mcp/v2, catalog/chat discovery from the one
+operations registry) — not platform commands (issue 7793 shrink-only).
+
+Commercial doors (Phase B batch 1, #7388): 24 referral/lifecycle operations live in `src/supra/suprasoc/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSoc in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md). Distinct from the CLO #8008 biz/tenant direct doors (no operation-id overlap).
+
+Referral door projection (#8569): `referralBalance` declares the full
+handler view (expired/total/attribution/extension/rules) and one shared
+referral-rules schema serves balance + rules GET/POST in
+`src/api/commercialSchemas.ts`; undeclared fields are stripped at the
+door, so schema and handler fields must match exactly
+(`tests/referral_projection_8569.test.ts`).
 ## Direct doors (#7793 BIZ/TENANT slice)
 
 SupraSoc is the BizHub home for the growth/monetization operations
@@ -126,4 +145,4 @@ SupraFlo, no commands layer between an MCP client and the tool.
 Operations: `manage_categories`, `manage_referrals`,
 `manage_external_ads` (mcp:write), `get_revenue_summary`,
 `manage_tenants` (mcp:admin). Pinned by
-`tests/suprasoc_direct_doors_7793.test.ts`.
+`tests/supra/suprasoc/component/direct-doors.generated.contract.medium.i2.test.ts`.

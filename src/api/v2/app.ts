@@ -17,7 +17,7 @@ import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2Config";
-import { COOKIE_NAME } from "@supra/sec/sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
@@ -30,8 +30,9 @@ import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
 import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
+import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
+import { registerV2SupraDocRoutes } from "@supra/doc";
 import { registerV2SupraSocRoutes } from "./routes/suprasocRoutes";
-import { registerV2SupraDocRoutes } from "./routes/supradocRoutes";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
@@ -43,6 +44,9 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const cfg = getV2FoundationConfig();
 
   const app = createUnifiedOpenApiHono<V2HonoEnv>({
+    // Issue #7800: SupraDoc coded outcomes, never generic invalid_request.
+    validationCodeFor: (path) =>
+      path.startsWith("/api/v2/supradoc/") ? "SUPRADOC_INPUT_INVALID" : "invalid_request",
     notFoundCode: "route_not_found",
     notFoundPrefix: "No v2 route",
   });
@@ -53,7 +57,10 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     cors({
       origin: (origin) => {
         if (!origin) return undefined;
-        if (cfg.corsAllowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        if (
+          cfg.corsAllowedOrigins.includes(origin) ||
+          /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+        ) {
           return origin;
         }
         return undefined;
@@ -75,6 +82,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraFloRoutes(app);
   registerV2SupraPubRoutes(app);
   registerV2SupraTikRoutes(app);
+  registerV2SupraTapRoutes(app);
   registerV2SupraSocRoutes(app);
   registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
@@ -88,19 +96,17 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 
   // Unified MCP catalog endpoint spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`.
   const V2McpCatalogResponseSchema = z.object({
-    endpoints: z.array(z.record(z.string(), z.unknown())),
-    v2Tools: z.array(z.record(z.string(), z.unknown())),
-    platformTools: z.array(z.record(z.string(), z.unknown())),
-    scannerTools: z.array(z.record(z.string(), z.unknown())),
+    server: z.object({ name: z.string(), title: z.string(), version: z.string(), protocolVersion: z.string() }),
+    tools: z.array(z.record(z.string(), z.unknown())),
     resources: z.array(z.unknown()),
     prompts: z.array(z.unknown()),
-    totalTools: z.number(),
+    legacyRegistrationError: z.string().nullable(),
   });
 
   app.openapi(
     createRoute({
       method: "get",
-      path: "/api/v2/mcp/catalog",
+      path: "/api/v2/mcp/catalogs",
       tags: ["MCP, agents & chat"],
       summary: "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
       responses: {
@@ -121,7 +127,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
           401,
         );
       }
-      const catalog = await buildUnifiedV2McpCatalog();
+      const catalog = await buildUnifiedV2McpCatalog(c.env, c.get("caller") ?? undefined);
       return c.json(catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>, 200);
     },
   );
@@ -152,7 +158,10 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
       summary: "Unified v2 + legacy MCP Streamable HTTP endpoint (`@hono/mcp`)",
       responses: {
         200: { description: "MCP JSON-RPC 2.0 / Streamable HTTP response" },
-        401: { description: "Authentication required", content: { "application/json": { schema: V2ErrorSchema } } },
+        401: {
+          description: "Authentication required",
+          content: { "application/json": { schema: V2ErrorSchema } },
+        },
       },
     });
   }
@@ -169,7 +178,7 @@ const v2App = createV2App();
  * Issue #7387 — the ONE CSRF mechanism, applied once at the Worker
  * ingress (the front door). Hono's built-in `csrf` middleware is the
  * only gate: the retired custom #3113 double-submit gate
- * (`src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
+ * (`archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
  * no second copy of this middleware.
  *
  * Application scope mirrors the retired gate's contract, so no surface
@@ -310,34 +319,34 @@ export async function handleV2HttpRequest(
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
   const cfg = getV2FoundationConfig();
-  // #7780: SupraSec JSON doors live under /api/v2/sec/* and are
-  // registered by the unified domain apps (doors/iaaaRoutes,
-  // doors/authPublicRoutes), not the v2 foundation app — route the
-  // sec prefix there first or it would 404 in v2App.
-  // #7838: the SupraRes screener doors are the same shape —
-  // /api/v2/screener/* is registered by the market-data domain app
-  // (registerScreenerRoutes), not v2App; without this prefix route
-  // every screener door 404s behind the /api/v2/* claim below.
-  if (
-    path === "/api/v2/sec" ||
-    path.startsWith("/api/v2/sec/") ||
-    path === "/api/v2/screener" ||
-    path.startsWith("/api/v2/screener/")
-  ) {
+  if (path === cfg.mcpPath || path.startsWith(`${cfg.mcpPath}/`)) {
+    return v2App.fetch(request, env, ctx);
+  }
+  if (path.startsWith(`${cfg.apiPrefix}/`) || path === cfg.apiPrefix) {
+    // Domain doors also live under /api/v2/* but are registered by
+    // the unified domain apps, not the v2 foundation app
+    // (/api/v2/sec/* #7780, /api/v2/screener/* #7838,
+    // /api/v2/broker/positions in tradingRoutes). One mechanism,
+    // no per-prefix carve-outs: a foundation route_not_found falls
+    // through to the domain dispatch; a domain miss returns the
+    // foundation 404 unchanged. Matched foundation routes (incl.
+    // their 400/401/404 handler answers) never fall through.
+    const domainRequest = request.clone() as unknown as Request;
+    const res = await v2App.fetch(request, env, ctx);
+    if (res.status !== 404) return res;
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as {
+      code?: unknown;
+    } | null;
+    if (body?.code !== "route_not_found") return res;
     try {
       const { handleUnifiedDomainRoutes } = await import("./platformApp");
-      return await handleUnifiedDomainRoutes(request, env, path, ctx);
+      return (await handleUnifiedDomainRoutes(domainRequest, env, path, ctx)) ?? res;
     } catch {
-      return null;
+      return res;
     }
-  }
-  if (
-    path.startsWith(`${cfg.apiPrefix}/`) ||
-    path === cfg.apiPrefix ||
-    path === cfg.mcpPath ||
-    path.startsWith(`${cfg.mcpPath}/`)
-  ) {
-    return v2App.fetch(request, env, ctx);
   }
   try {
     const { handleUnifiedDomainRoutes } = await import("./platformApp");

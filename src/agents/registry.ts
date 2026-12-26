@@ -10,7 +10,7 @@
  * every section below against those sources; if a source moves, the
  * pin fails and this file is updated in the same PR (gitops §7).
  *
- * Vocabulary follows docs/architecture/agentic/doors-and-layers.md:
+ * Vocabulary follows docs/architecture/domains/agentic/doors-and-layers.md:
  * an A2A card is a SURFACE of its owning agent class, not an agent
  * (mesh survey contradiction 9); a channel is an ingress a person or
  * external system starts from; a door is an invocation surface with
@@ -25,6 +25,11 @@ import {
   resolveAgentCapabilityManifest,
   type AgentCapabilityManifest,
 } from "../actors/capabilityManifest";
+import {
+  SCREENER_OPERATION_NAMES,
+  SCREENER_SCREEN_RUN_MCP_TOOL,
+  screenerMcpToolName,
+} from "../supra/suprares/doors/screenerNames";
 
 export type MeshAgentKind = "agent" | "durable-object" | "mcp-agent";
 
@@ -99,7 +104,7 @@ export interface MeshChannelEntry {
 
 export interface MeshCommandSource {
   file: string;
-  kind: "readonly-name" | "deprecated-alias";
+  kind: "readonly-name" | "deprecated-alias" | "direct-tool";
 }
 
 export type MeshToolFamilyStatus = "live" | "degraded" | "absent";
@@ -156,51 +161,53 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "OrchestratorAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["ORCHESTRATOR_AGENT"],
-    sourceFile: "src/agents/orchestrator.ts",
+    bindings: [],
+    sourceFile: "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
     role: "Primary conversational agent: chat turns, the MAS tool surface, NLQ and goal/chain execution; owns the mas_* SQL ledger the fleet reads from.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on ORCHESTRATOR_AGENT (class OrchestratorAgent since migration v15, #2523) and routed for every chat turn; no recorded degradation.",
+      "Retired in #8485 (binding removed; wrangler v25 deleted_classes; no data migration — DO rows abandoned). Successor: OrchestratorWorkerHost plain Worker composition (src/supra/supravia/adapters/orchestratorWorkerHost.ts) over D1/R2, SupraTik scheduling. Zero Durable Object bindings remain.",
     notes:
-      "Exported from src/server.ts under its own name, OrchestratorAgent (the ORCHESTRATOR_AGENT binding's class_name since migration v15). Service and A2A addressing uses the shared orchestrator instance. The G0 rename (Agent Mesh S2 two-deploy rename, gate record #2326) is complete: migration v14 (#2330, Deploy A) tombstoned the colliding v9 own-name namespace — the registration created for #1387 sub-agent root resolution — and migration v15 (#2523, Deploy B) renamed this namespace (then bound as SEARCH_AGENT) onto OrchestratorAgent via renamed_classes, so the class's own-name namespace is the renamed namespace, instance names (logins) and stored state carried over, the SearchAgent export alias is retired, and ctx.exports[\"OrchestratorAgent\"] root resolution is restored. Issue #2570 finished the rename on the binding side: the binding itself is now named ORCHESTRATOR_AGENT (namespaces are per class, not per binding name, so no migration accompanied the binding rename).",
+      "No instance is resolved and no binding names this class. Chat/A2A/schedule surfaces execute in the Worker (routes, orchestratorWorkerExecutor, SupraTik runtime); deterministic state lives on D1/R2, never a Durable Object.",
   },
   {
     className: "ResearchAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["RESEARCH_AGENT"],
-    sourceFile: "src/agents/research-agent.ts",
+    bindings: [],
+    sourceFile: "src/supra/suprares/core/researchExecutor.ts",
     role: "Deep-research runs: discovery, source gathering, synthesis, optional publication.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on RESEARCH_AGENT and reachable through the chat door and agent-as-a-tool; no recorded degradation.",
+      "Retired in #8468 (binding removed; Wrangler migration v22 deleted_classes; no data migration — DO storage abandoned). Successor: SupraRes Worker executor (src/supra/suprares/core/researchExecutor.ts) over D1 research ports + R2 capture/artifacts, consumed by publish/routes/A2A workerHandler in the same PR.",
+    notes:
+      "No instance is resolved and no binding names this class. The research A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); deterministic stages run as SupraFlo work, never a Think turn.",
   },
   {
     className: "TradingAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["TRADING_AGENT"],
+    bindings: [],
     sourceFile: "src/agents/trading-agent.ts",
-    role: "E*TRADE trading agent: quotes, previews, and the human approval door; starts TradingTradeWorkflow for approved executions.",
-    status: "live",
+    role: "E*TRADE trading competency: quotes, previews, and the human approval door; starts TradingTradeWorkflow for approved executions.",
+    status: "retired",
     statusReason:
-      "Bound on TRADING_AGENT; proposals and the approval door are live (executions stay behind the human approval door by design, S9).",
+      "Retired in #8470 (binding removed; wrangler v22 deleted_classes). Successor: Worker free-function executor in src/agents/trading-agent.ts (env, explicit login) over D1 mas_trades/mas_events + TRADE_WORKFLOW approval; proposals and approval door live in Worker (executions behind human approval, S9).",
     notes:
-      "Chat reaches the proposal side through the G1 door (#2349, src/agents/orchestrator/meshDoors.ts), addressed to the acting user's own instance (trading:<login>): trade proposals via the preview-only stock_trading/options_trading services plus the accounts/positions/quote reads. Since S9/G4 (#2375) the chat turn also reaches the approval door through the same door: startTradeApproval starts the TradingTradeWorkflow run for a proposal and decideTradeApproval delivers the human's decision (authorizer DID derived server-side from the acting login), and the workflow's settle step calls executeApprovedOrder — which remains the one approval-door method with no direct chat caller.",
+      "#8470 Worker executor: chat door calls free functions directly with explicit acting login (proposals preview-only, accounts/positions/quote reads, approval start/decide via TRADE_WORKFLOW); workflow settle calls executeApprovedOrder, no direct chat caller.",
   },
   {
     className: "PaymentsAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["PAYMENTS_AGENT"],
-    sourceFile: "src/agents/payments-agent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/payments-agent.deprecated.ts",
     role: "Payments agent: DID-attested drafts and x402/MPP premium legs over the payments ledger.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on PAYMENTS_AGENT; budget checks and paid-request processing live behind the BudgetGuard; no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker payments executor (src/agents/payments/workerExecutor.ts) over mas_transactions + BudgetGuard, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Chat reaches budgetCheck + the read side (todaySpent/listPayments) through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts), checks attributed to AGENTIC_SPEND_AGENT_ID; processPaidRequest has no chat caller by design — the chat paid-request flow is S10/G5 (PaymentWorkflow).",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker payments executor (src/agents/payments/workerExecutor.ts) over mas_transactions + BudgetGuard.",
   },
   {
     // #5828 tombstone: the class is deprecated and frozen
@@ -226,12 +233,12 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "ScheduledAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SCHEDULED_AGENT"],
-    sourceFile: "src/agents/scheduled-agent.ts",
-    role: "Schedule catalogue and synthesized schedules/goals; singleton instance \"default\"; fires screens, research, and QA runs.",
-    status: "live",
+    bindings: [],
+    sourceFile: "archive/src/agents/scheduled-agent.deprecated.ts",
+    role: 'Schedule catalogue and synthesized schedules/goals; singleton instance "default"; fires screens, research, and QA runs.',
+    status: "retired",
     statusReason:
-      "Bound on SCHEDULED_AGENT; catalogue and triggers live; no recorded degradation.",
+      "Retired in #8494 (binding removed; Wrangler migration v24 deleted_classes; no data migration — DO rows abandoned); catalogue and triggers execute on the Worker SupraTik runtime over D1 (#8473).",
     notes:
       "Chat reaches the goal catalogue through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
   },
@@ -239,65 +246,53 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "BrowserAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["BROWSER_AGENT"],
-    sourceFile: "src/agents/browserAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/browserAgent.deprecated.ts",
     role: "Browser fetch, inspect, and screenshot over the Browser Rendering binding (BROWSER, declared in wrangler.jsonc).",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on BROWSER_AGENT with the BROWSER rendering binding declared in wrangler.jsonc (#2253); no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker browser executor (src/agents/browserA2aDispatch.ts) over BrowserService + webFetch/webSearch, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Chat reaches it through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"browser\" (A2A parity — the class is stateless/env-driven): transaction snap, page capture, and table scrape, results verbatim (a placeholder-labelled screenshot or a not-delivered outcome stays labelled). The door takes no caller-supplied webhookUrl — delivery targets are env configuration only (the survey §2.8 call, decided in #2351 following the #2223 A2A precedent).",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker browser executor (src/agents/browserA2aDispatch.ts) over BrowserService + webFetch/webSearch.",
   },
   {
     className: "SlackAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SLACK_AGENT"],
-    sourceFile: "src/agents/slackAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/slackAgent.deprecated.ts",
     role: "Slack app agent: slash commands, events, interactions, approval buttons.",
-    status: "live",
+    status: "retired",
     statusReason:
-      "Bound on SLACK_AGENT; ingress converged onto the shared channel handler (S13); no recorded degradation.",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker slack executor (src/supra/suprapub/doors/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker slack executor (src/supra/suprapub/doors/slackA2aDispatch.ts) over ETradeSlackTradingService + shared channel handler.",
   },
   {
     className: "AiSearchAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["AI_SEARCH_AGENT"],
-    sourceFile: "src/agents/aiSearchAgent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/aiSearchAgent.deprecated.ts",
     role: "AI Search agent (#2223): two-path search — Cloudflare AI Search namespace binding (primary), the shared instance's MCP endpoint (second) (src/agents/aiSearchPaths.ts). The former REST fallback was retired by #3342.",
-    status: "degraded",
+    status: "retired",
     statusReason:
-      "Degraded: the ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary; the record stays degraded until the #1169 seed+probe step verifies that path end-to-end; the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so it is not used) (see notes).",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: two-path runner (src/agents/aiSearchPaths.ts) via Worker dispatch/commands/routes, consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Landed after the mesh survey base (migration v12). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169; see src/types.ts) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary, while the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production). The former REST fallback path (AiSearchInstanceService over AI_SEARCH_ENDPOINT) was retired by #3342: the service is a deprecated shim and the var is deleted from wrangler.jsonc and src/types.ts. Chat reach (G1, verified in #2351): the chat turn already reaches this agent through the ai_search_agent_search command (#2250, src/mcps/openaimp/cloudflareAgentCommands.ts) — a typed stub over the AI_SEARCH_AGENT binding on the fixed service instance \"aisearch\", threading the turn's session login as callerLogin so report-type results are served only to their owner. No mesh-door command is added for it: a second door to the same agent would be a parallel implementation.",
-  },
-  {
-    className: "TickerAgent",
-    kind: "agent",
-    base: "PortThink",
-    bindings: ["TICKER_AGENT"],
-    sourceFile: "src/agents/ticker-agent.ts",
-    role: "Public market-quotes tape: one shared instance (\"ticker\") broadcasting quote ticks over WebSocket (#2230).",
-    status: "live",
-    statusReason:
-      "Bound on TICKER_AGENT; the public quotes tape broadcast is live; no recorded degradation.",
-    notes: "Landed after the mesh survey base (migration v11). Not routed through routeAgentRequest; no A2A surface.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: two-path runner (src/agents/aiSearchPaths.ts) via Worker dispatch/commands/routes.",
   },
   {
     className: "SandboxAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SANDBOX_AGENT"],
-    sourceFile: "src/agents/sandbox-agent.ts",
+    bindings: [],
+    sourceFile: "archive/src/agents/sandbox-agent.deprecated.ts",
     role: "Sandbox command agent (#2253): delegates execution to SandboxService.",
-    status: "degraded",
+    status: "retired",
     statusReason:
-      "Degraded: no container backend is configured (no containers declared in wrangler.jsonc), so run_command honestly returns executed:false; the class and its A2A surface are live, the execution backend is absent (see notes).",
+      "Retired in #8143 (binding removed; Wrangler migration v21 deleted_classes; class archived path-mirrored). Successor: Worker sandbox executor (src/agents/sandboxA2aDispatch.ts) over SandboxService (no container bound), consumed by A2A workerHandler surface, mesh doors and Worker routes in the same PR.",
     notes:
-      "Landed after the mesh survey base (migration v13). No container backend is configured, so runs honestly return executed:false. The A2A surface recorded as a follow-up landed in S15 (#2421): card + resolution + src/agents/sandboxA2aDispatch.ts (sandbox.status, sandbox.run_command) on the A2A edge gate; S16 (#2426) gave the surface its own mesh credential (A2A_TOKEN_SANDBOX — see the identity records), with the shared token as its transitional fallback. The #2253 wiring follow-up landed in #2732 (tracker #2708 A4): run_sandbox_command now resolves this class on the SANDBOX_AGENT binding and calls runCommand, so chat/MCP reach the capability through the class like the A2A and HTTP doors (see the census). The remaining owner step is the containers configuration alone.",
+      "No instance is resolved and no binding names this class. The A2A surface remains as Worker dispatch (src/a2a/resolution.ts workerHandler); successor: Worker sandbox executor (src/agents/sandboxA2aDispatch.ts) over SandboxService (no container bound).",
   },
   {
     className: "OptionsScannerMCP",
@@ -407,7 +402,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     className: "TradingAgent",
     did: "did:agent:openaimp:trading",
     identitySource:
-      "Name-derived acting identity: instanceUserLogin() inverts tradingAgentName(login); approval decisions require an authorizer DID derived server-side from the acting login (S9), and anonymous authorizers are refused.",
+      "#8470 explicit-login Worker executor; approval decisions require an authorizer DID derived server-side from the acting login (S9), anonymous authorizers refused. Instance-name identity archived.",
     a2aSurfaces: ["trading"],
     meshCredentials: ["A2A_TOKEN_TRADING"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
@@ -437,18 +432,18 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     meshCredentials: ["A2A_TOKEN_SCREENER"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
-      "Runs record their owner login (the service identity for A2A runs); goal-gather captures partition by the owner's login as tenantId (S16 — the shared \"default\" tenant literal is retired).",
+      'Runs record their owner login (the service identity for A2A runs); goal-gather captures partition by the owner\'s login as tenantId (S16 — the shared "default" tenant literal is retired).',
   },
   {
     className: "ScheduledAgent",
     did: null,
     identitySource:
-      "Singleton instance \"default\"; goals carry their owner login in the goal records and fired work acts as the goal owner; unattended spend names AGENTIC_SPEND_AGENT_ID explicitly (S3, #2327). No AGENT_DIDS entry is registered for this class.",
+      'Singleton instance "default"; goals carry their owner login in the goal records and fired work acts as the goal owner; unattended spend names AGENTIC_SPEND_AGENT_ID explicitly (S3, #2327). No AGENT_DIDS entry is registered for this class.',
     a2aSurfaces: ["scheduled"],
     meshCredentials: ["A2A_TOKEN_SCHEDULED"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
-      "Audit rows name their actor: the acting login for fired work; the reconciliation row carries the operator the route threaded, or SCHEDULED_AGENT_AUDIT_ACTOR when none was supplied (S16 — the \"system\" literal is retired).",
+      'Audit rows name their actor: the acting login for fired work; the reconciliation row carries the operator the route threaded, or SCHEDULED_AGENT_AUDIT_ACTOR when none was supplied (S16 — the "system" literal is retired).',
   },
   {
     className: "BrowserAgent",
@@ -465,7 +460,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     className: "SlackAgent",
     did: "did:agent:openaimp:slack",
     identitySource:
-      "Channel principals resolve through the shared channel handler: the #1262 connect-code link store binds Slack users to logins, and unlinked users are refused into the link flow; sessionKey() fails closed without a DO instance id (S13, #2412). Its A2A surface sits on the fixed instance \"slack\" behind the surface's mesh credential (S16).",
+      'Channel principals resolve through the shared channel handler: the #1262 connect-code link store binds Slack users to logins, and unlinked users are refused into the link flow; sessionKey() fails closed without a DO instance id (S13, #2412). Its A2A surface sits on the fixed instance "slack" behind the surface\'s mesh credential (S16).',
     a2aSurfaces: ["slack"],
     meshCredentials: ["A2A_TOKEN_SLACK"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
@@ -482,17 +477,6 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
       "Results are labelled with their serving path; report-type results are owner-bound to the caller's login and withheld on a missing or mismatched login (fail-safe).",
-  },
-  {
-    className: "TickerAgent",
-    did: null,
-    identitySource:
-      "A single shared instance (\"ticker\") addressed directly by server.ts. No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture).",
-    a2aSurfaces: [],
-    meshCredentials: [],
-    credentialPosture: NO_A2A_CREDENTIAL_POSTURE,
-    attribution:
-      "No attribution: the class keeps no audit and asserts no identity.",
   },
   {
     className: "SandboxAgent",
@@ -513,8 +497,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     a2aSurfaces: [],
     meshCredentials: [],
     credentialPosture: NO_A2A_CREDENTIAL_POSTURE,
-    attribution:
-      "Attribution is the payment receipt: payer wallet + facilitator verification.",
+    attribution: "Attribution is the payment receipt: payer wallet + facilitator verification.",
   },
 ];
 
@@ -541,12 +524,10 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     posture: "FORWARDER",
     identity:
       "App session: the verified session login names the instance (idFromName(userLogin)) — the instance name IS the session login; no channel mapping exists or is needed.",
-    gate:
-      "App session required before the socket is accepted (onBeforeConnect: origin check + session → 403/401; onBeforeRequest: session → 401).",
+    gate: "App session required before the socket is accepted (onBeforeConnect: origin check + session → 403/401; onBeforeRequest: session → 401).",
     parity:
       "Reference channel: the shared NLQ pipeline and the approval discipline are native here; channel parity is measured against this channel.",
-    adapter:
-      "src/server.ts — Agents SDK routing (routeAgentRequest); no adapter code of ours.",
+    adapter: "src/server.ts — Agents SDK routing (routeAgentRequest); no adapter code of ours.",
   },
   {
     id: "slack",
@@ -554,51 +535,50 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     ingress:
       "POST /slack/commands, /slack, /slack/events, /slack/interactions routes in src/server.ts; SDK-routed /agents/slack-agent/* reaches the same handler hosted by SlackAgent",
     terminatesAt:
-      "OrchestratorAgent (per-team instance slack_<teamId>) in production; SlackAgent when SDK-routed — both hosts run the one shared channel handler",
+      "Worker (handleSlackTradingIngress, session identity slack_<teamId>) in production; SDK-routed /agents/slack-agent/* runs the same shared channel handler Worker-side — no OrchestratorAgent DO hop",
     posture: "FORWARDER",
     identity:
       "Connect-code link store (#1262): Slack team+user → session login at tier trade, confirmed in an authenticated web session (POST /api/trading/slack/link); an unlinked Slack user gets an explicit refusal and can run the `link` DM command — workspace membership alone grants no tier. The session-authenticated simulator (/api/trading/slack/test) asserts the verified session login instead.",
-    gate:
-      "gateSlackRequest (src/supra/suprasec/core/throttle/webhookSecurity.ts) at the worker routes AND inside SlackAgent.onRequest — the Slack signing secret is mandatory (unconfigured → loud 503, bad signature → 401, 5-minute timestamp replay window); event deliveries are deduped on event_id in the shared handler (#2412); trade executions run through the shared approval engine.",
+    gate: "gateSlackRequest (src/supra/suprasec/core/throttle/webhookSecurity.ts) at the worker routes AND inside SlackAgent.onRequest — the Slack signing secret is mandatory (unconfigured → loud 503, bad signature → 401, 5-minute timestamp replay window); event deliveries are deduped on event_id in the shared handler (#2412); trade executions run through the shared approval engine.",
     parity:
       "Full: the channel runs the shared NLQ dependency set and the shared approval engine (#1262); channel NLQ is flagged untrustedContent unconditionally (#880).",
     adapter:
-      "src/server/routes/handlers/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production forward and SlackAgent.onRequest delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
+      "src/server/routes/handlers/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production Worker ingress and the SDK-routed ingress delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
     notes:
-      "Converged in S13 (#2412): SlackAgent.onRequest previously carried a parallel ingress (own principal resolution, service built with no NLQ deps); it now delegates to the shared handler with an agent-hosted context, so behavior cannot differ by entry point. The production host stays the per-team orchestrator instance because the NLQ dep set is host-bound (scheduling callbacks live on OrchestratorAgent; the draft ledger lives in the host instance's ORM).",
+      "Converged in S13 (#2412): SlackAgent.onRequest previously carried a parallel ingress (own principal resolution, service built with no NLQ deps); it now delegates to the shared handler with an agent-hosted context, so behavior cannot differ by entry point. Production ingress is Worker-served (DO-exit): D1 orm/audit, NLQ scheduling armed through the SupraTik ScheduledAgent stub, session identity slack_<teamId> preserved.",
   },
   {
     id: "email",
     name: "Email",
     ingress:
-      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound forwards to the same DO route",
-    terminatesAt: "OrchestratorAgent (shared inbound-email instance; DO route /trading/email/inbound)",
+      "Worker email() handler in src/server.ts → handleCloudflareEmailMessage; HTTP variant POST /api/trading/email/inbound runs the same shared handler in the Worker (#8628)",
+    terminatesAt:
+      "Worker (handleTradingIntegrationsRoutes over D1 ORM/audit; session key inbound-email)",
     posture: "FORWARDER",
     identity:
       "Sender → login via CHANNEL_EMAIL_PRINCIPALS, gated by Authentication-Results (DKIM/SPF) — the parsed sender address is never used for routing; the session-authenticated simulator asserts the verified session login. An unmapped sender still constructs the service so it receives an explicit refusal; it runs nothing.",
-    gate:
-      "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check inside the DO); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
+    gate: "Order execution only via signed approval links (#1262 Phase 5: token signature + expiry + principal-map re-check in the Worker handler); trade actions through the shared approval engine — a bare APPROVE reply executes nothing on the production path.",
     parity:
       "Full: shared NLQ pipeline + shared approval engine (#1262), with the social-brief port withheld from untrusted-origin NLQ.",
     adapter:
-      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
-    notes: "Trading actions over email are identity-hardened (#1262): sender-to-login mapping plus signed approval links.",
+      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; shared Worker handler in src/server/routes/handlers/tradingIntegrations.ts.",
+    notes:
+      "Trading actions over email are identity-hardened (#1262): sender-to-login mapping plus signed approval links.",
   },
   {
     id: "voice",
     name: "Voice",
     ingress:
       "WebSocket GET /voice/trade and /api/trading/voice/ws in src/server.ts — the socket terminates at the worker and each turn is forwarded per-turn",
-    terminatesAt: "OrchestratorAgent (per-login instance, POST /trading/voice/turn)",
+    terminatesAt: "Worker voice desk (POST /trading/voice/turn handler over D1, #8483)",
     posture: "FORWARDER",
     identity:
       "App session: identity is the verified session login end-to-end; the turn forwarder sets the identity header from the session, never from caller input.",
-    gate:
-      "App session checked BEFORE the socket is accepted (a null session never proceeds); handshake/interrupt/end_call stay worker-local; trade actions through the shared approval engine.",
+    gate: "App session checked BEFORE the socket is accepted (a null session never proceeds); handshake/interrupt/end_call stay worker-local; trade actions through the shared approval engine.",
     parity:
       "Full: same channel services and shared approval engine (#1262); voice adopted the ChannelIntake principal contract in Phase 1.",
     adapter:
-      "src/trading/voice/agent.ts — createOrchestratorVoiceTurnForwarder + ETradeVoiceTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
+      "src/trading/voice/agent.ts — ETradeVoiceTradingService; Worker forwarder createWorkerVoiceTurnForwarder (src/server/routes/workerChannelContext.ts) over the shared route in src/server/routes/handlers/tradingIntegrations.ts.",
   },
   {
     id: "webhook",
@@ -610,12 +590,10 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     posture: "FORWARDER",
     identity:
       "No edge session by design and no identity taken from the payload: settlement routing derives only from the server-written draft-owner registry (src/payments/draftOwners.ts) — the payload contributes nothing but the draftId to routing.",
-    gate:
-      "Per-gateway HMAC verification inside the DO listener (Stripe / PayPal / Lemon Squeezy); verification fails closed when a secret is unconfigured (#140). Trading webhooks verify via ETradeWebhookService (unconfigured → 503).",
+    gate: "Per-gateway HMAC verification inside the DO listener (Stripe / PayPal / Lemon Squeezy); verification fails closed when a secret is unconfigured (#140). Trading webhooks verify via ETradeWebhookService (unconfigured → 503).",
     parity:
       "Not an NLQ channel: terminates on the payments settlement pipeline, not the NLQ/approval pipeline.",
-    adapter:
-      "src/server.ts — webhook routes; settlement routing via src/payments/draftOwners.ts.",
+    adapter: "src/server.ts — webhook routes; settlement routing via src/payments/draftOwners.ts.",
   },
   {
     id: "nlq-webhook",
@@ -627,8 +605,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     posture: "FORWARDER",
     identity:
       "HMAC-authenticated SYSTEM caller, not a user session: a well-formed caller-asserted userId attributes the run to the namespaced principal nlq_webhook_<userId>; with no userId the run lands on the channel's named service identity NLQ_WEBHOOK_SERVICE_LOGIN (\"nlq_webhook\") — a service identity, not a person's login (#2412).",
-    gate:
-      "HMAC signature over the raw body (INBOUND_NLQ_WEBHOOK_SECRET — unconfigured → 503, invalid → 401), 5-minute timestamp window, nonce replay claim, per-source-IP throttle, 128 KB body cap, query sanitized at entry (#1763).",
+    gate: "HMAC signature over the raw body (INBOUND_NLQ_WEBHOOK_SECRET — unconfigured → 503, invalid → 401), 5-minute timestamp window, nonce replay claim, per-source-IP throttle, 128 KB body cap, query sanitized at entry (#1763).",
     parity:
       "Shared NLQ pipeline with the social brief port withheld — webhook bodies are untrusted external content (#1077); scheduling and discovery ports stand. Email delivery of action results is refused at the route.",
     adapter:
@@ -644,12 +621,11 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     posture: "FORWARDER",
     identity:
       "HMAC-authenticated SYSTEM caller, not a user session: a well-formed caller-asserted userLogin attributes the run to that login (the run-as owner, #2331); the edge stamps x-user-login from the verified body, never a caller header.",
-    gate:
-      "HMAC signature over the raw body (INBOUND_SCHEDULE_WEBHOOK_SECRET — unconfigured → 503, invalid → 401), 5-minute timestamp window, nonce replay claim, per-source-IP throttle, 128 KB body cap; the DO route then PDP-authorizes task:create (#3122) and mints only the followup.report/deliver/notify capabilities.",
+    gate: "HMAC signature over the raw body (INBOUND_SCHEDULE_WEBHOOK_SECRET — unconfigured → 503, invalid → 401), 5-minute timestamp window, nonce replay claim, per-source-IP throttle, 128 KB body cap; the DO route then PDP-authorizes task:create (#3122) and mints only the followup.report/deliver/notify capabilities.",
     parity:
       "Follow-up minting only — the webhook mints T4 follow-ups onto the async-job chain; it does not arm schedules, run tools, or change T4 chain semantics (retry, recovery, stuck detection).",
     adapter:
-      "src/supra/suprapub/doors/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/server/routes/handlers/schedules.ts webhook branch (DO mint).",
+      "src/supra/suprapub/doors/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/supra/supratik/doors/schedulesHandler.ts webhook branch (DO mint).",
   },
 ];
 
@@ -720,7 +696,9 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "execute_durable_twap",
       "ai_search_agent_search",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/cloudflareAgentCommands.ts", kind: "readonly-name" }],
+    commandSources: [
+      { file: "src/mcps/openaimp/cloudflareAgentCommands.ts", kind: "readonly-name" },
+    ],
   },
   {
     id: "etrade-mcp-commands",
@@ -747,7 +725,9 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/mcps/openaimp/agenticPaymentCommands.ts",
     status: "live",
     commands: ["paid_options_screener", "paid_market_research", "agentic_wallet_status"],
-    commandSources: [{ file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" }],
+    commandSources: [
+      { file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" },
+    ],
   },
   {
     id: "goal-chain-mcp-commands",
@@ -756,7 +736,8 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "live",
     commands: ["goal.compile", "goal.schedule", "chain.run"],
     commandSources: [{ file: "src/mcps/openaimp/goalChainCommands.ts", kind: "readonly-name" }],
-    notes: "chain.run reports unimplemented in the MCP context; the server-route binding is the recorded follow-up.",
+    notes:
+      "chain.run reports unimplemented in the MCP context; the server-route binding is the recorded follow-up.",
   },
   {
     id: "market-data-mcp-commands",
@@ -822,7 +803,9 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/mcps/openaimp/accountBindingCommands.ts",
     status: "live",
     commands: ["broker_account_binding"],
-    commandSources: [{ file: "src/mcps/openaimp/accountBindingCommands.ts", kind: "readonly-name" }],
+    commandSources: [
+      { file: "src/mcps/openaimp/accountBindingCommands.ts", kind: "readonly-name" },
+    ],
   },
   {
     // Issue #3883: order cancellation is its own family — one engine, one
@@ -833,7 +816,13 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "live",
     // Issue #3884: the per-ticker scope rides the same engine and family.
     // Issue #3885: the whole-book scope, behind its preview token and cap.
-    commands: ["alpaca_cancel_order", "alpaca_cancel_ticker", "alpaca_cancel_all", "alpaca_replace_order", "alpaca_exercise_option"],
+    commands: [
+      "alpaca_cancel_order",
+      "alpaca_cancel_ticker",
+      "alpaca_cancel_all",
+      "alpaca_replace_order",
+      "alpaca_exercise_option",
+    ],
     commandSources: [{ file: "src/mcps/openaimp/cancelOrderCommands.ts", kind: "readonly-name" }],
   },
   {
@@ -871,29 +860,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "check_payment_budget",
       "get_payment_budget",
       "get_payments_overview",
-      "propose_stock_trade",
-      "propose_options_trade",
-      "get_trading_accounts",
-      "get_trading_positions",
-      "get_trading_quote",
-      "generate_report_asset",
-      "list_report_assets",
-      "get_report_asset",
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
-      "slack_send_pre_trade_approval",
-      "slack_dispatch_transaction_snap",
-      "start_trade_approval",
-      "decide_trade_approval",
-      "get_trade_approval_status",
-      "run_options_strategy_screen",
-      "options_copilot_stage_control",
-      "stock_copilot_status",
-      "stock_copilot_control",
-      "stock_copilot_introspect",
-      "stock_copilot_learnings",
-      "stock_copilot_evaluate",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -938,7 +904,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       { file: "src/mcps/openaimp/chainJobCommands.ts", kind: "readonly-name" },
     ],
     notes:
-      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/supra/suprares/doors/optionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/supra/suprares/doors/optionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
   },
   {
     id: "generated-screener-doors",
@@ -946,23 +912,95 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/suprares/doors/screenerRoutes.ts",
     status: "live",
     commands: [],
-    toolNames: [
-      "mcp_screener_screen_run",
-      "mcp_screener_screen_read",
-      "mcp_screener_presets_list",
-      "mcp_screener_presets_create",
-      "mcp_screener_presets_delete",
-      "mcp_screener_report_regenerate_run",
-      "mcp_screener_report_pdf_download",
-      "mcp_screener_report_xlsx_download",
-      "mcp_screener_report_csv_download",
-      "mcp_screener_latest_read",
-      "mcp_screener_history_list",
-      "mcp_screener_tasks_list",
-      "mcp_screener_run_read",
-    ],
+    toolNames: SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
     notes:
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
+  },
+  {
+    id: "suprasoc-bizcopilot-doors",
+    name: "SupraSoc BizCopilot doors",
+    source: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["manage_accounts", "manage_channels"],
+    notes:
+      "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
+  },
+  {
+    id: "suprares-options-copilot-doors",
+    name: "SupraRes Options Copilot doors",
+    source: "src/supra/suprares/doors/optionsCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["run_options_strategy_screen", "options_copilot_stage_control"],
+    notes:
+      "Direct SupraRes capability doors (#8127, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, and dispatch over the options strategy/stage-control doors, preserving mcp:write scope, acting-identity gate, queued execution and audit.",
+  },
+  {
+    id: "suprares-stock-copilot-doors",
+    name: "SupraRes Stock Copilot doors",
+    source: "src/supra/suprares/doors/stockCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "stock_copilot_status",
+      "stock_copilot_control",
+      "stock_copilot_learnings",
+      "stock_copilot_evaluate",
+      "stock_copilot_introspect",
+    ],
+    notes:
+      "Direct SupraRes capability doors (#8129 slice 6d-1, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, chat turn tools and dispatch over the Stock Copilot door, preserving mcp:read/mcp:write scopes, acting-identity gate, HITL proposal filing, synchronous execution and audit. stock_copilot_remediate_gaps is not Stock — it stays a legacy command until Qunsultant/cfagent#8300 (SupraVia).",
+  },
+  {
+    id: "supraexe-trading-doors",
+    name: "SupraExe Trading doors",
+    source: "src/supra/supraexe/doors/tradingMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "propose_stock_trade",
+      "propose_options_trade",
+      "get_trading_accounts",
+      "get_trading_positions",
+      "get_trading_quote",
+      "start_trade_approval",
+      "decide_trade_approval",
+      "get_trade_approval_status",
+      "slack_send_pre_trade_approval",
+    ],
+    notes:
+      "Direct SupraExe capability doors (#8340, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; Declared Doors generate the catalog, /mcp/v2 registration and dispatch over the trading door, preserving mcp:trade/mcp:read scopes, approval HITL on start/decide, sync proposals/approval and queued reads, acting-identity gate and audit.",
+  },
+  {
+    id: "supradoc-report-doors",
+    name: "SupraDoc Report doors",
+    source: "src/supra/supradoc/doors/mcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+  },
+  {
+    id: "suprapub-snap-doors",
+    name: "SupraPub Dispatch door",
+    source: "src/supra/suprapub/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["pub_slack_transaction_snap"],
+    notes:
+      "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "suprarsi-browser-doors",
+    name: "SupraRSI Browser tools",
+    source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    notes:
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "generated-soc-doors",
@@ -1000,7 +1038,8 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "remote-mcp-servers",
     name: "Remotely consumed MCP servers",
-    source: "src/mcps/client/mcpClient.ts (RemoteMcpClient) + src/mcps/public/publicMcp.ts (PublicMcpClient)",
+    source:
+      "src/mcps/client/mcpClient.ts (RemoteMcpClient) + src/mcps/public/publicMcp.ts (PublicMcpClient)",
     status: "live",
     commands: [],
     notes:
@@ -1013,7 +1052,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "degraded",
     commands: [],
     notes:
-      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through SandboxAgent, the class this family is sourced from, so the enablement below lifts the MCP door with the others. Making this family live is a named OWNER DECISION, not a code gap: add a Cloudflare Containers configuration for SandboxAgent to wrangler.jsonc and construct the service with the bound container (this.ctx.container) — the enablement steps are recorded in src/agents/sandbox-agent.ts and in the SANDBOX_AGENT binding comment in wrangler.jsonc. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
+      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through the Worker sandbox executor (#8143; SandboxAgent DO retired). Making this family live is a named OWNER DECISION, not a code gap: a container backend must be bound to the Worker executor; until then runs return executed:false. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
   },
   {
     id: "browser-tools",
@@ -1027,7 +1066,8 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "ai-search-service",
     name: "AI Search service (shared mapping; REST path retired)",
-    source: "src/services/aiSearch.ts (mapAiSearchChunks + the retired AiSearchInstanceService shim)",
+    source:
+      "src/services/aiSearch.ts (mapAiSearchChunks + the retired AiSearchInstanceService shim)",
     status: "live",
     commands: [],
     notes:
@@ -1045,10 +1085,12 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "screening-research-services",
     name: "Screening and research services",
-    source: "src/supra/suprares/ (stage services + doors; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/agents/research-agent.ts + src/trading/",
+    source:
+      "src/supra/suprares/ (stage services + doors; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/supra/suprares/core/researchExecutor.ts + src/trading/",
     status: "live",
     commands: [],
-    notes: "The deterministic screening/research engines the agents and workflows execute; not a command surface of their own.",
+    notes:
+      "The deterministic screening/research engines the agents and workflows execute; not a command surface of their own.",
   },
   {
     id: "durable-fibers",
@@ -1086,7 +1128,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "degraded",
     commands: [],
     notes:
-      "Cloudflare AI Search through the ai_search_namespaces binding: the binding is declared in wrangler.jsonc (binding \"AI_SEARCH\", namespace \"default\", remote true; owner-provided 2026-11-05) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary; the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production), and the former REST fallback was retired by #3342. The owner enablement recorded in src/types.ts landed under #1169, after being owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
+      'Cloudflare AI Search through the ai_search_namespaces binding: the binding is declared in wrangler.jsonc (binding "AI_SEARCH", namespace "default", remote true; owner-provided 2026-11-05) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary; the MCP path is deliberately left unconfigured (owner decision: the instance\'s public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production), and the former REST fallback was retired by #3342. The owner enablement recorded in src/types.ts landed under #1169, after being owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).',
   },
   {
     id: "agent-skills",
@@ -1124,20 +1166,22 @@ export const MESH_DOORS: MeshDoorEntry[] = [
   {
     id: "mcp",
     name: "MCP (external protocol surface)",
-    entryPoint: "src/mcps/openaimp/index.ts MCP server over the McpToolFactory catalog (src/mcps/openaimp/commands.ts)",
+    entryPoint:
+      "src/mcps/openaimp/index.ts MCP server over the McpToolFactory catalog (src/mcps/openaimp/commands.ts)",
     gate: "MCP permission scopes (#1744) at the /mcp route (queue-time) and the async-job executor. Since #2496 the route also threads the edge-verified acting login (x-user-login) into the execution context, and the handler stamps it server-side into queued mcp.tool payloads — the acting-login carrier this surface previously lacked (#2341) — so identified callers (session / API key, and the chat turn's own SDK loopback) are served the mesh-door commands as themselves; anonymous callers still fail closed at the gate.",
   },
   {
     id: "a2a",
     name: "A2A",
-    entryPoint: "src/a2a/index.ts handleA2A (cards: src/a2a/agent-cards.ts; resolution: src/a2a/resolution.ts)",
+    entryPoint:
+      "src/a2a/index.ts handleA2A (cards: src/a2a/agent-cards.ts; resolution: src/a2a/resolution.ts)",
     gate: "Per-agent bearer credential per surface (A2A_TOKEN_<SURFACE>) verified timing-safely at the edge, fail-closed (503 when no credential is configured for the surface, 401 on a wrong one, before agent resolution) — src/a2a/index.ts + src/a2a/meshCredentials.ts; the shared A2A_API_TOKEN is the TRANSITIONAL fallback for surfaces whose per-agent secret is unset (S16, #2426); per-agent dispatch modules under src/agents/.",
   },
   {
     id: "agent-as-a-tool",
     name: "Agent-as-a-tool",
     entryPoint:
-      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/supra/suprapub/adapters/researchPublish.ts)",
+      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchExecutor via src/supra/suprares/adapters/researchPublish.ts)",
     gate: "Runs inside the parent turn's identity and instance boundary.",
   },
 ];
@@ -1252,9 +1296,7 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
 ];
 
 /** The cost-budget record for one door. */
-export function doorCostBudget(
-  door: MeshDoorEntry["id"],
-): MeshDoorCostBudgetEntry {
+export function doorCostBudget(door: MeshDoorEntry["id"]): MeshDoorCostBudgetEntry {
   const record = MESH_DOOR_COST_BUDGETS.find((r) => r.door === door);
   if (!record) {
     throw new Error(`no cost-budget record for door ${door}`);
@@ -1271,13 +1313,15 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     className: "TradingTradeWorkflow",
     binding: "TRADE_WORKFLOW",
     sourceFile: "src/agents/trading-trade-workflow.ts",
-    starters: ["TradingAgent (SDK runWorkflow, after the approval door)"],
+    starters: [
+      "Worker trading executor (TRADE_WORKFLOW binding via workflowInstanceSeam, after the approval door)",
+    ],
     role: "Approved trade execution with durable approval waits.",
   },
   {
     className: "PaymentWorkflow",
     binding: "PAYMENT_WORKFLOW",
-    sourceFile: "src/workflows/paymentWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/paymentWorkflow.ts",
     starters: [
       "src/services/paymentWorkflowSubmission.ts seam (paid screen submissions from routes; scheduled runs via src/services/scheduledTasks.ts)",
     ],
@@ -1286,9 +1330,9 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "JobPipelineWorkflow",
     binding: "JOB_PIPELINE_WORKFLOW",
-    sourceFile: "src/workflows/jobPipelineWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     starters: [
-      "JobPipelineControl dispatch (src/services/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
+      "JobPipelineControl dispatch (src/supra/supraflo/core/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
       "Screen dispatch (src/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
     ],
     role: "Generic configured job pipeline (#3534): recursive producer/consumer job trees (feed -> enrich -> analyze -> generate -> deliver) executed on the stage-runner contract (#2869/#2601), with the uniform stage control plane (#3549). Since #6836 also the screen host: durable staged screen execution with qualified partials, collated by the flow tail.",
@@ -1296,7 +1340,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "CrossDomainSagaWorkflow",
     binding: "SAGA_WORKFLOW",
-    sourceFile: "src/workflows/sagaWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/sagaWorkflow.ts",
     starters: [
       "No starter in S1 (#2041): the entry route is S4 work; no route or submission seam starts this workflow by default — the binding exists, uncalled.",
     ],
@@ -1305,9 +1349,9 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "DiscreteJobWorkflow",
     binding: "DISCRETE_JOB_WORKFLOW",
-    sourceFile: "src/workflows/discreteJobWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/discreteJobWorkflow.ts",
     starters: [
-      "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
+      "Discrete-job dispatch trio (src/supra/supraflo/core/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
     ],
     role: "Discrete scheduled jobs on R2 (#6798, #7218): one step.do per job calling the Worker-side executor (opportunity-hunt, lifecycle-digest, reports-index-backfill, resource.rollup_daily, resource.cap_alert, resource.dashboard_comparison); research, goal screens, strategy discovery, and options analysis ride their own workflow submissions, not this registry.",
   },
@@ -1428,7 +1472,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "The orchestrator turn's session identity; the publish path fails closed without an explicit login (#2327).",
     notes:
-      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish: stub reads + the facet run recorded on the agent-as-a-tool door), not through mesh-door commands.",
+      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish composing the SupraRes executor directly, #8468), not through mesh-door commands.",
   },
   {
     className: "ResearchAgent",
@@ -1436,7 +1480,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: [],
     gate: "Session-authenticated research routes.",
-    notes: "server.ts research routes and the orchestrator call the stub (RESEARCH_AGENT).",
+    notes:
+      "Session research routes and the orchestrator compose the SupraRes Worker executor in-process (#8468); no DO stub.",
   },
   {
     className: "ResearchAgent",
@@ -1444,7 +1489,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "No MCP command addresses this class; market_data_research is a market-data service command, not a ResearchAgent invocation. Research runs start from the turn, the routes, or A2A.",
+      "No MCP command addresses this class; market_data_research is a market-data service command, not a ResearchExecutor invocation. Research runs start from the turn, the routes, or A2A.",
   },
   {
     className: "ResearchAgent",
@@ -1461,16 +1506,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution lands on research:<service-login> and fails closed with no service identity configured — runs are attributed to the service identity, never a synthetic one.",
+      "Worker dispatch (#8468): executor composed for the service identity, fails closed with none configured — runs are attributed to the service identity, never a synthetic one.",
   },
   {
     className: "ResearchAgent",
     door: "agent-as-a-tool",
-    status: "exposed",
-    operations: ["runAgentTool"],
-    gate: "Runs inside the parent turn's identity and instance boundary; the facet input carries the acting login explicitly (no ambient identity).",
-    notes:
-      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/supra/suprapub/adapters/researchPublish.ts), with the direct pipeline as its recorded fallback.",
+    status: "not-exposed",
+    operations: [],
+    reason:
+      "Retired in #8468: no facet/Think turn — research executes deterministically in the SupraRes Worker executor (SupraFlo stage work).",
   },
   // -- TradingAgent -------------------------------------------------------
   {
@@ -1488,7 +1532,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "get_trade_approval_status",
     ],
     gate: "Acting-login carrier required (fail-closed without one). Proposals are preview-only; execution runs only through the approval door's TradingTradeWorkflow (#2375) — the synchronous settle (executeApprovedOrder) is never a door operation.",
-    notes: "Addressed to the acting user's own instance via tradingAgentName (src/agents/orchestrator/meshDoors.ts).",
+    notes: "#8470 direct Worker door calls with explicit acting login; no instance addressing.",
   },
   {
     className: "TradingAgent",
@@ -1496,7 +1540,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: [],
     gate: "Session-authenticated trading routes; order execution through the shared approval engine (#1262).",
-    notes: "Trading routes and the DO route handlers reach the class's services (executeService) per login.",
+    notes:
+      "Trading routes and the DO route handlers reach the class's services (executeService) per login.",
   },
   {
     className: "TradingAgent",
@@ -1519,7 +1564,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution lands on the service instance \"trading\". The trade_* operations run the class's approval-gated service path (#2223) — exposure through this door does not bypass the approval door.",
+      'Resolution lands on the service instance "trading". The trade_* operations run the class\'s approval-gated service path (#2223) — exposure through this door does not bypass the approval door.',
   },
   {
     className: "TradingAgent",
@@ -1583,10 +1628,14 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "ScreenerAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["mcp_screener_screen_run", "run_options_strategy_screen", "nlq.execute"],
-    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #2488 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
+    operations: [
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
+      "run_options_strategy_screen",
+      "nlq.execute",
+    ],
+    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #7838 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
     notes:
-      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run door since #7838 (src/supra/suprares/doors/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
+      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run door since #7838 (src/supra/suprares/doors/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/supra/suprares/doors/optionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
   },
   {
     className: "ScreenerAgent",
@@ -1594,7 +1643,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: [],
     gate: "Session-authenticated screening routes.",
-    notes: "Stub callers: server routes, the orchestrator, and the screener workflow's shard runner.",
+    notes:
+      "Stub callers: server routes, the orchestrator, and the screener workflow's shard runner.",
   },
   {
     className: "ScreenerAgent",
@@ -1665,7 +1715,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "define_pipeline_chain",
     ],
     gate: "Acting-login carrier required (fail-closed without one). The door mirrors the shared operator catalogue's authority; add/remove/enable stay on the session-gated routes (#2341).",
-    notes: "Addressed to the singleton \"default\" instance — the live catalogue cron fires.",
+    notes: 'Addressed to the singleton "default" instance — the live catalogue cron fires.',
   },
   {
     className: "ScheduledAgent",
@@ -1680,8 +1730,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     door: "mcp",
     status: "not-exposed",
     operations: [],
-    reason:
-      NO_ACTING_LOGIN_CARRIER,
+    reason: NO_ACTING_LOGIN_CARRIER,
   },
   {
     className: "ScheduledAgent",
@@ -1697,7 +1746,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution pins the live \"default\" instance — any other instance would seed a virgin catalogue and serve plausible wrong state. Catalogue mutation authority on this door is the bearer credential, the door's enforcement point (#2223, unchanged by this slice). Cron firing itself (onCron) is deliberately not an A2A operation.",
+      'Resolution pins the live "default" instance — any other instance would seed a virgin catalogue and serve plausible wrong state. Catalogue mutation authority on this door is the bearer credential, the door\'s enforcement point (#2223, unchanged by this slice). Cron firing itself (onCron) is deliberately not an A2A operation.',
   },
   {
     className: "ScheduledAgent",
@@ -1750,21 +1799,17 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     door: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
-    reason:
-      "Deprecated (#7214): no facet definition and no caller reaches the frozen class.",
+    reason: "Deprecated (#7214): no facet definition and no caller reaches the frozen class.",
   },
   // -- BrowserAgent -------------------------------------------------------
   {
     className: "BrowserAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: [
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
-    ],
+    operations: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
     gate: "Acting-login carrier required (fail-closed without one). No caller-supplied webhookUrl on any door — delivery targets are env configuration only (#2351, the #2223 precedent).",
-    notes: "Addressed to the fixed instance \"browser\" (the class is stateless/env-driven); results propagate verbatim, degraded labels included.",
+    notes:
+      'Addressed to the fixed instance "browser" (the class is stateless/env-driven); results propagate verbatim, degraded labels included.',
   },
   {
     className: "BrowserAgent",
@@ -1812,9 +1857,10 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SlackAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"],
+    operations: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
-    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this door (#2351).",
+    notes:
+      "Worker executor (#8143, SlackAgent DO retired); approval ticket is a SupraExe Declared Door and dispatch a SupraPub registry operation (#8388 corrected homes).",
   },
   {
     className: "SlackAgent",
@@ -1823,7 +1869,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "Slack signing secret via gateSlackRequest — mandatory (unconfigured → 503, bad signature → 401, 5-minute replay window).",
     notes:
-      "Since S13 (#2412) the SDK-routed /agents/slack-agent/* ingress runs the one shared channel handler on this class; production ingress primarily terminates on per-team OrchestratorAgent instances running the same handler (see MESH_CHANNELS).",
+      "Since S13 (#2412) the SDK-routed /agents/slack-agent/* ingress runs the one shared channel handler on this class; production ingress terminates Worker-side running the same handler (see MESH_CHANNELS).",
   },
   {
     className: "SlackAgent",
@@ -1831,8 +1877,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "Slack ingress is a channel (MESH_CHANNELS), not an MCP surface. " +
-      NO_ACTING_LOGIN_CARRIER,
+      "Slack ingress is a channel (MESH_CHANNELS), not an MCP surface. " + NO_ACTING_LOGIN_CARRIER,
   },
   {
     className: "SlackAgent",
@@ -1867,7 +1912,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "Search HTTP routes drive the MAS path (POST /search/mas) and, since #3342, this class itself (POST /search/agent and /search/ai-agent dispatch through the AI_SEARCH_AGENT binding); the class is also reached via the catalog command (chat + MCP) and A2A.",
+      "Search HTTP routes drive the MAS path (POST /search/mas) and, since #8143 the Worker runner directly (POST /search/agent and /search/ai-agent call runAiSearchPaths; AiSearchAgent DO retired); also reached via the catalog command (chat + MCP) and A2A workerHandler.",
   },
   {
     className: "AiSearchAgent",
@@ -1875,7 +1920,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: ["ai_search_agent_search"],
     gate: "MCP permission scopes (#1744) at the /mcp route + executor; the command owner-checks report-type results against the caller login its context carries.",
-    notes: "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS).",
+    notes:
+      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS).",
   },
   {
     className: "AiSearchAgent",
@@ -1883,7 +1929,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: ["aisearch.search"],
     gate: A2A_EDGE_GATE,
-    notes: "Two-path search (namespace binding / instance MCP) with honest degradation labels (src/agents/aiSearchPaths.ts); the REST path was retired by #3342.",
+    notes:
+      "Two-path search (namespace binding / instance MCP) with honest degradation labels (src/agents/aiSearchPaths.ts); the REST path was retired by #3342.",
   },
   {
     className: "AiSearchAgent",
@@ -1893,48 +1940,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     reason:
       "Turn-capable class, but no facet delegation from the orchestrator exists, and adding one is a behavior change, not an exposure fix. Its doors are the catalog command (chat + MCP) and A2A.",
   },
-  // -- TickerAgent --------------------------------------------------------
-  {
-    className: "TickerAgent",
-    door: "chat-turn",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The tape is a client-facing broadcast; a chat turn holds no subscription to it. In-turn quote reads come from the market-data commands over the quote services.",
-  },
-  {
-    className: "TickerAgent",
-    door: "http-routes",
-    status: "exposed",
-    operations: [],
-    gate: "None by design — the tape is public (no auth and no audit, survey M10); that posture is the capability's own, recorded here rather than silently inherited.",
-    notes:
-      "The WebSocket route /api/market/quotes/ws (+ /api/market-data/ and /api/foss/ aliases) terminates on the single shared \"ticker\" instance: subscribe → snapshot, 5s ticks, per-connection state.",
-  },
-  {
-    className: "TickerAgent",
-    door: "mcp",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "No catalog command addresses this class; quote reads exist as market-data commands over the services.",
-  },
-  {
-    className: "TickerAgent",
-    door: "a2a",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The capability is a streaming, per-connection WebSocket broadcast — A2A's authenticated request/response dispatch cannot carry it, and putting the bearer gate in front of a deliberately public tape would change the capability's gate rather than carry it. Quote reads are already served on the MCP and HTTP doors.",
-  },
-  {
-    className: "TickerAgent",
-    door: "agent-as-a-tool",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "No turn ever runs on this class (its turn facet is inert by design, #2230); there is no facet to delegate.",
-  },
+  // -- TickerAgent: retired #8143 (D1-direct record, Worker WS accept) --
   // -- SandboxAgent -------------------------------------------------------
   {
     className: "SandboxAgent",
@@ -1943,7 +1949,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["run_sandbox_command"],
     gate: "No caller identity is consumed on this door: the command takes { command, timeoutMs } only, on every door (input parity with the A2A dispatch and the onRequest /run handler).",
     notes:
-      "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command resolves the class on SANDBOX_AGENT (service instance 'sandbox') and calls runCommand, so the turn's sandbox reach lands on the class. Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
+      "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command calls the Worker sandbox executor runCommand (#8143). Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
   },
   {
     className: "SandboxAgent",
@@ -1952,7 +1958,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "SDK agent routing to the class's onRequest surface.",
     notes:
-      "onRequest serves /health (the status surface) and POST /run, mirroring BrowserAgent; since #2732 the MCP/chat capability traffic also arrives through this class (the catalog command resolves it on SANDBOX_AGENT — see the chat-turn and mcp entries).",
+      "Worker HTTP handler serves /health and POST /run at the legacy /agents/sandbox-agent/ path (#8143); MCP/chat traffic arrives through the Worker executor.",
   },
   {
     className: "SandboxAgent",
@@ -1961,13 +1967,18 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["run_sandbox_command"],
     gate: "MCP permission scope mcp:execute (#1744) at the /mcp route + executor; the command itself consumes no caller identity (input parity: { command, timeoutMs } only).",
     notes:
-      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand resolves this class on the SANDBOX_AGENT binding (service instance 'sandbox') and returns its runCommand result unchanged; a missing binding answers in the same honest shape from the command itself. The class delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
+      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand calls the Worker sandbox executor (#8143) and returns its runCommand result unchanged. The executor delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
   },
   {
     className: "SandboxAgent",
     door: "a2a",
     status: "exposed",
-    operations: ["sandbox.status", "sandbox.run_command", "sandbox.web_fetch", "sandbox.web_search"],
+    operations: [
+      "sandbox.status",
+      "sandbox.run_command",
+      "sandbox.web_fetch",
+      "sandbox.web_search",
+    ],
     gate: A2A_EDGE_GATE,
     notes:
       "Added by #2421 — the #2253/S1 recorded follow-up (dispatch: src/agents/sandboxA2aDispatch.ts). Credential posture since S16 (#2426): this surface has its own mesh credential (A2A_TOKEN_SANDBOX), with the shared token as its transitional fallback, like every A2A surface. Results carry the service's degraded posture verbatim: with no container backend bound, run_command returns executed:false — never emulated, never fabricated. Input parity with the other doors: { command, timeoutMs } only; envVars/workingDir are accepted on no door and are not accepted here. The web operations (#3969) serve the class's webFetch / webSearch capabilities on this surface, behind the same capability gate as the turn path; they do not use the sandbox backend, so the degradation does not apply to them.",
@@ -2054,70 +2065,76 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     status: "carried",
     carrier:
       "W3C traceparent header, continued or minted at the boundary (#1743 traceContextFromHeaders / withRequestObservability); the A2A edge continues or mints per call (src/a2a/index.ts).",
-    evidence: "Observability stream (http.request + mesh.trace.hop events); A2A ingress hop recorded as kind \"a2a\".",
+    evidence:
+      'Observability stream (http.request + mesh.trace.hop events); A2A ingress hop recorded as kind "a2a".',
   },
   {
     hop: "turn",
     status: "carried",
     carrier:
       "Minted lazily on the OrchestratorAgent turn stash (turnTraceparent()) and shared by every consumer of the turn; carried to native turn tools via ChatTurnHelpersDeps.turnTraceparent → McpToolContext.traceparent, and to the discovered MCP tools as the traceparent header the SDK loopback carrier stamps per call (src/agents/orchestrator/meshMcpClient.ts).",
-    evidence: "Hop recorded at mint (kind \"turn\", caller = the turn's userLogin) in agent_mesh_trace_hops.",
+    evidence:
+      'Hop recorded at mint (kind "turn", caller = the turn\'s userLogin) in agent_mesh_trace_hops.',
   },
   {
     hop: "door",
     status: "carried",
     carrier:
       "McpToolContext.traceparent resolver, read by every mesh door command before dispatch (src/mcps/openaimp/meshDoorCommands.ts recordDoorHop), under the S5 server-side-only carrier discipline — never a tool argument.",
-    evidence: "Hop per door call (kind \"door\", caller = acting login, agent = door target class).",
+    evidence: 'Hop per door call (kind "door", caller = acting login, agent = door target class).',
   },
   {
     hop: "job-queue",
     status: "carried",
     carrier:
       "Stamped into the mcp.tool async-job payload at queue time, server-side: since #2496 by the openaimp handler (src/mcps/openaimp/handler.ts) from the route-threaded traceparent carrier — the SDK loopback carrier sets that header from the turn stash, and external callers may supply their own W3C traceparent; before #2496 the turn adapter (McpAgentToolAdapter) stamped it from the turn context (mirrors the S5 actingLogin stamp).",
-    evidence: "Hop at queue time (kind \"job-queue\", jobId = the queued job's id).",
+    evidence: 'Hop at queue time (kind "job-queue", jobId = the queued job\'s id).',
   },
   {
     hop: "job-execute",
     status: "carried",
     carrier:
       "Re-supplied by the async-job executor from the payload stamp into executeMCPTool's traceparent carrier (src/supra/supraflo/core/asyncJobs.ts), mirroring actingLogin.",
-    evidence: "Hop at execution (kind \"job-execute\", jobId = the job's id).",
+    evidence: 'Hop at execution (kind "job-execute", jobId = the job\'s id).',
   },
   {
     hop: "workflow-start",
     status: "carried",
     carrier:
       "WorkflowJobCommand.traceparent (#1743's field, producer-stamped by buildChatScreenCommand from the turn resolver) through WorkflowPort.start; the paid path's PaymentWorkflow submission carries the identical command.",
-    evidence: "Hop at start (kind \"workflow-start\", jobId = the run's jobId, operations screener.start / payment.start).",
+    evidence:
+      'Hop at start (kind "workflow-start", jobId = the run\'s jobId, operations screener.start / payment.start).',
   },
   {
     hop: "workflow-step",
     status: "carried",
     carrier:
       "The command's traceparent, inherited by shard commands via shardCommandFor's parent spread; step hops derive deterministic spans from (jobId, step name) so durable replay converges.",
-    evidence: "Hops per completed step (kind \"workflow-step\") recorded by the screener flow's traceHop dep, wired in jobPipelineWorkflow.ts createScreenCollationTailDeps.",
+    evidence:
+      'Hops per completed step (kind "workflow-step") recorded by the screener flow\'s traceHop dep, wired in jobPipelineWorkflow.ts createScreenCollationTailDeps.',
   },
   {
     hop: "projection",
     status: "carried",
     carrier:
       "The trace's mapped jobId joins the D1 projection directly: assembly folds agent_shard_jobs rows for the jobId in as projection hops, and the flow records project-shard / project-final hops under the same trace.",
-    evidence: "Projection rows (read via readJobHistory) + recorded hops (kind \"projection\").",
+    evidence: 'Projection rows (read via readJobHistory) + recorded hops (kind "projection").',
   },
   {
     hop: "a2a",
     status: "carried",
     carrier:
       "Traceparent header at the A2A edge (continued or minted), handed into handleA2A as the fourth argument beside the S16 attribution (src/a2a/index.ts).",
-    evidence: "Hop at the edge (kind \"a2a\", caller = a2a-credential:<surface> or shared-transitional, agent = the surface).",
+    evidence:
+      'Hop at the edge (kind "a2a", caller = a2a-credential:<surface> or shared-transitional, agent = the surface).',
   },
   {
     hop: "ledger",
     status: "carried",
     carrier:
       "PaymentsAgent A2A path only: edge traceparent → dispatch deps → PaymentsProcessRequest.traceId → the ledger forward body → the ledger owner's payments_agent.recorded audit payload (shape-checked at the route).",
-    evidence: "Audit payload carries traceId beside the S16 caller; hop recorded at the ledger route (kind \"ledger\", deterministic span on the idempotency key).",
+    evidence:
+      'Audit payload carries traceId beside the S16 caller; hop recorded at the ledger route (kind "ledger", deterministic span on the idempotency key).',
   },
   {
     hop: "trading-workflow-steps",
@@ -2257,10 +2274,13 @@ export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
-    // #7838: generated-door tools (toolNames, non-factory) are catalog
-    // tools too — their family owns them for OASF/catalog purposes.
+    // #7838/#7466: direct-door tools (toolNames, non-factory) are
+    // catalog tools too — a *-doors family owns its toolNames for
+    // OASF/catalog purposes, whatever their name prefix.
     for (const tool of family.toolNames ?? []) {
-      if (tool.startsWith("mcp_")) owners.set(tool, family.id);
+      if (tool.startsWith("mcp_") || family.id.endsWith("-doors")) {
+        owners.set(tool, family.id);
+      }
     }
   }
   return owners;
@@ -2279,9 +2299,7 @@ export function capabilityDoor(
   className: string,
   door: MeshDoorEntry["id"],
 ): MeshCapabilityDoorEntry | undefined {
-  return MESH_CAPABILITY_DOORS.find(
-    (e) => e.className === className && e.door === door,
-  );
+  return MESH_CAPABILITY_DOORS.find((e) => e.className === className && e.door === door);
 }
 
 /** Every census cell for one class, in door order. */
@@ -2291,9 +2309,9 @@ export function capabilityDoorsForClass(className: string): MeshCapabilityDoorEn
 
 /** The classes exposed on one door (S16's per-door inventory). */
 export function classesExposedOn(door: MeshDoorEntry["id"]): string[] {
-  return MESH_CAPABILITY_DOORS.filter(
-    (e) => e.door === door && e.status === "exposed",
-  ).map((e) => e.className);
+  return MESH_CAPABILITY_DOORS.filter((e) => e.door === door && e.status === "exposed").map(
+    (e) => e.className,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -2318,10 +2336,7 @@ export const MESH_G12_PROOF = {
   status: "proven",
   issue: 2439,
   catalog: "src/services/meshGoldenTasks.ts (MESH_GOLDEN_TASKS)",
-  suites: [
-    "tests/mesh_golden_tasks_s18_2439.test.ts",
-    "tests/mesh_golden_http_s18_2439.test.ts",
-  ],
+  suites: ["tests/mesh_golden_tasks_s18_2439.test.ts", "tests/mesh_golden_http_s18_2439.test.ts"],
   store: "agent_mesh_eval_results",
   doors: ["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"],
   scope:

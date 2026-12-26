@@ -2,7 +2,7 @@
  * #7793 — SupraSoc REST doors on the v2 Hono API, generated from
  * the one operations registry (@supra/soc): each operation's Zod
  * schemas generate its api_soc_* route + OpenAPI here and its
- * mcp_soc_* MCP tool in registerSupraSocMcpTools, so the surfaces
+ * mcp_soc_* MCP tool in registerSupraSocBizMcpTools, so the surfaces
  * cannot drift. No hand-written soc route in this file.
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
