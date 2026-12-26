@@ -1,11 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
+import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
+import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { existsSync as existsSync7827 } from "node:fs";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Generated mirrored contract (#8621): cases generated from the one
  * OPTIONS_OPERATIONS definitions (#7800) — every definition carries
  * uniform fields and appears in the generated doors manifest.
  */
-import { describe, expect, it } from "vitest";
-import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
-import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
 
 describe("options operations generated contract (#7800/#8621)", () => {
   it.each(OPTIONS_OPERATIONS.map((op) => [op.operation, op] as const))(
@@ -29,7 +33,6 @@ describe("options operations generated contract (#7800/#8621)", () => {
  * carries schema/permission/named service and an immutable
  * operationId; projections derive from the definition.
  */
-import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 
 describe("SupraRes screener definitions one definition (#8578)", () => {
   it("every door is a frozen one definition with derived projections", () => {
@@ -51,5 +54,13 @@ describe("SupraRes screener definitions one definition (#8578)", () => {
     expect(new Set(SCREENER_DOOR_DEFINITIONS.map((d) => d.operationId)).size).toBe(
       SCREENER_DOOR_DEFINITIONS.length,
     );
+  });
+});
+
+describe("suprares seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "suprares");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

@@ -1,3 +1,12 @@
+import { describe, it, expect } from "vitest";
+import {
+  NAVIGATION_ITEMS,
+  isTabActive,
+  DEFAULT_VISIBLE_NAV_TABS,
+} from "../../../../src/client/components/NavigationMenu";
+import { existsSync as existsSync7827 } from "node:fs";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Shell derivation contract (#1804 S1, issue #1808): NAVIGATION_ITEMS,
  * isTabActive, and the visibility defaults all derive from the route
@@ -41,12 +50,6 @@
  * 23..30 down two, so display order stays 0..28; pin updated in the
  * same PR per the pin rule.)
  */
-import { describe, it, expect } from "vitest";
-import {
-  NAVIGATION_ITEMS,
-  isTabActive,
-  DEFAULT_VISIBLE_NAV_TABS,
-} from "../../../../src/client/components/NavigationMenu";
 
 const EXPECTED_ORDER = [
   "autopilot",
@@ -136,5 +139,13 @@ describe("nav derivation", () => {
 
   it("visibility defaults come from the table", () => {
     expect(Object.keys(DEFAULT_VISIBLE_NAV_TABS).sort()).toEqual([...EXPECTED_ORDER].sort());
+  });
+});
+
+describe("supraexp seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "supraexp");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
