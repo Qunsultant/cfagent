@@ -16,6 +16,19 @@ tree. Code that no longer owns anything is deprecated in place, then moved to
 `archive/` as a pure rename. The archive is the record of what was retired,
 why, and what replaced it — never a fallback, never a bridge back.
 
+**Decision home:** deprecation decisions live only in
+[`docs/architecture/adr/deprecations/`](../architecture/adr/deprecations/README.md)
+— one decision record per deprecation, carrying its successor, owner,
+callers, status, proof, and archive state (§9/§10). There is no deprecation
+ledger, register, or index acting as a second decision home, and no
+generated registry between the decision and enforcement: gate code reads
+the ADR deprecations folder directly. Transition architecture (current →
+intermediate → future state, sequencing, dependencies) lives in
+[`docs/architecture/planning/transition/`](../architecture/planning/transition/README.md)
+and references those decision records; it makes no deprecation decisions.
+Archived documents are not valid input and their content is not brought
+back into either home.
+
 ## 1. Trigger — when this process applies
 
 Deprecation starts when any of these is true:

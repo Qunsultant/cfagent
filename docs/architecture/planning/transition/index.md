@@ -7,6 +7,13 @@ issue: "#8051"
 
 # docs/architecture/planning/transition/ index
 
+Purpose: transition architecture — current state → intermediate states →
+future state, sequencing and dependencies (see [README.md](README.md)).
+This folder makes no deprecation decisions and holds no deprecation ledger
+or register; deprecation decisions live only in
+[`docs/architecture/adr/deprecations/`](../../adr/deprecations/README.md),
+which documents here reference.
+
 <!-- BEGIN GENERATED DOCUMENT INDEX (#8051) -->
 
 ## Generated index
