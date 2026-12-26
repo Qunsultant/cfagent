@@ -180,7 +180,7 @@
       ]
     },
     {
-      "test": "tests/document_index_pin_8051.test.ts",
+      "test": "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": [
         "docs",

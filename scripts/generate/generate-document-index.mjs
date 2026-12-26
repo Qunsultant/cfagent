@@ -7,7 +7,7 @@
 // the markers), plus a generated folder-tree section in the master
 // docs/index.md. Whenever documents move, `npm run docs:index`
 // regenerates source-folder, destination-folder, and master indexes;
-// the pin (tests/document_index_pin_8051.test.ts, selected by existing
+// the pin (tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts, selected by existing
 // CI for any docs/ change) fails by name on a stale index and names
 // the regenerate command. Configuration is externalized in
 // config/document-index.json; no new workflow carries this.
