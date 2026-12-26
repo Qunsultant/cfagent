@@ -520,3 +520,10 @@ renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
 eslint/playwright) via workflow GUI under CTO #8516.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+`scripts/generate/generate-supraone-proof.mjs` in `gen:all`/`gen:check`
+consumes the existing archive census through the one proof component
+and generates `src/generated/supraone-proof.generated.json`; rising
+gap counts fail named. No parallel census.

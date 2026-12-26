@@ -70,10 +70,13 @@ export function deriveSupraOneProof(
   const fullCounts = { ...counts, evidenceRecordGaps: evidenceRecordGaps.length };
   const failures: string[] = [];
   if (counts.successorLess > 0)
-    failures.push(`successor-less archive entries: ${counts.successorLess} (unnamed survivor fails the proof)`);
+    failures.push(
+      `successor-less archive entries: ${counts.successorLess} (unnamed survivor fails the proof)`,
+    );
   if (counts.deprecatedSuccessor > 0)
     failures.push(`deprecated successors: ${counts.deprecatedSuccessor}`);
-  if (counts.duplicateExtra > 0) failures.push(`duplicate archive copies: ${counts.duplicateExtra} extra`);
+  if (counts.duplicateExtra > 0)
+    failures.push(`duplicate archive copies: ${counts.duplicateExtra} extra`);
   if (counts.archiveEqualsLive > 0)
     failures.push(`archive copy identical to live file: ${counts.archiveEqualsLive}`);
   if (evidenceRecordGaps.length > 0)
