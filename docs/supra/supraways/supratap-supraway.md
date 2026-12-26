@@ -74,3 +74,13 @@ consumed barrel-only; providers live only in `adapters/providers/`
 (Yahoo/Nasdaq/iShares/Wikipedia). The seed row (adapterKind + precedence)
 is the registration; adding/moving a source never adds a job or a second
 code path. Orders and credentials never enter the data adapter home.
+
+## Way: broker homes and provider ports (issue 8042)
+
+Broker data code lives in `adapters/brokers/<broker>/`, provider
+code only in `adapters/providers/`, config defaults in `seeds/`,
+and the provider port family in `ports/` + `adapters/`; credentials
+live in SupraSec identity, never in the data home. Whole-file
+move-in, behaviour unchanged, legacy paths delegate-only pending
+#8050. Enforcement: generated mirrored provider-homes contract
+retiring the flat E*TRADE move-in test on generated equivalence.

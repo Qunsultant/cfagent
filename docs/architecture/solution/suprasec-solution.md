@@ -105,3 +105,12 @@ node builtins, so the build is not the gate). #CAIO-quns
 Capability document: [docs/supra/suprasec.md](../../supra/suprasec.md). MCP permission ports authorize the conforming api_screener_* / mcp_screener_* door ids from the one SupraRes definition (#7949 old-naming/door removal), with persona/audience/scope enforced at the door (PDP). Auth behaviour unchanged.
 
 - #8628: envPort/envAdapter carry no OrchestratorAgent accessor; identity/config reads are Worker/D1 only.
+
+## Broker credential seam design (issue 8042)
+
+Identity owns credential storage, token session, and verification;
+the data capability owns broker binding and config defaults. The
+mixed source file split along that seam with bodies unchanged, so
+the one credential implementation is consumed through the identity
+barrel and the legacy delegate shim. No new mechanism, no agent or
+Durable Object involvement.

@@ -76,3 +76,13 @@ change. #CAIO-quns
   declaration is a named defect class (identity #8261, profile
   #8556). Evidence: `tests/profile_drizzle_zod_8456.test.ts`,
   `tests/profile_projection_8556.test.ts`.
+
+## Way: broker credentials in identity (issue 8042)
+
+Broker credential storage, OAuth session, and account verification
+live in `src/supra/suprasec/core/identity/`, beside the existing
+broker OAuth modules; broker binding and config defaults stay in
+SupraTap and only credential references leave SupraSec. Enforcement:
+generated mirrored registry-parity contract and the SupraTap
+provider-homes contract proving no secret handling in the broker
+home.

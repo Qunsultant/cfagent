@@ -42,7 +42,7 @@
  * operations below plus the 65 route operations in
  * doors/routeOperations.ts — with the two deprecated
  * role-grants aliases named-excluded there. Parity pin:
- * tests/suprasec_registry_parity_7877.test.ts.
+ * tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts.
  */
 import { z } from "zod";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
@@ -53,28 +53,17 @@ import {
   GovernedHaltWriteSchema,
   SupraSecEmptyInputSchema,
 } from "../config/governanceSchemas";
-import {
-  IdpProfileConfigSchema,
-  IdpProfileConfigWriteSchema,
-} from "../config/idpSchemas";
+import { IdpProfileConfigSchema, IdpProfileConfigWriteSchema } from "../config/idpSchemas";
 import { resolveSupraSec } from "../service/securitySettingsService";
-import {
-  SUPRASEC_EXCLUDED_SEC_ROUTES,
-  SUPRASEC_ROUTE_OPERATIONS,
-} from "./routeOperations";
+import { SUPRASEC_EXCLUDED_SEC_ROUTES, SUPRASEC_ROUTE_OPERATIONS } from "./routeOperations";
 
 export { SUPRASEC_EXCLUDED_SEC_ROUTES, SUPRASEC_ROUTE_OPERATIONS };
 
 export type SupraSecOperationResult =
-  | { ok: true; value: unknown }
-  | { ok: false; code: string; error: string; httpStatus: 400 | 503 };
+  { ok: true; value: unknown } | { ok: false; code: string; error: string; httpStatus: 400 | 503 };
 
 /** Direct door-handler binding for route operations (#7877). */
-export type SupraSecHandlerRef =
-  | "auth-me"
-  | "auth-iaaa"
-  | "platform-admin"
-  | "auth-login";
+export type SupraSecHandlerRef = "auth-me" | "auth-iaaa" | "platform-admin" | "auth-login";
 
 export interface SupraSecOperation {
   /** Immutable consumer binding. Never rename, never reuse. */
@@ -133,9 +122,7 @@ export function deriveSupraSecOperationRemainder(name: string): string {
   const { resource, action } = parseName(name);
   const segments = resource.split("/");
   const resourceSlug = segments
-    .map((segment) =>
-      segment === "governance" ? "governed" : segment.replace(/[{}]/g, ""),
-    )
+    .map((segment) => (segment === "governance" ? "governed" : segment.replace(/[{}]/g, "")))
     .join("_")
     .replace(/-/g, "_");
   const actionSlug = action.replace(/-/g, "_");
@@ -210,8 +197,7 @@ export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
     operationId: "suprasec:op:door-catalogue",
     name: "door.catalogue",
     method: "get",
-    description:
-      "SupraSec door catalogue (security settings estate, API + MCP surfaces)",
+    description: "SupraSec door catalogue (security settings estate, API + MCP surfaces)",
     access: "authenticated",
     inputSchema: SupraSecEmptyInputSchema,
     outputSchema: SupraSecDoorCatalogueSchema,
@@ -221,8 +207,7 @@ export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
     operationId: "suprasec:op:idp-profile-config-read",
     name: "idp-profile/config.get",
     method: "get",
-    description:
-      "Read the effective IdP profile config (defaults, then D1 overrides)",
+    description: "Read the effective IdP profile config (defaults, then D1 overrides)",
     access: "authenticated",
     inputSchema: SupraSecEmptyInputSchema,
     outputSchema: IdpProfileConfigSchema,
@@ -236,8 +221,7 @@ export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
     operationId: "suprasec:op:idp-profile-config-write",
     name: "idp-profile/config.write",
     method: "post",
-    description:
-      "Write the IdP profile config (platform-admin only; invalid values are refused)",
+    description: "Write the IdP profile config (platform-admin only; invalid values are refused)",
     access: "platform-admin",
     inputSchema: IdpProfileConfigWriteSchema,
     outputSchema: IdpProfileConfigSchema,
@@ -280,8 +264,7 @@ export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
     operationId: "suprasec:op:governed-halt-write",
     name: "governance/halt.write",
     method: "post",
-    description:
-      "Set the governed halt — D1 mirror only, single leg (platform-admin only)",
+    description: "Set the governed halt — D1 mirror only, single leg (platform-admin only)",
     access: "platform-admin",
     inputSchema: GovernedHaltWriteSchema,
     outputSchema: GovernedHaltRowSchema,
@@ -308,9 +291,7 @@ export const SUPRASEC_DOOR_OPERATIONS: readonly SupraSecOperation[] = [
 ];
 
 /** Consumer binding: look an operation up by immutable operationId. */
-export function supraSecOperation(
-  operationId: string,
-): SupraSecOperation | undefined {
+export function supraSecOperation(operationId: string): SupraSecOperation | undefined {
   return SUPRASEC_DOOR_OPERATIONS.find((op) => op.operationId === operationId);
 }
 
@@ -333,25 +314,24 @@ export function supraSecMcpToolName(operationId: string): string {
 }
 
 /** Derived, never hand-listed. */
-export const SUPRASEC_API_ENDPOINTS: readonly string[] =
-  SUPRASEC_DOOR_OPERATIONS.map(
-    (op) => `${op.method.toUpperCase()} ${deriveSupraSecApiPath(op.name)}`,
-  );
+export const SUPRASEC_API_ENDPOINTS: readonly string[] = SUPRASEC_DOOR_OPERATIONS.map(
+  (op) => `${op.method.toUpperCase()} ${deriveSupraSecApiPath(op.name)}`,
+);
 
 /** Derived, never hand-listed. */
-export const SUPRASEC_API_NAMES: readonly string[] =
-  SUPRASEC_DOOR_OPERATIONS.map((op) => deriveSupraSecApiName(op.name));
+export const SUPRASEC_API_NAMES: readonly string[] = SUPRASEC_DOOR_OPERATIONS.map((op) =>
+  deriveSupraSecApiName(op.name),
+);
 
 /** Derived, never hand-listed. */
-export const SUPRASEC_MCP_TOOLS: readonly string[] =
-  SUPRASEC_DOOR_OPERATIONS.map((op) => deriveSupraSecMcpToolName(op.name));
+export const SUPRASEC_MCP_TOOLS: readonly string[] = SUPRASEC_DOOR_OPERATIONS.map((op) =>
+  deriveSupraSecMcpToolName(op.name),
+);
 
 /** MCP metadata derived from the registry (consumed by src/mcps/v2/server.ts). */
 export const SUPRASEC_MCP_TOOL_METADATA = SUPRASEC_DOOR_OPERATIONS.map((op) => ({
   name: deriveSupraSecMcpToolName(op.name),
-  scope: (op.method === "get" ? "mcp:read" : "mcp:write") as
-    | "mcp:read"
-    | "mcp:write",
+  scope: (op.method === "get" ? "mcp:read" : "mcp:write") as "mcp:read" | "mcp:write",
   executionMode: "sync" as const,
   description: `${op.description}.`,
 }));

@@ -697,7 +697,7 @@
       "test": "tests/universal_resolver_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "scripts/lint-changed.mjs",
+        "scripts/ci/lint-changed.mjs",
         "scripts/ci/prDeliveryState.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",
@@ -749,6 +749,16 @@
         "src/supra/supratap/adapters/",
         "src/supra/suprares/adapters/",
         "src/supra/supraexe/adapters/"
+      ]
+    },
+    {
+      "test": "tests/supra/supratap/component/provider-homes.generated.contract.small.i2.test.ts",
+      "kind": "census",
+      "triggers": [
+        "src/supra/supratap/adapters/",
+        "src/supra/supratap/ports/",
+        "src/supra/supratap/seeds/",
+        "src/supra/suprasec/core/identity/tastytradeOAuth.ts"
       ]
     }
   ]

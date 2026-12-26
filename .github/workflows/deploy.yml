@@ -789,5 +789,5 @@ jobs:
           EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}
           EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
           EXPECTED_CLIENT_ASSET: ${{ needs.deploy.outputs.client_asset }}
-        run: node scripts/qa-smoke.mjs
+        run: node scripts/qa/qa-smoke.mjs
 

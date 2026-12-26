@@ -57,7 +57,7 @@ Executing a subset of tests on feature branches introduces the risk of missing i
    - Feature branches run limited tests for fast feedback (< 2–3 minutes). Upon merge into `main`, the full test suite runs asynchronously.
 
 4. **Production Observability & Post-Deploy Automated Verification**:
-   - Deploys are protected by automated post-deployment smoke tests (`scripts/qa-smoke.mjs`), canary releases, and error-budget-based auto-rollback mechanisms.
+   - Deploys are protected by automated post-deployment smoke tests (`scripts/qa/qa-smoke.mjs`), canary releases, and error-budget-based auto-rollback mechanisms.
 
 ---
 

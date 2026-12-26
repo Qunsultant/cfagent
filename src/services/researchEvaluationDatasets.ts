@@ -1,15 +1,15 @@
 /**
  * #583 — versioned evaluation datasets for research outcome evaluation.
  *
- * Datasets live under `evaluations/datasets/<version>/` as JSON (bundled via
+ * Datasets live under `src/data/evaluations/<version>/` as JSON (bundled via
  * resolveJsonModule, so this works in the Worker and in vitest). Each version
  * has a manifest (provenance, dimensions) and a cases file. Datasets are
  * held-out fixtures: synthetic, never production runs.
  */
-import manifestV1 from "../../evaluations/datasets/v1/manifest.json";
-import casesV1 from "../../evaluations/datasets/v1/cases.json";
-import manifestV2 from "../../evaluations/datasets/v2/manifest.json";
-import casesV2 from "../../evaluations/datasets/v2/cases.json";
+import manifestV1 from "../data/evaluations/v1/manifest.json";
+import casesV1 from "../data/evaluations/v1/cases.json";
+import manifestV2 from "../data/evaluations/v2/manifest.json";
+import casesV2 from "../data/evaluations/v2/cases.json";
 import type { StoredIdeaRecord } from "./researchPipeline";
 
 export interface EvaluationDatasetManifest {

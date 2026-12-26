@@ -164,7 +164,7 @@ fi
 
 step "Pin suites (accounting, censuses, router inventory, policy-gate guards)" npm run test:pins
 step "Migration latest-pin lint (#3189)" bash scripts/ci/check-migration-pins.sh
-step "Changed-file lint ratchet (#3926)" node scripts/lint-changed.mjs
+step "Changed-file lint ratchet (#3926)" node scripts/ci/lint-changed.mjs
 
 if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
 # Full Policy Gate (#7654): exact PR body/title/labels, never --diff-only.
