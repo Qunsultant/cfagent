@@ -25,7 +25,7 @@
  *   chatNlqTurnGate (src/agents/orchestrator/meshMcpClient.ts),
  *   applied by portBeforeTurn through TurnConfig.activeTools,
  *   excludes the discovered `tool_openaimp_execute_nlq`. The
- *   command stays registered in McpToolFactory — the /mcp
+ *   command stays listed in PLATFORM_MCP_TOOLS — the /mcp
  *   surface, the facade, and every non-turn caller keep the
  *   #1722 contract verbatim; NLQ execution itself (the async
  *   `nlq.execute` capability, A2A, the REST routes, the channels,
@@ -166,9 +166,7 @@ registerAgentConfigEntry<ChatNlqMode>({
     if (normalized === null || normalized === "invalid") {
       return {
         parse: { kind: "absent" },
-        issues: [
-          `chat NLQ mode setting: malformed value "${raw.trim()}" (expected "on" or "off")`,
-        ],
+        issues: [`chat NLQ mode setting: malformed value "${raw.trim()}" (expected "on" or "off")`],
       };
     }
     return { parse: { kind: "decision", value: normalized }, issues: [] };
@@ -228,10 +226,14 @@ function toResolvedChatNlqMode(resolved: AgentConfigResolution): ResolvedChatNlq
  */
 export function resolveChatNlqMode(levels: ChatNlqModeScopeLevels): ResolvedChatNlqMode {
   return toResolvedChatNlqMode(
-    resolveAgentConfig("chatNlqMode", {}, {
-      carriers: { run: levels.run, session: levels.session, user: levels.user },
-      env: { [CHAT_NLQ_MODE_SWITCH]: levels.env },
-    }),
+    resolveAgentConfig(
+      "chatNlqMode",
+      {},
+      {
+        carriers: { run: levels.run, session: levels.session, user: levels.user },
+        env: { [CHAT_NLQ_MODE_SWITCH]: levels.env },
+      },
+    ),
   );
 }
 

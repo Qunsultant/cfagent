@@ -15,13 +15,9 @@
  */
 import { useEffect, useState } from "react";
 import { isBrokerId, type BrokerId } from "../trading/client";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "@supra/flo/client";
 import { brokerOptions } from "./brokerOptions";
-import {
-  DATA_PROVIDER_IDS,
-  DATA_PROVIDER_KINDS,
-  type DataProviderKind,
-} from "../trading/client";
+import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS, type DataProviderKind } from "../trading/client";
 
 export { isBrokerId, type BrokerId };
 
@@ -58,7 +54,9 @@ interface ServedProviderIdentity {
 }
 
 /** Copy the well-typed identity fields out of a response's identity block. */
-function identityFieldsOf(identity: ServedProviderIdentity | undefined): Partial<TenantProvidersState> {
+function identityFieldsOf(
+  identity: ServedProviderIdentity | undefined,
+): Partial<TenantProvidersState> {
   if (!identity) return {};
   const fields: Partial<TenantProvidersState> = {};
   if (typeof identity.dataProviderDisplayName === "string") {
@@ -119,7 +117,8 @@ export const DATA_PROVIDER_OPTIONS: Array<{ id: string; label: string; kind: Dat
  * with a guessed brand). Names resolve at render time from ids.
  */
 export function labelForDataProvider(state: TenantProvidersState, id: string): string {
-  if (id === state.dataProviderId && state.dataProviderDisplayName) return state.dataProviderDisplayName;
+  if (id === state.dataProviderId && state.dataProviderDisplayName)
+    return state.dataProviderDisplayName;
   return DATA_PROVIDER_OPTIONS.find((o) => o.id === id)?.label ?? id;
 }
 

@@ -28,7 +28,10 @@ import {
   type JobPipelineStores,
 } from "./jobPipelinePorts";
 
-type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
+type JobDefinitionRow = Omit<
+  typeof jobPipelineDefinitions.$inferSelect,
+  "seedHash" | "seedVersion" | "operatorModified"
+>; // #7827 item 5 provenance lives on the D1 table; this store does not carry it
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 type JobArtifactRow = typeof jobPipelineArtifacts.$inferSelect;
 
@@ -144,8 +147,7 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
     // key; a management row carries "" (the defined domain value
     // for "no run key").
     jobId: record.jobId,
-    runKey:
-      record.instanceScope === "run" && record.runKey ? record.runKey : "", 
+    runKey: record.instanceScope === "run" && record.runKey ? record.runKey : "",
     state: record.state,
     desiredState: record.desiredState,
     currentRunId: record.currentRunId,
@@ -157,9 +159,7 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
     runAsyncJobId: record.runAsyncJobId,
     runWorkflowInstanceId: record.runWorkflowInstanceId,
     runDefinitionVersion: record.runDefinitionVersion ?? null,
-    runProvenanceJson: record.runProvenance
-      ? JSON.stringify(record.runProvenance)
-      : null,
+    runProvenanceJson: record.runProvenance ? JSON.stringify(record.runProvenance) : null,
     checkpointJson: record.checkpoint ? JSON.stringify(record.checkpoint) : null,
     stageCheckpointJson: record.stageCheckpoint ? JSON.stringify(record.stageCheckpoint) : null,
     stageDesiredJson: record.stageDesired ? JSON.stringify(record.stageDesired) : null,
@@ -229,10 +229,7 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
         versions.set(definition.version, definition);
       }
     },
-    getDefinitionVersion: async (
-      jobId: string,
-      version: number,
-    ): Promise<JobDefinition | null> =>
+    getDefinitionVersion: async (jobId: string, version: number): Promise<JobDefinition | null> =>
       this.definitionVersions.get(jobId)?.get(version) ?? null,
     getDefinition: async (jobId: string): Promise<JobDefinition | null> => {
       const row = this.definitionsRepo.findById(jobId);
@@ -267,9 +264,7 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
       const existing = this.instancesRepo.findByKey(row.jobId, row.runKey);
       if (
         existing &&
-        (existing.state === "queued" ||
-          existing.state === "running" ||
-          existing.state === "paused")
+        (existing.state === "queued" || existing.state === "running" || existing.state === "paused")
       ) {
         return false;
       }

@@ -34,6 +34,7 @@ import { blankDiscoveryRequestDraft } from "../scheduledOptionsManager/discovery
 import { blankNoViewConstraintsDraft } from "../scheduledOptionsManager/noView";
 import type { ScheduleFormState } from "../scheduledOptionsManager/types";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
+import { defaultUniverseId } from "../../config/defaultUniverse";
 
 export interface ScheduledOptionsRunFormProps {
   activeEnv: BrokerEnvironment;
@@ -42,11 +43,15 @@ export interface ScheduledOptionsRunFormProps {
 
 export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptionsRunFormProps) {
   // The production "Options Market Screen" job's parameters.
-  const [targetUniverse, setTargetUniverse] = useState("NASDAQ100");
+  const [targetUniverse, setTargetUniverse] = useState<string>(defaultUniverseId());
   const [targetSymbols, setTargetSymbols] = useState("");
   const [maxItems, setMaxItems] = useState(100);
-  const [thesis, setThesis] = useState<"bullish" | "bearish" | "neutral" | "directional">("bullish");
-  const [riskProfile, setRiskProfile] = useState<"conservative" | "balanced" | "aggressive">("balanced");
+  const [thesis, setThesis] = useState<"bullish" | "bearish" | "neutral" | "directional">(
+    "bullish",
+  );
+  const [riskProfile, setRiskProfile] = useState<"conservative" | "balanced" | "aggressive">(
+    "balanced",
+  );
   // Issue #2600: strategy-choice controls for this run. Scope
   // "default" omits the field so the server maps the stored #2583
   // scope at fire time (the default preset is "all", which is also
@@ -142,7 +147,9 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
       });
       const data = (await res.json().catch(() => ({}))) as any;
       if (res.ok && data.success) {
-        setSuccessMsg(`✓ Autonomous options analysis executed! Found ${data.data?.withTrades ?? 0} actionable setups.`);
+        setSuccessMsg(
+          `✓ Autonomous options analysis executed! Found ${data.data?.withTrades ?? 0} actionable setups.`,
+        );
       } else {
         setError(data.error || "Execution failed");
       }
@@ -163,7 +170,10 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
       </p>
       <form className="options-request-form" onSubmit={(event) => void handleRun(event)}>
         <div className="sched-form-group">
-          <Select label="Target Universe" hint="Screens all symbols in the universe" id="scheduled-options-run-universe"
+          <Select
+            label="Target Universe"
+            hint="Screens all symbols in the universe"
+            id="scheduled-options-run-universe"
             value={targetUniverse}
             onChange={(e) => setTargetUniverse(e.target.value)}
           >
@@ -175,7 +185,10 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
             ))}
           </Select>
           {!targetUniverse && (
-            <TextInput label="Target Equity Symbols" hint="Comma-separated tickers" id="scheduled-options-run-symbols"
+            <TextInput
+              label="Target Equity Symbols"
+              hint="Comma-separated tickers"
+              id="scheduled-options-run-symbols"
               type="text"
               value={targetSymbols}
               onChange={(e) => setTargetSymbols(e.target.value)}
@@ -186,7 +199,10 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
         </div>
 
         <div className="sched-form-group">
-          <TextInput label="Max items" hint="Maximum live symbols scanned per run; 0 means all selected symbols." id="scheduled-options-run-max-items"
+          <TextInput
+            label="Max items"
+            hint="Maximum live symbols scanned per run; 0 means all selected symbols."
+            id="scheduled-options-run-max-items"
             type="number"
             min={0}
             step={1}
@@ -205,7 +221,9 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
         />
 
         <div className="sched-form-group">
-          <Select label="Strategy scope" hint="Thesis only judges thesis-matching strategies; All judges every wanted strategy (thesis orients scoring only). Default follows the stored report scope."
+          <Select
+            label="Strategy scope"
+            hint="Thesis only judges thesis-matching strategies; All judges every wanted strategy (thesis orients scoring only). Default follows the stored report scope."
             id="scheduled-options-run-strategy-scope"
             value={strategyScope}
             onChange={(e) => setStrategyScope(e.target.value as "default" | "thesis" | "all")}
@@ -217,11 +235,17 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
         </div>
 
         <div className="sched-form-group">
-          <Checkbox label="Fetch far-dated horizons (lets long-horizon strategies such as PMCC and LEAPS reach their expiries)" checked={farDated} onChange={() => setFarDated(!farDated)} />
+          <Checkbox
+            label="Fetch far-dated horizons (lets long-horizon strategies such as PMCC and LEAPS reach their expiries)"
+            checked={farDated}
+            onChange={() => setFarDated(!farDated)}
+          />
         </div>
 
         <div className="sched-form-group">
-          <TextInput label="Headline setups to show" hint="Caps the ranked headline list; distinct from best-trade alternatives."
+          <TextInput
+            label="Headline setups to show"
+            hint="Caps the ranked headline list; distinct from best-trade alternatives."
             id="scheduled-options-run-candidate-limit"
             type="number"
             min={1}
@@ -230,7 +254,11 @@ export function ScheduledOptionsRunForm({ activeEnv, userLogin }: ScheduledOptio
             onChange={(e) => setCandidateLimit(e.target.value)}
             disabled={candidateLimitAll}
           />
-          <Checkbox label="All ranked (no headline cap)" checked={candidateLimitAll} onChange={() => setCandidateLimitAll(!candidateLimitAll)} />
+          <Checkbox
+            label="All ranked (no headline cap)"
+            checked={candidateLimitAll}
+            onChange={() => setCandidateLimitAll(!candidateLimitAll)}
+          />
         </div>
 
         <NotificationFields

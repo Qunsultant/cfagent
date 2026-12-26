@@ -9,6 +9,11 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 export const tenants = sqliteTable("tenants", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   id: text("id").primaryKey(),
   kind: text("kind").notNull(),
   displayName: text("display_name"),
@@ -18,6 +23,11 @@ export const tenants = sqliteTable("tenants", {
 export const users = sqliteTable(
   "users",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     tenantId: text("tenant_id").notNull(),
     userLogin: text("user_login").notNull(),
     internalUserId: text("internal_user_id").notNull(),

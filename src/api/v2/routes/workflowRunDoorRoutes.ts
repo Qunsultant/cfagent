@@ -29,7 +29,7 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
-import { universeValues } from "../../../config/vocabulary";
+import { universeValues } from "../../../supra/supraflo/seeds/vocabulary";
 import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";
@@ -66,25 +66,31 @@ const CatalogueEntrySchema = z.object({
   stuck: z.boolean(),
   runStartedAt: z.string().nullable(),
   currentRunId: z.string().nullable(),
-  lastRun: z.object({
-    status: z.string(),
-    finishedAt: z.string().nullable(),
-    requested: z.number().nullable(),
-    received: z.number().nullable(),
-    codedError: z.string().nullable(),
-    descriptor: z.string().nullable(),
-  }).nullable(),
-  output: z.object({
-    rowsPersisted: z.number().nullable(),
-    asOf: z.string().nullable(),
-    ageSeconds: z.number().nullable(),
-    stale: z.boolean().nullable(),
-  }).nullable(),
-  schedule: z.object({
-    enabled: z.boolean(),
-    interval: z.string().nullable(),
-    cron: z.string().nullable(),
-  }).nullable(),
+  lastRun: z
+    .object({
+      status: z.string(),
+      finishedAt: z.string().nullable(),
+      requested: z.number().nullable(),
+      received: z.number().nullable(),
+      codedError: z.string().nullable(),
+      descriptor: z.string().nullable(),
+    })
+    .nullable(),
+  output: z
+    .object({
+      rowsPersisted: z.number().nullable(),
+      asOf: z.string().nullable(),
+      ageSeconds: z.number().nullable(),
+      stale: z.boolean().nullable(),
+    })
+    .nullable(),
+  schedule: z
+    .object({
+      enabled: z.boolean(),
+      interval: z.string().nullable(),
+      cron: z.string().nullable(),
+    })
+    .nullable(),
   nextScheduledRun: z.string().nullable(),
   /**
    * The feedsrc chain roll-up (#3540), carried losslessly from the
@@ -94,19 +100,23 @@ const CatalogueEntrySchema = z.object({
    * and kind. Null for every job that is not a composed chain —
    * the same nullable-block shape as `output`.
    */
-  chain: z.object({
-    label: z.string(),
-    stages: z.array(z.object({
-      stage: z.string(),
-      jobId: z.string(),
-      status: z.string(),
-      error: z.string().nullable(),
-    })),
-    frontier: z.string().nullable(),
-    lastError: z.string().nullable(),
-    lastRunTrigger: z.string().nullable(),
-    lastRunKind: z.string().nullable(),
-  }).nullable(),
+  chain: z
+    .object({
+      label: z.string(),
+      stages: z.array(
+        z.object({
+          stage: z.string(),
+          jobId: z.string(),
+          status: z.string(),
+          error: z.string().nullable(),
+        }),
+      ),
+      frontier: z.string().nullable(),
+      lastError: z.string().nullable(),
+      lastRunTrigger: z.string().nullable(),
+      lastRunKind: z.string().nullable(),
+    })
+    .nullable(),
 });
 
 const CatalogueResponseSchema = z.object({
@@ -147,11 +157,17 @@ interface DatasetBlock {
   universeLabel?: string;
   state?: string;
   lastRun?: {
-    status?: string; finishedAt?: string; requested?: number;
-    received?: number; codedError?: string | null;
+    status?: string;
+    finishedAt?: string;
+    requested?: number;
+    received?: number;
+    codedError?: string | null;
   } | null;
   snapshot?: {
-    rowsPersisted?: number; asOf?: string; ageSeconds?: number; stale?: boolean;
+    rowsPersisted?: number;
+    asOf?: string;
+    ageSeconds?: number;
+    stale?: boolean;
   } | null;
 }
 
@@ -171,7 +187,9 @@ export function declaredRunInputs(jobId: string): RunInputField[] {
       name: "universe",
       label: "Universe",
       type: "select",
-      options: universeValues().filter((e) => e.indexList).map((e) => e.id),
+      options: universeValues()
+        .filter((e) => e.indexList)
+        .map((e) => e.id),
     });
   }
   if (seed.dataset === "quotes") {
@@ -184,9 +202,7 @@ export function declaredRunInputs(jobId: string): RunInputField[] {
   return fields;
 }
 
-export function registerWorkflowRunDoorRoutes(
-  app: OpenAPIHono<DomainHonoEnv>,
-): void {
+export function registerWorkflowRunDoorRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   app.openapi(
     createRoute({
       method: "get",
@@ -194,7 +210,7 @@ export function registerWorkflowRunDoorRoutes(
       tags: [TAG],
       summary: "List every runnable seeded definition (the Workflows run catalogue)",
       description:
-        "Every definition the one pipeline control holds, ensured from the file catalogues first — feeds are the family filter value \"feed\", the seeding job is an ordinary entry. Run inputs are declared per job from the seed file; a job that declares none carries none.",
+        'Every definition the one pipeline control holds, ensured from the file catalogues first — feeds are the family filter value "feed", the seeding job is an ordinary entry. Run inputs are declared per job from the seed file; a job that declares none carries none.',
       responses: {
         200: {
           description: "The run catalogue",
@@ -239,7 +255,11 @@ export function registerWorkflowRunDoorRoutes(
         [() => dispatcher.listGenerateJobSurfaceStatuses(), "generate"],
         [() => dispatcher.listDeliverJobSurfaceStatuses(), "deliver"],
       ] as const) {
-        try { collect(await read(), key); } catch { /* named by absence, see above */ }
+        try {
+          collect(await read(), key);
+        } catch {
+          /* named by absence, see above */
+        }
       }
       // The feedsrc chains are NOT dataset blocks: their surface
       // view is top-level (stages + frontier, #3540), so folding it
@@ -253,7 +273,9 @@ export function registerWorkflowRunDoorRoutes(
           chainByJob.set(view.jobId, view);
           nextByJob.set(view.jobId, view.nextScheduledRun);
         }
-      } catch { /* named by absence, see above */ }
+      } catch {
+        /* named by absence, see above */
+      }
       const thresholdMs = resolveStuckRunAlertThresholdMs(env);
       const jobs = [];
       for (const definition of definitions) {
@@ -261,9 +283,15 @@ export function registerWorkflowRunDoorRoutes(
         const dataset = datasetByJob.get(definition.jobId) ?? null;
         const chain = chainByJob.get(definition.jobId) ?? null;
         let status = null;
-        try { status = await dispatcher.getPipelineJobStatus(definition.jobId); } catch { status = null; }
+        try {
+          status = await dispatcher.getPipelineJobStatus(definition.jobId);
+        } catch {
+          status = null;
+        }
         const instance = status?.instance ?? null;
-        const state = instance?.state ?? (dataset?.state === "never-run" || !status?.latestRun ? "never-run" : "idle");
+        const state =
+          instance?.state ??
+          (dataset?.state === "never-run" || !status?.latestRun ? "never-run" : "idle");
         const startedMs = instance?.runStartedAt ? Date.parse(instance.runStartedAt) : Number.NaN;
         const schedule = definition.config.schedule;
         jobs.push({
@@ -279,35 +307,55 @@ export function registerWorkflowRunDoorRoutes(
           // Stuck, generalized (#6722): running past the one
           // stuck-alert threshold. State stays "running" so Cancel
           // keeps gating on it.
-          stuck: state === "running" && thresholdMs > 0 && !Number.isNaN(startedMs) && Date.now() - startedMs >= thresholdMs,
+          stuck:
+            state === "running" &&
+            thresholdMs > 0 &&
+            !Number.isNaN(startedMs) &&
+            Date.now() - startedMs >= thresholdMs,
           runStartedAt: instance?.runStartedAt ?? null,
           currentRunId: instance?.currentRunId ?? null,
-          lastRun: dataset?.lastRun || status?.latestRun ? {
-            status: dataset?.lastRun?.status ?? status?.latestRun?.outcome ?? "unknown",
-            finishedAt: dataset?.lastRun?.finishedAt ?? status?.latestRun?.finished ?? null,
-            requested: dataset?.lastRun?.requested ?? null,
-            received: dataset?.lastRun?.received ?? null,
-            codedError: dataset?.lastRun?.codedError ?? status?.latestRun?.error ?? null,
-            descriptor: status?.latestRun?.descriptor ?? null,
-          } : null,
-          output: dataset?.snapshot ? {
-            rowsPersisted: dataset.snapshot.rowsPersisted ?? null,
-            asOf: dataset.snapshot.asOf ?? null,
-            ageSeconds: dataset.snapshot.ageSeconds ?? null,
-            stale: dataset.snapshot.stale ?? null,
-          } : null,
-          schedule: schedule ? { enabled: schedule.enabled, interval: schedule.interval ?? null, cron: schedule.cron ?? null } : null,
+          lastRun:
+            dataset?.lastRun || status?.latestRun
+              ? {
+                  status: dataset?.lastRun?.status ?? status?.latestRun?.outcome ?? "unknown",
+                  finishedAt: dataset?.lastRun?.finishedAt ?? status?.latestRun?.finished ?? null,
+                  requested: dataset?.lastRun?.requested ?? null,
+                  received: dataset?.lastRun?.received ?? null,
+                  codedError: dataset?.lastRun?.codedError ?? status?.latestRun?.error ?? null,
+                  descriptor: status?.latestRun?.descriptor ?? null,
+                }
+              : null,
+          output: dataset?.snapshot
+            ? {
+                rowsPersisted: dataset.snapshot.rowsPersisted ?? null,
+                asOf: dataset.snapshot.asOf ?? null,
+                ageSeconds: dataset.snapshot.ageSeconds ?? null,
+                stale: dataset.snapshot.stale ?? null,
+              }
+            : null,
+          schedule: schedule
+            ? {
+                enabled: schedule.enabled,
+                interval: schedule.interval ?? null,
+                cron: schedule.cron ?? null,
+              }
+            : null,
           nextScheduledRun: nextByJob.get(definition.jobId) ?? null,
-          chain: chain ? {
-            label: chain.label,
-            stages: chain.stages.map((s) => ({
-              stage: s.stage, jobId: s.jobId, status: s.status, error: s.error,
-            })),
-            frontier: chain.frontier,
-            lastError: chain.pipeline?.lastError ?? null,
-            lastRunTrigger: chain.pipeline?.lastRunTrigger ?? null,
-            lastRunKind: chain.pipeline?.lastRunKind ?? null,
-          } : null,
+          chain: chain
+            ? {
+                label: chain.label,
+                stages: chain.stages.map((s) => ({
+                  stage: s.stage,
+                  jobId: s.jobId,
+                  status: s.status,
+                  error: s.error,
+                })),
+                frontier: chain.frontier,
+                lastError: chain.pipeline?.lastError ?? null,
+                lastRunTrigger: chain.pipeline?.lastRunTrigger ?? null,
+                lastRunKind: chain.pipeline?.lastRunKind ?? null,
+              }
+            : null,
         });
       }
       // #7654 — logical pipeline sequence, not alphabetical:
@@ -356,7 +404,10 @@ export function registerWorkflowRunDoorRoutes(
         "/api/workflow-runs/run",
       );
       if (!auth.ok || !auth.userLogin) {
-        return c.json({ error: "Unauthorized: a signed-in session is required to run a job." }, 401);
+        return c.json(
+          { error: "Unauthorized: a signed-in session is required to run a job." },
+          401,
+        );
       }
       const body = c.req.valid("json");
       // #8436 — clean+reseed is destructive: platform-admin only
@@ -373,13 +424,18 @@ export function registerWorkflowRunDoorRoutes(
         });
         if (caller.kind !== "platform-admin") {
           return c.json(
-            { error: "CLEAN_RESEED_PLATFORM_ADMIN_ONLY: clean and reseed requires a platform admin." },
+            {
+              error:
+                "CLEAN_RESEED_PLATFORM_ADMIN_ONLY: clean and reseed requires a platform admin.",
+            },
             403,
           );
         }
         if (body.confirmation !== CLEAN_RESEED_CONFIRMATION) {
           return c.json(
-            { error: `CLEAN_RESEED_CONFIRMATION_REQUIRED: pass confirmation="${CLEAN_RESEED_CONFIRMATION}" to run clean and reseed.` },
+            {
+              error: `CLEAN_RESEED_CONFIRMATION_REQUIRED: pass confirmation="${CLEAN_RESEED_CONFIRMATION}" to run clean and reseed.`,
+            },
             409,
           );
         }
@@ -420,10 +476,7 @@ export function registerWorkflowRunDoorRoutes(
           200,
         );
       } catch (error) {
-        return c.json(
-          { error: error instanceof Error ? error.message : String(error) },
-          409,
-        );
+        return c.json({ error: error instanceof Error ? error.message : String(error) }, 409);
       }
     },
   );
@@ -436,51 +489,107 @@ export function registerWorkflowRunDoorRoutes(
       summary: "Pause / resume / cancel / retry one catalogue job, or one feedsrc chain stage",
       description:
         "The control-plane verbs of the same pipeline dispatcher the run door uses — row controls for every job, not per-family routes. The stage verbs (stage_pause / stage_resume / stage_cancel, stage named in the body) stop, resume, or cancel ONE stage inside a feedsrc chain run through the dispatcher stage operations the retired chain card used (#3540, re-homed #7523); unknown chains and stages refuse by name. Schedule controls are NOT here: SupraTik is the one scheduler.",
-      request: { body: { content: { "application/json": { schema: z.object({
-        jobId: z.string().min(1),
-        action: z.enum(["pause", "resume", "cancel", "retry", "stage_pause", "stage_resume", "stage_cancel"]),
-        stage: z.string().min(1).optional(),
-      }) } } } },
+      request: {
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                jobId: z.string().min(1),
+                action: z.enum([
+                  "pause",
+                  "resume",
+                  "cancel",
+                  "retry",
+                  "stage_pause",
+                  "stage_resume",
+                  "stage_cancel",
+                ]),
+                stage: z.string().min(1).optional(),
+              }),
+            },
+          },
+        },
+      },
       responses: {
-        200: { description: "Control applied", content: { "application/json": { schema: z.object({
-          jobId: z.string(), action: z.string(), state: z.string(), runId: z.string().nullable(),
-        }) } } },
-        401: { description: "Unauthorized", content: { "application/json": { schema: ErrorSchema } } },
-        400: { description: "A stage verb without its stage", content: { "application/json": { schema: ErrorSchema } } },
-        409: { description: "Refused by name", content: { "application/json": { schema: ErrorSchema } } },
+        200: {
+          description: "Control applied",
+          content: {
+            "application/json": {
+              schema: z.object({
+                jobId: z.string(),
+                action: z.string(),
+                state: z.string(),
+                runId: z.string().nullable(),
+              }),
+            },
+          },
+        },
+        401: {
+          description: "Unauthorized",
+          content: { "application/json": { schema: ErrorSchema } },
+        },
+        400: {
+          description: "A stage verb without its stage",
+          content: { "application/json": { schema: ErrorSchema } },
+        },
+        409: {
+          description: "Refused by name",
+          content: { "application/json": { schema: ErrorSchema } },
+        },
       },
     }),
     async (c) => {
       const env: Env = c.env;
-      const auth = await authenticateWorkerApiRequest(c.req.raw, env, new URL(c.req.url), "/api/workflow-runs/control");
+      const auth = await authenticateWorkerApiRequest(
+        c.req.raw,
+        env,
+        new URL(c.req.url),
+        "/api/workflow-runs/control",
+      );
       if (!auth.ok || !auth.userLogin) {
         return c.json({ error: "Unauthorized: a signed-in session is required." }, 401);
       }
       const { jobId, action, stage } = c.req.valid("json");
       if (action.startsWith("stage_") && !stage) {
-        return c.json({ error: `The ${action} action on feedsrc chain "${jobId}" requires a stage in the request body (feed, enrich, analyze, generate, or deliver).` }, 400);
+        return c.json(
+          {
+            error: `The ${action} action on feedsrc chain "${jobId}" requires a stage in the request body (feed, enrich, analyze, generate, or deliver).`,
+          },
+          400,
+        );
       }
       const dispatcher = getPipelineDispatcher(env);
       try {
         if (action === "stage_pause" || action === "stage_cancel") {
-          const instance = action === "stage_pause"
-            ? await dispatcher.stopPipelineChainStage(jobId, stage!)
-            : await dispatcher.cancelPipelineChainStage(jobId, stage!);
-          return c.json({ jobId, action, state: instance.state, runId: instance.currentRunId ?? null }, 200);
+          const instance =
+            action === "stage_pause"
+              ? await dispatcher.stopPipelineChainStage(jobId, stage!)
+              : await dispatcher.cancelPipelineChainStage(jobId, stage!);
+          return c.json(
+            { jobId, action, state: instance.state, runId: instance.currentRunId ?? null },
+            200,
+          );
         }
         if (action === "stage_resume") {
-          const outcome = await dispatcher.resumePipelineChainStage(jobId, stage!, { userLogin: auth.userLogin });
+          const outcome = await dispatcher.resumePipelineChainStage(jobId, stage!, {
+            userLogin: auth.userLogin,
+          });
           return c.json({ jobId, action, state: outcome.state, runId: outcome.runId }, 200);
         }
         if (action === "pause" || action === "cancel") {
-          const instance = action === "pause"
-            ? await dispatcher.pausePipelineJob(jobId)
-            : await dispatcher.cancelPipelineJob(jobId);
-          return c.json({ jobId, action, state: instance.state, runId: instance.currentRunId ?? null }, 200);
+          const instance =
+            action === "pause"
+              ? await dispatcher.pausePipelineJob(jobId)
+              : await dispatcher.cancelPipelineJob(jobId);
+          return c.json(
+            { jobId, action, state: instance.state, runId: instance.currentRunId ?? null },
+            200,
+          );
         }
-        const outcome = action === "resume"
-          ? await dispatcher.resumePipelineJob(jobId, { userLogin: auth.userLogin })
-          : await dispatcher.retryPipelineJob(jobId, { userLogin: auth.userLogin });
+        const outcome =
+          action === "resume"
+            ? await dispatcher.resumePipelineJob(jobId, { userLogin: auth.userLogin })
+            : await dispatcher.retryPipelineJob(jobId, { userLogin: auth.userLogin });
         return c.json({ jobId, action, state: outcome.state, runId: outcome.runId }, 200);
       } catch (error) {
         return c.json({ error: error instanceof Error ? error.message : String(error) }, 409);

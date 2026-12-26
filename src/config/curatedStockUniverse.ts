@@ -1,3 +1,10 @@
+/**
+ * #7956 — the ONE curated securities list (161 rows, externalized
+ * JSON). This is securities reference data, not a universe
+ * definition (universes: src/supra/supratap/seeds/universes.ts);
+ * the former YFINANCE_MARKET_UNIVERSE alias home is eliminated —
+ * consumers read CURATED_STOCK_UNIVERSE / getCuratedStockUniverse.
+ */
 import curatedData from "./curatedStockUniverse.json";
 import type { NasdaqExchange, NasdaqStockListing } from "@supra/tap";
 
@@ -10,19 +17,12 @@ export interface CuratedStockSecurity {
   marketCap?: number;
 }
 
-export type YFinanceSecurityDefinition = CuratedStockSecurity;
-
 let runtimeCuratedUniverse: CuratedStockSecurity[] = [...(curatedData as CuratedStockSecurity[])];
 
 /**
  * The static curated universe loaded from the externalized JSON configuration file.
  */
 export const CURATED_STOCK_UNIVERSE: CuratedStockSecurity[] = curatedData as CuratedStockSecurity[];
-
-/**
- * Backward compatibility alias for the Yahoo Finance screener & discovery engine.
- */
-export const YFINANCE_MARKET_UNIVERSE: CuratedStockSecurity[] = CURATED_STOCK_UNIVERSE;
 
 /**
  * Returns the currently active curated stock universe (externalized JSON + optional runtime modifications).
@@ -61,7 +61,7 @@ export function getCuratedStockListings(filterExchange?: string): NasdaqStockLis
   let candidates = runtimeCuratedUniverse;
   if (normExchange && normExchange !== "ALL") {
     candidates = runtimeCuratedUniverse.filter(
-      (item) => item.exchange.toUpperCase() === normExchange
+      (item) => item.exchange.toUpperCase() === normExchange,
     );
     // If the filtered exchange yields 0 results, fall back to entire universe
     if (candidates.length === 0) {

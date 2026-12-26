@@ -144,6 +144,11 @@ export const agentPriceCatalogue = sqliteTable(
  * lives in migration 0058 (src/data/migrationRunner.ts).
  */
 export const agentProducts = sqliteTable("agent_products", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   kind: text("kind").notNull(),

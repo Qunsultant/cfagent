@@ -56,3 +56,45 @@ export function slackSigningSecret(env: unknown): string | undefined {
   const value = binding(env, "SLACK_SIGNING_SECRET");
   return typeof value === "string" && value ? value : undefined;
 }
+
+/** DID attestation signing key (undefined when unset). */
+export function didAttestationKey(env: unknown): string | undefined {
+  const value = binding(env, "DID_ATTESTATION_KEY");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** CF wallet recipient address (undefined when unset). */
+export function cfWalletRecipient(env: unknown): string | undefined {
+  const value = binding(env, "CF_WALLET_RECIPIENT");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** API ingress mode raw value (undefined when unset). */
+export function apiIngressModeValue(env: unknown): string | undefined {
+  const value = binding(env, "API_INGRESS_MODE");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack bot token (undefined when unset). */
+export function slackBotToken(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_BOT_TOKEN");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Outbound webhook URL (undefined when unset). */
+export function outboundWebhookUrl(env: unknown): string | undefined {
+  const value = binding(env, "OUTBOUND_WEBHOOK_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Raw deployment platform id value (undefined when unset). */
+export function platformIdValue(env: unknown): string | undefined {
+  const value = binding(env, "PLATFORM_ID");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** E*TRADE environment, recorded sandbox fallback, lower-cased. */
+export function etradeEnvironment(env: unknown): string {
+  const value = binding(env, "ETRADE_ENVIRONMENT");
+  return (typeof value === "string" && value ? value : "sandbox").toLowerCase();
+}

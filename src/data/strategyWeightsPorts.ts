@@ -23,7 +23,7 @@
  * or delete path for them on this port.
  */
 
-import type { RegimeAssessment } from "../services/researchPipeline";
+import type { RegimeAssessment } from "../services/researchTypes";
 
 export type WeightsV2Regime = RegimeAssessment["regime"];
 
