@@ -276,7 +276,7 @@ describe("migrated surfaces render from the catalog, byte-identical (#2975)", ()
 
 describe("no hand-written variant remains on the four surfaces (#2975)", () => {
   it("orchestrator routes the stuck alert through the renderer, literal gone", () => {
-    const text = src("src/agents/orchestrator.ts");
+    const text = src("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(text).toContain('renderChannelText("stuck_run_alert"');
     expect(text).not.toContain("Stuck run detected");
   });

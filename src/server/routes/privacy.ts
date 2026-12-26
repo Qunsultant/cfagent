@@ -13,6 +13,7 @@
  */
 
 import type { Env } from "../../types";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { clearSessionCookie } from "@supra/sec";
 import { wiredMembershipStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
@@ -46,9 +47,9 @@ import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
 import { createProductAdapter } from "../../data/createProductPorts";
 import { handleRetentionPurgeRoute } from "../../data/retentionRoute";
 import { buildPurgeAuditEventInput } from "../../data/retention1766";
-import { actorGateway } from "../../services/cloudflareActorGateway";
+import { countUsageEvents, eraseUsageEvents, runShardJobReconcile } from "@supra/lin";
+import { createRunLedgerAdapter, ensureRunLedgerTables } from "../../data/createRunLedgerPorts";
 import { createRetentionPurgeStore, runRetentionPurgeForTenant } from "../../data/createRetentionPorts";
-import type { ReconcileShardJobsReport } from "../../data/shardJobProjection";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { handleAuditHistoryRoute, handleReportsRoute, handleReconcileUsageEventsRoute, handleSeedReportsRoute } from "../../data/auditReportRoute";
 import { createAuditReportAdapter, readAuditHistory, readReports } from "../../data/createAuditReportPorts";
@@ -199,21 +200,16 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
         });
       }
       // /api/privacy/erasure
-      // Issue #3185 (bridge slice): usage_events is the first
-      // table with a per-subject delete RPC on the DOs
-      // (OrchestratorAgent.eraseUsageEventsData fans out to the
-      // login's ResearchExecutor instance and the D1 mirror), so it
-      // gets a live leg below. The other DO legs stay deferred
+      // Issue #8559: usage_events erase/count run direct in the
+      // Worker over the one D1 store (SupraLin usageEventsDoors,
+      // #7530) — no stub hop. The other legs stay deferred
       // — no per-subject delete RPC exists for those stores on
       // current main (#1765 follow-up) — and the report stays
       // honestly incomplete until that follow-up wires them.
-      const usageEventsStub = (login: string) =>
-        actorGateway.stub<{
-          eraseUsageEventsData(
-            userLogin: string,
-          ): Promise<{ deleted: number; residual: number }>;
-          countUsageEventsData(userLogin: string): Promise<number>;
-        }>(env.ORCHESTRATOR_AGENT, login);
+      const usageEventsDeps = (login: string) => ({
+        env,
+        sessionKey: () => login,
+      });
       const legs: ErasureLeg[] = [
         {
           name: "session",
@@ -230,12 +226,12 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
           erase: async () => {
             const login = session?.githubLogin ?? "";
             if (!login) throw new Error("usage-events erasure requires a wired session login.");
-            return usageEventsStub(login).eraseUsageEventsData(login);
+            return eraseUsageEvents(undefined, undefined, usageEventsDeps(login), login);
           },
           count: async () => {
             const login = session?.githubLogin ?? "";
             if (!login) return 0;
-            return usageEventsStub(login).countUsageEventsData(login);
+            return countUsageEvents(undefined, undefined, usageEventsDeps(login), login);
           },
         },
         {
@@ -634,9 +630,16 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
     // reuses the IAAA admin pattern exactly (requireAuth → wired
     // session → live platform-admin membership, fail-closed, no
     // data on 403). Never auto-run: no boot, deploy, or tick
-    // path calls it. Runs on the shared Orchestrator instance,
-    // whose mas_async_jobs rows are the rails source of truth.
-    // Unbound AgentDB → 503 (checked before the handler runs).
+    // path calls it. Issue #8559: runs in the Worker — the rails
+    // source is the tenant-scoped D1 async-jobs projection
+    // (agent_async_jobs, the same rows /api/jobs reads), bounded
+    // to the most recent 100 like the stub path it replaces.
+    // Scope note: the stub read only the shared instance's
+    // session rows; the D1 read is tenant-scoped (the reconcile
+    // target is the tenant projection, and the route is
+    // platform-admin gated), so terminal chain rows from any
+    // session in the tenant now converge. Unbound AgentDB → 503
+    // (checked before the handler runs).
     if (path === "/api/jobs/reconcile") {
       const session = await requireAuth(request, env);
       let isPlatformAdmin = false;
@@ -663,18 +666,40 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
           { status: 503 },
         );
       }
-      const stub = actorGateway.stub<{
-        reconcileShardJobProjection(
-          tenantId: string,
-        ): Promise<ReconcileShardJobsReport>;
-      }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
       return handleReconcileJobsRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        runReconcile: ({ tenantId }) =>
-          stub.reconcileShardJobProjection(tenantId),
+        runReconcile: async ({ tenantId }) => {
+          const ledger = createRunLedgerAdapter(env);
+          if (!ledger) {
+            throw new BusinessError("FAILURE_LEDGER_STORE_UNAVAILABLE", { entry: "privacy-reconcile" });
+          }
+          await ensureRunLedgerTables(ledger);
+          return runShardJobReconcile(
+            undefined,
+            undefined,
+            {
+              env,
+              listRailsJobs: async () => {
+                const rows = await ledger.listAsyncJobs(tenantId, 100);
+                return rows.map((row) => ({
+                  jobId: row.jobId,
+                  chainId: row.chainId ?? undefined,
+                  status: row.status,
+                  stage: row.stage ?? undefined,
+                  capability: row.capability,
+                  error: row.error ?? undefined,
+                  createdAt: row.createdAt,
+                  updatedAt: row.updatedAt ?? row.createdAt,
+                }));
+              },
+            },
+            tenantId,
+            Date.now(),
+          );
+        },
       });
     }
 

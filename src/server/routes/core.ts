@@ -36,7 +36,6 @@ import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
 import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
-import { actorGateway } from "../../services/cloudflareActorGateway";
 import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
 import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/exp/doors";
 import { validateReturnTarget } from "@supra/exp/doors";
@@ -125,9 +124,8 @@ export async function handleCoreHealthRoutes(request: Request, env: Env, url: UR
 /**
  * Slice 2 of Qunsultant/cfagent#2902 (Core dispatcher) — moves only.
  * The late Core tail of handleFetch, verbatim and in original order:
- * /openapi.json + /api/docs, the /api/* fallthrough to the Orchestrator
- * (ORCHESTRATOR_AGENT) — which stays after every explicit /api/* branch exactly
- * as today — /checkout/sandbox (KEEP PUBLIC, #2052), the / + /index.html
+ * /openapi.json + /api/docs, the unmatched-/api/* fail-closed branch,
+ * /checkout/sandbox (KEEP PUBLIC, #2052), the / + /index.html
  * branch, and the static-asset fallback. The authenticateRequest call that
  * preceded the root branch stays inside this handler, at the same point.
  */
@@ -323,22 +321,10 @@ export async function handleCoreLateRoutes(
     );
     if (enrichmentResponse) return enrichmentResponse;
 
-    // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
-    // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
-    // `POST /api/chat` is the live OrchestratorAgent conversational turn (#312),
-    // explicitly routed to `/chat` without any `/api/*` catch-all.
-    if (path === "/api/chat" && request.method === "POST") {
-      const caller = await resolveApiCaller(request, env);
-      if (!caller) return unauthorizedJson();
-      const targetUrl = new URL("/chat" + url.search, "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.delete("x-user-login");
-      forwardReq.headers.delete("x-principal-kind");
-      forwardReq.headers.set("x-user-login", caller.userLogin);
-      forwardReq.headers.set("x-principal-kind", caller.principalKind);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, caller.userLogin, forwardReq);
-    }
-
+    // Issue #8480: the duplicate POST /api/chat DO dispatch that
+    // lived here is deleted — the one chat route is the unified
+    // domain route (agentsChatRoutes), running the direct Worker
+    // turn. Unmatched /api/* still fails closed below, never DO.
     // Unmatched `/api/*` paths fail closed with 401 or 404 JSON in the Worker (never DO).
     if (path.startsWith("/api/")) {
       const caller = await resolveApiCaller(request, env);

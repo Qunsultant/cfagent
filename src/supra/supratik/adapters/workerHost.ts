@@ -22,10 +22,7 @@
 import type { Env } from "../../../types";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
-import {
-  agentDbBinding,
-  orchestratorAgentBinding,
-} from "../../../config/envBindings";
+import { agentDbBinding } from "../../../config/envBindings";
 import {
   createScheduledAgentHostState,
   type ScheduledAgentHostPort,
@@ -121,7 +118,6 @@ export function createWorkerScheduledHostPort(
     get bindings() {
       return {
         agentDb: agentDbBinding(env) as D1Database,
-        orchestratorAgent: orchestratorAgentBinding<DurableObjectNamespace>(env),
       };
     },
     workerEnv: () => env as Env & Record<string, unknown>,

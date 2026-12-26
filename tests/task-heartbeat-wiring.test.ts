@@ -33,7 +33,7 @@ const researchAgent = read("src/supra/suprares/core/researchExecutor.ts");
 // lives in the stage services (D1 ledger) + doors (list/sweep/prune).
 const screenerStage = read("src/services/screenerStageServices.ts");
 const screenerDoors = read("src/supra/suprares/doors/screenerDoors.ts");
-const orchestrator = read("src/agents/orchestrator.ts");
+const orchestrator = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
 // Issue #992 subset 2: the research-publish bodies moved to this module.
 const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
 const platformHistory = read("src/trading/platformHistory.ts");

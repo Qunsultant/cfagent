@@ -457,3 +457,67 @@ catalogue/census CI (#8116, CISO) is not yet proven — families
 migrating onto the registrar consume their existing registry
 shape until that generation lands; no parallel definition or
 hand catalogue is added in between.
+
+Chat terminus DO-exit (#8480): `createWorkerChatContext`
+(src/server/routes/handlers/workerChatContext.ts) composes D1
+transcript, shared ChatTurnContext hooks
+(src/agents/orchestrator/chatTurnContext.ts — OrchestratorAgent
+delegates to the same class), AgentChatTurnRunner,
+handleMcpChatNlqRoutes deps, memoryReset deps, and the WS
+accept (wsUpgrade port, marketStream precedent). Scheduling arms
+via the SupraTik Worker runtime; async jobs submit/read via
+SupraFlo/D1. No ORCHESTRATOR_AGENT dispatch in the touched chat
+files; core duplicate POST /api/chat deleted.
+
+Voice/options DO-exit (#8483): `workerChannelContext.ts` composes the
+channel handlers' deps Worker-side — DatabaseORM over D1 AGENT_DB,
+channel ports (`nlqSchedulingPort`/`nlqStockScreenPort`, the existing
+handler port contract) over the D1 worker schedules context +
+`createScreenerDoors`, per-login SupraSet settings reader, and
+`scheduleScreenerFollowups` over the SupraTik Worker host context with
+follow-up report/delivery ports supplied from screener doors. Options
+stage checkpoints without an agentCtx resolve the D1 job-artifact store
+scoped by run id; blob capture is outcome-only (#1661). No NLQ webhook
+mount is composed here: NLQ is deprecated/archived (#8523), Copilot
+uses MCP client -> MCP server over MCP protocol only, and the webhook
+DO exit rides #8480.
+
+Residual Orchestrator derefs (#8628): orchestrator-migration
+routes retired/archived, research gate is AGENT_DB, trading email
+Worker-terminated over D1. Binding/class deletion stays #8485.
+Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.
+
+## One operation definition (#8578 slice 1, 2026-12-25)
+
+`defineDoor` is the one operation definition: `schema`
+(input params/query/body/tool + output + successStatus/binary),
+`permission` (SupraSec scope or public-with-reason, HITL,
+persona, audience), named `service { name, execute }`, and an
+immutable generated `operationId` (`api_<slug>_<operation>`,
+`mcp_<slug>_<operation>`; grandfathered names recorded once).
+The definition is frozen; catalogue scope/auth/hitl/inputSchema/
+handler are derived projections. Retired parallel spellings
+(top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
+caller-supplied `operationId`) are refused at load. First family:
+the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
+`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+(SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
+browser) migrated onto the same definition, names/scopes/HITL/
+execution unchanged. MCP input derives from schema.input;
+`schema.input.tool` only where the MCP envelope genuinely
+differs (screener screen_run). Generation CI drift proof remains
+CISO #8116 — not claimed here.

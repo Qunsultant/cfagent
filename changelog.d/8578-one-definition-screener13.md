@@ -1,0 +1,2 @@
+### One operation definition — screener 13 first (#8578 slice 1)
+- `defineDoor` evolved into the one operation definition (schema/permission/named service/immutable generated operationId, frozen; retired parallel spellings refused at load). The 13 screener operations declared through it (`SCREENER_DOOR_DEFINITIONS`); `SCREENER_OPERATIONS` is a derived view, dispatch via `definition.service.execute`. Existing Declared Doors (SupraDoc/SupraExe/SupraRes options-copilot/SupraRsi) migrated, behaviour unchanged. #CTO-mbshr

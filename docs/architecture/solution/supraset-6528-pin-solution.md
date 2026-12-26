@@ -572,7 +572,7 @@ Common to all three (repo test conventions, §6):
 - Each PR that adds a pin **adds its file to the `test:pins` script in
   `package.json` in the same PR** (gitops §7 rule 1); CI runs
   `npm run test:pins` (`.github/workflows/ci.yml:194`), Tier 1 runs it
-  (`scripts/verify-tier1.sh:152`), and `scripts/verify-before-merge.sh:43`
+  (`scripts/ci/verify-tier1.sh:152`), and `scripts/ci/verify-before-merge.sh:43`
   runs it.
 - Each pin is **mutation-checked scratch-only** before landing (plant one
   unrecorded definition → red; revert the plant), per #6528's acceptance
@@ -962,8 +962,8 @@ survey docs themselves are not parsed by the pins.
   #3525 header states the reason: CI-injected env vars must not move the
   pin). `vite.config.ts` test section sets `testTimeout: 25000` and a
   netblock setup (`tests/netblock.setup.ts`).
-- **Enforcement chain:** `scripts/verify-tier1.sh` step 3 runs
-  `npm run test:pins`; `scripts/verify-before-merge.sh:43` runs it;
+- **Enforcement chain:** `scripts/ci/verify-tier1.sh` step 3 runs
+  `npm run test:pins`; `scripts/ci/verify-before-merge.sh:43` runs it;
   CI Fast gates run it (`.github/workflows/ci.yml:194`). New pin files
   must be added to the `test:pins` script in the same PR (gitops §7 rule
   1); a pin file that exists but is not in `test:pins` runs only in the

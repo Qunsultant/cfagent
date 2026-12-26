@@ -17,7 +17,6 @@
 import type { Env } from "../../types";
 import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { routeAgentRequest } from "agents";
 import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
 import { handleSlackHttpRequest, handleSlackTradingIngress } from "@supra/pub";
 import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
@@ -33,7 +32,8 @@ import {
   ETradeWebhookService,
 } from "@supra/pub";
 import { createSocialStoresFromEnv } from "@supra/pub";
-import { actorGateway } from "../../services/cloudflareActorGateway";
+import { createWorkerChatContext } from "./handlers/workerChatContext";
+import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
@@ -170,7 +170,20 @@ async function handleNlqWebhookRequest(
     },
     body: JSON.stringify({ query: sanitizedQuery }),
   });
-  const response = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwarded);
+  // Issue #8480: NLQ webhook executes in the Worker via
+  // handleMcpChatNlqRoutes (sessionKey = the webhook principal);
+  // no Durable Object dispatch.
+  const workerChat = createWorkerChatContext(env, userLogin);
+  const response =
+    (await handleMcpChatNlqRoutes(
+      undefined,
+      undefined,
+      workerChat.mcpChatNlqDeps,
+      forwarded,
+      target,
+      "/nlq",
+      userLogin,
+    )) ?? Response.json({ error: "NLQ handler unavailable" }, { status: 500 });
   if (!response.ok) return response;
   const result = await response.json() as Record<string, unknown>;
 
@@ -283,8 +296,8 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
 
     // Issue #8143 — Browser/Slack/Sandbox DO classes retired (v21);
     // their HTTP surfaces are Worker-served at the same SDK-routed
-    // path shape, behind the same session gate routeAgentRequest
-    // applied (onBeforeRequest). No WebSocket chat existed on them.
+    // path shape, behind the same session gate the SDK routing
+    // applied. No WebSocket chat existed on them.
     const workerAgentHttp = path.match(/^\/agents\/(browser-agent|slack-agent|sandbox-agent)\//);
     if (workerAgentHttp) {
       const session = await requireAuth(request, env);
@@ -294,27 +307,30 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
       return handleSandboxHttpRequest(env, request);
     }
 
-    // --- Agents Routing (WebSockets and agent HTTP calls) ---
-    const agentResponse = await routeAgentRequest(request, env, {
-      cors: true,
-      onBeforeConnect: async (req) => {
-        // Cross-Site WebSocket Hijacking (CSWSH) check
-        if (!isAllowedOrigin(req, env)) {
-          return new Response("Forbidden: Invalid Origin", { status: 403 });
-        }
-        const session = await requireAuth(req, env);
-        if (!session) {
-          return unauthorizedJson();
-        }
-      },
-      onBeforeRequest: async (req) => {
-        const session = await requireAuth(req, env);
-        if (!session) {
-          return unauthorizedJson();
-        }
-      },
-    });
-    if (agentResponse) return agentResponse;
+    // Issue #8480: permanent Worker WebSocket chat — replaces
+    // Agents SDK routeAgentRequest dispatch to the per-login DO.
+    // Paths: /api/chat/ws (the chat tab) and the legacy
+    // /agents/orchestrator-agent/<login> shape, Worker-served with
+    // the same CSWSH origin check + session gate routeAgentRequest
+    // applied; a legacy-path login must equal the session login.
+    const legacyChatWs = path.match(/^\/agents\/orchestrator-agent\/([^/]+)\/?$/);
+    if (path === "/api/chat/ws" || legacyChatWs) {
+      if (!isAllowedOrigin(request, env)) {
+        return new Response("Forbidden: Invalid Origin", { status: 403 });
+      }
+      const session = await requireAuth(request, env);
+      if (!session) return unauthorizedJson();
+      if (legacyChatWs && decodeURIComponent(legacyChatWs[1]) !== session.githubLogin) {
+        return new Response("Forbidden: chat instance is not the session login", { status: 403 });
+      }
+      if (request.headers.get("Upgrade") !== "websocket") {
+        return Response.json(
+          { error: "Chat WebSocket upgrade required; history is GET /api/chat/history" },
+          { status: 426 },
+        );
+      }
+      return createWorkerChatContext(env, session.githubLogin).acceptWebSocket(request);
+    }
     // #7780: login/public/etrade doors dispatch once via the
     // unified auth-public domain app; no second call here.
     // Slice 2 (#2902): /health + /api/health moved to src/server/routes/core.ts.
@@ -322,7 +338,7 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
     if (healthResponse) return healthResponse;
 
     // Issue #162 — QA self-healing: LLM investigation of a post-deploy failure.
-    // Called by scripts/qa-smoke.mjs after filing the GitHub issue; the
+    // Called by scripts/qa/qa-smoke.mjs after filing the GitHub issue; the
     // returned diagnosis is posted as an issue comment for human supervision.
     // #1754 gate-coverage audit: this route was reachable with NO
     // authentication at all — any caller could spend LLM inference with

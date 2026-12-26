@@ -93,7 +93,7 @@ While recent platform refactoring has established strong foundations—such as z
 ### 2.2 Token Compliance & Architectural Violations
 * **Enforced Controls (Strengths):**
   - `tests/ux_token_coverage_ratchet.test.ts` strictly prevents raw color literals (hex, rgb, hsl, named CSS colors) in `src/client/` outside `tokens.css` and `designTokens.ts`.
-  - `scripts/gen-design-tokens.mjs --check` validates that TS token definitions remain in parity with CSS variables.
+  - `scripts/generate/gen-design-tokens.mjs --check` validates that TS token definitions remain in parity with CSS variables.
 * **Un-tokenized Hardcoded Values (Areas for Improvement):**
   - **Inline Spacing & Layouts:** Components frequently contain hardcoded pixel inline styles (e.g., `style={{ padding: "16px", gap: "12px", borderRadius: "8px" }}`) instead of tokenized CSS variables (`var(--space-4)`, `var(--radius-md)`).
   - **Density Tokens Underutilization:** While `tokens.css` defines `--control-height`, `--input-padding`, `--table-row-height`, and `--card-padding`, domain components in `src/client/` rarely consume them, preventing consistent comfortable/compact density toggling across the suite.

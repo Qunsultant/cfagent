@@ -54,7 +54,7 @@ route handlers (not guessed):
 Method note on the pilot set: the `/api/me` and `/health` handlers do
 not restrict the method (catalog method `ANY`). GET is documented as
 the contract because `/health` is fetched with GET by
-`scripts/qa-smoke.mjs` and `/api/me` is read with a browser GET by the
+`scripts/qa/qa-smoke.mjs` and `/api/me` is read with a browser GET by the
 owner (activation flow). No other method is claimed for them.
 
 ## Not yet specified — the honest state for everything else

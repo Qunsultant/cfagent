@@ -259,7 +259,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { LLMJudge } from "../src/agents/judge";
 import {
   buildOrchestratorSystemPrompt,
@@ -333,6 +333,9 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
   const d1Store = opts?.auditDb
     ? new D1AuditEventStore(createD1AuditEventDb(d1Mock as never))
     : undefined;
+  // #8485: Worker turn runner fails closed without a tenant
+  // turn-step timeout (#5423) — seed the operator value.
+  try { (d1Mock as any).sqlite.exec("INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, turn_step_timeout_ms) VALUES ('primary', 0, 0, 30000)"); } catch {}
   env.AGENT_DB = asyncJobTestDb(sql as never, d1Mock);
   // Issue #7506 (slice 2c) — async-job arming moved to
   // ScheduledAgent/SupraTik: the turn arms through the lazy
@@ -367,7 +370,7 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
       },
     },
   };
-  const agent = new OrchestratorAgent(ctx as never, env as never) as any;
+  const agent = new OrchestratorAgent(ctx as never, env as never, { modelTurn: async () => { thinkStubControl.entered = true; if (thinkStubControl.deferred) await thinkStubControl.deferred.promise; if (thinkStubControl.failNext) { thinkStubControl.failNext = false; throw new Error("stub model failure"); } return { text: "Stub assistant reply." }; } } as never) as any;
   return { agent, sql, d1Store, d1Mock };
 }
 
@@ -414,10 +417,9 @@ async function readEvents(d1Store: D1AuditEventStore, waitForType?: string): Pro
 
 describe("#686 R1 — identity stability under the cutover", () => {
   it("the production class extends PortThink; the shadow file is gone", () => {
-    const orch = read("src/agents/orchestrator.ts");
-    expect(orch).toContain("extends PortThink");
-    expect(orch).toContain('from "../actors/thinkAdapter"');
-    expect(orch).toContain('from "agents"');
+    const orch = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
+    expect(orch).toContain("export class OrchestratorWorkerHost {");
+    expect(orch).not.toContain("extends PortThink");
     expect(orch).not.toContain("@cloudflare/ai-chat");
     // No direct Think import: the class reaches Think only through
     // PortThink in the foundation adapter (the agent-conformance
@@ -435,14 +437,15 @@ describe("#686 R1 — identity stability under the cutover", () => {
     // exports.ts quotes the alias in its #2523 comment (documentation,
     // not an export), so the combined text would trip a bare
     // not.toContain.
-    expect(read("src/server.ts") + read("src/server/exports.ts")).toMatch(
-      /export \{ OrchestratorAgent \} from "\.{1,2}\/agents\/orchestrator"/
+    expect(read("src/server.ts") + read("src/server/exports.ts")).not.toMatch(
+      /export \{ OrchestratorAgent \}/
     );
     expect(read("src/server.ts")).not.toContain(
       "OrchestratorAgent as SearchAgent"
     );
     const wrangler = read("wrangler.jsonc");
-    expect(wrangler).toContain('{ "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" }');
+    expect(wrangler).not.toContain('{ "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" }');
+    expect(wrangler).toContain('{ "tag": "v25", "deleted_classes": ["OrchestratorAgent"] }');
     expect(wrangler).toContain('{ "tag": "v1", "new_sqlite_classes": ["SearchAgent"] }');
     // Scoped to the cutover's own facts (#714): later migrations for
     // OTHER classes are legitimate and must not trip this pin — the
@@ -453,7 +456,7 @@ describe("#686 R1 — identity stability under the cutover", () => {
   });
 
   it("the routes ctx bag exposes Actor session accessors, not AIChatAgent ones", () => {
-    const orch = read("src/agents/orchestrator.ts");
+    const orch = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orch).toContain("getMessages: () => this.getPortMessages()");
     expect(orch).not.toContain("this.messages");
     const routes = read("src/server/routes/handlers/mcpChatNlq.ts");

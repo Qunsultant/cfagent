@@ -54,7 +54,18 @@ successor's merge-commit tree in the bundle, one of:
               uncovered hunk is unabsorbed and FAILS closed. Shared-file
               touch alone is never this evidence.
   obsolete  — a structured `Obsolete-Evidence:` claim naming the path and
-              the equivalence that makes the old delta unnecessary.
+              the equivalence that makes the old delta unnecessary;
+  main-absorbed — old-delta hunks covered in CURRENT main (incl. census
+              baseline superseded by newer main), evidence names main sha;
+              judged only after successor merged+declared+same issue;
+  archived / moved-evolved — archive/<path> (.deprecated form) or moved
+              candidate text covers every old-delta hunk, moved_to named;
+  obsolete-generated — bundle-generated evidence record (deterministic
+              id + mechanical facts) approved by one
+              `Obsolete-Approval: record=<id>` comment whose author
+              differs from the old PR author (approver != proposer on
+              every path; sensitive rule unchanged). No hand per-file
+              claims; the record alone never closes. (#8478)
 Evidence is judged at the successor merge, never against current main:
 post-merge main edits/import rewires do not un-absorb a carried file,
 and a file that only reached main later was not absorbed by this
@@ -228,10 +239,14 @@ SUPERSEDES_DECL_RE = re.compile(
     r"((?:#\d+)(?:\s*(?:/|,|\band\b)\s*#\d+)*)"
 )
 ISSUE_REF_RE = re.compile(
-    r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?)\s+"
+    r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?"
+    r"|related\s*:)\s+"
     r"(?:[\w.-]+/[\w.-]+)?#(\d+)\b"
 )
-TITLE_ISSUE_RE = re.compile(r"\(#(\d+)\)")
+# Title issue refs may carry a slice suffix: "(#8128 6c-0)" (#8193/#8276
+# both used it, plus a structured Related: line, and neither parsed, so
+# same-issue failed on a genuinely same-issue successor pair).
+TITLE_ISSUE_RE = re.compile(r"\(#(\d+)(?:\s[^)]*)?\)")
 
 
 def parse_supersedes(body: str) -> List[int]:
@@ -334,7 +349,7 @@ SENSITIVE_PATH_RE = re.compile(
     r"monetiz|cfpay|paid|charge)"
 )
 
-ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved")
+ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved", "obsolete-generated")
 
 # Structured obsolete claim, one per line in an old-PR comment:
 #   Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=<text>
@@ -346,6 +361,31 @@ OBSOLETE_CLAIM_RE = re.compile(
     r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
     r"equivalence=(.+?)\s*$"
 )
+
+
+# Generated obsolete record approval (#8478): the bundle mechanically
+# generates an evidence record (deterministic record id + facts) for an
+# unabsorbed file; one approval line approves that exact record. The
+# comment author is the approver and must differ from the old PR author
+# (the delta proposer) on every path, sensitive or not — the generated
+# record alone never closes anything.
+OBSOLETE_APPROVAL_RE = re.compile(
+    r"(?im)^\s*obsolete-approval:\s*record=([0-9a-f]{16})\b"
+)
+
+
+def parse_obsolete_approvals(comments: object) -> Dict[str, str]:
+    """Generated-record approvals by record id -> approver login."""
+    approvals: Dict[str, str] = {}
+    if isinstance(comments, list):
+        for entry in comments:
+            if isinstance(entry, dict):
+                author = str(entry.get("author") or "")
+                body = str(entry.get("body") or "")
+                if author:
+                    for match in OBSOLETE_APPROVAL_RE.finditer(body):
+                        approvals[match.group(1)] = author
+    return approvals
 
 
 def is_sensitive_path(path: str) -> bool:
@@ -535,6 +575,14 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                 "kind": str(entry.get("kind") or ""),
                 "evidence": str(entry.get("evidence") or ""),
                 "moved_to": str(entry.get("moved_to") or ""),
+                "record_id": str(entry.get("record_id") or ""),
+                # Structured absent symbols must survive into the
+                # sensitive gate below; dropping them here made the
+                # #8475 absent_symbols check dead code (the entry it
+                # read never carried the field).
+                "absent_symbols": [
+                    str(v) for v in entry.get("absent_symbols") or []
+                ],
             }
             named: List[int] = []
             if entry.get("successor_pr"):
@@ -553,6 +601,12 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                     record[field] = int(entry[field])  # type: ignore[arg-type]
             absorption[str(entry["path"])] = record
     claims = parse_obsolete_claims(bundle.get("old_comments"))
+    generated_records: Dict[str, Dict[str, object]] = {}
+    for entry in bundle.get("generated_obsolete") or []:
+        if isinstance(entry, dict) and entry.get("path"):
+            generated_records[str(entry["path"])] = entry
+    approvals = parse_obsolete_approvals(bundle.get("old_comments"))
+    old_author = str(bundle.get("old_author") or "")
 
     absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
@@ -587,18 +641,33 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
-        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved"):
+        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved"):
             hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
             hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
             lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
             lines_covered = int(entry.get("delta_lines_covered") or 0)  # type: ignore[arg-type]
             delta = old_delta.get(path)
-            if kind == "successor-evolved" and path not in successor_set:
+            if kind in ("archived", "moved-evolved") and (
+                not entry.get("moved_to") or entry["moved_to"] == path
+            ):
+                problem = (
+                    f"{kind} absorption must name the archive/moved "
+                    "path (moved_to) whose text covers the old delta"
+                )
+            elif kind == "main-absorbed" and "main" not in evidence.lower():
+                problem = (
+                    "main-absorbed absorption must name current main "
+                    "(sha) in its evidence"
+                )
+            elif kind == "successor-evolved" and path not in successor_set:
                 problem = (
                     "successor-evolved absorption is shared-file evidence: "
                     "no successor in the set changed this file"
                 )
-            elif not named:
+            elif not named and kind in (
+                "successor-evolved", "obsolete-import",
+                "import-rewire", "census-evolved",
+            ):
                 problem = (
                     "successor-evolved absorption must name the "
                     "contributing successor PR(s)"
@@ -628,15 +697,49 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                     "successor-evolved counts disagree with the bundle "
                     f"old-delta for this path ({delta})"
                 )
+        elif kind == "obsolete-generated":
+            record = generated_records.get(path)
+            record_id = str(entry.get("record_id") or "")
+            approver = approvals.get(record_id, "")
+            if not record or str(record.get("record_id") or "") != record_id:
+                problem = (
+                    "obsolete-generated absorption needs the bundle's "
+                    "generated evidence record for this path/record id"
+                )
+            elif not evidence:
+                problem = "obsolete-generated absorption must name its generated evidence"
+            elif not approver:
+                problem = (
+                    "generated obsolete record awaits approval: post "
+                    f"`Obsolete-Approval: record={record_id}` "
+                    "(approver != proposer)"
+                )
+            elif not old_author or approver == old_author:
+                problem = (
+                    "generated obsolete approval approver must differ "
+                    f"from proposer (old PR author @{old_author or 'unknown'}, "
+                    f"approved-by @{approver})"
+                )
         elif kind == "obsolete" and not (claim and claim["equivalence"]):
             problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
         if (
             not problem
             and (
                 kind in ("deleted", "obsolete", "obsolete-import")
-                or bool(entry.get("absent_symbols"))
-                or "obsolete" in evidence.lower()
-                or "absent" in evidence.lower()
+                or (
+                    # obsolete-generated carries its own approver !=
+                    # proposer check above; every other kind whose
+                    # evidence is obsolescence (incl. a relabelled
+                    # main-absorbed/archived/moved-evolved entry, and
+                    # any entry surfacing structured absent_symbols,
+                    # #8475) trips the sensitive gate (#8478).
+                    kind != "obsolete-generated"
+                    and (
+                        bool(entry.get("absent_symbols"))
+                        or "obsolete" in evidence.lower()
+                        or "absent" in evidence.lower()
+                    )
+                )
             )
             and is_sensitive_path(path)
         ):
@@ -674,6 +777,8 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             ):
                 if entry.get(field) is not None:
                     record[field] = entry[field]
+            if entry.get("record_id"):
+                record["record_id"] = entry["record_id"]
             if claim and kind in ("deleted", "obsolete"):
                 record["equivalence"] = claim["equivalence"]
                 record["proposer"] = claim["proposer"]
@@ -760,8 +865,10 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         )
     if unabsorbed:
         reasons.append(
-            "unabsorbed functional delta at successor merge (no identical/moved/"
-            "deleted/successor-evolved/obsolete/obsolete-import/import-rewire/census-evolved evidence): "
+            "unabsorbed functional delta (no identical/moved/deleted/"
+            "successor-evolved/main-absorbed/archived/moved-evolved/obsolete/"
+            "obsolete-generated evidence; harvest the delta or approve its "
+            "generated obsolete record): "
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
@@ -812,6 +919,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "old_only_absorbed": [a for a in absorbed if a["path"] in old_only],
         "absorption": absorbed,
         "unabsorbed_functional": unabsorbed,
+        "generated_obsolete": list(generated_records.values()),
         "reasons": reasons,
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by {successor_label}; "
@@ -995,7 +1103,21 @@ def proof_markdown(result: Dict[str, object]) -> str:
             )
             or "- (none)"
         )
-        + f"\n\n### Unabsorbed functional delta\n"
+        + (
+            "\n\n### Generated obsolete evidence records (#8478)\n"
+            + "\n".join(
+                f"- `{r.get('path')}` record={r.get('record_id')} "
+                f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')} — "
+                f"approve with `Obsolete-Approval: record={r.get('record_id')}` "
+                "by someone other than the old PR author "
+                "(approver != proposer; sensitive paths included), "
+                "or harvest the delta."
+                for r in (result.get("generated_obsolete") or [])[:50]
+            )
+            if result.get("generated_obsolete")
+            else ""
+        )
+        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or approve the generated record above)\n"
         f"{bullets(result.get('unabsorbed_functional'))}"
         + "\n\n"
         f"*Verifier: `scripts/ci/verify_pr_closure.py --successor-proof` "

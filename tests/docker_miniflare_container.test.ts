@@ -8,7 +8,7 @@ import {
   parseEnvTemplateKeys,
   getWranglerBin,
   writeRuntimeEnvFile,
-} from "../scripts/docker-entrypoint.mjs";
+} from "../scripts/docker/docker-entrypoint.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -113,7 +113,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("FROM node:26.15.0-trixie-slim");
     expect(dockerfile).toContain("ca-certificates");
     expect(dockerfile).toContain("npm run build");
-    expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
+    expect(dockerfile).toContain('CMD ["node", "scripts/docker/docker-entrypoint.mjs"]');
     // Runtime stage must carry the env template: the entrypoint derives its
     // Compose/.dev.vars allowlist from it, so dropping it silently empties
     // secret bindings (SESSION_SECRET HMAC length-0 regression, 2026-12-15).
@@ -125,19 +125,18 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!.dev.vars.example");
     expect(dockerignore).toContain("!.env.master.example");
     expect(dockerignore).toContain("!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json");
-    expect(dockerignore).toContain("!evaluations/**");
-    expect(dockerignore).not.toMatch(/^!node_modules/m);
+        expect(dockerignore).not.toMatch(/^!node_modules/m);
     expect(dockerignore).not.toMatch(/^!\.wrangler/m);
     expect(dockerignore).not.toMatch(/^!\.dev\.vars$/m);
 
     expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
     expect(compose).toContain("required: false");
-    expect(existsSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"))).toBe(true);
+    expect(existsSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"))).toBe(true);
   });
 
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
-    const allowedPrefixes = ["config/", "generated/", "evaluations/"];
+    const allowedPrefixes = ["config/"];
     const allowedExactFiles = new Set(["docs/architecture/domains/data/knowledge-corpus-seed-manifest.json"]);
 
     const collectExternal = (dir: string): string[] => {
@@ -215,7 +214,8 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     // Build output and runtime scaffolding the single-stage image also had.
     expect(runtimeSources.has("dist")).toBe(true);
-    expect(runtimeStage).toContain("npm ci --omit=dev");
+    expect(runtimeStage).toContain("npm ci --omit=dev --include=optional");
+    expect(runtimeStage).toContain("workerd-linux-");
     expect(runtimeStage).toContain("mkdir -p /app/.wrangler/state");
     expect(runtimeStage).toContain("HEALTHCHECK");
     expect(runtimeStage).toContain("EXPOSE 8787");
@@ -225,7 +225,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.dependencies).toHaveProperty("wrangler");
     for (const entryPath of [
-      "scripts/docker-entrypoint.mjs",
+      "scripts/docker/docker-entrypoint.mjs",
     ]) {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
@@ -255,7 +255,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     }
     const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
     expect(dockerfile).not.toContain("legacy-peer-deps");
-    expect(dockerfile).toContain("RUN npm ci --omit=dev");
+    expect(dockerfile).toContain("RUN npm ci --omit=dev --include=optional");
   });
 
   it("every wrangler config compose references is whitelisted and copied into runtime (#7826 tekhub ENOENT)", () => {

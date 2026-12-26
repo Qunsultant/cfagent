@@ -436,7 +436,7 @@ All development on this issue must follow:
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
-- Pre-merge: rebase onto fresh main, run scripts/verify-before-merge.sh, green gate expires when main advances; post-merge Deploy verification is mandatory
+- Pre-merge: rebase onto fresh main, run scripts/ci/verify-before-merge.sh, green gate expires when main advances; post-merge Deploy verification is mandatory
 - Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 
@@ -727,9 +727,9 @@ Run the Tier 1 fast gate before publishing (see §7 Step 5):
 - `npx tsc --noEmit -p tsconfig.json` — typecheck clean.
 - Affected suites, not only the touched files.
 - Pin suites (`npm run test:pins`) and the migration-pin lint.
-- The **full** Policy Gate on the exact PR body/title/labels (`scripts/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
+- The **full** Policy Gate on the exact PR body/title/labels (`scripts/ci/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
 - The production build.
-- The repository gates the change touches (see §7, the pin rule): `node scripts/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every pin the change alters is updated in the same change.
+- The repository gates the change touches (see §7, the pin rule): `node scripts/qa/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every pin the change alters is updated in the same change.
 
 The full test suite (`npm run test:ci`) is Tier 2: it runs in CI on the PR head and the merge-group commit, not as a pre-push gate. A Tier 1 failure is classified under §10 before pushing. Never push a red Tier 1 battery "to let CI sort it out" — CI is the confirmation of a green Tier 1 run, not a substitute for one.
 
@@ -815,7 +815,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
 - [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale` target of `watchdog.yml` re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
-- [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
+- [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/ci/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
 - [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
@@ -837,6 +837,9 @@ Live verification: <non-cloud browser production-surface evidence with expected-
 
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>
+
+## Relevant documents
+Relevant documents: <every relevant document beyond the minimum four (capability + SupraWay + plan + solution) updated in this PR, docs/…md paths | none beyond minimum — reason>
 
 ## Out of scope
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
@@ -930,6 +933,15 @@ Required check names and triggering conditions must be stable and intentional.
 
 ### Before opening or readying a PR
 
+One PR per issue (owner direction 2026-12-25): no
+version-after-version successor PRs. Run all gates locally
+green before opening (Policy Gate, prettier, architecture
+check, affected tests — under a minute); fixes push to the
+same branch/PR; reconform the same PR when main moves.
+Closing a PR means merging it; PR count goes to zero by
+merge, queue-only, no merge windows. Docs synced same PR
+(capability + solution + SupraWay).
+
 Open a draft PR, then run `npm run preflight` from its branch before marking it
 ready. It reads the PR metadata and runs, locally, only what CI does not
 already prove on the PR head: the GitOps Policy Gate, the fast gates
@@ -938,7 +950,7 @@ configured Vitest shards once, and the same coverage ratchet. The deploy
 dry-run and the startup measurement are NOT local preflight steps (#7198):
 CI's fast-gates job already proves the deployable Worker bundle
 (`wrangler deploy --dry-run`) and enforces the startup size budget
-(`scripts/measure-startup.mjs`, baseline + 5%) on the same head, so running
+(`scripts/metrics/measure-startup.mjs`, baseline + 5%) on the same head, so running
 them locally is pure duplication. Use
 `npm run preflight -- --pr <number>` to select a PR explicitly and
 `npm run preflight -- --base <ref>` when the intended base is not the remote
@@ -1036,14 +1048,14 @@ gh api graphql -F id="$(gh pr view <n> --json id --jq .id)" -f query='mutation($
 }'
 ```
 
-`gh pr merge <n>` without flags is **not** equivalent. On a PR whose checks are still running the CLI falls back to `enablePullRequestAutoMerge`, which records the repository's default method — SQUASH — even though enrollment is queue entry, not an auto-merge request. A request outside `allowedMergeMethods` can never merge, the queue does not have the PR, and nothing reports the difference (observed on #5531 on 2026-11-18: the CLI printed nothing, `autoMergeRequest.mergeMethod` was `SQUASH`, and the explicit mutation then enqueued the same head at position 5). Check with `gh pr view <n> --json autoMergeRequest`: a method outside SQUASH/REBASE is a dead request. `node scripts/pr-delivery-state.mjs` reads one PR's payload and names the state.
+`gh pr merge <n>` without flags is **not** equivalent. On a PR whose checks are still running the CLI falls back to `enablePullRequestAutoMerge`, which records the repository's default method — SQUASH — even though enrollment is queue entry, not an auto-merge request. A request outside `allowedMergeMethods` can never merge, the queue does not have the PR, and nothing reports the difference (observed on #5531 on 2026-11-18: the CLI printed nothing, `autoMergeRequest.mergeMethod` was `SQUASH`, and the explicit mutation then enqueued the same head at position 5). Check with `gh pr view <n> --json autoMergeRequest`: a method outside SQUASH/REBASE is a dead request. `node scripts/ci/pr-delivery-state.mjs` reads one PR's payload and names the state.
 
 Do **not** rely on GitHub's auto-merge request to merge here, and never pass strategy flags to `gh pr merge --auto`:
 
 - The flags make the CLI exit without enqueuing.
 - Worse, an auto-merge request records the repository's **default** merge method — SQUASH on this repo — even when the mutation asks for `mergeMethod: REBASE` (verified 2026-11-12 on a live PR: the mutation returned SQUASH). Historically under the rebase-only ruleset that request could never merge, so the PR sat green, `CLEAN` and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303); enrollment remains queue entry regardless of allowed method.
 
-The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a **re-enqueue watchdog** (`check_run` completions + manual dispatch, #7096): a re-run's `workflow_run` completion may not fire enrollment (#5889), but a re-run's check completion does, so the watchdog re-enrolls a green + CLEAN + unqueued PR whose head is older than 15 minutes. The 5-minute sweep is deleted (#7096 — schedules are throttled to hours, so a cron sweep is not a real retry). The verdict is the head's required checks by name (`config/auto-merge.json` `requiredChecks`, judged by `scripts/ci/enrollment-verdict.mjs`; advisory checks such as Playwright shards are excluded and a missing required check fails closed and reads pending — not yet reported is not terminal, so enrollment fails loud-pending and retries on the next gate completion, never green no-op (#8168, #8454). Concurrency is grouped per head branch with the watchdog sweep in its own group: one global group let the check-completion watchdog flood cancel pending enroll runs before they started, leaving clean green labelled PRs unenqueued (#8454, mirroring auto-ready-drafts), read from the head's `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the watchdog only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). Enrollment policy is declared, not custom code (Venus 2026-12-24): `config/auto-merge.json` `enrollment` declares missing-check, concurrency-scope, watchdog-group and fallback-verdict policy; the verdict mechanism and its test derive from that declaration. Named custom residue, justified: the YAML concurrency expression and verdict fallback string cannot read config (concurrency evaluates before checkout; fallback covers verdict-script fetch failure) — they mirror the declaration and the starvation test pins them to it. The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
+The trusted workflow (`auto-merge-trusted.yml`) is GENERATED from `config/auto-merge.json` by `scripts/ci/generate-auto-merge-workflow.mjs` (#8618, SupraOps #8109; drift test fails CI on disagreement, never hand-edit YAML). It is a thin caller of the one enrollment mechanism `scripts/ci/enrollment.mjs` (verdict + decision + enqueue + read-back/settle), fetched from the default branch, never PR code. Triggers: every gate completion (`workflow_run`), `pull_request`, single-PR `check_run` completion (no 100-PR watchdog sweep, no head-age grace), and manual dispatch sweep. Policy declared once in config `enrollment`: missing-check pending (loud, never green no-op), per-head-branch concurrency, zero watchdog grace, declared enqueue retry/backoff for UNPROCESSABLE in-progress races retried in-job. Required checks by name; advisory excluded. Excluded authors never automated. Queue call on short-lived App token.
 
 Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE then; **2026-12-15 owner flip: queue SQUASH, allowed Rebase+Squash (#7712)**. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
 
@@ -1093,7 +1105,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
 1. **Verify the landed change actually covers your PR's scope** — run the verification guardrail:
    ```bash
    python3 scripts/ci/verify_pr_closure.py <branch>
-   # or: scripts/verify-superseded.sh <branch>
+   # or: scripts/ci/verify-superseded.sh <branch>
    ```
    Do not assume equivalence from the title or issue association alone.
 2. **Diff-before-close enforcement (§24)**: If `verify_pr_closure.py` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
@@ -1479,7 +1491,7 @@ For each merged issue, before marking it Done:
 
 If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after local verification (`tsc` + relevant vitest files), per standing authorization. This is a degraded mode, not the norm — and it is conditional on a mandatory compensating control, not a softer version of the gate:
 
-1. **Before merging**, run `scripts/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
+1. **Before merging**, run `scripts/ci/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
 2. Verify the deploy run on `main` for the merged commit (Deploy NextGenTP, push-triggered) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue. (There is no post-merge CI run: #7096 removed the `push: branches: [main]` trigger from `ci.yml` — the merge-group CI already proved the exact tree that lands, so re-running the full suite after the merge is redundant. Deploy triggers directly on `push: branches: [main]`, matching the push-only behavior this document already stated for `deploy.yml`.)
 3. **If the post-merge Deploy run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
 4. **If the post-merge Deploy run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
@@ -1886,11 +1898,17 @@ implement.
 
 Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
-**Doc-sync (owner direction 2026-12-20):** every code change updates its
-relevant documentation in the same PR. Policy Gate check (o) enforces
-`config/doc-sync-map.json` (code patterns → owning docs; supra capability
-rule derived by `{cap}` template): mapped code without a mapped doc in the
-diff fails named, unless the PR body declares
+**Doc-sync (owner direction 2026-12-20; minimum broadened 2026-12-25,
+#8685):** every code change updates its relevant documentation in the
+same PR. For a capability slice the capability doc, SupraWay doc, plan,
+and solution doc are the minimum — never a cap; every other relevant
+document is identified on the PR `Relevant documents:` line and updated
+in the same PR (one SupraWay home:
+`docs/agents/documentation-promotion.md` §6). Policy Gate check (o)
+enforces `config/doc-sync-map.json` (code patterns → owning docs; supra
+capability rule derived by `{cap}` template): mapped code without a
+mapped/minimum doc in the diff, or a named relevant document outside
+the diff, fails named, unless the PR body declares
 `Process documentation impact: none — <reason>`. The map is read from the
 base tree so a PR cannot weaken its own gate.
 CI and release changes are mapped code: workflow, CI script, and CI
@@ -1915,3 +1933,15 @@ SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supr
 Legacy batch #8142 (2026-12-23): Policy Gate AOP (m1/m2) counts net-new raw throws/console.logs across src/ on a --no-renames diff, so a pure rename/cutover of live code to its canonical home does not fail as new code; any net excess still fails named.
 
 Merge queue only (#8523): no merge windows. Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
+
+## Derived zero-DO invariant (#8477)
+
+Policy Gate check (s) ratchets Durable Objects derived from
+`wrangler.jsonc`: binding names and class_names at head must be
+subsets of base, and no new migration tag may add
+`new_sqlite_classes`/`new_classes`. Shrinking always passes; growth
+requires editing the trusted gate itself. The mirrored generated
+contract `tests/supra/supraops/component/do-exit-derived.generated.contract.small.i2.test.ts`
+derives bound classes == migration arithmetic == Env
+`DurableObjectNamespace` fields == registry bindings (all zero after
+#8485). No hand-maintained pin/list.

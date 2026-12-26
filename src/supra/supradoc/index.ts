@@ -12,6 +12,7 @@ export * from "./core/generateApply";
 export * from "./core/reportAssets";
 export * from "./ports/index";
 export * from "./doors/index";
+export * from "./doors/mcpTools";
 
 // Document publish/index legs (#7579 slice 5) export through
 // @supra/doc/publish (init-cycle precedent), not this barrel.

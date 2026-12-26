@@ -405,3 +405,77 @@ catalogue/census CI (#8116, CISO) is not yet proven — families
 migrating onto the registrar consume their existing registry
 shape until that generation lands; no parallel definition or
 hand catalogue is added in between.
+
+Chat terminus DO-exit (#8480): POST /api/chat, GET
+/api/chat/history, WS /api/chat/ws (legacy
+/agents/orchestrator-agent/<login> Worker-served), NLQ webhook,
+and /clear|/reset are Worker-served over the D1 transcript
+(sessionKey = verified login; DO-id-keyed history orphaned, no
+migration). The turn is the direct AgentChatTurnRunner drive of
+the shared ChatTurnContext hooks extracted from
+OrchestratorAgent — durable Think submission is lost (a turn
+dying with the isolate does not resume), disclosed. The chat tab
+uses history GET + permanent Worker WebSocket, not Agents SDK
+useAgent/useAgentChat. orchestrator-agent email is the Worker
+no-op (was the DO portOnEmail stub). Binding remains for sibling
+caller groups (#8483/#8485; #8481/#8482/#8484 merged).
+
+OrchestratorAgent DO-exit, voice/options (#8483): voice turn/greeting
+(`/api/trading/voice/*`), the voice WebSocket per-turn forwarder and
+the options blanket (`/api/trading/options/*`, `/trading/options/*`)
+are Worker-served over D1 deps composed in
+`src/server/routes/workerChannelContext.ts` (getOrm D1, per-login
+SupraSet reader, channel scheduling port from the D1 worker schedules
+context + `createScreenerDoors`, screener follow-ups bridge). No
+OrchestratorAgent dispatch on these paths. Voice/options only: no NLQ
+webhook leg is preserved here — NLQ is deprecated/archived (#8523),
+Copilot reaches tools over MCP protocol only, and the webhook DO exit
+rides the chat terminus (#8480). The binding remains for chat/clear/
+reset (#8480), remaining stub callers (#8559) and final deletion
+(#8485).
+## Residual Orchestrator derefs exit (#8628)
+
+Trading email ingress terminates in the Worker: the Cloudflare
+`email()` handler and `POST /api/trading/email/inbound` run the shared
+trading-integrations handler over D1 ORM/audit (session key
+`inbound-email`), fail-loud on missing AGENT_DB or service identity —
+no OrchestratorAgent forward. The orchestrator-migration routes are
+retired (DO-to-DO copy; data migration never happens, old DO rows
+abandoned) and archived. `run_research_job` gates on AGENT_DB, the
+store its D1 workflow dispatch actually reads. Binding/class deletion
+stays #8485. Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.
+
+## One operation definition (#8578 slice 1, 2026-12-25)
+
+`defineDoor` is the one operation definition: `schema`
+(input params/query/body/tool + output + successStatus/binary),
+`permission` (SupraSec scope or public-with-reason, HITL,
+persona, audience), named `service { name, execute }`, and an
+immutable generated `operationId` (`api_<slug>_<operation>`,
+`mcp_<slug>_<operation>`; grandfathered names recorded once).
+The definition is frozen; catalogue scope/auth/hitl/inputSchema/
+handler are derived projections. Retired parallel spellings
+(top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
+caller-supplied `operationId`) are refused at load. First family:
+the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
+`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+(SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
+browser) migrated onto the same definition, names/scopes/HITL/
+execution unchanged. MCP input derives from schema.input;
+`schema.input.tool` only where the MCP envelope genuinely
+differs (screener screen_run). Generation CI drift proof remains
+CISO #8116 — not claimed here.

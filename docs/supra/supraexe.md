@@ -135,3 +135,5 @@ start/decide ride the TRADE_WORKFLOW binding; settle stays
 workflow-called only, money fail-closed preserved.
 
 SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
+
+SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

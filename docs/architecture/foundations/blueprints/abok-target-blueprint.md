@@ -460,7 +460,7 @@ To establish `cfagent` as the premier cloud-native, cloud-agnostic, autonomous f
 
 ## SECTION 15: Operational Architecture & SRE Controls
 
-- **CI/CD Pipeline:** Automated GitHub Actions with strict policy gates, pre-merge verification (`scripts/verify-before-merge.sh`), and linting.
+- **CI/CD Pipeline:** Automated GitHub Actions with strict policy gates, pre-merge verification (`scripts/ci/verify-before-merge.sh`), and linting.
 - **Observability Stack:** OpenTelemetry tracing via the analytics engine (current implementation: Workers Analytics Engine), centralized aspect-oriented logging (`[Aspect]`), structured JSON metrics.
 - **Disaster Recovery:** Automated relational-store daily backups, multi-region worker failover, immutable blob artifact retention (current implementations: D1, Cloudflare Workers, R2).
 - **Chaos & Resilience:** Injected fault testing for external market providers (e.g., simulated 429 rate limits, 503 service outages) verified via Vitest suites.

@@ -24,8 +24,6 @@
 !scripts/**
 !config
 !config/**
-!generated
-!generated/**
 !docs
 docs/*
 !docs/architecture
@@ -35,5 +33,3 @@ docs/architecture/domains/*
 !docs/architecture/domains/data
 docs/architecture/domains/data/*
 !docs/architecture/domains/data/knowledge-corpus-seed-manifest.json
-!evaluations
-!evaluations/**

@@ -30,7 +30,6 @@ import { scheduledAgentSynthesizedService } from "../core/synthesized";
 import { scheduledAgentNlqService } from "../doors/nlq";
 import { scheduledAgentScreenerService } from "../doors/screener";
 import { scheduledAgentApprovalsService } from "../core/approvals";
-import { scheduledAgentDeprecatedDelegationService } from "./orchestratorDelegation";
 
 /** Every extracted service method, composed once. */
 export const scheduledAgentService = {
@@ -53,7 +52,6 @@ export const scheduledAgentService = {
   ...scheduledAgentNlqService,
   ...scheduledAgentScreenerService,
   ...scheduledAgentApprovalsService,
-  ...scheduledAgentDeprecatedDelegationService,
 };
 
 export const SCHEDULED_AGENT_SERVICE_METHODS = Object.keys(

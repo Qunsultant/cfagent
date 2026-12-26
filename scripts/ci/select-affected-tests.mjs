@@ -97,7 +97,7 @@ export const selectsDocumentIndexPin = (changed) =>
   changed.some(
     (p) =>
       p.startsWith("docs/") ||
-      p === "scripts/generate-document-index.mjs" ||
+      p === "scripts/generate/generate-document-index.mjs" ||
       p === "config/document-index.json" ||
       p === DOCUMENT_INDEX_PIN,
   );
@@ -128,13 +128,13 @@ export const selectsClientGraphGate = (changed) =>
 // an S6 migration whose header comment was its own chunk and
 // Docker migrate died on every volume. Selected on any migration,
 // drizzle config, or entrypoint change.
-export const MIGRATION_REGISTRY_GATE = "tests/migration_registry.test.ts";
+export const MIGRATION_REGISTRY_GATE = "tests/supra/suprarec/component/migration-registry.generated.functional.small.i2.test.ts";
 export const selectsMigrationRegistryGate = (changed) =>
   changed.some(
     (p) =>
       p.startsWith("src/data/migrations/") ||
       p === "drizzle.config.ts" ||
-      p === "scripts/docker-entrypoint.mjs" ||
+      p === "scripts/docker/docker-entrypoint.mjs" ||
       p === MIGRATION_REGISTRY_GATE,
   );
 

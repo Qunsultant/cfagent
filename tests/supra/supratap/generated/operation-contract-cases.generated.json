@@ -1,0 +1,167 @@
+{
+  "generator": "operation-contract-tests",
+  "seed": 8612,
+  "cases": [
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "operation": "index.refresh_wikipedia",
+        "adapterKind": "wikipedia"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "operation": "index.refresh_listings",
+        "indices": [
+          "generated",
+          "generated"
+        ]
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "operation": "index.refresh_listings",
+        "indices": [
+          "generated",
+          "generated"
+        ]
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "operation": "index.refresh_holdings"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "operation": "index.refresh_holdings",
+        "indices": [
+          "generated",
+          "generated"
+        ],
+        "adapterKind": "wikipedia"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "operation": "index.refresh_holdings",
+        "indices": [
+          "generated"
+        ]
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "operation": "index.refresh_holdings",
+        "indices": [
+          "generated",
+          "generated"
+        ]
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "operation": "index.refresh_holdings",
+        "indices": [
+          "generated",
+          "generated"
+        ]
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "invalid",
+      "name": "missing required operation",
+      "input": {
+        "adapterKind": "wikipedia"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "operation": "index.refresh_wikipedia",
+        "adapterKind": "wikipedia",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "invalid",
+      "name": "operation outside declared enum",
+      "input": {
+        "operation": "__outside_enum__",
+        "adapterKind": "wikipedia"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "kind": "invalid",
+      "name": "adapterKind outside declared enum",
+      "input": {
+        "operation": "index.refresh_wikipedia",
+        "adapterKind": "__outside_enum__"
+      }
+    }
+  ],
+  "permissionCases": [
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "expired-credential",
+      "expected": "deny"
+    }
+  ],
+  "invariantViolations": [],
+  "missingSecurityMetadata": [
+    "post /api/v2/tap/api_tap_index_list_refresh: missing persona",
+    "post /api/v2/tap/api_tap_index_list_refresh: missing audience",
+    "post /api/v2/tap/api_tap_index_list_refresh: missing tenantBound",
+    "post /api/v2/tap/api_tap_index_list_refresh: missing hitl",
+    "post /api/v2/tap/api_tap_index_list_refresh: missing audit",
+    "post /api/v2/tap/api_tap_index_list_refresh: missing operationId"
+  ]
+}

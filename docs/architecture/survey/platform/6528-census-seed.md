@@ -200,7 +200,7 @@ The survey §4 names 7 tests-only resolvers. The exhaustive scan finds
 `resolveStrategyProfile` (`tests/single_pdf_path_s4.test.ts:183,180` —
 class methods of a test-double class mirroring the production methods).
 The pin baselines the measured 15 rows. `scripts/` has only
-`resolveBase` (`scripts/lint-changed.mjs:31`), a CI lint helper.
+`resolveBase` (`scripts/ci/lint-changed.mjs:31`), a CI lint helper.
 
 ## 7. Read-site inventory (for Phase 3 scoping — an investigation note, not a pin)
 

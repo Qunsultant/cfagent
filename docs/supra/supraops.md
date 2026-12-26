@@ -1,0 +1,74 @@
+# SupraOps — delivery automation and the one generation pipeline
+
+Program: #8109 under Composable Platform Program #7665.
+Generation pipeline: #8163 (CDO-mha7 pipeline collaborator,
+CTO-mbshr single accountable owner platform-wide #8116).
+Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solution/supraops-solution.md).
+
+SupraOps owns delivery automation: CI/CD machinery, the
+SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
+the one generation pipeline. Generation is build-time, the
+SupraVia gateway is runtime: one definition per capability
+(operation, field-level zod schema, permission, service,
+#8578) registered once, everything else generated from it —
+catalogue, barrels, API, MCP, OpenAPI, tests, docs. No second
+hand-written copy, no parallel generator, no manual pins
+where generation covers; generated artifacts are never
+hand-edited and drift fails CI.
+
+## Generation module (#8612)
+
+`src/supra/supraops/generation/` is the pipeline module home:
+one `Generator` contract, one `GeneratorRegistry`, one
+`GenerationRunner`. `gen:all` regenerates, `gen:check` is the
+CI drift gate, and the SupraOps QA runner executes the
+generated-tests step automatically for every lane. The
+operation-contract test generator derives deterministic seeded
+contract cases, invariants, REST/MCP + catalogue parity, and
+the default-deny permission matrix from the one definition.
+First consumer: SupraTap gateway (#8599, PR #8611). Every lane
+consumes and optimizes/enhances the registered modules in
+place; a second generator is drift even when it works.
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for #8578 definition
+fields; strict mode fails closed on missing security metadata.
+
+## Derived zero-DO invariant (#8477)
+
+Policy Gate check (s) ratchets Durable Objects derived from
+`wrangler.jsonc`: binding names and class_names at head must be
+subsets of base, and no new migration tag may add
+`new_sqlite_classes`/`new_classes`. Shrinking always passes; growth
+requires editing the trusted gate itself. The mirrored generated
+contract `tests/supra/supraops/component/do-exit-derived.generated.contract.small.i2.test.ts`
+derives bound classes == migration arithmetic == Env
+`DurableObjectNamespace` fields == registry bindings (all zero after
+#8485). No hand-maintained pin/list.
+
+## Manual census consumption (#8643)
+
+The SupraOps QA generated-tests step executes generated suites
+(drift-checked); Policy Gate check (r) consumes the derived
+manual census and family pairing verdict in CI. One pipeline,
+one gate — no lane-local census, runner, or registry.
+
+## Docker workerd optional dependency (#8679)
+
+Both Docker images (`Dockerfile`, `Dockerfile.hub`) install with
+`--include=optional` and fail the image build if the platform
+`@cloudflare/workerd-linux-*` binary is absent. Missing optional
+dependency is a build failure, never an owner runtime crash-loop.
+CISO #8548 Docker-build CI gate proves the image build in CI when
+its workflow install lands.
+
+## Root layout (#8698)
+
+No files in root (owner direction 2026-12-25): root keeps only
+tool-mandated files plus named working folders. Folders/files live
+where they belong — `config/` (backstage, infra, policy, rules,
+tool configs), `src/generated/`, `src/data/evaluations/`,
+`tests/evaluations/`, `docs/specs/`. The layout is externalized in
+`config/root-layout.json`; Policy Gate check (t) reads it from the
+trusted base and rejects new root files/folders outside the
+allowlist. Residual root entries are named there with owner/blocker
+and move on touch; root entries only shrink.

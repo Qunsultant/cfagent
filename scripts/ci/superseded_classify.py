@@ -496,3 +496,43 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def archive_candidates(path):
+    """Path-mirrored archive locations for a retired file (#8478):
+    archive/<path> and archive/<dir>/<name>.deprecated.<ext> (the
+    deprecation-process form), plus archive/<path>.deprecated."""
+    candidates = [f"archive/{path}"]
+    directory, _, name = path.rpartition("/")
+    stem, dot, ext = name.rpartition(".")
+    if dot and stem:
+        deprecated = f"{stem}.deprecated.{ext}"
+        candidates.append(
+            f"archive/{directory}/{deprecated}" if directory
+            else f"archive/{deprecated}"
+        )
+    candidates.append(f"archive/{path}.deprecated")
+    return candidates
+
+
+def generated_obsolete_record(old_pr, path, facts):
+    """Deterministic generated evidence record for an unabsorbed file
+    (#8478): mechanical facts only, no hand claim. The record id binds
+    old PR + path + facts, so an Obsolete-Approval line approves exactly
+    this record; changed facts produce a different id and need a fresh
+    approval. Approval is the verifier's gate, never this record alone.
+    """
+    import hashlib
+
+    canonical = json.dumps(
+        {"old_pr": int(old_pr), "path": path, "facts": facts},
+        sort_keys=True,
+    )
+    record_id = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+    return {
+        "record_id": record_id,
+        "old_pr": int(old_pr),
+        "path": path,
+        "facts": facts,
+        "sensitive": bool(facts.get("sensitive")),
+    }

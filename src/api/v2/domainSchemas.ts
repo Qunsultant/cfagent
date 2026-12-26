@@ -1540,6 +1540,20 @@ export const ChatResponseSchema = z.object({
   fallback: z.boolean().optional(),
 }).catchall(z.unknown());
 
+/** GET /api/chat/history response — D1 transcript for the caller (#8480). */
+export const ChatHistoryResponseSchema = z.object({
+  messages: z.array(z.object({
+    id: z.string(),
+    role: z.string(),
+    parts: z.array(z.object({
+      type: z.string(),
+      text: z.string().optional(),
+    }).catchall(z.unknown())),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    createdAt: z.string().optional(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
 // --- Natural-language query (handler: src/server/routes/handlers/mcpChatNlq.ts, src/agents/nlq/) ---
 
 /**

@@ -112,7 +112,7 @@ describe("Agent conformance (issue #1738)", () => {
   });
 
   it("ScheduledAgent extends PortThink (issue #1956, think-fleet)", () => {
-    const src = read("src/agents/scheduled-agent.ts");
+    const src = read("archive/src/agents/scheduled-agent.deprecated.ts");
     // Think behind the actor port (tracker #1951, shape (a)): the
     // class reaches Think only through PortThink, never raw Think
     // and never the Agents SDK base it used before #1956. This
@@ -292,7 +292,7 @@ describe("Agent conformance (issue #1738)", () => {
     // #7153: ReportAssetAgent retired; 11 bound agent classes remain.
     // #8143: 5 classes retired (9->4 bound); #8470 Trading + #8468
     // Research exits leave Orchestrator/Scheduled bound (+ frozen).
-    expect(agentClasses.size).toBeGreaterThanOrEqual(3);
+    expect(boundClasses.size).toBe(0); // #8485 zero DO bindings
     // class → binding: an unbound agent class is named in the failure.
     // The transitional alias exception that lived here is retired:
     // during the two-deploy G0 rename's A→B window (#2330, gate record
@@ -307,7 +307,7 @@ describe("Agent conformance (issue #1738)", () => {
     // #5828: ScreenerAgent retired in migration v17 (deleted_classes),
 // frozen in screener-agent.deprecated.ts, no DO binding.
     const TRANSITIONAL_ALIAS_ONLY: string[] = ["OptionsScannerMCP", "ScreenerAgent"];
-    expect(boundClasses.has("OrchestratorAgent")).toBe(true);
+    expect(boundClasses.has("OrchestratorAgent")).toBe(false); // #8485 v25 deleted
     const unbound = [...agentClasses]
       .filter(
         (c) => !boundClasses.has(c) && !TRANSITIONAL_ALIAS_ONLY.includes(c)
@@ -340,7 +340,7 @@ describe("Agent conformance (issue #1738)", () => {
   });
 
   it("the orchestrator dispatches research through the SupraRes executor (#8468)", () => {
-    const orchestrator = read("src/agents/orchestrator.ts");
+    const orchestrator = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     const researchPublish = read("src/supra/suprares/adapters/researchPublish.ts");
     expect(orchestrator).toContain("researchExecutorForLogin(this.env, userLogin)");
     expect(orchestrator).not.toContain("RESEARCH_AGENT");

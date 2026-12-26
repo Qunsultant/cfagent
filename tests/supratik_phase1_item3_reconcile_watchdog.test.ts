@@ -61,7 +61,7 @@ vi.mock("agents", () => ({
 
 import { DatabaseSync } from "node:sqlite";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real

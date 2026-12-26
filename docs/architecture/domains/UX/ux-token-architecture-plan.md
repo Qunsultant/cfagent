@@ -7,7 +7,7 @@ _Synced 2026-10-20 via `git clone` + `git pull --rebase` (main @ 6159842+). Repo
 All phases implemented and merged; issues #467–#476 and gate #491 closed.
 
 - **Coverage: 3,105 → 0** raw color literals in `src/client` outside the token sources
-  (`scripts/token-coverage.mjs` TOTAL). The Phase 2 ratchet allowlist is retired;
+  (`scripts/qa/token-coverage.mjs` TOTAL). The Phase 2 ratchet allowlist is retired;
   `tests/ux_token_coverage_ratchet.test.ts` is now a hard zero gate.
 - **One vocabulary**: `--color-*` semantic tokens only. The `--bg-*`/`--text-*`/
   `--border-*`/`--accent-*` shims and the `--opt-*` layer are deleted codebase-wide.
@@ -136,7 +136,7 @@ drift back; independently shippable PRs, suite + typecheck + build green at each
 - Consolidate `tokens.css` into exactly: one primitives `:root`, one `[data-theme="dark"]` map,
   one `[data-theme="light"]` map, one density/typography block. Document the layers and
   "how to add a theme" in the file header (mirrors DESIGN.md §1).
-- **Generate the TS mirror**: `scripts/gen-design-tokens.mjs` parses `tokens.css` and emits the
+- **Generate the TS mirror**: `scripts/generate/gen-design-tokens.mjs` parses `tokens.css` and emits the
   values map in `designTokens.ts` (keep the existing role list + density API surface). Wire
   generation + diff into `npm run check`, so drift fails CI. Charts/canvas/SVG/PDF consumers
   import values from here — never literals.

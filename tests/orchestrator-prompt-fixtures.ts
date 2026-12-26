@@ -1,6 +1,6 @@
 /** GENERATED FIXTURES — issue #668 (step 3a), captured 2026-10-20 from the
  * PRE-EXTRACTION system-prompt template in OrchestratorAgent.runAgenticChatTurn
- * (src/agents/orchestrator.ts) by mechanically substituting fixture inputs into
+ * (src/supra/supravia/adapters/orchestratorWorkerHost.ts) by mechanically substituting fixture inputs into
  * the template literal. These strings are the byte-identity contract for
  * buildOrchestratorSystemPrompt: if the builder (or a future edit) drifts from
  * what the live turn produced before extraction, this file's consumers fail.

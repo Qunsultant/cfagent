@@ -133,7 +133,7 @@ flowchart TD
 - **Speculative Head Testing**: PRs are never tested in isolation. The Merge Queue rebases the PR onto the current tip of `main` (along with preceding queued PRs) into a transient branch before executing the full suite.
 - **Auto-Eviction on Race**: If `main` advances while tests run, the queued PR is automatically evicted, rebased, and re-tested, eliminating race-condition regressions.
 
-### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/verify-superseded.sh`)
+### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/ci/verify-superseded.sh`)
 - **Diff-Before-Close Rule (§11, §24)**: Before an agent or developer closes any PR as "superseded" or "duplicate", they must run:
   ```bash
   python3 scripts/ci/verify_pr_closure.py <branch>

@@ -1,5 +1,5 @@
 /**
- * Tests for scripts/measure-startup.mjs (Issue #6281, code-splitting Slice 0).
+ * Tests for scripts/metrics/measure-startup.mjs (Issue #6281, code-splitting Slice 0).
  *
  * The harness rebuilds the #3185 diagnosis measurement as an in-repo script:
  * worker bundle bytes (wrangler dry-run = authoritative), esbuild metafile
@@ -18,7 +18,7 @@ import {
   validateBudgetConfig,
   assessBudget,
   parseArgs,
-} from "../scripts/measure-startup.mjs";
+} from "../scripts/metrics/measure-startup.mjs";
 
 describe("median (#6281)", () => {
   it("returns the middle value for an odd count", () => {
@@ -106,7 +106,7 @@ describe("validateBudgetConfig (#6281)", () => {
         baselineBytes: 14_187_604,
         baselineCommit: "680f98323",
         maxGrowthPct: 5,
-      })
+      }),
     ).toEqual({
       baselineBytes: 14_187_604,
       baselineCommit: "680f98323",
@@ -142,12 +142,14 @@ describe("parseArgs (#6281)", () => {
       out: "startup-measurement.json",
       esbuildOnly: false,
       runs: 5,
-      config: "scripts/measure-startup.config.json",
+      config: "scripts/metrics/measure-startup.config.json",
     });
   });
 
   it("accepts --out, --config, --runs and --esbuild-only", () => {
-    expect(parseArgs(["--out", "out.json", "--config", "c.json", "--runs", "3", "--esbuild-only"])).toEqual({
+    expect(
+      parseArgs(["--out", "out.json", "--config", "c.json", "--runs", "3", "--esbuild-only"]),
+    ).toEqual({
       out: "out.json",
       esbuildOnly: true,
       runs: 3,
@@ -164,16 +166,16 @@ describe("parseArgs (#6281)", () => {
 });
 
 describe("import setup (#6281)", () => {
-  it("scripts/measure-startup.import-setup.mjs defines globalThis.require", async () => {
-    await import("../scripts/measure-startup.import-setup.mjs");
+  it("scripts/metrics/measure-startup.import-setup.mjs defines globalThis.require", async () => {
+    await import("../scripts/metrics/measure-startup.import-setup.mjs");
     expect(typeof globalThis.require).toBe("function");
     expect(globalThis.require("node:process")).toBe(process);
   });
 });
 
 describe("committed baseline config (#6281)", () => {
-  it("scripts/measure-startup.config.json exists and carries a positive baseline", () => {
-    const raw = readFileSync("scripts/measure-startup.config.json", "utf8");
+  it("scripts/metrics/measure-startup.config.json exists and carries a positive baseline", () => {
+    const raw = readFileSync("scripts/metrics/measure-startup.config.json", "utf8");
     const config = validateBudgetConfig(JSON.parse(raw));
     expect(config.baselineBytes).toBeGreaterThan(0);
     expect(config.maxGrowthPct).toBe(5);

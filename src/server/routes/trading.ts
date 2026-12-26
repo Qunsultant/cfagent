@@ -36,6 +36,7 @@ import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations"
 import { handleSlackTradingIngress } from "@supra/pub";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
+import { workerEtradeOptionsDeps, workerTradingIntegrationsDeps } from "./workerChannelContext";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import {
   BROKER_ENVIRONMENT_SETTING_KEY,
@@ -44,12 +45,16 @@ import {
 } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "@supra/tik";
 import { createWorkerAuditFn } from "./workerApiDispatch";
+import { DatabaseORM } from "../../orm";
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
+import { createWorkerChatContext } from "./handlers/workerChatContext";
+import { handleMemoryResetRoutes } from "./handlers/memoryReset";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
-import { confirmSlackLink, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
+import { confirmSlackLink, INBOUND_EMAIL_SESSION_KEY, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
 import { handleMarketQuotesHttp } from "../../services/marketStream";
 import { getQuoteSource, setQuoteSource, normalizeQuoteSource } from "../../services/quoteSourceSetting";
 import { createD1QuoteSourceDb } from "../../data/d1QuoteSourceAdapter";
@@ -177,7 +182,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
       return (
-        (await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/email/inbound", userLogin)) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
+        (await handleTradingIntegrationsRoutes(undefined, undefined, { env, getOrm: () => new DatabaseORM(resolveAgentDbBinding(env)), audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/email/inbound", userLogin)) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
       );
     }
 
@@ -185,13 +190,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // Issue #1262 Phase 5: a link click is NOT session-authenticated —
     // the signed token is the authorization (HMAC + expiry + login
     // binding, #149 pattern). The worker verifies the token's shape
-    // fast (fail-closed HTML page, no DO round-trip for junk), then
-    // forwards to the Orchestrator DO /trading/email/approve-link,
-    // which verifies again (signature + expiry + principal-map
-    // re-check) and executes through the shared engine. The DO
-    // instance is the inbound-email instance constant (imported, not
-    // copied — its value is #1289's scope; a rebase onto post-#1289
-    // main picks up the new value automatically).
+    // fast (fail-closed HTML page), then runs the shared
+    // trading-integrations handler in the Worker (#8628 — D1 ORM,
+    // no DO forward), which verifies again (signature + expiry +
+    // principal-map re-check) and executes through the shared
+    // engine under the inbound-email session key.
     if (path === "/api/trading/email/approve" && request.method === "GET") {
       const escapeHtml = (s: string) =>
         s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -216,8 +219,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const forwardRes =
         (await handleTradingIntegrationsRoutes(undefined, undefined, {
             env,
-            audit: createWorkerAuditFn(env, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE),
-          } as never, approveReq, targetUrl, "/trading/email/approve-link", INBOUND_EMAIL_ORCHESTRATOR_INSTANCE)) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
+            getOrm: () => new DatabaseORM(resolveAgentDbBinding(env)),
+            audit: createWorkerAuditFn(env, INBOUND_EMAIL_SESSION_KEY),
+          } as never, approveReq, targetUrl, "/trading/email/approve-link", INBOUND_EMAIL_SESSION_KEY)) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
       const result = (await forwardRes.json().catch(() => ({}))) as any;
       if (result.success) {
         return renderPage(
@@ -270,6 +274,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     }
 
     // --- Omnichannel Trading Agent: Voice Trading Turn Simulator & API ---
+    // Issue #8483 — Worker-served voice desk: the shared channel
+    // handler runs in this isolate over D1 deps (getOrm D1,
+    // per-login SupraSet reader, channel scheduling port from the D1
+    // worker schedules context + screener doors); no
+    // OrchestratorAgent DO hop. Session login is the principal.
     if ((path === "/api/trading/voice/turn" || path === "/api/trading/voice/test") && request.method === "POST") {
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
@@ -277,7 +286,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/voice/turn", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(undefined, undefined, workerTradingIntegrationsDeps(env, userLogin), forwardReq, targetUrl, "/trading/voice/turn", userLogin)) ?? Response.json({ error: "Voice turn handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Trading Agent: Voice Welcome Greeting ---
@@ -288,7 +299,9 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/voice/greeting", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(undefined, undefined, workerTradingIntegrationsDeps(env, userLogin), forwardReq, targetUrl, "/trading/voice/greeting", userLogin)) ?? Response.json({ error: "Voice greeting handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Options Intelligence: Worker-side deterministic endpoints ---
@@ -300,14 +313,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // passing the resolved value matters: `getEtapiConfig` with
     // `undefined` would resolve env-derived PROD and merge the PROD
     // block, while "paper"/"live" both select the baseline values.
-    // Config POST stays on the agent entry below: the runtime overrides
-    // live in the agent isolate's module memory alongside the screening
-    // engines that read them, so a Worker-side POST would not reach the
-    // engines and the modal's "applied live across all screeners"
-    // would go false. Every other /trading/options/* path still
-    // forwards to the Orchestrator below (the agentic legs + the
-    // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
-    // fallback: only catalog + config move in this slice).
+    // Issue #8483: config POST and every other /trading/options/*
+    // path are Worker-mounted below in this same isolate, so the
+    // runtime overrides live alongside the screening engines that
+    // read them.
     if (
       (path === "/api/trading/options/config" ||
         path === "/trading/options/config") &&
@@ -334,13 +343,16 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       return Response.json({ error: "Options endpoint unavailable." }, { status: 500 });
     }
 
-    // --- Omnichannel Options Intelligence: Forwarder for Options Endpoints (llm-ideas, compare, recommend, Strategies, Screen, Unified, Config POST) ---
-    // Issue #6935 slice 5 — the blanket forward narrowed: catalog +
-    // config GET are served Worker-side above; what remains here is
-    // the agentic legs (llm-ideas + the LLM legs of compare /
-    // comparison / unified) and the pipeline branches whose DO state
-    // (chain cache, scans, profiles, outcomes, reviews) has no D1
-    // home yet.
+    // --- Omnichannel Options Intelligence: Worker mount for Options Endpoints (llm-ideas, compare, recommend, Strategies, Screen, Unified, Config POST) ---
+    // Issue #8483 — the blanket OrchestratorAgent forward is
+    // deleted: every remaining leg (agentic llm-ideas/compare/
+    // unified, pipeline screen/strategies, config POST) runs the
+    // shared handleEtradeOptionsRoutes in this isolate over D1
+    // deps (getOrm D1, createScreenerDoors, screener follow-ups
+    // bridge). Config POST runtime overrides now live in the same
+    // Worker isolate as the engines that read them. Stage
+    // checkpoints resolve the D1 artifact store in the handler;
+    // blob capture without an agentCtx is outcome-only (#1661).
     if ((path.startsWith("/api/trading/options/") || path.startsWith("/trading/options/")) && (request.method === "POST" || request.method === "GET")) {
       // Issue #154: session required, identity is the SESSION login only.
       // Previously a null session fell back to the caller-supplied
@@ -355,7 +367,14 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL(subPath + url.search, "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      const storedEnv = await readBrokerEnvironmentForLogin(env, userLogin);
+      const requestedEnv = resolveBrokerEnvironmentFromSettings(
+        (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+        env,
+      );
+      return (
+        (await handleEtradeOptionsRoutes(undefined, undefined, workerEtradeOptionsDeps(env, userLogin, requestedEnv), forwardReq, targetUrl, subPath, userLogin)) ?? Response.json({ error: "Not Found" }, { status: 404 })
+      );
     }
 
     // --- Cloudflare Agents Task Scheduling Management APIs ---
@@ -496,15 +515,26 @@ export async function handleTradingApproveRoutes(request: Request, env: Env, url
     }
 
     // --- Direct Clear & Reset Session Endpoints (Always Synchronous) ---
+    // Issue #8480: memoryReset executes in the Worker over the D1
+    // transcript (sessionKey = login); no Durable Object dispatch.
     if (path === "/clear" || path === "/reset" || path === "/api/clear" || path === "/api/reset") {
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
 
       const targetUrl = new URL(`/clear${url.search}`, "https://agent.internal");
-
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", session.githubLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, session.githubLogin, forwardReq);
+      const workerChat = createWorkerChatContext(env, session.githubLogin);
+      const res = await handleMemoryResetRoutes(
+        undefined,
+        undefined,
+        workerChat.memoryResetDeps,
+        forwardReq,
+        targetUrl,
+        "/clear",
+        session.githubLogin,
+      );
+      return res ?? Response.json({ success: false, error: "Clear handler unavailable" }, { status: 500 });
     }
 
     // --- Options Flows Endpoints (Live, Historical, News, Insider, Congress, Summary, Presets) ---

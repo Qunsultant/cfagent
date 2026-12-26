@@ -33,6 +33,7 @@
  * - (p) client bundle boundary (#8518): src/client / SupraExp value
  *   imports of a server capability barrel fail; /client entries,
  *   @supra/exp, and type-only imports pass
+ * - (s) DO growth ratchet (#8477): wrangler DO bindings/classes only shrink
  * - (r) generated mirrored tests (#8621): no new flat manual tests,
  *   capability code requires generated mirrored delta + manual retirement
  * - (l) reuse-class + dependencies lines (gitops §5/§9, issue #5124:
@@ -1890,5 +1891,56 @@ describe("rewritten wrapper", () => {
     expect(res.stdout).toContain("../supra/suprasec/index");
     expect(res.stdout).toContain("../supra/suprares/components/ScreenerCriteriaPanel");
     expect(res.stdout).toContain("'@supra/sec'");
+  });
+
+  // (s) DO growth ratchet (#8477): self-contained fixture repos.
+  function doFixture(headWrangler: string): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-do-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(path.join(dir, "wrangler.jsonc"),
+        '{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }] }\n');
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-do"]);
+      fs.writeFileSync(path.join(dir, "wrangler.jsonc"), headWrangler);
+      fs.writeFileSync(path.join(dir, "changelog.d", "8477-do.md"), "### Added\n\n- do fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "test: do fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "test(do): fixture",
+          PR_BODY:
+            "Qunsultant/cfagent#8477\n#COO-spr9\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+          PR_LABELS: "lane:coo-spr9",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(s) rejects a new DO binding/class (#8477)", () => {
+    const res = doFixture('{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }, { "name": "B_AGENT", "class_name": "BAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_sqlite_classes": ["BAgent"] }] }\n');
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(s) DO growth ratchet");
+  });
+
+  it("(s) passes shrinking to zero bindings with deleted_classes (#8477)", () => {
+    const res = doFixture('{ "durable_objects": { "bindings": [] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "deleted_classes": ["AAgent"] }] }\n');
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  it("(s) rejects a new migration adding a DO class without a binding (#8477)", () => {
+    const res = doFixture('{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_classes": ["BAgent"] }] }\n');
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("new DO class BAgent");
   });
 });

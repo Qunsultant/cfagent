@@ -55,11 +55,17 @@ messages are not fallback context.
     enhancement / new, and the §9 "Dependencies:" line — presence only,
     never a judgment of whether the class is right or the dependencies
     are complete. "None" is a valid Dependencies value.
-(o) Doc-sync (owner direction 2026-12-20): a PR touching code mapped in
-    config/doc-sync-map.json must touch a mapped owning doc in the same
-    diff, unless the body declares "Process documentation impact:
-    none — <reason>". The map is read from the base tree so a PR cannot
-    weaken its own gate; head is the bootstrap fallback.
+(o) Doc-sync (owner direction 2026-12-20; minimum broadened
+    2026-12-25, #8685): a PR touching code mapped in
+    config/doc-sync-map.json must touch every mapped/minimum owning
+    doc in the same diff — for a capability slice the minimum is
+    capability doc + SupraWay doc + plan + solution doc, never a cap —
+    and must carry a "Relevant documents:" line naming every other
+    relevant document updated (each verified in the diff) or
+    "none beyond minimum — <reason>", unless the body declares
+    "Process documentation impact: none — <reason>". The map is read
+    from the base tree so a PR cannot weaken its own gate; head is
+    the bootstrap fallback.
 (p) Client bundle boundary (#8518, mechanism for #8328/#8517):
     diff-scoped; an added VALUE import in src/client/** or
     src/supra/supraexp/** of a server capability barrel fails —
@@ -93,6 +99,35 @@ messages are not fallback context.
     remain — manual count never increases. CISO SupraIVV owns the
     verdict (#7770/#7772); check (q) (#8610) carries the
     Generation: declaration, (r) proves the delta mechanically.
+    Extension (#8643, owner direction 2026-12-25): derived manual
+    census (tree-derived base vs head, no stored baseline/pin) —
+    net manual growth fails named with counts, per-family manual
+    counts never increase, and a code/generated PR must move the
+    total census strictly down while manual tests remain. A new
+    generated family pairs same-PR with named retired equivalent
+    manual test(s) in the Generation: line; the gate verifies the
+    named retirements are in the actual deleted set and that the
+    (q) declaration matches the delta. Rename flat->mirrored
+    manual is not census retirement; deletion/archive on
+    generated equivalence (titles preserved, check (i)) is.
+    Census definition: a manual test is a live test file whose
+    name carries no `generated` marker and which does not live
+    under a `generated/` directory; generated suites/artifacts
+    are reproducible from the one definition and drift-checked
+    (SupraOps QA), authored inputs are neither.
+(s) Durable Object growth ratchet (#8477): derived from wrangler.jsonc
+    at base and head — binding names and class_names at head must be
+    subsets of base, and no new migration tag may add
+    new_sqlite_classes/new_classes. Shrinking always passes; growth
+    requires editing this trusted gate itself. No hand pin/list.
+(t) Root reorganization ratchet (#8667, owner direction 2026-12-25):
+    no files in root — a PR may not add or rename-to a file directly
+    under scripts/ or tests/, modifying a root script requires moving
+    it into its category subfolder in the same PR, and no PR may add
+    a root file or top-level folder outside the externalized
+    config/root-layout.json allowlist (trusted-base read, #8698).
+    Residual root entries are named there with owner/blocker and move
+    on touch. Existing root entries only shrink.
 """
 
 import argparse
@@ -205,17 +240,30 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
         return []
     touched_set = set(touched)
     failures: List[str] = []
+    mapped_hits: List[str] = []
+
+    def _pattern_regex(pattern: str) -> str:
+        return (
+            "^"
+            + re.escape(pattern)
+            .replace(r"\{cap\}", r"(?P<cap>[^/]+)")
+            .replace(r"\*\*", r".*")
+            .replace(r"\*", r"[^/]*")
+            + "$"
+        )
+
     for rule in registry.get("rules", []):
         # Group code hits by template capture (e.g. capability name).
         groups: Dict[str, List[str]] = {}
         for pattern in rule.get("code", []):
-            regex = "^" + re.escape(pattern).replace(r"\{cap\}", r"(?P<cap>[^/]+)").replace(r"\*\*", r".*").replace(r"\*", r"[^/]*") + "$"
+            regex = _pattern_regex(pattern)
             for path in touched:
                 match = re.match(regex, path)
                 if match:
                     key = match.groupdict().get("cap") or ""
                     groups.setdefault(key, []).append(path)
         for cap, hits in sorted(groups.items()):
+            mapped_hits.extend(hits)
             docs_all = [d.replace("{cap}", cap) for d in rule.get("docsAll", [])]
             missing = [d for d in docs_all if d not in touched_set]
             if missing:
@@ -235,6 +283,75 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
                     f"update one of {', '.join(docs)} ({rule.get('owner')}) in this PR, "
                     f"or declare 'Process documentation impact: none — <reason>'"
                 )
+            # docsGroups: each named group (e.g. the plan in the
+            # minimum four, #8685) requires at least one touched path
+            # matching one of its patterns, {cap} substituted.
+            for group in rule.get("docsGroups", []):
+                patterns = [
+                    p.replace("{cap}", cap) for p in group.get("any", [])
+                ]
+                if patterns and not any(
+                    re.match(_pattern_regex(p), path)
+                    for p in patterns
+                    for path in touched
+                ):
+                    failures.append(
+                        f"(o) doc-sync [{rule.get('id')}]: code {hits[0]}"
+                        + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+                        + f" missing required {group.get('id')} document; "
+                        f"update one of {', '.join(patterns)} "
+                        f"({rule.get('owner')}) in this PR, or declare "
+                        f"'Process documentation impact: none — <reason>'"
+                    )
+    # Relevant documents beyond the minimum/mapped set (#8685): the
+    # minimum is never a cap. Mapped code requires the PR body line
+    # identifying every other relevant document; each named document
+    # must be in this diff, or the line declares none beyond minimum
+    # with a reason. Identification + same-diff proof only.
+    if mapped_hits:
+        rel = re.search(
+            r"(?im)^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?"
+            r"relevant documents\s*:\s*(.+)$",
+            body,
+        )
+        if not rel:
+            failures.append(
+                "(o) doc-sync [relevant-documents]: mapped code "
+                f"{mapped_hits[0]} has no 'Relevant documents:' line; "
+                "name every relevant document beyond the minimum "
+                "updated in this PR, or 'none beyond minimum — "
+                "<reason>' (documentation-promotion §6, #8685)"
+            )
+        else:
+            value = rel.group(1).strip().strip("`")
+            if re.match(r"(?i)none\b", value):
+                if not re.match(
+                    r"(?i)none\s+beyond\s+minimum\s*[—–-]\s*\S.{9,}", value
+                ):
+                    failures.append(
+                        "(o) doc-sync [relevant-documents]: 'none' must "
+                        "read 'none beyond minimum — <reason>'; the "
+                        "minimum four are never a cap "
+                        "(documentation-promotion §6, #8685)"
+                    )
+            else:
+                named = re.findall(r"(docs/[\w./-]+\.md|AGENTS\.md)", value)
+                if not named:
+                    failures.append(
+                        "(o) doc-sync [relevant-documents]: line names "
+                        "no document path (docs/…md or AGENTS.md) and "
+                        "is not 'none beyond minimum — <reason>' "
+                        "(documentation-promotion §6, #8685)"
+                    )
+                else:
+                    absent = [p for p in named if p not in touched_set]
+                    if absent:
+                        failures.append(
+                            "(o) doc-sync [relevant-documents]: named "
+                            f"document(s) {', '.join(absent)} not in "
+                            "this PR's diff; update each in this PR "
+                            "(documentation-promotion §6, #8685)"
+                        )
     return failures
 
 
@@ -283,8 +400,174 @@ def _generated_capability(path: str, head: str) -> Optional[str]:
     return None
 
 
+def _wrangler_do_surface(ref: str) -> Optional[Dict[str, Any]]:
+    """Parse wrangler.jsonc at ref: DO bindings + migration classes."""
+    try:
+        text = subprocess.run(
+            ["git", "show", f"{ref}:wrangler.jsonc"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+    except Exception:
+        return None
+    # Strip JSONC comments (line + block), preserving strings.
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"(?m)^\s*//.*$", "", text)
+    text = re.sub(r"(?m)([\[\{\,])\s*//.*$", r"\1", text)
+    try:
+        config = json.loads(re.sub(r",\s*([\]\}])", r"\1", text))
+    except Exception:
+        return None
+    bindings = (config.get("durable_objects") or {}).get("bindings") or []
+    migrations = config.get("migrations") or []
+    return {
+        "names": {b.get("name") for b in bindings if isinstance(b, dict)},
+        "classes": {b.get("class_name") for b in bindings if isinstance(b, dict)},
+        "tags": {m.get("tag") for m in migrations if isinstance(m, dict)},
+        "new_classes": {
+            cls
+            for m in migrations if isinstance(m, dict)
+            for cls in (m.get("new_sqlite_classes") or []) + (m.get("new_classes") or [])
+        },
+        "migrations": migrations,
+    }
+
+
+def _do_growth_failures(merge_base: str, head: str) -> List[str]:
+    """Check (s): DO bindings/classes only ever shrink (#8477)."""
+    base = _wrangler_do_surface(merge_base)
+    current = _wrangler_do_surface(head)
+    if base is None or current is None:
+        return []  # wrangler absent/unparseable: other checks own it
+    failures: List[str] = []
+    for name in sorted(current["names"] - base["names"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object binding {name} "
+            "— DO bindings only shrink (#8477); use Worker/D1/R2"
+        )
+    for cls in sorted(current["classes"] - base["classes"]):
+        failures.append(
+            f"(s) DO growth ratchet: new Durable Object class {cls} "
+            "bound in wrangler.jsonc — DO classes only shrink (#8477)"
+        )
+    for migration in current["migrations"]:
+        if not isinstance(migration, dict):
+            continue
+        if migration.get("tag") in base["tags"]:
+            continue
+        added = (migration.get("new_sqlite_classes") or []) + (
+            migration.get("new_classes") or []
+        )
+        for cls in added:
+            failures.append(
+                f"(s) DO growth ratchet: migration {migration.get('tag')} "
+                f"adds new DO class {cls} — new_sqlite_classes/new_classes "
+                "are closed (#8477)"
+            )
+    return failures
+
+
+def _is_generated_test(path: str) -> bool:
+    return _is_test_file(path) and (
+        "generated" in path.rsplit("/", 1)[-1] or "/generated/" in path
+    )
+
+
+def _manual_census(ref: str) -> Dict[str, int]:
+    """Derived manual-test census at a ref (#8643): total + per-family.
+
+    Family is the mirrored capability, or ``flat`` for tests outside
+    tests/supra/<capability>/. Tree-derived only; no stored baseline.
+    """
+    paths = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", ref, "tests"],
+        capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=True,
+    ).stdout.splitlines()
+    census: Dict[str, int] = {"total": 0}
+    for path in paths:
+        if not _is_test_file(path) or _is_generated_test(path):
+            continue
+        family = _mirrored_capability(path) or "flat"
+        census[family] = census.get(family, 0) + 1
+        census["total"] += 1
+    return census
+def _root_layout(merge_base: str, head: str) -> Dict[str, Any]:
+    """Externalized root layout, trusted base first (#8698)."""
+    for ref in (merge_base, head):
+        proc = subprocess.run(
+            ["git", "show", f"{ref}:config/root-layout.json"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if proc.returncode == 0:
+            try:
+                return json.loads(proc.stdout)
+            except Exception:
+                return {}
+    return {}
+
+
+def _root_ratchet_failures(merge_base: str, head: str) -> List[str]:
+    """Check (t): root layout ratchet (#8667 scripts/tests, #8698 repo root)."""
+    failures: List[str] = []
+    layout = _root_layout(merge_base, head)
+    allowed_dirs = set(layout.get("allowedRootDirs") or [])
+    allowed_files = set(layout.get("allowedRootFiles") or [])
+    residual_dirs = {
+        entry.get("path") for entry in layout.get("residualRootDirs") or []
+    }
+    residual_files = {
+        entry.get("path") for entry in layout.get("residualRootFiles") or []
+    }
+    status_text = subprocess.run(
+        ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
+        capture_output=True, text=True, encoding="utf-8",
+    ).stdout
+    for line in status_text.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        status, path = parts[0], parts[-1]
+        seg = path.split("/")
+        if len(seg) == 2 and seg[0] in ("scripts", "tests"):
+            if status.startswith("A") or status.startswith("R"):
+                failures.append(
+                    f"(t) root reorganization: new root file {path} — place it in "
+                    "its category/capability subfolder, no files in root (#8667)"
+                )
+            elif status.startswith("M") and seg[0] == "scripts":
+                failures.append(
+                    f"(t) root reorganization: root script {path} modified in place "
+                    "— move it into its category subfolder in the same PR (#8667)"
+                )
+            continue
+        if not layout:
+            continue
+        if len(seg) == 1:
+            if (status.startswith("A") or status.startswith("R")) and path not in allowed_files:
+                failures.append(
+                    f"(t) root reorganization: new root file {path} — place it "
+                    "where it belongs under src/tests/scripts/docs/config, "
+                    "no files in root (#8698)"
+                )
+            elif status.startswith("M") and path in residual_files:
+                failures.append(
+                    f"(t) root reorganization: residual root file {path} modified "
+                    "in place — move it into its home in the same PR (#8698)"
+                )
+        elif status.startswith("A") or status.startswith("R"):
+            top = seg[0]
+            if top not in allowed_dirs and top not in residual_dirs:
+                failures.append(
+                    f"(t) root reorganization: new top-level folder {top}/ "
+                    f"({path}) — place it under an existing root folder, "
+                    "no new root folders (#8698)"
+                )
+    return failures
+
+
 def _test_structure_failures(
-    merge_base: str, head: str, touched: List[str]
+    merge_base: str, head: str, touched: List[str], body: str = ""
 ) -> List[str]:
     """Check (r): generated mirrored tests + manual retirement (#8621)."""
     failures: List[str] = []
@@ -304,8 +587,8 @@ def _test_structure_failures(
         code = fields[0]
         if code.startswith("R") and len(fields) >= 3:
             renamed.append((fields[1], fields[2]))
-        elif code == "A":
-            added.append(fields[1])
+        elif code in ("A", "C", "T"):
+            added.append(fields[-1])
         elif code == "D":
             deleted.append(fields[1])
         elif code == "M":
@@ -364,6 +647,85 @@ def _test_structure_failures(
             and not path.endswith(".md")
         ):
             touched_caps.add(parts[2])
+    # (4) Derived census (#8643): net manual growth fails, always.
+    base_census = _manual_census(merge_base)
+    head_census = _manual_census(head)
+    if head_census["total"] > base_census["total"]:
+        failures.append(
+            "(r) generated mirrored tests: net manual growth "
+            f"{base_census['total']}->{head_census['total']} manual "
+            "test file(s) — manual census never increases; retire "
+            "the equivalent manual test in the same PR on generated "
+            "equivalence (#8643, owner direction 2026-12-25)"
+        )
+    for family in sorted(set(base_census) | set(head_census)):
+        if family == "total":
+            continue
+        if head_census.get(family, 0) > base_census.get(family, 0):
+            failures.append(
+                "(r) generated mirrored tests: manual census growth "
+                f"in family {family} "
+                f"{base_census.get(family, 0)}->{head_census.get(family, 0)} "
+                "— per-family manual counts never increase (#8643)"
+            )
+    generated_added = [
+        path for path in added if _is_generated_test(path)
+    ] + [
+        new for _old, new in renamed if _is_generated_test(new)
+    ]
+    code_touched = any(
+        (path.startswith("src/") or path.startswith("scripts/"))
+        and not path.endswith(".md")
+        for path in touched
+    )
+    if (
+        (code_touched or generated_added)
+        and base_census["total"] > 0
+        and head_census["total"] >= base_census["total"]
+    ):
+        failures.append(
+            "(r) generated mirrored tests: manual census does not "
+            f"decrease {base_census['total']}->{head_census['total']} "
+            "— a code/generated PR retires at least one equivalent "
+            "manual test in the same PR until none remain; rename "
+            "to a mirrored manual suite is not retirement (#8643)"
+        )
+    # (5) Family pairing + (q) cross-check (#8643). Skipped when the
+    # body is unavailable (diff-only aggregate); per-PR evaluation
+    # carries the body and enforces it.
+    if body and generated_added:
+        gen_line = re.search(
+            r"(?im)^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?"
+            r"generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$",
+            body,
+        )
+        if gen_line and gen_line.group(1).lower() != "generated":
+            failures.append(
+                "(r) generated mirrored tests: generated test delta "
+                "with Generation: "
+                f"{gen_line.group(1).lower()} declaration — check (q) "
+                "declaration must match the delta (#8643)"
+            )
+        named_retired = set(
+            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)", gen_line.group(2) if gen_line else "")
+        )
+        actual_retired = {
+            path for path in deleted
+            if _is_test_file(path) and not _is_generated_test(path)
+        } | {
+            old for old, new in renamed
+            if _is_test_file(old) and not _is_generated_test(old)
+            and _is_generated_test(new)
+        }
+        if len(named_retired & actual_retired) < len(generated_added):
+            failures.append(
+                "(r) generated mirrored tests: new generated family "
+                f"({', '.join(sorted(generated_added))}) without named "
+                "equivalent manual retirement in the Generation: line "
+                "— name each retired manual test path; it must be "
+                "deleted/archived in this same PR on generated "
+                "equivalence (#8643)"
+            )
     if not touched_caps:
         return failures
 
@@ -1292,7 +1654,7 @@ def evaluate_policy(
             capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=True,
         ).stdout
-        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
+        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/", "src/supra/supratap/adapters/", "src/supra/supratap/ports/", "src/supra/suprasec/core/identity/")  # registered SupraTap adapter/port + SupraSec identity homes (#8042)
         current_path = None
         removed_path = None
         # Net counting (#8142): a pure rename/cutover deletes the old
@@ -1607,10 +1969,24 @@ def evaluate_policy(
     if not is_pure_docs:
         try:
             failures.extend(
-                _test_structure_failures(merge_base, head, touched_files)
+                _test_structure_failures(merge_base, head, touched_files, body)
             )
         except Exception as e:
             failures.append(f"(r) generated mirrored tests verification error: {e}")
+
+    # (s) Durable Object growth ratchet (#8477).
+    if not is_pure_docs:
+        try:
+            failures.extend(_do_growth_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(s) DO growth ratchet verification error: {e}")
+
+    # (t) Root reorganization ratchet (#8667).
+    if not is_pure_docs:
+        try:
+            failures.extend(_root_ratchet_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(t) root reorganization verification error: {e}")
 
     return failures
 

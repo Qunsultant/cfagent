@@ -36,7 +36,7 @@ const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 describe("orchestrator close-out ratchet #7979", () => {
-  const orchestrator = read("src/agents/orchestrator.ts");
+  const orchestrator = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
 
   it("autopilot deterministic code is out of the agent estate", () => {
     expect(existsSync(path.join(root, "src/agents/orchestrator/autopilot.ts"))).toBe(false);

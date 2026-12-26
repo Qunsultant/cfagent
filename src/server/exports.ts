@@ -10,7 +10,7 @@
  * with the exports they justify; nothing here is blanket-copied.
  */
 
-export { OrchestratorAgent } from "../agents/orchestrator";
+// Issue #8485 — OrchestratorAgent DO retired (v25 deleted_classes); no DO export remains. Zero DO bindings.
 
 // Issue #1387 — the agents SDK resolves sub-agent roots through
 // ctx.exports by constructor.name, so OrchestratorAgent is exported

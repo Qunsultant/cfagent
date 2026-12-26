@@ -91,10 +91,6 @@ export {
   WORKER_SCHEDULED_HOST_SESSION_ID,
 } from "./adapters/workerHost";
 export { scheduledAgentBudgetService } from "./adapters/budget";
-export {
-  scheduledAgentDeprecatedDelegationService,
-  createDeprecatedOrchestratorLegacyFetch,
-} from "./adapters/orchestratorDelegation";
 export * from "./config";
 /**
  * Host config/types (#7606) and the managed floor resolver keep

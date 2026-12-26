@@ -40,12 +40,12 @@ The platform currently enforces significant automated anti-drift gates:
 
 UX Anti-Drift Controls Active Today
 Zero Raw Hex Color Literal Gate (tests/ux_token_coverage_ratchet.test.ts): Automated Vitest gate that fails CI if any raw hex/rgb/hsl color literal is added to src/client/ outside tokens.css and designTokens.ts.
-Token Parity Synchronization (scripts/gen-design-tokens.mjs --check): Executed during npm run check and CI; enforces 100% parity between CSS variables (tokens.css) and TypeScript token exports (designTokens.ts).
+Token Parity Synchronization (scripts/generate/gen-design-tokens.mjs --check): Executed during npm run check and CI; enforces 100% parity between CSS variables (tokens.css) and TypeScript token exports (designTokens.ts).
 UI Primitives Inventory (tests/ui_primitives_inventory.test.ts): Inventories and verifies exported components in src/client/components/ui/.
 Theme Preferences Matrix (tests/theme_preferences.test.ts): Tests theme resolution across dark, light, system, and high-contrast modes.
 Zero-FOUC Pre-Paint Hydration: Inline script (appearance-bootstrap in index.html) applies theme tokens before initial paint.
 Multi-Tier Architecture & Security Controls Active Today
-Mandatory Rebase & Verification Gate (scripts/verify-before-merge.sh): Refuses stale git bases and forces a complete rebase onto origin/main, running typechecking, tests, and build checks before any merge.
+Mandatory Rebase & Verification Gate (scripts/ci/verify-before-merge.sh): Refuses stale git bases and forces a complete rebase onto origin/main, running typechecking, tests, and build checks before any merge.
 Thin Router Inventory Pin (tests/thin_router_inventory.test.ts): Enforces thin API routes delegating to domain services and Durable Objects.
 Single-Source Schema Pin (tests/schema_single_source.test.ts): Ensures backend database schemas and frontend types stay synchronized without duplication.
 Zero KV Security Dependency: Stores sensitive OAuth tokens and session credentials in SQLite Durable Objects (SessionStore), mitigating KV daily read caps and unencrypted key exposure.

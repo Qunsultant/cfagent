@@ -149,7 +149,7 @@ downstream instance:
 
 | Surface | Was | Now | Why this close |
 | --- | --- | --- | --- |
-| `POST /api/qa/investigate` | No auth at all; any caller could spend LLM inference with arbitrary input. The endpoint catalog listed it `public` with intent unasserted. | Session OR dedicated `QA_INVESTIGATE_TOKEN` Bearer token (timing-safe, fail-closed when unset), checked before body parsing — unauthenticated callers trigger no LLM work. `scripts/qa-smoke.mjs` presents the token; `.github/workflows/deploy.yml` passes it from the `QA_INVESTIGATE_TOKEN` secret. | The only non-session caller is the post-deploy smoke script, which cannot hold a user session. The token is deliberately NOT the A2A token: QA diagnostics and agent dispatch are different trust domains. The token is platform-set (owner action) and never user/session/run-configurable, so no caller can disable their own gate. Until the owner sets the secret, smoke investigation comments warn 401 and are skipped; the smoke itself still passes. |
+| `POST /api/qa/investigate` | No auth at all; any caller could spend LLM inference with arbitrary input. The endpoint catalog listed it `public` with intent unasserted. | Session OR dedicated `QA_INVESTIGATE_TOKEN` Bearer token (timing-safe, fail-closed when unset), checked before body parsing — unauthenticated callers trigger no LLM work. `scripts/qa/qa-smoke.mjs` presents the token; `.github/workflows/deploy.yml` passes it from the `QA_INVESTIGATE_TOKEN` secret. | The only non-session caller is the post-deploy smoke script, which cannot hold a user session. The token is deliberately NOT the A2A token: QA diagnostics and agent dispatch are different trust domains. The token is platform-set (owner action) and never user/session/run-configurable, so no caller can disable their own gate. Until the owner sets the secret, smoke investigation comments warn 401 and are skipped; the smoke itself still passes. |
 | `POST /api/memory/search` | No auth at all; only a 60/minute throttle stood between an anonymous caller and stored vector-memory outcomes. Catalog: `public`. | Session-gated (`requireAuth`, 401 unauthenticated) before the throttle. | The only in-app caller (`src/client/memoryApi.ts`) runs same-origin and already sends the session cookie, so no legitimate call path changes. |
 | `GET|ANY /api/options/flows/*` (live, historical, news, insider, congress, summary, presets) | No auth at all. Catalog: `public`, intent unasserted. | Session-gated at the top of the family (401 before any sub-path work). | The only in-app caller (OptionsFlowsHub, signed-in dashboard) already sends the session cookie. Public market quotes stay ungated per the recorded #1725 M10 decision (§6) — flows are not quotes: they serve modelled flow items, news, and filings through the app's data path. |
 
@@ -299,7 +299,7 @@ code:
 - `src/types.ts`: `QA_INVESTIGATE_TOKEN` env declaration.
 - `src/client/iaaaEndpointCatalog.ts`: `session-or-service-token`
   auth kind; the three routes' auth corrected from `public`.
-- `scripts/qa-smoke.mjs` + `.github/workflows/deploy.yml`:
+- `scripts/qa/qa-smoke.mjs` + `.github/workflows/deploy.yml`:
   smoke presents the QA token when provided.
 - `tests/iaaa_gate_coverage_1754.test.ts`: 9 tests (Red before,
   green after — §5 pins + no-regression session paths).

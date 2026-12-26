@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
  * UX token contrast + mirror-drift enforcement (#677, slice 2).
  *
  * Two design-token invariants used to run only when a human remembered:
- *   - `node scripts/token-contrast.mjs` — the WCAG AA audit of the
+ *   - `node scripts/qa/token-contrast.mjs` — the WCAG AA audit of the
  *     semantic foreground/surface pairs in src/client/tokens.css. It is
  *     report-only (exit 0 even with failures), so an AA regression could
  *     land silently.
- *   - `node scripts/gen-design-tokens.mjs --check` — the check that
+ *   - `node scripts/generate/gen-design-tokens.mjs --check` — the check that
  *     src/client/designTokens.ts mirrors tokens.css. It ran only inside
  *     the local `npm run check`; CI never invoked it, so the mirror
  *     could drift silently.
@@ -18,11 +18,11 @@ import { describe, expect, it } from "vitest";
  *
  * The computation mirrors the two scripts — the same pattern the
  * coverage gate (#470/#476/#677 slice 1) uses with
- * scripts/token-coverage.mjs: the suite reimplements rather than shells
+ * scripts/qa/token-coverage.mjs: the suite reimplements rather than shells
  * out (no test in this repo spawns a process). Mirror drift between
  * test and script is itself pinned: the pair list is extracted from
- * scripts/token-contrast.mjs and the section markers from
- * scripts/gen-design-tokens.mjs, and any divergence fails here loudly.
+ * scripts/qa/token-contrast.mjs and the section markers from
+ * scripts/generate/gen-design-tokens.mjs, and any divergence fails here loudly.
  *
  * Manual review: the audit cannot compute a ratio when the background
  * token is translucent (bg alpha < 1 yields no ratio), so those pairs
@@ -42,7 +42,7 @@ const AA_TEXT_RATIO = 4.5; // WCAG 2.1 AA for normal text; mirrors token-contras
 const cssText = readFileSync(CSS_PATH, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* ------------------------------------------------------------------ */
-/* Contrast audit — mirrors scripts/token-contrast.mjs                 */
+/* Contrast audit — mirrors scripts/qa/token-contrast.mjs                 */
 /* ------------------------------------------------------------------ */
 
 function extractBlock(css: string, selectorRe: RegExp): Record<string, string> {
@@ -134,7 +134,7 @@ function contrastRatio(fgValue: string | undefined, bgValue: string | undefined)
 }
 
 /** Semantic pairs that DESIGN.md §2.1 requires to travel together.
- *  Mirrors PAIRS in scripts/token-contrast.mjs — the sync test below
+ *  Mirrors PAIRS in scripts/qa/token-contrast.mjs — the sync test below
  *  extracts the script's list and fails if the two diverge. */
 const PAIRS: Array<[string, string]> = [
   ["--color-surface-foreground", "--color-surface"],
@@ -210,11 +210,11 @@ const MANUAL_REVIEW_PAIRS = [
   "high-contrast --color-muted-foreground on --color-muted",
 ];
 
-describe("UX token contrast audit (#677 slice 2; mirrors scripts/token-contrast.mjs)", () => {
-  it("pair list is in sync with scripts/token-contrast.mjs", () => {
+describe("UX token contrast audit (#677 slice 2; mirrors scripts/qa/token-contrast.mjs)", () => {
+  it("pair list is in sync with scripts/qa/token-contrast.mjs", () => {
     const src = readFileSync(CONTRAST_SCRIPT, "utf8");
     const block = src.match(/const PAIRS = \[([\s\S]*?)\];/);
-    expect(block, "PAIRS block not found in scripts/token-contrast.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
+    expect(block, "PAIRS block not found in scripts/qa/token-contrast.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
     const scriptPairs = [...block![1].matchAll(/\["(--[\w-]+)", "(--[\w-]+)"\]/g)].map((m) => [m[1], m[2]] as [string, string]);
     expect(scriptPairs).toEqual(PAIRS);
     // The audit covers every pair in every theme: 25 pairs × 3 themes.
@@ -244,7 +244,7 @@ describe("UX token contrast audit (#677 slice 2; mirrors scripts/token-contrast.
 });
 
 /* ------------------------------------------------------------------ */
-/* Mirror drift — mirrors scripts/gen-design-tokens.mjs --check      */
+/* Mirror drift — mirrors scripts/generate/gen-design-tokens.mjs --check      */
 /* ------------------------------------------------------------------ */
 
 /** Extract a `const NAME = "..."` string literal from a script's source. */
@@ -278,7 +278,7 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Recompute what scripts/gen-design-tokens.mjs would write, byte for
+/** Recompute what scripts/generate/gen-design-tokens.mjs would write, byte for
  *  byte, and return the file content it would produce. */
 function regenerate(ts: string): string {
   const BEGIN = scriptStringConst(GEN_SCRIPT, "BEGIN");

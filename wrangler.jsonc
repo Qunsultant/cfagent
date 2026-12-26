@@ -154,7 +154,7 @@
   },
   "durable_objects": {
     "bindings": [
-      { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" },
+      // Issue #8485 — OrchestratorAgent DO retired (v25 deleted_classes); Worker host composition, zero DO bindings remain.
       // Issue #8143 — Payments/Browser/Slack/AiSearch/Sandbox DOs retired (v21 deleted_classes); Worker executors serve their doors.
       // Issue #8494 — ScheduledAgent DO retired (v24); Worker SupraTik runtime.
       // Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor.      // Issue #7385 — SessionStore deleted: sessions, identity,
@@ -278,7 +278,10 @@
     // Issue #8468 — ResearchAgent full DO exit; SupraRes Worker executor over D1/R2.
     { "tag": "v23", "deleted_classes": ["ResearchAgent"] },
     // Issue #8494 — ScheduledAgent full DO exit; Worker SupraTik runtime over D1.
-    { "tag": "v24", "deleted_classes": ["ScheduledAgent"] }  ],
+    { "tag": "v24", "deleted_classes": ["ScheduledAgent"] },
+    // Issue #8485 — OrchestratorAgent full DO exit; Worker host over D1/R2, SupraTik scheduling. Last DO class.
+    { "tag": "v25", "deleted_classes": ["OrchestratorAgent"] }
+  ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs
   // in R2 (#605). Correction (#4120, audit 2026-11-11): two namespaces DO

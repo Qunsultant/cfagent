@@ -45,6 +45,21 @@
     "fallbackVerdict": {
       "verdict": "MISSING",
       "pending": true
+    },
+    "watchdogGraceSeconds": 0,
+    "checkRunScope": "single-pr",
+    "timeoutMinutes": 15,
+    "settleSeconds": 8,
+    "enqueueRetry": {
+      "attempts": 12,
+      "backoffSeconds": 15
+    },
+    "_bootstrap_comment": "Bootstrap versioning (#8619): the generated workflow fetches config + verdict + enrollment mechanism from ONE ref matching the workflow version GitHub loaded — same-repo pull_request (job-gated, fork PRs never run it) uses the PR head SHA; workflow_run/check_run/workflow_dispatch use the default branch. Never per-file fallback across refs (mixed versions).",
+    "bootstrap": {
+      "pullRequestSameRepo": "head-sha",
+      "workflowRun": "default-branch",
+      "checkRun": "default-branch",
+      "workflowDispatch": "default-branch"
     }
   }
 }

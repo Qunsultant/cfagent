@@ -33,11 +33,6 @@ export function reportsBucketBinding(env: unknown): unknown {
   return binding(env, "REPORTS_BUCKET");
 }
 
-/** Orchestrator agent binding for schedule callback dispatch. */
-export function orchestratorAgentBinding<T>(env: unknown): T {
-  return binding(env, "ORCHESTRATOR_AGENT") as T;
-}
-
 /** Public app base URL; recorded production fallback when unset. */
 export function appBaseUrl(env: unknown): string {
   const value = binding(env, "APP_BASE_URL");

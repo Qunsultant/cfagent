@@ -1,3 +1,5 @@
+// Cases generated from the SupraSec env-port definition (#8628):
+// the orchestratorAgent accessor is deleted, no DO binding leaks.
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -18,5 +20,13 @@ describe("SupraSec residency slice 3 (#7666)", () => {
       if (/from "[^"]*\/(sessionPorts|tokenPorts|d1SessionAdapter|d1CredentialAdapter|d1MembershipAdapter|sessionSecret|meshCredentials)"/.test(t) && !f.includes("supra/suprasec/")) offenders.push(f);
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("SupraSec env port (#8628)", () => {
+  it("envPort/envAdapter carry no orchestratorAgent accessor", () => {
+    for (const f of ["src/supra/suprasec/ports/envPort.ts", "src/supra/suprasec/adapters/envAdapter.ts"]) {
+      expect(readFileSync(f, "utf8")).not.toContain("orchestratorAgent");
+    }
   });
 });

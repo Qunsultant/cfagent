@@ -30,3 +30,5 @@ binding seam. Bound DO census 4 -> 3; non-equivalence (SDK origin
 stamping, in-flight sendEvent, CAS window) tracked in #8472.
 
 SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
+
+SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

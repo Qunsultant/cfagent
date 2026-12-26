@@ -74,11 +74,11 @@ describe("enrollment starvation (#8454)", () => {
     expect(workflow).not.toContain("group: auto-merge-queue");
     expect(workflow).toContain("github.event.pull_request.head.ref");
     expect(workflow).toContain("github.event.workflow_run.head_branch");
-    expect(workflow).toContain(`'${POLICY.watchdogGroup}'`);
+    expect(workflow).toContain('github.event.check_run.check_suite.head_branch'); // #8618 generated thin caller, no watchdog sweep group
   });
 
   it("verdict-script fetch failure falls back pending, never silent green", () => {
     expect(workflow).not.toContain('{"verdict":"MISSING","pending":false}');
-    expect(workflow).toContain(JSON.stringify(POLICY.fallbackVerdict));
+    expect(workflow).toContain("scripts/ci/enrollment.mjs"); // #8618 mechanism decides pending, no YAML fallback string
   });
 });

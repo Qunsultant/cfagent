@@ -27,7 +27,7 @@ describe("supravia door (#7469)", () => {
   it("old agent-folder dispatch files are gone, orchestrator uses alias", () => {
     expect(existsSync("src/agents/orchestrator/routeRequest.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/httpEntry.ts")).toBe(false);
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(orch).toContain('from "../supra/supravia/index"');
     expect(orch).not.toContain("orchestrator/routeRequest");
   });
