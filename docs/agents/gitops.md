@@ -141,7 +141,7 @@ Every issue MUST also state its SupraHub conformance: the owning hub, the capabi
 ## SupraHub title fields
 Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 
@@ -770,7 +770,7 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ## SupraHub title fields
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 Use-case:

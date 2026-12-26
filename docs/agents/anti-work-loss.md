@@ -147,6 +147,10 @@ successor/superseding PR itself, verifies it itself, and closes its
 own superseded PR itself; when the disposition names the merged
 successor (`reason=superseded-by-...`) the PR author may author it.
 Plain self-approval without a named merged successor still fails.
+The `approver ≠ proposer` lines above govern only the generated
+obsolete-record / equivalence-claim paths; they never make a lane
+wait on a collaborator to close its own superseded PR once the
+merged successor is named and verified.
 Joint successors
 (content landed through several PRs, e.g. #7813 via #8242 + #8296) are
 declared with `Joint-Successors: #<a>, #<b>` (or `Supersedes #<old>
