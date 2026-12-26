@@ -372,7 +372,7 @@ away or out of quota unless Venus approves that new commitment; rostered
 co-leads act on rostered chain days when lead proof is absent. No blanket
 co-lead coverage is claimed for CISO, CIO, CAIO, or CBO — CISO accepted
 rostered days only. Accepted so far, within boundaries: CPO-dhmp UI/
-consumption, CLO-arsi harvest/closure, CEO-aimp catalogue/IVV coordination. Handover state source: solution, this plan,
+consumption, CLO-arsi harvest/closure, CEO-aimp catalogue/IVV coordination; CBO-mlops SupraOne/proof duty co-lead takeover when CTO away/quota-blocked (Mars accepted; exact status record on #8719/#8290 + #agentic-org owed; no build start/files/date claimed). Handover state source: solution, this plan,
 owning issue/PR, `#agentic-org`. Authority: generate/post duty proof,
 coordinate named slices, review conformance, enroll only required-green
 serial work, close own superseded work on proof; no scope/ownership
