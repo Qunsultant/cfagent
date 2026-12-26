@@ -146,7 +146,11 @@ export function registerMcpOperations(
       async (args: unknown) => {
         const auditEvents: OperationAuditEvent[] = [];
         const collectAudit = (type: string, agent: unknown, payload: Record<string, unknown>) => {
-          auditEvents.push({ type, agent: typeof agent === "string" ? agent : String(agent), payload });
+          auditEvents.push({
+            type,
+            agent: typeof agent === "string" ? agent : String(agent),
+            payload,
+          });
         };
         const tracer = trace.getTracer("supravia.gateway");
         try {
@@ -202,8 +206,7 @@ export function registerMcpOperations(
                 content: [
                   {
                     type: "text" as const,
-                    text:
-                      typeof result === "string" ? result : JSON.stringify(result),
+                    text: typeof result === "string" ? result : JSON.stringify(result),
                   },
                 ],
               };

@@ -41,7 +41,15 @@
  *   node scripts/generate/generate-operations.mjs --prune-legacy
  */
 import { build } from "esbuild";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import path from "node:path";
@@ -74,12 +82,7 @@ const legacyPath = path.join(root, "src", "generated", "operations", "legacy-cen
 // inside scripts/ races the pin censuses that walk scripts/
 // while this generator runs inside test:pins — the census then
 // counts the transient bundle's resolvers as production code.
-const bundle = path.join(
-  root,
-  "node_modules",
-  ".cache",
-  `operations-generator-${process.pid}.mjs`,
-);
+const bundle = path.join(root, "node_modules", ".cache", `operations-generator-${process.pid}.mjs`);
 
 const fail = (message) => {
   console.error(message);
@@ -118,7 +121,10 @@ function scanDefinitionRegistries() {
   };
   walk(supraRoot);
   found.sort((a, b) => a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName));
-  if (found.length === 0) fail("OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.");
+  if (found.length === 0)
+    fail(
+      "OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.",
+    );
   return found;
 }
 
@@ -160,9 +166,13 @@ await build({
     {
       name: "cloudflare-virtual-stub",
       setup(b) {
-        b.onResolve({ filter: /^cloudflare:/ }, (args) => ({ path: args.path, namespace: "cf-stub" }));
+        b.onResolve({ filter: /^cloudflare:/ }, (args) => ({
+          path: args.path,
+          namespace: "cf-stub",
+        }));
         b.onLoad({ filter: /.*/, namespace: "cf-stub" }, () => ({
-          contents: "export class DurableObject {}; export class WorkflowEntrypoint {}; export const env = {};",
+          contents:
+            "export class DurableObject {}; export class WorkflowEntrypoint {}; export const env = {};",
           loader: "js",
         }));
       },
@@ -215,7 +225,9 @@ try {
   const OPERATION = /^[a-z][a-z0-9_]*$/;
   for (const def of definitions) {
     const bad = (field) =>
-      fail(`OPERATION_DEFINITION_INVALID ${def.source} ${def.slug}:${def.operation} — bad ${field}.`);
+      fail(
+        `OPERATION_DEFINITION_INVALID ${def.source} ${def.slug}:${def.operation} — bad ${field}.`,
+      );
     if (!SLUG.test(def.slug ?? "")) bad("slug");
     if (!OPERATION.test(def.operation ?? "")) bad("operation");
     if (!def.apiName || !def.mcpName) bad("apiName/mcpName");
@@ -233,7 +245,10 @@ try {
   }
   const doc = mod.getPlatformOpenApiDocument();
   const catalog = await mod.buildUnifiedV2McpCatalog();
-  if (!definitions.length) fail("OPERATION_GENERATION_EMPTY — no uniform operation definitions found in any capability door home.");
+  if (!definitions.length)
+    fail(
+      "OPERATION_GENERATION_EMPTY — no uniform operation definitions found in any capability door home.",
+    );
 
   // Derive operationIds from the definitions (same rule the runtime
   // applies from the generated manifest) so first generation and
@@ -255,7 +270,12 @@ try {
   // per-surface arrays are read only as a superset so a branch that
   // has not yet retired them (#8072) still generates; the endpoint
   // itself never serves both shapes.
-  for (const tools of [catalog.tools ?? [], catalog.v2Tools ?? [], catalog.platformTools ?? [], catalog.scannerTools ?? []]) {
+  for (const tools of [
+    catalog.tools ?? [],
+    catalog.v2Tools ?? [],
+    catalog.platformTools ?? [],
+    catalog.scannerTools ?? [],
+  ]) {
     for (const tool of tools) {
       if (tool?.name && !mcpServed.has(tool.name)) mcpServed.set(tool.name, tool.scope ?? null);
     }
@@ -265,7 +285,13 @@ try {
   }
 
   // Parity: every migrated definition's doors are served as defined.
-  const seen = { id: new Set(), api: new Set(), mcp: new Set(), route: new Set(), client: new Set() };
+  const seen = {
+    id: new Set(),
+    api: new Set(),
+    mcp: new Set(),
+    route: new Set(),
+    client: new Set(),
+  };
   const doors = [];
   for (const def of definitions) {
     const id = `${def.slug}:${def.operation}`;
@@ -277,22 +303,31 @@ try {
       client: camel(def.apiName),
     };
     for (const [namespace, key] of Object.entries(keys)) {
-      if (seen[namespace].has(key)) fail(`OPERATION_GENERATION_DUPLICATE ${namespace}:${key} (${def.source})`);
+      if (seen[namespace].has(key))
+        fail(`OPERATION_GENERATION_DUPLICATE ${namespace}:${key} (${def.source})`);
       seen[namespace].add(key);
     }
     const routeKey = `${def.method.toUpperCase()} ${def.path}`;
     if (!apiServed.has(routeKey)) {
-      fail(`OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`);
+      fail(
+        `OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`,
+      );
     }
     if (apiServed.get(routeKey) !== def.apiName) {
-      fail(`OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`);
+      fail(
+        `OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`,
+      );
     }
     if (!mcpServed.has(def.mcpName)) {
-      fail(`OPERATION_PARITY_MCP_MISSING ${def.mcpName} (${def.source}) — definition has no served MCP tool.`);
+      fail(
+        `OPERATION_PARITY_MCP_MISSING ${def.mcpName} (${def.source}) — definition has no served MCP tool.`,
+      );
     }
     const servedScope = mcpServed.get(def.mcpName);
     if (servedScope && !servedScope.includes(def.scope)) {
-      fail(`OPERATION_PARITY_SCOPE ${def.mcpName} served=${servedScope} defined=${def.scope} (${def.source})`);
+      fail(
+        `OPERATION_PARITY_SCOPE ${def.mcpName} served=${servedScope} defined=${def.scope} (${def.source})`,
+      );
     }
     doors.push({
       id,
@@ -311,7 +346,9 @@ try {
     });
   }
   doors.sort((a, b) => a.id.localeCompare(b.id));
-  const canonical = doors.filter((d) => d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName).length;
+  const canonical = doors.filter(
+    (d) => d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName,
+  ).length;
 
   const seedRows = doors.map((d) => ({
     kind: "operation",
@@ -385,7 +422,7 @@ try {
     '  GeneratedOperations[Op] extends { requestBody: { content: { "application/json": infer B } } }\n' +
     "    ? B\n    : unknown;\n\n" +
     "type OperationData<Op extends keyof GeneratedOperations> =\n" +
-    "  GeneratedOperations[Op][\"responses\"] extends {\n" +
+    '  GeneratedOperations[Op]["responses"] extends {\n' +
     '    200: { content: { "application/json": infer D } };\n  }\n    ? D\n    : unknown;\n\n' +
     "export interface OperationCallInit<Op extends keyof GeneratedOperations> {\n" +
     "  params?: Record<string, string | number>;\n" +
@@ -401,9 +438,8 @@ try {
   // openapi-typescript emits 4-space indent; the repository format
   // is 2-space (main, #8609). Normalize leading indent only, so
   // regeneration never churns the whole generated file.
-  const openapiBody = astToString(ast).replace(
-    /^( +)/gm,
-    (indent) => " ".repeat(Math.ceil(indent.length / 2)),
+  const openapiBody = astToString(ast).replace(/^( +)/gm, (indent) =>
+    " ".repeat(Math.ceil(indent.length / 2)),
   );
   openapiSource =
     "/**\n" +
@@ -433,8 +469,7 @@ const censusNote =
   "`node scripts/generate/generate-operations.mjs --prune-legacy` (removes only). " +
   "A new legacy operation fails generation; growing this census is a " +
   "reviewed hand edit, never a generator action.";
-const censusSource = (api, mcp) =>
-  `${JSON.stringify({ note: censusNote, api, mcp }, null, 2)}\n`;
+const censusSource = (api, mcp) => `${JSON.stringify({ note: censusNote, api, mcp }, null, 2)}\n`;
 if (pruneLegacy) {
   const existing = existsSync(legacyPath)
     ? JSON.parse(readFileSync(legacyPath, "utf8"))
@@ -445,7 +480,9 @@ if (pruneLegacy) {
   writeFileSync(legacyPath, censusSource(api, mcp), "utf8");
   console.log(`legacy census pruned to ${api.length} api + ${mcp.length} mcp.`);
 } else if (!existsSync(legacyPath)) {
-  fail("OPERATION_LEGACY_CENSUS_MISSING — run `node scripts/generate/generate-operations.mjs --prune-legacy` to bootstrap the census.");
+  fail(
+    "OPERATION_LEGACY_CENSUS_MISSING — run `node scripts/generate/generate-operations.mjs --prune-legacy` to bootstrap the census.",
+  );
 } else {
   const census = JSON.parse(readFileSync(legacyPath, "utf8"));
   const newApi = legacyCurrent.api.filter((k) => !census.api.includes(k));
@@ -464,7 +501,9 @@ if (pruneLegacy) {
         `(--prune-legacy): ${[...staleApi, ...staleMcp].slice(0, 20).join(", ")}`,
     );
   }
-  console.log(`legacy census exact: ${census.api.length} api + ${census.mcp.length} mcp unmigrated.`);
+  console.log(
+    `legacy census exact: ${census.api.length} api + ${census.mcp.length} mcp unmigrated.`,
+  );
 }
 
 emit(manifestPath, manifestSource, "src/supra/suprareg/operations.generated.ts");

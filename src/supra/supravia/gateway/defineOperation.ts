@@ -257,7 +257,9 @@ export function defineOperation<I, O, C = McpToolContext>(
     }
   }
   if (!/^[a-z][a-z0-9]*$/.test(declaration.slug)) {
-    throw new OperationDefinitionError(`operation declaration: bad slug "${declaration.slug}" (${where})`);
+    throw new OperationDefinitionError(
+      `operation declaration: bad slug "${declaration.slug}" (${where})`,
+    );
   }
   if (!/^[a-z][a-z0-9_]*$/.test(declaration.operation)) {
     throw new OperationDefinitionError(
@@ -290,7 +292,9 @@ export function defineOperation<I, O, C = McpToolContext>(
       );
     }
   } else if (!declaration.permission.scope) {
-    throw new OperationDefinitionError(`operation declaration: permission.scope is required (${where})`);
+    throw new OperationDefinitionError(
+      `operation declaration: permission.scope is required (${where})`,
+    );
   }
   if (!["none", "confirm", "approval"].includes(declaration.permission.hitl)) {
     throw new OperationDefinitionError(

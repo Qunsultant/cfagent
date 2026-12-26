@@ -11,45 +11,29 @@
  * existing consumers until cutover; this registry is the one
  * definition every generated surface derives from.
  */
-import {
-  resourcePath,
-  type ResourceDecl,
-} from "../../supravia/gateway/pathGrammar";
+import { resourcePath, type ResourceDecl } from "../../supravia/gateway/pathGrammar";
 
 export type { ResourceDecl };
 
-export const OPTIONS_OPERATION_NAMES = [
-  "options_screen_run",
-  "options_screen_read",
-] as const;
+export const OPTIONS_OPERATION_NAMES = ["options_screen_run", "options_screen_read"] as const;
 
 export type OptionsOperationName = (typeof OPTIONS_OPERATION_NAMES)[number];
 
-export const OPTIONS_OPERATION_RESOURCES: Record<
-  OptionsOperationName,
-  ResourceDecl
-> = {
+export const OPTIONS_OPERATION_RESOURCES: Record<OptionsOperationName, ResourceDecl> = {
   options_screen_run: { collection: "screens" },
   options_screen_read: { collection: "screens" },
 };
 
-export const OPTIONS_OPERATION_SCOPES: Record<
-  OptionsOperationName,
-  "read" | "write"
-> = {
+export const OPTIONS_OPERATION_SCOPES: Record<OptionsOperationName, "read" | "write"> = {
   options_screen_run: "write",
   options_screen_read: "read",
 };
 
-export function optionsApiOperationId(
-  name: OptionsOperationName,
-): `api_${OptionsOperationName}` {
+export function optionsApiOperationId(name: OptionsOperationName): `api_${OptionsOperationName}` {
   return `api_${name}`;
 }
 
-export function optionsMcpToolName(
-  name: OptionsOperationName,
-): `mcp_${OptionsOperationName}` {
+export function optionsMcpToolName(name: OptionsOperationName): `mcp_${OptionsOperationName}` {
   return `mcp_${name}`;
 }
 

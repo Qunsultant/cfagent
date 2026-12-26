@@ -93,9 +93,7 @@ export function registerSupraPubRegistryRoutes(
         },
       }),
       async (c) => {
-        const caller = options.resolveCaller
-          ? options.resolveCaller(c as never)
-          : c.get("caller");
+        const caller = options.resolveCaller ? options.resolveCaller(c as never) : c.get("caller");
         // Legacy gate order: feature-disabled 404 before auth.
         if (
           !(await supraPubFeatureEnabled(
@@ -142,8 +140,7 @@ export function registerSupraPubRegistryRoutes(
           // #7890: thread the validated ExecutionContext carried
           // on the request into the door handler.
           const carried = requestExecutionContext(c.req.raw);
-          const executionContext =
-            carried?.outcome === "resolved" ? carried.context : undefined;
+          const executionContext = carried?.outcome === "resolved" ? carried.context : undefined;
           const output = op.outputSchema.parse(
             await op.handler(c.env, input, {
               userLogin: caller.userLogin,

@@ -51,7 +51,10 @@ describe("options copilot doors home (#8127)", () => {
     for (const file of [...walk("src"), ...walk("tests")]) {
       if (file.endsWith("options_doors_home_8127.test.ts")) continue;
       const text = readFileSync(file, "utf8");
-      if (text.includes("orchestrator/meshOptionsStrategyDoor") || text.includes("orchestrator/meshOptionsStageControlDoor")) {
+      if (
+        text.includes("orchestrator/meshOptionsStrategyDoor") ||
+        text.includes("orchestrator/meshOptionsStageControlDoor")
+      ) {
         offenders.push(file);
       }
     }

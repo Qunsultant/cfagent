@@ -79,8 +79,7 @@ export interface GatewayOperation<E> {
 
 /** Door-input transport result (the injected readInput port). */
 export type GatewayInputResult =
-  | { ok: true; input: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; input: Record<string, unknown> } | { ok: false; error: string };
 
 export interface GatewayRegistrarDeps {
   /** OpenAPI tags for every generated operation in this family. */
@@ -119,9 +118,7 @@ export function registerGatewayOperations<
   operations: readonly GatewayOperation<E>[],
   deps: GatewayRegistrarDeps,
 ): void {
-  const requestBodyMethods = new Set<DoorMethod>(
-    deps.requestBodyMethods ?? ["post"],
-  );
+  const requestBodyMethods = new Set<DoorMethod>(deps.requestBodyMethods ?? ["post"]);
   const seen = new Set<string>();
   for (const op of operations) {
     const routeKey = `${op.method} ${op.path}`;

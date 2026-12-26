@@ -79,7 +79,6 @@ const tikOperations = (): OperationDeclaration[] =>
 const tapOperations = (): OperationDeclaration[] =>
   SUPRATAP_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
-
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
     defineOperation({

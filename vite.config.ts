@@ -62,7 +62,10 @@ export default defineConfig({
         find: /^(\.\/|\.\.\/.*\/)schedulesHome$/,
         replacement: configPath("./src/client/schedulesHome.ts"),
       },
-      { find: "@supra/via/gateway", replacement: configPath("./src/supra/supravia/gateway/index.ts") },
+      {
+        find: "@supra/via/gateway",
+        replacement: configPath("./src/supra/supravia/gateway/index.ts"),
+      },
       {
         find: "@supra/via/door-identity",
         replacement: configPath("./src/supra/supravia/core/doorIdentity.ts"),

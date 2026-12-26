@@ -134,7 +134,11 @@ export const SUPRATAP_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRATAP_OPER
  * gateway registrar (#8769): SupraSec gate, audit and trace once.
  * The hand registerTool loop is retired.
  */
-export function registerSupraTapMcpTools(server: McpServer, env: Env, caller: OperationCaller): void {
+export function registerSupraTapMcpTools(
+  server: McpServer,
+  env: Env,
+  caller: OperationCaller,
+): void {
   for (const op of SUPRATAP_OPERATIONS) {
     declareToolScope(op.mcpName, op.scope === "write" ? "mcp:write" : "mcp:read");
   }

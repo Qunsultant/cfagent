@@ -83,11 +83,7 @@ function requireCaller(
   caller: SupraPubOperationCaller | null | undefined,
 ): SupraPubOperationCaller {
   if (!caller) {
-    throw new SupraPubDoorError(
-      401,
-      "unauthenticated",
-      "Unauthorized: Please log in.",
-    );
+    throw new SupraPubDoorError(401, "unauthenticated", "Unauthorized: Please log in.");
   }
   return caller;
 }
@@ -99,18 +95,12 @@ export async function supraPubSlackTransactionSnap(
 ) {
   const who = requireCaller(caller);
   const { dispatchTransactionSnapViaDoor } = await import("./snapDoor");
-  const result = await dispatchTransactionSnapViaDoor(
-    env as never,
-    who.userLogin,
-    input,
-  );
+  const result = await dispatchTransactionSnapViaDoor(env as never, who.userLogin, input);
   // Projected: slackWebhookUrl and screenshotBase64 from the
   // agent result are never returned by this door.
   return {
     success: result.success,
-    ...(result.transactionId !== undefined
-      ? { transactionId: result.transactionId }
-      : {}),
+    ...(result.transactionId !== undefined ? { transactionId: result.transactionId } : {}),
     ...(result.symbol !== undefined ? { symbol: result.symbol } : {}),
     ...(result.url !== undefined ? { url: result.url } : {}),
     ...(result.channel !== undefined ? { channel: result.channel } : {}),

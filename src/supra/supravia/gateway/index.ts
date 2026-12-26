@@ -43,7 +43,11 @@ export {
   type GatewayInputResult,
   type ApiRegistrarDeps,
 } from "./registerApiOperations";
-export const SUPRAVIA_GATEWAY = ["defineOperation", "registerMcpOperations", "registerApiOperations"] as const;
+export const SUPRAVIA_GATEWAY = [
+  "defineOperation",
+  "registerMcpOperations",
+  "registerApiOperations",
+] as const;
 export {
   gatewayMiddlewareChain,
   gatewayErrorFormatMiddleware,

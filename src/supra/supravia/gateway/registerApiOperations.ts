@@ -58,8 +58,7 @@ import type { Env } from "../../../types";
 
 /** Operation-input transport result (the injected readInput port). */
 export type GatewayInputResult =
-  | { ok: true; input: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; input: Record<string, unknown> } | { ok: false; error: string };
 
 export interface ApiRegistrarDeps extends GatewayMiddlewareDeps {
   /** OpenAPI tags for every generated operation in this family. */
@@ -121,9 +120,7 @@ export function registerApiOperations<
   operations: readonly AnyOperationDeclaration[],
   deps: ApiRegistrarDeps,
 ): void {
-  const requestBodyMethods = new Set<OperationMethod>(
-    deps.requestBodyMethods ?? ["post"],
-  );
+  const requestBodyMethods = new Set<OperationMethod>(deps.requestBodyMethods ?? ["post"]);
   const limiter = deps.rateLimiter ?? new InMemoryGatewayRateLimiter();
   // Audit exactly once, never into a no-op: default sink is the
   // real observability path, same as MCP registration.
@@ -149,8 +146,7 @@ export function registerApiOperations<
 
     registerOperationMiddleware(app, operation, chainDeps, limiter);
 
-    const outputSchema =
-      operation.outputSchema ?? z.record(z.string(), z.unknown());
+    const outputSchema = operation.outputSchema ?? z.record(z.string(), z.unknown());
     app.openapi(
       createRoute({
         method: operation.method,
@@ -197,30 +193,33 @@ export function registerApiOperations<
       }),
       async (c) => {
         try {
-        // HonoRequest (not .raw): body reads go through Hono's cache,
-        // so validation and input reading never double-consume.
-        const parsedInput = await deps.readInput(c.req);
-        if (parsedInput.ok === false) {
-          return c.json(
-            {
-              ok: false as const,
-              code: "invalid_json",
-              error: parsedInput.error,
-            },
-            400,
+          // HonoRequest (not .raw): body reads go through Hono's cache,
+          // so validation and input reading never double-consume.
+          const parsedInput = await deps.readInput(c.req);
+          if (parsedInput.ok === false) {
+            return c.json(
+              {
+                ok: false as const,
+                code: "invalid_json",
+                error: parsedInput.error,
+              },
+              400,
+            );
+          }
+          const input = operation.inputSchema.parse(parsedInput.input);
+          const caller = c.get("caller");
+          const output = outputSchema.parse(
+            await operation.handler(
+              input as never,
+              {
+                env: c.env,
+                sessionId: caller?.userLogin ?? "anonymous",
+                actingLogin: () => caller?.userLogin ?? "anonymous",
+                audit: () => undefined,
+              } as never,
+            ),
           );
-        }
-        const input = operation.inputSchema.parse(parsedInput.input);
-        const caller = c.get("caller");
-        const output = outputSchema.parse(
-          await operation.handler(input as never, {
-            env: c.env,
-            sessionId: caller?.userLogin ?? "anonymous",
-            actingLogin: () => caller?.userLogin ?? "anonymous",
-            audit: () => undefined,
-          } as never),
-        );
-        return c.json(output, 200);
+          return c.json(output, 200);
         } catch (err) {
           // Error format once: dispatch failures leave in the
           // one gateway envelope, never Hono's default text.

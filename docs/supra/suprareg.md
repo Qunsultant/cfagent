@@ -9,7 +9,7 @@
 
 SupraReg is the generated catalogue surface, not a hand-maintained
 one. Capabilities author one definition in their home
-(`docs/architecture/standards/suprahub-development-process.md`);
+(`docs/architecture/solution/full-stack-solution.md`);
 the one CTO pipeline (#8116) generates the catalogue entry.
 Policy Gate check (u) rejects new manual catalogue/registry/door
 files outside generated/definition paths.
@@ -422,4 +422,4 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/standards/suprahub-development-process.md`.
+Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/full-stack-solution.md`.

@@ -154,7 +154,8 @@ export function gatewayErrorFormatMiddleware(): MiddlewareHandler<GatewayEnv> {
       }
       if (
         err instanceof SyntaxError ||
-        (err instanceof Error && /malformed json|unexpected token|not valid json/i.test(err.message))
+        (err instanceof Error &&
+          /malformed json|unexpected token|not valid json/i.test(err.message))
       ) {
         return c.json(gatewayErrorBody("invalid_json", "Request body is not valid JSON."), 400);
       }
@@ -184,23 +185,29 @@ export function gatewayAuditMiddleware(
     try {
       await next();
     } catch (err) {
-      emit({
-        type: policy.audit.event,
-        operation: policy.apiName,
-        caller: caller?.userLogin ?? null,
-        outcome: "error",
-        status: 500,
-      }, c.env);
+      emit(
+        {
+          type: policy.audit.event,
+          operation: policy.apiName,
+          caller: caller?.userLogin ?? null,
+          outcome: "error",
+          status: 500,
+        },
+        c.env,
+      );
       throw err;
     }
     const status = c.res.status;
-    emit({
-      type: policy.audit.event,
-      operation: policy.apiName,
-      caller: caller?.userLogin ?? null,
-      outcome: status >= 500 ? "error" : status >= 400 ? "denied" : "allowed",
-      status,
-    }, c.env);
+    emit(
+      {
+        type: policy.audit.event,
+        operation: policy.apiName,
+        caller: caller?.userLogin ?? null,
+        outcome: status >= 500 ? "error" : status >= 400 ? "denied" : "allowed",
+        status,
+      },
+      c.env,
+    );
     return undefined;
   };
 }
@@ -301,10 +308,7 @@ export function gatewayJsonValidationMiddleware(
         try {
           JSON.parse(text);
         } catch {
-          return c.json(
-            gatewayErrorBody("invalid_json", "Request body is not valid JSON."),
-            400,
-          );
+          return c.json(gatewayErrorBody("invalid_json", "Request body is not valid JSON."), 400);
         }
       }
     }

@@ -37,7 +37,11 @@
  */
 import { z } from "@hono/zod-openapi";
 import type { Env } from "../../../types";
-import { defineOperation, type OperationDefinition, type OperationSchema } from "@supra/via/gateway";
+import {
+  defineOperation,
+  type OperationDefinition,
+  type OperationSchema,
+} from "@supra/via/gateway";
 import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
