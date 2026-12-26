@@ -1477,3 +1477,12 @@ only for absent objects), `gh` reads retry transient rate limits
 (delays in `config/ci/pr-closure.json`), and a watchdog reopen alert
 names the exact successor/disposition proof failure reason — a reopen
 with no named reason is a mechanism defect, never a silent verdict.
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.
