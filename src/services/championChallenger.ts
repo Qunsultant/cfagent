@@ -42,11 +42,8 @@
  */
 
 import { loadEvaluationDataset } from "./researchEvaluationDatasets";
-import {
-  runResearchEvaluation,
-  type QuoteSnapshot,
-  type StoredIdeaRecord,
-} from "./researchPipeline";
+import { runResearchEvaluation } from "./researchPipeline";
+import type { QuoteSnapshot, StoredIdeaRecord } from "./researchTypes";
 import { RESEARCH_CONFIG_DEFAULTS } from "./researchConfig";
 import type { WeightsV2Regime } from "./strategyWeightsV2";
 import { D1ChallengerStore } from "../supra/suprares/adapters";
@@ -57,10 +54,7 @@ import {
 // Direct file, not the core barrel: the barrel also re-exports the
 // screener service/doors, whose import graph cycles back here
 // (verified: optionsProviderContext undefined at load).
-import {
-  requireAgentDb,
-  type StrategyClusterEnv,
-} from "../data/createStrategyClusterPorts";
+import { requireAgentDb, type StrategyClusterEnv } from "../data/createStrategyClusterPorts";
 
 export type { StrategyClusterEnv };
 
@@ -102,9 +96,7 @@ export const SYSTEM_ACTORS = CHALLENGER_SYSTEM_ACTORS;
 /* Stores (D1 challenger store — #7530)                                */
 /* ------------------------------------------------------------------ */
 
-export async function ensureChallengerTables(
-  env: StrategyClusterEnv,
-): Promise<void> {
+export async function ensureChallengerTables(env: StrategyClusterEnv): Promise<void> {
   await challengerStore(env).ensureSchema(); // D1 schema pre-deploy (#7530)
 }
 
@@ -141,12 +133,7 @@ async function setChallengerStatus(
   evaluation: ChallengerEvaluation | null | undefined,
   now: Date,
 ): Promise<void> {
-  await challengerStore(env).setChallengerStatus(
-    challenger,
-    status,
-    evaluation,
-    now,
-  );
+  await challengerStore(env).setChallengerStatus(challenger, status, evaluation, now);
 }
 
 /**
@@ -167,7 +154,7 @@ export async function createChallenger(
     sourceProposalId?: string | null;
     createdBy: string;
     now?: Date;
-  }
+  },
 ): Promise<Challenger> {
   await ensureChallengerTables(env);
   loadEvaluationDataset(input.evalSetVersion); // throws on unknown/frozen-missing
@@ -201,7 +188,7 @@ export function reviseChallengerCriteria(
   _env: StrategyClusterEnv,
   _userLogin: string,
   _challengerId: string,
-  _criteria: ChallengerCriteria
+  _criteria: ChallengerCriteria,
 ): { ok: false; reason: string } {
   return {
     ok: false,
@@ -219,7 +206,7 @@ export async function recordChallengerApproval(
   env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
-  input: { approver: string; decision: "approved" | "rejected"; now?: Date }
+  input: { approver: string; decision: "approved" | "rejected"; now?: Date },
 ): Promise<{ ok: boolean; reason?: string }> {
   await ensureChallengerTables(env);
   const challenger = await getChallenger(env, userLogin, challengerId);
@@ -228,13 +215,15 @@ export async function recordChallengerApproval(
     if (input.approver === challenger.createdBy) {
       return {
         ok: false,
-        reason: "self-approval is prohibited: the approver must be distinct from the challenger's creator",
+        reason:
+          "self-approval is prohibited: the approver must be distinct from the challenger's creator",
       };
     }
     if ((SYSTEM_ACTORS as readonly string[]).includes(input.approver)) {
       return {
         ok: false,
-        reason: "system/nightly actors cannot approve promotions; an authorized human/owner approval record is required",
+        reason:
+          "system/nightly actors cannot approve promotions; an authorized human/owner approval record is required",
       };
     }
   }
@@ -281,7 +270,10 @@ interface ScoredIdea {
   r: number | null;
 }
 
-function scoreFold(cases: Array<{ scored: ScoredIdea[] }>, spec: ScoringSpec): { score: number | null; evaluated: number } {
+function scoreFold(
+  cases: Array<{ scored: ScoredIdea[] }>,
+  spec: ScoringSpec,
+): { score: number | null; evaluated: number } {
   let wSum = 0;
   let wR = 0;
   let evaluated = 0;
@@ -306,7 +298,7 @@ export async function evaluateChallenger(
     championSpec: ScoringSpec;
     challengerSpec: ScoringSpec;
     now?: Date;
-  }
+  },
 ): Promise<ChallengerEvaluation> {
   await ensureChallengerTables(env);
   const challenger = await getChallenger(env, userLogin, challengerId);
@@ -341,11 +333,9 @@ export async function evaluateChallenger(
       c.ideas as StoredIdeaRecord[],
       c.runId,
       RESEARCH_CONFIG_DEFAULTS,
-      now.getTime()
+      now.getTime(),
     );
-    const byKey = new Map(
-      evaluation.ideas.map((e) => [`${e.symbol}|${e.structure}`, e])
-    );
+    const byKey = new Map(evaluation.ideas.map((e) => [`${e.symbol}|${e.structure}`, e]));
     scoredCases.push({
       scored: c.ideas.map((idea) => {
         const ev = byKey.get(`${idea.symbol}|${idea.structure}`);
@@ -353,10 +343,7 @@ export async function evaluateChallenger(
         const maxLoss = (idea.economics as any)?.maxLoss;
         return {
           structure: idea.structure,
-          r:
-            pnl !== null && typeof maxLoss === "number" && maxLoss > 0
-              ? pnl / maxLoss
-              : null,
+          r: pnl !== null && typeof maxLoss === "number" && maxLoss > 0 ? pnl / maxLoss : null,
         };
       }),
     });
@@ -372,9 +359,7 @@ export async function evaluateChallenger(
   const holdChal = scoreFold(holdoutCases, input.challengerSpec);
 
   const edge =
-    holdChamp.score !== null && holdChal.score !== null
-      ? holdChal.score - holdChamp.score
-      : null;
+    holdChamp.score !== null && holdChal.score !== null ? holdChal.score - holdChamp.score : null;
   const verdict: "pass" | "fail" =
     edge !== null &&
     holdChal.evaluated >= challenger.criteria.minEvaluated &&
@@ -410,7 +395,9 @@ export async function listPromotionRecords(
   env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
-): Promise<Array<{ action: string; prior: any; applied: any; actor: string; reason: string | null }>> {
+): Promise<
+  Array<{ action: string; prior: any; applied: any; actor: string; reason: string | null }>
+> {
   await ensureChallengerTables(env);
   return challengerStore(env).listPromotionRecords(userLogin, challengerId);
 }

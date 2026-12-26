@@ -49,7 +49,7 @@ import type {
   RegimeAssessment,
   ProviderChainLeg,
   ProviderChainExpiry,
-} from "./researchPipeline";
+} from "./researchTypes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { getSymbolEventCalendar } from "./eventCalendar";
@@ -66,7 +66,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/researchProviders",
 });
 
-
 function isEtfSymbol(symbol: string, companyName: string): boolean {
   const haystack = `${companyName} ${symbol}`.toUpperCase();
   return (
@@ -81,7 +80,8 @@ function dteOf(year: number, month: number, day: number, now: number): number {
   return Math.max(0, Math.round((expiry - now) / 86_400_000));
 }
 
-type ResearchChainRules = Pick<ResearchConfig,
+type ResearchChainRules = Pick<
+  ResearchConfig,
   | "nearExpiryMinDte"
   | "nearExpiryMaxDte"
   | "leapsExpiryMinDte"
@@ -102,7 +102,7 @@ function toProviderLeg(
   },
   expiryIso: string,
   dte: number,
-  asOf: number
+  asOf: number,
 ): ProviderChainLeg {
   return {
     optionType,
@@ -128,19 +128,15 @@ function chainToSnapshot(
   expiryIso: string,
   dte: number,
   asOf: number,
-  provenance: ChainSnapshot["provenance"]
+  provenance: ChainSnapshot["provenance"],
 ): ProviderChainExpiry {
   const legs: ProviderChainLeg[] = [];
   for (const pair of chain.pairs ?? []) {
     if (pair.call) {
-      legs.push(
-        toProviderLeg("call", pair.call, expiryIso, dte, asOf)
-      );
+      legs.push(toProviderLeg("call", pair.call, expiryIso, dte, asOf));
     }
     if (pair.put) {
-      legs.push(
-        toProviderLeg("put", pair.put, expiryIso, dte, asOf)
-      );
+      legs.push(toProviderLeg("put", pair.put, expiryIso, dte, asOf));
     }
   }
   return { expiry: expiryIso, dte, legs };
@@ -193,7 +189,7 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
       mode?: string;
       chainFeed?: { datasetStore: FeedDatasetStore | null; maxAgeSeconds: number };
       chainRules?: ResearchChainRules;
-    }
+    },
   ) {
     // #6036 — the venue is resolved once, by the one resolver the
     // dispatch paths share: a normalised mode, a catalogued broker ×
@@ -220,7 +216,8 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
       // now over the ROUTED adapter result. No freshness change.
       if (!this.universeDeps) {
         structuredLog.warn("researchProviders.universe_deps_missing", {
-          message: "[research] universeDeps missing: getUniverseSymbols/etfMap degrade to empty (no dep-less listings fetch exists, #1378)",
+          message:
+            "[research] universeDeps missing: getUniverseSymbols/etfMap degrade to empty (no dep-less listings fetch exists, #1378)",
         });
         return [];
       }
@@ -277,9 +274,7 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
     const etfs = await this.etfMap().catch(() => new Map<string, boolean>());
     // NOTE: ETradeQuote.marketCap arrives in $B (client divides by 1e9).
     const marketCapDollars =
-      typeof quote.marketCap === "number" && quote.marketCap > 0
-        ? quote.marketCap * 1e9
-        : null;
+      typeof quote.marketCap === "number" && quote.marketCap > 0 ? quote.marketCap * 1e9 : null;
     return {
       symbol: quote.symbol,
       price: quote.lastPrice,
@@ -331,7 +326,9 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
     // Live path first.
     try {
       if (!chainSource.getOptionExpireDates || !chainSource.getOptionChains) {
-        throw new Error(`${brokerSource} options feed does not expose the option-chain data plane.`);
+        throw new Error(
+          `${brokerSource} options feed does not expose the option-chain data plane.`,
+        );
       }
       const expiries = await chainSource.getOptionExpireDates(symbol);
       // Issue #353 — select expiries across the near band (30–45 DTE) AND the
@@ -342,9 +339,7 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
         dte: dteOf(exp.year, exp.month, exp.day, now),
       }));
       const nearBand = withDte
-        .filter(
-          (e) => e.dte >= rules.nearExpiryMinDte && e.dte <= rules.nearExpiryMaxDte
-        )
+        .filter((e) => e.dte >= rules.nearExpiryMinDte && e.dte <= rules.nearExpiryMaxDte)
         .sort((a, b) => a.dte - b.dte)
         .slice(0, rules.maxExpiriesPerBand);
       const leapsBand = withDte
@@ -385,7 +380,9 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
           const iso = `${exp.year}-${String(exp.month).padStart(2, "0")}-${String(exp.day).padStart(2, "0")}`;
           const snapshot = chainToSnapshot(symbol, chain, iso, dte, sourceAsOf, "live");
           if (snapshot.legs.length === 0) {
-            chainErrors.push(`${formatExpiry(exp)}: contracts were returned without usable option quotes.`);
+            chainErrors.push(
+              `${formatExpiry(exp)}: contracts were returned without usable option quotes.`,
+            );
             continue;
           }
           chainExpiries.push(snapshot);
@@ -407,7 +404,11 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
         };
       }
       if (chainErrors.length > 0) {
-        failureReason = [...chainErrors, ...(persistedRow?.fetchErrors ?? []), ...persistedFetchErrors].join("; ");
+        failureReason = [
+          ...chainErrors,
+          ...(persistedRow?.fetchErrors ?? []),
+          ...persistedFetchErrors,
+        ].join("; ");
       } else if (persistedRow && persistedRow.chains.length === 0) {
         failureReason = `${source} contains no eligible option contracts for ${symbol}.`;
       }
@@ -415,7 +416,9 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
       failureReason = safeChainError(error);
     }
     if (persistedFetchErrors.length) {
-      failureReason = [...persistedFetchErrors, ...(failureReason ? [failureReason] : [])].join("; ");
+      failureReason = [...persistedFetchErrors, ...(failureReason ? [failureReason] : [])].join(
+        "; ",
+      );
     }
     // #928 (parent #913 S10) — calibrated fallback is demo-gated, exactly
     // like every other calibrated consumer (issue #65). Gate off (PROD
@@ -440,15 +443,11 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
     // covers LEAPS, so the PMCC path works on calibrated chains too.
     try {
       const calibrated = [
-        ...buildCalibratedOptionChains(
-          [symbol],
-          0,
-          rules.calibratedNearMaxDte
-        ),
+        ...buildCalibratedOptionChains([symbol], 0, rules.calibratedNearMaxDte),
         ...buildCalibratedOptionChains(
           [symbol],
           rules.leapsExpiryMinDte,
-          rules.calibratedLeapsMaxDte
+          rules.calibratedLeapsMaxDte,
         ),
       ];
       const chainExpiries: ProviderChainExpiry[] = [];
@@ -461,9 +460,7 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
           underlyingPrice = chain.underlyingPrice;
         }
         const iso = `${exp.year}-${String(exp.month).padStart(2, "0")}-${String(exp.day).padStart(2, "0")}`;
-        chainExpiries.push(
-          chainToSnapshot(symbol, chain, iso, dte, now, "calibrated")
-        );
+        chainExpiries.push(chainToSnapshot(symbol, chain, iso, dte, now, "calibrated"));
       }
       if (chainExpiries.length > 0) {
         return {
@@ -497,10 +494,7 @@ export class PlatformResearchDataProvider implements ResearchDataProvider {
       if (!t) return null;
       const hist = t.macdHistogram ?? 0;
       const trend = hist > 0 ? "up" : hist < 0 ? "down" : "flat";
-      const momentum =
-        t.rsi14 != null
-          ? Math.max(-1, Math.min(1, (t.rsi14 - 50) / 50))
-          : null;
+      const momentum = t.rsi14 != null ? Math.max(-1, Math.min(1, (t.rsi14 - 50) / 50)) : null;
       const notes: string[] = [];
       if (t.macdSignal) notes.push(`MACD signal: ${t.macdSignal}.`);
       if (t.gapPercent != null) {

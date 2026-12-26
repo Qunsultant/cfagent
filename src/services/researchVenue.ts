@@ -31,7 +31,7 @@ import {
   isBrokerId,
   ROUTED_BROKER_IDS,
   type BrokerId,
-} from "../trading";
+} from "../trading/brokerCatalog";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 
 /** The accepted trade modes for a research run. One exported set, not two literals. */
@@ -102,7 +102,10 @@ export function resolveResearchVenue(input: ResearchVenueInput = {}): ResearchVe
   const modeCandidate = normalizeResearchVenueMode(requestedMode);
   const effectiveMode = modeCandidate ?? "paper";
 
-  const requested = { brokerId: requestedBroker || defaultBroker, mode: requestedMode || effectiveMode };
+  const requested = {
+    brokerId: requestedBroker || defaultBroker,
+    mode: requestedMode || effectiveMode,
+  };
 
   if (brokerCandidate !== undefined && !isBrokerId(brokerCandidate)) {
     throw new ResearchVenueRefusal(

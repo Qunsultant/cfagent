@@ -70,10 +70,7 @@ import {
   HEARTBEAT_WATCHDOG_CRON,
   type HeartbeatWatchdogConfig,
 } from "@supra/tik/config";
-import {
-  decideHeartbeatWatchdog,
-  decideScheduleWatchdogHeartbeat,
-} from "./heartbeatWatchdog";
+import { decideHeartbeatWatchdog, decideScheduleWatchdogHeartbeat } from "./heartbeatWatchdog";
 import {
   MISSED_FIRE_CODE,
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
@@ -81,7 +78,7 @@ import {
 } from "./scheduleWatchdog";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { dispatchTickRiders } from "./tickRiders";
-import type { PipelineTickResult } from "../supra/supraflo/doors/pipelineTick";
+import type { PipelineTickResult } from "../supra/supraflo/ports/pipelineTickPort";
 import type { UnifiedFirerResult } from "../supra/supratik/core/fireDueUnifiedSchedules";
 
 /** Re-exported so the router's watchdog cron is one named value (#4234). */
@@ -95,11 +92,7 @@ import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribu
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 
 /** The four named cron entry points: the three S5 duty crons plus the #4234 watchdog. */
-export type CronEntryPointName =
-  | "tick"
-  | "renewTokens"
-  | "retention"
-  | "watchdog";
+export type CronEntryPointName = "tick" | "renewTokens" | "retention" | "watchdog";
 
 export interface CronEntryPoint {
   cron: string;
@@ -127,16 +120,13 @@ function entryPointForCron(cron: string): CronEntryPointName | null {
 }
 
 /** The routing table, single-sourced from S1 `WORKER_CRONS` (the three duty crons only; the watchdog routes by name above). */
-export const CRON_ENTRY_POINTS: readonly CronEntryPoint[] =
-  WORKER_CRONS.flatMap((cron) => {
-    const entryPoint = entryPointForCron(cron);
-    return entryPoint === null ? [] : [{ cron, entryPoint }];
-  });
+export const CRON_ENTRY_POINTS: readonly CronEntryPoint[] = WORKER_CRONS.flatMap((cron) => {
+  const entryPoint = entryPointForCron(cron);
+  return entryPoint === null ? [] : [{ cron, entryPoint }];
+});
 
 /** Map a cron expression to its entry point; non-strings and unknown crons → null. */
-export function resolveCronEntryPoint(
-  cron: unknown,
-): CronEntryPointName | null {
+export function resolveCronEntryPoint(cron: unknown): CronEntryPointName | null {
   if (typeof cron !== "string") return null;
   return entryPointForCron(cron);
 }
@@ -182,9 +172,7 @@ export interface CronDispatchRecordInput {
  * inserts the system string verbatim, with no allowlist) round-trips
  * it unchanged. See the PR body known-nuance note.
  */
-export function buildCronDispatchRecord(
-  input: CronDispatchRecordInput,
-): JobRunRecord {
+export function buildCronDispatchRecord(input: CronDispatchRecordInput): JobRunRecord {
   const linkage = buildLedgerLinkage({
     payload: { scheduleId: input.cron },
     trigger: "worker-cron",
@@ -221,9 +209,7 @@ export function buildCronDispatchRecord(
  * error/detail present but not a string; `skipped` without a detail;
  * `failure` without an error.
  */
-export function parseCronDispatchRecordPayload(
-  body: unknown,
-): CronDispatchRecordInput | null {
+export function parseCronDispatchRecordPayload(body: unknown): CronDispatchRecordInput | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
   const cron = record.cron;
@@ -250,16 +236,10 @@ export function parseCronDispatchRecordPayload(
   if (record.detail !== undefined && typeof record.detail !== "string") {
     return null;
   }
-  if (
-    outcome === "skipped" &&
-    (typeof record.detail !== "string" || !record.detail.trim())
-  ) {
+  if (outcome === "skipped" && (typeof record.detail !== "string" || !record.detail.trim())) {
     return null;
   }
-  if (
-    outcome === "failure" &&
-    (typeof record.error !== "string" || !record.error.trim())
-  ) {
+  if (outcome === "failure" && (typeof record.error !== "string" || !record.error.trim())) {
     return null;
   }
   return {
@@ -396,9 +376,7 @@ function gateDeniedDetail(deps: CronEntryPointDeps, what: string): string {
  * outcome in process, adaptation and corpus-sync alone fall
  * through to the Orchestrator stub (named residue).
  */
-export async function runTickEntryPoint(
-  deps: CronEntryPointDeps,
-): Promise<void> {
+export async function runTickEntryPoint(deps: CronEntryPointDeps): Promise<void> {
   const started = deps.now().toISOString();
   if (!deps.serviceUserLogin || !deps.serviceProvisioned) {
     deps.logError(
@@ -435,9 +413,7 @@ export async function runTickEntryPoint(
       // Issue #7734 — the direct rider door when wired (Worker
       // production); the Orchestrator stub only as the named
       // fallthrough inside it, or wholesale when unwired (tests).
-      orchestratorFetch:
-        deps.tickRiderFetch ??
-        ((request) => deps.orchestrator.fetch(request)),
+      orchestratorFetch: deps.tickRiderFetch ?? ((request) => deps.orchestrator.fetch(request)),
       createSink: deps.createSink,
       dispatchAndAwait: deps.dispatchAndAwait,
       slackPoster: deps.slackPoster,
@@ -489,17 +465,12 @@ export async function runTickEntryPoint(
  * background rejection; await path: propagates out of the entry
  * point), and a record failure never swallows the renewal error.
  */
-export async function runRenewTokensEntryPoint(
-  deps: CronEntryPointDeps,
-): Promise<void> {
+export async function runRenewTokensEntryPoint(deps: CronEntryPointDeps): Promise<void> {
   const started = deps.now().toISOString();
   let renewPromise: Promise<unknown>;
   try {
     renewPromise = deps.renewTokens().then((counts) => {
-      deps.logInfo(
-        "[scheduled] E*TRADE account-token renewal completed",
-        counts,
-      );
+      deps.logInfo("[scheduled] E*TRADE account-token renewal completed", counts);
     });
   } catch (err) {
     await deps.recordDispatch({
@@ -600,9 +571,7 @@ export function retentionPassSummary(body: unknown): string | undefined {
     } else if (typeof s.skipped === "string" && s.skipped) {
       parts.push(`snapshot=skipped: ${s.skipped}`);
     } else if (typeof s.key === "string" && s.key) {
-      parts.push(
-        `snapshot=ok tables=${num(s.tables) ?? 0} rows=${num(s.rows) ?? 0}`,
-      );
+      parts.push(`snapshot=ok tables=${num(s.tables) ?? 0} rows=${num(s.rows) ?? 0}`);
     }
   }
   return parts.length > 0 ? parts.join(" ") : undefined;
@@ -622,9 +591,7 @@ export function retentionPassSummary(body: unknown): string | undefined {
  * best-effort: an unparseable body omits the detail, never fails
  * the dispatch.
  */
-export async function runRetentionEntryPoint(
-  deps: CronEntryPointDeps,
-): Promise<void> {
+export async function runRetentionEntryPoint(deps: CronEntryPointDeps): Promise<void> {
   const started = deps.now().toISOString();
   if (!deps.serviceUserLogin || !deps.serviceProvisioned) {
     deps.logError(
@@ -659,9 +626,7 @@ export async function runRetentionEntryPoint(
           try {
             const json = (response as { json?: unknown })?.json;
             if (typeof json === "function") {
-              passSummary = retentionPassSummary(
-                await (response as Response).json(),
-              );
+              passSummary = retentionPassSummary(await (response as Response).json());
             }
           } catch {
             // Best-effort: an unparseable body omits the detail.
@@ -753,17 +718,12 @@ export async function observeScheduleWatchdogHeartbeat(
   }
   const rows = await listJobRuns(SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID, 200);
   if (!Array.isArray(rows)) {
-    throw new Error(
-      "scheduled agent run history is not a list (listJobRuns)",
-    );
+    throw new Error("scheduled agent run history is not a list (listJobRuns)");
   }
-  const heartbeatRow = rows.find(
-    (row) => row.operation === SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
-  );
+  const heartbeatRow = rows.find((row) => row.operation === SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION);
   const startedMs = heartbeatRow ? Date.parse(heartbeatRow.started) : NaN;
   const decision = decideScheduleWatchdogHeartbeat({
-    lastHeartbeatAtMs:
-      heartbeatRow && Number.isFinite(startedMs) ? startedMs : null,
+    lastHeartbeatAtMs: heartbeatRow && Number.isFinite(startedMs) ? startedMs : null,
     nowMs,
     staleAfterMs: config.staleAfterMs,
     intervalSeconds: config.intervalSeconds,
@@ -776,27 +736,21 @@ export async function observeScheduleWatchdogHeartbeat(
     };
   }
   const lastRunIso = decision.lastRunIso;
-  const expectedTick =
-    decision.expectedTickIso ?? "never (no heartbeat row recorded)";
+  const expectedTick = decision.expectedTickIso ?? "never (no heartbeat row recorded)";
   const detail =
     `missed-fire: expected ${expectedTick} ` +
     `(last run: ${lastRunIso ?? "never"}) | callback: ${SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION}`;
-  const audited = await postGoalScheduleAuditEvent(
-    (request) => deps.orchestrator.fetch(request),
-    {
-      type: "schedule.missed_fire",
-      agent: "orchestrator",
-      payload: {
-        scheduleId: SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
-        callback: SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
-        code: MISSED_FIRE_CODE,
-        ...(decision.expectedTickIso !== undefined
-          ? { expectedTick: decision.expectedTickIso }
-          : {}),
-        lastRun: lastRunIso,
-      },
+  const audited = await postGoalScheduleAuditEvent((request) => deps.orchestrator.fetch(request), {
+    type: "schedule.missed_fire",
+    agent: "orchestrator",
+    payload: {
+      scheduleId: SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
+      callback: SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
+      code: MISSED_FIRE_CODE,
+      ...(decision.expectedTickIso !== undefined ? { expectedTick: decision.expectedTickIso } : {}),
+      lastRun: lastRunIso,
     },
-  );
+  });
   if (!audited) {
     deps.logError(
       "[scheduled] schedule-watchdog heartbeat alert: audit event not recorded (schedule.missed_fire) — the finding is in the dispatch row",
@@ -848,9 +802,7 @@ export async function observeScheduleWatchdogHeartbeat(
  * error, then rethrows — fail-closed, never re-arm on evidence it
  * cannot see.
  */
-export async function runWatchdogEntryPoint(
-  deps: CronEntryPointDeps,
-): Promise<void> {
+export async function runWatchdogEntryPoint(deps: CronEntryPointDeps): Promise<void> {
   const started = deps.now().toISOString();
   const config: HeartbeatWatchdogConfig = deps.heartbeatWatchdog ?? {
     intervalSeconds: DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
@@ -862,9 +814,11 @@ export async function runWatchdogEntryPoint(
     // The watchdog entry is observation-only now (the schedule-
     // watchdog heartbeat read below); the legacy re-arm leg runs
     // only when a caller still wires the alarm reads (tests).
-    const { listSchedules, getTickHistory, ensureHeartbeatAlarm } =
-      deps.scheduledAgent;
-    let decision = { finding: "retired", detail: "heartbeat alarm retired (#7838); Worker cron firer is the clock" };
+    const { listSchedules, getTickHistory, ensureHeartbeatAlarm } = deps.scheduledAgent;
+    let decision = {
+      finding: "retired",
+      detail: "heartbeat alarm retired (#7838); Worker cron firer is the clock",
+    };
     if (
       typeof listSchedules === "function" &&
       typeof getTickHistory === "function" &&
@@ -875,14 +829,10 @@ export async function runWatchdogEntryPoint(
         (schedule) => schedule.callback === HEARTBEAT_ALARM_CALLBACK,
       );
       const ticks = await getTickHistory();
-      const lastTickAtMs =
-        ticks.length > 0 ? Date.parse(ticks[0].timestamp) : null;
+      const lastTickAtMs = ticks.length > 0 ? Date.parse(ticks[0].timestamp) : null;
       const legacy = decideHeartbeatWatchdog({
         alarmExists,
-        lastTickAtMs:
-          lastTickAtMs !== null && Number.isFinite(lastTickAtMs)
-            ? lastTickAtMs
-            : null,
+        lastTickAtMs: lastTickAtMs !== null && Number.isFinite(lastTickAtMs) ? lastTickAtMs : null,
         nowMs: deps.now().getTime(),
         staleAfterMs: config.staleAfterMs,
       });
@@ -906,9 +856,7 @@ export async function runWatchdogEntryPoint(
         deps.now().getTime(),
       );
       if (observation.finding === "unavailable") {
-        deps.logError(
-          "[scheduled] heartbeat watchdog: " + observation.detail,
-        );
+        deps.logError("[scheduled] heartbeat watchdog: " + observation.detail);
       } else {
         observationDetail = `; ${observation.detail}`;
       }
@@ -941,15 +889,13 @@ export async function runWatchdogEntryPoint(
   }
 }
 
-const ENTRY_POINT_RUNNERS: Record<
-  CronEntryPointName,
-  (deps: CronEntryPointDeps) => Promise<void>
-> = {
-  tick: runTickEntryPoint,
-  renewTokens: runRenewTokensEntryPoint,
-  retention: runRetentionEntryPoint,
-  watchdog: runWatchdogEntryPoint,
-};
+const ENTRY_POINT_RUNNERS: Record<CronEntryPointName, (deps: CronEntryPointDeps) => Promise<void>> =
+  {
+    tick: runTickEntryPoint,
+    renewTokens: runRenewTokensEntryPoint,
+    retention: runRetentionEntryPoint,
+    watchdog: runWatchdogEntryPoint,
+  };
 
 /** Run one entry point by name (the thin dispatcher's single call). */
 export async function runCronEntryPoint(
