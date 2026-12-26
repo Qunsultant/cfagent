@@ -13,16 +13,10 @@ import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import {
-  createD1TelemetryDb,
-  ensureTelemetrySchema,
-} from "../src/telemetry/d1TelemetryAdapter";
+import { createD1TelemetryDb, ensureTelemetrySchema } from "../src/telemetry/d1TelemetryAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations } from "../src/data/migrationRunner";
-import {
-  agentCalibrationDecisions,
-  agentThesisRealizations,
-} from "../src/data/drizzleSchema";
+import { agentCalibrationDecisions, agentThesisRealizations } from "../src/data/drizzleSchema";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3/#1740). */
 class MockD1Database {
@@ -84,7 +78,7 @@ describe("migration 0006 (#1742)", () => {
     const rows = mock.sqlite
       .prepare("SELECT id, hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(14); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(23); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7385 — version 14 (20261213172223 sessionstore exit) is recorded too. #7894 — version 15 (20261217144600 schedule settings) is recorded too. #7895 — version 16 (20261218001338 research tasks) is recorded too.
     for (const table of ["agent_thesis_realizations", "agent_calibration_decisions"]) {
       const found = mock.sqlite
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
@@ -110,9 +104,7 @@ describe("migration 0006 (#1742)", () => {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
       const ddlColumns = [...sqlText.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
       expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }

@@ -28,11 +28,7 @@ import {
 } from "../src/data/d1AnalyzedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { createAnalyzedDatasetPorts } from "../src/data/createAnalyzedDatasetPorts";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobAnalyzedDatasets } from "../src/data/drizzleSchema";
 import type {
@@ -175,10 +171,7 @@ async function conformance(make: () => AnalyzedDatasetStore) {
   const second = await store.store(input("run-2", T0 + 60_000));
   expect((await store.latest(JOB))?.run.runId).toBe("run-2");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
-  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual([
-    "run-2",
-    "run-1",
-  ]);
+  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual(["run-2", "run-1"]);
   expect((await store.listRuns(JOB, 1)).map((a) => a.run.runId)).toEqual(["run-2"]);
   // Round-trip fidelity: a read is the stored artifact, parsed fresh.
   const read = await store.latest(JOB);
@@ -230,10 +223,7 @@ describe("analyzed-dataset store conformance (#3537)", () => {
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
-      () =>
-        new D1AnalyzedDatasetStore(
-          createD1AnalyzedDatasetDb(mock as unknown as D1Database),
-        ),
+      () => new D1AnalyzedDatasetStore(createD1AnalyzedDatasetDb(mock as unknown as D1Database)),
     );
   });
 
@@ -242,14 +232,13 @@ describe("analyzed-dataset store conformance (#3537)", () => {
     await store.store(input("run-1", T0));
     await store.store(input("run-2", T0 + 1000));
     await store.store(input("run-3", T0 + 2000));
-    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual([
-      "run-3",
-      "run-2",
-    ]);
+    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual(["run-3", "run-2"]);
   });
 
   it("job_analyzed_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("job_analyzed_datasets")).toContain("job_analyzed_datasets");
     const mock = new MockD1Database();
     const applied = await ensureAnalyzedDatasetSchema(
@@ -261,9 +250,7 @@ describe("analyzed-dataset store conformance (#3537)", () => {
   it("the composition root returns null without AGENT_DB", () => {
     expect(createAnalyzedDatasetPorts({})).toBeNull();
     const mock = new MockD1Database();
-    expect(
-      createAnalyzedDatasetPorts({ AGENT_DB: mock as unknown as D1Database }),
-    ).not.toBeNull();
+    expect(createAnalyzedDatasetPorts({ AGENT_DB: mock as unknown as D1Database })).not.toBeNull();
   });
 });
 

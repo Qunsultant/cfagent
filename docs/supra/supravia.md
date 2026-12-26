@@ -321,7 +321,14 @@ catalogue (#8116/#8168) consumes the same declaration — no
 parallel registry, no platform commands. PR1 migrates the
 SupraRes Options Copilot doors; the remaining hand-rolled door
 modules migrate in follow-up slices until `registerTool` outside
-the wrapper is zero.
+the wrapper is zero. Policy Gate check (v) (#8333) mechanically
+ratchets that residue: a derived census of hand `.registerTool(`
+call sites in `src/**` outside
+`src/supra/supravia/doors/registerDoors.ts` (generated-header and
+deprecated files exempt, comments/strings not counted) — total
+and per-file counts never increase, renames carry their base
+count, no hand allowlist/baseline. It extends, never duplicates,
+the check (u) manual-surface gate (#8695).
 
 Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
 

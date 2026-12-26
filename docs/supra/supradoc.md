@@ -1,8 +1,7 @@
 # SupraDoc — the one report-generation capability
 
 **Status:** Capability document, 2026-12-03. Issue: #7152 (build) +
-#7139 (doc issue — rides with this PR; docs ride with code). **Owner: TekHub**, along with SupraPub
-(user-ruled 2026-12-03). **Capability map:** [`supralab.md`](supralab.md).
+#7139 (doc issue — rides with this PR; docs ride with code). **Capability map:** [`supralab.md`](supralab.md).
 **Execution account:** [`supraflo.md`](supraflo.md). **Record home:**
 [`suprakno.md`](suprakno.md) (the report record); delivery evidence:
 [`suprarec.md`](suprarec.md).
@@ -273,19 +272,9 @@ being a `noop`, the workbook seam leaves the ResearchAgent DO, and the
 legacy ReportAssetAgent delegation branch is removed (named removal,
 SupraDoc as successor).
 
-**Count note.** Adding SupraDoc takes the ownable count 28 → 29, TekHub
-8 → 9. Verified 2026-12-03 (#7152) against the live docs on this branch:
-supralab.md §1 holds 30 names under SupraHub (29 ownable capabilities +
-the SupraWay catalogue, which is not a capability), and §2, §4, the
-Capability × W matrix, and the Cloudflare-stack mapping each hold 30 rows
-on the same 30 names; SupraDoc is seated in all of them (TekHub).
-suprahub.md states 29 ownable / TekHub 9 in §1, §3B, and §6, and this PR
-corrects its three remaining stale spots (§3A TekHub paragraph, §6D matrix,
-§3 mermaid — all now name SupraDoc / TekHub 9). This does NOT resolve the
-five capabilities' seating (SupraRes, SupraSoc, SupraSub, SupraRev,
-SupraMkt): they were already seated in supralab.md's tables by #7107
-before this PR, and this PR touches no seating question — the slice-0
-count work, if any remains, stays slice-0 work.
+**Count note.** Adding SupraDoc took the ownable count 28 → 29 (verified
+2026-12-03, #7152). Allocation and counts live in
+[`suprahub.md`](suprahub.md) §1/§3/§6 and are not restated here.
 
 **Decisions (all three DECIDED by the owner, 2026-12-03 — not open).**
 

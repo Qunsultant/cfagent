@@ -18,11 +18,7 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index";
 import {
   agentApprovedFreeQuotaCounts,
@@ -109,7 +105,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 const DEFAULT_SETTINGS: ApprovedFreeQuotaSettings = {
@@ -139,7 +134,10 @@ describe("approved-free quota: period key (#3263)", () => {
     // AOP: the failure is a typed error carrying its catalog code —
     // the message is the catalog businessMessage, asserted FROM the
     // catalog, never a hardcoded string.
-    expectQuotaError(() => approvedFreeQuotaPeriodKey(NOV_15, "fortnight" as never), "invalid_window");
+    expectQuotaError(
+      () => approvedFreeQuotaPeriodKey(NOV_15, "fortnight" as never),
+      "invalid_window",
+    );
     expectQuotaError(() => assertApprovedFreeQuotaWindowKind("day"), "invalid_window");
   });
 });
@@ -161,7 +159,12 @@ function expectQuotaError(fn: () => unknown, kind: ApprovedFreeQuotaErrorKind): 
 
 describe("approved-free quota: settings validation (#3263)", () => {
   it("accepts the decided settings shape", () => {
-    expect(assertApprovedFreeQuotaSettings({ windowKind: "month", atLimitAction: "upgrade_or_buy_credits" })).toEqual({
+    expect(
+      assertApprovedFreeQuotaSettings({
+        windowKind: "month",
+        atLimitAction: "upgrade_or_buy_credits",
+      }),
+    ).toEqual({
       windowKind: "month",
       atLimitAction: "upgrade_or_buy_credits",
     });
@@ -173,7 +176,11 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
   it("rejects unknown window kinds and at-limit actions", () => {
     expectQuotaError(
-      () => assertApprovedFreeQuotaSettings({ windowKind: "day", atLimitAction: "upgrade_or_buy_credits" }),
+      () =>
+        assertApprovedFreeQuotaSettings({
+          windowKind: "day",
+          atLimitAction: "upgrade_or_buy_credits",
+        }),
       "invalid_window",
     );
     expectQuotaError(
@@ -196,7 +203,9 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
   });
 
   it("seeds every family at the decided default (10) via seedRows, plus the default settings row (#7654)", () => {
@@ -208,7 +217,9 @@ describe("approved-free quota: externalized seed rows (#3263)", () => {
       ["options", 10, 0, null],
       ["strategy", 10, 0, null],
     ]);
-    const settings = SPINE_SEED_AREAS.find((a) => a.table === "agent_approved_free_quota_settings")!;
+    const settings = SPINE_SEED_AREAS.find(
+      (a) => a.table === "agent_approved_free_quota_settings",
+    )!;
     expect(settings.rows).toEqual([["default", "month", "upgrade_or_buy_credits", 0, null]]);
   });
 });
@@ -375,7 +386,12 @@ describe("approved-free quota: in-memory adapter starts empty (#3263)", () => {
     const quota = new InMemoryApprovedFreeQuotaAdapter();
     expect(await quota.getCap("goal")).toBeNull();
     expect(await quota.getSettings()).toBeNull();
-    const denied = await quota.consumeQuotaRun({ tenantId: "tenant-a", login: "u1", family: "goal", period: "2026-11" });
+    const denied = await quota.consumeQuotaRun({
+      tenantId: "tenant-a",
+      login: "u1",
+      family: "goal",
+      period: "2026-11",
+    });
     expect(denied).toMatchObject({ allowed: false, used: 0, cap: null });
   });
 });
@@ -421,7 +437,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(14); // #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(23); // #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
   });
 });
 
@@ -432,9 +448,14 @@ describe("approved-free quota: typed errors + port ensureSchema (AOP, #3263)", (
     await ensureApprovedFreeQuotaSchema(db);
     const quota = new D1ApprovedFreeQuotaAdapter(db);
     // A count row written outside the port with an invalid value.
-    await db
-      .insert(agentApprovedFreeQuotaCounts)
-      .values({ tenantId: "tenant-a", userLogin: "u1", family: "goal", period: "2026-11", used: -1, updatedAtMs: 1 });
+    await db.insert(agentApprovedFreeQuotaCounts).values({
+      tenantId: "tenant-a",
+      userLogin: "u1",
+      family: "goal",
+      period: "2026-11",
+      used: -1,
+      updatedAtMs: 1,
+    });
     const input = { tenantId: "tenant-a", login: "u1", family: "goal", period: "2026-11" };
     await expect(quota.getUsed(input)).rejects.toMatchObject({
       kind: "corrupt_count",

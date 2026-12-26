@@ -382,7 +382,12 @@ Hono + @hono/mcp; doors with an HTTP surface generate API+MCP
 from the same schemas in their migration slice. The catalogue
 projection (`doorOperationDeclaration`) is structural — the
 SupraReg generator (#8116/#8168) consumes the declaration without
-the doors importing the catalogue aggregator. Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+the doors importing the catalogue aggregator. Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers. Enforcement
+of the end state is Policy Gate check (v) (#8333): derived
+base-vs-head census of hand `.registerTool(` sites outside
+`registerDoors.ts`, total and per-file never increasing,
+rename-carried, no stored baseline — migration slices shrink it
+to zero, new hand registration fails named.
 
 ## SupraPub one-job wiring (#7884)
 

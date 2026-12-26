@@ -23,7 +23,8 @@ import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";
 
 describe("tenant provider selection ids", () => {
   it("accepts every registered data provider id and all three broker ids", () => {
-    for (const id of ["etrade", "public", "yahoo", "nasdaq", "alpaca"]) expect(isDataProviderId(id)).toBe(true);
+    for (const id of ["etrade", "public", "yahoo", "nasdaq", "alpaca"])
+      expect(isDataProviderId(id)).toBe(true);
     expect(isBrokerId("etrade")).toBe(true);
     expect(isBrokerId("alpaca")).toBe(true);
     // Issue #3990: Public.com is a broker now (it was data-only) —
@@ -52,7 +53,9 @@ describe("tenant provider selection ids", () => {
 
 describe("migration 0027", () => {
   it("carries data_provider_id and broker_id with etrade defaults in externalized DDL", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const ddl = externalTableSql("agent_tenant_settings");
     expect(ddl).toContain("data_provider_id");
     expect(ddl).toContain("broker_id");
@@ -72,7 +75,10 @@ describe("in-memory tenant providers store", () => {
   it("stores a selection and preserves auto-refresh fields", async () => {
     const store = new InMemoryCommercialAdapter();
     await store.setTenantAutoRefresh("tenant-1", { enabled: true, intervalS: 30 });
-    const record = await store.setTenantProviders("tenant-1", { dataProviderId: "nasdaq", brokerId: "alpaca" });
+    const record = await store.setTenantProviders("tenant-1", {
+      dataProviderId: "nasdaq",
+      brokerId: "alpaca",
+    });
     expect(record.dataProviderId).toBe("nasdaq");
     expect(record.brokerId).toBe("alpaca");
     expect(record.autoRefreshEnabled).toBe(true);
@@ -89,7 +95,9 @@ describe("broker unavailable code", () => {
     const resolved = resolveOutcome("FAILURE_BROKER_UNAVAILABLE");
     expect(resolved.entry?.httpStatus).toBe(409);
     expect(resolved.entry?.retryable).toBe(false);
-    expect(codedMessage("FAILURE_BROKER_UNAVAILABLE")).toContain("Change the broker selection in Settings.");
+    expect(codedMessage("FAILURE_BROKER_UNAVAILABLE")).toContain(
+      "Change the broker selection in Settings.",
+    );
   });
 
   it("brokerUnavailableResponse carries the code and the selected broker, never an E*TRADE error", async () => {
@@ -141,7 +149,10 @@ describe("unified run record provenance stamping", () => {
       dataProviderId: "yahoo",
       brokerId: "alpaca",
     });
-    const provenance = (bodies[0].body as Record<string, unknown>).provenance as Record<string, unknown>;
+    const provenance = (bodies[0].body as Record<string, unknown>).provenance as Record<
+      string,
+      unknown
+    >;
     expect(provenance.dataProviderId).toBe("yahoo");
     expect(provenance.brokerId).toBe("alpaca");
 
@@ -153,7 +164,10 @@ describe("unified run record provenance stamping", () => {
       mode: "strategies",
       ranked: [],
     });
-    const legacy = (bodies[0].body as Record<string, unknown>).provenance as Record<string, unknown>;
+    const legacy = (bodies[0].body as Record<string, unknown>).provenance as Record<
+      string,
+      unknown
+    >;
     // Issue #5516: a run with no provider records the externalized default
     // (config/vocabulary.json → provider), not the pre-#3990 literal.
     expect(legacy.dataProviderId).toBe("alpaca");

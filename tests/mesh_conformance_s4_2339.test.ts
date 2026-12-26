@@ -195,13 +195,13 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "ResearchExecutor",
+    className: "ResearchAgent",
     cells: {
       identity: IMPL(
         "Identity arrives per request (ResearchRunRequest.userLogin). Post-S3, explicitResearchLogin (research-agent.ts:89) refuses a missing, blank, or retired-literal login in runResearch (:496) and runDiscovery (:594); evaluateRun/refreshIdeaQuotes resolve from the caller or the run record's recorded owner and decline when neither exists. Behavioral pins: tests/mesh_identity_sweep_s3_2327.test.ts.",
       ),
       state: IMPL(
-        "Instance-local: ctx.storage KV (research:latest, research:history) plus SQLite via ctx.storage.sql; report PDFs via the report blob store.",
+        "D1 via resolveAgentDbBinding(this.env) (#8468 DO exit; research ports + task ledger #7895 in D1, captures/artifacts in R2); no ctx.storage, no DO instance state.",
       ),
       connections: NA(
         "No connection surface terminates on this class: no client connects and it defines no onConnect. Work arrives by DO stub RPC and agent-as-a-tool dispatch, recorded under routing.",
@@ -210,20 +210,26 @@ const MATRIX: MatrixRow[] = [
         "No scheduling role of its own: its daily run is fired by the worker cron through the orchestrator's scheduled-tick route (identity-gated post-S3), and the file contains no schedule calls.",
       ),
       recovery: IMPL(
-        "onStart (research-agent.ts:303) runs start-up recovery over the class's own task ledger: a fresh incarnation has executed nothing, so every active record (queued / claimed / running) it finds belongs to a dead incarnation and is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — by recoverInterruptedResearchTasks (:405) over ResearchTaskLedger.markInterrupted / recoverInterrupted (researchTaskLedger.ts:369 / :386). The disposition is the #615 doctrine (never auto-rerun; a human reviews the escalation); the #618 orchestrator stale sweep remains the backstop for records that go stale inside a live incarnation. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run (this agent has no concurrent-run lock; the idempotency slot is its dedupe surface). Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over one durable store with instance replacement — a prior incarnation's running task (fresh heartbeat: incarnation-keyed, not heartbeat-keyed) is escalated on start, queued records recover, terminal records are byte-identical, a second pass is a no-op, the idempotency slot is freed for a genuinely new run, and onStart never throws when the recovery write fails. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the agent-level mechanism, landed by #2761 (tracker #2708 A10) on the A9 pattern (#2733).",
+        "No onStart (#7895): the research task ledger lives in D1 (`research_tasks` + `research_task_history`, SupraRec run-ledger contract, suprarec-SW-3) and interrupted-run recovery is a bounded, heartbeat-gated service sweep — runResearchTaskRecoverySweep (src/services/researchTaskRecoverySweep.ts) over ResearchTaskLedger.sweepStale, dispatched from the orchestrator's sweepStaleLedgerTasks maintenance callback, never wake-triggered. A stale active record (queued / claimed / running past the 30-minute stale bound) is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — and never auto-rerun (the #615 doctrine; a human reviews the escalation); an active record with a fresh heartbeat is untouched. The ledger's idempotency slot is respected in both directions — an active record still dedupes a duplicate create, and once the record is terminal the same key admits a genuinely new run. Behavioral pins: tests/research_recovery_a10_2761.test.ts drives the REAL class over MockD1Database — a fresh incarnation performs no recovery, the sweep escalates a stale orphaned run, fresh-heartbeat and terminal records are untouched, the sweep is bounded and replay-safe, and the idempotency slot is freed for a genuinely new run. No workflow layer runs this agent's work (the S12 #2409 disposition); this is the service-level mechanism, landed by #7895 superseding the #2761 onStart pass.",
         "Simulation scope: instance replacement at the module seam over the surviving store, not live workerd eviction (the fleet-wide S12 residual). Recovery is terminal marking, not resume: the ledger carries lifecycle state only (no request payload beyond trigger + login, no checkpoint, no partial results), and persistRun publishes the report before the orchestrator completes the task, so an interrupted run is never resumed or re-dispatched at the agent level — retry as a NEW run belongs to the caller/workflow layer.",
       ),
       "sdk-state": SDK_STATE_DIVERGENT,
-      sessions: IMPL(
-        "Turn-capable: portHooks are set in the constructor (:194) as identity pass-throughs of its own getModel/getSystemPrompt/getTools. Turns are driven remotely by the orchestrator (runAgentTool dispatch); the transcript lives in its own instance's port session store. Non-chat: no user-facing session continuity.",
+      sessions: NA(
+        "No Think turn (#8468): the SupraRes Worker executor is deterministic, defines no portHooks and holds no session transcript; runs are driven by orchestrator/routes/A2A dispatch.",
       ),
       routing: IMPL(
-        "Binding RESEARCH_AGENT; stub callers are the orchestrator and server.ts; A2A surface research (registry).",
+        "No RESEARCH_AGENT binding (#8468, wrangler v23 deleted_classes); orchestrator/routes compose the SupraRes executor directly; A2A surface research via Worker handler (registry).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP("Turn-capable via portHooks; its turns are driven remotely by the orchestrator."),
+      skills: SKILLS_GAP(
+        "Turn-capable via portHooks; its turns are driven remotely by the orchestrator.",
+      ),
     },
   },
   {
@@ -254,10 +260,16 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "#8470: no binding (wrangler v22 deleted_classes); A2A surface trading is a Worker handler (handleTradingA2A, explicit service login); chat door calls free functions directly with acting login; approval start/decide via TRADE_WORKFLOW binding; executeApprovedOrder workflow-called only, never door-called.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP("Its turn mechanism is wired (portHooks set lazily via tradingTurnHooks()), so a turn surface exists for the hook to serve."),
+      skills: SKILLS_GAP(
+        "Its turn mechanism is wired (portHooks set lazily via tradingTurnHooks()), so a turn surface exists for the hook to serve.",
+      ),
     },
   },
   {
@@ -272,7 +284,9 @@ const MATRIX: MatrixRow[] = [
       connections: NA(
         "RPC-only actor: portHooks deliberately unset, no turn, no WebSocket surface in practice.",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
+      ),
       recovery: NA(
         "Nothing instance-local to recover: every read derives from the ledger of record, so eviction is a non-event; the legacy migration is explicit and idempotent, never auto-invoked.",
       ),
@@ -285,10 +299,16 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding PAYMENTS_AGENT; production stub callers are ScheduledAgent, the orchestrator budget paths, and the G1 chat door (#2341: budgetCheck + the read side via src/agents/orchestrator/meshDoors.ts); A2A surface payments (registry).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP(`No turn runs on this class (portHooks deliberately unset), ${SKILLS_NO_TURN_NOTE}`),
+      skills: SKILLS_GAP(
+        `No turn runs on this class (portHooks deliberately unset), ${SKILLS_NO_TURN_NOTE}`,
+      ),
     },
   },
   {
@@ -314,8 +334,12 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SCREENER_AGENT; A2A surface screener (registry); stub callers: orchestrator, the screener workflow's shard runner, server routes.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`No turn path (portHooks unset), ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -344,7 +368,9 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SCHEDULED_AGENT; singleton ('default') addressing from server.ts and the orchestrator's G1 chat door (#2341); A2A surface scheduled (registry), whose resolution pins the 'default' instance — dispatch to any other instance name would seed pristine default goals.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
       "sdk-scheduling": IMPL(
         "ensureHeartbeatAlarm arms the ONE recurring SDK alarm (this.scheduleEvery, onCron in-process — #4234, ADR 0030): the heartbeat tick that runs the goal evaluations, armed onStart and re-armed hourly by the watchdog Worker cron when missing or stale. No goal gets its own SDK schedule — goals are still polled via isDue per goal.",
       ),
@@ -358,14 +384,16 @@ const MATRIX: MatrixRow[] = [
       identity: NA(
         "Stateless: every method delegates to BrowserService built from env only; any instance name behaves identically and the class acts as nobody — there is no acting identity to make durable.",
       ),
-      state: NA(
-        "No state: zero ctx.storage use anywhere in the class (pinned below).",
-      ),
+      state: NA("No state: zero ctx.storage use anywhere in the class (pinned below)."),
       connections: NA(
         "No production connection terminates on the class: the route that used to construct it in-process (src/server/routes/handlers/tradingIntegrations.ts) now calls BrowserService directly (#6935 slice 3); the remaining in-process construction is SlackAgent's own (src/agents/slackAgent.ts:124), agent-internal; its onRequest (:133) is exercised only that way.",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
-      recovery: NA("Stateless by construction (zero ctx.storage use in the class), so an eviction has nothing to recover."),
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
+      ),
+      recovery: NA(
+        "Stateless by construction (zero ctx.storage use in the class), so an eviction has nothing to recover.",
+      ),
       "sdk-state": NA("No agent state to manage through any API."),
       sessions: NA(
         "portHooks deliberately unset (class header): no chat behavior was ever configured, so no session store is exercised.",
@@ -373,10 +401,16 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections (SlackAgent's own, agent-internal — the trading-integrations route reaches BrowserService directly since #6935 slice 3, not this class), and since #2351 the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP(`portHooks deliberately unset — no chat behavior was ever configured, ${SKILLS_NO_TURN_NOTE}`),
+      skills: SKILLS_GAP(
+        `portHooks deliberately unset — no chat behavior was ever configured, ${SKILLS_NO_TURN_NOTE}`,
+      ),
     },
   },
   {
@@ -386,12 +420,14 @@ const MATRIX: MatrixRow[] = [
         "S13 (#2412) retired the synthetic fallback this cell cited: sessionKey() throws when ctx.id is absent instead of returning the retired master literal, and getSlackService no longer re-asserts it (absence pinned below; behavioral pin in tests/mesh_channels_s13_2412.test.ts). S16 (#2426) closed the G14 remainder: the class holds a registry identity record (MESH_IDENTITIES in src/agents/registry.ts — DID did:agent:openaimp:slack, identity source, attribution shape) and its A2A surface carries a per-agent mesh credential (A2A_TOKEN_SLACK, verified timing-safely at the edge; the shared token is its transitional fallback). Channel ingress keeps its own gate — the app-level Slack signing secret — which is the channel's credential, recorded as such in the registry's channel and identity records. Pins: tests/mesh_identity_s16_2426.test.ts.",
       ),
       state: IMPL(
-        "D1 via getOrm() over env.AGENT_DB (#7530 DO exit; schema pre-deploy, no runtime initializer in this class); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
+        "D1 via slackWorkerOrm(resolveAgentDbBinding(env)) in the #8143 Worker successor (src/supra/suprapub/doors/slackA2aDispatch.ts; #7530 DO exit, schema pre-deploy, no runtime initializer); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress.",
       ),
       connections: NA(
         "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
+      ),
       recovery: IMPL(
         "S13 (#2412) exercised the boot/ORM paths with a behavioral pin (tests/mesh_channels_s13_2412.test.ts): a previewed draft in the instance store is executed by one SlackAgent incarnation through the converged ingress, and a fresh incarnation over the SAME store honors the recorded outcome — a second approval is answered by the shared engine's already-executed refusal and the broker placement runs exactly once. The class holds no in-flight work of its own between requests: every request rebuilds its service from env + durable storage, so instance replacement loses nothing.",
         "The simulation is instance replacement over the same durable store in the node:sqlite harness, not live workerd eviction (the S12 residual, fleet-wide).",
@@ -405,10 +441,16 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SLACK_AGENT exists (migration v10, #2215 — the class header's no-binding claim is stale, survey §6.4); A2A surface slack (registry); production stub callers: the A2A dispatcher (#2223) and, since #2351, the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) addressed to the fixed instance \"slack\", serving only the two outbound helpers (approval ticket + transaction snap). Production ingress still bypasses the class (see connections), which S13 owns.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP(`No chat transcript and no turn runs on this class, ${SKILLS_NO_TURN_NOTE}`),
+      skills: SKILLS_GAP(
+        `No chat transcript and no turn runs on this class, ${SKILLS_NO_TURN_NOTE}`,
+      ),
     },
   },
   {
@@ -424,19 +466,29 @@ const MATRIX: MatrixRow[] = [
       connections: NA(
         "No connection terminates on the class; its MCP path is outbound consumption of the instance's endpoint via RemoteMcpClient, a client relationship recorded under routing.",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
-      recovery: NA("Stateless per call over env configuration, so an eviction has nothing to recover."),
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
+      ),
+      recovery: NA(
+        "Stateless per call over env configuration, so an eviction has nothing to recover.",
+      ),
       "sdk-state": NA("No agent state to manage through any API."),
       sessions: IMPL(
         "Turn-capable: portHooks are set in the constructor (aiSearchAgent.ts:86-99) mirroring ResearchExecutor's — the namespace search is a model turn tool as well as a direct method (the agents/tools/ai-search pattern from the reference set), exposed through the MCP door as ai_search_agent_search (#2250).",
       ),
       routing: IMPL(
-        "Binding AI_SEARCH_AGENT (migration v12, #2223); A2A surface aisearch (registry). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the primary path is live and the agent degrades honestly to its REST path when it is unavailable; the MCP path is deliberately unconfigured (owner decision — the instance's public endpoint is unauthenticated and unused) (registry note).",
+        'Binding AI_SEARCH_AGENT (migration v12, #2223); A2A surface aisearch (registry). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace "default", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the primary path is live and the agent degrades honestly to its REST path when it is unavailable; the MCP path is deliberately unconfigured (owner decision — the instance\'s public endpoint is unauthenticated and unused) (registry note).',
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP("Turn-capable via portHooks — the namespace search is already a model turn tool as well as a direct method."),
+      skills: SKILLS_GAP(
+        "Turn-capable via portHooks — the namespace search is already a model turn tool as well as a direct method.",
+      ),
     },
   },
   {
@@ -451,7 +503,9 @@ const MATRIX: MatrixRow[] = [
       connections: NA(
         "Its doors are the domain methods plus the onRequest surface (:138); the MCP run_sandbox_command resolves this class on the SANDBOX_AGENT binding and calls runCommand (#2732, the #2253 call-site wiring follow-up, landed).",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
+      ),
       recovery: NA(
         "Stateless; run results are honest non-executions (executed:false, #121) until an owner binds a container backend — there is no in-flight work to resume.",
       ),
@@ -462,10 +516,16 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SANDBOX_AGENT (migration v13, #2253); the onRequest surface mirrors BrowserAgent. No A2A surface — a recorded follow-up in the registry notes, not part of this slice.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
+      websockets: NA(
+        "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
+      ),
+      "sdk-scheduling": NA(
+        "No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)).",
+      ),
       fibers: FIBERS_GAP,
-      skills: SKILLS_GAP(`portHooks deliberately unset and no chat behavior defined, ${SKILLS_NO_TURN_NOTE}`),
+      skills: SKILLS_GAP(
+        `portHooks deliberately unset and no chat behavior defined, ${SKILLS_NO_TURN_NOTE}`,
+      ),
     },
   },
   {
@@ -480,11 +540,11 @@ const MATRIX: MatrixRow[] = [
       connections: IMPL(
         "MCP over HTTP/WebSocket via McpAgent.serve, addressed by an affinity id at /mcp/scanner (src/server.ts:2808-2814).",
       ),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
-      recovery: NA("Stateless calls; protocol sessions belong to the MCP layer."),
-      "sdk-state": NA(
-        "An McpAgent, not an Agents SDK Agent; the SDK State aspect does not apply.",
+      scheduling: NA(
+        "No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row.",
       ),
+      recovery: NA("Stateless calls; protocol sessions belong to the MCP layer."),
+      "sdk-state": NA("An McpAgent, not an Agents SDK Agent; the SDK State aspect does not apply."),
       sessions: NA(
         "Its sessions are MCP protocol sessions (recorded under connections and state), not the Agent-class session store.",
       ),
@@ -494,7 +554,9 @@ const MATRIX: MatrixRow[] = [
       websockets: NA("MCP transport, not the Agent WebSocket lifecycle."),
       "sdk-scheduling": NA("No SDK scheduler use: this surface has no scheduler role."),
       fibers: NA("Not an Agent class; the Fibers aspect does not apply."),
-      skills: NA("An McpAgent server: it serves tools to other harnesses rather than consuming a harness tool set, and Think’s getSkills adapter does not apply to it. The class is also out of mesh scope per #2225."),
+      skills: NA(
+        "An McpAgent server: it serves tools to other harnesses rather than consuming a harness tool set, and Think’s getSkills adapter does not apply to it. The class is also out of mesh scope per #2225.",
+      ),
     },
   },
 ];
@@ -519,6 +581,11 @@ const agentSource = (className: string): string => {
       read("src/supra/supratik/core/synthesized.ts"),
       read("src/supra/supratik/adapters/doHost.ts"),
     ].join("\n");
+  }
+  if (className === "SlackAgent") {
+    // #8143: SlackAgent DO retired (archived); state facts are
+    // pinned against its Worker successor dispatch home.
+    return read("src/supra/suprapub/doors/slackA2aDispatch.ts");
   }
   return read(entry.sourceFile);
 };
@@ -573,22 +640,17 @@ function parseDocCells(doc: string) {
 
 describe("conformance matrix data integrity (#2339)", () => {
   it("covers exactly the S1 registry roster, in registry order", () => {
-    expect(MATRIX.map((r) => r.className)).toEqual(
-      MESH_AGENTS.map((a) => a.className),
-    );
+    expect(MATRIX.map((r) => r.className)).toEqual(MESH_AGENTS.map((a) => a.className));
   });
 
   it("classifies every cell: valid state, evidence present, GAP always names its owning slice", () => {
     for (const row of MATRIX) {
-      expect(Object.keys(row.cells).sort(), row.className).toEqual(
-        [...ASPECTS].sort(),
-      );
+      expect(Object.keys(row.cells).sort(), row.className).toEqual([...ASPECTS].sort());
       for (const aspect of ASPECTS) {
         const cell = row.cells[aspect];
-        expect(
-          ["IMPLEMENTED", "NOT-APPLICABLE", "GAP"],
-          `${row.className}.${aspect}`,
-        ).toContain(cell.state);
+        expect(["IMPLEMENTED", "NOT-APPLICABLE", "GAP"], `${row.className}.${aspect}`).toContain(
+          cell.state,
+        );
         expect(cell.evidence.length, `${row.className}.${aspect}`).toBeGreaterThan(40);
         if (cell.state === "GAP") {
           expect(cell.gapOwner?.length, `${row.className}.${aspect}`).toBeGreaterThan(0);
@@ -601,7 +663,9 @@ describe("conformance matrix data integrity (#2339)", () => {
     for (const surface of MESH_SURFACES) {
       // #5828: the screener surface is capability-owned (SupraRes thin
       // shell, no class); every other surface is matrix-row owned.
-      const capabilityOwned = (surface.name === "screener" && surface.ownerClass === "SupraRes") || (surface.name === "report-asset" && surface.ownerClass === "SupraDoc"); // #7153
+      const capabilityOwned =
+        (surface.name === "screener" && surface.ownerClass === "SupraRes") ||
+        (surface.name === "report-asset" && surface.ownerClass === "SupraDoc"); // #7153
       expect(byClass.has(surface.ownerClass) || capabilityOwned, surface.name).toBe(true);
     }
   });
@@ -634,16 +698,12 @@ describe("conformance matrix doc agreement (#2339)", () => {
 
   it("the doc's per-agent tables match the classification data cell for cell", () => {
     const parsed = parseDocCells(doc);
-    expect([...parsed.keys()].sort()).toEqual(
-      MATRIX.map((r) => r.className).sort(),
-    );
+    expect([...parsed.keys()].sort()).toEqual(MATRIX.map((r) => r.className).sort());
     for (const row of MATRIX) {
       const docRow = parsed.get(row.className)!;
       expect(docRow.size, row.className).toBe(ASPECTS.length);
       for (const aspect of ASPECTS) {
-        expect(docRow.get(aspect), `${row.className}.${aspect}`).toBe(
-          row.cells[aspect].state,
-        );
+        expect(docRow.get(aspect), `${row.className}.${aspect}`).toBe(row.cells[aspect].state);
       }
     }
   });
@@ -667,7 +727,7 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("ResearchExecutor's explicit-login guard is present (post-S3 identity cell)", () => {
-    const src = agentSource("ResearchExecutor");
+    const src = agentSource("ResearchAgent");
     expect(src).toContain("explicitResearchLogin");
     expect(src).toContain("Research run requires an explicit userLogin");
   });
@@ -685,7 +745,9 @@ describe("identity pins — round 1 (#2339)", () => {
     // moved from src/server.ts to src/server/routes/platform.ts (MCP,
     // agentic wallet, browser transaction-snap forwards); the entry
     // surface is server.ts + routes/*.ts, so the pin reads both files.
-    expect(read("src/server/routes/core.ts") + read("src/server/routes/trading.ts")).toContain("actorGateway.dispatch(env.ORCHESTRATOR_AGENT,");
+    expect(read("src/server/routes/core.ts") + read("src/server/routes/trading.ts")).toContain(
+      "actorGateway.dispatch(env.ORCHESTRATOR_AGENT,",
+    );
     expect(read("src/supra/suprasec/core/identity/serviceIdentity.ts")).toContain(
       "export function getServiceUserLogin",
     );
@@ -694,7 +756,9 @@ describe("identity pins — round 1 (#2339)", () => {
   it("TradingAgent retired (#8470): explicit-login Worker executor, no instance identity", () => {
     const src = agentSource("TradingAgent");
     expect(src).not.toContain("instanceUserLogin");
-    expect(src).toContain("export async function handleTradingA2A(env: Env, userLogin: string | undefined");
+    expect(src).toContain(
+      "export async function handleTradingA2A(env: Env, userLogin: string | undefined",
+    );
     expect(src).not.toContain("class TradingAgent");
   });
 
@@ -737,9 +801,7 @@ describe("identity pins — round 1 (#2339)", () => {
   });
 
   it("AiSearchAgent's runner still enforces the report login discipline its identity cell cites", () => {
-    expect(read("src/agents/aiSearchPaths.ts")).toContain(
-      "report login discipline",
-    );
+    expect(read("src/agents/aiSearchPaths.ts")).toContain("report login discipline");
   });
 });
 
@@ -756,7 +818,8 @@ describe("state pins — round 1 (#2339)", () => {
         agentSource(row.className).includes("agent.ctx?.storage") ||
         // #7530: DO-exit state lives in D1 via env.AGENT_DB.
         agentSource(row.className).includes("env.AGENT_DB") ||
-        agentSource(row.className).includes("resolveAgentDbBinding(env)");
+        agentSource(row.className).includes("resolveAgentDbBinding(env)") ||
+        agentSource(row.className).includes("resolveAgentDbBinding(this.env)");
       if (row.cells.state.state === "IMPLEMENTED") {
         expect(uses, row.className).toBe(true);
       } else if (row.cells.state.state === "NOT-APPLICABLE") {
@@ -773,9 +836,7 @@ describe("state pins — round 1 (#2339)", () => {
 
   it("no agent source uses the SDK state API (this.setState) — the sdk-state divergence the matrix records", () => {
     for (const row of MATRIX) {
-      expect(agentSource(row.className), row.className).not.toContain(
-        "this.setState",
-      );
+      expect(agentSource(row.className), row.className).not.toContain("this.setState");
     }
   });
 });
@@ -790,21 +851,23 @@ describe("routing pins — round 1 (#2339)", () => {
     // moved from src/server.ts to src/server/routes/messaging.ts (it sat
     // inside the moved saga region); the entry surface is server.ts +
     // routes/*.ts, so the pin reads both files.
-    expect(read("src/server.ts") + read("src/server/routes/messaging.ts")).toContain("routeAgentRequest(request, env");
+    expect(read("src/server.ts") + read("src/server/routes/messaging.ts")).toContain(
+      "routeAgentRequest(request, env",
+    );
   });
 
   it("the OptionsScannerMCP surface is served statelessly from the server entry via Worker handler (#6770)", () => {
     // #6770 (Epic #6765): /mcp/scanner now dispatches directly to the
     // stateless Worker handler (handleWorkerScannerMcpRequest) instead of
     // the OptionsScannerMCP Durable Object.
-    expect(read("src/server.ts") + read("src/server/routes/platform.ts")).toContain("handleWorkerScannerMcpRequest");
+    expect(read("src/server.ts") + read("src/server/routes/platform.ts")).toContain(
+      "handleWorkerScannerMcpRequest",
+    );
   });
 
   it("every registry agent's source file exists (routing cells cite real classes)", () => {
     for (const agent of MESH_AGENTS) {
-      expect(existsSync(resolve(root, agent.sourceFile)), agent.sourceFile).toBe(
-        true,
-      );
+      expect(existsSync(resolve(root, agent.sourceFile)), agent.sourceFile).toBe(true);
     }
   });
 });
@@ -828,9 +891,7 @@ describe("sessions pins — round 1 (#2339)", () => {
 
   it("the port session facet is the flat ActorSessionQuota the sessions cells cite", () => {
     expect(read("src/actors/thinkAdapter.ts")).toContain("ActorSessionQuota");
-    expect(existsSync(resolve(root, "src/actors/actorSessionStore.ts"))).toBe(
-      true,
-    );
+    expect(existsSync(resolve(root, "src/actors/actorSessionStore.ts"))).toBe(true);
   });
 });
 
@@ -842,9 +903,7 @@ describe("sessions pins — round 1 (#2339)", () => {
 
 describe("fleet fact pins (#2339)", () => {
   const sourcesWith = (needle: string) =>
-    MATRIX.filter((r) => agentSource(r.className).includes(needle)).map(
-      (r) => r.className,
-    );
+    MATRIX.filter((r) => agentSource(r.className).includes(needle)).map((r) => r.className);
 
   it("onConnect appears in no agent source: the WS loop lives once in marketStream.ts", () => {
     expect(sourcesWith("onConnect")).toEqual([]);
@@ -853,21 +912,17 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchExecutor and ScreenerAgent (#8143)", () => {
-    expect(sourcesWith("onStart(").sort()).toEqual([
-      "OrchestratorAgent",
-      "ResearchExecutor",
-      "ScreenerAgent",
-    ]);
+  it("onStart is defined by exactly OrchestratorAgent and ScreenerAgent (#7895 removed ResearchAgent; #8143 removed TickerAgent)", () => {
+    expect(sourcesWith("onStart(").sort()).toEqual(["OrchestratorAgent", "ScreenerAgent"]);
   });
 
   it("SDK scheduler calls appear exactly in the agents whose sdk-scheduling cell is IMPLEMENTED", () => {
     const withCalls = MATRIX.filter((r) =>
       /this\.(host\.)?schedule\(|this\.(host\.)?scheduleEvery\(/.test(agentSource(r.className)),
     ).map((r) => r.className);
-    const classified = MATRIX.filter(
-      (r) => r.cells["sdk-scheduling"].state === "IMPLEMENTED",
-    ).map((r) => r.className);
+    const classified = MATRIX.filter((r) => r.cells["sdk-scheduling"].state === "IMPLEMENTED").map(
+      (r) => r.className,
+    );
     expect(withCalls.sort()).toEqual(classified.sort());
   });
 

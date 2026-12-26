@@ -469,7 +469,8 @@ SupraSec, audit forwarded exactly once, one OTEL span per call.
 The same declaration feeds the SupraReg generated catalogue.
 Enforcement: `tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`
 (derived invariant — `registerTool` outside the wrapper only
-shrinks; end state zero).
+shrinks; end state zero) and Policy Gate check (v) (#8333,
+derived total + per-file census, rename-carried, no allowlist).
 
 Implements: #8167 under SupraVia #7677.
 Combines: SupraVia, SupraSec, SupraReg, each owning capability.
