@@ -1,6 +1,7 @@
 # SupraRSI SupraWays — how to build, optimize, and consume SupraRSI
 
-Capability: SupraRSI.
+Capability: SupraRSI (RSIHub-owned, `docs/supra/suprahub.md`; owner rulings
+2026-12-11 and 2026-12-12).
 Design record: [`docs/architecture/solution/suprarsi-solution.md`](../../../architecture/solution/suprarsi-solution.md).
 Catalogue: [`docs/supra/supraway.md`](../supraway.md).
 
@@ -17,7 +18,7 @@ SupraRSI means registering: a new agent registers its lifecycle
 definition, its tool set, its skills, and its channels; a new tool
 registers one schema-defined tool behind the tool port; a new skill
 registers one named, versioned skill in the one skill catalogue (owned by
-SupraRSI (owner ruling 2026-12-12 — skills about the platform
+SupraRSI under RSIHub, owner ruling 2026-12-12 — skills about the platform
 and any skill an agent needs to acquire); a new channel registers one
 inbound door; a new MCP server registers its catalogue with the one MCP
 client. None of these forks the lifecycle, the model port, the skill
@@ -99,7 +100,7 @@ an agent whose core feature has no registered skill does not run. The
 consumer never calls a model, a tool, an MCP server, or a channel
 transport directly. Inbound
 email, Slack, and webhook messages start tasks through SupraVia doors
-reused from SupraVia; outbound delivery is SupraPub's, memory is SupraKno's,
+reused from TekHub; outbound delivery is SupraPub's, memory is SupraKno's,
 reports are SupraDoc's, scheduling is SupraTik's — the consumer composes
 those capabilities, it does not absorb them. Agent budgets are metered
 (ADR 0045): no coverage, no model call, refusal by name. An unregistered

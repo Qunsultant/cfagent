@@ -59,10 +59,11 @@ by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) added
 the real `pub_send` delivery-send door; registry completion slice A
 (#7884) converged social, Slack, and webhook endpoints onto the same
 registry and deleted the legacy hand routes/commands (thin HMAC
-ingress adapter only for external callback URLs). The worker serving
+ingress adapter only for external callback URLs). The tekhub worker serving
 `/api/v2/pub/door` is internal-only (no published port, no subdomain,
-`workers_dev: false`); authentication is enforced at the composition
-entry (401 without a caller) — pinned in the same test.
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 **Intent:** channels stay interchangeable transports so the delivery
 contract never forks per channel. **Determinism:** deterministic registry

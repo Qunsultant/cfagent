@@ -102,7 +102,11 @@ import { ORM_CATALOGUE_ENTRIES } from "./ormCatalogue";
 import { REMAINDER_CATALOGUE_ENTRIES } from "./remainderCatalogue";
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry, StatementKind } from "./catalogueTypes";
-import { executeStatement, resolveStatementText, type SqlExecutor } from "./executor";
+import {
+  executeStatement,
+  resolveStatementText,
+  type SqlExecutor,
+} from "./executor";
 import {
   diffSchema,
   emptySchemaModel,
@@ -173,7 +177,10 @@ export interface SelectedSteps {
 }
 
 export interface SchemaProbe {
-  query(sql: string, ...params: unknown[]): Promise<Array<Record<string, unknown>>>;
+  query(
+    sql: string,
+    ...params: unknown[]
+  ): Promise<Array<Record<string, unknown>>>;
 }
 
 export interface VerificationResult {
@@ -226,11 +233,13 @@ export const UNCREATABLE_LAYERS: UncreatableLayer[] = [
     layer: "r2:screener:knowledge/",
     reason:
       "The corpus lives in R2 as seed documents, not in SQL; the recreate cannot re-upload them.",
-    remedy: "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
+    remedy:
+      "Owner uploads the three seed documents from the Corpus tab, then re-run the recreate.",
   },
   {
     layer: "queues:deploy-time",
-    reason: "Queues are provisioned at deploy time; a route can purge a queue, not provision one.",
+    reason:
+      "Queues are provisioned at deploy time; a route can purge a queue, not provision one.",
     remedy:
       "Provision the queue via deployment (wrangler / Cloudflare dashboard), then re-run the recreate.",
   },
@@ -238,7 +247,8 @@ export const UNCREATABLE_LAYERS: UncreatableLayer[] = [
     layer: "ai-search:index_source",
     reason:
       "AI Search is derived from the R2 source via the store-time hook; there is no rebuild entry point from a route.",
-    remedy: "Re-index by re-storing the reports that feed the index, then re-run the recreate.",
+    remedy:
+      "Re-index by re-storing the reports that feed the index, then re-run the recreate.",
   },
   {
     layer: "r2:screener:objects",
@@ -302,7 +312,9 @@ function basePhase(entry: CatalogueEntry): number {
     return 1;
   }
   if (cls === "create_index") return 2;
-  throw new BusinessError(`recreate runner: entry ${entry.code} matches no recreate phase`);
+  throw new BusinessError(
+    `recreate runner: entry ${entry.code} matches no recreate phase`,
+  );
 }
 
 function isCreateTable(entry: CatalogueEntry): boolean {
@@ -391,7 +403,9 @@ export function legOfStep(step: RecreateStep): RecreateLeg {
 }
 
 /** Parameter sets for one entry, or "skip" for the call-site seed form. */
-function paramSets(entry: CatalogueEntry): Record<string, string>[] | "skip" {
+function paramSets(
+  entry: CatalogueEntry,
+): Record<string, string>[] | "skip" {
   if (entry.form !== "parameterized") return [{}];
   if (entry.kind === "seed") {
     // A parameterized seed's values come from its migration call
@@ -416,7 +430,9 @@ function paramSets(entry: CatalogueEntry): Record<string, string>[] | "skip" {
   if (entry.parameters?.length === 1 && entry.parameters[0] === "TABLE") {
     return [{ TABLE: entry.table }];
   }
-  throw new BusinessError(`recreate runner: unknown parameterized form for entry ${entry.code}`);
+  throw new BusinessError(
+    `recreate runner: unknown parameterized form for entry ${entry.code}`,
+  );
 }
 
 const SEED_FORM_SKIP_REASON =
@@ -575,7 +591,10 @@ export function expectedModelForPlan(plan: RecreatePlan): SchemaModel {
 }
 
 /** The model one leg's steps build (the per-leg verification target). */
-export function expectedModelForLeg(plan: RecreatePlan, leg: RecreateLeg): SchemaModel {
+export function expectedModelForLeg(
+  plan: RecreatePlan,
+  leg: RecreateLeg,
+): SchemaModel {
   return modelForSteps(plan.steps.filter((s) => s.leg === leg));
 }
 
@@ -585,7 +604,9 @@ export function expectedModelForLeg(plan: RecreatePlan, leg: RecreateLeg): Schem
  * not textual. A row whose stored statement cannot be parsed fails
  * the probe by name — the operator learns which table broke it.
  */
-export async function introspectSchema(probe: SchemaProbe): Promise<SchemaModel> {
+export async function introspectSchema(
+  probe: SchemaProbe,
+): Promise<SchemaModel> {
   const rows = await probe.query(
     "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table', 'index')",
   );
@@ -628,7 +649,10 @@ function indexShape(
  * table entry — the parser's rename blind spot is a property of the
  * PIN's model, not of the selection.
  */
-function applyToProjected(step: RecreateStep, projected: SchemaModel): void {
+function applyToProjected(
+  step: RecreateStep,
+  projected: SchemaModel,
+): void {
   const target = renameTarget(step.entry);
   if (target !== null) {
     const table = projected.tables[step.table];
@@ -638,10 +662,16 @@ function applyToProjected(step: RecreateStep, projected: SchemaModel): void {
     }
     return;
   }
-  parseSchemaStatement(resolveStatementText(step.entry, step.params), projected);
+  parseSchemaStatement(
+    resolveStatementText(step.entry, step.params),
+    projected,
+  );
 }
 
-function selectNonDrop(step: RecreateStep, projected: SchemaModel): boolean {
+function selectNonDrop(
+  step: RecreateStep,
+  projected: SchemaModel,
+): boolean {
   const entry = step.entry;
   const sql = entry.statement.trim();
   if (classifyDdlStatement(sql).kind === "alter_table") {
@@ -649,18 +679,14 @@ function selectNonDrop(step: RecreateStep, projected: SchemaModel): boolean {
     // model — a column a selected creation already provides (the
     // ORM's tenant_id, which its table creation already lists) is
     // not added again, so the step cannot fail on real SQLite.
+    const column =
+      step.params.column ??
+      sql.match(/ADD\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
     const table = projected.tables[step.table];
-    const dropColumn = sql.match(/DROP\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
-    if (dropColumn !== undefined) {
-      // Column drop: runs only when the column is still present in
-      // the projected model — a creation that already carries the
-      // final shape (derived counters folded out, #6120) must not
-      // re-drop it on real SQLite.
-      return table !== undefined && table.columns.some((c) => c.name === dropColumn);
-    }
-    const column = step.params.column ?? sql.match(/ADD\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
     return (
-      table === undefined || column === undefined || !table.columns.some((c) => c.name === column)
+      table === undefined ||
+      column === undefined ||
+      !table.columns.some((c) => c.name === column)
     );
   }
   if (isCreateIndex(entry)) {
@@ -676,7 +702,9 @@ function selectNonDrop(step: RecreateStep, projected: SchemaModel): boolean {
       JSON.stringify(shape.columns) !== JSON.stringify(existing.columns)
     );
   }
-  throw new BusinessError(`recreate runner: no selection rule for step ${step.code}`);
+  throw new BusinessError(
+    `recreate runner: no selection rule for step ${step.code}`,
+  );
 }
 
 /**
@@ -707,7 +735,10 @@ function selectOriginalCreate(
  * projected model already reflects a selected rename (the walk
  * applies it), so no separate rename check is needed here.
  */
-function selectRebuildCreate(step: RecreateStep, projected: SchemaModel): boolean {
+function selectRebuildCreate(
+  step: RecreateStep,
+  projected: SchemaModel,
+): boolean {
   return projected.tables[step.table] === undefined;
 }
 
@@ -790,7 +821,9 @@ function selectDrop(
     // decision is made at the drop's position in the walk — before
     // the creation runs — not against a model the creation already
     // updated.
-    const create = plan.steps.find((s) => s.entry.index === name && isCreateIndex(s.entry));
+    const create = plan.steps.find(
+      (s) => s.entry.index === name && isCreateIndex(s.entry),
+    );
     if (!create) return true;
     const shape = indexShape(create);
     if (!shape) return true;
@@ -845,7 +878,9 @@ export function selectSteps(
     }
   }
   const isRebuildCreate = (step: RecreateStep): boolean =>
-    (renamesByTable.get(step.table) ?? []).some((r) => r.order < step.order);
+    (renamesByTable.get(step.table) ?? []).some(
+      (r) => r.order < step.order,
+    );
 
   // The walk follows the plan order and maintains a projected
   // model — the model the store will have after the steps selected
@@ -879,7 +914,16 @@ export function selectSteps(
       continue;
     }
     if (isDrop(step.entry)) {
-      if (selectDrop(step, plan, projected, selectedKeys, createsByTable, renamesByTarget)) {
+      if (
+        selectDrop(
+          step,
+          plan,
+          projected,
+          selectedKeys,
+          createsByTable,
+          renamesByTarget,
+        )
+      ) {
         select(step);
       }
       continue;
@@ -901,8 +945,8 @@ export function selectSteps(
   const selectedSeeds: RecreateStep[] = [];
   for (const step of plan.steps) {
     if (step.kind !== "seed") continue;
-    const createSelected = (createsByTable.get(step.table) ?? []).some((s) =>
-      selectedKeys.has(stepKey(s)),
+    const createSelected = (createsByTable.get(step.table) ?? []).some(
+      (s) => selectedKeys.has(stepKey(s)),
     );
     if (createSelected || failed.has(step.code)) {
       selectedSeeds.push(step);
@@ -914,6 +958,7 @@ export function selectSteps(
   return { schema: selectedSchema, seeds: selectedSeeds, skipped };
 }
 
+
 /**
  * Verify a leg's store against the model its steps build. Missing or
  * changed catalogue objects fail the run; objects outside the
@@ -923,7 +968,10 @@ export function selectSteps(
  * final shape, so the expected model and the real store agree on
  * this table — the probe test proves it against real SQLite.)
  */
-export function verifyRecreate(expected: SchemaModel, actual: SchemaModel): VerificationResult {
+export function verifyRecreate(
+  expected: SchemaModel,
+  actual: SchemaModel,
+): VerificationResult {
   const diff = diffSchema(actual, expected);
   const knownDifferences: string[] = [];
   const failures: string[] = [];
@@ -1008,7 +1056,8 @@ export function chunkD1LegSteps(steps: RecreateStep[]): RecreateStep[][] {
     let earliest = -1;
     for (const span of spans) {
       if (span.start < boundary && boundary <= span.end) {
-        earliest = earliest === -1 ? span.start : Math.min(earliest, span.start);
+        earliest =
+          earliest === -1 ? span.start : Math.min(earliest, span.start);
       }
     }
     return earliest;
@@ -1016,7 +1065,10 @@ export function chunkD1LegSteps(steps: RecreateStep[]): RecreateStep[][] {
   const chunks: RecreateStep[][] = [];
   let start = 0;
   while (start < steps.length) {
-    let end = Math.min(start + MIGRATION_BATCH_CHUNK_SIZE, steps.length);
+    let end = Math.min(
+      start + MIGRATION_BATCH_CHUNK_SIZE,
+      steps.length,
+    );
     const back = splitStart(end);
     if (back !== -1 && back > start) end = back;
     chunks.push(steps.slice(start, end));
@@ -1093,14 +1145,18 @@ export async function executeD1Leg(
       // after a buffer-time failure in this chunk were never
       // attempted, so they are skipped with the later chunks.
       const chunkStart = executed.length;
-      const errorText = thrown instanceof Error ? thrown.message : String(thrown);
+      const errorText =
+        thrown instanceof Error ? thrown.message : String(thrown);
       return {
         leg: "d1",
         selected,
         executed,
         failed: [
           {
-            code: failedIndex >= 0 ? chunk[failedIndex].code : "schema.recreate.d1",
+            code:
+              failedIndex >= 0
+                ? chunk[failedIndex].code
+                : "schema.recreate.d1",
             error:
               failedIndex >= 0
                 ? errorText
@@ -1108,7 +1164,9 @@ export async function executeD1Leg(
           },
         ],
         skipped: [
-          ...(failedIndex >= 0 ? chunk.slice(failedIndex + 1).map((s) => s.code) : []),
+          ...(failedIndex >= 0
+            ? chunk.slice(failedIndex + 1).map((s) => s.code)
+            : []),
           ...chunks
             .slice(c + 1)
             .flat()
