@@ -2,7 +2,7 @@
  * Issue #7146 — stock screener fix slice (RCA-proven defects):
  *  1. latest/history: one SupraRes door read path; the parent
  *     collation body is a run (child opportunities merged, child
- *     rows absorbed), and the HTTP contract is the one StockHub
+ *     rows absorbed), and the HTTP contract is the one EquityHub
  *     consumes ({ count, runs, latest, historyLimit, timestamp }),
  *     not the V2 { ok, result } envelope that shadowed it.
  *  2. A fresh but below-floor universe list refreshes, or fails

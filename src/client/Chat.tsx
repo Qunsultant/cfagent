@@ -1337,7 +1337,7 @@ export function Chat({ user }: { user: User }) {
     // schedules surface. De-hubbed: it renders directly from the shell,
     // not through the retained TradeHub (a broker-neutral home
     // cannot live inside a broker hub, #3216).
-    // #7838: EquityHub original at ?tab=stock-hub; Stock Screener
+    // #7838: EquityHub original at ?tab=equity-hub; Stock Screener
     // v2 Fluent page separate at ?tab=stock-screener-v2.
     schedules: (
       <SchedulesHome userLogin={user.login} onPreviewTrade={handleSchedulesPreviewTrade} />

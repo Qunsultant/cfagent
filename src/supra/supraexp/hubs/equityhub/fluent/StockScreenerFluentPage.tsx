@@ -1,6 +1,6 @@
 /** Stock Screener v2 Fluent page (#7838): own sub-menu entry +
  * sub-tab at ?tab=stock-screener-v2, Fluent page only. Original
- * EquityHub/StockHub untouched at ?tab=stock-hub. Universe/provider
+ * EquityHub/EquityHub untouched at ?tab=equity-hub. Universe/provider
  * choices are CEO's canonical SupraReg lists/pickers (#7743) bound
  * into the generated form — no local option list. */
 import React, { useEffect, useState } from "react";

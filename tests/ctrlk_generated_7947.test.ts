@@ -67,7 +67,7 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     expect(ids).not.toContain("nlq");
     expect(ids).not.toContain("audit");
     expect(ids).toContain("stock-screener-v2");
-    expect(ids).toContain("stock-hub");
+    expect(ids).toContain("equity-hub");
     expect(ids).toContain("schedules");
   });
 

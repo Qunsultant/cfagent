@@ -1466,7 +1466,7 @@
         "surfaceFile": "src/supra/suprapub/client/SocialPostingPanel.tsx"
       },
       {
-        "id": "stock-hub",
+        "id": "equity-hub",
         "surface": "hub",
         "surfaceFile": "src/client/TradeHub.tsx"
       },

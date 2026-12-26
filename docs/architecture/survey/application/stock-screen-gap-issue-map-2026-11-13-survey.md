@@ -9,7 +9,7 @@ adr: [application/0027, scheduling/0030]
 
 # Stock-screen gap → issue map (complete) — 2026-11-13
 
-Read-only audit. Head `08ccad30`. Sources: `~/workspace/rca-stockhub/RCA.md` + researcher reports
+Read-only audit. Head `08ccad30`. Sources: `~/workspace/rca-equityhub/RCA.md` + researcher reports
 (`rca-monetization`, `rca-neutrality`, `rca-schedule`, `rca-jstack`, `rca-copilot`), the system-research
 synthesis in `~/MEMORY.md`, #4356 + its tree (read live), and live GitHub state for every home claimed
 (public API, 2026-11-13; states file: `/tmp/gh-states-2026-11-13.txt`).
@@ -52,12 +52,12 @@ issue, live-verified, or a candidate new sub-issue). Nothing filed by this audit
 - F9 — Paid seam carries tenant-resolved provider; refuse on mismatch; premium stops hardcoding "yahoo"; equalise seam inputs across routes → #2373 OPEN — open, unblocked (after S1b, S5).
 
 ## B. Neutrality violations V1–V8 (8) + neutrality fix list F1–F10 (folded, no extra candidates)
-- V1 — Hub initial selection silently falls back to E*TRADE (screeningAdapters.ts:87-104, StockHub.tsx:411-413) → CANDIDATE N1 (#3739) — candidate (same as S1a).
+- V1 — Hub initial selection silently falls back to E*TRADE (screeningAdapters.ts:87-104, EquityHub.tsx:411-413) → CANDIDATE N1 (#3739) — candidate (same as S1a).
 - V2 — Engine provider defaults to etrade (stockScreenPlanner.ts:65, screener-agent.ts:218) → CANDIDATE N3 (#3739) — candidate (same as S5).
 - V3 — Spec hardcodes provider per route (stockScreenRunSpec.ts:269-270) → CANDIDATE N3 (#3739) — candidate (same as S5).
 - V4 — Broker gate passes unconfigured tenants to E*TRADE (brokerGate.ts:51-57; the "S7 menu" deferral) → CANDIDATE N3 (#3739) — candidate (S5's scope already includes "gate refuses unconfigured tenants (409 NO_BROKER_CONFIGURED)"; the #3460 S-slice menu (S0–S12, unfiled) is the boundary to state in the issue, not a second home — the "coordinate, don't duplicate" is now a named home).
 - V5 — Scheduled runs fall back to etrade (scheduledTasks.ts:447-466, :1563-1566) → #3655 OPEN (F6) — open.
-- V6 — Result rows mislabel provenance "E*TRADE live" (StockHub.tsx:581) → CANDIDATE N3 (#3739) — candidate (same as S5).
+- V6 — Result rows mislabel provenance "E*TRADE live" (EquityHub.tsx:581) → CANDIDATE N3 (#3739) — candidate (same as S5).
 - V7 — Marked E*TRADE→Yahoo fallback survives in goal/scheduled code (stockScreenPlanner.ts:103-117, scheduledTasks.ts:1903-2021) → CANDIDATE F8 (#3739) — candidate (D2 decision recorded; NOT the designed index-leg gap-fill at screenerPipeline.ts:1432-1446, which is a different, designed mechanism).
 - V8 — Defaults make "not configured" unobservable; dataProviderFellBack/brokerFellBack flags exist but no screen-path code reads them → CANDIDATE N3 (#3739) — candidate (same as S5).
 - F1–F10 (neutrality report fix list) — all homed, no extra candidates: F1→N1; F2/F3/F4/F5/F7/F10→N3; F6→#3655; F8→F8 candidate; F9→#2373. (F5 is V4; F7 is V6; F10 is V8 + stale comments.)
@@ -110,7 +110,7 @@ Related issues (all verified OPEN live): #3285 vocabulary unification, #3286 Wor
 
 ## D. Research "not verified" / "not proven" items (20) — each homed
 - D-1 screenLive live caller → **CORRECTED 2026-11-13 (§H): MIS-FRAMED — screenLive HAS live callers** (options-flow symbol resolution flowService.ts:1718, NLQ options discovery nlq/execution.ts:1696/2353, /etrade/screen listings branch etradeBrokerScreen.ts:143, trading-agent platform.screenMarkets). The etradeBroker.ts:260 "kept in the repo, unwired" comment refers only to the /etrade/screen stock-screen route not using screenLive. Nothing to retire; screenLive is not a stock-screen run path.
-- D-2 StockHub selected-broker variant reaches /api/broker/screen in the deployed app → N1 (verification step in N1's acceptance) + in-flight live-browser check (parent) — candidate.
+- D-2 EquityHub selected-broker variant reaches /api/broker/screen in the deployed app → N1 (verification step in N1's acceptance) + in-flight live-browser check (parent) — candidate.
 - D-3 Stored-capture read-back for stock quotes outside screener-agent.ts/screenerPipeline.ts → #2870 OPEN (stock-path stored-data-read gap; filter stage consumes live quotes, not captures) — open.
 - D-4 Workflow Runs mode-field grep-only → #4363 OPEN (mode recorded + visible) — open.
 - D-5 Adaptive pacing demotion on 429/quota/breaker → #3956 OPEN — open.
@@ -144,7 +144,7 @@ Related issues (all verified OPEN live): #3285 vocabulary unification, #3286 Wor
 - E-11 Two broker-neutrality inventories unreconciled (52 surfaces vs 41 surfaces) → #3460 OPEN (programme work) — open, blocked on user input (inventory Q1–Q4 answers: env-pin precedence, one default or two, unconfigured-tenant behaviour, marked Yahoo fallback acceptability).
 - E-12 Exchange accepted but DEAD on the live-quote path (accepted, validated, carried, never applied) → CANDIDATE N9 (new sub-issue under #2764, OPEN): "Exchange filter is accepted but never applied on the live-quote path (wire it into evaluateUniverse or remove the control)" — candidate, blocked on D4 filing approval. **Framing correction 2026-11-13 (§H): dead on the HUB/ENGINE live-quote path only** — `screenLive` (which applies exchange, screener.ts:941) IS reached on non-hub surfaces (NLQ/MCP, etrade.ts:226, platform.ts:346, flowService.ts:1718). The fix choice (wire into `evaluateUniverse` or remove the control) is unchanged. Alignment: checked #2764 (programme; no slice covers exchange application), #2886 (presets — no), #2863 (replay — no), #1496 (CLOSED — the criteria-UI slice; the control exists but its application was never wired).
 - E-13 Scheduled custom criteria cover only **5 of 7** panel fields (**CORRECTED 2026-11-13 §H: the RCA/research said 3 of 7 — re-verified: minPrice, maxPrice, minMarketCap, maxPe, trendFilter/momentum are covered; missing are Min/Max RSI and Min Volume; reachable only via preset**) → #3655 OPEN as a dialog-parity scope item (same form as S4a; extend custom fields to the full seven or state the preset-only path) — open.
-- E-14 Free runs invisible in StockHub (no balance shown; only the post-402 UpgradeOffer shows it) → #2373 OPEN as a scope addition (surface the free-run balance in StockHub alongside the gate-before-email fix; same surface, same slice area) — open.
+- E-14 Free runs invisible in EquityHub (no balance shown; only the post-402 UpgradeOffer shows it) → #2373 OPEN as a scope addition (surface the free-run balance in EquityHub alongside the gate-before-email fix; same surface, same slice area) — open.
 - E-15 #3946 recorder decision (Option B) → CLOSED, decided — no action.
 - E-16 #3272 S2 (neutral provider) done in substance → recorded, no action; remaining manual-path defects are N1/N3, not #3272's scope.
 - E-17 #4112 crons commented out → CLOSED (owner direction); watchdog is S4d (#4234) — no further gap.
@@ -177,7 +177,7 @@ All 10 filed and parent-attached, verified via the public API sub_issues lists: 
 
 Anticipates the pending template work (reuse vs new work vs enhancement + dependencies for prioritization; a separate lead is updating the template / gitops.md). All 10 sub-issues carry these two sections in their bodies (amended by edit 2026-11-13, verified by re-read — no comment amendments were needed). Classification is grounded in code evidence from the RCA/audit; no reuse claim is invented. All 10 are ENHANCEMENT — none is pure REUSE (no slice only wires an existing mechanism unchanged) and none is pure NEW (every slice extends an existing mechanism). Broker-neutral language throughout.
 
-- N1 #4430 (S1a): ENHANCEMENT — extends the gate's coded refusal (tenantProviders.ts:174-179) + the client error mapping (paidScreenSubmit.ts:84-110). Dependencies: blocking none (first); related: #4431, #2373 (same StockHub.tsx file), #4356.
+- N1 #4430 (S1a): ENHANCEMENT — extends the gate's coded refusal (tenantProviders.ts:174-179) + the client error mapping (paidScreenSubmit.ts:84-110). Dependencies: blocking none (first); related: #4431, #2373 (same EquityHub.tsx file), #4356.
 - N3 #4431 (S5): ENHANCEMENT — extends tenant resolution (tenantProviders.ts), run body/spec/planner, the broker gate, and the *FellBack flags (reports.ts:583-595). Dependencies: blocking #4430; related: #4433, #4434, #3460 (boundary).
 - N2 #4432 (S4c): ENHANCEMENT — new bridge onto the existing ?tab=schedules create flow + presetId fire-time resolution + hub form. Dependencies: blocking none; related: #3655, #4366.
 - N4 #4433 (S5b): ENHANCEMENT — routes the existing neutral route through the existing engine seam (runStockScreenViaEngine). Dependencies: blocking #4431; related: #4192 (done), #4357, #4278.
@@ -206,7 +206,7 @@ DROPPED as duplicate (D4): the Workflow Runs 500 second sub-issue under #2528 �
 - RQ-4 Runnable through Stock Copilot, criteria + preset selectable/configurable through chat → N5 (primary, #4148) + N7 (paid-chat email source, #4148). Acceptance (live): from chat, "run a stock screen over NASDAQ100 with RSI below 30" and "run a stock screen using my preset X" both execute a ScreenerScreenWorkflow run with those criteria; a paid chat screen has a checkout-email source or a coded refusal.
 - RQ-5a Dataprovider/universe/exchange/sector/symbols precedence → N3 (provider resolution) + F6 (#3655, scheduled fallback) + N9 (exchange dead control, #2764) + #2870 (stored-capture read-back). Acceptance (live): the precedence is enforced in code (explicit symbols override universe; exchange is applied or the control is removed; no silent E*TRADE fallback) and visible in the run record.
 - RQ-5b Execution-mode surfacing (sync/async/sharded/parallel/retried/replayed — how to know, how to surface) → #4363 OPEN (mode control + surfacing) + #2859 OPEN (programme-level mode config) + #4417/#4421 OPEN (retry surfacing) + #4359 CLOSED (stage surfacing). Acceptance (live): a run's Workflow Runs row shows its mode (sync/async, sharded, parallel) and per-stage retry counts; the mode is choosable at start.
-- RQ-5c Payment interaction (subscription, free runs, pay-per-run) → #2373 OPEN (paid seam; incl. F-VIS free-run balance display) + #3305 OPEN (free-run counter) + #2012 OPEN (programme; price approval). Acceptance (live): a Free-tier run consumes the allowance with no email demanded and no charge; StockHub shows the free-run balance; a paid run mints a checkout only with an approved price.
+- RQ-5c Payment interaction (subscription, free runs, pay-per-run) → #2373 OPEN (paid seam; incl. F-VIS free-run balance display) + #3305 OPEN (free-run counter) + #2012 OPEN (programme; price approval). Acceptance (live): a Free-tier run consumes the allowance with no email demanded and no charge; EquityHub shows the free-run balance; a paid run mints a checkout only with an approved price.
 - RQ-5d Criteria parity between pages (new-screen vs scheduled) → #2886 OPEN (S2) + #3655 OPEN (S4b + dialog parity). Acceptance (live): a preset saved on either page loads identically on the other (full filter keys round-trip); the scheduled page shows the preset's criteria; the scheduled custom fields cover the seven panel fields (or the preset-only path is stated).
 - RQ-5e Invocation through API/MCP/chat/workflow/UX with logging, retry surfacing, replay → #4361 CLOSED (chat stage read) + #4362 OPEN (control) + #4417/#4421 OPEN (retry) + #2863 OPEN (replay) + N4 (neutral-route record) + N5 (chat runnability). Acceptance (live): every surface's run is logged in one joined run record (via the #4357 join key); retry counts are visible; replay reproduces a run from persisted data.
 - RQ-6 Criteria shown as a row — one row of seven (D3) → #2886 OPEN (S8, scope includes the one-row layout). Acceptance (live): the deployed panel shows all seven criteria fields in one row.
@@ -234,8 +234,8 @@ DROPPED as duplicate (D4): the Workflow Runs 500 second sub-issue under #2528 �
 
 ### H2. Corrected programme list — only genuinely OPEN slices (each ENHANCEMENT unless noted; broker-neutral throughout)
 - **S1a #4430** — hub default + 409 surfacing. ENHANCEMENT. Blocking: none (first). Related: #4431, #2373, #4356. *With the H5(a) scope correction.*
-- **S1b #2373** — gate-before-email (client pre-check + seam; coverage-only pre-check, single coverage decision, no double-consume). ENHANCEMENT. Blocking: S1a (same StockHub.tsx). Related: #4435, #3305, #3245. *Narrowing: #2373's own scope item 2 is "gate BEFORE the async/sync fork" — S1b is the different ordering point gate-before-EMAIL.*
-- **Free-run balance display (#2373 scope addition)** — surface the balance in StockHub reusing `upgradeOffers.ts:396-406` + `PlanCompare.tsx:236-237`. ENHANCEMENT. Blocking: none. Related: #2373.
+- **S1b #2373** — gate-before-email (client pre-check + seam; coverage-only pre-check, single coverage decision, no double-consume). ENHANCEMENT. Blocking: S1a (same EquityHub.tsx). Related: #4435, #3305, #3245. *Narrowing: #2373's own scope item 2 is "gate BEFORE the async/sync fork" — S1b is the different ordering point gate-before-EMAIL.*
+- **Free-run balance display (#2373 scope addition)** — surface the balance in EquityHub reusing `upgradeOffers.ts:396-406` + `PlanCompare.tsx:236-237`. ENHANCEMENT. Blocking: none. Related: #2373.
 - **F9 #2373** — paid-seam provider carry + premium stops hardcoding `"yahoo"`. ENHANCEMENT. Blocking: S1b + N3 (provider-carry pattern). Related: #4430.
 - **S2 #2886** — preset empty-save (wire `currentFilter`, refuse empty client+server, full-key round-trip). ENHANCEMENT. Blocking: none. Related: #4439, #2863, #3655. *Caveat: #2886's live body does not contain the S2 empty-save scope — record it in the issue at implementation time.*
 - **S8 #2886** — one row of seven (D3) + `<ul>` → rows. ENHANCEMENT. Blocking: none. Related: #2886 (S2).

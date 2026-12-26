@@ -48,7 +48,7 @@ None — the user authorized this plan and its pilot on 2026-11-28 ("do this now
 | Agent (OrchestratorAgent loop/orchestration, ScheduledAgent goals/tick) | DO | Agent code only; no endpoints, no storage |
 | D1 (`AGENT_DB`) | D1 | Bars, run ledger, strategy catalog (system of record), report rows, async-job rows, schedule stores |
 | R2 (`iros` bucket) | R2 | Report PDF bytes |
-| Panel (Stock Hub opportunity-hunt sub-tab) | Browser | Unchanged (parity); calls the Worker API instead of the DO route |
+| Panel (Equity Hub opportunity-hunt sub-tab) | Browser | Unchanged (parity); calls the Worker API instead of the DO route |
 
 ## 3. Phases (each a sub-issue of #6273, unless noted)
 

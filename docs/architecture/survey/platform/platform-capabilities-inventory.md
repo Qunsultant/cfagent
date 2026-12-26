@@ -427,7 +427,7 @@ Why this location, and why not the alternatives:
 
 - **Why `src/workflows/`:** it is the proven client-importable catalog home. `workflowCatalog.ts`,
   `stockPatternCatalog.ts`, and `stockPresetCatalog.ts` all live there and are all value-imported by
-  client panels (`WorkflowCatalogPanel.tsx:22`, `PatternsPanel.tsx:17`, `StockHub.tsx:54`,
+  client panels (`WorkflowCatalogPanel.tsx:22`, `PatternsPanel.tsx:17`, `EquityHub.tsx:54`,
   `PresetsPanel.tsx:26`), so the client bundle already includes declaration modules from exactly this
   directory. The `listX()` / `xById()` accessor idiom is established there.
 - **Why not extend `src/actors/capabilityManifest.ts`:** it already owns the *name*

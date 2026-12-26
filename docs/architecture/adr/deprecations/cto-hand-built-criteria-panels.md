@@ -28,7 +28,7 @@ rendering the one filter definition, including at the 2026-12-20 census:
   capability and moves, never archives.
 
 Already archived and not re-recorded here:
-`archive/src/client/StockHub.deprecated.tsx`.
+`archive/src/client/EquityHub.deprecated.tsx`.
 
 ## Why
 

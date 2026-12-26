@@ -144,7 +144,7 @@ const MINIMAL_PRESET_IDS = [
   "autopilot",
   "order",
   "portfolio",
-  "stock-hub",
+  "equity-hub",
   "stock-screener-v2",
   "chat",
 ];

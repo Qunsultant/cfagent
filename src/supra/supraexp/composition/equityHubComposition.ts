@@ -3,7 +3,7 @@
  *
  * EquityHub is the new stock screener at its own distinct
  * `?tab=stock-screener-v2` address (owner correction 2026-12-18:
- * the agreed additive page, never stock-hub; the old stock-hub
+ * the agreed additive page, never equity-hub; the old equity-hub
  * address redirects here). The composition is
  * data: every tab and every one of the 114 inventoried
  * section-occurrences (82 schema-generated / 32 custom, plan §9) is

@@ -36,7 +36,7 @@ The migration is code + config + the D1 data path for new runs, with no DO depen
 ## Gap 1 — D1 read-back gap (CORE)
 
 **Observed:** manual run completed (25 scanned, 5 opportunities, report stored, reportId
-cb45a77c, stage "deliver", stored true). Stock Hub still "No screener runs recorded yet."
+cb45a77c, stage "deliver", stored true). Equity Hub still "No screener runs recorded yet."
 after reloads. GET /api/screener/latest returned {"count":0,"runs":[],"latest":null} three
 times (before, after, 14 min after). The run is only retrievable via
 GET /api/jobs/history?chainId=screener:manual:TECH:2026-12-03T21:37:17.732Z.

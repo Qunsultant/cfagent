@@ -9,7 +9,7 @@
  * - screeners -> assets-hub (view=forex|futures|commodities|bonds carried;
  *   view=reports/goal-screen/review/track-record map to their own homes;
  *   view=schedules stays owned by legacySchedulesRedirect, which runs first)
- * - research -> stock-hub&view=research (researchTab carried)
+ * - research -> equity-hub&view=research (researchTab carried)
  * - options-flows -> options&view=options-flows (flowsTab carried)
  * - risk-analysis -> order&orderTab=risk (riskTab carried)
  * - approvals -> order&orderTab=approvals (reverses #4538; supersedes
@@ -92,11 +92,11 @@ describe("legacyDualHomeRedirect (#4626)", () => {
 
   it("retires ?tab=research onto the Equity Hub research view, carrying researchTab", () => {
     expect(legacyDualHomeRedirect("?tab=research")).toEqual({
-      tab: "stock-hub",
+      tab: "equity-hub",
       view: "research",
     });
     expect(legacyDualHomeRedirect("?tab=research&researchTab=bars")).toEqual({
-      tab: "stock-hub",
+      tab: "equity-hub",
       view: "research",
       params: { researchTab: "bars" },
     });
@@ -138,7 +138,7 @@ describe("legacyDualHomeRedirect (#4626)", () => {
       "?tab=order&orderTab=approvals",
       "?tab=order&orderTab=risk",
       "?tab=options&view=options-flows",
-      "?tab=stock-hub&view=research",
+      "?tab=equity-hub&view=research",
       "?tab=assets-hub&view=forex",
       "?tab=autopilot",
       "?tab=reports",
@@ -234,8 +234,8 @@ describe("legacyMarketingHubRedirect (issue 4682)", () => {
 });
 
 describe("retired params narrow to their canonical owner (#4626)", () => {
-  it("researchTab is owned by stock-hub only", () => {
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
+  it("researchTab is owned by equity-hub only", () => {
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["equity-hub"]);
   });
 
   it("riskTab is owned by order only", () => {
@@ -267,12 +267,12 @@ describe("deep-link surfaces follow the canonical home (#4626)", () => {
     expect(surfaceTabHref(def, "forex")).toBe("?tab=assets-hub&view=forex");
   });
 
-  it("research-panel lives on stock-hub under view=research", () => {
+  it("research-panel lives on equity-hub under view=research", () => {
     const def = SURFACE_TAB_DEFS.find((d) => d.surface === "research-panel")!;
-    expect(def.page).toBe("stock-hub");
+    expect(def.page).toBe("equity-hub");
     expect(def.pageView).toBe("research");
     expect(surfaceTabHref(def, "screener")).toBe(
-      "?tab=stock-hub&view=research&researchTab=screener",
+      "?tab=equity-hub&view=research&researchTab=screener",
     );
   });
 
@@ -482,7 +482,7 @@ describe("nested sub-tab params (#4576)", () => {
     // Issue #4626: the standalone hosts are retired, so each param is
     // owned by its nested home only.
     expect(TAB_PARAM_OWNERS.flowsTab).toEqual(["options"]);
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["equity-hub"]);
     // Issue #4629 (S4 of #4625): `section` is owned by the schedules
     // home — scoped to ["schedules"] it still drops on a tab change,
     // and the section surfaces are addressable through the registry.
@@ -506,7 +506,7 @@ describe("nested sub-tab params (#4576)", () => {
       values: ["summary", "live", "historical", "news", "congress", "insider"],
     });
     expect(surface("research-panel")).toMatchObject({
-      page: "stock-hub",
+      page: "equity-hub",
       pageView: "research",
       param: "researchTab",
       values: ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],
@@ -656,9 +656,9 @@ describe("catalog coverage (#4576)", () => {
     }
   });
 
-  it("covers the checkout topup and the stock-hub run-screen / v2 screener tabs", () => {
+  it("covers the checkout topup and the equity-hub run-screen / v2 screener tabs", () => {
     expect(surface("checkout").values).toContain("topup");
-    expect(surface("stock-hub").values).toContain("run-screen");
+    expect(surface("equity-hub").values).toContain("run-screen");
     expect(surface("stock-screener-v2").values).toEqual(["screener", "runs"]);
   });
 

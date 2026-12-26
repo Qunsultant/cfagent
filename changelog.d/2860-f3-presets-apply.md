@@ -1,7 +1,7 @@
 ### Changed
 
 - **Presets tab Apply applies, audit F3 (#2860, under #2764) #clo-arsi:**
-  StockHub wired the presets tab's `onApplyPreset` to a bare tab change,
+  EquityHub wired the presets tab's `onApplyPreset` to a bare tab change,
   dropping the criteria the panel passes up — Apply landed on New Screen
   with whatever draft criteria were there (the same shape as the old
   patterns bug, audit F1, fixed by G2 #2909). The presets tab now applies

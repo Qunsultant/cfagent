@@ -56,7 +56,7 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
   });
 
   async function mountHub(
-    activeSubTab: "stock-hub" | "stock-screener-v2" | "assets-hub",
+    activeSubTab: "equity-hub" | "stock-screener-v2" | "assets-hub",
     search: string,
   ) {
     window.history.replaceState(null, "", `/${search}`);
@@ -78,8 +78,8 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
     return panel;
   }
 
-  it("fresh load of ?tab=stock-hub&view=research lands on Market Research, not stocks", async () => {
-    await mountHub("stock-hub", "?tab=stock-hub&view=research");
+  it("fresh load of ?tab=equity-hub&view=research lands on Market Research, not stocks", async () => {
+    await mountHub("equity-hub", "?tab=equity-hub&view=research");
     expect(visiblePanel("cap-panel-research")).not.toBeNull();
     expect(container?.querySelector("#cap-panel-stocks")).toBeNull();
     expect(container?.querySelectorAll(".ui-page-shell")).toHaveLength(1);
@@ -90,7 +90,7 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
   });
 
   it("composed Equity Hub tabs keep a single template shell and write a unique view URL", async () => {
-    await mountHub("stock-hub", "?tab=stock-hub&view=research");
+    await mountHub("equity-hub", "?tab=equity-hub&view=research");
     const newScreenTab = Array.from(container?.querySelectorAll('[role="tab"]') ?? [])
       .find((tab) => tab.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
     expect(newScreenTab).toBeDefined();
@@ -99,14 +99,14 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
       newScreenTab.click();
     });
 
-    expect(window.location.search).toContain("tab=stock-hub");
+    expect(window.location.search).toContain("tab=equity-hub");
     expect(window.location.search).toContain("view=new-screen");
     expect(visiblePanel("cap-panel-new-screen")).not.toBeNull();
     expect(container?.querySelectorAll(".ui-page-shell")).toHaveLength(1);
   });
 
-  it("fresh load of ?tab=stock-hub&view=patterns lands on Patterns, not stocks", async () => {
-    await mountHub("stock-hub", "?tab=stock-hub&view=patterns");
+  it("fresh load of ?tab=equity-hub&view=patterns lands on Patterns, not stocks", async () => {
+    await mountHub("equity-hub", "?tab=equity-hub&view=patterns");
     expect(visiblePanel("cap-panel-patterns")).not.toBeNull();
     expect(container?.querySelector("#cap-panel-stocks")).toBeNull();
     const activeTab = container?.querySelector(
@@ -115,8 +115,8 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
     expect(activeTab?.textContent).toContain("Patterns");
   });
 
-  it("bare ?tab=stock-hub lands on stocks; bare v2 is Fluent only", async () => {
-    await mountHub("stock-hub", "?tab=stock-hub");
+  it("bare ?tab=equity-hub lands on stocks; bare v2 is Fluent only", async () => {
+    await mountHub("equity-hub", "?tab=equity-hub");
     expect(visiblePanel("cap-panel-stocks")).not.toBeNull();
     expect(container?.querySelector("#cap-panel-research")).toBeNull();
     expect(container?.querySelector('[data-fluent-surface="true"]')).toBeNull();

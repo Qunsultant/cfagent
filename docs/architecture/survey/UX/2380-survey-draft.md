@@ -46,8 +46,8 @@ Issue #2380 commissions, survey-only:
 | Routes in `src/client/routes.ts` | 37 | `routes.ts` |
 | Routes with a `navEntry` (left-nav items) | 30 | navOrders 0–29, exactly one per order |
 | Host-only routes (no `navEntry`, reachable by URL/menu) | 7 | `options`, `orders`, `reports`, `scanner`, `schedules`, `screeners`, `trading` |
-| Left-nav menu sub-items | 28 | stock-hub 3, options-screener 12, workflow-runs 6, agents 2, sandbox 1, planned 4 (flag-gated) |
-| Deep-link surface defs in `src/client/deepLinks.ts` | 14 | screeners-hub, stock-hub, options-research, platform-admin, payments, social, ads, referrals, revenue, workflows, checkout, iaaa-admin, reports-panel, risk-analysis |
+| Left-nav menu sub-items | 28 | equity-hub 3, options-screener 12, workflow-runs 6, agents 2, sandbox 1, planned 4 (flag-gated) |
+| Deep-link surface defs in `src/client/deepLinks.ts` | 14 | screeners-hub, equity-hub, options-research, platform-admin, payments, social, ads, referrals, revenue, workflows, checkout, iaaa-admin, reports-panel, risk-analysis |
 | Options research surfaces (`research` param) | 10 | `src/client/options/researchSurface.ts`: discovery, strategy-panel, contracts, best-trade, compare, llm-ideas, llm-evaluate, schedules, custom, nlq |
 | Options screener products | 10 | `src/client/OptionsScreenerPage.tsx`: contract-screen, strategy-panel, best-trade, compare, llm-ideas, llm-evaluate, discovery, scheduled, flows, iv-history |
 | Platform admin sections | 8 | `src/client/platformAdminConfig.ts`: ads, background-tasks, scheduled-goals, provenance, api-keys, data-providers, iaaa-admin, admin-access |
@@ -70,10 +70,10 @@ Issue #2380 commissions, survey-only:
   connectivity/health metrics moved there ("from former
   ProviderConnectivityDashboard"). The file survives as an orphan.
 - `ScreenersHub.tsx` is 580 lines post-#2896 (stocks tabs moved to
-  `StockHub.tsx`, 951 lines); its tab union is 12 (options, forex,
+  `EquityHub.tsx`, 951 lines); its tab union is 12 (options, forex,
   futures, commodities, bonds, scanner, iv-history, goal-screen,
   reports, schedules, review, track-record), default `options`.
-- `StockHub.tsx` (`?tab=stock-hub`) has 3 tabs (stocks, new-screen,
+- `EquityHub.tsx` (`?tab=equity-hub`) has 3 tabs (stocks, new-screen,
   research); the `research` tab renders `MarketDataResearchHub`, which
   also keeps its standalone `?tab=research` home.
 
@@ -98,7 +98,7 @@ integrator. "Host" = the route or hub tab that renders the surface.
 |---|---|---|---|---|---|
 | MCP / API explorer | `?tab=endpoints` via `EndpointsTab` | `src/client/McpApiExplorer.tsx` (786 lines) | `POST /api/mcp` (tool calls) | dev | Browse + try the MCP tool catalog |
 | Memory browser | — (orphan, §6) | `src/client/MemoryBrowser.tsx` (114 lines) | `GET /api/memory/search` via `src/client/memoryApi.ts` | dev/researcher | Search memory chunks by query + operation filter |
-| Market data research hub | `?tab=research` AND StockHub `research` tab | `src/client/MarketDataResearchHub.tsx` (1900 lines) | `/api/market-data/*` (quote, bars, fundamentals, compare, screen, snapshot, research, providers), `/api/audit?limit=50` | trader/researcher | Quotes, bars, fundamentals, cross-provider compare, screen, research notes; also carries an audit section |
+| Market data research hub | `?tab=research` AND EquityHub `research` tab | `src/client/MarketDataResearchHub.tsx` (1900 lines) | `/api/market-data/*` (quote, bars, fundamentals, compare, screen, snapshot, research, providers), `/api/audit?limit=50` | trader/researcher | Quotes, bars, fundamentals, cross-provider compare, screen, research notes; also carries an audit section |
 | Search hub | `?tab=search` | `src/client/search/SearchHub.tsx` (via `Chat.tsx`) | tool-search catalog (incl. `McpApiExplorer.toolSearch`, no backend) | trader/dev | Search across tools / surfaces |
 
 ### 2c. Options research family (all inside `OptionsResearchPanel` modes unless noted)
@@ -136,9 +136,9 @@ integrator. "Host" = the route or hub tab that renders the surface.
 | Workflow runs | `?tab=workflow-runs` | `src/client/WorkflowRunsPanel.tsx` (676 lines) | `/api/workflow-runs?limit=50` | operator | Workflow run traces |
 | Async jobs (Autopilot jobs page) | Autopilot surface AND admin `background-tasks` section (embedded) | `src/client/AsyncJobsPanel.tsx` (306 lines) | `/api/jobs?limit=30`, `/api/jobs/:id`, `/retry` | operator | Async job tree (the Autopilot jobs page) |
 | Schedules | ScreenersHub `schedules` tab | `src/client/SchedulesPanel.tsx` (646 lines) | `/api/schedules` (+ pause/trigger/delete) | operator | Durable schedules (DO alarms via `SqlPausedScheduleStore`) |
-| Run detail | StockHub `stocks` tab (selected run) | `src/client/RunDetailView.tsx` (210 lines) | props-driven (run + confirmations) | trader | Single-run detail + report confirmations |
-| Screener results (unified view) | StockHub `stocks` tab + manual results | `src/client/ScreenerResultsView.tsx` (665 lines) | props-driven ("unified ScreenerResultsView", #261) | trader | Unified results table for auto + manual runs |
-| Morning digest | StockHub `stocks` tab | `src/client/MorningDigest.tsx` (277 lines) | `/api/trading/reports/pending` | trader | Overnight digest; `onViewQueue` → old hub reports |
+| Run detail | EquityHub `stocks` tab (selected run) | `src/client/RunDetailView.tsx` (210 lines) | props-driven (run + confirmations) | trader | Single-run detail + report confirmations |
+| Screener results (unified view) | EquityHub `stocks` tab + manual results | `src/client/ScreenerResultsView.tsx` (665 lines) | props-driven ("unified ScreenerResultsView", #261) | trader | Unified results table for auto + manual runs |
+| Morning digest | EquityHub `stocks` tab | `src/client/MorningDigest.tsx` (277 lines) | `/api/trading/reports/pending` | trader | Overnight digest; `onViewQueue` → old hub reports |
 | Research track record | Inside `ReportsPanel` | `src/client/chat/tabs/ResearchTrackRecord.tsx` | research track-record data (via ReportsPanel) | operator | Track-record view embedded in the reports library |
 
 ### 2f. Approvals (one composed surface, two queues)
@@ -166,7 +166,7 @@ integrator. "Host" = the route or hub tab that renders the surface.
 
 | Hub | Host | Tabs | Notes |
 |---|---|---|---|
-| `StockHub` | `?tab=stock-hub` | stocks, new-screen, research | Owns stocks/new-screen/research; `onStocksLoaded`, `onPreviewTrade`, `onSendPrompt`, `onJobStateChange` |
+| `EquityHub` | `?tab=equity-hub` | stocks, new-screen, research | Owns stocks/new-screen/research; `onStocksLoaded`, `onPreviewTrade`, `onSendPrompt`, `onJobStateChange` |
 | `ScreenersHub` | `?tab=screeners` (host route, no navEntry) | 12 (see §1) | Default `options`; also hosts planned-asset placeholder tabs (forex/futures/commodities/bonds) |
 | `WorkflowsHub` | `?tab=workflows` | faq, workflows, decisioning, matrix, improvements | Guides/decisioning surface — NOT the same as the workflow-runs menu (docs/workflow-runs/workflows/reports/review/track-record), whose `review`/`track-record` subs override to ScreenersHub tabs |
 | `OptionsScreenerPage` | `?tab=options-screener` | 10 products | Product index; flag-gated cards |
@@ -328,7 +328,7 @@ integrator. "Host" = the route or hub tab that renders the surface.
    (§3.5) — one catalog, one default limit.
 5. **Stale-param leakage in URLs.** Left-nav links preserve unrelated
    params (`checkoutTab`, `iaaaTab`, `research`) across navigations
-   (observed live on `?tab=stock-hub&view=…`). Cosmetic, but the
+   (observed live on `?tab=equity-hub&view=…`). Cosmetic, but the
    pattern should state which params a surface owns vs inherits.
 
 ## 6. Hidden / orphaned capabilities

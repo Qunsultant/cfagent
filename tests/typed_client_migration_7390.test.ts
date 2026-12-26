@@ -918,9 +918,9 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
   });
 
   it("slice 6: EquityHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
-    const stockHub = read("EquityHub.tsx");
-    expect(stockHub).not.toContain('fetch("/api/schedules/create"');
-    expect(stockHub).toContain("platformApiClient");
+    const equityHub = read("EquityHub.tsx");
+    expect(equityHub).not.toContain('fetch("/api/schedules/create"');
+    expect(equityHub).toContain("platformApiClient");
     const discovery = read(join("options", "StrategyDiscoveryPanel.tsx"));
     expect(discovery).not.toContain('fetch("/api/schedules/create"');
     expect(discovery).toContain("platformApiClient");

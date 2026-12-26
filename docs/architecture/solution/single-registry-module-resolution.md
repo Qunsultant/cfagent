@@ -69,6 +69,6 @@ The directory move stays deferred (owner ruling 2026-12-02; `suprahub.md` §4 + 
 - The `src/supra/` + `src/platforms/` directory move — Qunsultant/cfagent#7259.
 - The lint-rule implementation (forbid deep relative imports, cross-capability internal imports, hardcoded paths) — Qunsultant/cfagent#7188 (already filed).
 - Migrating existing imports to barrels/aliases — Qunsultant/cfagent#7260.
-- Filed alongside this design at the owner's direction, as §15 follow-ups of Qunsultant/cfagent#7033 (not part of this design): claim the unclaimed stock-hub views as SupraRes surfaces — Qunsultant/cfagent#7261; inventory the D1-only products — Qunsultant/cfagent#7263.
+- Filed alongside this design at the owner's direction, as §15 follow-ups of Qunsultant/cfagent#7033 (not part of this design): claim the unclaimed equity-hub views as SupraRes surfaces — Qunsultant/cfagent#7261; inventory the D1-only products — Qunsultant/cfagent#7263.
 
 Deliberately not filed: the SupraHub → SupraLab rename (owner: nothing for now, per PR #7054).

@@ -60,8 +60,8 @@ deterministic. Dispatch: n/a (read path). Residency: n/a. Attendance:
 attended. Evidence: the error notice and the retry action in the record.
 Mechanism (SupraExp way): `src/client/JobsPanel.tsx` already renders a
 danger `Notice` ("Jobs failed to load or update") plus a Refresh button when
-the jobs load fails. **Landed (#7131):** the Stock Hub's Autonomous Screen
-panel (`src/client/StockHub.tsx`) and Morning Digest's Held-for-review panel
+the jobs load fails. **Landed (#7131):** the Equity Hub's Autonomous Screen
+panel (`src/client/EquityHub.tsx`) and Morning Digest's Held-for-review panel
 (`src/client/MorningDigest.tsx`) now render error + Retry and suppress the
 empty text on a failed load — a failed load is never an empty state there.
 The remaining run tables still render their `EmptyState` ("No runs yet")

@@ -845,7 +845,7 @@ Two links per definition:
 - **API** — `/api/catalog/entries/<id>`: the definition itself — its
   parameters, gates, classification, data requirements, and lifecycle
   status, served live by the deployment.
-- **Panel** — [`/?tab=stock-hub&view=patterns`](/?tab=stock-hub&view=patterns):
+- **Panel** — [`/?tab=equity-hub&view=patterns`](/?tab=equity-hub&view=patterns):
   the human view of the catalog in the application. The panel does not
   yet support a per-entry deep link (it reads no entry URL parameter;
   the `appliedPattern` parameter is a screener-apply handoff, not a
@@ -863,129 +863,129 @@ fails the build once they land.
 
 | Definition | Name | Definition (deployment) |
 |---|---|---|
-| `atr` | Average True Range (ATR) | [API](/api/catalog/entries/atr) · [Panel](/?tab=stock-hub&view=patterns) |
-| `bollinger` | Bollinger Bands | [API](/api/catalog/entries/bollinger) · [Panel](/?tab=stock-hub&view=patterns) |
-| `high_52w_distance` | Distance from 52-Week High | [API](/api/catalog/entries/high_52w_distance) · [Panel](/?tab=stock-hub&view=patterns) |
-| `macd` | MACD | [API](/api/catalog/entries/macd) · [Panel](/?tab=stock-hub&view=patterns) |
-| `rsi` | Relative Strength Index (RSI) | [API](/api/catalog/entries/rsi) · [Panel](/?tab=stock-hub&view=patterns) |
-| `sma` | Simple Moving Average (SMA) | [API](/api/catalog/entries/sma) · [Panel](/?tab=stock-hub&view=patterns) |
-| `sma_distance` | Distance from SMA | [API](/api/catalog/entries/sma_distance) · [Panel](/?tab=stock-hub&view=patterns) |
-| `volume_ratio` | Volume Ratio | [API](/api/catalog/entries/volume_ratio) · [Panel](/?tab=stock-hub&view=patterns) |
-| `vwap` | VWAP (anchored at 52-week low) | [API](/api/catalog/entries/vwap) · [Panel](/?tab=stock-hub&view=patterns) |
+| `atr` | Average True Range (ATR) | [API](/api/catalog/entries/atr) · [Panel](/?tab=equity-hub&view=patterns) |
+| `bollinger` | Bollinger Bands | [API](/api/catalog/entries/bollinger) · [Panel](/?tab=equity-hub&view=patterns) |
+| `high_52w_distance` | Distance from 52-Week High | [API](/api/catalog/entries/high_52w_distance) · [Panel](/?tab=equity-hub&view=patterns) |
+| `macd` | MACD | [API](/api/catalog/entries/macd) · [Panel](/?tab=equity-hub&view=patterns) |
+| `rsi` | Relative Strength Index (RSI) | [API](/api/catalog/entries/rsi) · [Panel](/?tab=equity-hub&view=patterns) |
+| `sma` | Simple Moving Average (SMA) | [API](/api/catalog/entries/sma) · [Panel](/?tab=equity-hub&view=patterns) |
+| `sma_distance` | Distance from SMA | [API](/api/catalog/entries/sma_distance) · [Panel](/?tab=equity-hub&view=patterns) |
+| `volume_ratio` | Volume Ratio | [API](/api/catalog/entries/volume_ratio) · [Panel](/?tab=equity-hub&view=patterns) |
+| `vwap` | VWAP (anchored at 52-week low) | [API](/api/catalog/entries/vwap) · [Panel](/?tab=equity-hub&view=patterns) |
 
 #### Equity patterns
 
 | Definition | Name | Definition (deployment) |
 |---|---|---|
-| `baseBreakout` | Base Breakout | [API](/api/catalog/entries/baseBreakout) · [Panel](/?tab=stock-hub&view=patterns) |
-| `pullback_reversion` | Stock Pullback / Mean Reversion | [API](/api/catalog/entries/pullback_reversion) · [Panel](/?tab=stock-hub&view=patterns) |
-| `trend_breakout` | Stock Trend / Breakout | [API](/api/catalog/entries/trend_breakout) · [Panel](/?tab=stock-hub&view=patterns) |
+| `baseBreakout` | Base Breakout | [API](/api/catalog/entries/baseBreakout) · [Panel](/?tab=equity-hub&view=patterns) |
+| `pullback_reversion` | Stock Pullback / Mean Reversion | [API](/api/catalog/entries/pullback_reversion) · [Panel](/?tab=equity-hub&view=patterns) |
+| `trend_breakout` | Stock Trend / Breakout | [API](/api/catalog/entries/trend_breakout) · [Panel](/?tab=equity-hub&view=patterns) |
 
 #### Equity signals
 
 | Definition | Name | Definition (deployment) |
 |---|---|---|
-| `factor_grade_momentum` | Factor Grade: Momentum | [API](/api/catalog/entries/factor_grade_momentum) · [Panel](/?tab=stock-hub&view=patterns) |
-| `factor_grade_value` | Factor Grade: Value | [API](/api/catalog/entries/factor_grade_value) · [Panel](/?tab=stock-hub&view=patterns) |
-| `rangezone_neutral` | RangeZone: Neutral | [API](/api/catalog/entries/rangezone_neutral) · [Panel](/?tab=stock-hub&view=patterns) |
-| `rangezone_overbought` | RangeZone: Overbought | [API](/api/catalog/entries/rangezone_overbought) · [Panel](/?tab=stock-hub&view=patterns) |
-| `rangezone_oversold` | RangeZone: Oversold | [API](/api/catalog/entries/rangezone_oversold) · [Panel](/?tab=stock-hub&view=patterns) |
-| `screener_bullish_momentum` | Screener: Bullish Momentum | [API](/api/catalog/entries/screener_bullish_momentum) · [Panel](/?tab=stock-hub&view=patterns) |
-| `screener_overbought` | Screener: Overbought | [API](/api/catalog/entries/screener_overbought) · [Panel](/?tab=stock-hub&view=patterns) |
-| `screener_oversold_bounce` | Screener: Oversold Bounce | [API](/api/catalog/entries/screener_oversold_bounce) · [Panel](/?tab=stock-hub&view=patterns) |
-| `screener_range_bound` | Screener: Range Bound | [API](/api/catalog/entries/screener_range_bound) · [Panel](/?tab=stock-hub&view=patterns) |
-| `valuezone_fair` | ValueZone: Fair | [API](/api/catalog/entries/valuezone_fair) · [Panel](/?tab=stock-hub&view=patterns) |
-| `valuezone_overvalued` | ValueZone: Overvalued | [API](/api/catalog/entries/valuezone_overvalued) · [Panel](/?tab=stock-hub&view=patterns) |
-| `valuezone_undervalued` | ValueZone: Undervalued | [API](/api/catalog/entries/valuezone_undervalued) · [Panel](/?tab=stock-hub&view=patterns) |
+| `factor_grade_momentum` | Factor Grade: Momentum | [API](/api/catalog/entries/factor_grade_momentum) · [Panel](/?tab=equity-hub&view=patterns) |
+| `factor_grade_value` | Factor Grade: Value | [API](/api/catalog/entries/factor_grade_value) · [Panel](/?tab=equity-hub&view=patterns) |
+| `rangezone_neutral` | RangeZone: Neutral | [API](/api/catalog/entries/rangezone_neutral) · [Panel](/?tab=equity-hub&view=patterns) |
+| `rangezone_overbought` | RangeZone: Overbought | [API](/api/catalog/entries/rangezone_overbought) · [Panel](/?tab=equity-hub&view=patterns) |
+| `rangezone_oversold` | RangeZone: Oversold | [API](/api/catalog/entries/rangezone_oversold) · [Panel](/?tab=equity-hub&view=patterns) |
+| `screener_bullish_momentum` | Screener: Bullish Momentum | [API](/api/catalog/entries/screener_bullish_momentum) · [Panel](/?tab=equity-hub&view=patterns) |
+| `screener_overbought` | Screener: Overbought | [API](/api/catalog/entries/screener_overbought) · [Panel](/?tab=equity-hub&view=patterns) |
+| `screener_oversold_bounce` | Screener: Oversold Bounce | [API](/api/catalog/entries/screener_oversold_bounce) · [Panel](/?tab=equity-hub&view=patterns) |
+| `screener_range_bound` | Screener: Range Bound | [API](/api/catalog/entries/screener_range_bound) · [Panel](/?tab=equity-hub&view=patterns) |
+| `valuezone_fair` | ValueZone: Fair | [API](/api/catalog/entries/valuezone_fair) · [Panel](/?tab=equity-hub&view=patterns) |
+| `valuezone_overvalued` | ValueZone: Overvalued | [API](/api/catalog/entries/valuezone_overvalued) · [Panel](/?tab=equity-hub&view=patterns) |
+| `valuezone_undervalued` | ValueZone: Undervalued | [API](/api/catalog/entries/valuezone_undervalued) · [Panel](/?tab=equity-hub&view=patterns) |
 
 #### Equity strategies
 
 | Definition | Name | Definition (deployment) |
 |---|---|---|
-| `mean_reversion` | Mean Reversion (dip) | [API](/api/catalog/entries/mean_reversion) · [Panel](/?tab=stock-hub&view=patterns) |
-| `sma_crossover` | SMA Crossover | [API](/api/catalog/entries/sma_crossover) · [Panel](/?tab=stock-hub&view=patterns) |
+| `mean_reversion` | Mean Reversion (dip) | [API](/api/catalog/entries/mean_reversion) · [Panel](/?tab=equity-hub&view=patterns) |
+| `sma_crossover` | SMA Crossover | [API](/api/catalog/entries/sma_crossover) · [Panel](/?tab=equity-hub&view=patterns) |
 
 #### Options strategies (73)
 
 | Strategy | Directional class | Category | Risk type | Definition (deployment) |
 |---|---|---|---|---|
-| `bear_call_ladder` | bullish | ratio | Defined | [API](/api/catalog/entries/bear_call_ladder) · [Panel](/?tab=stock-hub&view=patterns) |
-| `big_lizard` | bullish | multi | Undefined | [API](/api/catalog/entries/big_lizard) · [Panel](/?tab=stock-hub&view=patterns) |
-| `box_spread` | neutral | arbitrage | Defined | [API](/api/catalog/entries/box_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `broken_wing_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/broken_wing_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `bull_put_ladder` | bearish | ratio | Defined | [API](/api/catalog/entries/bull_put_ladder) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_backspread` | very_bullish | ratio | Defined | [API](/api/catalog/entries/call_backspread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_calendar` | neutral | time | Defined | [API](/api/catalog/entries/call_calendar) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_credit_spread` | bearish | vertical | Defined | [API](/api/catalog/entries/call_credit_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_debit_spread` | very_bullish | vertical | Defined | [API](/api/catalog/entries/call_debit_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_diagonal` | bullish | time | Defined | [API](/api/catalog/entries/call_diagonal) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_ladder` | bullish | ratio | Undefined | [API](/api/catalog/entries/call_ladder) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_ratio_spread` | bullish | ratio | Undefined | [API](/api/catalog/entries/call_ratio_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `call_ratio_write` | neutral | stock | Covered | [API](/api/catalog/entries/call_ratio_write) · [Panel](/?tab=stock-hub&view=patterns) |
-| `cash_secured_put` | bullish | single | Defined | [API](/api/catalog/entries/cash_secured_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `conversion` | neutral | arbitrage | Defined | [API](/api/catalog/entries/conversion) · [Panel](/?tab=stock-hub&view=patterns) |
-| `covered_call` | bullish | stock | Covered | [API](/api/catalog/entries/covered_call) · [Panel](/?tab=stock-hub&view=patterns) |
-| `covered_put` | bearish | stock | Covered | [API](/api/catalog/entries/covered_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `covered_short_straddle` | neutral | stock | Covered | [API](/api/catalog/entries/covered_short_straddle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `covered_strangle` | neutral | stock | Covered | [API](/api/catalog/entries/covered_strangle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `double_calendar` | neutral | time | Defined | [API](/api/catalog/entries/double_calendar) · [Panel](/?tab=stock-hub&view=patterns) |
-| `double_diagonal` | neutral | time | Defined | [API](/api/catalog/entries/double_diagonal) · [Panel](/?tab=stock-hub&view=patterns) |
-| `inverse_call_broken_wing` | directional | butterfly | Defined | [API](/api/catalog/entries/inverse_call_broken_wing) · [Panel](/?tab=stock-hub&view=patterns) |
-| `inverse_put_broken_wing` | directional | butterfly | Defined | [API](/api/catalog/entries/inverse_put_broken_wing) · [Panel](/?tab=stock-hub&view=patterns) |
-| `iron_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/iron_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `iron_condor` | neutral | condor | Defined | [API](/api/catalog/entries/iron_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `iron_condor_unbalanced` | neutral | condor | Defined | [API](/api/catalog/entries/iron_condor_unbalanced) · [Panel](/?tab=stock-hub&view=patterns) |
-| `jade_lizard` | bullish | multi | Undefined | [API](/api/catalog/entries/jade_lizard) · [Panel](/?tab=stock-hub&view=patterns) |
-| `jelly_roll` | neutral | arbitrage | Defined | [API](/api/catalog/entries/jelly_roll) · [Panel](/?tab=stock-hub&view=patterns) |
-| `leaps_call` | very_bullish | single | Defined | [API](/api/catalog/entries/leaps_call) · [Panel](/?tab=stock-hub&view=patterns) |
-| `leaps_put` | very_bearish | single | Defined | [API](/api/catalog/entries/leaps_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_call_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/long_call_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_call_condor` | neutral | condor | Defined | [API](/api/catalog/entries/long_call_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_guts` | directional | volatility | Defined | [API](/api/catalog/entries/long_guts) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_put` | very_bearish | single | Defined | [API](/api/catalog/entries/long_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_put_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/long_put_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_put_condor` | neutral | condor | Defined | [API](/api/catalog/entries/long_put_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_straddle` | directional | volatility | Defined | [API](/api/catalog/entries/long_straddle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_strangle` | directional | volatility | Defined | [API](/api/catalog/entries/long_strangle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `poor_mans_covered_call` | bullish | time | Defined | [API](/api/catalog/entries/poor_mans_covered_call) · [Panel](/?tab=stock-hub&view=patterns) |
-| `poor_mans_covered_put` | bearish | time | Defined | [API](/api/catalog/entries/poor_mans_covered_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `protective_call` | very_bearish | stock | Defined | [API](/api/catalog/entries/protective_call) · [Panel](/?tab=stock-hub&view=patterns) |
-| `protective_collar` | bullish | stock | Covered | [API](/api/catalog/entries/protective_collar) · [Panel](/?tab=stock-hub&view=patterns) |
-| `protective_put` | bullish | stock | Defined | [API](/api/catalog/entries/protective_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_backspread` | very_bearish | ratio | Defined | [API](/api/catalog/entries/put_backspread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_calendar` | neutral | time | Defined | [API](/api/catalog/entries/put_calendar) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_credit_spread` | bullish | vertical | Defined | [API](/api/catalog/entries/put_credit_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_debit_spread` | very_bearish | vertical | Defined | [API](/api/catalog/entries/put_debit_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_diagonal` | bearish | time | Defined | [API](/api/catalog/entries/put_diagonal) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_ladder` | bearish | ratio | Undefined | [API](/api/catalog/entries/put_ladder) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_ratio_spread` | bearish | ratio | Undefined | [API](/api/catalog/entries/put_ratio_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `put_ratio_write` | neutral | stock | Covered | [API](/api/catalog/entries/put_ratio_write) · [Panel](/?tab=stock-hub&view=patterns) |
-| `reverse_conversion` | neutral | arbitrage | Defined | [API](/api/catalog/entries/reverse_conversion) · [Panel](/?tab=stock-hub&view=patterns) |
-| `reverse_iron_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/reverse_iron_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `reverse_iron_condor` | directional | condor | Defined | [API](/api/catalog/entries/reverse_iron_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `reverse_jade_lizard` | bearish | multi | Undefined | [API](/api/catalog/entries/reverse_jade_lizard) · [Panel](/?tab=stock-hub&view=patterns) |
-| `risk_reversal` | very_bullish | synthetic | Undefined | [API](/api/catalog/entries/risk_reversal) · [Panel](/?tab=stock-hub&view=patterns) |
-| `seagull` | bullish | multi | Undefined | [API](/api/catalog/entries/seagull) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_box_spread` | neutral | arbitrage | Defined | [API](/api/catalog/entries/short_box_spread) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_call` | bearish | single | Undefined | [API](/api/catalog/entries/short_call) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_call_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/short_call_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_call_condor` | directional | condor | Defined | [API](/api/catalog/entries/short_call_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_guts` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_guts) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_put_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/short_put_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_put_condor` | directional | condor | Defined | [API](/api/catalog/entries/short_put_condor) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_straddle` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_straddle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `short_strangle` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_strangle) · [Panel](/?tab=stock-hub&view=patterns) |
-| `skip_strike_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/skip_strike_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `strap` | bullish | volatility | Defined | [API](/api/catalog/entries/strap) · [Panel](/?tab=stock-hub&view=patterns) |
-| `strip` | bearish | volatility | Defined | [API](/api/catalog/entries/strip) · [Panel](/?tab=stock-hub&view=patterns) |
-| `synthetic_long_stock` | very_bullish | synthetic | Undefined | [API](/api/catalog/entries/synthetic_long_stock) · [Panel](/?tab=stock-hub&view=patterns) |
-| `synthetic_short_stock` | very_bearish | synthetic | Undefined | [API](/api/catalog/entries/synthetic_short_stock) · [Panel](/?tab=stock-hub&view=patterns) |
-| `unbalanced_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/unbalanced_butterfly) · [Panel](/?tab=stock-hub&view=patterns) |
-| `unbalanced_condor` | neutral | condor | Defined | [API](/api/catalog/entries/unbalanced_condor) · [Panel](/?tab=stock-hub&view=patterns) |
+| `bear_call_ladder` | bullish | ratio | Defined | [API](/api/catalog/entries/bear_call_ladder) · [Panel](/?tab=equity-hub&view=patterns) |
+| `big_lizard` | bullish | multi | Undefined | [API](/api/catalog/entries/big_lizard) · [Panel](/?tab=equity-hub&view=patterns) |
+| `box_spread` | neutral | arbitrage | Defined | [API](/api/catalog/entries/box_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `broken_wing_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/broken_wing_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `bull_put_ladder` | bearish | ratio | Defined | [API](/api/catalog/entries/bull_put_ladder) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_backspread` | very_bullish | ratio | Defined | [API](/api/catalog/entries/call_backspread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_calendar` | neutral | time | Defined | [API](/api/catalog/entries/call_calendar) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_credit_spread` | bearish | vertical | Defined | [API](/api/catalog/entries/call_credit_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_debit_spread` | very_bullish | vertical | Defined | [API](/api/catalog/entries/call_debit_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_diagonal` | bullish | time | Defined | [API](/api/catalog/entries/call_diagonal) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_ladder` | bullish | ratio | Undefined | [API](/api/catalog/entries/call_ladder) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_ratio_spread` | bullish | ratio | Undefined | [API](/api/catalog/entries/call_ratio_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `call_ratio_write` | neutral | stock | Covered | [API](/api/catalog/entries/call_ratio_write) · [Panel](/?tab=equity-hub&view=patterns) |
+| `cash_secured_put` | bullish | single | Defined | [API](/api/catalog/entries/cash_secured_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `conversion` | neutral | arbitrage | Defined | [API](/api/catalog/entries/conversion) · [Panel](/?tab=equity-hub&view=patterns) |
+| `covered_call` | bullish | stock | Covered | [API](/api/catalog/entries/covered_call) · [Panel](/?tab=equity-hub&view=patterns) |
+| `covered_put` | bearish | stock | Covered | [API](/api/catalog/entries/covered_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `covered_short_straddle` | neutral | stock | Covered | [API](/api/catalog/entries/covered_short_straddle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `covered_strangle` | neutral | stock | Covered | [API](/api/catalog/entries/covered_strangle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `double_calendar` | neutral | time | Defined | [API](/api/catalog/entries/double_calendar) · [Panel](/?tab=equity-hub&view=patterns) |
+| `double_diagonal` | neutral | time | Defined | [API](/api/catalog/entries/double_diagonal) · [Panel](/?tab=equity-hub&view=patterns) |
+| `inverse_call_broken_wing` | directional | butterfly | Defined | [API](/api/catalog/entries/inverse_call_broken_wing) · [Panel](/?tab=equity-hub&view=patterns) |
+| `inverse_put_broken_wing` | directional | butterfly | Defined | [API](/api/catalog/entries/inverse_put_broken_wing) · [Panel](/?tab=equity-hub&view=patterns) |
+| `iron_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/iron_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `iron_condor` | neutral | condor | Defined | [API](/api/catalog/entries/iron_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `iron_condor_unbalanced` | neutral | condor | Defined | [API](/api/catalog/entries/iron_condor_unbalanced) · [Panel](/?tab=equity-hub&view=patterns) |
+| `jade_lizard` | bullish | multi | Undefined | [API](/api/catalog/entries/jade_lizard) · [Panel](/?tab=equity-hub&view=patterns) |
+| `jelly_roll` | neutral | arbitrage | Defined | [API](/api/catalog/entries/jelly_roll) · [Panel](/?tab=equity-hub&view=patterns) |
+| `leaps_call` | very_bullish | single | Defined | [API](/api/catalog/entries/leaps_call) · [Panel](/?tab=equity-hub&view=patterns) |
+| `leaps_put` | very_bearish | single | Defined | [API](/api/catalog/entries/leaps_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_call_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/long_call_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_call_condor` | neutral | condor | Defined | [API](/api/catalog/entries/long_call_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_guts` | directional | volatility | Defined | [API](/api/catalog/entries/long_guts) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_put` | very_bearish | single | Defined | [API](/api/catalog/entries/long_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_put_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/long_put_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_put_condor` | neutral | condor | Defined | [API](/api/catalog/entries/long_put_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_straddle` | directional | volatility | Defined | [API](/api/catalog/entries/long_straddle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_strangle` | directional | volatility | Defined | [API](/api/catalog/entries/long_strangle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `poor_mans_covered_call` | bullish | time | Defined | [API](/api/catalog/entries/poor_mans_covered_call) · [Panel](/?tab=equity-hub&view=patterns) |
+| `poor_mans_covered_put` | bearish | time | Defined | [API](/api/catalog/entries/poor_mans_covered_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `protective_call` | very_bearish | stock | Defined | [API](/api/catalog/entries/protective_call) · [Panel](/?tab=equity-hub&view=patterns) |
+| `protective_collar` | bullish | stock | Covered | [API](/api/catalog/entries/protective_collar) · [Panel](/?tab=equity-hub&view=patterns) |
+| `protective_put` | bullish | stock | Defined | [API](/api/catalog/entries/protective_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_backspread` | very_bearish | ratio | Defined | [API](/api/catalog/entries/put_backspread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_calendar` | neutral | time | Defined | [API](/api/catalog/entries/put_calendar) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_credit_spread` | bullish | vertical | Defined | [API](/api/catalog/entries/put_credit_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_debit_spread` | very_bearish | vertical | Defined | [API](/api/catalog/entries/put_debit_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_diagonal` | bearish | time | Defined | [API](/api/catalog/entries/put_diagonal) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_ladder` | bearish | ratio | Undefined | [API](/api/catalog/entries/put_ladder) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_ratio_spread` | bearish | ratio | Undefined | [API](/api/catalog/entries/put_ratio_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `put_ratio_write` | neutral | stock | Covered | [API](/api/catalog/entries/put_ratio_write) · [Panel](/?tab=equity-hub&view=patterns) |
+| `reverse_conversion` | neutral | arbitrage | Defined | [API](/api/catalog/entries/reverse_conversion) · [Panel](/?tab=equity-hub&view=patterns) |
+| `reverse_iron_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/reverse_iron_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `reverse_iron_condor` | directional | condor | Defined | [API](/api/catalog/entries/reverse_iron_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `reverse_jade_lizard` | bearish | multi | Undefined | [API](/api/catalog/entries/reverse_jade_lizard) · [Panel](/?tab=equity-hub&view=patterns) |
+| `risk_reversal` | very_bullish | synthetic | Undefined | [API](/api/catalog/entries/risk_reversal) · [Panel](/?tab=equity-hub&view=patterns) |
+| `seagull` | bullish | multi | Undefined | [API](/api/catalog/entries/seagull) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_box_spread` | neutral | arbitrage | Defined | [API](/api/catalog/entries/short_box_spread) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_call` | bearish | single | Undefined | [API](/api/catalog/entries/short_call) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_call_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/short_call_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_call_condor` | directional | condor | Defined | [API](/api/catalog/entries/short_call_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_guts` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_guts) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_put_butterfly` | directional | butterfly | Defined | [API](/api/catalog/entries/short_put_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_put_condor` | directional | condor | Defined | [API](/api/catalog/entries/short_put_condor) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_straddle` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_straddle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `short_strangle` | neutral | volatility | Undefined | [API](/api/catalog/entries/short_strangle) · [Panel](/?tab=equity-hub&view=patterns) |
+| `skip_strike_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/skip_strike_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `strap` | bullish | volatility | Defined | [API](/api/catalog/entries/strap) · [Panel](/?tab=equity-hub&view=patterns) |
+| `strip` | bearish | volatility | Defined | [API](/api/catalog/entries/strip) · [Panel](/?tab=equity-hub&view=patterns) |
+| `synthetic_long_stock` | very_bullish | synthetic | Undefined | [API](/api/catalog/entries/synthetic_long_stock) · [Panel](/?tab=equity-hub&view=patterns) |
+| `synthetic_short_stock` | very_bearish | synthetic | Undefined | [API](/api/catalog/entries/synthetic_short_stock) · [Panel](/?tab=equity-hub&view=patterns) |
+| `unbalanced_butterfly` | neutral | butterfly | Defined | [API](/api/catalog/entries/unbalanced_butterfly) · [Panel](/?tab=equity-hub&view=patterns) |
+| `unbalanced_condor` | neutral | condor | Defined | [API](/api/catalog/entries/unbalanced_condor) · [Panel](/?tab=equity-hub&view=patterns) |
 
 #### Tombstones (retired names, content merged into survivors)
 
 | Retired id | Survivor | Survivor entry (deployment) |
 |---|---|---|
-| `short_put` | `cash_secured_put` | [cash_secured_put](/api/catalog/entries/cash_secured_put) · [Panel](/?tab=stock-hub&view=patterns) |
-| `long_call` | `leaps_call` | [leaps_call](/api/catalog/entries/leaps_call) · [Panel](/?tab=stock-hub&view=patterns) |
+| `short_put` | `cash_secured_put` | [cash_secured_put](/api/catalog/entries/cash_secured_put) · [Panel](/?tab=equity-hub&view=patterns) |
+| `long_call` | `leaps_call` | [leaps_call](/api/catalog/entries/leaps_call) · [Panel](/?tab=equity-hub&view=patterns) |

@@ -117,8 +117,8 @@ Create the folder structure first, bring files in later. SupraExp home
 hubs/<hub> (existing core/adapters/doors/ports/config retained, one
 home, no duplicates). EquityHub (`hubs/equityhub/`: new-screen,
 run-report, presets, patterns, opportunity-hunt, research) replaces
-the StockHub screener surface complete: `src/client/EquityHub.tsx`
-renders untouched at `?tab=stock-hub`; Stock Screener v2 is a
+the EquityHub screener surface complete: `src/client/EquityHub.tsx`
+renders untouched at `?tab=equity-hub`; Stock Screener v2 is a
 separate own sub-menu entry + sub-tab at `?tab=stock-screener-v2`
 rendering the generated Fluent page only with canonical SupraReg
 pickers (owner correction 2026-12-19), its
@@ -307,6 +307,6 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).

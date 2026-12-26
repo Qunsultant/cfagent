@@ -755,7 +755,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 - File: `src/client/optionsResearch.css` → `src/client/optionsResearch.deprecated.css`
 - Date: 2026-11-17
-- Reason: Issue #5178 (sub of #3695, S-U7) deprecates the bespoke CSS files per gitops §22 (rename form): renamed in place, its 2 importers (`src/client/ScreenersHub.tsx`, `src/client/StockHub.tsx`) updated to the new path, and a deprecation header added. Rules unchanged. 95 selectors, 8 with live users in 12 files; 87 unused. This copy differs from `src/client/options/optionsResearch.css` (158 changed lines, different tail block) — the pair is NOT unified in this slice (separate migration; importer sets differ).
+- Reason: Issue #5178 (sub of #3695, S-U7) deprecates the bespoke CSS files per gitops §22 (rename form): renamed in place, its 2 importers (`src/client/ScreenersHub.tsx`, `src/client/EquityHub.tsx`) updated to the new path, and a deprecation header added. Rules unchanged. 95 selectors, 8 with live users in 12 files; 87 unused. This copy differs from `src/client/options/optionsResearch.css` (158 changed lines, different tail block) — the pair is NOT unified in this slice (separate migration; importer sets differ).
 - Replacement: `src/client/components/ui/primitives.css` (ui-* utilities) and `src/client/tokens.css` (design tokens).
 - Consumers at deprecation: 12 files use its 8 live selectors.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.

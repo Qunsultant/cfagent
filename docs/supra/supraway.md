@@ -506,7 +506,7 @@ share the one record shape. (9) Zero-caller proof: legacy
 routes/handlers/commands/surfaces retired in the same PR
 deprecate→archive (path-mirrored, ledger-recorded) only with grep-proved
 zero callers both directions; a remaining caller fails; surface replacement
-(StockHub -> EquityHub) proves section-for-section equivalence by census
+(EquityHub -> EquityHub) proves section-for-section equivalence by census
 before the legacy surface exits. (10) Planted-violation proof: each pin
 ships with a planted violation test proving it bites — a gate that has
 never failed is not evidence. (11) Preflight + Policy Gate: the pins run
@@ -1024,7 +1024,7 @@ files, 912 lines); the header violation is exactly 1 site; 8 patterns
 clean (context, scheduler, workflow engine, queues, toast, modal,
 markdown, cards, feature flags). 10 open verifications for S2. Before
 S1 the working baseline was: 2 live tab systems; 0 hunt outcome codes;
-1 header-mutation class; silent-failure rendering in StockHub.
+1 header-mutation class; silent-failure rendering in EquityHub.
 
 **Effectiveness measures (does it achieve the aim).**
 
@@ -1122,7 +1122,7 @@ The run ways SupraWay already catalogues (deterministic/non-deterministic screen
 
 The ways are defined in §2 (pointer table §11.4); the programme now builds their
 mechanisms slice by slice under epic #7048. Process first: the hunt +
-stock-hub build (#7047) follows the process — it is the first consumer,
+equity-hub build (#7047) follows the process — it is the first consumer,
 not a parallel build. The tab standard (#7046: Autopilot's Tabs primitive
 as the one tab system) is the first Building enforcement consumer. One
 slice at a time; program review when each slice closes (§15); drift

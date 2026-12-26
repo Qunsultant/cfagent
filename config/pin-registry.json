@@ -729,7 +729,7 @@
         "src/aspects/errorCodes.ts",
         "src/breakers/breakerPorts.ts",
         "src/client/ScreenersHub.tsx",
-        "src/client/StockHub.tsx",
+        "src/client/EquityHub.tsx",
         "src/client/featureFlagClasses.ts",
         "archive/src/client/options/strategyLibrary.deprecated.ts",
         "src/client/pollingConfig.ts",

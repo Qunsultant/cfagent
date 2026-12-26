@@ -4,7 +4,7 @@
   dual-homed addresses retire onto the home where their workflow lives,
   via `legacyDualHomeRedirect` (applied in `Chat.tsx` `applyRoute`
   before the tab is adopted) — `?tab=screeners` onto the Assets Hub,
-  `?tab=research` onto `?tab=stock-hub&view=research`,
+  `?tab=research` onto `?tab=equity-hub&view=research`,
   `?tab=options-flows` onto `?tab=options&view=options-flows`,
   `?tab=risk-analysis` onto `?tab=order&orderTab=risk`, and
   `?tab=approvals` onto `?tab=order&orderTab=approvals` (reversing

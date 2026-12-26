@@ -43,7 +43,7 @@ describe("persona selector (#7838)", () => {
 
   it("consumer sees research/execution, not schedules/admin", () => {
     expect(personaAllows("consumer", "stock-screener-v2")).toBe(true);
-    expect(personaAllows("consumer", "stock-hub:research")).toBe(true);
+    expect(personaAllows("consumer", "equity-hub:research")).toBe(true);
     expect(personaAllows("consumer", "schedules")).toBe(false);
     expect(personaAllows("consumer", "platform-admin")).toBe(false);
     expect(personaAllows("admin", "platform-admin")).toBe(true);
@@ -58,7 +58,7 @@ describe("persona selector (#7838)", () => {
   it("direct URL outside persona refuses coded; inside passes; unknown passes", () => {
     const refusal = personaUrlRefusal("consumer", "schedules", null);
     expect(refusal?.code).toBe(PERSONA_FORBIDDEN_CODE);
-    expect(personaUrlRefusal("consumer", "stock-hub", "research")).toBeNull();
+    expect(personaUrlRefusal("consumer", "equity-hub", "research")).toBeNull();
     expect(personaUrlRefusal("admin", "schedules", null)).toBeNull();
     expect(personaUrlRefusal("consumer", "no-such-tab", null)).toBeNull();
   });

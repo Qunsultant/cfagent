@@ -57,9 +57,9 @@ describe("persona composition derivation (#7946)", () => {
     const surfaceByName: Record<string, string> = {
       screener_screen_run: "stock-screener-v2:screener",
       screener_screen_read: "stock-screener-v2:screener",
-      screener_presets_list: "stock-hub:presets",
-      screener_presets_create: "stock-hub:presets",
-      screener_presets_delete: "stock-hub:presets",
+      screener_presets_list: "equity-hub:presets",
+      screener_presets_create: "equity-hub:presets",
+      screener_presets_delete: "equity-hub:presets",
       screener_report_regenerate_run: "stock-screener-v2:runs",
       screener_report_pdf_download: "stock-screener-v2:runs",
       screener_report_xlsx_download: "stock-screener-v2:runs",

@@ -117,7 +117,7 @@ export interface User {
 export type TradingSubTab =
   | "autopilot"
   | "scanner"
-  | "stock-hub"
+  | "equity-hub"
   | "stock-screener-v2"
   | "reports"
   | "goal-screen"
@@ -287,8 +287,8 @@ export function TradeHub({
   // Issue 4627: no initialTab — EquityHub reads its tab from the
   // URL through the shared hook; the hook's defaultTab ("stocks")
   // covers the bare URL.
-  // #7838 owner correction: original EquityHub/StockHub untouched at
-  // its own ?tab=stock-hub entry; Stock Screener v2 is its own
+  // #7838 owner correction: original EquityHub/EquityHub untouched at
+  // its own ?tab=equity-hub entry; Stock Screener v2 is its own
   // sub-menu entry + sub-tab rendering the Fluent page only.
   const renderEquityHub = () => (
     <EquityHub
@@ -1877,7 +1877,7 @@ export function TradeHub({
     const tabLabels: Record<typeof effectiveSubTab, string> = {
       autopilot: "Autopilot Control Center",
       scanner: "Strategy/Symbol Scanner",
-      "stock-hub": "Equity Hub",
+      "equity-hub": "Equity Hub",
       "stock-screener-v2": "Stock Screener v2",
       reports: "Reports",
       "goal-screen": "Goal Screen",
@@ -2312,7 +2312,7 @@ export function TradeHub({
       {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
 
       {effectiveSubTab === "assets-hub" && renderScreenersHub()}
-      {effectiveSubTab === "stock-hub" && renderEquityHub()}
+      {effectiveSubTab === "equity-hub" && renderEquityHub()}
       {effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}
 
       {/* Issue #2970: reports, schedules, goal-screen, review, and

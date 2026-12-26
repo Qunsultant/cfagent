@@ -11,8 +11,8 @@
  * Ratchet: successorLess / unmarked / missingSuccessor /
  * deprecatedSuccessor / duplicateExtra / archiveEqualsLive may only
  * fall against config/archive-census-baseline.json. Any increase fails
- * with an exact coded line; a decrease passes and names the baseline
- * regeneration owed in the same PR. Missing baseline fails closed.
+ * with an exact coded line; any stale baseline (decrease not regenerated
+ * in the same PR) fails ARCHIVE_CENSUS_BASELINE_STALE. Missing baseline fails closed.
  *
  * Usage: node scripts/ci/archive-census.mjs [--root <dir>]
  *        [--baseline <file>] [--write-baseline] [--json]
@@ -115,6 +115,9 @@ export function compare(current, baseline) {
       );
     } else if (current[metric] < baseline[metric]) {
       shrunk.push(`${metric} ${baseline[metric]}->${current[metric]}`);
+      failures.push(
+        `ARCHIVE_CENSUS_BASELINE_STALE ${metric} baseline=${baseline[metric]} current=${current[metric]} — regenerate mechanically in this PR: node scripts/ci/archive-census.mjs --write-baseline`,
+      );
     }
   }
   return { failures, shrunk };

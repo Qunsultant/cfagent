@@ -86,7 +86,7 @@
  * is the three-way union of main's inline baseline (which carries
  * the #8051/#2363 doc-move dispositions) and the head branch's
  * extracted baseline additions (schema-split files, migration
- * snapshots, StockHub — INTEGRATION), then reconciled to the
+ * snapshots, EquityHub — INTEGRATION), then reconciled to the
  * merged tree: rows for documents moved verbatim under
  * docs/architecture/domains/ keep their counts at the new path
  * (HISTORICAL/INTEGRATION as before, PLATFORM slice transferred

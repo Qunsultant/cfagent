@@ -97,19 +97,19 @@ export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly string[]>> = {
   scheduleId: ["workflow-runs"],
   reports: ["workflow-runs"],
   trigger: ["workflow-runs"],
-  screenerTab: ["options", "stock-hub"],
+  screenerTab: ["options", "equity-hub"],
   research: ["options"],
   discoveryView: ["options"],
   checkoutTab: ["checkout"],
   // Issue #4576: the nested hub panels get their own params, so an inner
   // sub-tab never overwrites the hub tab it is nested inside. `flowsTab`
   // is OptionsFlowsHub's tab set (host: the options hub's `view=options-flows`);
-  // `researchTab` is MarketDataResearchHub's (host: `?tab=stock-hub&view=research`).
+  // `researchTab` is MarketDataResearchHub's (host: `?tab=equity-hub&view=research`).
   // Issue #4626: both standalone hosts are retired — the flows and research
   // addresses redirect onto those nested homes, so the retired ids no
   // longer own their param.
   flowsTab: ["options"],
-  researchTab: ["stock-hub"],
+  researchTab: ["equity-hub"],
   // Issue #3121 S2: the schedules home's deep links — `schedule=<id>`
   // (one schedule) and `run=<id>` (one job's run history) — are owned
   // by the home, so they survive navigation to it and drop on the way
@@ -338,13 +338,13 @@ export function legacyDualHomeRedirect(search: string): LegacyProductRedirect | 
     if (view === "track-record") return { tab: "track-record" };
     return { tab: "assets-hub" };
   }
-  // #7838: stock-hub is the original EquityHub address again;
+  // #7838: equity-hub is the original EquityHub address again;
   // stock-screener-v2 is the separate Fluent page. No redirect.
   if (tab === "research") {
     const researchTab = params.get("researchTab") ?? "";
     return researchTab
-      ? { tab: "stock-hub", view: "research", params: { researchTab } }
-      : { tab: "stock-hub", view: "research" };
+      ? { tab: "equity-hub", view: "research", params: { researchTab } }
+      : { tab: "equity-hub", view: "research" };
   }
   if (tab === "options-flows") {
     const flowsTab = params.get("flowsTab") ?? "";

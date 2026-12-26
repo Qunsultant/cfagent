@@ -116,7 +116,7 @@ retirements removed two nav entries while new routes landed
   sub-menu (the hosted set: options-flows, research, docs,
   workflows, endpoints, platform-admin, and the six Billing pages)
   do not repeat as top-level items.
-- **Sub-menus** from the sub-menu configs (stock-hub,
+- **Sub-menus** from the sub-menu configs (equity-hub,
   options-screener, assets-hub, workflow-runs, agents,
   platform-admin, sandbox, orders, billing, payments, planned).
   Special assemblies: the goal-screen item in Intelligence,
@@ -205,7 +205,7 @@ Every left-nav page renders inside `PageShell`
 The one recorded deferral is `chat` itself, deferred by product
 decision (ADR-0021) — deferred, not grandfathered, and not a
 register entry (there is no register; §3.6 is VOID per Q6). Hub pages
-(StockHub, OptionsHub, ScreenersHub) render through the trading
+(EquityHub, OptionsHub, ScreenersHub) render through the trading
 hub outlet, not PageShell; that is architecture (§1.4), not an
 exemption from it.
 
@@ -796,7 +796,7 @@ change and updates its pins in the same PR):
    rightContent support the primitive does not have — plus
    fixing `CapabilityNavBar`'s hardcoded
    `aria-controls="screener-tabpanel-<id>"`, which dangles on
-   6 of its 8 consumers (only ScreenersHub and StockHub render
+   6 of its 8 consumers (only ScreenersHub and EquityHub render
    panels with `screener-tabpanel-*` ids).
 
 ### 3.5 What the rule does NOT collapse
@@ -811,7 +811,7 @@ change and updates its pins in the same PR):
   element"; each is a distinct element. The rule caps variants
   within a primitive, not the primitive count. (A future
   primitive still joins only via its own PR + inventory pin.)
-- **Hub tab counts** (ScreenersHub 9, StockHub 6, OptionsHub
+- **Hub tab counts** (ScreenersHub 9, EquityHub 6, OptionsHub
   10) are content, not element types. The rule governs the tab
   component's variants, not how many tabs a hub has.
 
@@ -871,7 +871,7 @@ resolve; nothing may cite it as a live mechanism.
 entries that render in the nav". The tree at `00778ba` has **41
 route ids and 31 nav entries** (`navOrder` 0–30). The doc is
 stale by 15 routes and 11 nav entries (deep-links sequence,
-StockHub/OptionsHub rework, Billing, own-pages). This draft
+EquityHub/OptionsHub rework, Billing, own-pages). This draft
 follows the tree. The old doc needs a counts refresh, not a
 correction of the architecture.
 
@@ -888,7 +888,7 @@ no architecture changed.
 25 of 26 after S4" with `chat` deferred (ADR-0021). The
 conformance JSON lists **25** migrated ids, but the route table
 has 44 — 19 newer routes (goal-screen, review, track-record,
-assets-hub, stock-hub, platform-admin, agents, billing,
+assets-hub, equity-hub, platform-admin, agents, billing,
 checkout, payment-assurance, and others) were never added to
 the list. Either the list's job ended at S4 (and the doc should
 say so, with new pages conforming by the template instead of
@@ -922,7 +922,7 @@ as done.
 main `cd14a57`: the hub does not render its own tablist —
 ScreenersHub renders tabs through the **shared
 `CapabilityNavBar`** (`src/client/components/CapabilityNavBar.tsx`),
-one mechanism across 8 hub surfaces (ScreenersHub, StockHub,
+one mechanism across 8 hub surfaces (ScreenersHub, EquityHub,
 OptionsHub, MarketDataResearchHub, OptionsFlowsHub, SearchHub,
 AgentChatTabContent, OptionsResearchPanel), with proper ARIA
 (`role="tablist"`, `role="tab"`, `aria-selected`, roving
@@ -937,7 +937,7 @@ have — so it is filed as a follow-up, not done here. The same
 follow-up carries a defect found while measuring: the
 component hardcodes `aria-controls="screener-tabpanel-<id>"`,
 which dangles on 6 of its 8 consumers (only ScreenersHub and
-StockHub render panels with `screener-tabpanel-*` ids;
+EquityHub render panels with `screener-tabpanel-*` ids;
 OptionsHub renders `options-tabpanel-*`; the other five render
 no tabpanel ids at all). §5 decision 7, which had resolved
 this as a recorded exception, is superseded by Q6; §3.6 is

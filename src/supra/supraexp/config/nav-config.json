@@ -601,14 +601,14 @@
     },
     {
       "id": "research",
-      "navGroup": "stock-hub",
+      "navGroup": "equity-hub",
       "crumb": "Research",
       "category": "Intelligence",
       "icon": "Research",
-      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-hub&view=research.",
+      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=equity-hub&view=research.",
       "url": "?tab=research",
       "surface": "hub",
-      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
+      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=equity-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "audience": "consumer"
@@ -769,9 +769,9 @@
       "audience": "consumer"
     },
     {
-      "id": "stock-hub",
+      "id": "equity-hub",
       "retain": true,
-      "navGroup": "stock-hub",
+      "navGroup": "equity-hub",
       "crumb": "Equity Hub",
       "category": "Intelligence",
       "icon": "Scanner",
@@ -784,9 +784,9 @@
         "badge": "Stocks",
         "badgeType": "pro"
       },
-      "url": "?tab=stock-hub",
+      "url": "?tab=equity-hub",
       "surface": "hub",
-      "surfaceReason": "Original EquityHub/StockHub untouched at its own stock-hub address (#7838 owner correction).",
+      "surfaceReason": "Original EquityHub/EquityHub untouched at its own equity-hub address (#7838 owner correction).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "stocks",
@@ -982,7 +982,7 @@
         "audience": "consumer"
       }
     ],
-    "stock-hub": [
+    "equity-hub": [
       {
         "id": "screeners",
         "label": "Stock Screener",
@@ -991,7 +991,7 @@
         "badge": "Stocks",
         "badgeType": "pro",
         "description": "Multi-factor equity screener and fundamental valuation filters",
-        "url": "?tab=stock-hub&view=stocks",
+        "url": "?tab=equity-hub&view=stocks",
         "audience": "consumer"
       },
       {
@@ -1002,7 +1002,7 @@
         "badge": "New",
         "badgeType": "ai",
         "description": "Execute a manual multi-factor stock screener with customizable criteria and filters",
-        "url": "?tab=stock-hub&view=new-screen",
+        "url": "?tab=equity-hub&view=new-screen",
         "audience": "consumer"
       },
       {
@@ -1013,7 +1013,7 @@
         "badge": "Feed",
         "badgeType": "new",
         "description": "Zero-credential dual market-data feed, fundamental peer comparison",
-        "url": "?tab=stock-hub&view=research",
+        "url": "?tab=equity-hub&view=research",
         "audience": "consumer"
       },
       {
@@ -1024,7 +1024,7 @@
         "badge": "Patterns",
         "badgeType": "ai",
         "description": "Stock market setup signatures from the setup catalog \u2014 read-only, apply one to a new screen",
-        "url": "?tab=stock-hub&view=patterns",
+        "url": "?tab=equity-hub&view=patterns",
         "audience": "consumer"
       },
       {
@@ -1035,7 +1035,7 @@
         "badge": "Hunt",
         "badgeType": "ai",
         "description": "Entry signals from the pattern strategies over the tradable universe's daily closes \u2014 run it on demand and see the setups",
-        "url": "?tab=stock-hub&view=opportunity-hunt",
+        "url": "?tab=equity-hub&view=opportunity-hunt",
         "audience": "consumer"
       },
       {
@@ -1046,7 +1046,7 @@
         "badge": "Presets",
         "badgeType": "ai",
         "description": "Your saved screening configurations, plus proposed starter presets to copy to My Presets",
-        "url": "?tab=stock-hub&view=presets",
+        "url": "?tab=equity-hub&view=presets",
         "audience": "consumer"
       }
     ],
@@ -2118,8 +2118,8 @@
       "audience": "consumer"
     },
     {
-      "surface": "stock-hub",
-      "page": "stock-hub",
+      "surface": "equity-hub",
+      "page": "equity-hub",
       "param": "view",
       "values": [
         "stocks",
@@ -2437,7 +2437,7 @@
     },
     {
       "surface": "research-panel",
-      "page": "stock-hub",
+      "page": "equity-hub",
       "pageView": "research",
       "param": "researchTab",
       "values": [

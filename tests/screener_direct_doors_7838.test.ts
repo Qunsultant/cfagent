@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * #7838 gate — direct consumption, DO-free screener solution,
- * EquityHub replaces the StockHub screener surface, mesh remnants
+ * EquityHub replaces the EquityHub screener surface, mesh remnants
  * zero. Governing ways: suprahub-SW-1/3/15/16/17/18/22,
  * supravia-SW-2/3/5/7/8, door naming #7843, supraexp-SW-2/5/6.
  * Caller -> generated door -> service. No intermediary, no
@@ -48,7 +48,7 @@ const T = {
   legacyTool: ["run", "stock", "screen"].join("_"),
   meshDoor: ["mesh", "Screen", "Door"].join(""),
   meshFn: ["run", "Stock", "Screen", "Via", "Door"].join(""),
-  stockHub: ["Stock", "Hub"].join(""),
+  equityHub: ["Stock", "Hub"].join(""),
   v2Id: ["stock", "screener", "v2"].join("-"),
   v2Page: ["Stock", "Screener", "V2", "Page"].join(""),
 };
@@ -65,7 +65,7 @@ const FORBIDDEN = [
   T.legacyTool,
   T.meshDoor,
   T.meshFn,
-  T.stockHub,
+  T.equityHub,
   T.v2Page,
   "DurableObject",
   "idFromName",
@@ -116,7 +116,7 @@ describe("screener direct generated doors (#7838)", () => {
       // EquityHub header names its predecessor once (ex-…); the
       // openaimp catalog comment names the registry it does NOT use.
       const src = readFileSync(file, "utf8")
-        .replace(`ex-${T.stockHub}`, "")
+        .replace(`ex-${T.equityHub}`, "")
         .replace("PlatformCommandRegistry registration (#7793 shrink-only)", "");
       expect(scanSolution(src), file).toEqual([]);
     }
@@ -213,17 +213,17 @@ describe("EquityHub composition (#7838)", () => {
     ]);
   });
 
-  it("stock-hub renders EquityHub untouched; stock-screener-v2 is its own Fluent entry (#7838)", () => {
+  it("equity-hub renders EquityHub untouched; stock-screener-v2 is its own Fluent entry (#7838)", () => {
     const nav = navConfigData as any;
-    const hub = nav.routes.find((r: any) => r.id === "stock-hub");
-    expect(hub.url).toBe("?tab=stock-hub");
+    const hub = nav.routes.find((r: any) => r.id === "equity-hub");
+    expect(hub.url).toBe("?tab=equity-hub");
     expect(hub.navEntry.label).toBe("Equity Hub");
     expect(hub.crumb).toBe("Equity Hub");
     const v2 = nav.routes.find((r: any) => r.id === "stock-screener-v2");
     expect(v2.url).toBe("?tab=stock-screener-v2");
     expect(v2.navEntry.label).toBe("Stock Screener v2");
     expect(v2.crumb).toBe("Stock Screener v2");
-    expect(nav.subMenus["stock-hub"].map((x: any) => x.id)).toEqual([
+    expect(nav.subMenus["equity-hub"].map((x: any) => x.id)).toEqual([
       "screeners",
       "new-screen",
       "research",
@@ -233,14 +233,14 @@ describe("EquityHub composition (#7838)", () => {
     ]);
     expect(nav.subMenus["stock-screener-v2"].map((x: any) => x.id)).toEqual(["screener", "runs"]);
     for (const composition of Object.values(PERSONA_COMPOSITIONS) as string[][]) {
-      expect(composition).toContain("stock-hub");
+      expect(composition).toContain("equity-hub");
       expect(composition).toContain("stock-screener-v2");
     }
     const deep = nav.deepLinkSurfaces.find((x: any) => x.surface === "stock-screener-v2");
     expect(deep.values).toEqual(["screener", "runs"]);
     const tradeHub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(tradeHub).toContain('import { EquityHub } from "./EquityHub"');
-    expect(tradeHub).toContain('effectiveSubTab === "stock-hub" && renderEquityHub()');
+    expect(tradeHub).toContain('effectiveSubTab === "equity-hub" && renderEquityHub()');
     expect(tradeHub).toContain(
       'effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()',
     );
@@ -266,14 +266,14 @@ describe("mesh remnants zero + archive zero-caller (#7838)", () => {
     expect(existsSync(`src/agents/orchestrator/${T.meshDoor}.ts`)).toBe(false);
     expect(existsSync(`archive/src/agents/orchestrator/${T.meshDoor}.deprecated.ts`)).toBe(true);
     expect(existsSync("src/client/EquityHub.tsx")).toBe(true);
-    expect(existsSync(`src/client/${T.stockHub}.tsx`)).toBe(false);
-    expect(existsSync(`archive/src/client/${T.stockHub}.deprecated.tsx`)).toBe(true);
+    expect(existsSync(`src/client/${T.equityHub}.tsx`)).toBe(false);
+    expect(existsSync(`archive/src/client/${T.equityHub}.deprecated.tsx`)).toBe(true);
     expect(existsSync(`src/client/${T.v2Page}.tsx`)).toBe(false);
     expect(existsSync(`archive/src/client/${T.v2Page}.deprecated.tsx`)).toBe(true);
   });
 
   it("import graph: nothing in src imports the archived modules", () => {
-    const archived = [T.meshDoor, T.stockHub, T.v2Page, "stockScreenerV2Model"];
+    const archived = [T.meshDoor, T.equityHub, T.v2Page, "stockScreenerV2Model"];
     const hits: string[] = [];
     for (const file of walk("src")) {
       const src = readFileSync(file, "utf8");

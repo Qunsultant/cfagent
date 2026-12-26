@@ -7,7 +7,7 @@ issue: "#7047"
 adr: []
 ---
 
-# #7047 Part 1 — Diagnosis: Stock Hub shows no results
+# #7047 Part 1 — Diagnosis: Equity Hub shows no results
 
 **Status as of promotion (2026-12-11):** historical diagnosis (2026-12-03).
 The fix shape proposed below (rewire the Worker dispatchers to the DO-bound
@@ -55,7 +55,7 @@ This is the same defect class as #7007, already fixed for schedules: `copilotSch
 
 Chain, with exact sites:
 
-1. Client: `src/client/StockHub.tsx:479-491` (`loadAuto`):
+1. Client: `src/client/EquityHub.tsx:479-491` (`loadAuto`):
    ```ts
    const res = await fetch("/api/screener/latest");
    if (!res.ok) return;                    // line 482 — 500 silently swallowed
@@ -65,7 +65,7 @@ Chain, with exact sites:
    }
    ```
    `autoRuns` stays `[]`; `autoLoading` clears. There is no error state, no Retry.
-2. Render: `src/client/StockHub.tsx:1114` — when `autoLoading` is false and `autoRuns.length === 0`, the panel renders `"No screener runs recorded yet. Runs appear here when a manual or scheduled screen completes."` — **byte-identical for a failed load and a genuinely empty history.** The MorningDigest receives the same empty list (`runs={autoRuns}`, line 1089), so the digest counts ("0 ran") and "No runs overnight" derive from the same failed load. The Run detail card is absent because it renders from the selected run in that same list.
+2. Render: `src/client/EquityHub.tsx:1114` — when `autoLoading` is false and `autoRuns.length === 0`, the panel renders `"No screener runs recorded yet. Runs appear here when a manual or scheduled screen completes."` — **byte-identical for a failed load and a genuinely empty history.** The MorningDigest receives the same empty list (`runs={autoRuns}`, line 1089), so the digest counts ("0 ran") and "No runs overnight" derive from the same failed load. The Run detail card is absent because it renders from the selected run in that same list.
 3. Server: `src/server/routes/handlers/screenerResearch.ts:348-366` (`GET /api/screener/latest`):
    ```ts
    const context = await deps.getScreenerExecutionContext();   // line 354 — THROWS
@@ -98,7 +98,7 @@ Chain:
 **Where it is produced:** the worker error boundary, `src/security/workerErrorBoundary.ts:76` (`classifyError`): any error that is not a KV error or a store-limit error falls through to `status 500, body: { error: codedMessage("FAILURE_UNEXPECTED_ERROR"), code: "FAILURE_UNEXPECTED_ERROR" }`. `withErrorBoundary` wraps the entire fetch handler at `src/server.ts:365` (`fetch: withRequestObservability(withErrorBoundary(handleFetch), …)`). So the manual run throws an **unhandled exception that escapes the route handler** (or occurs in dispatch/auth before the handler's try).
 
 **The payment/monetization gate is NOT the source of this error:**
-- The "Payment contact email" prompt (`src/client/StockHub.tsx:1451-1452`, shown when `monetization === "on" || retryPaid`, hint "Needed only when the run needs payment — a covered run starts without it") only means the run rides the paid seam: with monetization ON the body is built by `buildPaidScreenBody` (`src/client/paidScreenSubmit.ts:125-138` — async rides whenever monetization is ON, email only when present; gate-before-email, #2373 S1b) and posted to the active provider's endpoint (`StockHub.tsx:554`, `endpointByAssetClass[assetClass]` → `/api/etrade/screen`, `/api/market-data/screen`, or `/api/broker/screen`, `src/trading/screeningProvider.ts:125,132,161`).
+- The "Payment contact email" prompt (`src/client/EquityHub.tsx:1451-1452`, shown when `monetization === "on" || retryPaid`, hint "Needed only when the run needs payment — a covered run starts without it") only means the run rides the paid seam: with monetization ON the body is built by `buildPaidScreenBody` (`src/client/paidScreenSubmit.ts:125-138` — async rides whenever monetization is ON, email only when present; gate-before-email, #2373 S1b) and posted to the active provider's endpoint (`EquityHub.tsx:554`, `endpointByAssetClass[assetClass]` → `/api/etrade/screen`, `/api/market-data/screen`, or `/api/broker/screen`, `src/trading/screeningProvider.ts:125,132,161`).
 - The paid seam itself catches its own errors: `src/server/routes/handlers/paidStockScreenSeam.ts:355-367` returns 503 `"Payment workflow could not start; no screener started."` — never the boundary 500. A payment rejection would be a 402 (`monetization_enabled_workflow_required`) or that 503, not `FAILURE_UNEXPECTED_ERROR`.
 - The screen handlers catch their own errors too: `POST /api/etrade/screen` is fully inside one try/catch (`src/server/routes/handlers/etradeBroker.ts:251-354`, catch returns raw-message 500); `POST /api/market-data/screen` likewise (`src/server/routes/handlers/marketDataResearch.ts:424-425` onward, try at line 425). The paid seam is awaited *inside* those try blocks (`etradeBroker.ts:337`, `marketDataResearch.ts:495`).
 
@@ -113,7 +113,7 @@ Chain:
 ## The three open questions — answered
 
 ### Q1. Is the stored run history genuinely empty under this login, or is the history load failing?
-**Answered: the load is FAILING; the history is not proven empty and almost certainly is not.** `GET /api/screener/latest` returns 500 on every call because the Worker-path handler calls `deps.getScreenerExecutionContext()` (screenerResearch.ts:354), which the Worker dispatcher never provides (brokerScreenerWorkerApi.ts:86). The client (`StockHub.tsx:482,486`) swallows the non-OK response with no error state. The store is the ScreenerAgent DO (`screener:history`, screener-agent.ts:669/3800), which the migration did not touch. To settle "genuinely empty vs failing" definitively for the login, read the DO directly (or fix the deps and re-read) — the code evidence says the load fails before the store is ever consulted.
+**Answered: the load is FAILING; the history is not proven empty and almost certainly is not.** `GET /api/screener/latest` returns 500 on every call because the Worker-path handler calls `deps.getScreenerExecutionContext()` (screenerResearch.ts:354), which the Worker dispatcher never provides (brokerScreenerWorkerApi.ts:86). The client (`EquityHub.tsx:482,486`) swallows the non-OK response with no error state. The store is the ScreenerAgent DO (`screener:history`, screener-agent.ts:669/3800), which the migration did not touch. To settle "genuinely empty vs failing" definitively for the login, read the DO directly (or fix the deps and re-read) — the code evidence says the load fails before the store is ever consulted.
 
 ### Q2. Why does `GET /api/trading/reports/pending` fail?
 **Answered.** Same defect class: the Worker dispatcher (`copilotSchedulesWorkerApi.ts:69`) omits `ensureTables`, so `createOrchestratorTablePorts(undefined)` builds a `DoSqliteReportConfirmationStore` over an undefined SQL executor and `listPending()` throws `TypeError: Cannot read properties of undefined (reading 'exec')` (`doSqliteReportConfirmationAdapter.ts:99`), caught by the handler into a 500 (reports.ts:291-361). The `mas_report_confirmations` table itself is intact.
@@ -133,9 +133,9 @@ Chain:
 
 | False empty state | Swallow site | Render site |
 |---|---|---|
-| History load fails → "No screener runs recorded yet." | `src/client/StockHub.tsx:482` (`if (!res.ok) return;`) and `:486` (`// Non-critical: panel stays empty.`) | `src/client/StockHub.tsx:1114` (renders when `autoRuns.length === 0`, no error branch) |
+| History load fails → "No screener runs recorded yet." | `src/client/EquityHub.tsx:482` (`if (!res.ok) return;`) and `:486` (`// Non-critical: panel stays empty.`) | `src/client/EquityHub.tsx:1114` (renders when `autoRuns.length === 0`, no error branch) |
 | Held-items load fails → "Nothing held for review." under the error banner | `src/client/MorningDigest.tsx:134-140` (sets `heldError`, leaves `held` as `[]`) | `src/client/MorningDigest.tsx:247-258` (banner at 247-249 AND "Nothing held for review." at 256 — not mutually exclusive) |
-| Digest counts "0 ran" | same `autoRuns` list, passed as `runs={autoRuns}` (`StockHub.tsx:~1093`) | `src/client/MorningDigest.tsx:150-156` (counts derive from `runs` prop and `held` state; overnight window `overnightWindow(now)`, 6:00 PM–9:00 AM) |
+| Digest counts "0 ran" | same `autoRuns` list, passed as `runs={autoRuns}` (`EquityHub.tsx:~1093`) | `src/client/MorningDigest.tsx:150-156` (counts derive from `runs` prop and `held` state; overnight window `overnightWindow(now)`, 6:00 PM–9:00 AM) |
 
 ---
 
@@ -145,7 +145,7 @@ The fix is a **deps-wiring fix in the Worker dispatchers**, plus the client fals
 
 1. **`src/server/routes/brokerScreenerWorkerApi.ts:86`** — provide the DO-bound accessors the screener handler requires (`getScreenerAgent`, `getScreenerExecutionContext`, `getResearchAgent`, plus the other `ScreenerResearchRouteDeps` members the handler uses: `runResearchAndPublish`, `getOrm`, `getStorage`, `readSettingRaw`, `writeSetting`). Follow the #7007 pattern (proper D1/DO-backed context, `copilotSchedulesWorkerApi.ts:78-81`) rather than extending the `as never` stub — and remove the `as never` cast so the type checker enforces the deps. Same for every other handler invoked from this dispatcher whose deps are stubbed (`marketDataResearch`, `brokerScreen`, `etradeBroker`, `watchlists`, `screenerPresets` — audit each; the screen POST handlers call `deps.getScreenerAgent?.`, `deps.readSettingRaw`, `deps.getOrm?.`).
 2. **`src/server/routes/copilotSchedulesWorkerApi.ts:69`** — provide `ensureTables` (and the other `ReportsRouteDeps` members the reports handler uses: `getOrm`, `decideReportConfirmation`, `createReportConfirmation`, etc., per `routeRequest.ts:214`) to `handleReportsRoutes`, again without `as never`.
-3. **`src/client/StockHub.tsx:479-491,1114`** — distinguish failed load from empty history: an error state + a Retry button; never render "No screener runs recorded yet." when the load failed. (This is #7047's stated acceptance.)
+3. **`src/client/EquityHub.tsx:479-491,1114`** — distinguish failed load from empty history: an error state + a Retry button; never render "No screener runs recorded yet." when the load failed. (This is #7047's stated acceptance.)
 4. **`src/client/MorningDigest.tsx:128-146,247-258`** — when `heldError` is set, render only the error (and a Retry); never render "Nothing held for review." underneath it. (Also #7047's stated acceptance.)
 5. **Manual-run 500** — reproduce `POST /api/etrade/screen` (and `/api/market-data/screen`) against the live Worker and read the boundary log's original error to name the throwing call; the likely site is the dispatch/auth layer (`requireAuth`/`resolveApiCaller`/`authenticateWorkerApiRequest`, all unguarded). If the throw turns out to be another missing Worker-path dep, it folds into (1). Do not guess the site from the client-visible string.
 6. **Tests/pins** — add a pin that the Worker dispatchers pass the full handler deps (the `as never` casts are the hole; a test asserting each required dep is a function would have caught both 500s). Update/extend the existing Worker-route coverage for `GET /api/screener/latest` and `GET /api/trading/reports/pending` to assert 200 with the DO-backed deps, not just route matching.

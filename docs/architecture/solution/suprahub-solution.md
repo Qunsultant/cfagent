@@ -576,11 +576,11 @@ classification are explicit in the definition; navigation, routes,
 Ctrl+K, forms, and sections generate from the field schema through the
 generated client. Custom components exist only where presentation earns
 it — digest, chart, and indicator-class presentation — and hand seams
-retire on generated equivalence. StockHub is the named acceptance:
+retire on generated equivalence. EquityHub is the named acceptance:
 114/114 section denominator, generated-versus-custom named per section,
 custom only digest/charts/KPI/diagnostics/monetization presentation,
 residency in `src/supra/supraexp/**`, hand client seam retired only at
-zero callers with evidence, proof at both addresses (`?tab=stock-hub`
+zero callers with evidence, proof at both addresses (`?tab=equity-hub`
 untouched, `?tab=stock-screener-v2` additive) with menus/Ctrl+K and Run
 scanned >0 or exact coded error. Acceptance is generated output plus CI
 drift-fail plus census delta, serial merge, live proof owed named. The client bundle never imports server
@@ -835,10 +835,10 @@ gate is completing (#8290). Wiring order is that sequence, one issue and
 one change at a time, serial queue, census shrink named; a row is done
 only when workflow evidence flips it to exists-wired.
 
-Worked acceptance — StockHub: denominator 114/114 section occurrences,
+Worked acceptance — EquityHub: denominator 114/114 section occurrences,
 generated-versus-custom named per section, custom only
 digest/charts/KPI/diagnostics/monetization presentation, residency in the
-experience home, both addresses preserved exactly (`?tab=stock-hub`
+experience home, both addresses preserved exactly (`?tab=equity-hub`
 untouched, `?tab=stock-screener-v2` additive), menus and Ctrl+K proven,
 Run scanned greater than zero or exact coded error, hand client seam
 retired only at zero callers with evidence. Acceptance is generated
@@ -1094,7 +1094,7 @@ owner names the exact decision or review owed; silence is never
 acceptance, and a chat plan is never distribution — distribution is
 filed slices, asked fleet, and evidenced acceptance. Review ownership
 for this document: CTO sections 1-2, 5, 8, 12, 16, 18; CPO section 10
-and StockHub consumption; CDO sections 6-7; CISO security proof (sections 9, 14, 18 not CISO-reviewed);
+and EquityHub consumption; CDO sections 6-7; CISO security proof (sections 9, 14, 18 not CISO-reviewed);
 CFO sections 12-13; COO sections 15, 17; CLO closure in sections 12, 17.
 
 ## 19. Optimization loop
@@ -1171,3 +1171,5 @@ Mechanism `scripts/ci/db-evolution.mjs` + `config/db-evolution.json`: backup (VA
 CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
 Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
 Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
+
+Baseline rule: every PR regenerates `config/archive-census-baseline.json` mechanically (`node scripts/ci/archive-census.mjs --write-baseline`); the gate fails `ARCHIVE_CENSUS_BASELINE_STALE` if the committed baseline differs from current counts in either direction — no hand-edited or stale baseline merges.

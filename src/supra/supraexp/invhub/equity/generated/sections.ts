@@ -1,5 +1,5 @@
 /**
- * InvHub equity generated sections (#7838): the entire StockHub
+ * InvHub equity generated sections (#7838): the entire EquityHub
  * section set as generated Fluent views. Section ids/titles derive
  * from the EquityHub composition registry (stocks, new-screen,
  * run-screen, research, patterns, opportunity-hunt, presets — the

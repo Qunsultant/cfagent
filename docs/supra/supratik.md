@@ -139,7 +139,7 @@ New api_tik doors: schedule_tick_list, schedule_bulk_action, schedule_cancel, sc
 
 ## #7865 legacy schedules handler archive slice (2026-12-18)
 
-New api_tik doors schedule_flags_get and schedule_flags_update; ScheduleChannelFlagsPanel, StockHub, WorkflowDefinitionFlow, and StrategyDiscoveryPanel consume api_tik direct. Remaining legacy schedules callers plainly: ScheduleControlsPanel controls (DO storage, DO-residue slice), legacy handler/routes/copilot bridge until controls and bridge exit. Handler archive follows zero-caller proof after those.
+New api_tik doors schedule_flags_get and schedule_flags_update; ScheduleChannelFlagsPanel, EquityHub, WorkflowDefinitionFlow, and StrategyDiscoveryPanel consume api_tik direct. Remaining legacy schedules callers plainly: ScheduleControlsPanel controls (DO storage, DO-residue slice), legacy handler/routes/copilot bridge until controls and bridge exit. Handler archive follows zero-caller proof after those.
 
 ## #7865 schedule controls D1 doors (2026-12-18)
 

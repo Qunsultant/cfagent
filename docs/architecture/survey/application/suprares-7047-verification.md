@@ -31,7 +31,7 @@ Four commits between the diagnosis base and the verified head:
 | `c85adad08` | fix(security): move audit to D1 — the only canonical audit store (#7080) |
 | `0db6575a2` | fix(hunt): stamp the verified login on a fresh request, not the incoming one (#7123) |
 
-Of all the diagnosis paths (`brokerScreenerWorkerApi.ts`, `copilotSchedulesWorkerApi.ts`, `handlers/screenerResearch.ts`, `handlers/reports.ts`, `StockHub.tsx`, `MorningDigest.tsx`, `screener-agent.ts`, `core.ts`, `workerApiDispatch.ts`, `workerErrorBoundary.ts`, `server.ts`, `handlers/paidStockScreenSeam.ts`, `doSqliteReportConfirmationAdapter.ts`, `createOrchestratorTablePorts.ts`, `routeRequest.ts`, `screenerConfig.ts`), **only `src/server.ts` changed** (9 lines: 5 insertions, 4 deletions, from the audit commit). `screener-agent.ts` did not change at all in the range. None of the four commits touches the screener/reports handlers, the Worker dispatchers, the clients, or the ScreenerAgent store.
+Of all the diagnosis paths (`brokerScreenerWorkerApi.ts`, `copilotSchedulesWorkerApi.ts`, `handlers/screenerResearch.ts`, `handlers/reports.ts`, `EquityHub.tsx`, `MorningDigest.tsx`, `screener-agent.ts`, `core.ts`, `workerApiDispatch.ts`, `workerErrorBoundary.ts`, `server.ts`, `handlers/paidStockScreenSeam.ts`, `doSqliteReportConfirmationAdapter.ts`, `createOrchestratorTablePorts.ts`, `routeRequest.ts`, `screenerConfig.ts`), **only `src/server.ts` changed** (9 lines: 5 insertions, 4 deletions, from the audit commit). `screener-agent.ts` did not change at all in the range. None of the four commits touches the screener/reports handlers, the Worker dispatchers, the clients, or the ScreenerAgent store.
 
 ## Claim-by-claim
 
@@ -61,7 +61,7 @@ Catch at `:366-368` returns `Response.json({ error: ..., runs: [] }, { status: 5
 - `src/agents/orchestrator/routeRequest.ts:214`: `handleReportsRoutes(execution, universal, { env, notifySettingsChanged, ensureTables: () => deps.ensureTables(), getOrm: ..., getScreenerAgent: ..., ... })` — full deps including `ensureTables`.
 - `src/server/routes/core.ts:278`: `const brokerScreenerResponse = await handleBrokerScreenerWorkerRoutes(request, env, url, path);` followed by `if (brokerScreenerResponse) return brokerScreenerResponse;`. The Worker response is returned first, so the DO path is unreachable for `/api/screener/*` (and the same Worker-first dispatch serves `/api/reports/*`).
 
-### 4. Client swallow sites in StockHub.tsx — CONFIRMED
+### 4. Client swallow sites in EquityHub.tsx — CONFIRMED
 - `:482` — `if (!res.ok) return;` (inside `loadAuto`, fetch of `/api/screener/latest`).
 - `:486` — `// Non-critical: panel stays empty.` (catch block; no error state, no Retry).
 - `:1114` — when `autoRuns.length === 0` the panel renders `"No screener runs recorded yet. Runs appear here when a manual or scheduled screen completes."` with no error branch — byte-identical for a failed load and a genuinely empty history.

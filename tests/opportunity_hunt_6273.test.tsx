@@ -345,17 +345,17 @@ describe("Opportunity Hunt nav (issue 6273)", () => {
   });
 
   it("adds the sub-menu entry with a resolvable icon and deep link", () => {
-    const subs = SUB_MENU_CONFIGS["stock-hub"];
+    const subs = SUB_MENU_CONFIGS["equity-hub"];
     const entry = subs.find((s) => s.id === "opportunity-hunt");
     expect(entry).toBeDefined();
     expect(entry!.label).toBe("Opportunity Hunt");
     expect(entry!.description.length).toBeGreaterThan(0);
-    expect(deepLinkForNavNode("stock-hub", "opportunity-hunt")).toEqual({
-      tab: "stock-hub",
+    expect(deepLinkForNavNode("equity-hub", "opportunity-hunt")).toEqual({
+      tab: "equity-hub",
       view: "opportunity-hunt",
     });
-    expect(deepLinkHrefForNavNode("stock-hub", "opportunity-hunt")).toBe(
-      "?tab=stock-hub&view=opportunity-hunt",
+    expect(deepLinkHrefForNavNode("equity-hub", "opportunity-hunt")).toBe(
+      "?tab=equity-hub&view=opportunity-hunt",
     );
   });
 });

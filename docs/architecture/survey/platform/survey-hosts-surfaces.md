@@ -191,7 +191,7 @@ Selected major services; each row names what it reads/writes where verified.
 
 ## 6. Products — NextGenTP surfaces (brief)
 
-Single-page app (`src/client/`, 134 `.tsx` files); hub tabs observed as `?tab=` literals in client code: `screeners`, `stock-hub`, `options`, `chat`, `nlq`, `schedules`, `workflow-runs`, `workflow-catalog`, `data-hub`, `product-hub`, `billing`, `audit` / `audit-vault`, `security-hub`, `platform-admin`, `order`, `autopilot`, `payment-assurance`, `checkout`, `marketing-hub`.
+Single-page app (`src/client/`, 134 `.tsx` files); hub tabs observed as `?tab=` literals in client code: `screeners`, `equity-hub`, `options`, `chat`, `nlq`, `schedules`, `workflow-runs`, `workflow-catalog`, `data-hub`, `product-hub`, `billing`, `audit` / `audit-vault`, `security-hub`, `platform-admin`, `order`, `autopilot`, `payment-assurance`, `checkout`, `marketing-hub`.
 
 - **Screeners / stock hub** (`MarketDataResearchHub` subtabs incl. screener, report, quoting, fundamentals, bars, snapshot, compare): displays screens + reports from `mas_reports`/R2; creates presets (`screenerPresets` routes), runs (workflow runs), patterns/presets catalogs.
 - **Options hub**: options chains, scans, discovery runs, profiles, IV history — reads/writes options discovery ports + `etradeOptions*` routes.

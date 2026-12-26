@@ -4,9 +4,9 @@
  * generated/custom folders + barrels, generated/custom split (custom
  * is chart/digest/KPI placeholders only), form/table/run derivation
  * from the published operation schema with SupraReg picker labels,
- * Fluent rendering of the equity StockHub sections and a non-equity
+ * Fluent rendering of the equity EquityHub sections and a non-equity
  * area, and the v2 page wired to the generated equity surface with
- * the original StockHub untouched.
+ * the original EquityHub untouched.
  */
 import { describe, expect, it } from "vitest";
 import React from "react";
@@ -121,7 +121,7 @@ describe("InvHub generated registry (#7838)", () => {
     }
   });
 
-  it("equity carries the entire StockHub section set as generated", () => {
+  it("equity carries the entire EquityHub section set as generated", () => {
     expect(EQUITY_GENERATED_SECTIONS.map((section) => section.id)).toEqual([
       "invhub.equity.stocks",
       "invhub.equity.new-screen",
@@ -170,7 +170,7 @@ describe("InvHub generated registry (#7838)", () => {
 });
 
 describe("InvHub generated Fluent rendering (#7838)", () => {
-  it("renders equity StockHub sections with SupraReg labels", () => {
+  it("renders equity EquityHub sections with SupraReg labels", () => {
     const html = renderToString(
       <SupraExpThemeProvider>
         <EquityGeneratedSurface

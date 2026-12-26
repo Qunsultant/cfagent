@@ -1,6 +1,6 @@
 ### Changed
 
-- Stock Hub new-screen form gains "Schedule this screen": a capture strip
+- Equity Hub new-screen form gains "Schedule this screen": a capture strip
   (cadence picker + snapshot summary) creates a durable market-screen
   schedule from the form's exact criteria via POST /api/schedules/create
   (issue #4432, S4c). An applied preset arms the schedule with presetId

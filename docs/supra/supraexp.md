@@ -560,7 +560,7 @@ enforcement + conversion).
 
 ### Schema-generated sections — first consumer (#7838 Slice 2)
 
-Original EquityHub (`?tab=stock-hub`, untouched) and Stock Screener
+Original EquityHub (`?tab=equity-hub`, untouched) and Stock Screener
 v2 (`?tab=stock-screener-v2` — own sub-menu entry + sub-tab, Fluent
 page only, canonical SupraReg pickers; owner correction 2026-12-19)
 are separate entries. The EquityHub surface is composed of
@@ -848,7 +848,7 @@ under `src/supra/supraexp/`: `shell/`, `registry/`, `composition/`,
 structure folders, gate-pinned. Stock is renamed **Equity** in structure
 and naming: `hubs/equityhub/` with `new-screen/`, `run-report/`,
 `presets/`, `patterns/`, `opportunity-hunt/`, `research/`. Existing
-routes/labels (stock-hub etc.) are not renamed yet; migration follows in
+routes/labels (equity-hub etc.) are not renamed yet; migration follows in
 later slices, files move into the structure on touch.
 
 ## Direct generated doors (#7838, 2026-12-17)
@@ -930,6 +930,6 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).

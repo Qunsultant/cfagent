@@ -29,7 +29,7 @@ the in-place re-render touches one artifact and no numbers.
 
 ## UI entry points
 
-- Replay: Stock Hub run detail → **Replay this report** (`?tab=stock-hub&view=stocks`).
+- Replay: Equity Hub run detail → **Replay this report** (`?tab=equity-hub&view=stocks`).
 - Regenerate: the run detail's **Regenerate this run** action, rendered when the
   caller can name the stored options run (`RunDetailView`'s `regenerateRunId`).
 - In-place re-render: the Reports row's **Regenerate** action for a failed PDF
@@ -39,7 +39,7 @@ the in-place re-render touches one artifact and no numbers.
 
 - The options regenerate action is not yet wired to a mounted call site: the
   component prop exists and the endpoint is live, but the one consumer that
-  mounts `RunDetailView` (`StockHub.tsx`) passes `replayRunId` only. Wiring it
+  mounts `RunDetailView` (`EquityHub.tsx`) passes `replayRunId` only. Wiring it
   there is the follow-up.
 - Regenerate re-fetches live data by design; anyone wanting the recorded numbers
   must use replay.

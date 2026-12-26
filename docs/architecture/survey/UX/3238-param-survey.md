@@ -25,12 +25,12 @@ sets no view). `orderTab` (S2 #3088) never got a router rule → leaks.
 - `research` — OptionsHub :117 + OptionsResearchPanel :797/:816 (writes via replaceState on route change). Owner: options routes — confirm exact route ids.
 - `discoveryView` — OptionsHub :108. Owner: options routes.
 - `run` — WorkflowRunsPanel :421. Owner: workflow-runs route id — confirm.
-- `screenerTab` — LEGACY read-only alias for `view` in ScreenersHub / OptionsHub / StockHub. Owner: those three hubs' route ids (dropping it elsewhere only cleans URLs; the hubs keep reading it as an alias while on their pages).
+- `screenerTab` — LEGACY read-only alias for `view` in ScreenersHub / OptionsHub / EquityHub. Owner: those three hubs' route ids (dropping it elsewhere only cleans URLs; the hubs keep reading it as an alias while on their pages).
 - `view` — shared sub-view param, already scoped by navigateToTab. Keep existing rule.
 - One-shot self-cleaning (NOT registry-owned; owners strip them on arrival): `etrade_auth`, `etrade_connect_error` (hub :712-729), auth outcome (main.tsx strips at boot), `assetClass` (above).
 
 ## Still to confirm in implementation
-- Route id for each host page: RiskAnalysisPanel, ReportsPanel, IaaaAdminPanel, ScreenersHub, StockHub, OptionsHub, WorkflowRunsPanel, SearchHub, MarketDataResearchHub — from Chat.tsx render switch + routes.ts.
+- Route id for each host page: RiskAnalysisPanel, ReportsPanel, IaaaAdminPanel, ScreenersHub, EquityHub, OptionsHub, WorkflowRunsPanel, SearchHub, MarketDataResearchHub — from Chat.tsx render switch + routes.ts.
 - nav-config.json deepLinks shape (entries are strings? earlier python failed on `.get`) + whether autopilot has a deep-link entry; add one if missing.
 - `useUrlSyncedTabs` write path: does handleTabChange preserve params (same-page writes must keep working)? Check before changing buildSearchWithTab.
 - `q` param: no direct reader found in the first grep — find its reader or drop it from the registry (unknown params: decide drop vs preserve; prefer drop on cross-page nav only for KNOWN page-owned params, preserve unknowns to avoid breaking OAuth/deep-link flows — record the decision in the issue/PR).

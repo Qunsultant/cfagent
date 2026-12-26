@@ -82,8 +82,8 @@ import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { EQUITYHUB_TABS_COMPOSITION } from "@supra/exp";
 import "./optionsResearch.css";
 
-/** EquityHub (#7838, ex-StockHub #2896): the equity screener surface
- *  at its distinct `?tab=stock-hub` address, composed from
+/** EquityHub (#7838, ex-EquityHub #2896): the equity screener surface
+ *  at its distinct `?tab=equity-hub` address, composed from
  *  EQUITYHUB_TABS_COMPOSITION,
  *  composed from the shared Tabs and UI primitives. The autonomous
  *  run history, manual screen form, research, patterns, opportunity
@@ -297,7 +297,7 @@ export function EquityHub({
     param: "view",
     aliases: ["screenerTab", "tab"],
     isValid: isValidEquityHubTab,
-    registryTab: "stock-hub",
+    registryTab: "equity-hub",
     initialTab: initialTab ?? null,
     onTabChange,
   });
@@ -1093,7 +1093,7 @@ export function EquityHub({
 
       {unknownView !== null && (
         <UnknownView
-          routeId="stock-hub"
+          routeId="equity-hub"
           view={unknownView}
           defaultView={hubTab}
           defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
@@ -1289,7 +1289,7 @@ export function EquityHub({
                     </Stack>
                   )}
                 </Card>
-                {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-hub&view=new-screen). */}
+                {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=equity-hub&view=new-screen). */}
                 <Stack gap="2">
                   <Card>
                     <CardHeader
@@ -1886,7 +1886,7 @@ export function EquityHub({
                   // not pass (it never re-resolves a catalog id from code).
                   const resolved = pattern ?? stockPatternById(patternId);
                   if (resolved) {
-                    navigateToTab("stock-hub", "new-screen", buildAppliedPatternParams(resolved));
+                    navigateToTab("equity-hub", "new-screen", buildAppliedPatternParams(resolved));
                   } else {
                     handleTabChange("new-screen");
                   }

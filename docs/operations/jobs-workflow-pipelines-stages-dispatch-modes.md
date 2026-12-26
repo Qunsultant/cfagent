@@ -430,7 +430,7 @@ execution modes it supports, which dispatch modes it supports.
 - **Products:** the stock screener (and goal screens, which execute
   through the screener workflow with a goal command —
   `src/workflows/workflowCatalog.ts:377`).
-- **User journeys:** a stock screen from chat or the Stock Hub;
+- **User journeys:** a stock screen from chat or the Equity Hub;
   a goal screen from the goal journey.
 - **Execution modes:** the per-run job definition's configured
   mode (built by `ensureScreenerJob`).
@@ -752,7 +752,7 @@ stage ids it covers. The stage vocabulary is
 
 | Workflow | Family | Stages (display) | Runnable | Run path | What it is for |
 |---|---|---|---|---|---|
-| `stock-screener` | stock | feed, gather, analysis, store, serve, deliver | yes | `?tab=stock-hub&view=new-screen` | The stock screen: plan, fetch quotes, enrich, filter, rank, persist the canonical report, shape it, deliver it. Six stages in canonical order, each a producer/consumer on the stage seam. | 
+| `stock-screener` | stock | feed, gather, analysis, store, serve, deliver | yes | `?tab=equity-hub&view=new-screen` | The stock screen: plan, fetch quotes, enrich, filter, rank, persist the canonical report, shape it, deliver it. Six stages in canonical order, each a producer/consumer on the stage seam. | 
 | `options-screener` | options | feed, store, serve, deliver (display) | yes | `?tab=options-screener` | The options screen. The display stages partition eight execution stages (feed covers plan/chainFetch/enrich/screen/risk; store covers persistCanonicalResults; serve covers shapeReport; deliver covers deliver). Feed, store, and serve are presentation only, never control addresses; deliver is the one id shared with execution stage 8. |
 | `trading-leg` | trading | analysis, store | no | — | The trading leg: approval-gated before execution. Two stages only: await-approval (persists the approval decision) and settle-trade (persists the settlement). No feed and no separate delivery stage exist. |
 | `payment-run` | payment | analysis, store, deliver | no | — | The charged path, gate-checked before anything is confirmed: gate-check, record checkout/approval, confirm paid, record the payment and the native ledger entry, record usage. |

@@ -522,7 +522,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolvePostUrl | src/agents/social/publisher.ts:388 | export function resolvePostUrl(channel: string, platformPostId?: string | null): string | null {
 - resolveErrorAspect | src/aspects/errorCodes.ts:320 | export function resolveErrorAspect(err: unknown): ErrorResolutionAspect {
 - resolveSelectedRun | src/client/ScreenersHub.tsx:167 | export function resolveSelectedRun<T extends { timestamp: string }>(...)
-- resolveSelectedRun | src/client/StockHub.tsx:243 | export function resolveSelectedRun<T extends { timestamp: string }>(...)
+- resolveSelectedRun | src/client/EquityHub.tsx:243 | export function resolveSelectedRun<T extends { timestamp: string }>(...)
 - resolveCatalogStrategyLabels | src/client/options/strategyLibrary.ts:1662 | export function resolveCatalogStrategyLabels<T extends { id: string; name?: string; label?: string }>(...)
 - resolveETradeBaseUrl | src/config/environment.ts:73 | export function resolveETradeBaseUrl(rawUrl: string): string {
 - resolveDueHourUtc | src/config/heartbeatWatchdog.ts:137 | function resolveDueHourUtc(

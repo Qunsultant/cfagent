@@ -1,11 +1,11 @@
 /**
- * InvHub equity generated surface (#7838): the entire StockHub
+ * InvHub equity generated surface (#7838): the entire EquityHub
  * section set (stocks, new-screen, run-screen, research, patterns,
  * opportunity-hunt, presets) as generated Fluent views, derived from
  * the operation schemas + SupraReg pickers. Custom slots are the
  * typed chart/digest/KPI placeholders only, shown with the section
  * they belong to. The v2 page mounts this surface; the original
- * StockHub surface is untouched.
+ * EquityHub surface is untouched.
  */
 import React, { useMemo, useState } from "react";
 import { Tab, TabList, tokens } from "../../../seam";
@@ -33,7 +33,7 @@ export interface EquityGeneratedSurfaceProps {
   unpublishedFallback?: React.ReactNode;
 }
 
-/** Custom placeholder -> StockHub section it renders with. */
+/** Custom placeholder -> EquityHub section it renders with. */
 const CUSTOM_HOME: Record<string, EquityHubTabId> = {
   "invhub.equity.digest": "stocks",
   "invhub.equity.kpi": "stocks",
@@ -69,7 +69,7 @@ export function EquityGeneratedSurface({
   return (
     <div data-invhub-area="equity" data-invhub-surface="equity">
       <TabList
-        aria-label="StockHub sections"
+        aria-label="EquityHub sections"
         selectedValue={active}
         onTabSelect={(_, data) => select(String(data.value) as EquityHubTabId)}
         style={{ marginTop: tokens.spacingVerticalM }}

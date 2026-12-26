@@ -555,7 +555,7 @@ export function isNavItemOrSubItemActive(item: NavMenuItemConfig, currentTab: st
         // pipeline-policy views of `?tab=data-hub`.
         if (
           (currentTab === "screeners" ||
-            currentTab === "stock-hub" ||
+            currentTab === "equity-hub" ||
             currentTab === "stock-screener-v2" ||
             currentTab === "product-hub" ||
             currentTab === "audit-vault" ||
