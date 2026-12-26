@@ -24,4 +24,5 @@ export * from "./providers";
 export * from "./publicOAuth";
 export * from "./serviceIdentity";
 export * from "./serviceTokens";
+export * from "./tastytradeOAuth";
 export { classifyNavPersona } from "./classifyNavPersona";

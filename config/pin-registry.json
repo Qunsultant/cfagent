@@ -750,6 +750,16 @@
         "src/supra/suprares/adapters/",
         "src/supra/supraexe/adapters/"
       ]
+    },
+    {
+      "test": "tests/supra/supratap/component/provider-homes.generated.contract.small.i2.test.ts",
+      "kind": "census",
+      "triggers": [
+        "src/supra/supratap/adapters/",
+        "src/supra/supratap/ports/",
+        "src/supra/supratap/seeds/",
+        "src/supra/suprasec/core/identity/tastytradeOAuth.ts"
+      ]
     }
   ]
 }

@@ -105,7 +105,7 @@ declared. Threat detection and containment are incomplete.
   registry, no aliases. Rename = change `name` + regenerate,
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
-  `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
+  `tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts`). Gap: the
   platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
@@ -254,3 +254,14 @@ change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
 **Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
 
 - #8628: dead SupraSec envPort `orchestratorAgent` accessor deleted (zero consumers; Worker/D1 execution needs no DO binding accessor).
+
+## Broker credential seam home (issue 8042)
+
+The Tastytrade credential store, OAuth session, and account
+verification live in `src/supra/suprasec/core/identity/tastytradeOAuth.ts`,
+beside the existing broker OAuth identity modules, split
+method-by-method from the mixed trading credentials file. Broker
+binding (paper/live side, base URL) and config defaults stay in
+SupraTap; secrets are encrypted at rest here and only references
+leave this capability. Behaviour unchanged; legacy path is a
+delegate-only re-export.
