@@ -13,23 +13,30 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Diagnose merge conflicts
+      - name: Merge main keeping branch versions of named files
         run: |
+          set -e
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch origin main fix/8399-db-evolution-v2
           git checkout -B fix/8399-db-evolution-v2 origin/fix/8399-db-evolution-v2
           echo "BRANCH_HEAD=$(git rev-parse HEAD)"
           echo "MAIN_HEAD=$(git rev-parse origin/main)"
-          echo "MERGE_BASE=$(git merge-base HEAD origin/main)"
           git merge --no-commit --no-ff origin/main || true
+          git diff --name-only --diff-filter=U | sort > /tmp/conflicts.txt
           echo '=== UNMERGED FILES ==='
-          git diff --name-only --diff-filter=U | tee /tmp/conflicts.txt
-          while IFS= read -r f; do
-            echo "===== CONFLICT: $f ====="
-            git diff --cc -- "$f" | head -c 30000
-            echo
-            echo "----- end $f -----"
-          done < /tmp/conflicts.txt
-          echo '=== STATUS ==='
-          git status --short | head -n 100
+          cat /tmp/conflicts.txt
+          printf '%s\n' 'config/archive-census-baseline.json' 'tests/supra/supraops/component/ci-integration.generated.contract.small.i2.test.ts' | sort > /tmp/expected.txt
+          if ! diff -u /tmp/expected.txt /tmp/conflicts.txt; then
+            echo 'Unexpected conflict set; aborting without push.'
+            exit 1
+          fi
+          git checkout --ours -- config/archive-census-baseline.json tests/supra/supraops/component/ci-integration.generated.contract.small.i2.test.ts
+          git add config/archive-census-baseline.json tests/supra/supraops/component/ci-integration.generated.contract.small.i2.test.ts
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git rm -q .github/workflows/temp-merge-8870.yml
+          git status --short
+          git commit -m 'merge: resolve conflicts with main keeping branch archive census baseline and ci-integration test (#8870)'
+          echo "MERGE_COMMIT=$(git rev-parse HEAD)"
+          git show --stat --oneline HEAD | head -n 80
+          git push origin HEAD:fix/8399-db-evolution-v2
