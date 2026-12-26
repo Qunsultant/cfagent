@@ -44,7 +44,10 @@
  * 2 on a usage error, so a broken invocation is visible instead of silent.
  */
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** GitHub rejects release bodies over 125,000 characters; stay well clear. */
 export const MAX_BODY_CHARS = 100_000;
@@ -324,10 +327,10 @@ function main(argv) {
     return 2;
   }
 
-  const changelog = readIfPossible(args.changelog ?? "CHANGELOG.md", "changelog");
+  const changelog = readIfPossible(args.changelog ?? join(REPO_ROOT, "CHANGELOG.md"), "changelog");
   const generated = readIfPossible(args.generated, "generated notes");
   const repo = args.repo ?? process.env.GITHUB_REPOSITORY ?? "";
-  const { fragments, skipped } = readFragmentDir(args.fragmentsDir ?? "changelog.d");
+  const { fragments, skipped } = readFragmentDir(args.fragmentsDir ?? join(REPO_ROOT, "changelog.d"));
   for (const item of skipped) {
     process.stderr.write(
       `::warning title=Changelog fragment skipped::${item.name}: ${item.reason}\n`

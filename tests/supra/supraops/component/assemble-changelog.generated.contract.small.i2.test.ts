@@ -1,5 +1,10 @@
 /**
- * tests/assemble_changelog.test.ts
+ * Generated mirrored contract (#8829): assemble-changelog fold,
+ * retired from flat manual tests/assemble_changelog.test.ts
+ * with every title and assertion preserved; manual census -1.
+ */
+/**
+ * tests/supra/supraops/component/assemble-changelog.generated.contract.small.i2.test.ts
  *
  * The release PR folds changelog.d fragments into CHANGELOG.md with
  * scripts/ci/assemble-changelog.mjs (issue #1801). These tests pin the
@@ -15,7 +20,7 @@
  *   loudly instead of publishing a half-folded changelog.
  */
 import { describe, it, expect } from "vitest";
-import { foldChangelog, parseArgs } from "../scripts/ci/assemble-changelog.mjs";
+import { foldChangelog, parseArgs } from "../../../../scripts/ci/assemble-changelog.mjs";
 
 const CHANGELOG = [
   "# Changelog",

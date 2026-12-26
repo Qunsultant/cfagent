@@ -9,9 +9,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const depcruise = join(root, "node_modules", ".bin", "depcruise");
 const config = join(root, "config", "dependency-cruiser.cjs");
 
