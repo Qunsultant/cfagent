@@ -20,18 +20,18 @@ import { readFileSync } from "node:fs";
 import {
   executeScreenerInput,
   SCREENER_OPERATIONS,
-} from "../src/supra/suprares/doors/screenerRoutes";
+} from "../../../../src/supra/suprares/doors/screenerRoutes";
 import {
   minimumPersonaForSurface,
   SCREENER_AUDIENCE_FORBIDDEN,
-} from "../src/supra/suprares/doors/screenerPersona";
-import { dispatchScreenerA2A } from "../src/supra/suprares/doors/screenerA2aDoors";
-import { handleStrategyProfileReads } from "../src/supra/suprares/doors/strategyProfileDoors";
+} from "../../../../src/supra/suprares/doors/screenerPersona";
+import { dispatchScreenerA2A } from "../../../../src/supra/suprares/doors/screenerA2aDoors";
+import { handleStrategyProfileReads } from "../../../../src/supra/suprares/doors/strategyProfileDoors";
 import {
   createScreenerService,
   ScreenerServiceError,
   type ScreenerService,
-} from "../src/supra/suprares/core/screenerService";
+} from "../../../../src/supra/suprares/core/screenerService";
 
 const env = {} as never;
 const caller = { userLogin: "alice", principalKind: "api-key" };
