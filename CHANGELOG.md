@@ -20,6 +20,9 @@ and releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fully generative AI SDLC gap-closure plan (#8865)
+- `docs/plans/supraops/fully-generative-ai-sdlc-plan.md` added as sequencing/distribution plan only (solution defines, SupraOps executes): measured generative state, joined compositional defineCapability architecture (no OOP hierarchy/subclasses), documents/standards/solution to use, capabilities to complete with owner/issue/class, sequence, acceptance/proof, distribution protocol. Generated document indexes regenerated. Plan only; no implementation code. #CTO-mbshr
+
 ### SupraHub solution as executable generative SDLC instructions (#8838)
 - `docs/architecture/solution/suprahub-solution.md` optimized in place (CTO-owned, v2.1.0): stage-gate table intent to closure/archive with inputs/outputs, owner/collaborator, commands/proof, fail-closed rules; generation CTO-owned and already existing, collaborators complete named gaps; definition validator fail-closed in CI; all generated surfaces named; owner-not-bottleneck feedback via Slack/Muse Network/issue comments; successor creator closes predecessor himself. Blueprint-consumption-proof lifecycle substance absorbed into the solution document (sections 12.5, 15, 16), SupraOps executes/enforces, source archived path-mirrored only after absorption and zero live references proven in the diff. No parallel document. #CTO-mbshr
 
