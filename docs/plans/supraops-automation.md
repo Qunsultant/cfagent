@@ -32,3 +32,6 @@ allowlist + named residuals in `config/root-layout.json`, check (t)
 ratchet, generated mirrored contract. Residual sequence:
 changelog.d/e2e real-git renames, tmp + default-discovery tool
 configs via workflow GUI under CTO #8516.
+Generation pipeline (#8163/#8645): one gen:all/gen:check
+generator set, required build fails on drift; explicit ci.yml
+step via web-UI packet on #8645.
