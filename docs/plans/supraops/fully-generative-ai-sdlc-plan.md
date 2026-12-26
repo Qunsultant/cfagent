@@ -16,10 +16,14 @@ This is a sequencing and distribution plan only. It is not a third baseline
 and not a standard:
 
 - [`docs/architecture/solution/suprahub-solution.md`](../../architecture/solution/suprahub-solution.md),
-  the CFO-created SupraHub solution, is the authoritative complete
-  definition/solution and defines the fully generative lifecycle. The
-  definition already exists; this plan does not debate, replace, or invent a
-  competing definition. Work is conformance, completion, and distribution.
+  the CFO-created SupraHub solution, is the existing starting baseline
+  definition/solution for the fully generative lifecycle. It is not assumed
+  complete, accurate, holistic, or covering everything: CFO work may need
+  extension, enhancement, and optimization. This plan does not invent a
+  competing definition; it audits every solution section/aspect against the
+  whole platform and sequences extending/enhancing/optimizing the one
+  solution document itself, with collaborator review, alongside conformance,
+  completion, and distribution.
 - [`docs/supra/supraops.md`](../../supra/supraops.md) executes and enforces it.
 - This plan sequences and assigns the gap closure.
 
@@ -261,10 +265,16 @@ catalogue, registry, definition shape, or document.
 
 ## 5A. Solution section-by-section conformance map
 
-Every aspect of the authoritative CFO-created solution is mapped to current
-state, gap, capability, owner/collaborator, issue, sequence step (§6), and
-acceptance/proof. A section with no gap still carries its proof duty; no
-section is silently assumed conforming.
+Every aspect of the existing CFO-created solution is audited against the
+whole platform for completeness, accuracy, and holism, and mapped to current
+state, gap — including missing, inaccurate, duplicate, or unenforced parts —
+capability, owner/collaborator, issue, sequence step (§6), and
+acceptance/proof. No section is assumed complete or conforming; a section
+with no gap found still carries its proof duty. Where the audit finds the
+solution itself incomplete or inaccurate, the fix extends/enhances/optimizes
+the one solution document in the same PR as the mechanism change, with
+collaborator review — never a competing definition and never CTO shorthand
+treated as complete.
 
 | Solution section | Current state / gap | Capability | Owner / collaborator | Issue | Seq | Acceptance / proof |
 |---|---|---|---|---|---:|---|
@@ -319,6 +329,16 @@ never the label alone), main tree verified after merge, completion report
 with partials named. Hand surfaces archive path-mirrored only at zero callers
 with evidence; nothing deletes outright.
 
+0. **Audit and complete the solution itself.** Section-by-section (§5A)
+   completeness/accuracy/holism audit against the whole platform: every
+   platform aspect mapped, missing/inaccurate/duplicate/unenforced parts
+   named with owner, issue, and proof. Extend/enhance/optimize the one
+   CFO-created solution document with collaborator review; solution updates
+   ride in the same PRs as the mechanism changes they govern. Acceptance:
+   every aspect mapped, every gap owned/issued/proven, no competing
+   definition, no section assumed complete. Owner CTO; CFO as solution
+   creator collaborates; all lanes review their sections. Issue #8865
+   programme under #8116.
 1. **Join the definition.** Extend the existing `defineOperation` and
    definition validator into the full joined `defineCapability` shape (§4);
    reconcile the capability denominator; validator fails closed when any
@@ -373,6 +393,10 @@ platform-wide:
 - Consumers use generated surfaces only; hand seams are archived at zero
   callers with evidence.
 - Live journeys pass in Docker/Scalar/MCP/UI for the migrated family.
+- Solution completeness: every platform aspect mapped in §5A, every
+  missing/inaccurate/duplicate/unenforced part named with owner/issue/proof
+  and closed by extending the one solution document in the same PR as its
+  mechanism change.
 
 Until every capability passes and residue is zero, the honest claim is
 “generative lifecycle defined and partially mechanized,” with counts.
