@@ -88,8 +88,8 @@ describe("zero runtime D1 DDL pin (#7331)", () => {
 
   it("deploy workflow runs drizzle-kit migrate before wrangler deploy", () => {
     const deployYml = readFileSync(path.join(ROOT, ".github/workflows/deploy.yml"), "utf8");
-    const migrateIdx = deployYml.indexOf("npx drizzle-kit migrate");
-    const deployIdx = deployYml.indexOf("node scripts/ci/deploy-worker.mjs");
+    const migrateIdx = deployYml.indexOf("node scripts/ci/deploy/worker.mjs migrate");
+    const deployIdx = deployYml.indexOf("node scripts/ci/deploy/worker.mjs deploy");
     expect(migrateIdx).toBeGreaterThan(-1);
     expect(deployIdx).toBeGreaterThan(-1);
     expect(migrateIdx).toBeLessThan(deployIdx);

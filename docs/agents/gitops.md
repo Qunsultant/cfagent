@@ -1771,7 +1771,7 @@ implement.
      be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
+     ledger at `docs/architecture/adr/deprecations/` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original
@@ -1925,8 +1925,9 @@ Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process docume
 
 CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
-nightly checks, parameters in `config/quality-gates.json`, deployment
-disabled and Docker only. The doc-sync gate (#8255) is already merged.
+nightly checks, parameters in `config/ci/quality-gates.json`, deployment
+disabled and Docker only. Deploy/release machinery (#8758 slice 4):
+`scripts/ci/deploy/` modules + `config/ci/deploy.json`, thin `deploy.yml`. The doc-sync gate (#8255) is already merged.
 
 SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supraflo/core/jobCatalogue.ts import paths updated to the SupraFlo capability home (`src/supra/supraflo/core/`); no CI/CD, process, or configuration rule change.
 
