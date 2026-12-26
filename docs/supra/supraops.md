@@ -5,6 +5,16 @@ Generation pipeline: #8163 (CDO-mha7 pipeline collaborator,
 CTO-mbshr single accountable owner platform-wide #8116).
 Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solution/supraops-solution.md).
 
+## Capability-definition gate (#8695)
+
+SupraOps CI enforces the capability definition in the existing
+application-integration standard
+(`docs/architecture/standards/application-integration-standard.md`)
+through Policy Gate check (u): added manual catalogue/registry/door
+files fail named. Generation/drift remain the one CTO pipeline
+(#8116/#8163/#8646); SupraIVV verifies generated output.
+
+
 SupraOps owns delivery automation: CI/CD machinery, the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the

@@ -56,7 +56,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = path.resolve(__dirname, "../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
 
 let tempRepoDir = "";
 
@@ -1942,5 +1942,57 @@ describe("rewritten wrapper", () => {
     const res = doFixture('{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_classes": ["BAgent"] }] }\n');
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("new DO class BAgent");
+  });
+
+  // (u) Capability-definition manual-surface gate (#8695).
+  function manualSurfaceFixture(relPath: string): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-capdef-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-capdef"]);
+      const target = path.join(dir, relPath);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, "export const surface = [];\n");
+      fs.writeFileSync(path.join(dir, "changelog.d", "8695-capdef.md"), "### Added\n\n- capdef fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "feat: capdef fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "feat(capdef): fixture",
+          PR_BODY:
+            "Qunsultant/cfagent#8695\n#CFO-qunso\nProcess documentation impact: none — fixture\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+          PR_LABELS: "lane:cfo-qunso",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(u) rejects a new manual catalogue file (#8695)", () => {
+    const res = manualSurfaceFixture("src/things/catalogue/manualThings.ts");
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(u) capability definition: new manual surface");
+  });
+
+  it("(u) rejects a new manual registry/door file (#8695)", () => {
+    const res = manualSurfaceFixture("src/things/thingRegistry.ts");
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(u) capability definition");
+  });
+
+  it("(u) passes generated and definition files (#8695)", () => {
+    const gen = manualSurfaceFixture("src/things/catalogue/things.generated.ts");
+    expect(gen.status).toBe(0);
+    const def = manualSurfaceFixture("src/things/definition.ts");
+    expect(def.status).toBe(0);
   });
 });
