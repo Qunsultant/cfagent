@@ -531,3 +531,10 @@ posts a verdict per declared old PR. Policy:
 `scripts/ci/pr_closure/`.
 
 One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip in CI mode, where no PR body file exists, never a false failure. The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`e2e/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+`scripts/generate/generate-supraone-proof.mjs` in `gen:all`/`gen:check`
+consumes the existing archive census through the one proof component
+and generates `src/generated/supraone-proof.generated.json`; rising
+gap counts fail named. No parallel census.
