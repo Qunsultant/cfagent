@@ -1,3 +1,4 @@
+-- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- Issue #7853 — SupraTik goals D1 home.
 -- tik_goals/tik_goal_provenance declared in drizzleSchema.ts with no
 -- migration: store inserts fail on fresh D1. DDL-only, idempotent,
