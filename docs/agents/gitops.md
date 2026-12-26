@@ -1771,7 +1771,7 @@ implement.
      be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/adr/deprecations/` (file,
+     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original

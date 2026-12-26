@@ -11,17 +11,6 @@ appear to conflict, gitops.md wins and this document is corrected.
 better-or-equivalent, Archive on evidence (programme #8287). SupraOne
 identification is required on every issue and PR from 2026-12-23.
 
-**Decision home (owner direction 2026-12-25):** deprecation decisions
-live only in `docs/architecture/adr/deprecations/`. The transition ledger
-and archive census are consolidated there and archived path-mirrored;
-they are not decision homes. Gate code reads the ADR deprecations folder
-directly. **Pre-work gate, before any effort:** assigned issue, owning
-hub/lane (authorship is not ownership), current direction verified on
-main, deprecation check against that folder, named enablement/value.
-Any failure fails closed: no branch, code, worker, or PR. Deprecated
-surface means archive disposition only. Doors of any kind and NLQ are
-deprecated; one definition with gateway registration only.
-
 **Principle:** nothing is deleted, and nothing deprecated stays in the source
 tree. Code that no longer owns anything is deprecated in place, then moved to
 `archive/` as a pure rename. The archive is the record of what was retired,
