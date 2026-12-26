@@ -60,3 +60,15 @@ Both Docker images (`Dockerfile`, `Dockerfile.hub`) install with
 dependency is a build failure, never an owner runtime crash-loop.
 CISO #8548 Docker-build CI gate proves the image build in CI when
 its workflow install lands.
+
+## Root layout (#8698)
+
+No files in root (owner direction 2026-12-25): root keeps only
+tool-mandated files plus named working folders. Folders/files live
+where they belong — `config/` (backstage, infra, policy, rules,
+tool configs), `src/generated/`, `src/data/evaluations/`,
+`tests/evaluations/`, `docs/specs/`. The layout is externalized in
+`config/root-layout.json`; Policy Gate check (t) reads it from the
+trusted base and rejects new root files/folders outside the
+allowlist. Residual root entries are named there with owner/blocker
+and move on touch; root entries only shrink.

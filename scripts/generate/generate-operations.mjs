@@ -17,7 +17,7 @@
  *        kind "operation")
  *     -> src/client/v2/operationClient.generated.ts
  *        (typed client: one callable per migrated operation)
- *     -> generated/openapi/platformV2.ts
+ *     -> src/generated/openapi/platformV2.ts
  *        (OpenAPI types; operationIds for migrated operations are
  *        derived from the definitions at document build)
  *
@@ -26,7 +26,7 @@
  * method+path with its operationId, every MCP tool served with its
  * scope) and to census the unmigrated legacy remainder. Legacy is
  * NOT indexed as registration: it is named in
- * generated/operations/legacy-census.json, an exact shrink-only
+ * src/generated/operations/legacy-census.json, an exact shrink-only
  * census — a new legacy operation fails generation, a migrated
  * one must be pruned (`--prune-legacy`, which can only remove
  * entries, never add). Platform parity is claimed only for the
@@ -65,8 +65,8 @@ const check = process.argv.includes("--check");
 const pruneLegacy = process.argv.includes("--prune-legacy");
 const manifestPath = path.join(root, "src", "supra", "suprareg", "operations.generated.ts");
 const clientPath = path.join(root, "src", "client", "v2", "operationClient.generated.ts");
-const openapiPath = path.join(root, "generated", "openapi", "platformV2.ts");
-const legacyPath = path.join(root, "generated", "operations", "legacy-census.json");
+const openapiPath = path.join(root, "src", "generated", "openapi", "platformV2.ts");
+const legacyPath = path.join(root, "src", "generated", "operations", "legacy-census.json");
 // The bundle lives under node_modules/.cache, never scripts/:
 // with `packages: "external"` its bare imports resolve from the
 // repo's node_modules (os.tmpdir() would not), and a bundle file
@@ -333,7 +333,7 @@ try {
     " * Parity with the served\n" +
     " * API/MCP surfaces is proven by the generator and the pin suite;\n" +
     " * unmigrated legacy operations are censused separately in\n" +
-    " * generated/operations/legacy-census.json (shrink-only) and are NOT\n" +
+    " * src/generated/operations/legacy-census.json (shrink-only) and are NOT\n" +
     " * registered here. Regenerate with `npm run gen:operations`.\n" +
     " */\n\n" +
     "export interface GeneratedOperationDoor {\n" +
@@ -375,9 +375,9 @@ try {
     " */\n" +
     'import { platformApiClient } from "./apiClient";\n' +
     // The emitted path is relative to the generated client's home
-    // (src/client/v2), not to this script: generated/ is the
+    // (src/client/v2), not to this script: src/generated/ is the
     // .dockerignore-allowlisted tree (#7474).
-    `import type { operations as GeneratedOperations } from "${["..", "..", "..", "generated", "openapi", "platformV2"].join("/")}";\n\n` +
+    `import type { operations as GeneratedOperations } from "${["..", "..", "generated", "openapi", "platformV2"].join("/")}";\n\n` +
     "export type OperationApiClient = typeof platformApiClient;\n\n" +
     "type OperationBody<Op extends keyof GeneratedOperations> =\n" +
     '  GeneratedOperations[Op] extends { requestBody: { content: { "application/json": infer B } } }\n' +
@@ -467,7 +467,7 @@ if (pruneLegacy) {
 
 emit(manifestPath, manifestSource, "src/supra/suprareg/operations.generated.ts");
 emit(clientPath, clientSource, "src/client/v2/operationClient.generated.ts");
-emit(openapiPath, openapiSource, "generated/openapi/platformV2.ts");
+emit(openapiPath, openapiSource, "src/generated/openapi/platformV2.ts");
 
 let stale = false;
 for (const [target, source, label] of outputs) {

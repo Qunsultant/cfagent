@@ -4,7 +4,7 @@
  */
 import createClient from "openapi-fetch";
 import type { z } from "zod";
-import type { paths as GeneratedPlatformPaths } from "../../../generated/openapi/platformV2";
+import type { paths as GeneratedPlatformPaths } from "../../generated/openapi/platformV2";
 import type {
   V2ErrorSchema,
   V2GetJobResponseSchema,

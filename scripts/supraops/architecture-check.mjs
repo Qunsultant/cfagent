@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 const root = process.cwd();
 const depcruise = join(root, "node_modules", ".bin", "depcruise");
-const config = join(root, ".dependency-cruiser.cjs");
+const config = join(root, "config", "dependency-cruiser.cjs");
 
 function git(args, cwd = root) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();

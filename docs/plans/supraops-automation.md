@@ -24,3 +24,11 @@ CI selection: #7748. Anti-work-loss: #3437.
 Enrollment first, windows, stacked-PR rule, process rules, CI
 selection, then gap fills. Each reuses watchdog/auto-merge
 machinery; no new system. #CDO-mha7
+
+## Root reorganization (#8667/#8698)
+
+Scripts first (#8669/#8682), then root folders/files (#8698):
+allowlist + named residuals in `config/root-layout.json`, check (t)
+ratchet, generated mirrored contract. Residual sequence:
+changelog.d/e2e real-git renames, tmp + default-discovery tool
+configs via workflow GUI under CTO #8516.

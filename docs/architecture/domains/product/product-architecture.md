@@ -843,7 +843,7 @@ docs/
     incident-response.md
     recovery.md
 
-specs/
+docs/specs/
   FEAT-xxx-name/
     spec.md
     plan.md
@@ -853,7 +853,7 @@ specs/
     evaluation-plan.md
     rollout.md
 
-evaluations/
+src/data/evaluations/ + tests/evaluations/
   datasets/
   scenarios/
   baselines/

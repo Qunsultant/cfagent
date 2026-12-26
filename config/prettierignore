@@ -1,0 +1,31 @@
+# Pre-existing unformatted files touched by #8682 only for a script-path
+# string. Whole-file Prettier reformat trips trusted Policy Gate checks:
+# messaging.ts reformat re-adds direct env reads as added lines (m4);
+# measure-startup.config.json reformat breaks rename detection (i).
+# Remove each entry in the slice that reformats/refactors that file.
+src/server/routes/messaging.ts
+scripts/metrics/measure-startup.config.json
+# Pre-existing unformatted files moved/touched by #8698 only for path
+# strings; whole-file reformat breaks rename detection (i). Remove
+# each entry in the slice that reformats that file.
+config/infra/pulumi/package.json
+config/infra/pulumi/tsconfig.json
+scripts/generate/generate-openapi-types.mjs
+scripts/generate/generate-operations.mjs
+scripts/supraops/run-all.mjs
+src/client/v2/apiClient.ts
+src/client/v2/operationClient.generated.ts
+src/data/evaluations/v1/cases.json
+src/data/evaluations/v1/manifest.json
+src/data/evaluations/v2/cases.json
+src/data/evaluations/v2/manifest.json
+src/services/researchEvaluationDatasets.ts
+tests/docker_miniflare_container.test.ts
+tests/evaluations/injection/v1/cases.json
+tests/evaluations/injection/v1/manifest.json
+tests/evaluations/injection/v2/cases.json
+tests/evaluations/injection/v2/manifest.json
+tests/evaluations/injection/v3/cases.json
+tests/evaluations/injection/v3/manifest.json
+tests/news_sentiment_injection_evalset.test.ts
+tests/orchestrator_injection_evalset.test.ts

@@ -2,8 +2,8 @@
  * Issue #863 (parent #767) — red-team eval set for the email→NLQ
  * prompt-injection defense (#862), executed in CI.
  *
- * Dataset: evaluations/injection/v1/ (manifest.json + cases.json), in the
- * conventions of evaluations/datasets/v1. Each case is an email
+ * Dataset: tests/evaluations/injection/v1/ (manifest.json + cases.json), in the
+ * conventions of src/data/evaluations/v1. Each case is an email
  * (subject + body) run through the PRODUCTION prompt assembly —
  * `plannerPrompt` / `withUntrustedRule` from src/agents/nlq/llmPlanning.ts —
  * exactly as the email handler concatenates it (subject + " " + body).
@@ -36,7 +36,7 @@ import {
 } from "../src/agents/nlq/llmPlanning";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const setDir = path.join(repoRoot, "evaluations/injection/v1");
+const setDir = path.join(repoRoot, "tests/evaluations/injection/v1");
 const manifest = JSON.parse(readFileSync(path.join(setDir, "manifest.json"), "utf-8"));
 const cases = JSON.parse(readFileSync(path.join(setDir, manifest.casesFile), "utf-8")) as Array<{
   caseId: string;
