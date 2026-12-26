@@ -71,6 +71,7 @@
       "@supra/syn": ["./src/supra/suprasyn/index.ts"],
       "@supra/rsi": ["./src/supra/suprarsi/index.ts"],
       "@supra/srv": ["./src/supra/suprasrv/index.ts"],
+      "@supra/ops": ["./src/supra/supraops/index.ts"],
       "@supra/ivv": ["./src/supra/supraivv/index.ts"],
       "@supra/sec/adapters": ["./src/supra/suprasec/adapters/index.ts"],
       "@supra/sec/audit": ["./src/supra/suprasec/core/audit/index.ts"],
@@ -301,7 +302,9 @@
       "@supra/lin": ["./src/supra/supralin/index.ts"],
       "@supra/aud": ["./src/supra/supraaud/index.ts"],
       "@supra/pod": ["./src/supra/suprapod/index.ts"],
-      "@supra/doc/client/reports-surface": ["./src/supra/supradoc/client/SupraDocReportsSurface.tsx"],
+      "@supra/doc/client/reports-surface": [
+        "./src/supra/supradoc/client/SupraDocReportsSurface.tsx"
+      ],
       "@supra/doc/publish": ["./src/supra/supradoc/publish.ts"],
       "@supra/doc/client": ["./src/supra/supradoc/client/index.ts"],
       "@supra/doc/storage": ["./src/supra/supradoc/storage.ts"],
@@ -311,4 +314,3 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules", "dist"]
 }
-

@@ -47,8 +47,9 @@ capability, folder, route, primitive, or door file that exists unregistered fail
 | SupraSoc | extension | BizHub | src/supra/suprasoc |
 | SupraSub | base | FinHub | src/supra/suprasub |
 | SupraMkt | extension | BizHub | src/supra/supramkt |
+| SupraOps | unclassified | TekHub | src/supra/supraops |
 
-Unclassified in suprapod.md (recorded, not hidden): SupraRSI.
+Unclassified in suprapod.md (recorded, not hidden): SupraSrv, SupraOps.
 
 ## Canonical slots
 

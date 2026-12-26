@@ -39,22 +39,31 @@ overall plan holds no lane's work.
 
 **The Technology platform.** The owned SupraHub capabilities are **SupraFlo**
 (workflow execution — the only executor), **SupraQue** (queues and events),
-**SupraVia** (ingress — the API and MCP doors), **SupraPub** (delivery and
-publishing), and **SupraDoc** (report generation): `config/brand.json` names the
-owner **CTO** and the platform **"Technology platform"** for each. This lane also
-holds substrate stewardship of **SupraSet** (one configuration), **SupraReg** (one
-registry), and **SupraWho** (one execution-context carrier). SupraTik (scheduling)
-is COO-owned ("Operations platform", per `brand.json` and the operating plan);
-this lane consumes it and does not own it. No other SupraHub platform is owned
-by this lane.
+**SupraVia** (ingress — the API and MCP doors), and **SupraOps** (delivery
+automation and the one generation pipeline; 33rd ownable capability, owner
+ruling 2026-12-25) (`docs/supra/suprahub.md` §1 names TekHub/CTO as their
+owner). This lane also holds substrate stewardship of **SupraSet** (one
+configuration) and **SupraReg** (one registry), and runtime stewardship of
+the OpsHub-owned SupraTik/SupraDoc/SupraPub runtimes (owner rulings
+2026-12-12/2026-12-17). SupraWho is SecHub-owned (owner-ratified
+2026-12-15). No other SupraHub capability is owned by this lane.
+
+| Capability | Doc | Role in this hub |
+|---|---|---|
+| SupraFlo | [`../supraflo.md`](../supraflo.md) | Workflow execution — the only executor. |
+| SupraQue | [`../supraque.md`](../supraque.md) | Queues and events — signal carriage; executes nothing. |
+| SupraVia | [`../supravia.md`](../supravia.md) | Ingress — the API and MCP doors. |
+| SupraOps | [`../supraops.md`](../supraops.md) | Delivery automation and the one generation pipeline; QA runner. Standard-layout home in flight (generation/ only today). |
+| SupraSet | [`../supraset.md`](../supraset.md) | Substrate stewardship — one configuration. |
+| SupraReg | [`../suprareg.md`](../suprareg.md) | Substrate stewardship — one registry. |
 
 ## 2. Capabilities, runtime, dependencies
 
 **Capabilities:** SupraFlo (owned — the J-stack, `JobPipelineEngine`, the only
 executor), SupraQue (owned), SupraVia (owned — the Hono door with the schema as
-its contract), SupraPub (owned — the one delivery seam), SupraDoc (owned).
-SupraSet, SupraReg, SupraWho (substrate stewardship). SupraTik (consumed —
-COO-owned), SupraRec (consumed — the one ledger, WisHub/CDO), SupraSec
+its contract), SupraOps (owned — delivery automation, one generation pipeline).
+SupraSet, SupraReg (substrate stewardship). SupraTik, SupraDoc, SupraPub
+(consumed — OpsHub-owned, TekHub stewards runtime), SupraRec (consumed — the one ledger, WisHub/CDO), SupraSec
 (consumed — SecHub/CISO), SupraExp (consumed — the UX platform, surfaces
 render through it).
 **Runtime:** Cloudflare Workers — one Worker per capability, independently

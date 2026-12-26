@@ -1,12 +1,12 @@
 /**
  * Issue #7631 — SupraHub capability structure index pin.
  *
- * Every ownable capability (32, docs/supra/suprahub.md) has exactly
+ * Every ownable capability (33, docs/supra/suprahub.md) has exactly
  * one index entry; every "exists"/"created" home is on disk with
  * core/ ports/ adapters/ doors/ and an index.ts barrel; every such
  * capability has its @supra/<alias> in tsconfig; in-flight homes
- * are registered, not duplicated (none in flight: SupraSec and
- * SupraReg homes are on main).
+ * are registered, not duplicated (SupraOps in flight: generation/
+ * only, standard layout + barrel owed by the TekHub/CTO lane).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -19,10 +19,10 @@ import { SUPRA_CAPABILITY_HOMES, SUPRA_IN_FLIGHT_HOMES } from "../src/supra/stru
 const root = join(__dirname, "..");
 
 describe("supra structure index (#7631)", () => {
-  it("lists all 32 ownable capabilities exactly once", () => {
-    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(32);
+  it("lists all 33 ownable capabilities exactly once", () => {
+    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(33);
     const names = SUPRA_CAPABILITY_HOMES.map((h) => h.capability);
-    expect(new Set(names).size).toBe(32);
+    expect(new Set(names).size).toBe(33);
     const base = SUPRA_CAPABILITY_HOMES.filter((h) => h.group !== "extension");
     expect(base).toHaveLength(17); // base on main (suprapod.md); owner base decision pending
   });
@@ -48,7 +48,9 @@ describe("supra structure index (#7631)", () => {
 
   it("in-flight homes are registered with their creating work", () => {
     const inFlight = SUPRA_CAPABILITY_HOMES.filter((h) => h.status === "in-flight");
-    expect(inFlight).toEqual([]);
+    expect(inFlight.map((h) => h.capability).sort()).toEqual(
+      Object.keys(SUPRA_IN_FLIGHT_HOMES).sort(),
+    );
     for (const h of inFlight) {
       expect(SUPRA_IN_FLIGHT_HOMES[h.capability as keyof typeof SUPRA_IN_FLIGHT_HOMES]).toContain(
         "Qunsultant/cfagent#",
