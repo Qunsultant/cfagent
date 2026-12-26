@@ -78,7 +78,7 @@ import {
 import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
-} from "../src/supra/supraflo/core/jobDefinitionCatalog";
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import {
   CHAIN_PIPELINE_CATALOG,
   FEED_CHAIN_SHORT_ID,
@@ -144,14 +144,16 @@ describe("chain short ids (#4774)", () => {
     expect(resolvePipelineChain("feedsrc")).toBeNull();
     const jobs = src("supra/supraflo/adapters/chainPipelineJobs.ts");
     expect(jobs).toContain("label: `feedsrc — ${feed.label}`");
-    expect(jobs).toContain("name: `feedsrc — ${chain.sourceId} ${chain.dataset} (${chain.universe})`");
+    expect(jobs).toContain(
+      "name: `feedsrc — ${chain.sourceId} ${chain.dataset} (${chain.universe})`",
+    );
     expect(jobs).not.toContain("Pipeline — ");
   });
 
   it("P03: the screener spec carries stockscr", () => {
     expect(jobDefinitionSpec("screener").shortId).toBe("stockscr");
     expect(listJobDefinitionSpecs().find((s) => s.id === "screener")?.shortId).toBe("stockscr");
-    const catalog = src("supra/supraflo/core/jobDefinitionCatalog.ts");
+    const catalog = src("supra/supraflo/seeds/jobDefinitionSpecs.ts");
     expect(catalog).toContain('shortId: "stockscr"');
   });
 
@@ -238,7 +240,17 @@ describe("chain short ids (#4774)", () => {
 
     const modes = doc("operations/jobs-workflow-pipelines-stages-dispatch-modes.md");
     expect(modes).toContain("### Chain short ids (#4774)");
-    for (const id of ["feedsrc", "stockscr", "optionsscr", "goalscr", "strategyscr", "tradrun", "payrun", "sagarun", "resrch"]) {
+    for (const id of [
+      "feedsrc",
+      "stockscr",
+      "optionsscr",
+      "goalscr",
+      "strategyscr",
+      "tradrun",
+      "payrun",
+      "sagarun",
+      "resrch",
+    ]) {
       expect(modes).toContain(`\`${id}\``);
     }
     const notes = doc("architecture/survey/scheduling/4770-dispatch-modes-research-notes.md");
@@ -272,11 +284,11 @@ describe("chain short ids (#4774)", () => {
     expect(stageExecutionId("run:m9x-1", "job:feed")).toBe("stage:m9x-1:feed:-");
     expect(stageExecutionId("run:m9x-1", "job:feed", "AAPL")).toBe("stage:m9x-1:feed:AAPL");
     // The step execution id is the engine's journal id shape.
-    expect(stepExecutionId("run:m9x-1", "job:feed", 0, "AAPL", 0)).toBe(
-      "step:m9x-1:feed:0:AAPL:0",
-    );
+    expect(stepExecutionId("run:m9x-1", "job:feed", 0, "AAPL", 0)).toBe("step:m9x-1:feed:0:AAPL:0");
     const engine = src("supra/supraflo/core/jobPipelineEngine.ts");
-    expect(engine).toContain("stepExecutionId(ctx.runId, path, stepIndex, eff.shardKey, itemIndex)");
+    expect(engine).toContain(
+      "stepExecutionId(ctx.runId, path, stepIndex, eff.shardKey, itemIndex)",
+    );
     expect(engine).not.toContain("job-step:");
     // The stage-action event id shares the stage id's run-body /
     // stage / unit segments (segment equality, not a string prefix).
@@ -299,9 +311,9 @@ describe("chain short ids (#4774)", () => {
     expect(event.id).not.toContain("2026-11-17T12:00:00.000Z");
     const stageSegments = stageExecutionId("run:m9x-1", "job:feed", "AAPL").split(":");
     expect(segments.slice(1, 4)).toEqual(stageSegments.slice(1, 4));
-    expect(stageActionEventId("run:m9x-1", "job:feed", "AAPL", "started", 1794916800000, "abc123")).toBe(
-      "event:m9x-1:feed:AAPL:started:1794916800000:abc123",
-    );
+    expect(
+      stageActionEventId("run:m9x-1", "job:feed", "AAPL", "started", 1794916800000, "abc123"),
+    ).toBe("event:m9x-1:feed:AAPL:started:1794916800000:abc123");
   });
 
   it("P08: the OODA steps and the run-level stages resolve distinctly", () => {
@@ -350,12 +362,20 @@ describe("chain short ids (#4774)", () => {
     // mint a UUID; ledger rows carry their `id` PK. No instance level is
     // id-less.
     const engine = src("supra/supraflo/core/jobPipelineEngine.ts");
-    expect(engine).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "../../../services/executionTreeIds"');
+    expect(engine).toContain(
+      'import {\n  newRunId,\n  runIdBody,\n  stageIdBody,\n  stepExecutionId,\n} from "../../../services/executionTreeIds";',
+    );
     expect(engine).toContain("deps.newRunId ?? newRunId");
-    expect(engine).not.toContain("`run:${this.now().getTime().toString(36)}-${(++counter).toString(36)}`");
+    expect(engine).not.toContain(
+      "`run:${this.now().getTime().toString(36)}-${(++counter).toString(36)}`",
+    );
     const research = src("services/researchPipeline.ts");
-    expect(research).not.toContain("`rsr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`");
-    expect(research).toContain("import { newRunId as mintRunId, oodaStepShortId } from \"./executionTreeIds\"");
+    expect(research).not.toContain(
+      "`rsr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`",
+    );
+    expect(research).toContain(
+      'import { newRunId as mintRunId, oodaStepShortId } from "./executionTreeIds"',
+    );
     expect(research).toContain("const runId = opts.runId ?? newRunId()");
     const asyncJobs = src("supra/supraflo/core/asyncJobs.ts");
     expect(asyncJobs).toContain("crypto.randomUUID()");

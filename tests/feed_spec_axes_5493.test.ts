@@ -24,7 +24,11 @@
  *    FEED_PULL_STEP.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { JOB_DEFINITION_SPECS, jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import {
+  JOB_DEFINITION_SPECS,
+  jobDefinitionSpec,
+  resolveJobDefinitionSpec,
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import {
   AXES,
   VOCABULARY_CODES,
@@ -32,13 +36,16 @@ import {
   getVocabulary,
   setVocabulary,
   type Vocabulary,
-} from "../src/config/vocabulary";
+} from "../src/supra/supraflo/seeds/vocabulary";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -240,8 +247,9 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
     });
 
     const config = buildJobConfigFromSpec(spec, "jobdef:feed:5493", bound);
-    const step = (config.root as { steps: Array<{ step: string; params: Record<string, unknown> }> })
-      .steps[0];
+    const step = (
+      config.root as { steps: Array<{ step: string; params: Record<string, unknown> }> }
+    ).steps[0];
     expect(step.step).toBe(FEED_PULL_STEP);
     expect(step.params).toMatchObject({
       feedJobId: "yahoo-quotes",
@@ -316,23 +324,32 @@ describe("5493-P03 unknown values refuse by name with the vocabulary's code", ()
   it("refuses a source that does not serve the requested dataset, as a pair", () => {
     // The listings provider declares screenUniverse only, never quotes.
     expect(() => bind({ sources: ["nasdaq"], dataset: "quotes" })).toThrow(
-      new RegExp(`provider "nasdaq" does not serve "quotes" \\(${VOCABULARY_CODES.unsupportedPair}\\)`),
+      new RegExp(
+        `provider "nasdaq" does not serve "quotes" \\(${VOCABULARY_CODES.unsupportedPair}\\)`,
+      ),
     );
   });
 
   it("reaches the API as a 400 with the code, never a host-unavailable 503", async () => {
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
         defineJobFromSpec: async (specId, jobId, params) => {
           bindJobDefinitionParams(jobDefinitionSpec(specId), params, "owner");
           return { jobId, name: "Feed", version: 1, stages: 1 };
         },
-      }, new Request("https://x/api/job-definitions/feed/define", {
+      },
+      new Request("https://x/api/job-definitions/feed/define", {
         method: "POST",
         body: JSON.stringify({
           jobId: "jobdef:feed:5493",
           params: { feedJobId: "yahoo-quotes", sources: ["moomoo"] },
         }),
-      }), new URL("https://x/api/job-definitions/feed/define"), "/api/job-definitions/feed/define");
+      }),
+      new URL("https://x/api/job-definitions/feed/define"),
+      "/api/job-definitions/feed/define",
+    );
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as { error: string };
     expect(body.error).toContain(VOCABULARY_CODES.unknownValue);
@@ -356,8 +373,14 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
     const spec = jobDefinitionSpec("feed");
     expect(axisValueIds("provider")).not.toContain("finnhub");
     const vocab = copyOf(getVocabulary());
-    vocab.axes.provider = [...vocab.axes.provider, { id: "finnhub", label: "Finnhub", kind: "pure" }];
-    vocab.axes.universe = [...vocab.axes.universe, { id: "sp900", label: "S&P 900", kind: "index" }];
+    vocab.axes.provider = [
+      ...vocab.axes.provider,
+      { id: "finnhub", label: "Finnhub", kind: "pure" },
+    ];
+    vocab.axes.universe = [
+      ...vocab.axes.universe,
+      { id: "sp900", label: "S&P 900", kind: "index" },
+    ];
     setVocabulary(vocab);
 
     const bound = bindJobDefinitionParams(
@@ -370,9 +393,19 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
 
   it("offers the added provider in the definition route's picker", async () => {
     const vocab = copyOf(getVocabulary());
-    vocab.axes.provider = [...vocab.axes.provider, { id: "finnhub", label: "Finnhub", kind: "pure" }];
+    vocab.axes.provider = [
+      ...vocab.axes.provider,
+      { id: "finnhub", label: "Finnhub", kind: "pure" },
+    ];
     setVocabulary(vocab);
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      new Request("https://x/api/job-definitions"),
+      new URL("https://x/api/job-definitions"),
+      "/api/job-definitions",
+    );
     const body = (await res!.json()) as {
       definitions: Array<{ id: string; parameters?: Array<{ name: string; options?: string[] }> }>;
     };
@@ -384,7 +417,14 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
 
 describe("5493-P05 no second list", () => {
   it("serves the universe options from the vocabulary, sector lists included", async () => {
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      new Request("https://x/api/job-definitions"),
+      new URL("https://x/api/job-definitions"),
+      "/api/job-definitions",
+    );
     const body = (await res!.json()) as {
       definitions: Array<{ id: string; parameters?: Array<{ name: string; options?: string[] }> }>;
     };

@@ -126,7 +126,7 @@ const REGULARIZATION_DDL = TABLES.flatMap((t) => [
 describe("migration 0022 registration", () => {
   it("externalizes all five regularized tables under DRIZZLE_MIGRATIONS (#7279)", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     for (const table of TABLES) {
       expect(externalTableSql(table)).toContain(table);
@@ -328,7 +328,11 @@ describe("family census surface (the global pin's own patterns)", () => {
     expect(count(PREPARE_PATTERN, "src/data/d1ResourceUsageAdapter.ts")).toBe(0);
     expect(count(PREPARE_PATTERN, "src/data/d1ResourceRollupAdapter.ts")).toBe(0);
     expect(count(STORAGE_EXEC_PATTERN, "src/data/masRetentionIndexSchema.ts")).toBe(3);
-    expect(count(STORAGE_EXEC_PATTERN, "src/data/frameworkQueueIndexSchema.ts")).toBe(1);
+    // #7827 cluster A: framework queue indexes execute through
+    // execEnsureBestEffort (async-rejection swallow for D1-shaped
+    // handles) — zero direct sql.exec sites, one helper call site.
+    expect(count(STORAGE_EXEC_PATTERN, "src/data/frameworkQueueIndexSchema.ts")).toBe(0);
+    expect(count(/execEnsureBestEffort\(sql,/g, "src/data/frameworkQueueIndexSchema.ts")).toBe(1);
     for (const file of [
       "src/data/quoteSourcePorts.ts",
       "src/data/resourceRollupPorts.ts",

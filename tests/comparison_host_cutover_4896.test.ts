@@ -54,9 +54,9 @@ import {
   comparisonDispatchRoute,
   resolveComparisonHostDispatch,
   runComparisonViaHost,
-  runPanelComparison,
   type ComparisonHostSeams,
 } from "../src/services/comparisonHostDispatch";
+import { runPanelComparison } from "../src/services/panelComparisonDispatch";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
@@ -81,18 +81,18 @@ import {
   RecommendationAgent,
   StrategyRiskAgent,
 } from "../src/trading";
-import type {
-  RiskProfile,
-  StrategyRequest,
-  StrategyScreenFilter,
-} from "../src/trading";
+import type { RiskProfile, StrategyRequest, StrategyScreenFilter } from "../src/trading";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import type { SqlStorage } from "../src/orm";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {
   const now = new Date();
   const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + dte));
-  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  };
 }
 
 function makeChain(symbol: string, strikes: number[] = [95, 100, 105]): ETradeOptionChain {
@@ -175,7 +175,12 @@ const GENERATION_JSON = JSON.stringify({
 /** Canned ranking text: selections over whatever candidates the core built. */
 const RANKING_JSON = JSON.stringify({
   selections: [
-    { candidateId: "does-not-matter", score: 90, rationale: "Better risk/reward.", risks: ["IV crush"] },
+    {
+      candidateId: "does-not-matter",
+      score: 90,
+      rationale: "Better risk/reward.",
+      risks: ["IV crush"],
+    },
   ],
 });
 
@@ -210,9 +215,19 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      do: async <T>(
+        name: string,
+        configOrFn: unknown,
+        maybeFn?: (ctx: never) => Promise<T>,
+      ): Promise<T> => {
         names.push(name);
-        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
+        return typeof configOrFn === "function"
+          ? (configOrFn as () => Promise<T>)()
+          : (maybeFn as (ctx: never) => Promise<T>)({
+              step: { name, count: 1 },
+              attempt: 1,
+              config: configOrFn,
+            } as never);
       },
     },
   };
@@ -268,17 +283,46 @@ class SqliteTestStorage {
 
 function cannedComparisonResult(runId: string | undefined): ProductionComparisonResult {
   const arm = (ids: string[]) => ({
-    attrition: { generated: ids.length + 1, gatePassed: ids.length, priced: ids.length, falsified: ids.length, ranked: ids.length },
-    ranked: ids.map((id, i) => ({ id, structure: "iron_condor", label: `Iron condor ${id}`, status: "qualified", score: 10 - i })),
+    attrition: {
+      generated: ids.length + 1,
+      gatePassed: ids.length,
+      priced: ids.length,
+      falsified: ids.length,
+      ranked: ids.length,
+    },
+    ranked: ids.map((id, i) => ({
+      id,
+      structure: "iron_condor",
+      label: `Iron condor ${id}`,
+      status: "qualified",
+      score: 10 - i,
+    })),
   });
   return {
     artifact: {
       runId: runId ?? "cmp-direct",
-      arms: { llm: arm(["llm-1", "llm-2"]), quant: arm(["q-1"]), hybrid: arm(["h-1", "h-2", "h-3"]) },
-      overlap: { sharedStructures: ["iron_condor"], armUnique: { llm: [], quant: [], hybrid: [] } },
-      stats: { armRankedCounts: { llm: 2, quant: 1, hybrid: 3 }, sharedStructureCount: 1 },
+      arms: {
+        llm: arm(["llm-1", "llm-2"]),
+        quant: arm(["q-1"]),
+        hybrid: arm(["h-1", "h-2", "h-3"]),
+      },
+      overlap: {
+        sharedStructures: ["iron_condor"],
+        armUnique: { llm: [], quant: [], hybrid: [] },
+      },
+      stats: {
+        armRankedCounts: { llm: 2, quant: 1, hybrid: 3 },
+        sharedStructureCount: 1,
+      },
     },
-    generationNotes: { model: "test-model", citedCount: 4, droppedCount: 1, llmGenerated: 2, llmBuilderLimitations: [], skippedReason: null },
+    generationNotes: {
+      model: "test-model",
+      citedCount: 4,
+      droppedCount: 1,
+      llmGenerated: 2,
+      llmBuilderLimitations: [],
+      skippedReason: null,
+    },
   } as unknown as ProductionComparisonResult;
 }
 
@@ -330,9 +374,12 @@ function failingReadRun(error: string) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", vi.fn(async () => {
-    throw new Error("network disabled in tests");
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new Error("network disabled in tests");
+    }),
+  );
 });
 
 afterEach(() => {
@@ -342,7 +389,12 @@ afterEach(() => {
 
 describe("comparison host gate (#4896)", () => {
   it("routes to the host when the pair derives, the login is present, and the bindings are configured", () => {
-    const { decision, broker } = resolveComparisonHostDispatch(boundEnv(), "etrade", "TEST", "tester");
+    const { decision, broker } = resolveComparisonHostDispatch(
+      boundEnv(),
+      "etrade",
+      "TEST",
+      "tester",
+    );
     expect(broker).toEqual({ broker: "etrade", mode: "paper" });
     expect(decision.route).toBe("host");
   });
@@ -459,7 +511,9 @@ describe("comparison host dispatch (#4896)", () => {
 
   it("carries the strategy filter and the banded request on the stored envelope", async () => {
     const { stores, runRecorder } = fakeStores();
-    const filter: StrategyScreenFilter = { allowedStrategies: ["long_call"] } as StrategyScreenFilter;
+    const filter: StrategyScreenFilter = {
+      allowedStrategies: ["long_call"],
+    } as StrategyScreenFilter;
     const banded = {
       ...strategyRequest("AAPL"),
       expirationDteBands: [{ minDte: 60, maxDte: 365 }],
@@ -482,7 +536,14 @@ describe("comparison host dispatch (#4896)", () => {
     const definition = await stores.definitions.getDefinition(comparisonJobId("cmp-host-banded"));
     const stored = (
       definition?.rawConfig as {
-        request?: { classInput?: { comparisonRequest?: { request?: Record<string, unknown>; strategyFilter?: unknown } } };
+        request?: {
+          classInput?: {
+            comparisonRequest?: {
+              request?: Record<string, unknown>;
+              strategyFilter?: unknown;
+            };
+          };
+        };
       }
     )?.request?.classInput?.comparisonRequest;
     expect(stored?.request).toEqual(banded);
@@ -621,7 +682,9 @@ describe("resolving comparison step artifact write (#4896)", () => {
   });
 
   it("start → flow: an empty snapshot fails the run with the shared empty-snapshot message", async () => {
-    DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL", []) });
+    DynamicOptionsScreener.setTestChainsFixture({
+      AAPL: makeChain("AAPL", []),
+    });
     const calls: BindingCall[] = [];
     const env = stubGatewayEnv(calls) as unknown as Env;
     const { stores, runRecorder } = fakeStores();
@@ -688,7 +751,10 @@ describe("NLQ comparison leg host cutover (#4896)", () => {
       userLogin?: unknown;
     };
     expect(rawConfig?.userLogin).toBe("legs_tester");
-    expect(rawConfig?.request?.classInput?.broker).toEqual({ broker: "etrade", mode: "paper" });
+    expect(rawConfig?.request?.classInput?.broker).toEqual({
+      broker: "etrade",
+      mode: "paper",
+    });
   });
 
   it("stays on the sync dispatch when no acting login is threaded", async () => {
@@ -747,7 +813,10 @@ describe("NLQ comparison leg host cutover (#4896)", () => {
 
   it("maps a host-path empty snapshot to the runner's failure shape with the shared message", async () => {
     const { stores, runRecorder } = fakeStores();
-    const runner = createComparisonRunner({ client: undefined, env: boundEnv() });
+    const runner = createComparisonRunner({
+      client: undefined,
+      env: boundEnv(),
+    });
     const outcome = await runner.run({
       request: strategyRequest("AAPL"),
       riskProfile: "balanced",
@@ -768,7 +837,10 @@ describe("NLQ comparison leg host cutover (#4896)", () => {
 
   it("maps any other host-path failure to the runner's failure shape with the stage error verbatim", async () => {
     const { stores, runRecorder } = fakeStores();
-    const runner = createComparisonRunner({ client: undefined, env: boundEnv() });
+    const runner = createComparisonRunner({
+      client: undefined,
+      env: boundEnv(),
+    });
     const outcome = await runner.run({
       request: strategyRequest("AAPL"),
       riskProfile: "balanced",
@@ -777,7 +849,9 @@ describe("NLQ comparison leg host cutover (#4896)", () => {
         startWorkflow: async () => ({ instanceId: "wf-nlq-failed" }),
         stores,
         runRecorder,
-        awaitOptions: { readRun: failingReadRun("chain fetch refused: no source") },
+        awaitOptions: {
+          readRun: failingReadRun("chain fetch refused: no source"),
+        },
       },
     });
     expect(outcome.ok).toBe(false);
@@ -837,15 +911,21 @@ describe("panel comparison dispatch (#4896)", () => {
     // The stored request carries the banded request, so the
     // step's fetch matches the route's local fetch exactly.
     const definition = await stores.definitions.getDefinition(starts[0]!);
-    const stored = (
-      definition?.rawConfig as {
-        request?: { classInput?: { comparisonRequest?: { request?: Record<string, unknown> }; broker?: unknown } };
-        userLogin?: unknown;
-      }
-    );
+    const stored = definition?.rawConfig as {
+      request?: {
+        classInput?: {
+          comparisonRequest?: { request?: Record<string, unknown> };
+          broker?: unknown;
+        };
+      };
+      userLogin?: unknown;
+    };
     expect(stored?.userLogin).toBe("legs_tester");
     expect(stored?.request?.classInput?.comparisonRequest?.request).toEqual(banded);
-    expect(stored?.request?.classInput?.broker).toEqual({ broker: "etrade", mode: "paper" });
+    expect(stored?.request?.classInput?.broker).toEqual({
+      broker: "etrade",
+      mode: "paper",
+    });
   });
 
   it("falls back to the sync engine dispatch when the gate refuses, with the unbanded request on the envelope", async () => {
@@ -893,7 +973,11 @@ describe("panel comparison dispatch (#4896)", () => {
     expect(comparisonJobs).toHaveLength(1);
     const stored = (
       comparisonJobs[0]!.rawConfig as {
-        request?: { classInput?: { comparisonRequest?: { request?: Record<string, unknown> } } };
+        request?: {
+          classInput?: {
+            comparisonRequest?: { request?: Record<string, unknown> };
+          };
+        };
       }
     )?.request?.classInput?.comparisonRequest?.request;
     expect(stored?.symbol).toBe("AAPL");
@@ -935,7 +1019,9 @@ describe("panel comparison dispatch (#4896)", () => {
           startWorkflow: async () => ({ instanceId: "wf-panel-failed" }),
           stores,
           runRecorder,
-          awaitOptions: { readRun: failingReadRun("chain fetch refused: no source") },
+          awaitOptions: {
+            readRun: failingReadRun("chain fetch refused: no source"),
+          },
         },
       }),
     ).rejects.toThrow("chain fetch refused: no source");
@@ -958,7 +1044,10 @@ describe("comparison ledger contract (#4896)", () => {
     // outcome, which reports the run as not persisted. The
     // summary surface renders that case with its honest note.
     const { stores, runRecorder } = fakeStores();
-    const runner = createComparisonRunner({ client: undefined, env: boundEnv() });
+    const runner = createComparisonRunner({
+      client: undefined,
+      env: boundEnv(),
+    });
     const outcome = await runner.run({
       request: strategyRequest("NVDA"),
       riskProfile: "balanced",
