@@ -21,8 +21,11 @@ MCP-client leg as NLQ retires.
   fails closed), run by the one `GenerationRunner`
   (Template Method): `runAll`/`gen:all` regenerates,
   `check`/`gen:check` fails CI on any drift between generated
-  content and disk. Deterministic seeded generation; same
-  definition + seed, same artifacts.
+  content and disk (#8645: one derived generator set for both
+  scripts; the required Fast-gates build runs `gen:check`
+  before bundling, and no prebuild/pretest hook regenerates in
+  write mode ahead of it). Deterministic seeded generation;
+  same definition + seed, same artifacts.
 - Operation-contract generator: seeded valid/invalid cases
   from the one zod schema's JSON Schema projection,
   invariants, REST/MCP alias parity, catalogue parity,

@@ -11,7 +11,7 @@
  * The catalog is generated, not hand-written: nav-config.json is the one
  * source of truth for which views/actions have a URL. Never hand-edit the
  * generated file; edit the registry and re-run this script. The drift test
- * tests/deep_link_codegen_drift_7494.test.ts fails the build if the
+ * tests/supra/supraexp/component/deep-link-generated.contract.small.i2.test.ts fails the build if the
  * checked-in file drifts from the generator.
  *
  * Action id shape: `surface:value` when the surface's param is the
@@ -64,11 +64,15 @@ export function generateDeepLinkCatalogSource(navConfig) {
   lines.push(" * GENERATED — do not hand-edit. Regenerate with `npm run deep-links:gen`");
   lines.push(" * (scripts/generate/generate-deep-link-catalog.mjs, issue #7494). Source of truth:");
   lines.push(" * src/supra/supraexp/config/nav-config.json `deepLinkSurfaces`. The drift test");
-  lines.push(" * tests/deep_link_codegen_drift_7494.test.ts fails the build if this");
+  lines.push(
+    " * tests/supra/supraexp/component/deep-link-generated.contract.small.i2.test.ts fails the build if this",
+  );
   lines.push(" * file is stale.");
   if (omitted.length > 0) {
     lines.push(" *");
-    lines.push(` * Surfaces without a fixed page (not addressable, omitted): ${omitted.join(", ")}.`);
+    lines.push(
+      ` * Surfaces without a fixed page (not addressable, omitted): ${omitted.join(", ")}.`,
+    );
   }
   lines.push(" */");
   lines.push("");
