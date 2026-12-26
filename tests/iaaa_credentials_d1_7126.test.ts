@@ -59,11 +59,7 @@ import {
   createD1ServiceTokenKv,
   ensureIaaaCredentialsSchema,
 } from "@supra/sec";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAgentAccess,
@@ -71,19 +67,45 @@ import {
   iaaaBrokerTokens,
   iaaaServiceTokens,
 } from "../src/data/drizzleSchema";
-import {
-  createD1SessionDb,
-  D1LoginAliasStore,
-} from "@supra/sec";
+import { createD1SessionDb, D1LoginAliasStore } from "@supra/sec";
 import { createD1AuditDb, ensureIaaaAuditSchema } from "@supra/aud";
-import { CREDENTIAL_DECRYPT_FAILED, CREDENTIAL_ENCRYPTION_KEY_MISSING, createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
-import { mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
-import { apiKeyStore, listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
-import { etradeIdentityFromLogin, getStoredTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import {
+  CREDENTIAL_DECRYPT_FAILED,
+  CREDENTIAL_ENCRYPTION_KEY_MISSING,
+  createFieldEncryptionService,
+} from "@supra/sec/crypto/fieldEncryption";
+import {
+  mintServiceToken,
+  rotateServiceToken,
+  revokeServiceToken,
+  serviceTokenStore,
+  verifyServiceToken,
+} from "@supra/sec/identity/serviceTokens";
+import {
+  apiKeyStore,
+  listApiKeys,
+  mintApiKey,
+  revokeApiKey,
+  verifyApiKey,
+} from "@supra/sec/identity/apiKeys";
+import {
+  etradeIdentityFromLogin,
+  getStoredTokens,
+  revokeStoredTokens,
+  storeAccessTokens,
+} from "@supra/sec/identity/etradeOAuth";
 import { getStoredPublicTokens, storePublicTokens } from "@supra/sec/identity/publicOAuth";
-import { createKvAgentGrantStore, createKvDelegationStore, type AgentGrant } from "@supra/sec/authz/agentAccess";
+import {
+  createKvAgentGrantStore,
+  createKvDelegationStore,
+  type AgentGrant,
+} from "@supra/sec/authz/agentAccess";
 import type { Delegation } from "@supra/sec/authz/delegation";
-import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import {
+  createMemoryMembershipStore,
+  type Membership,
+  type MembershipStore,
+} from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
@@ -112,10 +134,7 @@ async function freshDb() {
   return { d1, db };
 }
 
-function credentialEnv(
-  d1: MockD1Database,
-  overrides: Partial<Env> = {},
-): Env {
+function credentialEnv(d1: MockD1Database, overrides: Partial<Env> = {}): Env {
   return {
     AGENT_DB: d1 as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: testEncryptionKey(),
@@ -139,9 +158,7 @@ function platformAdminMembership(userId: string): Membership {
     membershipId: `m-platform-admin-${userId}`,
     internalUserId: userId,
     tenantId: TENANT,
-    roleBindings: [
-      { role: "platform-admin", scope: "platform", grantedBy: "bootstrap" },
-    ],
+    roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "bootstrap" }],
     createdBy: "bootstrap",
     createdAtMs: 1,
   };
@@ -232,7 +249,9 @@ describe("credentials family on D1 (#7126)", () => {
       "status",
       "updatedAtMs",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("iaaa_service_tokens")).toContain("iaaa_service_tokens");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);
@@ -257,16 +276,12 @@ describe("credentials family on D1 (#7126)", () => {
 
     // A missing key fails the WRITE closed with the named error.
     const noKey = createFieldEncryptionService({});
-    await expect(noKey.encrypt("x")).rejects.toThrow(
-      CREDENTIAL_ENCRYPTION_KEY_MISSING,
-    );
+    await expect(noKey.encrypt("x")).rejects.toThrow(CREDENTIAL_ENCRYPTION_KEY_MISSING);
     // A malformed key is the same named failure, not a fallback.
     const badKey = createFieldEncryptionService({
       IAAA_FIELD_ENCRYPTION_KEY: "too-short",
     });
-    await expect(badKey.encrypt("x")).rejects.toThrow(
-      CREDENTIAL_ENCRYPTION_KEY_MISSING,
-    );
+    await expect(badKey.encrypt("x")).rejects.toThrow(CREDENTIAL_ENCRYPTION_KEY_MISSING);
     // A key that was never configured cannot decrypt the row:
     // the kid matches no configured key — named unavailable,
     // not a silent null, not a fallback key.
@@ -282,9 +297,7 @@ describe("credentials family on D1 (#7126)", () => {
       ...(JSON.parse(envelope) as Record<string, unknown>),
       ct: "AAAA",
     });
-    await expect(service.decrypt(tampered)).rejects.toThrow(
-      CREDENTIAL_DECRYPT_FAILED,
-    );
+    await expect(service.decrypt(tampered)).rejects.toThrow(CREDENTIAL_DECRYPT_FAILED);
     // Rotation: the old key as PREVIOUS decrypts old rows —
     // the row's kid fingerprint matches the previous key, so
     // rotation orphans nothing and needs no data migration.
@@ -311,15 +324,20 @@ describe("credentials family on D1 (#7126)", () => {
     const env = credentialEnv(d1);
     const memberships = await provisionedMemberships();
     const store = serviceTokenStore(env);
-    const minted = await mintServiceToken(store, memberships, {
-      label: "automation",
-      tier: "platform",
-      roles: ["member"],
-      expiresAtMs: SVC_NOW + 90 * SVC_DAY,
-      serviceLogin: SVC_LOGIN,
-      serviceInternalUserId: SVC_ID,
-      createdBy: SVC_ADMIN,
-    }, SVC_NOW);
+    const minted = await mintServiceToken(
+      store,
+      memberships,
+      {
+        label: "automation",
+        tier: "platform",
+        roles: ["member"],
+        expiresAtMs: SVC_NOW + 90 * SVC_DAY,
+        serviceLogin: SVC_LOGIN,
+        serviceInternalUserId: SVC_ID,
+        createdBy: SVC_ADMIN,
+      },
+      SVC_NOW,
+    );
     expect(minted.secret).toMatch(/^svc_[A-Za-z0-9_-]{43}$/);
     // The stored bytes never contain the secret — only its hash.
     const rows = d1.sqlite
@@ -340,13 +358,14 @@ describe("credentials family on D1 (#7126)", () => {
     expect(rows[0].record_json as string).not.toContain(minted.secret);
     expect(rows[0].record_json as string).toContain(rows[0].token_hash as string);
 
-    const verified = await verifyServiceToken(
-      store, memberships, minted.secret, TENANT, SVC_NOW,
-    );
+    const verified = await verifyServiceToken(store, memberships, minted.secret, TENANT, SVC_NOW);
     expect(verified).toMatchObject({ serviceLogin: SVC_LOGIN, tier: "platform" });
 
     const rotated = await rotateServiceToken(
-      store, minted.token.id, SVC_NOW + 180 * SVC_DAY, SVC_NOW,
+      store,
+      minted.token.id,
+      SVC_NOW + 180 * SVC_DAY,
+      SVC_NOW,
     );
     expect(rotated).not.toBeNull();
     expect(rotated?.secret).not.toBe(minted.secret);
@@ -374,21 +393,24 @@ describe("credentials family on D1 (#7126)", () => {
   });
 
   it("serviceTokenStore throws on an unbound AGENT_DB and ignores the removed BUCKET_PORTS_ENABLED flag", async () => {
-    expect(() => serviceTokenStore({} as unknown as Env)).toThrow(
-      /AGENT_DB is not bound/,
-    );
+    expect(() => serviceTokenStore({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
     const { d1 } = await freshDb();
     const env = credentialEnv(d1, { BUCKET_PORTS_ENABLED: "1" } as Partial<Env>);
     const memberships = await provisionedMemberships();
-    const minted = await mintServiceToken(serviceTokenStore(env), memberships, {
-      label: "flag-on",
-      tier: "platform",
-      roles: ["member"],
-      expiresAtMs: SVC_NOW + 90 * SVC_DAY,
-      serviceLogin: SVC_LOGIN,
-      serviceInternalUserId: SVC_ID,
-      createdBy: SVC_ADMIN,
-    }, SVC_NOW);
+    const minted = await mintServiceToken(
+      serviceTokenStore(env),
+      memberships,
+      {
+        label: "flag-on",
+        tier: "platform",
+        roles: ["member"],
+        expiresAtMs: SVC_NOW + 90 * SVC_DAY,
+        serviceLogin: SVC_LOGIN,
+        serviceInternalUserId: SVC_ID,
+        createdBy: SVC_ADMIN,
+      },
+      SVC_NOW,
+    );
     expect(
       await verifyServiceToken(serviceTokenStore(env), memberships, minted.secret, TENANT, SVC_NOW),
     ).toMatchObject({ serviceLogin: SVC_LOGIN });
@@ -414,13 +436,17 @@ describe("credentials family on D1 (#7126)", () => {
     expect(rows[0].status).toBe("active");
     expect(rows[0].record_json as string).not.toContain(secret);
     // The D1 store, not the DO: the same key verifies through a fresh adapter.
-    expect(await createD1ApiKeyKv(createD1CredentialDb(d1 as unknown as D1Database)).get(`key:${key.id}`)).toContain(key.id);
+    expect(
+      await createD1ApiKeyKv(createD1CredentialDb(d1 as unknown as D1Database)).get(
+        `key:${key.id}`,
+      ),
+    ).toContain(key.id);
     expect(await revokeApiKey(env, ALICE, key.id)).toBe(true);
     expect(await verifyApiKey(env, secret)).toBeNull();
     expect(await listApiKeys(env, ALICE)).toEqual([]);
-    const after = d1.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM iaaa_api_keys")
-      .get() as { n: number };
+    const after = d1.sqlite.prepare("SELECT COUNT(*) AS n FROM iaaa_api_keys").get() as {
+      n: number;
+    };
     expect(after.n).toBe(0);
     expect(() => apiKeyStore({} as unknown as Env)).toThrow(/AGENT_DB is not bound/);
   });
@@ -463,9 +489,9 @@ describe("credentials family on D1 (#7126)", () => {
 
     await revokeStoredTokens(env, ALICE);
     expect(await getStoredTokens(env, ALICE)).toBeNull();
-    const after = d1.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM iaaa_broker_tokens")
-      .get() as { n: number };
+    const after = d1.sqlite.prepare("SELECT COUNT(*) AS n FROM iaaa_broker_tokens").get() as {
+      n: number;
+    };
     expect(after.n).toBe(0);
   });
 
@@ -476,9 +502,9 @@ describe("credentials family on D1 (#7126)", () => {
       storeAccessTokens(env, ALICE, "access-token-1", "access-secret-1"),
     ).rejects.toThrow(CREDENTIAL_ENCRYPTION_KEY_MISSING);
     // Nothing was stored — no plaintext row, no envelope row.
-    const rows = d1.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM iaaa_broker_tokens")
-      .get() as { n: number };
+    const rows = d1.sqlite.prepare("SELECT COUNT(*) AS n FROM iaaa_broker_tokens").get() as {
+      n: number;
+    };
     expect(rows.n).toBe(0);
   });
 
@@ -486,11 +512,15 @@ describe("credentials family on D1 (#7126)", () => {
     const { d1, db } = await freshDb();
     const env = credentialEnv(d1);
     const broker = createD1BrokerKv(db, createFieldEncryptionService(env));
-    await broker.put("etrade:req_token:TEST:alice", JSON.stringify({
-      requestToken: "req-1",
-      requestTokenSecret: "req-secret-1",
-      userLogin: ALICE,
-    }), { expirationTtl: 900 });
+    await broker.put(
+      "etrade:req_token:TEST:alice",
+      JSON.stringify({
+        requestToken: "req-1",
+        requestTokenSecret: "req-secret-1",
+        userLogin: ALICE,
+      }),
+      { expirationTtl: 900 },
+    );
     expect(await broker.get("etrade:req_token:TEST:alice")).toContain("req-1");
     // Expire the row in place (the DO would have deleted it by now).
     d1.sqlite
@@ -537,10 +567,7 @@ describe("credentials family on D1 (#7126)", () => {
     const events = d1.sqlite
       .prepare("SELECT action, actor_id FROM iaaa_audit_events ORDER BY seq")
       .all() as Array<Record<string, unknown>>;
-    expect(events.map((e) => e.action)).toEqual([
-      "broker_token.stored",
-      "broker_token.revoked",
-    ]);
+    expect(events.map((e) => e.action)).toEqual(["broker_token.stored", "broker_token.revoked"]);
     expect(events[0].actor_id).toBe(ALICE);
   });
 

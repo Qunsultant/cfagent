@@ -18,11 +18,7 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
-import {
-  applyMigrations,
-  DRIZZLE_MIGRATIONS,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 import { agentCommercialAccounts } from "../src/data/drizzleSchema";
 import {
   assertUnlimitedFreeGrant,
@@ -37,7 +33,10 @@ import {
 } from "../src/data/d1CommercialAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
+import {
+  NativeMonetizationGate,
+  type NativeCommercialAccount,
+} from "../src/services/nativeMonetization";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import {
   coverageForAccount,
@@ -91,12 +90,24 @@ describe("unlimited-free grant: port helpers (#3245)", () => {
     expect(assertUnlimitedFreeGrant(grant({ expiresAtMs: NOW + 1000 }))).toEqual(
       grant({ expiresAtMs: NOW + 1000 }),
     );
-    expect(() => assertUnlimitedFreeGrant({ ...grant(), grantedBy: "" })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
-    expect(() => assertUnlimitedFreeGrant({ ...grant(), grantedBy: 7 })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
-    expect(() => assertUnlimitedFreeGrant({ ...grant(), reason: "  " })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
-    expect(() => assertUnlimitedFreeGrant({ ...grant(), expiresAtMs: "soon" })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
-    expect(() => assertUnlimitedFreeGrant({ ...grant(), expiresAtMs: -1 })).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
-    expect(() => assertUnlimitedFreeGrant(null)).toThrowError(expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" })); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant({ ...grant(), grantedBy: "" })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant({ ...grant(), grantedBy: 7 })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant({ ...grant(), reason: "  " })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant({ ...grant(), expiresAtMs: "soon" })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant({ ...grant(), expiresAtMs: -1 })).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
+    expect(() => assertUnlimitedFreeGrant(null)).toThrowError(
+      expect.objectContaining({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }),
+    ); // #5606 (G-3)
   });
 
   it("toCommercialAccount carries the grant onto the gate account", () => {
@@ -124,7 +135,9 @@ describe("unlimited-free grant: port helpers (#3245)", () => {
 
 describe("unlimited-free grant: migration 0040 (#3245)", () => {
   it("is consolidated into DRIZZLE_MIGRATIONS", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
   });
 
   it("carries the three grant columns on agent_commercial_accounts", () => {
@@ -197,7 +210,12 @@ describe("unlimited-free grant: store adapters (#3245)", () => {
     expect((await store.getAccount("u1"))?.unlimitedFreeGrant).toEqual(
       grant({ expiresAtMs: NOW + 86_400_000 }),
     );
-    await store.upsertAccount({ userId: "u1", tenantId: "t1", tier: "Free", unlimitedFreeGrant: null });
+    await store.upsertAccount({
+      userId: "u1",
+      tenantId: "t1",
+      tier: "Free",
+      unlimitedFreeGrant: null,
+    });
     expect((await store.getAccount("u1"))?.unlimitedFreeGrant).toBeNull();
   });
 });
@@ -255,7 +273,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 describe("unlimited-free grant: native gate (#3245)", () => {
@@ -387,7 +404,11 @@ describe("unlimited-free grant: submission seam (#3245)", () => {
     };
     expect(coverageForAccount(account, 0.1, NOW)).toBe("unlimited_free_grant");
     expect(
-      coverageForAccount({ ...account, unlimitedFreeGrant: grant({ expiresAtMs: NOW - 1 }) }, 0.1, NOW),
+      coverageForAccount(
+        { ...account, unlimitedFreeGrant: grant({ expiresAtMs: NOW - 1 }) },
+        0.1,
+        NOW,
+      ),
     ).toBe("subscription_included");
   });
 
@@ -457,7 +478,15 @@ describe("unlimited-free grant: operator route (#3245)", () => {
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+    return handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req(method, path, login, body),
+      url,
+      url.pathname,
+      "sess-1",
+    );
   };
 
   it("operator grants (grantedBy is the session login), reads back, and revokes by null", async () => {
@@ -469,8 +498,9 @@ describe("unlimited-free grant: operator route (#3245)", () => {
       unlimitedFreeGrant: { reason: "Owner-approved pilot", expiresAtMs: null },
     });
     expect(granted?.status).toBe(200);
-    const record = ((await granted?.json()) as { record: { unlimitedFreeGrant: UnlimitedFreeGrant } })
-      .record.unlimitedFreeGrant;
+    const record = (
+      (await granted?.json()) as { record: { unlimitedFreeGrant: UnlimitedFreeGrant } }
+    ).record.unlimitedFreeGrant;
     expect(record).toEqual({ grantedBy: "op1", reason: "Owner-approved pilot", expiresAtMs: null });
     const grantAudit = (ctx.audit as any).mock.calls.find(
       ([t]: [string]) => t === "commercial.account.unlimited_free_granted",
@@ -492,8 +522,8 @@ describe("unlimited-free grant: operator route (#3245)", () => {
     });
     expect(revoked?.status).toBe(200);
     expect(
-      ((await revoked?.json()) as { record: { unlimitedFreeGrant: UnlimitedFreeGrant | null } }).record
-        .unlimitedFreeGrant,
+      ((await revoked?.json()) as { record: { unlimitedFreeGrant: UnlimitedFreeGrant | null } })
+        .record.unlimitedFreeGrant,
     ).toBeNull();
     expect(
       (ctx.audit as any).mock.calls.find(
@@ -527,9 +557,9 @@ describe("unlimited-free grant: operator route (#3245)", () => {
       unlimitedFreeGrant: { reason: "Owner-approved pilot", expiresAtMs: null },
     });
     expect(granted?.status).toBe(200);
-    expect(
-      ((await granted?.json()) as { record: { tenantId: string } }).record.tenantId,
-    ).toBe("t1");
+    expect(((await granted?.json()) as { record: { tenantId: string } }).record.tenantId).toBe(
+      "t1",
+    );
   });
 
   it("an invalid grant (empty reason) is 400 and grants nothing", async () => {

@@ -135,9 +135,7 @@ class MockD1Database {
 /* Trace records                                                       */
 /* ------------------------------------------------------------------ */
 
-function traceRecord(
-  overrides: Partial<TraceRecord> & { id: string },
-): TraceRecord {
+function traceRecord(overrides: Partial<TraceRecord> & { id: string }): TraceRecord {
   return {
     correlationId: "corr-1",
     causationId: null,
@@ -153,10 +151,7 @@ function traceRecord(
   };
 }
 
-function traceSuite(
-  label: string,
-  makeStore: () => Promise<TraceRecordStore>,
-): void {
+function traceSuite(label: string, makeStore: () => Promise<TraceRecordStore>): void {
   describe(`trace records — ${label}`, () => {
     it("appends and reads back a flow by correlation, oldest first", async () => {
       const store = await makeStore();
@@ -230,10 +225,7 @@ describe("trace append discipline (#1133)", () => {
 /* Proposal ledger                                                     */
 /* ------------------------------------------------------------------ */
 
-function ledgerSuite(
-  label: string,
-  makeStore: () => Promise<ProposalLedgerStore>,
-): void {
+function ledgerSuite(label: string, makeStore: () => Promise<ProposalLedgerStore>): void {
   describe(`proposal ledger — ${label}`, () => {
     it("proposes in state 'proposed' with a creation transition; replay is a no-op", async () => {
       const store = await makeStore();
@@ -310,9 +302,7 @@ function ledgerSuite(
         "applied",
         "verified",
       ]);
-      expect(
-        (await store.listProposals("verified")).map((p) => p.id),
-      ).toEqual(["p1"]);
+      expect((await store.listProposals("verified")).map((p) => p.id)).toEqual(["p1"]);
     });
 
     it("refuses a gated transition without the gate recorded: nothing is written", async () => {
@@ -390,10 +380,7 @@ ledgerSuite("in-memory adapter", async () => new InMemoryProposalLedgerAdapter()
 /* Fleet registry + conformance matrix                                 */
 /* ------------------------------------------------------------------ */
 
-function registrySuite(
-  label: string,
-  makeStore: () => Promise<FleetRegistryStore>,
-): void {
+function registrySuite(label: string, makeStore: () => Promise<FleetRegistryStore>): void {
   describe(`fleet registry — ${label}`, () => {
     it("round-trips an agent record incl. operations, identity, and DO schema version", async () => {
       const store = await makeStore();
@@ -498,10 +485,7 @@ registrySuite("in-memory adapter", async () => new InMemoryFleetRegistryAdapter(
 /* Work-item events                                                    */
 /* ------------------------------------------------------------------ */
 
-function workItemSuite(
-  label: string,
-  makeStore: () => Promise<WorkItemEventStore>,
-): void {
+function workItemSuite(label: string, makeStore: () => Promise<WorkItemEventStore>): void {
   describe(`work-item events — ${label}`, () => {
     it("first delivery inserts; the row carries projection bookkeeping", async () => {
       const store = await makeStore();
@@ -568,15 +552,39 @@ function workItemSuite(
     it("lists by kind, newest first", async () => {
       const store = await makeStore();
       await store.upsertWorkItemEvent(
-        { source: "github", externalId: "issue:1", kind: "issue", state: "open", actor: null, occurredAtMs: 1000, payloadDigest: "d1" },
+        {
+          source: "github",
+          externalId: "issue:1",
+          kind: "issue",
+          state: "open",
+          actor: null,
+          occurredAtMs: 1000,
+          payloadDigest: "d1",
+        },
         1000,
       );
       await store.upsertWorkItemEvent(
-        { source: "github", externalId: "pr:2", kind: "pull_request", state: "merged", actor: null, occurredAtMs: 3000, payloadDigest: "d2" },
+        {
+          source: "github",
+          externalId: "pr:2",
+          kind: "pull_request",
+          state: "merged",
+          actor: null,
+          occurredAtMs: 3000,
+          payloadDigest: "d2",
+        },
         3000,
       );
       await store.upsertWorkItemEvent(
-        { source: "github", externalId: "issue:3", kind: "issue", state: "closed", actor: null, occurredAtMs: 2000, payloadDigest: "d3" },
+        {
+          source: "github",
+          externalId: "issue:3",
+          kind: "issue",
+          state: "closed",
+          actor: null,
+          occurredAtMs: 2000,
+          payloadDigest: "d3",
+        },
         2000,
       );
       const issues = await store.listWorkItemEvents("issue");
@@ -606,18 +614,10 @@ describe("#2288 substrate — composition roots", () => {
     expect(createFleetRegistryAdapter({})).toBeNull();
     expect(createWorkItemEventAdapter({})).toBeNull();
     const mock = new MockD1Database();
-    expect(createTraceRecordAdapter({ AGENT_DB: mock })).toBeInstanceOf(
-      D1TraceRecordAdapter,
-    );
-    expect(createProposalLedgerAdapter({ AGENT_DB: mock })).toBeInstanceOf(
-      D1ProposalLedgerAdapter,
-    );
-    expect(createFleetRegistryAdapter({ AGENT_DB: mock })).toBeInstanceOf(
-      D1FleetRegistryAdapter,
-    );
-    expect(createWorkItemEventAdapter({ AGENT_DB: mock })).toBeInstanceOf(
-      D1WorkItemEventAdapter,
-    );
+    expect(createTraceRecordAdapter({ AGENT_DB: mock })).toBeInstanceOf(D1TraceRecordAdapter);
+    expect(createProposalLedgerAdapter({ AGENT_DB: mock })).toBeInstanceOf(D1ProposalLedgerAdapter);
+    expect(createFleetRegistryAdapter({ AGENT_DB: mock })).toBeInstanceOf(D1FleetRegistryAdapter);
+    expect(createWorkItemEventAdapter({ AGENT_DB: mock })).toBeInstanceOf(D1WorkItemEventAdapter);
   });
 });
 
@@ -625,7 +625,9 @@ describe("#2288 substrate — migration registration + parity + structure", () =
   it("Drizzle externalized migrations are registered once without duplicate versions", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7894 — version 15 (schedule settings D1) is recorded too. #7895 — version 16 (research task ledger) is recorded too.
   });
 
   it("migration DDL and Drizzle schema agree on columns for all six tables", () => {
@@ -640,12 +642,10 @@ describe("#2288 substrate — migration registration + parity + structure", () =
       const rawColumns = getTableConfig(mapping).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
-        : Object.keys(rawColumns).map((s) =>
-            s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-          );
-      const ddlColumns = [
-        ...externalTableSql(table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
-      ].map((m) => m[1]);
+        : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+      const ddlColumns = [...externalTableSql(table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map(
+        (m) => m[1],
+      );
       expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }
   });
