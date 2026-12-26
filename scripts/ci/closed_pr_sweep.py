@@ -13,7 +13,8 @@ Skip rule: label `work-harvested` records a human disposition (delta carved
 to a follow-up issue); such PRs are not reopened. No other label bypasses.
 """
 import argparse, json, subprocess, sys
-sys.path.insert(0, "scripts/ci")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pr_closure.diff import check_unmerged_diff
 
 def gh(*args):
