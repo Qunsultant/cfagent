@@ -1,3 +1,4 @@
+// Superseded by tests/supra/supraivv/component/live-proof.generated.functional.small.i2.test.ts (#8744, titles preserved). Archived path-mirrored, zero callers.
 // Preflight gate (quality way suprahub-SW-21, owner 2026-12-15):
 // first-attempt merge — stale-base check + pin impact preview +
 // affected-test local CI replication, before push.

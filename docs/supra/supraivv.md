@@ -182,3 +182,12 @@ Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
 re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
 verdict, CTO generation owns the definitions/catalogue, SupraOps owns
 CI execution; lanes contribute harness slices, never a parallel gate.
+
+Surface map (#8744): live proof is server-side only (api/mcp/ux suites,
+selectable all/one/some, unknown/empty fails closed) — it does not
+drive Copilot/autopilot/scheduler/webhook/UX customer journeys. Where
+each surface is actually tested, required vs advisory, and the gap
+owner are stated in
+`docs/architecture/solution/supraivv-solution.md` (Surface testing
+map). Closing mechanism: `ci.ivv` profiles + generated journey
+inventory, CISO verdict; no parallel harness.
