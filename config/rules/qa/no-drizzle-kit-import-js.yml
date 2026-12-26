@@ -1,0 +1,14 @@
+id: no-drizzle-kit-import-js
+language: JavaScript
+severity: error
+message: drizzle-kit import rejected (#8399) - only docker entrypoint / db-evolution may invoke the tool
+files:
+  - scripts/**/*.mjs
+ignores:
+  - scripts/docker/docker-entrypoint.mjs
+  - scripts/ci/db-evolution.mjs
+rule:
+  pattern: import $$$ from "$SPEC"
+constraints:
+  SPEC:
+    regex: drizzle-kit
