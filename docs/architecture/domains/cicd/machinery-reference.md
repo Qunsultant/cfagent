@@ -84,6 +84,7 @@ The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 | Key | Allowed values | Current value | Effect |
 |---|---|---|---|
 | `_comment` | free text | (file header) | Documents the file's role; no behavioral effect |
+| `_enrollment_comment` | free text | (rationale note) | Documents the enrollment policy declaration (#8454); no behavioral effect |
 | `label` | string (label name) | `auto-merge` | Label applied to PRs eligible for automation |
 | `sweepLimit` | positive integer | `100` | Maximum PRs evaluated per enrollment sweep |
 | `_excludedAuthors_comment` | free text | (rationale note) | Documents why `excludedAuthors` exists; no behavioral effect |
@@ -467,6 +468,18 @@ the mechanism PR itself shrinks the manual-test census under
 check (r). `registerTool` (CBO #8333), check (p) (CEO #8450), and
 residency (COO #8716) remain their owners' gates, serial after
 this slice where they touch the same file.
+
+Definition-conformance + residency extension (#8716, owner exact
+bypass 2026-12-26): check (u) exemption is proven only — generator-
+naming header, structured definition keys, or a conforming
+defineDoor/defineOperation declaration; retired entries,
+push-expansion, and fake generated projections fail even beside a
+conforming declaration. Check (q) requires named evidence for
+`Generation: generated`. Check (v) counts registerTool alias and
+bracket forms. Check (w) derives the residency census outside
+`src/supra/<capability>/` per family (allowlist
+`config/residency.json`, trusted-base read): never up, strictly
+down on capability-code PRs until zero.
 
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and

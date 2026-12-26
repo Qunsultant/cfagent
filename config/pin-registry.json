@@ -53,7 +53,7 @@
       "triggers": []
     },
     {
-      "test": "tests/cicd_docs_census.test.ts",
+      "test": "tests/supra/supraops/component/cicd-docs-census.generated.contract.small.i2.test.ts",
       "kind": "census",
       "triggers": [
         ".github/workflows",

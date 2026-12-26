@@ -38,3 +38,14 @@ same dependency tree in parallel. The retry loop runs directly
 in the RUN shell: never wrap it in an inner `sh -c` and never
 escape its dollars — escaped arithmetic is a dash syntax error
 that kills the build before install starts (#8738).
+
+## The definition-conformance way (#8716)
+
+Declare once with a conforming defineDoor/defineOperation or not at
+all: a mention, a comment, a bare generated header, definition
+marker words, or one good declaration beside a hand registry
+exempts nothing. Retired scope/inputSchema/outputSchema/handler
+entries, push-expansion, and fake generated projections fail in
+check (u); `Generation: generated` names its evidence in check (q);
+residency outside capability homes only shrinks in check (w)
+(`config/residency.json` allowlist, trusted-base read).
