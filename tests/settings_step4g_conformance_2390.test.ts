@@ -23,7 +23,10 @@ import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createOrmPorts } from "../src/data/createOrmPorts";
-import { createSettingsPort, createInMemorySettingsPort } from "../src/data/createSettingsPorts";
+import {
+  createSettingsPort,
+  createInMemorySettingsPort,
+} from "../src/data/createSettingsPorts";
 import type { SettingsPort } from "../src/data/settingsReadPorts";
 
 /** node:sqlite-backed SqlStorage double (step-4d harness shape). */
@@ -40,7 +43,7 @@ class SqliteTestStorage {
   }
   tableNames(): string[] {
     const rows = this.exec(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
     ) as Array<{ name: string }>;
     return rows.map((r) => r.name);
   }
@@ -122,7 +125,7 @@ describe("settings port contract (both adapters)", () => {
     port.set("k", "v2", "2026-02-02T00:00:00.000Z");
     const rows = storage.exec(
       "SELECT value, updated_at FROM mas_settings WHERE key = ?",
-      "k",
+      "k"
     ) as Array<{ value: string; updated_at: string }>;
     expect(rows).toEqual([{ value: "v2", updated_at: "2026-02-02T00:00:00.000Z" }]);
   });
@@ -172,50 +175,24 @@ function stripComments(src: string): string {
     const c = src[i];
     const n = src[i + 1] ?? "";
     if (mode === "line") {
-      if (c === "\n") {
-        mode = null;
-        out += c;
-      } else out += " ";
-      i++;
-      continue;
+      if (c === "\n") { mode = null; out += c; } else out += " ";
+      i++; continue;
     }
     if (mode === "block") {
-      if (c === "*" && n === "/") {
-        mode = null;
-        out += "  ";
-        i += 2;
-      } else {
-        out += c === "\n" ? "\n" : " ";
-        i++;
-      }
+      if (c === "*" && n === "/") { mode = null; out += "  "; i += 2; }
+      else { out += c === "\n" ? "\n" : " "; i++; }
       continue;
     }
     if (mode) {
       out += c;
-      if (c === "\\") {
-        out += n;
-        i += 2;
-        continue;
-      }
+      if (c === "\\") { out += n; i += 2; continue; }
       if (c === mode) mode = null;
-      i++;
-      continue;
+      i++; continue;
     }
-    if (c === "/" && n === "/") {
-      mode = "line";
-      out += "  ";
-      i += 2;
-      continue;
-    }
-    if (c === "/" && n === "*") {
-      mode = "block";
-      out += "  ";
-      i += 2;
-      continue;
-    }
+    if (c === "/" && n === "/") { mode = "line"; out += "  "; i += 2; continue; }
+    if (c === "/" && n === "*") { mode = "block"; out += "  "; i += 2; continue; }
     if (c === "'" || c === '"' || c === "`") mode = c;
-    out += c;
-    i++;
+    out += c; i++;
   }
   return out;
 }

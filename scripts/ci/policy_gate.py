@@ -174,11 +174,11 @@ messages are not fallback context.
 (v) registerTool ratchet (#8333, supravia-SW-11): derived census
     of hand `.registerTool(` call sites in src/** outside the one
     approved registrar home
-    src/supra/supravia/doors/registerDoors.ts (generated-header and
+    src/supra/supravia/gateway/registerMcpOperations.ts (generated-header and
     deprecated files exempt, comments/strings not counted). Total
     and per-file counts never increase (renames carry their base
     count); no hand allowlist/baseline — existing hand sites only
-    shrink as families migrate to defineDoor/registerDoors or the
+    shrink as families migrate to defineOperation/registerMcpOperations or the
     generated gateway, end state wrapper only. Extends, never
     duplicates, check (u) manual-surface gate (#8695). Alias and
     bracket forms (server["registerTool"](, const rt =
@@ -907,6 +907,9 @@ _DEFINITION_HOME_FILES = {
     "src/supra/supravia/doors/defineDoor.ts",
     "src/supra/supravia/doors/registerDoors.ts",
     "src/supra/supravia/doors/gatewayRegistrar.ts",
+    "src/supra/supravia/gateway/defineOperation.ts",
+    "src/supra/supravia/gateway/registerMcpOperations.ts",
+    "src/supra/supravia/gateway/registerApiOperations.ts",
     "src/supra/suprareg/catalogue/operations.ts",
 }
 _DEFINE_DOOR_REQUIRED = {
@@ -1324,7 +1327,8 @@ _REGISTER_TOOL_RE = re.compile(
     r"|\[\s*registerTool\s*\]\s*\("
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
-_APPROVED_REGISTRAR = "src/supra/supravia/doors/registerDoors.ts"
+_APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
+_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR, "src/supra/supravia/doors/registerDoors.ts"}
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:
@@ -1338,7 +1342,7 @@ def _register_tool_census(ref: str) -> Dict[str, int]:
         if path.endswith((".ts", ".tsx"))
         and ".test." not in path and ".spec." not in path
         and ".deprecated." not in path
-        and path != _APPROVED_REGISTRAR
+        and path not in _APPROVED_REGISTRARS
     ]
     contents = _contents_at(ref, candidates)
     census: Dict[str, int] = {}
@@ -1378,8 +1382,8 @@ def _register_tool_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 "(v) registerTool ratchet: hand registerTool in "
                 f"{path} {allowed}->{head_census[path]} — declare the "
-                "operation once with defineDoor/defineOperation and "
-                "register through registerDoors/the generated gateway "
+                "operation once with defineOperation and "
+                "register through registerMcpOperations/the generated gateway "
                 "(#8333, supravia-SW-11); hand registerTool outside "
                 f"{_APPROVED_REGISTRAR} only shrinks, no allowlist"
             )

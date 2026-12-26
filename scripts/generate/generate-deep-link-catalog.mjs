@@ -105,59 +105,25 @@ export function generateDeepLinkCatalogSource(navConfig) {
   // subMenus/platformAdminSections/syntheticNavItems/deepLinks) generates every
   // menu/sub-menu/tab/sub-tab address. Canonical href carries nav=<key> so
   // destination aliases are named, never duplicate canonical URLs.
-  const nav = new Map();
-  const add = (key, base) => {
-    if (nav.has(key)) throw new Error(`UNIQUE_URL_DUPLICATE_KEY ${key}`);
-    const sep = base.includes("?") ? "&" : "?";
-    const href = base.startsWith("/") ? base : `${base}${sep}nav=${encodeURIComponent(key)}`;
-    nav.set(key, { key, base, href });
-  };
-  for (const r of navConfig?.routes ?? []) if (r.id) add(r.id, r.url ?? `?tab=${r.id}`);
-  for (const [parent, items] of Object.entries(navConfig?.subMenus ?? {}))
-    for (const i of items ?? [])
-      if (i.id) add(`${parent}:${i.id}`, i.url ?? `?tab=${parent}&view=${i.id}`);
-  for (const sec of navConfig?.platformAdminSections ?? [])
-    for (const i of sec.items ?? [])
-      if (i.id) add(`platform-admin:${i.id}`, i.url ?? `?tab=platform-admin&view=${i.id}`);
-  for (const i of navConfig?.syntheticNavItems ?? [])
-    if (i.id && !nav.has(i.id)) add(i.id, i.url ?? `?tab=${i.id}`);
-  for (const [key, v] of Object.entries(navConfig?.deepLinks ?? {})) {
-    if (nav.has(key)) continue;
-    const base =
-      v.href ??
-      `?tab=${v.tab}${v.view ? `&view=${v.view}` : ""}${Object.entries(v.params ?? {})
-        .map(([k, val]) => `&${k}=${encodeURIComponent(val)}`)
-        .join("")}`;
-    add(key, base);
-  }
-  const navEntries = [...nav.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
-  const seen = new Map();
-  for (const e of navEntries) {
-    if (seen.has(e.href)) throw new Error(`UNIQUE_URL_DUPLICATE_CANONICAL ${e.href}`);
-    seen.set(e.href, e.key);
-  }
-  const byBase = new Map();
-  for (const e of navEntries) {
-    if (!byBase.has(e.base)) byBase.set(e.base, []);
-    byBase.get(e.base).push(e.key);
-  }
-  const aliases = [...byBase.entries()]
-    .filter(([, k]) => k.length > 1)
-    .map(([base, keys]) => ({ base, keys }))
-    .sort((a, b) => (a.base < b.base ? -1 : 1));
+  const nav=new Map();
+  const add=(key,base)=>{ if(nav.has(key)) throw new Error(`UNIQUE_URL_DUPLICATE_KEY ${key}`); const sep=base.includes("?")?"&":"?"; const href=base.startsWith("/")?base:`${base}${sep}nav=${encodeURIComponent(key)}`; nav.set(key,{key,base,href}); };
+  for(const r of navConfig?.routes??[]) if(r.id) add(r.id,r.url??`?tab=${r.id}`);
+  for(const [parent,items] of Object.entries(navConfig?.subMenus??{})) for(const i of items??[]) if(i.id) add(`${parent}:${i.id}`,i.url??`?tab=${parent}&view=${i.id}`);
+  for(const sec of navConfig?.platformAdminSections??[]) for(const i of sec.items??[]) if(i.id) add(`platform-admin:${i.id}`,i.url??`?tab=platform-admin&view=${i.id}`);
+  for(const i of navConfig?.syntheticNavItems??[]) if(i.id&&!nav.has(i.id)) add(i.id,i.url??`?tab=${i.id}`);
+  for(const [key,v] of Object.entries(navConfig?.deepLinks??{})){ if(nav.has(key)) continue; const base=v.href??`?tab=${v.tab}${v.view?`&view=${v.view}`:""}${Object.entries(v.params??{}).map(([k,val])=>`&${k}=${encodeURIComponent(val)}`).join("")}`; add(key,base); }
+  const navEntries=[...nav.values()].sort((a,b)=>a.key<b.key?-1:1);
+  const seen=new Map(); for(const e of navEntries){ if(seen.has(e.href)) throw new Error(`UNIQUE_URL_DUPLICATE_CANONICAL ${e.href}`); seen.set(e.href,e.key); }
+  const byBase=new Map(); for(const e of navEntries){ if(!byBase.has(e.base))byBase.set(e.base,[]); byBase.get(e.base).push(e.key); }
+  const aliases=[...byBase.entries()].filter(([,k])=>k.length>1).map(([base,keys])=>({base,keys})).sort((a,b)=>a.base<b.base?-1:1);
   lines.push("");
   lines.push("export const GENERATED_NAV_URLS = {");
-  for (const e of navEntries) lines.push(`  ${JSON.stringify(e.key)}: ${JSON.stringify(e.href)},`);
+  for(const e of navEntries) lines.push(`  ${JSON.stringify(e.key)}: ${JSON.stringify(e.href)},`);
   lines.push("} as const;");
   lines.push("export type GeneratedNavKey = keyof typeof GENERATED_NAV_URLS;");
   lines.push(`export const GENERATED_NAV_ALIASES = ${JSON.stringify(aliases)} as const;`);
   lines.push(`export const GENERATED_ACTION_URLS = {`);
-  for (const e of entries) {
-    const base = `?tab=${e.page}${e.pageView ? `&view=${e.pageView}` : ""}&${e.param}=${encodeURIComponent(e.value)}`;
-    lines.push(
-      `  ${JSON.stringify(e.id)}: ${JSON.stringify(`${base}&action=${encodeURIComponent(e.id)}`)},`,
-    );
-  }
+  for(const e of entries){ const base=`?tab=${e.page}${e.pageView?`&view=${e.pageView}`:""}&${e.param}=${encodeURIComponent(e.value)}`; lines.push(`  ${JSON.stringify(e.id)}: ${JSON.stringify(`${base}&action=${encodeURIComponent(e.id)}`)},`); }
   lines.push("} as const;");
   lines.push("");
   return lines.join("\n");
