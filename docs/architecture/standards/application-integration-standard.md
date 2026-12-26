@@ -101,7 +101,7 @@ it is never claimed done.
 | UI surfaces (audience/persona, route/deep-link, Ctrl+K, generated-vs-custom) | Nav, routes, Ctrl+K, forms | SupraExp consumption #8157, generated nav surfaces, React primitives from `src/client/components/ui/` | (p) client bundle boundary; (u) manual catalogue rejected; (o) doc-sync | Partial: nav generated; screens/forms not generated platform-wide |
 | Test invariants (authored only) | Generated contract/property tests, mirrored suites | fast-check, Vitest, Playwright, Stryker (mutation strength), SupraIVV verdict/selection | (r) generated mirrored test delta required, manual growth rejected; (n) no manual pins; (q) generation declaration | In progress: required per PR (#8621); manual retirement per PR, not complete |
 | Documentation (capability, SupraWay, plan, solution minimum) | Docs stubs from the definition | SupraOne, documentation-promotion process, doc-sync map | (o) doc-sync mapped/minimum/relevant documents; (h) process documentation line; (q) decision documentation; (d) changelog | Docs required same PR, not yet generated from definitions |
-| Catalogue (every selectable thing) | SupraReg generated catalogue, REST catalogue, nav catalogue | SupraReg, one CTO pipeline #8116/#8152/#8163, SupraOps CI | (u) reject-new manual surface + shrink census; (n) pin discipline | Partial: hand-maintained picker/catalogue data files remain; census must only shrink |
+| Catalogue (every selectable thing) | SupraReg generated catalogue, REST catalogue, nav catalogue | SupraReg, one CTO pipeline #8116/#8152/#8163, SupraOps CI | (u) reject-new/expanded manual surface by filename and content scan + census never up (#8743); (n) pin discipline | Partial: hand-maintained picker/catalogue data files remain; census must only shrink |
 | Generation itself (one pipeline, no private generator) | All surfaces above, regenerated in CI | SupraOps modular scripts (`scripts/supraops/`, `npm run qa:supraops`): ts-morph codemods, ast-grep structural rules, Knip unused report, dependency-cruiser architecture rules, Prettier formatter | (q) generation declaration; (r) one-pipeline test delta; drift gate #8646 (open, not merged) | Residue: drift gate and full pipeline owned CTO/CDO/CISO, consumed here, not duplicated |
 | Deprecation / archive (manual surfaces, doors, NLQ) | `.deprecated.ts` then `archive/` path-mirrored | SupraOne Deprecate/Archive on proof, deprecation process §9/§10, ts-morph/ast-grep for caller rewires | (i) no-deletion / archive naming; (j) deprecation completeness; (u) census shrink | Per-surface proof required: successor consumed, zero callers both ways |
 | Delivery (every PR) | Merge-queue-only, serial, auto-merge on | SupraOps CI, GitHub Merge Queue, Policy Gate | (a) linked issue, (b) lane label, (c) hashtag, (k) out-of-scope, (l) reuse/dependencies, (t) root reorganization, (f) stale-base guard, (e) docs scope, (m) AOP growth | Enforced; PR-zero and stop-the-line take precedence |
@@ -115,26 +115,41 @@ it is never claimed done.
 3. Docs same PR: capability doc, SupraWay, plan, solution minimum, plus
    every relevant document named on the Relevant documents line.
 4. `Generation:` line declares generated/behavior/not-applicable and no
-   new manual pin/census (check (q)); generated mirrored test delta where
-   check (r) applies.
+   new manual pin/census (check (q)); on `src/supra/**` capability code,
+   behavior/not-applicable also names a residue issue and why generation
+   does not cover the surface (#8743), else check (q) fails. Generated
+   mirrored test delta where check (r) applies.
 5. Merge queue only, serial, auto-merge on, green required checks by
    name; PR-zero and stop-the-line take precedence.
 
-Policy Gate check (u) (#8695) rejects added files under `src/` in a
+Policy Gate check (u) (#8695, conformance extension #8743) rejects
+added/renamed/copied files under `src/` in a
 `catalogue`/`catalog`/`registry`/`doors` directory, or named
-`*Catalogue`/`*Catalog`/`*Registry`/`*Door(s)`, unless generated
-(`.generated.` or `generated/`) or the definition itself
-(`definition`/`definitions`). Diff-derived, no hand pin/list. Beside
-reject-new, check (u) derives the existing manual-surface census at base
-and head (no stored baseline/pin) and fails any increase. Existing manual
-surfaces retire only by deprecation proof: successor generated and
-consumed, zero callers both ways, evidence record, `.deprecated.ts` with
-superseded-by marker, then `archive/` path-mirrored.
+`*Catalogue`/`*Catalog`/`*Registry`/`*Door(s)`, and content-scans added
+lines in `src/**` at any path for net-new hand operation registries
+(`*_DOOR_OPERATIONS`/`*_OPERATIONS` hand arrays, `scope: 'mcp:'`
+operation entries with inputSchema/handler, fake
+`*_GENERATED_DEFINITIONS` projections) — expanding an existing manual
+file or renaming it to `operations.ts` outside `doors/` fails, removing
+such patterns passes. Exemption is proven, never name-only: generated
+only with an `@generated` / DO NOT EDIT header, definition only for an
+exact `definition`/`definitions` filename or `definition/` directory
+declaring identity/operations/data/ui/test markers, or
+`defineDoor`/`defineOperation` used in the same file. Diff-derived, no
+hand pin/list. Beside reject-new, check (u) derives the existing
+manual-surface census at base and head (no stored baseline/pin) and
+fails any increase; no second hand-door count duplicates it. Residue
+named, not duplicated here: `registerTool` registrar gating is CBO
+#8333, client bundle boundary check (p) is CEO #8450, residency is COO
+#8716. Existing manual surfaces retire only by deprecation proof:
+successor generated and consumed, zero callers both ways, evidence
+record, `.deprecated.ts` with superseded-by marker, then `archive/`
+path-mirrored.
 
 ## Enforcement
 
 - Generated catalogue and client with drift checks in continuous integration.
-- Policy Gate rejects hand-edits to generated files and unclassified operations; check (u) rejects new manual catalogue/registry/door files and any increase in the derived manual-surface census (#8695).
+- Policy Gate rejects hand-edits to generated files and unclassified operations; check (u) rejects new/expanded manual catalogue/registry/door surfaces by filename and content scan and any increase in the derived manual-surface census (#8695/#8743); check (q) rejects `Generation: behavior`/`not-applicable` on `src/supra/**` without a named residue issue and why (#8743). Guard proof: `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` planted bypasses fail, conforming cases pass.
 - Contract tests for every cross-capability door, both doors as consumers.
 
 ## Evidence
