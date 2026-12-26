@@ -57,7 +57,15 @@ import type { Env, ShardChainContext } from "../../../types";
 import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import type { JobNodeConfig } from "../../../data/jobPipelinePorts";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
-import { DynamicOptionsScreener, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, collateOpportunityScanShards, type OptionChainSource, type OpportunityScanResult } from "../../../trading";
+import {
+  DynamicOptionsScreener,
+  OptionsDataAgent,
+  RecommendationAgent,
+  StrategyRiskAgent,
+  collateOpportunityScanShards,
+  type OptionChainSource,
+  type OpportunityScanResult,
+} from "../../../trading";
 import { optionsPdfFileName } from "@supra/doc";
 // Issue #7213: the report generators are imported directly, not through the
 // trading barrel — the barrel no longer re-exports them, so a Node-only
@@ -74,7 +82,10 @@ import { resolvePipelinePolicy } from "@supra/set";
 import { SHARD_RETRY_BUCKET } from "../core/shardJobs";
 import { withRetry } from "../../../services/resilience";
 import { getReportPdf, putReportPdf } from "@supra/doc/storage";
-import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
+import {
+  persistOptionsServeReportFromEnv,
+  recordPipelineGenerateReportFromEnv,
+} from "@supra/pub/research";
 import { createWorkflowScreenDeliverService } from "@supra/pub/screen";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
@@ -87,11 +98,8 @@ import {
 } from "@supra/doc";
 import { consumeTabularGenerate } from "./stageTabularConsumer";
 import { buildShardScanRequest, shardBrokerStageInput } from "../../../services/shardExecutors";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../../../workflows/optionsScreenWorkflow";
-import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import { memoryStageClaims, memoryStageStorage } from "../../../workflows/optionsScreenWorkflow";
+import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
 import { createScannerScreenPorts } from "../../../workflows/strategyScreenPorts";
 import {
   runStrategyScreenViaEngine,
@@ -100,12 +108,17 @@ import {
 import { shardScanRunId } from "../../../services/executionTreeIds";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
-import type { JobRunRecorder } from "../core/jobPipelineEngine";
+import { JobRunRecorder } from "../ports/jobRunRecorder";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../../../workflows/optionsStepPorts";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
 
-import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "../core/jobPipelineSteps";
+import {
+  createBuiltinStepRegistry,
+  type JobStepContext,
+  type JobStepRegistry,
+  type JobStepResult,
+} from "../core/jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
   OPTIONS_CHAIN_DELIVER_STEP,
@@ -195,7 +208,12 @@ export interface OptionsChainStepDeps {
 
 /** The production blob seam: R2 is the blob home; without it the chain cannot generate reports. */
 function defaultBlobPut(env: Env) {
-  return async (key: string, fileName: string, bytes: Uint8Array, contentType: string): Promise<void> => {
+  return async (
+    key: string,
+    fileName: string,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<void> => {
     if (!env.REPORTS_BUCKET) {
       throw new Error(
         "OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND: the options-chain generate step needs the REPORTS_BUCKET binding — refusing to generate a report with nowhere durable to put it.",
@@ -332,7 +350,13 @@ async function runOptionsChainFeedUnit(
   const shardRunId = shardScanRunId(chain.chainId, symbol);
   const eventCalendar =
     chain.options.eventCalendarBySymbol?.[symbol] ?? (await getSymbolEventCalendar(symbol));
-  const scanRequest = buildShardScanRequest(chain, chain.options, symbol, eventCalendar, shardRunId);
+  const scanRequest = buildShardScanRequest(
+    chain,
+    chain.options,
+    symbol,
+    eventCalendar,
+    shardRunId,
+  );
   // A chain with no broker stage input falls back to the residency's
   // default chain source (resolveChainSourceForRequest's own rule) —
   // the request goes unstamped rather than inventing a broker.
@@ -355,9 +379,10 @@ async function runOptionsChainFeedUnit(
       descriptor: `options-chain feed ${symbol}: failed — no chain source`,
     };
   }
-  const policy = resolvePipelinePolicy(deps.env as unknown as Record<string, unknown>, deps.settings).retry[
-    SHARD_RETRY_BUCKET.feed
-  ];
+  const policy = resolvePipelinePolicy(
+    deps.env as unknown as Record<string, unknown>,
+    deps.settings,
+  ).retry[SHARD_RETRY_BUCKET.feed];
   type RecordedRun = Parameters<JobRunRecorder["recordRun"]>[0];
   const rawEngineStores = deps.engineStores;
   const realRunRecorder = rawEngineStores?.runRecorder;
@@ -542,18 +567,15 @@ async function runOptionsChainGenerate(
   });
   try {
     if (format === "pdf") {
-      const out = await runReportPipeline(
-        deps.env as { REPORTS_BUCKET?: unknown },
-        {
-          type: "options",
-          trigger: chain.trigger ?? "scheduled",
-          result: dataset,
-          userLogin: chain.userLogin,
-          title: `Options scanner — ${chain.options?.thesis ?? "bullish"} (${chain.timestamp.slice(0, 10)})`,
-          summary: `Evaluated ${(dataset.coverage as { evaluated?: number } | undefined)?.evaluated ?? (dataset as { scanned?: number }).scanned ?? 0} of ${(dataset.coverage as { considered?: number } | undefined)?.considered ?? (dataset as { scanned?: number }).scanned ?? 0} underlyings; ${(dataset as { withTrades?: number }).withTrades ?? 0} actionable setups.`,
-          timestamp: chain.timestamp,
-        },
-      );
+      const out = await runReportPipeline(deps.env as { REPORTS_BUCKET?: unknown }, {
+        type: "options",
+        trigger: chain.trigger ?? "scheduled",
+        result: dataset,
+        userLogin: chain.userLogin,
+        title: `Options scanner — ${chain.options?.thesis ?? "bullish"} (${chain.timestamp.slice(0, 10)})`,
+        summary: `Evaluated ${(dataset.coverage as { evaluated?: number } | undefined)?.evaluated ?? (dataset as { scanned?: number }).scanned ?? 0} of ${(dataset.coverage as { considered?: number } | undefined)?.considered ?? (dataset as { scanned?: number }).scanned ?? 0} underlyings; ${(dataset as { withTrades?: number }).withTrades ?? 0} actionable setups.`,
+        timestamp: chain.timestamp,
+      });
       if (out.pdfStatus !== "generated" || !out.pdfKey) {
         return failed(out.pdfError || "PDF generation failed in the report pipeline.");
       }
@@ -566,9 +588,10 @@ async function runOptionsChainGenerate(
       };
       return { output, descriptor: `options-chain generate pdf: ${out.pdfKey}` };
     }
-    const policy = resolvePipelinePolicy(deps.env as unknown as Record<string, unknown>, deps.settings).retry[
-      SHARD_RETRY_BUCKET.generate
-    ];
+    const policy = resolvePipelinePolicy(
+      deps.env as unknown as Record<string, unknown>,
+      deps.settings,
+    ).retry[SHARD_RETRY_BUCKET.generate];
     const prefix = format === "xlsx" ? "options:xlsx:" : "options:csv:";
     const outcome = await consumeTabularGenerate({
       runId: `options:${chain.chainId}`,
@@ -666,7 +689,9 @@ async function runOptionsChainStore(
   // evaluated symbols from the dataset instead, so the row still
   // names what the run covered.
   const matrix = (dataset?.matrix as Array<{ symbol?: string }> | undefined) ?? [];
-  const symbols = [...new Set(matrix.map((row) => String(row.symbol ?? "").toUpperCase()).filter(Boolean))];
+  const symbols = [
+    ...new Set(matrix.map((row) => String(row.symbol ?? "").toUpperCase()).filter(Boolean)),
+  ];
   const input: ScheduledReportInput = {
     runId: `options:${chain.chainId}`,
     generationId: `options:${chain.chainId}:${format}`,
@@ -805,7 +830,7 @@ async function runOptionsChainServe(
         ? dataset.withTrades
         : typeof dataset.matchedCount === "number"
           ? dataset.matchedCount
-          : opportunities?.length ?? 0;
+          : (opportunities?.length ?? 0);
     await deps.recordServeReport({
       kind: "options",
       success: outcome.generatedFormats.length > 0,
@@ -846,7 +871,9 @@ async function runOptionsChainDeliver(
   const chain = chainParam(ctx.params);
   const outcome = ctx.input as Record<string, unknown> | undefined;
   if (!outcome || typeof outcome !== "object") {
-    throw new Error("options-chain.deliver requires the serve step's outcome — refusing to deliver nothing.");
+    throw new Error(
+      "options-chain.deliver requires the serve step's outcome — refusing to deliver nothing.",
+    );
   }
   const jobId = optionsChainJobId(chain.chainId);
   const deliveryId = `workflow:${jobId}`;

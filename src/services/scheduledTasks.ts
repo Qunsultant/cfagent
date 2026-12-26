@@ -14,33 +14,56 @@ import {
   getStoredEmailDestination,
   resolveEmailDestination,
 } from "@supra/pub";
-import { paymentWorkflowBinding } from "../config/envBindings";
+import { outboundWebhookUrl, paymentWorkflowBinding, slackBotToken } from "../config/envBindings";
 import type { TradingMode } from "../config/modeSwitch";
-import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
+import type {
+  Env,
+  ScheduledTaskResult,
+  StageChainConfig,
+  TradeRecord,
+  ScreenedStockItem,
+} from "../types";
 import type { DatabaseORM } from "../orm";
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
-import { resolveRunBrokerContext, type RunBrokerContext, type RunBrokerSelection } from "./runBrokerContext";
-import { optionsFailureAlertText, ensureCodedOutcome, claimNoticeDelivery, checkScreenerDeliveryConfig, type ScreenerDeliveryConfigStatus, scheduledDeliveryIdentity, screenerOutcomeFromEvent, resolveScreenerFollowupConfig, optionsCoverageBelowBroadcastFloor, formatDegradedCoverageNotice, type ScreenerOutcomeOpportunity, type ScreenerRunOutcome, createFollowupDeliveryPort, deliverDiscoveryDirect } from "@supra/pub/delivery";
+import {
+  resolveRunBrokerContext,
+  type RunBrokerContext,
+  type RunBrokerSelection,
+} from "./runBrokerContext";
+import {
+  optionsFailureAlertText,
+  ensureCodedOutcome,
+  claimNoticeDelivery,
+  checkScreenerDeliveryConfig,
+  type ScreenerDeliveryConfigStatus,
+  scheduledDeliveryIdentity,
+  screenerOutcomeFromEvent,
+  resolveScreenerFollowupConfig,
+  optionsCoverageBelowBroadcastFloor,
+  formatDegradedCoverageNotice,
+  type ScreenerOutcomeOpportunity,
+  type ScreenerRunOutcome,
+  createFollowupDeliveryPort,
+  deliverDiscoveryDirect,
+} from "@supra/pub/delivery";
 import { registerScreenerPublishers } from "@supra/pub/delivery";
-import { renewETradeAccessToken, getStoredTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
+import {
+  renewETradeAccessToken,
+  getStoredTokens,
+  etradeIdentityFromLogin,
+} from "@supra/sec/identity/etradeOAuth";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { createMessagingPorts } from "../messaging/createMessagingPorts";
 import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { writeEnvelopeToSink } from "../observability/observabilityPorts";
-import {
-  guardScheduledETradeAuth,
-  type AuthEpisodeStore,
-} from "./etradeAuthPreflight";
+import { guardScheduledETradeAuth, type AuthEpisodeStore } from "./etradeAuthPreflight";
 import { guardScheduledBrokerAuth } from "./scheduledBrokerGuard";
-import {
-  resolveScheduledEffectiveMode,
-  type EffectiveModeSource,
-} from "./scheduledEffectiveMode";
+import { resolveScheduledEffectiveMode, type EffectiveModeSource } from "./scheduledEffectiveMode";
 import { resolveTenantProviders } from "./tenantProviders";
 import type { ScreenerTrace } from "./screenerTrace";
 import { withRetry } from "./resilience";
@@ -56,20 +79,13 @@ import { classifyScreenFailure, logScreenRunEvent } from "../workflows/screenRun
 import { DynamicMarketScreener } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import { TradingPlatformRegistry, platformChainSource } from "../trading";
-import {
-  type ScannedStock,
-  type OpportunityStock,
-  type StockScreenProvider,
-} from "../trading";
+import { type ScannedStock, type OpportunityStock, type StockScreenProvider } from "../trading";
 import { ETradeService } from "./etrade";
 import { generationId, newRunId } from "./executionTreeIds";
 import { hasActiveChain } from "../supra/supraflo/core/asyncJobGate";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 import { auditEventPort } from "@supra/aud";
-import {
-  isPortfolioContextEnabled,
-  settingReadFromEnv,
-} from "./screeningFlags";
+import { isPortfolioContextEnabled, settingReadFromEnv } from "./screeningFlags";
 import {
   UnifiedOptionsService,
   type PanelAgents,
@@ -108,10 +124,7 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../workflows/strategyScreenPorts";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromEnv,
   runOptionsPanelViaEngineWithAgents,
@@ -128,7 +141,7 @@ import {
 } from "../supra/supraflo/adapters/optionsWorkflowHost";
 import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 import type { PipelineResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
@@ -157,16 +170,17 @@ import {
 } from "./feedSnapshotStore";
 import { resolvePresetFilter } from "./screenerPresetResolution";
 import { DynamicOptionsScreener } from "../trading";
-import { OptionsDataAgent, StrategyRiskAgent, RecommendationAgent, type OptionsDataSnapshot } from "../trading";
+import {
+  OptionsDataAgent,
+  StrategyRiskAgent,
+  RecommendationAgent,
+  type OptionsDataSnapshot,
+} from "../trading";
 import { collectIvHistory, flattenWatchlistSymbols, type IvCollectionReport } from "../trading";
 import type { IvHistoryStore } from "../trading";
 // Issue #278: durable scheduled-run reports for the AI Search agent.
 import { getCuratedStockUniverse } from "../config/curatedStockUniverse";
-import {
-  getCfpayConfig,
-  cfpaySendEmail,
-  cfpaySendEmailWithAttachments,
-} from "./cfpayA2A";
+import { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } from "./cfpayA2A";
 import { ETradeEmailTradingService } from "../trading";
 import { ScreenerEventBus } from "../events/screenerEvents";
 import { storeReportAtGeneration } from "./scheduledReports";
@@ -349,10 +363,10 @@ export function discoveryDeliveryOpportunities(
   for (const outcome of outcomes) {
     if (outcome.status !== "completed" || outcome.abstained) continue;
     const candidate =
-      outcome.bestTrade?.best?.candidate
-      ?? outcome.ranked?.[0]?.candidate
-      ?? outcome.bestNoViewTrade?.best?.candidate
-      ?? outcome.rankedNoView?.[0]?.candidate;
+      outcome.bestTrade?.best?.candidate ??
+      outcome.ranked?.[0]?.candidate ??
+      outcome.bestNoViewTrade?.best?.candidate ??
+      outcome.rankedNoView?.[0]?.candidate;
     if (!candidate) continue;
     opportunities.push({
       symbol: outcome.symbol,
@@ -439,7 +453,6 @@ export function buildDiscoveryDeliveryOutcome(
   return outcome;
 }
 
-
 /**
  * Issue #1770 (slice C): write one screener-loop outcome to the
  * EXISTING Analytics Engine sink. foldEnvelopeToEvent already maps
@@ -455,12 +468,12 @@ export function buildDiscoveryDeliveryOutcome(
 export async function writeScreenerEventTelemetry(
   env: unknown,
   userLogin: string,
-  event: import("../events/screenerEvents").ScreenerEvent
+  event: import("../events/screenerEvents").ScreenerEvent,
 ): Promise<boolean> {
   try {
     return await writeEnvelopeToSink(
       createObservabilitySink(env as { OBSERVABILITY?: unknown }),
-      toScreenerEnvelope(event, userLogin)
+      toScreenerEnvelope(event, userLogin),
     );
   } catch (err) {
     structuredLog.warn("scheduledTasks.screener_telemetry_emit_failed", {
@@ -488,7 +501,7 @@ export async function writeScreenerEventTelemetry(
  */
 export function resolveScheduledStockProvider(
   payloadProvider: StockScreenProvider | undefined,
-  tenantDataProviderId: string | null | undefined
+  tenantDataProviderId: string | null | undefined,
 ): StockScreenProvider {
   if (
     payloadProvider === "etrade" ||
@@ -522,7 +535,7 @@ export function resolveScheduledStockProvider(
  */
 async function resolveDiscoveryRunMode(
   env: import("../types").Env,
-  environment: TradingMode | undefined
+  environment: TradingMode | undefined,
 ): Promise<{ mode: "live" | "paper"; modeSource: EffectiveModeSource } | undefined> {
   const brokerId = await resolveTenantBroker(env);
   const effective = await resolveScheduledEffectiveMode({ env, brokerId, environment });
@@ -776,7 +789,8 @@ export class ScheduledTasksService {
      *  null when unbound) â€” the service itself must never name the
      *  binding (messaging_ports pin). Absent, the pipeline runs
      *  unpublished, exactly as before. */
-    private stageQueue?: import("../supra/supraflo/adapters/stageQueueTransport").StageQueueSend | null,
+    private stageQueue?:
+      import("../supra/supraflo/adapters/stageQueueTransport").StageQueueSend | null,
     /**
      * Issue #4278: the one engine seam (runStockScreenViaEngine)
      * the monolithic scheduled screen runs through. Optional:
@@ -839,15 +853,12 @@ export class ScheduledTasksService {
    * discovery sites have no caller run id).
    */
   private async scheduledUniverseDeps(
-    userLogin: string
+    userLogin: string,
   ): Promise<import("../trading").NasdaqUniverseDeps | undefined> {
     if (!this.platformDeps) return undefined;
     try {
-      const {
-        nasdaqUniverseRouteBundle,
-        nasdaqUniverseProviderFromRoute,
-        bindNasdaqUniverseDeps,
-      } = await import("../trading");
+      const { nasdaqUniverseRouteBundle, nasdaqUniverseProviderFromRoute, bindNasdaqUniverseDeps } =
+        await import("../trading");
       const ports = await buildDataProviderPorts(this.env);
       const bundle = await nasdaqUniverseRouteBundle({
         ...(this.platformDeps.blobStorage
@@ -862,7 +873,7 @@ export class ScheduledTasksService {
       const provider = nasdaqUniverseProviderFromRoute(
         bundle.registry,
         bundle.configs,
-        bundle.routes
+        bundle.routes,
       );
       return bindNasdaqUniverseDeps(provider, bundle.runContext);
     } catch (err) {
@@ -934,9 +945,7 @@ export class ScheduledTasksService {
   private audit(type: string, payload: Record<string, unknown>): void {
     void (async () => {
       try {
-        const port = await auditEventPort(
-          this.env as unknown as { AGENT_DB?: unknown },
-        );
+        const port = await auditEventPort(this.env as unknown as { AGENT_DB?: unknown });
         if (!port) return;
         // Issue #1999 (D7): this service runs system-path executions
         // only (cron/bridge/scheduled), so every row it writes is a
@@ -998,7 +1007,7 @@ export class ScheduledTasksService {
     environment: TradingMode | undefined,
     kind: "stock" | "options",
     label: string,
-    trace?: ScreenerTrace
+    trace?: ScreenerTrace,
   ): Promise<{ blocked: true; error: string; alerted: boolean } | { blocked: false }> {
     const brokerGuard = await guardScheduledBrokerAuth({
       env: this.env,
@@ -1017,7 +1026,7 @@ export class ScheduledTasksService {
               scheduleId: trace.scheduleId,
               workflow: trace.workflow,
               stage: trace.stage,
-          }
+            }
           : {}),
       });
       return { blocked: true, error: brokerGuard.error, alerted: false };
@@ -1025,13 +1034,9 @@ export class ScheduledTasksService {
     if (!brokerGuard.legacy) {
       return { blocked: false };
     }
-    const blob = this.platformDeps?.blobStorage as unknown as
-      | AuthEpisodeStore
-      | undefined;
+    const blob = this.platformDeps?.blobStorage as unknown as AuthEpisodeStore | undefined;
     const store =
-      blob && typeof blob.get === "function" && typeof blob.put === "function"
-        ? blob
-        : undefined;
+      blob && typeof blob.get === "function" && typeof blob.put === "function" ? blob : undefined;
     const identity = await etradeIdentityFromLogin(this.env, userLogin);
     const res = await guardScheduledETradeAuth({
       env: this.env,
@@ -1045,7 +1050,7 @@ export class ScheduledTasksService {
       trace,
     });
     if (res.blocked) {
-            // Issue #2216: the audit event carries the trace fields, so the
+      // Issue #2216: the audit event carries the trace fields, so the
       // run is attributable from the audit side too (the guard alert
       // and the failure legs carry the same trace from the message side).
       this.audit("etrade.auth_blocked", {
@@ -1058,7 +1063,7 @@ export class ScheduledTasksService {
               scheduleId: trace.scheduleId,
               workflow: trace.workflow,
               stage: trace.stage,
-          }
+            }
           : {}),
       });
       return { blocked: true, error: res.error, alerted: res.alerted };
@@ -1072,7 +1077,7 @@ export class ScheduledTasksService {
    */
   private screenerBus?: ScreenerEventBus;
   private async publishScreenerEvent(
-    event: import("../events/screenerEvents").ScreenerEvent
+    event: import("../events/screenerEvents").ScreenerEvent,
   ): Promise<ScreenerDeliveryConfigStatus | undefined> {
     try {
       // Issue #1123 S5b: the tracked pipeline is the preferred sink â€”
@@ -1088,7 +1093,8 @@ export class ScheduledTasksService {
         await this.followupScheduler(
           screenerOutcomeFromEvent(event, this.env.APP_BASE_URL),
           this.userLogin,
-          Boolean((event as { stageChain?: unknown }).stageChain) || event.type.startsWith("screener."),
+          Boolean((event as { stageChain?: unknown }).stageChain) ||
+            event.type.startsWith("screener."),
         );
         // Chained delivery owns its own errors â€” no bus-path config
         // status applies here.
@@ -1102,9 +1108,7 @@ export class ScheduledTasksService {
       const emailTo =
         (event as { emailTo?: string }).emailTo ??
         (this.env as unknown as Record<string, unknown>).SCREENER_EMAIL_TO;
-      const deliveryConfig = emailTo
-        ? checkScreenerDeliveryConfig(this.env)
-        : undefined;
+      const deliveryConfig = emailTo ? checkScreenerDeliveryConfig(this.env) : undefined;
       // Issue #1739: the durable queue is primary for the two
       // bus-subscribed event types (screener.completed / screener.failed
       // â€” screener.md Â§8.1). options.* events keep the legacy bus path:
@@ -1116,9 +1120,7 @@ export class ScheduledTasksService {
         try {
           const ports = createMessagingPorts(this.env);
           if (ports) {
-            const report = await ports.publisher.publish(
-              toScreenerEnvelope(event, this.userLogin)
-            );
+            const report = await ports.publisher.publish(toScreenerEnvelope(event, this.userLogin));
             if (report.deliveredTo.length > 0) {
               // Issue #1770 (slice C): the run outcome reaches the
               // observability sink on the queue leg too, exactly once.
@@ -1126,12 +1128,14 @@ export class ScheduledTasksService {
               return deliveryConfig;
             }
             structuredLog.warn("scheduledTasks.queue_publish_no_subscriber", {
-              message: "[ScheduledTasksService] queue publish reached no subscriber stream â€” falling back to the in-process bus.",
+              message:
+                "[ScheduledTasksService] queue publish reached no subscriber stream â€” falling back to the in-process bus.",
             });
           }
         } catch (err) {
           structuredLog.warn("scheduledTasks.queue_publish_failed", {
-            message: "[ScheduledTasksService] queue publish failed, falling back to the in-process bus",
+            message:
+              "[ScheduledTasksService] queue publish failed, falling back to the in-process bus",
             error: err instanceof Error ? err.message : String(err),
           });
         }
@@ -1167,8 +1171,15 @@ export class ScheduledTasksService {
    */
   async autoRenewETradeTokens(
     targetUser?: string,
-    targetEnv?: string
-  ): Promise<ScheduledTaskResult<{ renewed: boolean; userLogin: string; expiresAt?: string; message?: string }>> {
+    targetEnv?: string,
+  ): Promise<
+    ScheduledTaskResult<{
+      renewed: boolean;
+      userLogin: string;
+      expiresAt?: string;
+      message?: string;
+    }>
+  > {
     const timestamp = new Date().toISOString();
     const user = targetUser || this.userLogin;
 
@@ -1305,7 +1316,7 @@ export class ScheduledTasksService {
       modeSource?: EffectiveModeSource;
     },
     userLogin: string,
-    timestamp: string
+    timestamp: string,
   ): Promise<ReturnType<ScheduledTasksService["autonomousMarketScreen"]>> {
     // Issue #2866: the sharded scheduled run is planned through
     // the one planner, like the monolithic path (Slice 5) â€” same
@@ -1356,13 +1367,15 @@ export class ScheduledTasksService {
     // for scheduled submissions; the seam charges quota per run id
     // and starts each run under its own job id.
     // #5828: isScreenRunning DO probe deleted; admission is the D1 slot claim + engine idempotent start. Active-chain probe below remains fail-closed.
-    if ((this.env as {AGENT_DB?:unknown})?.AGENT_DB) {
+    if ((this.env as { AGENT_DB?: unknown })?.AGENT_DB) {
       let activeChain = false;
       try {
         // #2358 (#1976 step 4a): the gate's payload scan serves
         // through the async-job read port (activeJobPayloads in
         // src/data/asyncJobPorts.ts executes the same statement).
-        const rows = await createAsyncJobPorts(this.env).read.activeJobPayloads() as unknown as Array<Record<string, unknown>>;
+        const rows = (await createAsyncJobPorts(
+          this.env,
+        ).read.activeJobPayloads()) as unknown as Array<Record<string, unknown>>;
         activeChain = hasActiveChain(rows, userLogin, universe);
       } catch (err) {
         // Fail-closed (#2860 Factor 8): a gate read failure
@@ -1375,13 +1388,28 @@ export class ScheduledTasksService {
           error: err instanceof Error ? err.message : String(err),
         });
         structuredLog.warn("scheduledTasks.active_chain_probe_unavailable", {
-          message: "[ScheduledTasksService] Active-chain probe unavailable; refusing sharded submission (fail-closed, #2860).",
+          message:
+            "[ScheduledTasksService] Active-chain probe unavailable; refusing sharded submission (fail-closed, #2860).",
           probe: "active-chain",
         });
-        return { success: true, taskType: "market_screen", skipped: true, skippedReason: "gate-unavailable", sharded: true, timestamp } as any;
+        return {
+          success: true,
+          taskType: "market_screen",
+          skipped: true,
+          skippedReason: "gate-unavailable",
+          sharded: true,
+          timestamp,
+        } as any;
       }
       if (activeChain) {
-        return { success: true, taskType: "market_screen", skipped: true, skippedReason: "already-running", sharded: true, timestamp } as any;
+        return {
+          success: true,
+          taskType: "market_screen",
+          skipped: true,
+          skippedReason: "already-running",
+          sharded: true,
+          timestamp,
+        } as any;
       }
     }
     // Issue #2860: the chainId is the submission attempt's
@@ -1548,89 +1576,93 @@ export class ScheduledTasksService {
     }
   }
 
-  async autonomousMarketScreen(options: {
-    sector?: string;
-    universe?: string;
-    maxItems?: number;
-    userLogin?: string;
-    environment?: TradingMode;
-    trigger?: JobRunTrigger;
-    emailTo?: string;
-    slackChannel?: string;
-    webhookUrl?: string;
-    pushToSlack?: boolean;
-    /** Issue #2216: the arming schedule's id, when the caller knows it. */
-    scheduleId?: string;
-    filters?: import("../types").StockScreenerFilter;
-    /** Issue #1499 (#940-E): id of a stored screener preset whose
-     *  criteria filter this run. Resolved at RUN time (below), so
-     *  preset edits apply to future runs without re-arming the
-     *  schedule. When set, the preset's criteria REPLACE options.filters
-     *  â€” a run never merges two filter sources. */
-    presetId?: string;
-    /** Issue #1007: data provider for the run, resolved at run time
-     *  through resolveScheduledStockProvider â€” an unresolvable
-     *  selection refuses the run with FAILURE_NO_SCREENING_PROVIDER
-     *  (#3655 F6), never a default. "yahoo" runs the same pipeline
-     *  over the Yahoo data-source adapter. */
-    provider?: import("../trading").StockScreenProvider;
-    /** Consolidation C3 (#1277): stage-chain config from the schedule
-     *  payload â€” carried onto the run's events so the follow-up
-     *  bridge stamps the run's stage jobs. */
-    stageChain?: import("../types").StageChainConfig;
-    /** Issue #1355: run this scheduled screen as sharded jobs
-     *  (feed â†’ generate â†’ store â†’ serve â†’ deliver) instead of the
-     *  monolithic runScreen path. Absent/false keeps today's
-     *  behaviour exactly. */
-    sharded?: boolean;
-    /** Issue #2373 (slice C): schedule kind for paid routing â€”
-     *  absent fails closed to recurring (coverage-only), exactly
-     *  like the goal tick. Carried on the schedule payload by the
-     *  schedule-creation guard in src/supra/supratik/doors/schedulesHandler.ts;
-     *  legacy payloads without it are treated as recurring. */
-    scheduleKind?: "one_off" | "recurring";
-    /** Issue #2373 (slice C): human authorization at submission
-     *  for a one-off run. Stock ticks never start a checkout (see
-     *  the payment-decision block below), so an authorized one-off
-     *  without coverage still skips â€” honestly, not charged. */
-    authorizedAtSubmission?: boolean;
-  } = {}): Promise<ScheduledTaskResult<{
-    totalScanned: number;
-    matchedCount: number;
-    opportunities: OpportunityStock[];
-    allStocks: ScannedStock[];
-    sector?: string;
-    universe?: string;
-    /** Issue #1007: provider that produced the run. */
-    provider?: string;
-    /** Issue #3655: tenant broker that produced the run. */
-    brokerId?: string;
-    /** Issue #3655: tenant data provider that produced the run. */
-    dataProviderId?: string;
-    /** Issue #3655: live/paper mode the run executed under. */
-    mode?: "live" | "paper";
-    /** Issue #3655 (effective mode): which resolver leg produced the mode â€” pin | selection | inference. */
-    modeSource?: EffectiveModeSource;
-    expectedCount?: number;
-    pdfKey?: string;
-    pdfStatus?: "generated" | "failed" | "skipped";
-    pdfError?: string;
-    xlsxKey?: string;
-    xlsxStatus?: "generated" | "failed" | "skipped";
-    xlsxError?: string;
-    csvKey?: string;
-    csvStatus?: "generated" | "failed" | "skipped";
-    csvError?: string;
-    /** Issue #1355: true when this result came from the sharded path. */
-    sharded?: boolean;
-    /** Issue #1355: the submitted chain's id (sharded runs only). */
-    chainId?: string;
-    notifications?: {
-      slack?: boolean;
-      email?: boolean;
-      webhook?: boolean;
-    };
-  }>> {
+  async autonomousMarketScreen(
+    options: {
+      sector?: string;
+      universe?: string;
+      maxItems?: number;
+      userLogin?: string;
+      environment?: TradingMode;
+      trigger?: JobRunTrigger;
+      emailTo?: string;
+      slackChannel?: string;
+      webhookUrl?: string;
+      pushToSlack?: boolean;
+      /** Issue #2216: the arming schedule's id, when the caller knows it. */
+      scheduleId?: string;
+      filters?: import("../types").StockScreenerFilter;
+      /** Issue #1499 (#940-E): id of a stored screener preset whose
+       *  criteria filter this run. Resolved at RUN time (below), so
+       *  preset edits apply to future runs without re-arming the
+       *  schedule. When set, the preset's criteria REPLACE options.filters
+       *  â€” a run never merges two filter sources. */
+      presetId?: string;
+      /** Issue #1007: data provider for the run, resolved at run time
+       *  through resolveScheduledStockProvider â€” an unresolvable
+       *  selection refuses the run with FAILURE_NO_SCREENING_PROVIDER
+       *  (#3655 F6), never a default. "yahoo" runs the same pipeline
+       *  over the Yahoo data-source adapter. */
+      provider?: import("../trading").StockScreenProvider;
+      /** Consolidation C3 (#1277): stage-chain config from the schedule
+       *  payload â€” carried onto the run's events so the follow-up
+       *  bridge stamps the run's stage jobs. */
+      stageChain?: import("../types").StageChainConfig;
+      /** Issue #1355: run this scheduled screen as sharded jobs
+       *  (feed â†’ generate â†’ store â†’ serve â†’ deliver) instead of the
+       *  monolithic runScreen path. Absent/false keeps today's
+       *  behaviour exactly. */
+      sharded?: boolean;
+      /** Issue #2373 (slice C): schedule kind for paid routing â€”
+       *  absent fails closed to recurring (coverage-only), exactly
+       *  like the goal tick. Carried on the schedule payload by the
+       *  schedule-creation guard in src/supra/supratik/doors/schedulesHandler.ts;
+       *  legacy payloads without it are treated as recurring. */
+      scheduleKind?: "one_off" | "recurring";
+      /** Issue #2373 (slice C): human authorization at submission
+       *  for a one-off run. Stock ticks never start a checkout (see
+       *  the payment-decision block below), so an authorized one-off
+       *  without coverage still skips â€” honestly, not charged. */
+      authorizedAtSubmission?: boolean;
+    } = {},
+  ): Promise<
+    ScheduledTaskResult<{
+      totalScanned: number;
+      matchedCount: number;
+      opportunities: OpportunityStock[];
+      allStocks: ScannedStock[];
+      sector?: string;
+      universe?: string;
+      /** Issue #1007: provider that produced the run. */
+      provider?: string;
+      /** Issue #3655: tenant broker that produced the run. */
+      brokerId?: string;
+      /** Issue #3655: tenant data provider that produced the run. */
+      dataProviderId?: string;
+      /** Issue #3655: live/paper mode the run executed under. */
+      mode?: "live" | "paper";
+      /** Issue #3655 (effective mode): which resolver leg produced the mode â€” pin | selection | inference. */
+      modeSource?: EffectiveModeSource;
+      expectedCount?: number;
+      pdfKey?: string;
+      pdfStatus?: "generated" | "failed" | "skipped";
+      pdfError?: string;
+      xlsxKey?: string;
+      xlsxStatus?: "generated" | "failed" | "skipped";
+      xlsxError?: string;
+      csvKey?: string;
+      csvStatus?: "generated" | "failed" | "skipped";
+      csvError?: string;
+      /** Issue #1355: true when this result came from the sharded path. */
+      sharded?: boolean;
+      /** Issue #1355: the submitted chain's id (sharded runs only). */
+      chainId?: string;
+      notifications?: {
+        slack?: boolean;
+        email?: boolean;
+        webhook?: boolean;
+      };
+    }>
+  > {
     const timestamp = new Date().toISOString();
     // Issue #3655: the #1527 silent Yahoo fallback is REMOVED on this
     // path â€” a blocked provider fails loud and coded (below), never
@@ -1655,7 +1687,9 @@ export class ScheduledTasksService {
     try {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
-        throw new Error("No authenticated account is associated with this scheduled screen. Open the schedules panel while signed in and run it again.");
+        throw new Error(
+          "No authenticated account is associated with this scheduled screen. Open the schedules panel while signed in and run it again.",
+        );
       }
       // Issue #4624: resolve the delivery tenant BEFORE the screen runs, so
       // both the completed and the failed delivery carry it. Best effort:
@@ -1697,7 +1731,9 @@ export class ScheduledTasksService {
       if (effectiveTrigger === "scheduled") {
         const monetizationOn = await (
           await import("../features/createFeatureFlagPort")
-        ).createFeatureFlagPort(this.env).isEnabled("monetization");
+        )
+          .createFeatureFlagPort(this.env)
+          .isEnabled("monetization");
         if (monetizationOn) {
           const { createPriceCatalogueAdapter, ensurePriceCatalogueSchema } =
             await import("../data/createPriceCataloguePorts");
@@ -1750,7 +1786,9 @@ export class ScheduledTasksService {
             pricing: {
               kind: "catalogue",
               resolve: async () => {
-                const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
+                const priceCatalogue = createPriceCatalogueAdapter(
+                  this.env as { AGENT_DB?: unknown },
+                );
                 if (!priceCatalogue) {
                   throw new BusinessError(
                     "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
@@ -1776,7 +1814,9 @@ export class ScheduledTasksService {
                 kind: "direct",
                 consume: async (coverage, priceUSD) => {
                   if (!commercialForConsume) {
-                    throw new BusinessError("Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.");
+                    throw new BusinessError(
+                      "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
+                    );
                   }
                   if (coverage === "subscription_included") {
                     await commercialForConsume.consumeIncludedRun(userLogin);
@@ -1810,7 +1850,9 @@ export class ScheduledTasksService {
                 "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
             }),
             buildCommand: () => {
-              throw new BusinessError("submitPaidScreen: scheduled stock consume starts no workflow command.");
+              throw new BusinessError(
+                "submitPaidScreen: scheduled stock consume starts no workflow command.",
+              );
             },
             awaitOutcome: { kind: "none" },
           });
@@ -1835,7 +1877,9 @@ export class ScheduledTasksService {
           throw new Error(resolved.error);
         }
         if (resolved.assetClass !== "stocks") {
-          throw new Error(`Preset "${options.presetId}" is an options preset and cannot filter a stock screen.`);
+          throw new Error(
+            `Preset "${options.presetId}" is an options preset and cannot filter a stock screen.`,
+          );
         }
         screenFilters = resolved.criteria as import("../types").StockScreenerFilter;
       }
@@ -1862,7 +1906,7 @@ export class ScheduledTasksService {
       tenantProviders = tenantProvidersResolved;
       const effectiveProviderResolved = resolveScheduledStockProvider(
         options.provider,
-        tenantProvidersResolved.dataProviderId
+        tenantProvidersResolved.dataProviderId,
       );
       effectiveProvider = effectiveProviderResolved;
       // Issue #3655 (F6): the broker resolves through the platform
@@ -1870,12 +1914,11 @@ export class ScheduledTasksService {
       // inline legacy default.
       const runBrokerIdResolved = await resolveTenantBroker(this.env);
       runBrokerId = runBrokerIdResolved;
-      const runModeResolved =
-        await resolveScheduledEffectiveMode({
-          env: this.env,
-          brokerId: runBrokerIdResolved,
-          environment: options.environment,
-        });
+      const runModeResolved = await resolveScheduledEffectiveMode({
+        env: this.env,
+        brokerId: runBrokerIdResolved,
+        environment: options.environment,
+      });
       // Issue #3655: the run records the EFFECTIVE mode, not the
       // schedule's stated environment â€” an Alpaca deployment pin
       // (ALPACA_TRADING_TYPE=live) beats a TEST schedule, so the
@@ -1902,7 +1945,7 @@ export class ScheduledTasksService {
             firedAt: timestamp,
             runAs: userLogin,
             universe: options.universe || defaultUniverseId(),
-          }
+          },
         );
         if (guard.blocked) {
           throw new Error(guard.error);
@@ -1923,7 +1966,19 @@ export class ScheduledTasksService {
         // caught by this function's catch instead of escaping to the
         // caller. A bare `return` of a rejected promise bypasses the
         // enclosing try/catch in an async function.
-        return await this.autonomousMarketScreenSharded({ ...options, provider: effectiveProviderResolved, brokerId: runBrokerIdResolved, dataProviderId: tenantProvidersResolved.dataProviderId, mode: runModeResolved?.mode, modeSource: runModeResolved?.modeSource, filters: screenFilters }, userLogin, timestamp);
+        return await this.autonomousMarketScreenSharded(
+          {
+            ...options,
+            provider: effectiveProviderResolved,
+            brokerId: runBrokerIdResolved,
+            dataProviderId: tenantProvidersResolved.dataProviderId,
+            mode: runModeResolved?.mode,
+            modeSource: runModeResolved?.modeSource,
+            filters: screenFilters,
+          },
+          userLogin,
+          timestamp,
+        );
       }
       // Issue #2865: the monolithic scheduled run is the broker's
       // sync branch (asyncRequested false â†’ broker null â†’ sync) and
@@ -1958,7 +2013,9 @@ export class ScheduledTasksService {
       // maxSymbols cap, and the broker/mode provenance the direct
       // call stamped on the request. The dup, failure, audit, and
       // bus-publication handling below is unchanged.
-      const { results: [result] } = await (this.runStockScreenViaEngine ?? runStockScreenViaEngine)({
+      const {
+        results: [result],
+      } = await (this.runStockScreenViaEngine ?? runStockScreenViaEngine)({
         env: this.env,
         spec: {
           source: "scheduled",
@@ -1988,7 +2045,9 @@ export class ScheduledTasksService {
           sector: scheduledPlan.sector,
           ...(options.maxItems !== undefined ? { maxSymbols: options.maxItems } : {}),
           ...(runBrokerIdResolved ? { broker: runBrokerIdResolved } : {}),
-          ...(runModeResolved ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource } : {}),
+          ...(runModeResolved
+            ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource }
+            : {}),
         },
       });
 
@@ -2013,18 +2072,20 @@ export class ScheduledTasksService {
         provider: result.provider,
         brokerId: runBrokerIdResolved,
         dataProviderId: tenantProvidersResolved.dataProviderId,
-        ...(runModeResolved ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource } : {}),
+        ...(runModeResolved
+          ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource }
+          : {}),
         totalScanned: result.totalScanned,
         matchedCount: result.matchedCount,
         opportunityCount: result.opportunities.length,
-        symbols: result.opportunities.map(s => s.symbol),
+        symbols: result.opportunities.map((s) => s.symbol),
       });
       if (result.opportunities.length > 0) {
         this.audit("screener.opportunities_detected", {
           sector: result.sector,
           universe: result.universe,
           count: result.opportunities.length,
-          symbols: result.opportunities.map(s => s.symbol),
+          symbols: result.opportunities.map((s) => s.symbol),
         });
       }
 
@@ -2092,7 +2153,9 @@ export class ScheduledTasksService {
           provider: result.provider,
           brokerId: runBrokerIdResolved,
           dataProviderId: tenantProvidersResolved.dataProviderId,
-          ...(runModeResolved ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource } : {}),
+          ...(runModeResolved
+            ? { mode: runModeResolved.mode, modeSource: runModeResolved.modeSource }
+            : {}),
           expectedCount: result.expectedCount,
           pdfKey: result.pdfKey,
           pdfStatus: result.pdfStatus,
@@ -2131,8 +2194,12 @@ export class ScheduledTasksService {
         ...(typeof err?.code === "string" ? { errorCode: err.code } : {}),
         ...(effectiveProvider ? { provider: effectiveProvider } : {}),
         ...(runBrokerId ? { brokerId: runBrokerId } : {}),
-        ...(tenantProviders?.dataProviderId ? { dataProviderId: tenantProviders.dataProviderId } : {}),
-        ...(runMode ? { mode: runMode, ...(runModeSource ? { modeSource: runModeSource } : {}) } : {}),
+        ...(tenantProviders?.dataProviderId
+          ? { dataProviderId: tenantProviders.dataProviderId }
+          : {}),
+        ...(runMode
+          ? { mode: runMode, ...(runModeSource ? { modeSource: runModeSource } : {}) }
+          : {}),
       });
 
       if (this.orm?.messages) {
@@ -2201,47 +2268,51 @@ export class ScheduledTasksService {
    * (issue #112): audit + session message + a failure result,
    * never a silent vanish.
    */
-  async autonomousGoalScreen(options: {
-    goalKind?: string;
-    direction?: string;
-    scenarioId?: string;
-    symbols?: string[];
-    assetClasses?: ("stocks" | "options")[];
-    userLogin?: string;
-    environment?: TradingMode;
-    trigger?: "manual" | "scheduled";
-    emailTo?: string;
-    /** Issue #2216: the arming schedule's id, when the caller knows it. */
-    scheduleId?: string;
-    /** Issue #2186: schedule kind for paid routing â€” absent fails
-     *  closed to recurring (coverage-only). No caller sets this yet. */
-    scheduleKind?: "one_off" | "recurring";
-    /** Issue #2186: human authorization at submission for a one-off
-     *  run. No caller sets this yet. */
-    authorizedAtSubmission?: boolean;
-    slackChannel?: string;
-    pushToSlack?: boolean;
-    /** Consolidation C4 (#1329): per-record stage-chain config â€” a
-     *  completed goal screen bridges generate + serve (canonical
-     *  report adoption). Consolidation #1236 chains delivery too:
-     *  in chain mode the direct Phase 6 delivery is suppressed and
-     *  the bridge carries deliverViaChain=true, so the artifact is
-     *  delivered exactly once, by the chain. Absent â‡’ unbridged. */
-    stageChain?: StageChainConfig;
-  } = {}): Promise<ScheduledTaskResult<{
-    taskId: string;
-    status?: string;
-    hits?: number;
-    goalKind?: string;
-    /** Issue #4436: the run's explicit data mode, when the
-     *  stock leg runs under one (replaces the #1571/#1527
-     *  E*TRADE-named fallback marker — the mode is named on the
-     *  run, never a fallback from a named broker). */
-    yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
-    /** Issue #1996: workflow run id when the run was submitted to
-     *  the unified run-request path instead of executing direct. */
-    workflowId?: string;
-  }>> {
+  async autonomousGoalScreen(
+    options: {
+      goalKind?: string;
+      direction?: string;
+      scenarioId?: string;
+      symbols?: string[];
+      assetClasses?: ("stocks" | "options")[];
+      userLogin?: string;
+      environment?: TradingMode;
+      trigger?: "manual" | "scheduled";
+      emailTo?: string;
+      /** Issue #2216: the arming schedule's id, when the caller knows it. */
+      scheduleId?: string;
+      /** Issue #2186: schedule kind for paid routing â€” absent fails
+       *  closed to recurring (coverage-only). No caller sets this yet. */
+      scheduleKind?: "one_off" | "recurring";
+      /** Issue #2186: human authorization at submission for a one-off
+       *  run. No caller sets this yet. */
+      authorizedAtSubmission?: boolean;
+      slackChannel?: string;
+      pushToSlack?: boolean;
+      /** Consolidation C4 (#1329): per-record stage-chain config â€” a
+       *  completed goal screen bridges generate + serve (canonical
+       *  report adoption). Consolidation #1236 chains delivery too:
+       *  in chain mode the direct Phase 6 delivery is suppressed and
+       *  the bridge carries deliverViaChain=true, so the artifact is
+       *  delivered exactly once, by the chain. Absent â‡’ unbridged. */
+      stageChain?: StageChainConfig;
+    } = {},
+  ): Promise<
+    ScheduledTaskResult<{
+      taskId: string;
+      status?: string;
+      hits?: number;
+      goalKind?: string;
+      /** Issue #4436: the run's explicit data mode, when the
+       *  stock leg runs under one (replaces the #1571/#1527
+       *  E*TRADE-named fallback marker — the mode is named on the
+       *  run, never a fallback from a named broker). */
+      yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+      /** Issue #1996: workflow run id when the run was submitted to
+       *  the unified run-request path instead of executing direct. */
+      workflowId?: string;
+    }>
+  > {
     const timestamp = new Date().toISOString();
     // Issue #4436 (replaces the #1571 whole-run fallback marker):
     // the explicit data mode for this run, set when the
@@ -2255,7 +2326,9 @@ export class ScheduledTasksService {
     try {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
-        throw new Error("No authenticated account is associated with this scheduled goal screen. Open the schedules panel while signed in and run it again.");
+        throw new Error(
+          "No authenticated account is associated with this scheduled goal screen. Open the schedules panel while signed in and run it again.",
+        );
       }
       if (!this.orm) {
         throw new Error("Goal-screen schedules require the ORM-backed schedule service.");
@@ -2269,11 +2342,15 @@ export class ScheduledTasksService {
         await store.ensureGoalScenarioTables(undefined, this.env);
         const record = await store.getScenario(undefined, userLogin, options.scenarioId, this.env);
         if (!record) {
-          throw new Error(`Stored scenario '${options.scenarioId}' was not found for this account.`);
+          throw new Error(
+            `Stored scenario '${options.scenarioId}' was not found for this account.`,
+          );
         }
         const goal = await store.getGoal(undefined, userLogin, record.goalId, this.env);
         if (!goal) {
-          throw new Error(`The goal owning scenario '${options.scenarioId}' was not found for this account.`);
+          throw new Error(
+            `The goal owning scenario '${options.scenarioId}' was not found for this account.`,
+          );
         }
         scenario = runtime.scenarioFromStoredRecord(goal, record);
         scenarioSource = "stored";
@@ -2354,7 +2431,7 @@ export class ScheduledTasksService {
             stage: "auth guard",
             firedAt: timestamp,
             runAs: userLogin,
-          }
+          },
         );
         if (guard.blocked) {
           yahooDataMode = "full-dataset";
@@ -2396,7 +2473,9 @@ export class ScheduledTasksService {
       // audit, or direct fall-through below.
       const monetizationOn = await (
         await import("../features/createFeatureFlagPort")
-      ).createFeatureFlagPort(this.env).isEnabled("monetization");
+      )
+        .createFeatureFlagPort(this.env)
+        .isEnabled("monetization");
       if (monetizationOn) {
         const { createCommercialAdapter, ensureCommercialSchema } =
           await import("../data/createCommercialPorts");
@@ -2448,7 +2527,9 @@ export class ScheduledTasksService {
           pricing: {
             kind: "catalogue",
             resolve: async () => {
-              const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
+              const priceCatalogue = createPriceCatalogueAdapter(
+                this.env as { AGENT_DB?: unknown },
+              );
               if (!priceCatalogue) {
                 throw new BusinessError(
                   "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
@@ -2507,8 +2588,7 @@ export class ScheduledTasksService {
               ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
             }),
           paymentBinding: paymentWorkflowBinding(this.env) as
-            | import("./paymentWorkflowSubmission").PaymentWorkflowBinding
-            | undefined,
+            import("./paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
           awaitOutcome: { kind: "none" },
         });
         if (outcome.kind === "refused") throw new BusinessError(outcome.message);
@@ -2516,7 +2596,9 @@ export class ScheduledTasksService {
           return skipPaid(outcome.status, outcome.reason, outcome.priceUSD);
         }
         if (outcome.kind !== "started") {
-          throw new BusinessError(`Scheduled goal paid screen ended in unexpected outcome "${outcome.kind}".`);
+          throw new BusinessError(
+            `Scheduled goal paid screen ended in unexpected outcome "${outcome.kind}".`,
+          );
         }
         this.audit("goal_screen.payment_started", {
           goalKind: scenario.goalKind,
@@ -2547,8 +2629,7 @@ export class ScheduledTasksService {
       // failed start throws (never a silent direct fallback).
       const { buildGoalScreenCommand, startGoalScreenWorkflow } =
         await import("./goalScreenWorkflowSubmission");
-      const { createObservabilitySink } =
-        await import("../observability/createObservabilityPorts");
+      const { createObservabilitySink } = await import("../observability/createObservabilityPorts");
       // Issue #3179: the free-path command carries the owner's
       // stored account tenant too â€” the tenant a schedule runs
       // under must not depend on the monetization flag. No owner
@@ -2560,8 +2641,7 @@ export class ScheduledTasksService {
       let tickTenant: { tenantId: string; usedEnvDefaultFallback: boolean };
       let tickTenantStoreError: string | null = null;
       try {
-        const { createCommercialAdapter } =
-          await import("../data/createCommercialPorts");
+        const { createCommercialAdapter } = await import("../data/createCommercialPorts");
         tickTenant = await resolveTickTenant(
           createCommercialAdapter(this.env as { AGENT_DB?: unknown }),
           { userId: userLogin, env: this.env },
@@ -2671,14 +2751,14 @@ export class ScheduledTasksService {
   /**
    * Automatically expires a previewed order draft after timeout (15-minute HITL window)
    */
-  async expireStaleOrderDraft(
-    orderId: string
-  ): Promise<ScheduledTaskResult<{
-    orderId: string;
-    expired: boolean;
-    previousStatus: string;
-    trade?: TradeRecord;
-  }>> {
+  async expireStaleOrderDraft(orderId: string): Promise<
+    ScheduledTaskResult<{
+      orderId: string;
+      expired: boolean;
+      previousStatus: string;
+      trade?: TradeRecord;
+    }>
+  > {
     const timestamp = new Date().toISOString();
 
     if (!this.orm?.trades) {
@@ -2702,7 +2782,8 @@ export class ScheduledTasksService {
 
     // Only expire if still in 'previewed' status (not executed, rejected, or cancelled)
     if (trade.status === "previewed") {
-      const notes = `${trade.previewNotes || ""} [Auto-expired: 15-minute HITL window elapsed without human authorization]`.trim();
+      const notes =
+        `${trade.previewNotes || ""} [Auto-expired: 15-minute HITL window elapsed without human authorization]`.trim();
       await this.orm.trades.update(orderId, {
         status: "expired",
         updatedAt: timestamp,
@@ -2759,14 +2840,16 @@ export class ScheduledTasksService {
    */
   async dispatchReminder(
     reminderId: string,
-    message: string
-  ): Promise<ScheduledTaskResult<{
-    reminderId: string;
-    message: string;
-    dispatchedAt: string;
-    channels: { audit: boolean; chatMessage: boolean };
-    messageError?: string;
-  }>> {
+    message: string,
+  ): Promise<
+    ScheduledTaskResult<{
+      reminderId: string;
+      message: string;
+      dispatchedAt: string;
+      channels: { audit: boolean; chatMessage: boolean };
+      messageError?: string;
+    }>
+  > {
     const timestamp = new Date().toISOString();
 
     let chatMessageRecorded = false;
@@ -2842,34 +2925,34 @@ export class ScheduledTasksService {
    * Can be triggered on-demand or executed on a Cloudflare Agents schedule (cron or interval)
    * Dispatches push notifications to Slack, Email, and Webhook upon completion
    */
-  async autonomousOptionsAnalysis(
-    options: AutonomousOptionsAnalysisOptions = {}
-  ): Promise<ScheduledTaskResult<{
-    totalScanned: number;
-    withTrades: number;
-    symbols: string[];
-    summary: string;
-    notifications: {
-      slack?: boolean;
-      email?: boolean;
-      webhook?: boolean;
-    };
-    opportunities?: any[];
-    reportUrl?: string;
-    sharded?: boolean;
-    chainId?: string;
-    /** Issue #3655: the tenant broker/data provider that produced the run (sharded branch) or its effective mode (all branches). */
-    brokerId?: string;
-    dataProviderId?: string;
-    /** Issue #3655 (effective mode): the mode the run actually executed under, plus which resolver leg produced it. */
-    mode?: "live" | "paper";
-    modeSource?: EffectiveModeSource;
-    /** Issue #2091: the service's artifact keys + canonical row id. */
-    pdfKey?: string;
-    xlsxKey?: string;
-    csvKey?: string;
-    canonicalReportId?: string | null;
-  }>> {
+  async autonomousOptionsAnalysis(options: AutonomousOptionsAnalysisOptions = {}): Promise<
+    ScheduledTaskResult<{
+      totalScanned: number;
+      withTrades: number;
+      symbols: string[];
+      summary: string;
+      notifications: {
+        slack?: boolean;
+        email?: boolean;
+        webhook?: boolean;
+      };
+      opportunities?: any[];
+      reportUrl?: string;
+      sharded?: boolean;
+      chainId?: string;
+      /** Issue #3655: the tenant broker/data provider that produced the run (sharded branch) or its effective mode (all branches). */
+      brokerId?: string;
+      dataProviderId?: string;
+      /** Issue #3655 (effective mode): the mode the run actually executed under, plus which resolver leg produced it. */
+      mode?: "live" | "paper";
+      modeSource?: EffectiveModeSource;
+      /** Issue #2091: the service's artifact keys + canonical row id. */
+      pdfKey?: string;
+      xlsxKey?: string;
+      csvKey?: string;
+      canonicalReportId?: string | null;
+    }>
+  > {
     const timestamp = new Date().toISOString();
     let symbols: string[] = [];
     // Issue #2577: resolve the report scope once per run. The thesis still
@@ -2881,10 +2964,10 @@ export class ScheduledTasksService {
       try {
         const resolved = resolveOptionsReportScope({
           ...(options.thesis ? { thesis: options.thesis as string } : {}),
-      ...(options.allowedStrategies?.length
-        ? { strategies: options.allowedStrategies.map(String) }
-        : {}),
-      ...(options.symbols?.length ? { symbols: options.symbols } : {}),
+          ...(options.allowedStrategies?.length
+            ? { strategies: options.allowedStrategies.map(String) }
+            : {}),
+          ...(options.symbols?.length ? { symbols: options.symbols } : {}),
           env: this.env as { OPTIONS_REPORT_CONFIG?: string; OPTIONS_REPORT_PRESET?: string },
         });
         // Issue #2604 (#2764 preset rule): a stored scope that cannot be
@@ -2909,7 +2992,9 @@ export class ScheduledTasksService {
         // loudly (never a silent default run), with the axis on the audit.
         this.audit("options.report_scope_invalid", {
           error: err instanceof Error ? err.message : String(err),
-          ...(err instanceof Error && "axis" in err ? { axis: String((err as { axis: unknown }).axis) } : {}),
+          ...(err instanceof Error && "axis" in err
+            ? { axis: String((err as { axis: unknown }).axis) }
+            : {}),
         });
         throw err;
       }
@@ -2942,12 +3027,17 @@ export class ScheduledTasksService {
     // refused here â€” this is a viewed scan; no-view schedules use
     // the autonomousStrategyDiscovery no-view model.
     if (options.strategyMode === "no-view") {
-      throw new Error("strategyMode \"no-view\" cannot run a viewed options analysis; use a strategy-discovery schedule with the no-view input model.");
+      throw new Error(
+        'strategyMode "no-view" cannot run a viewed options analysis; use a strategy-discovery schedule with the no-view input model.',
+      );
     }
-    const scheduledMode = options.strategyMode ?? strategyModeFromReportScope(reportScope.strategyScope);
+    const scheduledMode =
+      options.strategyMode ?? strategyModeFromReportScope(reportScope.strategyScope);
     let auditRunId = reportRunId;
-    const shouldNotifySlack = options.pushToSlack === true ||
-      (options.pushToSlack === undefined && Boolean(this.env.SLACK_BOT_TOKEN || getCfpayConfig(this.env)));
+    const shouldNotifySlack =
+      options.pushToSlack === true ||
+      (options.pushToSlack === undefined &&
+        Boolean(slackBotToken(this.env) || getCfpayConfig(this.env)));
     // Issue #3655 (effective mode): the monolithic run's effective mode,
     // resolved once up front so the success audit, the bus event, the
     // return data, AND the failure audit all name the same mode â€” the
@@ -2964,7 +3054,9 @@ export class ScheduledTasksService {
     try {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
-        throw new Error("No authenticated E*TRADE account is associated with this options screen. Sign in and run it again.");
+        throw new Error(
+          "No authenticated E*TRADE account is associated with this options screen. Sign in and run it again.",
+        );
       }
       // Issue #3655 (effective mode): resolved before the guard, from
       // the tenant selections at RUN time â€” an Alpaca deployment pin
@@ -3020,7 +3112,7 @@ export class ScheduledTasksService {
             runAs: userLogin,
             universe: options.universe,
             thesis: targetThesis,
-          }
+          },
         );
         if (guard.blocked) {
           if (!guard.alerted) {
@@ -3043,16 +3135,28 @@ export class ScheduledTasksService {
         const jobKey = `options:${options.universe || (options.symbols || []).join(",")}:${targetThesis}:${options.maxItems ?? "all"}`;
         const d1 = (this.env as { AGENT_DB?: D1Database }).AGENT_DB;
         if (!d1) {
-          return { success: false, taskType: "options_analysis", skipped: true, timestamp, error: "AGENT_DB is not bound" } as any;
+          return {
+            success: false,
+            taskType: "options_analysis",
+            skipped: true,
+            timestamp,
+            error: "AGENT_DB is not bound",
+          } as any;
         }
         const slot = new Date().toISOString().slice(0, 16);
         const key = `${jobKey}:scheduled:last-slot:${userLogin}:${options.environment || "PROD"}:${slot}`;
-        const claimed = await createD1DeliveryClaims(d1).claim(key, "scheduled-slot", new Date().toISOString());
-        if (!claimed) return { success: true, taskType: "options_analysis", skipped: true, timestamp } as any;
+        const claimed = await createD1DeliveryClaims(d1).claim(
+          key,
+          "scheduled-slot",
+          new Date().toISOString(),
+        );
+        if (!claimed)
+          return { success: true, taskType: "options_analysis", skipped: true, timestamp } as any;
       }
       // Resolve universe to symbols inside the failure boundary so listings
       // and E*TRADE errors reach the scheduled failure notification path.
-      const effectiveUniverse = options.universe || (options.symbols && options.symbols.length > 0 ? null : "NASDAQ100");
+      const effectiveUniverse =
+        options.universe || (options.symbols && options.symbols.length > 0 ? null : "NASDAQ100");
       if (effectiveUniverse) {
         // Issue #1378: the universe resolves through the route
         // table (bundle â†’ reader â†’ binder), never by direct
@@ -3066,7 +3170,7 @@ export class ScheduledTasksService {
         // capture is recorded under a minted id.
         if (!this.platformDeps) {
           throw new Error(
-            "options_analysis universe resolution requires platformDeps — no platform store is configured (#1378)"
+            "options_analysis universe resolution requires platformDeps — no platform store is configured (#1378)",
           );
         }
         const {
@@ -3090,22 +3194,24 @@ export class ScheduledTasksService {
         const provider = nasdaqUniverseProviderFromRoute(
           bundle.registry,
           bundle.configs,
-          bundle.routes
+          bundle.routes,
         );
-        const listings = await bindNasdaqUniverseDeps(
-          provider,
-          bundle.runContext
-        ).fetchListings();
+        const listings = await bindNasdaqUniverseDeps(provider, bundle.runContext).fetchListings();
         const universeDef = UNIVERSES[effectiveUniverse as keyof typeof UNIVERSES];
         const resolved = resolveUniverse(effectiveUniverse as any, listings);
         const maxSymbols = options.maxItems ?? universeDef?.defaultMaxSymbols ?? 50;
         symbols = (maxSymbols > 0 ? resolved.slice(0, maxSymbols) : resolved).map((l) => l.symbol);
       } else {
         const requested = options.symbols || [];
-        symbols = options.maxItems && options.maxItems > 0 ? requested.slice(0, options.maxItems) : requested;
+        symbols =
+          options.maxItems && options.maxItems > 0
+            ? requested.slice(0, options.maxItems)
+            : requested;
       }
       if (symbols.length === 0) {
-        throw new Error(`No live symbols resolved for the options universe${effectiveUniverse ? ` ${effectiveUniverse}` : ""}; no static list was substituted.`);
+        throw new Error(
+          `No live symbols resolved for the options universe${effectiveUniverse ? ` ${effectiveUniverse}` : ""}; no static list was substituted.`,
+        );
       }
 
       const unifiedService = new UnifiedOptionsService(
@@ -3115,7 +3221,7 @@ export class ScheduledTasksService {
         this.orm,
         this.scanRunStore,
         undefined,
-        this.platformDeps
+        this.platformDeps,
       );
 
       // Issue #16: fetch the event calendar for the scan's names so
@@ -3151,8 +3257,7 @@ export class ScheduledTasksService {
       // (success + sharded + chainId, results collated after
       // completion) is the same contract explicit sharded: true
       // already offers manual callers.
-      const autoShard =
-        symbols.length > SCHEDULED_OPTIONS_MONOLITHIC_SYMBOL_LIMIT;
+      const autoShard = symbols.length > SCHEDULED_OPTIONS_MONOLITHIC_SYMBOL_LIMIT;
       // Issue #6798 (D8): a scheduled run always takes the sharded
       // chain-workflow branch — the monolithic path runs the scan in
       // the firing DO, which is the move this slice removes. An
@@ -3179,7 +3284,10 @@ export class ScheduledTasksService {
         // same resolution as direct delivery â€” run > stored user > env.
         const resolvedEmailTo = resolveEmailDestination({
           eventEmailTo: options.emailTo,
-          storedEmailTo: await getStoredEmailDestination(this.env, options.userLogin || this.userLogin),
+          storedEmailTo: await getStoredEmailDestination(
+            this.env,
+            options.userLogin || this.userLogin,
+          ),
           env: this.env as unknown as Record<string, unknown>,
         });
         const chainId = crypto.randomUUID();
@@ -3220,17 +3328,22 @@ export class ScheduledTasksService {
           channels: [
             ...(resolvedEmailTo ? ["email" as const] : []),
             ...(shouldNotifySlack ? ["slack" as const] : []),
-            ...((options.webhookUrl || this.env.OUTBOUND_WEBHOOK_URL) ? ["webhook" as const] : []),
+            ...(options.webhookUrl || outboundWebhookUrl(this.env) ? ["webhook" as const] : []),
           ],
           emailTo: resolvedEmailTo,
-          slackChannel: options.slackChannel || (this.env as any).SCREENER_SLACK_CHANNEL || (this.env as any).SLACK_CHANNEL,
+          slackChannel:
+            options.slackChannel ||
+            (this.env as any).SCREENER_SLACK_CHANNEL ||
+            (this.env as any).SLACK_CHANNEL,
           webhookUrl: options.webhookUrl || this.env.OUTBOUND_WEBHOOK_URL,
           reportBaseUrl: this.env.APP_BASE_URL || "https://agent.openaimp.com",
           stageChain: options.stageChain,
           options: {
             symbols,
             thesis: targetThesis,
-            targetDate: options.targetDate || new Date(Date.parse(timestamp) + 30 * 86400000).toISOString().slice(0, 10),
+            targetDate:
+              options.targetDate ||
+              new Date(Date.parse(timestamp) + 30 * 86400000).toISOString().slice(0, 10),
             riskProfile: options.riskProfile || "balanced",
             allowedStrategies: scopeStrategies,
             ...scopeDte,
@@ -3244,7 +3357,9 @@ export class ScheduledTasksService {
             strategyMode: scheduledMode,
             ...(scheduledMode === "all" ? { evaluateAllStrategies: true } : {}),
             ...(options.farDated !== undefined ? { farDated: options.farDated } : {}),
-            ...(options.candidateLimit !== undefined ? { candidateLimit: options.candidateLimit } : {}),
+            ...(options.candidateLimit !== undefined
+              ? { candidateLimit: options.candidateLimit }
+              : {}),
           },
         };
         // The per-symbol job owns its event-calendar request too; do not
@@ -3253,7 +3368,21 @@ export class ScheduledTasksService {
           this.env,
           { chain, userLogin, trigger: options.trigger || "scheduled" },
         );
-        this.audit("options.sharded_chain_submitted", { chainId, jobId: started.jobId, workflowId: started.instanceId, universe: chain.universe, symbols: symbols.length, scope: describeReportScope(reportScope), theses: reportScope.theses, strategies: reportScope.strategyScope === "all" ? "all" : scopeStrategies, warnings: reportScope.warnings, brokerId: chainBrokerId, dataProviderId: chainTenantProviders.dataProviderId, ...(chain.mode ? { mode: chain.mode } : {}), ...(chain.modeSource ? { modeSource: chain.modeSource } : {}) });
+        this.audit("options.sharded_chain_submitted", {
+          chainId,
+          jobId: started.jobId,
+          workflowId: started.instanceId,
+          universe: chain.universe,
+          symbols: symbols.length,
+          scope: describeReportScope(reportScope),
+          theses: reportScope.theses,
+          strategies: reportScope.strategyScope === "all" ? "all" : scopeStrategies,
+          warnings: reportScope.warnings,
+          brokerId: chainBrokerId,
+          dataProviderId: chainTenantProviders.dataProviderId,
+          ...(chain.mode ? { mode: chain.mode } : {}),
+          ...(chain.modeSource ? { modeSource: chain.modeSource } : {}),
+        });
         return {
           success: true,
           taskType: "options_analysis" as any,
@@ -3367,7 +3496,9 @@ export class ScheduledTasksService {
                 },
                 options: {
                   riskProfile: options.riskProfile || "balanced",
-                  ...(options.candidateLimit !== undefined ? { candidateLimit: options.candidateLimit } : {}),
+                  ...(options.candidateLimit !== undefined
+                    ? { candidateLimit: options.candidateLimit }
+                    : {}),
                   maxSymbols: symbols.length,
                   eventCalendarBySymbol: Object.fromEntries(scanCalendarCoverage.bySymbol),
                 },
@@ -3387,7 +3518,9 @@ export class ScheduledTasksService {
                 minRewardRisk: reportScope.gates.minRewardRisk,
                 strategyMode: scheduledMode,
                 ...(options.farDated !== undefined ? { farDated: options.farDated } : {}),
-                ...(options.candidateLimit !== undefined ? { candidateLimit: options.candidateLimit } : {}),
+                ...(options.candidateLimit !== undefined
+                  ? { candidateLimit: options.candidateLimit }
+                  : {}),
               },
               ...(platformRunId ? { platformRunId } : {}),
             },
@@ -3408,13 +3541,17 @@ export class ScheduledTasksService {
         },
       );
       if (scanOutcome.outcome !== "completed") {
-        throw new Error(`Scheduled options scan failed at ${scanOutcome.failedStage}: ${scanOutcome.reason}`);
+        throw new Error(
+          `Scheduled options scan failed at ${scanOutcome.failedStage}: ${scanOutcome.reason}`,
+        );
       }
-      const shaped = await scanStorage.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
-        optionsArtifactKey(reportRunId, "shapeReport"),
-      );
+      const shaped = await scanStorage.get<
+        OpportunityScanResult & { scanRunId?: string; persisted?: boolean }
+      >(optionsArtifactKey(reportRunId, "shapeReport"));
       if (!shaped) {
-        throw new Error("Scheduled options scan completed without a report artifact; refusing to publish from nothing.");
+        throw new Error(
+          "Scheduled options scan completed without a report artifact; refusing to publish from nothing.",
+        );
       }
       // The shaped result already carries its save receipt
       // (scanRunId / persisted) from the persist stage; the summary
@@ -3447,15 +3584,26 @@ export class ScheduledTasksService {
       // The stored row is read first (same visibility discipline);
       // an unreadable row resolves as no linkage, i.e. today's
       // behaviour, never a thrown stamp.
-      if (options.scheduleId && typeof scanData?.scanRunId === "string" && scanData.scanRunId && this.scanRunStore) {
+      if (
+        options.scheduleId &&
+        typeof scanData?.scanRunId === "string" &&
+        scanData.scanRunId &&
+        this.scanRunStore
+      ) {
         try {
           const { resolveScanBackfillLinkage } = await import("../data/scanRunPorts");
-          const stored = await this.scanRunStore.get(scanData.scanRunId, { userLogin }).catch(() => null);
+          const stored = await this.scanRunStore
+            .get(scanData.scanRunId, { userLogin })
+            .catch(() => null);
           await this.scanRunStore.updateLedgerLinkage(
             scanData.scanRunId,
             resolveScanBackfillLinkage(
               stored
-                ? { scheduleId: stored.scheduleId ?? null, asyncJobId: stored.asyncJobId ?? null, workflowId: stored.workflowId ?? null }
+                ? {
+                    scheduleId: stored.scheduleId ?? null,
+                    asyncJobId: stored.asyncJobId ?? null,
+                    workflowId: stored.workflowId ?? null,
+                  }
                 : null,
               options.scheduleId,
             ),
@@ -3471,7 +3619,9 @@ export class ScheduledTasksService {
       if (!response.success) throw new Error(response.summary || "Scheduled options scan failed");
       const scannedCount = Number(scanData?.scanned ?? 0);
       const coverageErrors = Number(scanData?.coverage?.errors ?? 0);
-      const truncatedCount = Number(scanData?.truncatedSymbols ?? scanData?.coverage?.truncated ?? 0);
+      const truncatedCount = Number(
+        scanData?.truncatedSymbols ?? scanData?.coverage?.truncated ?? 0,
+      );
       // Issue #916: Don't fail the entire run on partial chain failures.
       // Log the coverage gaps but continue with what we have. Only throw
       // if we have coverage data AND nothing was evaluated (total failure).
@@ -3491,14 +3641,16 @@ export class ScheduledTasksService {
       // run that produced evidence.
       if (!hasCoverage) {
         const withTradesCount = Number(scanData?.withTrades ?? 0);
-        const opportunityRows = Array.isArray(scanData?.opportunities) ? scanData.opportunities : [];
+        const opportunityRows = Array.isArray(scanData?.opportunities)
+          ? scanData.opportunities
+          : [];
         if (scannedCount === 0 && withTradesCount === 0 && opportunityRows.length === 0) {
           throw new Error(
             codedMessage(
               "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED",
               `Incomplete options universe: ${scannedCount} of ${symbols.length} underlyings scanned, ` +
-              `${coverageErrors} quote/chain failures, ${truncatedCount} truncated. No coverage was recorded and no opportunity was produced. No partial report published.`,
-            )
+                `${coverageErrors} quote/chain failures, ${truncatedCount} truncated. No coverage was recorded and no opportunity was produced. No partial report published.`,
+            ),
           );
         }
       }
@@ -3509,20 +3661,23 @@ export class ScheduledTasksService {
         // result (partial.topSkipReason); consume the stamp when
         // present and keep the local ranking only as the fallback for
         // hand-built results (e.g. test mocks) that carry no stamp.
-        const skippedList: Array<{ reason?: unknown }> = Array.isArray(scanData?.skipped) ? scanData.skipped : [];
+        const skippedList: Array<{ reason?: unknown }> = Array.isArray(scanData?.skipped)
+          ? scanData.skipped
+          : [];
         const stampedReason =
-          typeof scanData?.partial?.topSkipReason === "string" && scanData.partial.topSkipReason &&
-          typeof scanData?.partial?.topSkipCount === "number" && scanData.partial.topSkipCount > 0
+          typeof scanData?.partial?.topSkipReason === "string" &&
+          scanData.partial.topSkipReason &&
+          typeof scanData?.partial?.topSkipCount === "number" &&
+          scanData.partial.topSkipCount > 0
             ? (scanData.partial.topSkipReason as string)
             : null;
         let topReason: string | null = stampedReason;
-        let topCount = stampedReason
-          ? Number(scanData.partial.topSkipCount)
-          : 0;
+        let topCount = stampedReason ? Number(scanData.partial.topSkipCount) : 0;
         if (!topReason) {
           const reasonCounts = new Map<string, number>();
           for (const entry of skippedList) {
-            const reason = typeof entry?.reason === "string" && entry.reason ? entry.reason : "Unknown";
+            const reason =
+              typeof entry?.reason === "string" && entry.reason ? entry.reason : "Unknown";
             reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
           }
           for (const [reason, count] of reasonCounts) {
@@ -3539,8 +3694,8 @@ export class ScheduledTasksService {
           codedMessage(
             "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED",
             `Incomplete options universe: ${scannedCount} of ${symbols.length} underlyings scanned, ` +
-            `${coverageErrors} quote/chain failures, ${truncatedCount} truncated.${reasonSuffix} No partial report published.`,
-          )
+              `${coverageErrors} quote/chain failures, ${truncatedCount} truncated.${reasonSuffix} No partial report published.`,
+          ),
         );
       }
       if (coverageErrors > 0 || truncatedCount > 0) {
@@ -3578,18 +3733,15 @@ export class ScheduledTasksService {
       // ReportAssetAgent per #680, single owner for PDF generation).
       try {
         const { runReportPipeline } = await import("@supra/doc");
-        const pipelineResult = await runReportPipeline(
-          this.env as any,
-          {
-            type: "options",
-            trigger: "scheduled",
-            result: response.data,
-            userLogin,
-            title: `Options scanner â€” ${targetThesis} (${timestamp.slice(0, 10)})`,
-            summary: response.summary,
-            timestamp,
-          }
-        );
+        const pipelineResult = await runReportPipeline(this.env as any, {
+          type: "options",
+          trigger: "scheduled",
+          result: response.data,
+          userLogin,
+          title: `Options scanner â€” ${targetThesis} (${timestamp.slice(0, 10)})`,
+          summary: response.summary,
+          timestamp,
+        });
         if (pipelineResult.pdfStatus === "generated") {
           optionsPdfKey = pipelineResult.pdfKey;
           const pdfData = await getReportPdf(this.env, optionsPdfKey);
@@ -3620,7 +3772,13 @@ export class ScheduledTasksService {
         const bytes = generateOptionsXlsx(result);
         const fileName = optionsXlsxFileName(result);
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
-        await putReportPdf(this.env, key, fileName, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        await putReportPdf(
+          this.env,
+          key,
+          fileName,
+          bytes,
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
         optionsXlsxKey = key;
         optionsXlsxFile = fileName;
         const data = await getReportPdf(this.env, key);
@@ -3659,9 +3817,14 @@ export class ScheduledTasksService {
       // is the primary record.
       if (typeof scanData?.scanRunId === "string" && scanData.scanRunId && this.scanRunStore) {
         try {
-          if (optionsPdfKey) await this.scanRunStore.updatePdfKey(scanData.scanRunId, optionsPdfKey, { userLogin });
-          if (optionsXlsxKey) await this.scanRunStore.updateXlsxKey(scanData.scanRunId, optionsXlsxKey, { userLogin });
-          if (optionsCsvKey) await this.scanRunStore.updateCsvKey(scanData.scanRunId, optionsCsvKey, { userLogin });
+          if (optionsPdfKey)
+            await this.scanRunStore.updatePdfKey(scanData.scanRunId, optionsPdfKey, { userLogin });
+          if (optionsXlsxKey)
+            await this.scanRunStore.updateXlsxKey(scanData.scanRunId, optionsXlsxKey, {
+              userLogin,
+            });
+          if (optionsCsvKey)
+            await this.scanRunStore.updateCsvKey(scanData.scanRunId, optionsCsvKey, { userLogin });
         } catch (stampErr) {
           structuredLog.warn("scheduledTasks.options_scan_row_key_stamp_failed", {
             message: "[ScheduledTasksService] Options scan-row key stamp failed",
@@ -3681,43 +3844,46 @@ export class ScheduledTasksService {
       // keeps one run↔generation link, and the dedupe key stays
       // stable for the run's single store.
       const reportGenerationId = generationId(reportRunId);
-      const canonical = await storeOptionsCanonicalReport(this.orm, {
-        runId: reportRunId,
-        generationId: reportGenerationId,
-        title: `Options scanner â€” ${targetThesis} (${timestamp.slice(0, 10)})`,
-        source: "options_scanner",
-        summary: response.summary,
-        body: {
-          generatedAt: timestamp,
-          thesis: targetThesis,
-          symbols,
-          totalScanned: response.data?.scanned ?? symbols.length,
-          withTrades: response.data?.withTrades ?? 0,
-          opportunities: response.data?.opportunities ?? [],
-          pdfKey: optionsPdfKey,
-          pdfStatus: optionsPdfKey ? "generated" : "failed",
-          xlsxKey: optionsXlsxKey,
-          xlsxStatus: optionsXlsxKey ? "generated" : "failed",
-          xlsxUrl: optionsXlsxKey
-            ? `/api/options/report.xlsx?key=${encodeURIComponent(optionsXlsxKey)}`
-            : undefined,
-          csvKey: optionsCsvKey,
-          csvStatus: optionsCsvKey ? "generated" : "failed",
-          csvUrl: optionsCsvKey
-            ? `/api/options/report.csv?key=${encodeURIComponent(optionsCsvKey)}`
-            : undefined,
-          reportUrl,
-          report: typeof response.toWebhook === "function" ? response.toWebhook() : response.data,
+      const canonical = await storeOptionsCanonicalReport(
+        this.orm,
+        {
+          runId: reportRunId,
+          generationId: reportGenerationId,
+          title: `Options scanner â€” ${targetThesis} (${timestamp.slice(0, 10)})`,
+          source: "options_scanner",
+          summary: response.summary,
+          body: {
+            generatedAt: timestamp,
+            thesis: targetThesis,
+            symbols,
+            totalScanned: response.data?.scanned ?? symbols.length,
+            withTrades: response.data?.withTrades ?? 0,
+            opportunities: response.data?.opportunities ?? [],
+            pdfKey: optionsPdfKey,
+            pdfStatus: optionsPdfKey ? "generated" : "failed",
+            xlsxKey: optionsXlsxKey,
+            xlsxStatus: optionsXlsxKey ? "generated" : "failed",
+            xlsxUrl: optionsXlsxKey
+              ? `/api/options/report.xlsx?key=${encodeURIComponent(optionsXlsxKey)}`
+              : undefined,
+            csvKey: optionsCsvKey,
+            csvStatus: optionsCsvKey ? "generated" : "failed",
+            csvUrl: optionsCsvKey
+              ? `/api/options/report.csv?key=${encodeURIComponent(optionsCsvKey)}`
+              : undefined,
+            reportUrl,
+            report: typeof response.toWebhook === "function" ? response.toWebhook() : response.data,
+          },
+          createdAt: timestamp,
+          // Options run-record fix: owner-scope the canonical row. Without it the
+          // report is stored under `default` and the owner-scoped Reports
+          // read cannot see the run it just produced.
+          userLogin,
         },
-        createdAt: timestamp,
-        // Options run-record fix: owner-scope the canonical row. Without it the
-        // report is stored under `default` and the owner-scoped Reports
-        // read cannot see the run it just produced.
-        userLogin,
-      },
-      // Issue #1169 S4-1: thread this.env so the seam indexes this
-      // options_scanner row at write time.
-      this.env);
+        // Issue #1169 S4-1: thread this.env so the seam indexes this
+        // options_scanner row at write time.
+        this.env,
+      );
 
       // Consolidation C4 (#1329): chain mode suppresses the direct
       // Slack/email/webhook delivery below â€” the bridge's deliver jobs
@@ -3734,14 +3900,23 @@ export class ScheduledTasksService {
         // Persistence above (run record, canonical report, PDF) is
         // untouched: the run stays stored as evidence.
         if (optionsCoverageBelowBroadcastFloor(scanData?.partial)) {
-          const degraded = formatDegradedCoverageNotice(scanData.partial, "Options screen", targetThesis);
+          const degraded = formatDegradedCoverageNotice(
+            scanData.partial,
+            "Options screen",
+            targetThesis,
+          );
           try {
-            const delivery = await deliverGatedSlack(this.env, { userLogin, text: degraded, channel: options.slackChannel });
-            notifications.slack = delivery.ok;
-            if (!delivery.ok) structuredLog.warn("scheduledTasks.slack_degraded_coverage_notice_failed", {
-              message: "[ScheduledTasksService] Slack degraded-coverage notice failed",
-              error: delivery.error,
+            const delivery = await deliverGatedSlack(this.env, {
+              userLogin,
+              text: degraded,
+              channel: options.slackChannel,
             });
+            notifications.slack = delivery.ok;
+            if (!delivery.ok)
+              structuredLog.warn("scheduledTasks.slack_degraded_coverage_notice_failed", {
+                message: "[ScheduledTasksService] Slack degraded-coverage notice failed",
+                error: delivery.error,
+              });
           } catch (noticeErr) {
             structuredLog.warn("scheduledTasks.options_slack_degraded_coverage_notice_failed", {
               message: "[ScheduledTasksService] Options Slack degraded-coverage notice failed",
@@ -3750,48 +3925,74 @@ export class ScheduledTasksService {
             notifications.slack = false;
           }
         } else {
-        const slackPayload = response.toSlack();
-        const text = typeof slackPayload === "string" ? slackPayload : slackPayload.text || JSON.stringify(slackPayload);
-        const matchCount = response.data?.matchedCount || response.data?.opportunities?.length || 0;
-        try {
-          const delivery = await deliverGatedSlack(this.env, {
-            userLogin,
-            text,
-            channel: options.slackChannel,
-            ...(optionsPdf && optionsPdfFile ? { pdf: {
-              bytes: optionsPdf,
-              fileName: optionsPdfFile,
-              title: `Options Scanner Report â€” ${targetThesis} ${timestamp.slice(0, 10)}`,
-              comment: `ðŸ“„ Options scan PDF â€” ${matchCount} matches${reportUrl ? `\n${reportUrl}` : ""}\n\n${text}`,
-            } } : {}),
-            ...(optionsXlsx && optionsXlsxFile ? { files: [{
-              bytes: optionsXlsx,
-              fileName: optionsXlsxFile,
-              title: optionsXlsxFile,
-            }] } : {}),
-            ...(optionsCsv && optionsCsvFile ? { files: [{
-              bytes: optionsCsv,
-              fileName: optionsCsvFile,
-              title: optionsCsvFile,
-            }] } : {}),
-          });
-          notifications.slack = delivery.ok;
-          if (!delivery.ok) structuredLog.warn("scheduledTasks.slack_pdf_delivery_failed", {
-            message: "[ScheduledTasksService] Slack PDF delivery failed",
-            error: delivery.error,
-          });
-        } catch (pdfErr) {
-          structuredLog.warn("scheduledTasks.options_slack_delivery_failed", {
-            message: "[ScheduledTasksService] Options Slack delivery failed",
-            error: pdfErr instanceof Error ? pdfErr.message : String(pdfErr),
-          });
-          const delivery = await deliverGatedSlack(this.env, { userLogin, text, channel: options.slackChannel });
-          notifications.slack = delivery.ok;
-          if (!delivery.ok) structuredLog.warn("scheduledTasks.slack_notification_failed", {
-            message: "[ScheduledTasksService] Slack notification failed",
-            error: delivery.error,
-          });
-        }
+          const slackPayload = response.toSlack();
+          const text =
+            typeof slackPayload === "string"
+              ? slackPayload
+              : slackPayload.text || JSON.stringify(slackPayload);
+          const matchCount =
+            response.data?.matchedCount || response.data?.opportunities?.length || 0;
+          try {
+            const delivery = await deliverGatedSlack(this.env, {
+              userLogin,
+              text,
+              channel: options.slackChannel,
+              ...(optionsPdf && optionsPdfFile
+                ? {
+                    pdf: {
+                      bytes: optionsPdf,
+                      fileName: optionsPdfFile,
+                      title: `Options Scanner Report â€” ${targetThesis} ${timestamp.slice(0, 10)}`,
+                      comment: `ðŸ“„ Options scan PDF â€” ${matchCount} matches${reportUrl ? `\n${reportUrl}` : ""}\n\n${text}`,
+                    },
+                  }
+                : {}),
+              ...(optionsXlsx && optionsXlsxFile
+                ? {
+                    files: [
+                      {
+                        bytes: optionsXlsx,
+                        fileName: optionsXlsxFile,
+                        title: optionsXlsxFile,
+                      },
+                    ],
+                  }
+                : {}),
+              ...(optionsCsv && optionsCsvFile
+                ? {
+                    files: [
+                      {
+                        bytes: optionsCsv,
+                        fileName: optionsCsvFile,
+                        title: optionsCsvFile,
+                      },
+                    ],
+                  }
+                : {}),
+            });
+            notifications.slack = delivery.ok;
+            if (!delivery.ok)
+              structuredLog.warn("scheduledTasks.slack_pdf_delivery_failed", {
+                message: "[ScheduledTasksService] Slack PDF delivery failed",
+                error: delivery.error,
+              });
+          } catch (pdfErr) {
+            structuredLog.warn("scheduledTasks.options_slack_delivery_failed", {
+              message: "[ScheduledTasksService] Options Slack delivery failed",
+              error: pdfErr instanceof Error ? pdfErr.message : String(pdfErr),
+            });
+            const delivery = await deliverGatedSlack(this.env, {
+              userLogin,
+              text,
+              channel: options.slackChannel,
+            });
+            notifications.slack = delivery.ok;
+            if (!delivery.ok)
+              structuredLog.warn("scheduledTasks.slack_notification_failed", {
+                message: "[ScheduledTasksService] Slack notification failed",
+                error: delivery.error,
+              });
+          }
         } // end else: at-or-above-floor success delivery (#1718)
       }
 
@@ -3800,7 +4001,10 @@ export class ScheduledTasksService {
       // Issue Qunsultant/cfagent#488: per-user stored destination outranks env.
       const targetEmail = resolveEmailDestination({
         eventEmailTo: options.emailTo,
-        storedEmailTo: await getStoredEmailDestination(this.env, options.userLogin || this.userLogin),
+        storedEmailTo: await getStoredEmailDestination(
+          this.env,
+          options.userLogin || this.userLogin,
+        ),
         env: this.env as unknown as Record<string, unknown>,
       });
       if (targetEmail && !chainMode) {
@@ -3813,12 +4017,30 @@ export class ScheduledTasksService {
             // Issue #1195: attach PDF + XLSX when the run produced them.
             const toB64 = (bytes: Uint8Array) => {
               let binary = "";
-              for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+              for (let i = 0; i < bytes.length; i += 8192)
+                binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
               return btoa(binary);
             };
             const cfpayAttachments = [
-              ...(optionsPdf && optionsPdfFile ? [{ filename: optionsPdfFile, contentB64: toB64(optionsPdf), contentType: "application/pdf" }] : []),
-              ...(optionsXlsx && optionsXlsxFile ? [{ filename: optionsXlsxFile, contentB64: toB64(optionsXlsx), contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }] : []),
+              ...(optionsPdf && optionsPdfFile
+                ? [
+                    {
+                      filename: optionsPdfFile,
+                      contentB64: toB64(optionsPdf),
+                      contentType: "application/pdf",
+                    },
+                  ]
+                : []),
+              ...(optionsXlsx && optionsXlsxFile
+                ? [
+                    {
+                      filename: optionsXlsxFile,
+                      contentB64: toB64(optionsXlsx),
+                      contentType:
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    },
+                  ]
+                : []),
             ];
             let r;
             if (cfpayAttachments.length > 0) {
@@ -3857,15 +4079,33 @@ export class ScheduledTasksService {
               (() => {
                 const toB64 = (bytes: Uint8Array) => {
                   let b = "";
-                  for (let i = 0; i < bytes.length; i += 8192) b += String.fromCharCode(...bytes.subarray(i, i + 8192));
+                  for (let i = 0; i < bytes.length; i += 8192)
+                    b += String.fromCharCode(...bytes.subarray(i, i + 8192));
                   return btoa(b);
                 };
                 const list = [
-                  ...(optionsPdf && optionsPdfFile ? [{ fileName: optionsPdfFile, contentType: "application/pdf", contentBase64: toB64(optionsPdf) }] : []),
-                  ...(optionsXlsx && optionsXlsxFile ? [{ fileName: optionsXlsxFile, contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contentBase64: toB64(optionsXlsx) }] : []),
+                  ...(optionsPdf && optionsPdfFile
+                    ? [
+                        {
+                          fileName: optionsPdfFile,
+                          contentType: "application/pdf",
+                          contentBase64: toB64(optionsPdf),
+                        },
+                      ]
+                    : []),
+                  ...(optionsXlsx && optionsXlsxFile
+                    ? [
+                        {
+                          fileName: optionsXlsxFile,
+                          contentType:
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                          contentBase64: toB64(optionsXlsx),
+                        },
+                      ]
+                    : []),
                 ];
                 return list.length > 0 ? list : undefined;
-              })()
+              })(),
             );
           } catch (emailErr) {
             structuredLog.warn("scheduledTasks.email_notification_error", {
@@ -3888,7 +4128,7 @@ export class ScheduledTasksService {
           const whResult = await webhookService.dispatchOutboundWebhook(
             "options.scheduled_analysis",
             webhookPayload,
-            targetWebhookUrl
+            targetWebhookUrl,
           );
           notifications.webhook = whResult.success;
           if (!whResult.success) {
@@ -3921,7 +4161,9 @@ export class ScheduledTasksService {
         reportId: canonical?.reportId,
         // Issue #3655 (effective mode): the audit names the mode the
         // run actually executed under, with its resolver source.
-        ...(optionsEffectiveMode ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource } : {}),
+        ...(optionsEffectiveMode
+          ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource }
+          : {}),
       });
 
       if (this.orm?.messages) {
@@ -3975,7 +4217,9 @@ export class ScheduledTasksService {
         // Issue #3655 (effective mode): the bus event is what the
         // bridge records the run from â€” it carries the effective
         // mode, never just the schedule's stated environment.
-        ...(optionsEffectiveMode ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource } : {}),
+        ...(optionsEffectiveMode
+          ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource }
+          : {}),
         opportunities: (response.data?.opportunities || []).slice(0, 10).map((row: any) => ({
           symbol: row.symbol,
           strategy: row.pick?.best?.candidate?.type,
@@ -4002,7 +4246,9 @@ export class ScheduledTasksService {
           csvKey: optionsCsvKey,
           canonicalReportId: canonical?.reportId ?? null,
           // Issue #3655 (effective mode).
-          ...(optionsEffectiveMode ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource } : {}),
+          ...(optionsEffectiveMode
+            ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource }
+            : {}),
         },
         timestamp,
       };
@@ -4016,7 +4262,9 @@ export class ScheduledTasksService {
         error: err.message,
         // Issue #3655 (effective mode): the failure record names the
         // same effective mode as the success path would have.
-        ...(optionsEffectiveMode ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource } : {}),
+        ...(optionsEffectiveMode
+          ? { mode: optionsEffectiveMode.mode, modeSource: optionsEffectiveMode.modeSource }
+          : {}),
       });
 
       // Failure surfacing (issue #112): mirror the success path's
@@ -4067,10 +4315,11 @@ export class ScheduledTasksService {
               text: failureText,
             })
           : { ok: true as const };
-        if (!failure.ok) structuredLog.warn("scheduledTasks.slack_failure_notification_failed", {
-          message: "[ScheduledTasksService] Slack failure notification failed",
-          error: failure.error,
-        });
+        if (!failure.ok)
+          structuredLog.warn("scheduledTasks.slack_failure_notification_failed", {
+            message: "[ScheduledTasksService] Slack failure notification failed",
+            error: failure.error,
+          });
       }
 
       // Issue #223: the failure joins the bus too, mirroring screener.failed.
@@ -4174,7 +4423,7 @@ export class ScheduledTasksService {
             trigger: args.trigger || "scheduled",
             ...(args.inputModel ? { inputModel: args.inputModel } : {}),
           },
-          webhookUrl
+          webhookUrl,
         );
       } catch (err) {
         structuredLog.warn("scheduledTasks.discovery_failure_webhook_notify_failed", {
@@ -4193,18 +4442,18 @@ export class ScheduledTasksService {
     }
   }
 
-  async autonomousStrategyDiscovery(
-    options: AutonomousStrategyDiscoveryOptions = {}
-  ): Promise<ScheduledTaskResult<{
-    runId: string;
-    status: DiscoveryRunStatus;
-    requestCount: number;
-    completedCount: number;
-    failedCount: number;
-    symbols: string[];
-    failures: Array<{ symbol: string; error: string }>;
-    abstained?: Array<{ symbol: string; reason: string }>;
-  }>> {
+  async autonomousStrategyDiscovery(options: AutonomousStrategyDiscoveryOptions = {}): Promise<
+    ScheduledTaskResult<{
+      runId: string;
+      status: DiscoveryRunStatus;
+      requestCount: number;
+      completedCount: number;
+      failedCount: number;
+      symbols: string[];
+      failures: Array<{ symbol: string; error: string }>;
+      abstained?: Array<{ symbol: string; reason: string }>;
+    }>
+  > {
     const timestamp = new Date().toISOString();
     // Issue #534: the no-view input model has its own validation +
     // ranking flow. A payload carrying constraintSets under any other
@@ -4221,9 +4470,16 @@ export class ScheduledTasksService {
       return this.autonomousStrategyDiscoveryDerived(options, timestamp);
     }
     const requests = options.requests ?? [];
-    const symbols = requests.map((r) => (typeof r?.symbol === "string" ? r.symbol.toUpperCase().trim() : "?"));
+    const symbols = requests.map((r) =>
+      typeof r?.symbol === "string" ? r.symbol.toUpperCase().trim() : "?",
+    );
 
-    const fail = async (error: string, runId?: string, status?: DiscoveryRunStatus, failures: Array<{ symbol: string; error: string }> = []) => {
+    const fail = async (
+      error: string,
+      runId?: string,
+      status?: DiscoveryRunStatus,
+      failures: Array<{ symbol: string; error: string }> = [],
+    ) => {
       this.audit("options.strategy_discovery_failed", {
         symbols,
         trigger: options.trigger || "scheduled",
@@ -4293,21 +4549,29 @@ export class ScheduledTasksService {
     try {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
-        return await fail("No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again.");
+        return await fail(
+          "No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again.",
+        );
       }
       if (!this.discoveryRunStore) {
         return await fail("Discovery run store not configured for this service instance");
       }
       if (!Array.isArray(requests) || requests.length === 0) {
-        return await fail("Scheduled discovery requires at least one saved strategy request; none was supplied. Capture a view in the discovery panel and schedule it â€” no view is invented for a schedule.");
+        return await fail(
+          "Scheduled discovery requires at least one saved strategy request; none was supplied. Capture a view in the discovery panel and schedule it â€” no view is invented for a schedule.",
+        );
       }
       if (requests.length > MAX_SAVED_REQUESTS_PER_RUN) {
-        return await fail(`Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} saved requests per run; ${requests.length} were supplied.`);
+        return await fail(
+          `Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} saved requests per run; ${requests.length} were supplied.`,
+        );
       }
       for (let i = 0; i < requests.length; i++) {
         const validationError = validateStrategyRequest(requests[i]);
         if (validationError) {
-          return await fail(`Saved discovery request ${i + 1} of ${requests.length} (${symbols[i]}) is invalid: ${validationError}`);
+          return await fail(
+            `Saved discovery request ${i + 1} of ${requests.length} (${symbols[i]}) is invalid: ${validationError}`,
+          );
         }
       }
 
@@ -4316,7 +4580,13 @@ export class ScheduledTasksService {
       // schedule owner's identity and environment (#447/#461).
       const etrade = this.createETradeService(userLogin, options.environment);
       const agents: PanelAgents = {
-        data: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await this.scheduledUniverseDeps(userLogin))),
+        data: new OptionsDataAgent(
+          new DynamicOptionsScreener(
+            etrade.client,
+            undefined,
+            await this.scheduledUniverseDeps(userLogin),
+          ),
+        ),
         risk: new StrategyRiskAgent(),
         recommender: new RecommendationAgent(),
       };
@@ -4333,14 +4603,27 @@ export class ScheduledTasksService {
 
       const outcomes: DiscoverySymbolOutcome[] = [];
       for (const request of requests) {
-        outcomes.push(await this.runDiscoveryRequest(agents, etrade, request, options.snapshotInput, userLogin, firerHost));
+        outcomes.push(
+          await this.runDiscoveryRequest(
+            agents,
+            etrade,
+            request,
+            options.snapshotInput,
+            userLogin,
+            firerHost,
+          ),
+        );
       }
 
       const failures = outcomes
         .filter((o) => o.status === "failed")
         .map((o) => ({ symbol: o.symbol, error: o.error || "unknown failure" }));
       const status: DiscoveryRunStatus =
-        failures.length === 0 ? "completed" : failures.length === outcomes.length ? "failed" : "partial";
+        failures.length === 0
+          ? "completed"
+          : failures.length === outcomes.length
+            ? "failed"
+            : "partial";
 
       const discoveryMode = await resolveDiscoveryRunMode(this.env, options.environment);
       const run = await this.discoveryRunStore.save({
@@ -4351,7 +4634,9 @@ export class ScheduledTasksService {
         // Issue #3388: the run records the broker whose chains produced it.
         broker: await resolveTenantBroker(this.env),
         // Issue #3655: live/paper mode provenance.
-        ...(discoveryMode ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource } : {}),
+        ...(discoveryMode
+          ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource }
+          : {}),
         inputModel: "saved-request",
         requests,
         outcomes,
@@ -4374,7 +4659,7 @@ export class ScheduledTasksService {
           `Every saved discovery request failed (${failures.map((f) => `${f.symbol}: ${f.error}`).join("; ")})`,
           run.id,
           status,
-          failures
+          failures,
         );
       }
 
@@ -4395,7 +4680,10 @@ export class ScheduledTasksService {
         status: status === "completed" ? "completed" : "partial",
         scanned: requests.length,
         matched: requests.length - failures.length,
-        codedError: failures.length > 0 ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ") : undefined,
+        codedError:
+          failures.length > 0
+            ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ")
+            : undefined,
         createdAt: timestamp,
       });
 
@@ -4494,44 +4782,46 @@ export class ScheduledTasksService {
       // discovery row at write time. The `if (this.orm)` guard
       // above is kept: without an ORM the old seam returned null
       // without attempting the write, and this call preserves that.
-      const stored = await storeReportAtGeneration({
-        // Issue #5175 slice 3: the discovery run's id is canonical
-        // now (the run store mints through the leaf minter), so the
-        // report row uses it directly as its run id, with the
-        // generation derived from it — the run and its generation
-        // migrate together, and the shared run body keeps the
-        // run↔generation link.
-        runId: args.run.id,
-        generationId: generationId(args.run.id),
-        title: `Strategy discovery â€” ${args.run.inputModel}`,
-        source: "discovery",
-        summary: args.summary,
-        body: buildDiscoveryCanonicalBody(
-          {
-            discoveryRunId: args.run.id,
-            status: args.run.status,
-            inputModel: args.run.inputModel,
-            symbols: args.symbols,
-            trigger: args.options.trigger || "scheduled",
-            // Consolidation #1236 (feed seam): surface the feed inputs
-            // through serve â€” which artifact fed each symbol, its
-            // asOf, and whether it was stale. Only in snapshot mode.
-            ...(args.outcomes.some((o) => o.snapshotInput)
-              ? {
-                  snapshotInputs: args.outcomes
-                    .filter((o) => o.snapshotInput)
-                    .map((o) => ({ symbol: o.symbol, ...o.snapshotInput })),
-                }
-              : {}),
-          },
-          artifacts,
-        ),
-        createdAt: args.timestamp,
-        userLogin: this.userLogin,
-      },
-      // Issue #1169 S4-1: thread this.env so the seam indexes this
-      // discovery row at write time.
-      this.env);
+      const stored = await storeReportAtGeneration(
+        {
+          // Issue #5175 slice 3: the discovery run's id is canonical
+          // now (the run store mints through the leaf minter), so the
+          // report row uses it directly as its run id, with the
+          // generation derived from it — the run and its generation
+          // migrate together, and the shared run body keeps the
+          // run↔generation link.
+          runId: args.run.id,
+          generationId: generationId(args.run.id),
+          title: `Strategy discovery â€” ${args.run.inputModel}`,
+          source: "discovery",
+          summary: args.summary,
+          body: buildDiscoveryCanonicalBody(
+            {
+              discoveryRunId: args.run.id,
+              status: args.run.status,
+              inputModel: args.run.inputModel,
+              symbols: args.symbols,
+              trigger: args.options.trigger || "scheduled",
+              // Consolidation #1236 (feed seam): surface the feed inputs
+              // through serve â€” which artifact fed each symbol, its
+              // asOf, and whether it was stale. Only in snapshot mode.
+              ...(args.outcomes.some((o) => o.snapshotInput)
+                ? {
+                    snapshotInputs: args.outcomes
+                      .filter((o) => o.snapshotInput)
+                      .map((o) => ({ symbol: o.symbol, ...o.snapshotInput })),
+                  }
+                : {}),
+            },
+            artifacts,
+          ),
+          createdAt: args.timestamp,
+          userLogin: this.userLogin,
+        },
+        // Issue #1169 S4-1: thread this.env so the seam indexes this
+        // discovery row at write time.
+        this.env,
+      );
       reportId = stored?.reportId;
     }
     if (args.run.status !== "failed") {
@@ -4595,7 +4885,8 @@ export class ScheduledTasksService {
   private async sendDiscoveryDirect(outcome: ScreenerRunOutcome): Promise<void> {
     if (!this.orm) {
       structuredLog.warn("scheduledTasks.discovery_direct_delivery_skipped", {
-        message: "[ScheduledTasksService] Discovery direct delivery skipped: no ORM (no canonical row to link).",
+        message:
+          "[ScheduledTasksService] Discovery direct delivery skipped: no ORM (no canonical row to link).",
       });
       return;
     }
@@ -4603,12 +4894,13 @@ export class ScheduledTasksService {
       const port = createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.orm as DatabaseORM,
-        getScreenerDoors: () => ({
-          getPdfByKey: (key: string) => getReportPdf(this.env, key),
-          getOptionsPdfByKey: (key: string) => getReportPdf(this.env, key),
-          getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, key),
-          getOptionsCsvByKey: (key: string) => getReportPdf(this.env, key),
-        } as never),
+        getScreenerDoors: () =>
+          ({
+            getPdfByKey: (key: string) => getReportPdf(this.env, key),
+            getOptionsPdfByKey: (key: string) => getReportPdf(this.env, key),
+            getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, key),
+            getOptionsCsvByKey: (key: string) => getReportPdf(this.env, key),
+          }) as never,
       });
       const results = await deliverDiscoveryDirect({
         port,
@@ -4660,7 +4952,12 @@ export class ScheduledTasksService {
       let snapshotProvenance: DiscoverySymbolOutcome["snapshotInput"];
       if (snapshotInput) {
         if (!this.feedSnapshotStore) {
-          return { symbol, status: "failed", request, error: "feed snapshot store not configured for this service instance" };
+          return {
+            symbol,
+            status: "failed",
+            request,
+            error: "feed snapshot store not configured for this service instance",
+          };
         }
         const resolved = resolveFeedSnapshotForSymbol({
           store: this.feedSnapshotStore,
@@ -4698,11 +4995,22 @@ export class ScheduledTasksService {
       // inside the engine's viewed filter.
       let fireRequest = request;
       if (resolveStrategyMode(request) === "no-view") {
-        return { symbol, status: "failed", request, error: "strategyMode \"no-view\" cannot run a saved viewed request; use the no-view schedule model." };
+        return {
+          symbol,
+          status: "failed",
+          request,
+          error:
+            'strategyMode "no-view" cannot run a saved viewed request; use the no-view schedule model.',
+        };
       }
       if (request.farDated === true && !request.expirationDteBands) {
         const wanted = new Set(resolveAllowedStrategyIds(request.allowedStrategies).ids);
-        const selected = filterDefinitionsByMode(defaultRegistry.list(), wanted, resolveStrategyMode(request), request.thesis);
+        const selected = filterDefinitionsByMode(
+          defaultRegistry.list(),
+          wanted,
+          resolveStrategyMode(request),
+          request.thesis,
+        );
         const { bands } = deriveFetchBands({
           selected,
           nearMinDte: request.minDte ?? 0,
@@ -4731,11 +5039,7 @@ export class ScheduledTasksService {
       // dispatch. (The no-view model never calls this method, so
       // it is unaffected by construction; the saved-request and
       // profile-derived models both thread firerHost.)
-      if (
-        hostDispatch &&
-        !snapshotInput &&
-        hostDispatch.decision.route !== "host"
-      ) {
+      if (hostDispatch && !snapshotInput && hostDispatch.decision.route !== "host") {
         return {
           symbol,
           status: "failed",
@@ -4827,7 +5131,7 @@ export class ScheduledTasksService {
       }>;
       const key = name.trim().toLowerCase();
       const match = rows.find(
-        (row) => typeof row?.name === "string" && row.name.trim().toLowerCase() === key
+        (row) => typeof row?.name === "string" && row.name.trim().toLowerCase() === key,
       );
       if (!match) return null;
       const seen = new Set<string>();
@@ -4862,17 +5166,19 @@ export class ScheduledTasksService {
    */
   private async autonomousStrategyDiscoveryDerived(
     options: AutonomousStrategyDiscoveryOptions,
-    timestamp: string
-  ): Promise<ScheduledTaskResult<{
-    runId: string;
-    status: DiscoveryRunStatus;
-    requestCount: number;
-    completedCount: number;
-    failedCount: number;
-    symbols: string[];
-    failures: Array<{ symbol: string; error: string }>;
-    abstained?: Array<{ symbol: string; reason: string }>;
-  }>> {
+    timestamp: string,
+  ): Promise<
+    ScheduledTaskResult<{
+      runId: string;
+      status: DiscoveryRunStatus;
+      requestCount: number;
+      completedCount: number;
+      failedCount: number;
+      symbols: string[];
+      failures: Array<{ symbol: string; error: string }>;
+      abstained?: Array<{ symbol: string; reason: string }>;
+    }>
+  > {
     let attemptedSymbols: string[] = Array.isArray(options.symbols)
       ? options.symbols
           .map((s) => (typeof s === "string" ? s.toUpperCase().trim() : ""))
@@ -4885,7 +5191,7 @@ export class ScheduledTasksService {
       status?: DiscoveryRunStatus,
       failures: Array<{ symbol: string; error: string }> = [],
       abstentions: Array<{ symbol: string; reason: string }> = [],
-      constructedCount = 0
+      constructedCount = 0,
     ) => {
       this.audit("options.strategy_discovery_failed", {
         symbols: attemptedSymbols,
@@ -4906,7 +5212,12 @@ export class ScheduledTasksService {
         matched: 0,
         codedError: error,
       });
-      await this.notifyStrategyDiscoveryFailure({ error, symbols: attemptedSymbols, trigger: options.trigger, inputModel: "profile-derived" });
+      await this.notifyStrategyDiscoveryFailure({
+        error,
+        symbols: attemptedSymbols,
+        trigger: options.trigger,
+        inputModel: "profile-derived",
+      });
       if (this.orm?.messages) {
         try {
           await this.orm.messages.create({
@@ -4925,18 +5236,20 @@ export class ScheduledTasksService {
         success: false,
         taskType: "strategy_discovery" as any,
         error,
-        ...(runId ? {
-          data: {
-            runId,
-            status: status ?? "failed",
-            requestCount: constructedCount,
-            completedCount: constructedCount - failures.length,
-            failedCount: failures.length,
-            symbols: attemptedSymbols,
-            failures,
-            abstained: abstentions,
-          },
-        } : {}),
+        ...(runId
+          ? {
+              data: {
+                runId,
+                status: status ?? "failed",
+                requestCount: constructedCount,
+                completedCount: constructedCount - failures.length,
+                failedCount: failures.length,
+                symbols: attemptedSymbols,
+                failures,
+                abstained: abstentions,
+              },
+            }
+          : {}),
         timestamp,
       } as ScheduledTaskResult<{
         runId: string;
@@ -4954,7 +5267,7 @@ export class ScheduledTasksService {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
         return await fail(
-          "No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again."
+          "No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again.",
         );
       }
       if (!this.discoveryRunStore) {
@@ -4966,7 +5279,7 @@ export class ScheduledTasksService {
       const profileId = typeof options.profileId === "string" ? options.profileId.trim() : "";
       if (!profileId) {
         return await fail(
-          "Profile-derived discovery requires a profileId; none was supplied. The schedule must name the Strategy Profile its targets are derived under."
+          "Profile-derived discovery requires a profileId; none was supplied. The schedule must name the Strategy Profile its targets are derived under.",
         );
       }
       const profile = await this.strategyProfileStore.get(userLogin, profileId);
@@ -4974,7 +5287,7 @@ export class ScheduledTasksService {
         // Deleted (or never existed) since arming: an honest failure
         // naming the profile â€” never a silently substituted view.
         return await fail(
-          `Strategy profile ${profileId} was not found for this account. It may have been deleted after the schedule was armed; no run was recorded.`
+          `Strategy profile ${profileId} was not found for this account. It may have been deleted after the schedule was armed; no run was recorded.`,
         );
       }
 
@@ -4982,13 +5295,15 @@ export class ScheduledTasksService {
       const hasWatchlist = options.watchlistName !== undefined;
       if (hasSymbols === hasWatchlist) {
         return await fail(
-          "Profile-derived discovery requires exactly one symbol source: payload.symbols or payload.watchlistName."
+          "Profile-derived discovery requires exactly one symbol source: payload.symbols or payload.watchlistName.",
         );
       }
       let symbols: string[];
       if (hasSymbols) {
         if (!Array.isArray(options.symbols)) {
-          return await fail("Profile-derived discovery requires exactly one symbol source: payload.symbols or payload.watchlistName.");
+          return await fail(
+            "Profile-derived discovery requires exactly one symbol source: payload.symbols or payload.watchlistName.",
+          );
         }
         const seen = new Set<string>();
         symbols = [];
@@ -5004,7 +5319,7 @@ export class ScheduledTasksService {
         const resolved = name.trim() ? await this.resolveWatchlistSymbols(name, userLogin) : null;
         if (!resolved) {
           return await fail(
-            `Watchlist "${options.watchlistName}" was not found among this account's stored watchlists; no run was recorded.`
+            `Watchlist "${options.watchlistName}" was not found among this account's stored watchlists; no run was recorded.`,
           );
         }
         symbols = resolved;
@@ -5012,12 +5327,12 @@ export class ScheduledTasksService {
       attemptedSymbols = symbols;
       if (symbols.length === 0) {
         return await fail(
-          "Profile-derived discovery resolved to no symbols; there is nothing to derive. No run was recorded."
+          "Profile-derived discovery resolved to no symbols; there is nothing to derive. No run was recorded.",
         );
       }
       if (symbols.length > MAX_SAVED_REQUESTS_PER_RUN) {
         return await fail(
-          `Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} symbols per run; ${symbols.length} were resolved.`
+          `Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} symbols per run; ${symbols.length} were resolved.`,
         );
       }
 
@@ -5026,7 +5341,13 @@ export class ScheduledTasksService {
       // environment (#447/#461, #672).
       const etrade = this.createETradeService(userLogin, options.environment);
       const agents: PanelAgents = {
-        data: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await this.scheduledUniverseDeps(userLogin))),
+        data: new OptionsDataAgent(
+          new DynamicOptionsScreener(
+            etrade.client,
+            undefined,
+            await this.scheduledUniverseDeps(userLogin),
+          ),
+        ),
         risk: new StrategyRiskAgent(),
         recommender: new RecommendationAgent(),
       };
@@ -5085,7 +5406,14 @@ export class ScheduledTasksService {
         // request, so the run's calendar facts stay auditable. The
         // service never throws; uncovered keeps event risk unverified.
         derived.request.eventCalendar = await getSymbolEventCalendar(symbol);
-        const outcome = await this.runDiscoveryRequest(agents, etrade, derived.request, options.snapshotInput, userLogin, firerHost);
+        const outcome = await this.runDiscoveryRequest(
+          agents,
+          etrade,
+          derived.request,
+          options.snapshotInput,
+          userLogin,
+          firerHost,
+        );
         outcomes.push({ ...outcome, derivation: derived.derivation });
       }
 
@@ -5116,7 +5444,9 @@ export class ScheduledTasksService {
         // Issue #3388: the run records the broker whose chains produced it.
         broker: await resolveTenantBroker(this.env),
         // Issue #3655: live/paper mode provenance.
-        ...(discoveryMode ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource } : {}),
+        ...(discoveryMode
+          ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource }
+          : {}),
         inputModel: "profile-derived",
         profileRef,
         requests: constructed,
@@ -5146,7 +5476,7 @@ export class ScheduledTasksService {
           status,
           failures,
           abstentions,
-          constructed.length
+          constructed.length,
         );
       }
 
@@ -5176,18 +5506,23 @@ export class ScheduledTasksService {
         status,
         scanned: constructed.length,
         matched: completedCount,
-        codedError: failures.length > 0 ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ") : undefined,
+        codedError:
+          failures.length > 0
+            ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ")
+            : undefined,
         createdAt: timestamp,
       });
 
       if (this.orm?.messages) {
         try {
-          const failureNote = failures.length > 0
-            ? `; failed: ${failures.map((f) => `${f.symbol} (${f.error})`).join("; ")}`
-            : "";
-          const abstainNote = abstentions.length > 0
-            ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
-            : "";
+          const failureNote =
+            failures.length > 0
+              ? `; failed: ${failures.map((f) => `${f.symbol} (${f.error})`).join("; ")}`
+              : "";
+          const abstainNote =
+            abstentions.length > 0
+              ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
+              : "";
           await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
@@ -5243,20 +5578,22 @@ export class ScheduledTasksService {
    */
   private async autonomousStrategyDiscoveryNoView(
     options: AutonomousStrategyDiscoveryOptions,
-    timestamp: string
-  ): Promise<ScheduledTaskResult<{
-    runId: string;
-    status: DiscoveryRunStatus;
-    requestCount: number;
-    completedCount: number;
-    failedCount: number;
-    symbols: string[];
-    failures: Array<{ symbol: string; error: string }>;
-    abstained?: Array<{ symbol: string; reason: string }>;
-  }>> {
+    timestamp: string,
+  ): Promise<
+    ScheduledTaskResult<{
+      runId: string;
+      status: DiscoveryRunStatus;
+      requestCount: number;
+      completedCount: number;
+      failedCount: number;
+      symbols: string[];
+      failures: Array<{ symbol: string; error: string }>;
+      abstained?: Array<{ symbol: string; reason: string }>;
+    }>
+  > {
     const constraintSets = Array.isArray(options.constraintSets) ? options.constraintSets : [];
     const symbols = constraintSets.map((s) =>
-      typeof s?.symbol === "string" ? s.symbol.toUpperCase().trim() : "?"
+      typeof s?.symbol === "string" ? s.symbol.toUpperCase().trim() : "?",
     );
 
     const fail = async (
@@ -5264,7 +5601,7 @@ export class ScheduledTasksService {
       runId?: string,
       status?: DiscoveryRunStatus,
       failures: Array<{ symbol: string; error: string }> = [],
-      abstentions: Array<{ symbol: string; reason: string }> = []
+      abstentions: Array<{ symbol: string; reason: string }> = [],
     ) => {
       this.audit("options.strategy_discovery_failed", {
         symbols,
@@ -5285,7 +5622,12 @@ export class ScheduledTasksService {
         matched: 0,
         codedError: error,
       });
-      await this.notifyStrategyDiscoveryFailure({ error, symbols, trigger: options.trigger, inputModel: "no-view" });
+      await this.notifyStrategyDiscoveryFailure({
+        error,
+        symbols,
+        trigger: options.trigger,
+        inputModel: "no-view",
+      });
       if (this.orm?.messages) {
         try {
           await this.orm.messages.create({
@@ -5304,18 +5646,20 @@ export class ScheduledTasksService {
         success: false,
         taskType: "strategy_discovery" as any,
         error,
-        ...(runId ? {
-          data: {
-            runId,
-            status: status ?? "failed",
-            requestCount: constraintSets.length,
-            completedCount: constraintSets.length - failures.length - abstentions.length,
-            failedCount: failures.length,
-            symbols,
-            failures,
-            abstained: abstentions,
-          },
-        } : {}),
+        ...(runId
+          ? {
+              data: {
+                runId,
+                status: status ?? "failed",
+                requestCount: constraintSets.length,
+                completedCount: constraintSets.length - failures.length - abstentions.length,
+                failedCount: failures.length,
+                symbols,
+                failures,
+                abstained: abstentions,
+              },
+            }
+          : {}),
         timestamp,
       } as ScheduledTaskResult<{
         runId: string;
@@ -5333,7 +5677,7 @@ export class ScheduledTasksService {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {
         return await fail(
-          "No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again."
+          "No authenticated E*TRADE account is associated with this scheduled discovery. Open the schedules panel while signed in and run it again.",
         );
       }
       if (!this.discoveryRunStore) {
@@ -5341,7 +5685,7 @@ export class ScheduledTasksService {
       }
       if (options.inputModel !== "no-view") {
         return await fail(
-          `No-view constraint sets require inputModel "no-view"; this payload carries ${options.inputModel ? `"${options.inputModel}"` : "no inputModel"}. The discovery input models are mutually exclusive â€” no run was recorded.`
+          `No-view constraint sets require inputModel "no-view"; this payload carries ${options.inputModel ? `"${options.inputModel}"` : "no inputModel"}. The discovery input models are mutually exclusive â€” no run was recorded.`,
         );
       }
       if (
@@ -5351,17 +5695,17 @@ export class ScheduledTasksService {
         options.profileId !== undefined
       ) {
         return await fail(
-          "No-view discovery payloads carry constraintSets only â€” requests, symbols, watchlistName and profileId belong to the other discovery input models. Mixed payload shapes are rejected, never partially honoured; no run was recorded."
+          "No-view discovery payloads carry constraintSets only â€” requests, symbols, watchlistName and profileId belong to the other discovery input models. Mixed payload shapes are rejected, never partially honoured; no run was recorded.",
         );
       }
       if (!Array.isArray(options.constraintSets) || options.constraintSets.length === 0) {
         return await fail(
-          "No-view discovery requires at least one constraint set in payload.constraintSets; none was supplied. A constraint set names a symbol and its constraints only â€” no view is invented for a schedule."
+          "No-view discovery requires at least one constraint set in payload.constraintSets; none was supplied. A constraint set names a symbol and its constraints only â€” no view is invented for a schedule.",
         );
       }
       if (options.constraintSets.length > MAX_SAVED_REQUESTS_PER_RUN) {
         return await fail(
-          `Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} symbols per run; ${options.constraintSets.length} constraint sets were supplied.`
+          `Scheduled discovery is capped at ${MAX_SAVED_REQUESTS_PER_RUN} symbols per run; ${options.constraintSets.length} constraint sets were supplied.`,
         );
       }
       // Every set is validated BEFORE any chain loads: an invalid
@@ -5370,11 +5714,11 @@ export class ScheduledTasksService {
       // the whole payload pre-execution, the saved-path precedent.
       for (let i = 0; i < options.constraintSets.length; i++) {
         const validationError = validateNoViewRequest(
-          options.constraintSets[i] as Parameters<typeof validateNoViewRequest>[0]
+          options.constraintSets[i] as Parameters<typeof validateNoViewRequest>[0],
         );
         if (validationError) {
           return await fail(
-            `No-view constraint set ${i + 1} of ${options.constraintSets.length} (${symbols[i]}) is invalid: ${validationError}`
+            `No-view constraint set ${i + 1} of ${options.constraintSets.length} (${symbols[i]}) is invalid: ${validationError}`,
           );
         }
       }
@@ -5384,7 +5728,13 @@ export class ScheduledTasksService {
       // environment (#447/#461).
       const etrade = this.createETradeService(userLogin, options.environment);
       const agents: PanelAgents = {
-        data: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await this.scheduledUniverseDeps(userLogin))),
+        data: new OptionsDataAgent(
+          new DynamicOptionsScreener(
+            etrade.client,
+            undefined,
+            await this.scheduledUniverseDeps(userLogin),
+          ),
+        ),
         risk: new StrategyRiskAgent(),
         recommender: new RecommendationAgent(),
       };
@@ -5407,7 +5757,7 @@ export class ScheduledTasksService {
               : "No structure cleared the stated constraints",
         }));
       const completedCount = outcomes.filter(
-        (o) => o.status === "completed" && o.abstained !== true
+        (o) => o.status === "completed" && o.abstained !== true,
       ).length;
       const status: DiscoveryRunStatus =
         failures.length === outcomes.length
@@ -5430,7 +5780,9 @@ export class ScheduledTasksService {
         // Issue #3388: the run records the broker whose chains produced it.
         broker: await resolveTenantBroker(this.env),
         // Issue #3655: live/paper mode provenance.
-        ...(discoveryMode ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource } : {}),
+        ...(discoveryMode
+          ? { mode: discoveryMode.mode, modeSource: discoveryMode.modeSource }
+          : {}),
         inputModel: "no-view",
         requests: [],
         constraintSets: outcomes.flatMap((o) => (o.constraintSet ? [o.constraintSet] : [])),
@@ -5459,7 +5811,7 @@ export class ScheduledTasksService {
           run.id,
           status,
           failures,
-          abstentions
+          abstentions,
         );
       }
 
@@ -5482,18 +5834,23 @@ export class ScheduledTasksService {
         status,
         scanned: constraintSets.length,
         matched: completedCount,
-        codedError: failures.length > 0 ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ") : undefined,
+        codedError:
+          failures.length > 0
+            ? failures.map((f) => `${f.symbol}: ${f.error}`).join("; ")
+            : undefined,
         createdAt: timestamp,
       });
 
       if (this.orm?.messages) {
         try {
-          const failureNote = failures.length > 0
-            ? `; failed: ${failures.map((f) => `${f.symbol} (${f.error})`).join("; ")}`
-            : "";
-          const abstainNote = abstentions.length > 0
-            ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
-            : "";
+          const failureNote =
+            failures.length > 0
+              ? `; failed: ${failures.map((f) => `${f.symbol} (${f.error})`).join("; ")}`
+              : "";
+          const abstainNote =
+            abstentions.length > 0
+              ? `; abstained: ${abstentions.map((a) => `${a.symbol} (${a.reason})`).join("; ")}`
+              : "";
           await this.orm.messages.create({
             id: crypto.randomUUID(),
             sessionId: this.userLogin,
@@ -5544,7 +5901,7 @@ export class ScheduledTasksService {
   private async runNoViewDiscoveryRequest(
     agents: PanelAgents,
     etrade: ETradeService,
-    constraintSet: NoViewStrategyRequest
+    constraintSet: NoViewStrategyRequest,
   ): Promise<DiscoverySymbolOutcome> {
     const symbol = constraintSet.symbol.toUpperCase().trim();
     const record: DiscoveryConstraintSet = {
@@ -5577,10 +5934,13 @@ export class ScheduledTasksService {
       const ranked = agents.recommender.rankNoView(
         strategies.candidates,
         constraintSet,
-        constraintSet.riskProfile ?? "balanced"
+        constraintSet.riskProfile ?? "balanced",
       );
       const limit = constraintSet.candidateLimit ?? ranked.length;
-      const bestTrade = agents.recommender.pickBestNoViewTrade(strategies.candidates, constraintSet);
+      const bestTrade = agents.recommender.pickBestNoViewTrade(
+        strategies.candidates,
+        constraintSet,
+      );
       const snapshotBlock = {
         dataSource: snapshot.dataSource,
         screen: snapshot.screen,
@@ -5623,22 +5983,27 @@ export class ScheduledTasksService {
    * reports failure instead of success. Returns true when the row
    * is stored, or when no store is configured (nothing to fail).
    */
-  private async persistIvCollectionReport(report: IvCollectionReport, timestamp: string): Promise<boolean> {
+  private async persistIvCollectionReport(
+    report: IvCollectionReport,
+    timestamp: string,
+  ): Promise<boolean> {
     if (!this.orm?.storeCanonicalReport) return true;
     try {
-      await this.orm.storeCanonicalReport({
-        runId: `iv_collection:${report.date}`,
-        generationId: `iv_collection:${report.date}`,
-        title: `Daily IV collection â€” ${report.date}`,
-        source: "iv_collection",
-        summary: `ðŸ“ˆ Daily IV collection [${report.date}]: ${report.recorded} recorded, ${report.alreadyRecorded} already recorded, ${report.failed} failed across ${report.outcomes.length} tracked names.`,
-        body: { ...report, trackedCount: report.outcomes.length },
-        createdAt: timestamp,
-        userLogin: this.userLogin,
-      },
-      // Issue #1169 S4-1 (preserved through the #1999 splice): thread
-      // this.env so the seam indexes this iv_collection row at write time.
-      this.env);
+      await this.orm.storeCanonicalReport(
+        {
+          runId: `iv_collection:${report.date}`,
+          generationId: `iv_collection:${report.date}`,
+          title: `Daily IV collection â€” ${report.date}`,
+          source: "iv_collection",
+          summary: `ðŸ“ˆ Daily IV collection [${report.date}]: ${report.recorded} recorded, ${report.alreadyRecorded} already recorded, ${report.failed} failed across ${report.outcomes.length} tracked names.`,
+          body: { ...report, trackedCount: report.outcomes.length },
+          createdAt: timestamp,
+          userLogin: this.userLogin,
+        },
+        // Issue #1169 S4-1 (preserved through the #1999 splice): thread
+        // this.env so the seam indexes this iv_collection row at write time.
+        this.env,
+      );
       return true;
     } catch (storeErr) {
       this.audit("options.iv_collection_persist_failed", {
@@ -5664,7 +6029,7 @@ export class ScheduledTasksService {
    * / diagnostic runs); the daily schedule passes nothing.
    */
   async collectDailyIvHistory(
-    options: { symbols?: string[]; environment?: TradingMode } = {}
+    options: { symbols?: string[]; environment?: TradingMode } = {},
   ): Promise<ScheduledTaskResult<IvCollectionReport & { trackedCount: number }>> {
     const timestamp = new Date().toISOString();
 
@@ -5691,7 +6056,13 @@ export class ScheduledTasksService {
         // service uses, so collection reads chains under the same
         // identity/environment as every other options path.
         const etrade = this.createETradeService(this.userLogin, options.environment);
-        const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await this.scheduledUniverseDeps(this.userLogin)));
+        const dataAgent = new OptionsDataAgent(
+          new DynamicOptionsScreener(
+            etrade.client,
+            undefined,
+            await this.scheduledUniverseDeps(this.userLogin),
+          ),
+        );
 
         fetchChain = async (symbol: string) => {
           const snapshot = await dataAgent.loadSnapshot({ symbol });
@@ -5699,8 +6070,7 @@ export class ScheduledTasksService {
             .filter((e) => e.symbol === symbol)
             .map((e) => e.reason);
           const error =
-            snapshot.validationError ??
-            (fetchReasons.length ? fetchReasons.join("; ") : undefined);
+            snapshot.validationError ?? (fetchReasons.length ? fetchReasons.join("; ") : undefined);
           return { contracts: snapshot.contracts, ...(error ? { error } : {}) };
         };
       } else {
@@ -5725,7 +6095,9 @@ export class ScheduledTasksService {
           if (!chain) return { contracts: [], error: `${broker} returned no chain for ${symbol}` };
           // Flatten the strike pairs into the contract rows the ATM derivation
           // reads. Nothing is synthesised: the chain is passed through.
-          const contracts = chain.pairs.flatMap((pair) => [pair.call, pair.put]).filter((c): c is NonNullable<typeof c> => Boolean(c));
+          const contracts = chain.pairs
+            .flatMap((pair) => [pair.call, pair.put])
+            .filter((c): c is NonNullable<typeof c> => Boolean(c));
           return { contracts: contracts as unknown as any[] };
         };
       }
