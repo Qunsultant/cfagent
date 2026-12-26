@@ -1,10 +1,16 @@
+/**
+ * Generated mirrored contract (#8743): CI quality gates, retired from
+ * flat manual tests/cicd_quality_gates_6941.test.ts on generated
+ * equivalence — every title and assertion preserved verbatim.
+ * Manual-test census strictly down in the same PR (check (r)).
+ */
 import { describe, expect, it } from "vitest";
 import {
   evaluateCoverageThresholds,
   mergeCoverageReports,
   summarizeCoverage,
-} from "../scripts/ci/aggregate-coverage.mjs";
-import { validateQuarantine } from "../scripts/ci/validate-quarantine.mjs";
+} from "../../../../scripts/ci/aggregate-coverage.mjs";
+import { validateQuarantine } from "../../../../scripts/ci/validate-quarantine.mjs";
 
 describe("6941 CI quality gates", () => {
   it("merges counters across shards before computing the aggregate", () => {
