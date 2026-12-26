@@ -1,5 +1,13 @@
 # GitHub Engineering and Delivery Policy for Agents
 
+> Delivery model: how work moves from product need to live proof
+> (product-first vertical slices, WIP limits, queue-only merge
+> sequencing, census deletion, no foundation-only completion,
+> build-versus-adopt) is defined once in
+> [`docs/supra/supraops.md`](../supra/supraops.md) "Delivery model".
+> This document owns GitHub mechanics only and points there rather
+> than restating the model.
+
 Use this document as a repository policy, for example `docs/engineering/github-agent-policy.md`, and reference it from `AGENTS.md`.
 
 This policy supports parallel issue work on separate branches. Each PR follows its own checks, merge requirements, and post-merge verification. Explicit dependencies and production activations may require ordering; unrelated work does not wait for another PR’s merge or post-merge checks.
