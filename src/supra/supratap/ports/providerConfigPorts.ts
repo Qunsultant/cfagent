@@ -29,24 +29,28 @@
  * through withTransaction (D1 batch leg). Single-row port
  * methods stay the surface for everything else.
  */
-import type { DataProviderCapability, DataProviderId, Tier } from "../../../trading";
+import type {
+  DataProviderCapability,
+  DataProviderId,
+  Tier,
+} from "../../../trading/dataProviders/contract";
 
 // Issue #7654 — provider seeds live in SupraTap seed files, capability
 // routes are SupraReg registry bindings; this module
 // re-exports them so every existing importer keeps resolving to the
 // same symbols. The seeding job is the only writer of these rows.
 export { DEFAULT_PROVIDER_SEEDS } from "../seeds/providers";
-export { DEFAULT_CAPABILITY_ROUTES } from "../../suprareg";
+import type { ProviderDefinitionId } from "../seeds/providers";
 
 /** The legacy DO table names (the D1 tables are agent_data_*). */
 export const PROVIDER_CONFIG_TABLE = "mas_data_providers";
 export const PROVIDER_ROUTING_TABLE = "mas_data_provider_routes";
 
-export type ProviderLifecycleState =
-  "registered" | "configured" | "verified" | "enabled" | "disabled" | "deprovisioned";
+export type { ProviderConfigInput, ProviderLifecycleState } from "../seeds/providers";
+import type { ProviderConfigInput, ProviderLifecycleState } from "../seeds/providers";
 
 export interface ProviderConfigRecord {
-  id: DataProviderId;
+  id: string;
   /** Which adapter implementation serves this instance (e.g. "etrade-service"). */
   adapterKind: string;
   lifecycleState: ProviderLifecycleState;
@@ -59,16 +63,6 @@ export interface ProviderConfigRecord {
   config: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface ProviderConfigInput {
-  id: DataProviderId;
-  adapterKind: string;
-  lifecycleState?: ProviderLifecycleState;
-  enabled?: boolean;
-  precedence: number;
-  credentialRef?: string | null;
-  config?: Record<string, unknown>;
 }
 
 /**
@@ -117,20 +111,20 @@ export type ProviderConfigWrite =
 export interface ProviderConfigStore {
   /** Insert or update a config record (merge rules per the legacy store); returns the record as stored. */
   upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord>;
-  getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null>;
+  getProviderConfig(id: string): Promise<ProviderConfigRecord | null>;
   /** All provider records in configured precedence order (precedence ASC, id as tiebreak). */
   listProviderConfigs(): Promise<ProviderConfigRecord[]>;
   setProviderLifecycleState(
-    id: DataProviderId,
+    id: string,
     state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null>;
-  setProviderEnabled(id: DataProviderId, enabled: boolean): Promise<ProviderConfigRecord | null>;
+  setProviderEnabled(id: string, enabled: boolean): Promise<ProviderConfigRecord | null>;
   /**
    * Clear a provider's credential reference (E3, #1170) — a
    * dedicated operation because upsert treats a null
    * credentialRef as "keep existing".
    */
-  clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null>;
+  clearProviderCredentialRef(id: string): Promise<ProviderConfigRecord | null>;
   /** Insert or replace the route for a capability; returns the record as stored. */
   upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord>;
   getCapabilityRoute(capability: DataProviderCapability): Promise<CapabilityRouteRecord | null>;
@@ -142,7 +136,7 @@ export interface ProviderConfigStore {
    * Returns what was done so the lifecycle audit can report it.
    */
   deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId,
+    providerId: string,
   ): Promise<{ deleted: number; gapFillCleared: number }>;
   /** Idempotently insert any missing seed records (existing records untouched); also seeds the routes. */
   seedProviderConfigs(): Promise<ProviderConfigRecord[]>;

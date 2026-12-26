@@ -31,9 +31,12 @@ import {
   withTransaction,
   type D1BatchDatabase,
 } from "../../../aspects/transactionAspect";
-import type { DataProviderCapability, DataProviderId } from "../../../trading";
+import type {
+  DataProviderCapability,
+  DataProviderId,
+} from "../../../trading/dataProviders/contract";
+import type { ProviderDefinitionId } from "../seeds/providers";
 import {
-  DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
   mergeCapabilityRouteInput,
   mergeProviderConfigInput,
@@ -45,6 +48,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
 
 /** Drizzle D1 database object carrying the provider-config schema. */
 export type ProviderConfigDb = DrizzleD1Database<{
@@ -88,7 +92,7 @@ function parseConfig(text: unknown): Record<string, unknown> {
 
 function toProviderRecord(raw: ProviderRow): ProviderConfigRecord {
   return {
-    id: raw.id as DataProviderId,
+    id: raw.id as ProviderDefinitionId,
     adapterKind: raw.adapterKind,
     lifecycleState: raw.lifecycleState as ProviderLifecycleState,
     enabled: Number(raw.enabled) === 1,
@@ -118,7 +122,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     private readonly d1: D1BatchDatabase,
   ) {}
 
-  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: string): Promise<ProviderConfigRecord | null> {
     const rows = await this.db
       .select()
       .from(agentDataProviders)
@@ -168,7 +172,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderLifecycleState(
-    id: DataProviderId,
+    id: string,
     state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
@@ -180,10 +184,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async setProviderEnabled(
-    id: DataProviderId,
-    enabled: boolean,
-  ): Promise<ProviderConfigRecord | null> {
+  async setProviderEnabled(id: string, enabled: boolean): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
     if (!existing) return null;
     return this.upsertProviderConfig({
@@ -193,7 +194,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: string): Promise<ProviderConfigRecord | null> {
     const existing = await this.getProviderConfig(id);
     if (!existing) return null;
     await this.db
@@ -249,7 +250,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId,
+    providerId: string,
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     const writes: ProviderConfigWrite[] = [];
     let deleted = 0;
@@ -323,7 +324,10 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
     if (writes.length === 0) return;
     await withTransaction(
       d1BatchTransactionBackend(this.d1),
-      { operationName: "dataProviders.applyConfigWrites", domain: "data-providers" },
+      {
+        operationName: "dataProviders.applyConfigWrites",
+        domain: "data-providers",
+      },
       (unit) => {
         for (const write of writes) {
           if (write.kind === "upsertProvider") {

@@ -19,54 +19,12 @@
  * the engines.
  */
 
-import { parseOptionScreenerFilter } from "../../../trading";
-import type { StockScreenProvider } from "../../../trading";
-import { planGoalStockLeg } from "../../../workflows/goalStockScreenSpec";
-import { planFromSpec } from "../../../workflows/stockScreenPlanner";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
-
-export interface PlanDelivery {
-  deliver?: boolean;
-  emailTo?: string;
-  pushToSlack?: boolean;
-  slackChannel?: string;
-}
-
-export interface PlannerInput {
-  assetClass: string;
-  runIdentity: { runId?: string; jobId?: string };
-  trigger: JobRunTrigger;
-  /** Rich provenance (goal | nlq | mesh | research); rides the command. */
-  provenanceTrigger?: string;
-  provider?: string;
-  idempotencyKey?: string;
-  delivery?: PlanDelivery;
-  /** StockScreenRunSpec | options request/goal-plan | future class input. */
-  classInput: unknown;
-  timestamp?: string;
-}
-
-export interface Plan {
-  assetClass: string;
-  runIdentity: { runId?: string; jobId?: string };
-  trigger: JobRunTrigger;
-  provenanceTrigger?: string;
-  provider?: string;
-  idempotencyKey: string;
-  delivery: PlanDelivery;
-  classPlan: Record<string, unknown>;
-}
-
-export interface PlanBlock {
-  assetClass: string;
-  plan: (input: PlannerInput) => Plan;
-}
-
-export interface PlannerPort {
-  supportedClasses: string[];
-  plan: (input: PlannerInput) => Plan;
-}
+import { parseOptionScreenerFilter } from "../../../trading/screeningSchemas";
+import type { StockScreenProvider } from "../../../shared/stockScreenProviders";
+import { planFromSpec, planGoalStockLeg } from "../../../workflows/stockScreenPlanner";
+import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
+export type { Plan, PlanBlock, PlanDelivery, PlannerInput, PlannerPort } from "./plannerTypes";
+import type { Plan, PlanBlock, PlanDelivery, PlannerInput, PlannerPort } from "./plannerTypes";
 
 function defined<T extends object>(obj: T): Partial<T> {
   const out: Record<string, unknown> = {};
@@ -76,10 +34,7 @@ function defined<T extends object>(obj: T): Partial<T> {
   return out as Partial<T>;
 }
 
-function mergeDelivery(
-  base: PlanDelivery,
-  override?: PlanDelivery,
-): PlanDelivery {
+function mergeDelivery(base: PlanDelivery, override?: PlanDelivery): PlanDelivery {
   return defined({ ...base, ...defined(override ?? {}) });
 }
 
@@ -103,9 +58,7 @@ export function stockPlanBlock(): PlanBlock {
         assetClass: "stock",
         runIdentity: input.runIdentity,
         trigger: input.trigger,
-        ...(input.provenanceTrigger
-          ? { provenanceTrigger: input.provenanceTrigger }
-          : {}),
+        ...(input.provenanceTrigger ? { provenanceTrigger: input.provenanceTrigger } : {}),
         provider: input.provider ?? stockPlan.provider,
         idempotencyKey: input.idempotencyKey ?? stockPlan.idempotencyKey,
         delivery: mergeDelivery(
@@ -155,9 +108,7 @@ export function optionsPlanBlock(): PlanBlock {
       if (filter !== undefined) {
         const parsed = parseOptionScreenerFilter(filter);
         if (!parsed.ok) {
-          throw new Error(
-            `options plan: invalid filter: ${JSON.stringify(parsed.error)}`,
-          );
+          throw new Error(`options plan: invalid filter: ${JSON.stringify(parsed.error)}`);
         }
       }
       const f = (filter ?? {}) as Record<string, unknown>;
@@ -188,14 +139,11 @@ export function optionsPlanBlock(): PlanBlock {
         assetClass: "options",
         runIdentity: input.runIdentity,
         trigger: input.trigger,
-        ...(input.provenanceTrigger
-          ? { provenanceTrigger: input.provenanceTrigger }
-          : {}),
+        ...(input.provenanceTrigger ? { provenanceTrigger: input.provenanceTrigger } : {}),
         // Provider is recorded only when known — never fabricated.
         ...(input.provider ? { provider: input.provider } : {}),
         idempotencyKey:
-          input.idempotencyKey ??
-          `options:${input.trigger}:${idempotencySubject}:${timestamp}`,
+          input.idempotencyKey ?? `options:${input.trigger}:${idempotencySubject}:${timestamp}`,
         delivery: mergeDelivery(
           defined({
             pushToSlack: raw.request?.pushToSlack,

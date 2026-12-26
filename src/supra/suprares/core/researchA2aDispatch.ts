@@ -41,7 +41,7 @@ import type {
   ResearchRunResult,
   ResearchRunSummary,
 } from "./researchExecutor";
-import type { ResearchReport } from "../../../services/researchPipeline";
+import type { ResearchReport } from "../../../services/researchTypes";
 import type { ResearchConfig } from "../../../services/researchConfig";
 import type { TrackRecord } from "../../../services/researchTrackRecord";
 
@@ -63,11 +63,7 @@ export const RESEARCH_A2A_OPERATIONS = [
 export type ResearchA2AOperation = (typeof RESEARCH_A2A_OPERATIONS)[number];
 
 type ResearchA2AErrorToken =
-  | "missing_operation"
-  | "unknown_operation"
-  | "invalid_input"
-  | "not_configured"
-  | "internal_error";
+  "missing_operation" | "unknown_operation" | "invalid_input" | "not_configured" | "internal_error";
 
 /**
  * Map the local error tokens onto AGENT_ERROR_CATALOG keys (the
@@ -173,7 +169,7 @@ function serviceLoginOrFail(env: Env, operation: string): string {
     throw new ResearchA2ANotConfiguredError(
       `Operation "${operation}" requires a configured service identity (SERVICE_USER_LOGIN): ` +
         "A2A research runs are attributed to the service identity and fail closed without one — " +
-        "the run methods' \"default\" login fallback is never inherited (issue #1185).",
+        'the run methods\' "default" login fallback is never inherited (issue #1185).',
     );
   }
   return login;
@@ -191,7 +187,9 @@ async function executeOperation(
       const req: ResearchRunRequest = { trigger: triggerArg(args, operation), userLogin };
       if (args.configOverride !== undefined) {
         if (!isRecord(args.configOverride)) {
-          throw new ResearchA2AInputError(`Operation "${operation}" requires "configOverride" to be an object when present.`);
+          throw new ResearchA2AInputError(
+            `Operation "${operation}" requires "configOverride" to be an object when present.`,
+          );
         }
         req.configOverride = args.configOverride as ResearchRunRequest["configOverride"];
       }
@@ -206,31 +204,45 @@ async function executeOperation(
       const req: ResearchDiscoveryRunRequest = { trigger: triggerArg(args, operation), userLogin };
       if (args.symbols !== undefined) {
         if (!Array.isArray(args.symbols) || !args.symbols.every((v) => typeof v === "string")) {
-          throw new ResearchA2AInputError(`Operation "${operation}" requires "symbols" to be an array of strings when present.`);
+          throw new ResearchA2AInputError(
+            `Operation "${operation}" requires "symbols" to be an array of strings when present.`,
+          );
         }
         req.symbols = args.symbols as string[];
       }
       if (args.ivRank !== undefined) {
-        if (args.ivRank !== null && (typeof args.ivRank !== "number" || !Number.isFinite(args.ivRank))) {
-          throw new ResearchA2AInputError(`Operation "${operation}" requires "ivRank" to be a finite number or null when present.`);
+        if (
+          args.ivRank !== null &&
+          (typeof args.ivRank !== "number" || !Number.isFinite(args.ivRank))
+        ) {
+          throw new ResearchA2AInputError(
+            `Operation "${operation}" requires "ivRank" to be a finite number or null when present.`,
+          );
         }
         req.ivRank = args.ivRank as number | null;
       }
       if (args.eventsBySymbol !== undefined) {
         if (!isRecord(args.eventsBySymbol)) {
-          throw new ResearchA2AInputError(`Operation "${operation}" requires "eventsBySymbol" to be an object when present.`);
+          throw new ResearchA2AInputError(
+            `Operation "${operation}" requires "eventsBySymbol" to be an object when present.`,
+          );
         }
         req.eventsBySymbol = args.eventsBySymbol as ResearchDiscoveryRunRequest["eventsBySymbol"];
       }
       if (args.portfolio !== undefined) {
         if (args.portfolio !== null && !isRecord(args.portfolio)) {
-          throw new ResearchA2AInputError(`Operation "${operation}" requires "portfolio" to be an object or null when present.`);
+          throw new ResearchA2AInputError(
+            `Operation "${operation}" requires "portfolio" to be an object or null when present.`,
+          );
         }
         req.portfolio = args.portfolio as ResearchDiscoveryRunRequest["portfolio"];
       }
       const result = await executor.runDiscovery(req);
       if (result && result.success === false) {
-        return { result, failureError: result.error ?? "The discovery run reported success:false." };
+        return {
+          result,
+          failureError: result.error ?? "The discovery run reported success:false.",
+        };
       }
       return { result };
     }
@@ -243,7 +255,9 @@ async function executeOperation(
     case "research.evaluate": {
       const runId = args.runId;
       if (typeof runId !== "string" || runId.trim().length === 0) {
-        throw new ResearchA2AInputError(`Operation "${operation}" requires a non-empty string "runId" argument.`);
+        throw new ResearchA2AInputError(
+          `Operation "${operation}" requires a non-empty string "runId" argument.`,
+        );
       }
       // The evaluation's login is the service identity when one is
       // configured (the instance this door resolved to); the
@@ -350,7 +364,9 @@ function successText(data: ResearchA2ADataResult): string {
     case "research.discovery": {
       const proposals = Array.isArray(result?.proposals) ? result.proposals.length : 0;
       const persisted = typeof result?.persisted === "number" ? result.persisted : 0;
-      const limitations = Array.isArray(result?.limitations) ? (result.limitations as string[]) : [];
+      const limitations = Array.isArray(result?.limitations)
+        ? (result.limitations as string[])
+        : [];
       return `research.discovery completed: ${proposals} proposal(s), ${persisted} persisted as proposed-only${limitations.length > 0 ? `; limitations: ${limitations.join("; ")}` : ""}. Discovered goals activate only by a separate human decision.`;
     }
     case "research.latest":

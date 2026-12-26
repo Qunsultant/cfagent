@@ -21,6 +21,10 @@
  * never change. No new subpath aliases without cycle/build
  * evidence of the commands/registry kind.
  */
+/** Seed definitions (#7827): SupraReg consumes through the barrel only. */
+export { DEFAULT_PROVIDER_SEEDS } from "./seeds/providers";
+export { UNIVERSE_DEFINITIONS } from "./seeds/universes";
+export { FEED_JOB_SEEDS } from "./seeds/feedJobs";
 export * from "./feed/index";
 export { D1EnrichmentStore } from "./adapters/d1EnrichmentAdapter";
 export * from "./adapters/providers/ishares/holdingsCsvFetcher";
@@ -30,7 +34,6 @@ export * from "./core/indexListStrategyFactory";
 export * from "./ports/indexListStrategy";
 export * from "./adapters/providers/wikipedia/indexHtmlFetcher";
 export * from "./adapters/providers/nasdaq/nasdaqListings";
-
 
 /** Adapter strategies (#8046): Yahoo/Nasdaq providers, Public broker data reads, barrel-only. */
 export * from "./adapters/brokers/public/publicData";
