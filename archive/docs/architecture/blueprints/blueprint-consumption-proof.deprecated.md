@@ -1,8 +1,10 @@
+<!-- @deprecated superseded-by: docs/architecture/solution/suprahub-solution.md (#8838) -->
+
 ---
 type: blueprint
 hub: platform
 owner: CPO-dhmp
-status: active
+status: deprecated
 version: 1.0.0
 issue: "#8823"
 ---
