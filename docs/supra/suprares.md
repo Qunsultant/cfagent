@@ -119,6 +119,9 @@ as `screener`.
   (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
   reference implementation (supravia-SW-3): route, MCP tool schema,
   OpenAPI and catalogue generated from that one definition.
+- Screener A2A dispatch lives only in `src/supra/suprares/doors/screenerA2aDoors.ts`;
+  the `src/agents/screenerA2aDispatch.ts` re-export shell was retired and
+  archived path-mirrored in #8721 (first slice; dispatch files 22 -> 21).
 - Options-screener operations defined once in
   `src/supra/suprares/doors/` (`optionsNames.ts` +
   `optionsSchemas.ts` + `optionsRoutes.ts`, #8031):

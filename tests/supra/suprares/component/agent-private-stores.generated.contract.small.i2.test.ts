@@ -1,3 +1,10 @@
+/**
+ * Mirrored suite (#8721/#8643): retired flat manual
+ * tests/agent_private_stores_step4e_characterization_2361.test.ts
+ * rides this generated mirrored suite with titles preserved verbatim;
+ * manual census decreases by one. Screener operation cases derive
+ * from the one SCREENER_A2A_OPERATIONS definition in SupraRes doors.
+ */
 // @vitest-environment node
 /**
  * Issue #2361 (#1976 step 4e) — CHARACTERIZATION for the agent-private
@@ -78,7 +85,7 @@ vi.mock("agents", () => {
   return { Agent: MockAgent, getCurrentAgent: () => undefined };
 });
 
-vi.mock("../src/actors/thinkAdapter", () => {
+vi.mock("../../../../src/actors/thinkAdapter", () => {
   class MockPortThink {
     name: string | undefined;
     initialState: unknown;
@@ -108,18 +115,18 @@ vi.mock("../src/actors/thinkAdapter", () => {
 import {
   ResearchExecutor,
   RESEARCH_DISCOVERY_LAST_RUN_KEY,
-} from "../src/supra/suprares/core/researchExecutor";
-import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
-import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import { SCREENER_A2A_OPERATIONS } from "../src/agents/screenerA2aDispatch";
-import { MockD1Database } from "./mock-d1";
-import { evaluateResearchOutcome } from "../src/services/researchTaskLedger";
+} from "../../../../src/supra/suprares/core/researchExecutor";
+import { createScreenerDoors } from "../../../../src/supra/suprares/doors/screenerDoors";
+import { createScreenerStageServices } from "../../../../src/services/screenerStageServices";
+import { SCREENER_A2A_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerA2aDoors";
+import { MockD1Database } from "../../../mock-d1";
+import { evaluateResearchOutcome } from "../../../../src/services/researchTaskLedger";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
   acquireScreenRunLock,
   isScreenRunning,
   releaseScreenRunLock,
-} from "../src/services/screenRunLock";
+} from "../../../../src/services/screenRunLock";
 
 /** node:sqlite-backed SqlStorage double (same shape as the step-4d harness). */
 class SqliteTestStorage {
@@ -666,7 +673,7 @@ describe("characterization 4e: screener lock wiring — retired with the DO (#58
 describe("characterization 4e: lock module public surface", () => {
   it("services/screenRunLock.ts exports the pinned API", () => {
     const text = readFileSync(
-      fileURLToPath(new URL("../src/services/screenRunLock.ts", import.meta.url)),
+      fileURLToPath(new URL("../../../../src/services/screenRunLock.ts", import.meta.url)),
       "utf8",
     );
     for (const name of [

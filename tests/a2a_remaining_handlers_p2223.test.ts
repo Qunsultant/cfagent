@@ -55,7 +55,7 @@ import {
   dispatchScreenerA2A,
   screenerA2AOutcome,
   type ScreenerA2ADoors,
-} from "../src/agents/screenerA2aDispatch";
+} from "../src/supra/suprares/doors/screenerA2aDoors";
 import {
   SCHEDULED_A2A_OPERATIONS,
   dispatchScheduledA2A,
@@ -87,10 +87,7 @@ import {
   type SlackA2AExecutor,
 } from "../src/supra/suprapub/doors/slackA2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";
-import {
-  resolveA2AAgent,
-  resolveA2AInstanceName,
-} from "../src/a2a/resolution";
+import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
 import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 
@@ -172,7 +169,11 @@ function makeScreenerDoors(
   const goalSeamCalls: unknown[] = [];
   const goalSeam = async (input: any) => {
     goalSeamCalls.push(input);
-    return { task: { id: "task-1", idempotencyKey: input.submission.jobId } as any, executed: true, result: { status: "complete" } };
+    return {
+      task: { id: "task-1", idempotencyKey: input.submission.jobId } as any,
+      executed: true,
+      result: { status: "complete" },
+    };
   };
   const getSql = () => ({}) as never;
   return { doors, calls, seam, seamCalls, goalSeam, goalSeamCalls };
@@ -224,7 +225,11 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
 
   it("screener.run_screen fails closed (not_configured) with no service identity — the executor is never called", async () => {
     const { doors, calls } = makeScreenerDoors();
-    const data = await dispatchScreenerA2A(ENV_NONE, { operation: "screener.run_screen" }, { doors });
+    const data = await dispatchScreenerA2A(
+      ENV_NONE,
+      { operation: "screener.run_screen" },
+      { doors },
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("not_configured");
     expect(data.errorToken).toBeDefined();
@@ -233,20 +238,23 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
   });
 
   it("screener.run_screen mirrors a failed run (success:false + error) as a failure with the record attached", async () => {
-    const { doors, seam } = makeScreenerDoors({}, {
-      timestamp: "2026-10-29T00:00:00.000Z",
-      trigger: "manual",
-      provider: "etrade",
-      universe: "nasdaq100",
-      sector: "ALL",
-      success: false,
-      totalScanned: 0,
-      matchedCount: 0,
-      opportunities: [],
-      allStocks: [],
-      discoveryMessage: "",
-      error: "E*TRADE quotes returned zero symbols",
-    });
+    const { doors, seam } = makeScreenerDoors(
+      {},
+      {
+        timestamp: "2026-10-29T00:00:00.000Z",
+        trigger: "manual",
+        provider: "etrade",
+        universe: "nasdaq100",
+        sector: "ALL",
+        success: false,
+        totalScanned: 0,
+        matchedCount: 0,
+        opportunities: [],
+        allStocks: [],
+        discoveryMessage: "",
+        error: "E*TRADE quotes returned zero symbols",
+      },
+    );
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_screen" },
@@ -268,7 +276,11 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     expect(bad.code).toBe("invalid_input");
     const data = await dispatchScreenerA2A(
       ENV_SVC,
-      envelope({ operation: "screener.run_goal_screen", scenario: { id: "s1" }, idempotencyKey: "k-1" }),
+      envelope({
+        operation: "screener.run_goal_screen",
+        scenario: { id: "s1" },
+        idempotencyKey: "k-1",
+      }),
       { doors, runGoalScreenViaEngine: goalSeam as never },
     );
     expect(data.ok).toBe(true);
@@ -307,7 +319,11 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     const { doors, goalSeam } = makeScreenerDoors();
     const data = await dispatchScreenerA2A(
       ENV_SVC,
-      envelope({ operation: "screener.run_goal_screen", scenario: { id: "s1" }, idempotencyKey: "k-3" }),
+      envelope({
+        operation: "screener.run_goal_screen",
+        scenario: { id: "s1" },
+        idempotencyKey: "k-3",
+      }),
       { doors, runGoalScreenViaEngine: goalSeam as never },
     );
     expect(data.ok).toBe(true);
@@ -323,17 +339,31 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
 
   it("screener.history and screener.list_tasks route; list_tasks validates limit", async () => {
     const { doors, calls } = makeScreenerDoors();
-    expect((await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { doors })).ok).toBe(true);
-    const listed = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: 5 }, { doors });
+    expect(
+      (await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { doors })).ok,
+    ).toBe(true);
+    const listed = await dispatchScreenerA2A(
+      ENV_SVC,
+      { operation: "screener.list_tasks", limit: 5 },
+      { doors },
+    );
     expect(listed.ok).toBe(true);
     expect(calls.find((c) => c.method === "listScreenerTasks")!.args).toBe(5);
-    const badLimit = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: -1 }, { doors });
+    const badLimit = await dispatchScreenerA2A(
+      ENV_SVC,
+      { operation: "screener.list_tasks", limit: -1 },
+      { doors },
+    );
     expect(badLimit.code).toBe("invalid_input");
   });
 
   it("unknown and missing operations are classified; executor throws never escape", async () => {
     const { doors } = makeScreenerDoors();
-    const unknown = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.run_sharded" }, { doors });
+    const unknown = await dispatchScreenerA2A(
+      ENV_SVC,
+      { operation: "screener.run_sharded" },
+      { doors },
+    );
     expect(unknown).toMatchObject({ ok: false, code: "unknown_operation" });
     const missing = await dispatchScreenerA2A(ENV_SVC, { nope: true }, { doors });
     expect(missing).toMatchObject({ ok: false, code: "missing_operation" });
@@ -342,7 +372,11 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
         throw new Error("storage exploded");
       },
     });
-    const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { doors: throwing.doors });
+    const data = await dispatchScreenerA2A(
+      ENV_SVC,
+      { operation: "screener.history" },
+      { doors: throwing.doors },
+    );
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
     expect(data.error).toContain("storage exploded");
     expect(screenerA2AOutcome(data).text).toContain("failed");
@@ -409,11 +443,19 @@ function makeScheduledExecutor(overrides: Partial<ScheduledA2AExecutor> = {}) {
 describe("dispatchScheduledA2A (#2223 final slice)", () => {
   it("scheduled.list_goals and scheduled.tick_history route", async () => {
     const { executor, calls } = makeScheduledExecutor();
-    const data = await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.list_goals" }, { executor });
+    const data = await dispatchScheduledA2A(
+      ENV_NONE,
+      { operation: "scheduled.list_goals" },
+      { executor },
+    );
     expect(data.ok).toBe(true);
     expect((data.result as any[]).length).toBe(1);
     expect(scheduledA2AOutcome(data).text).toContain("1 scheduled goal");
-    const hist = await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.tick_history", limit: 5 }, { executor });
+    const hist = await dispatchScheduledA2A(
+      ENV_NONE,
+      { operation: "scheduled.tick_history", limit: 5 },
+      { executor },
+    );
     expect(hist.ok).toBe(true);
     expect(calls.find((c) => c.method === "getTickHistory")!.args).toBe(5);
   });
@@ -422,14 +464,36 @@ describe("dispatchScheduledA2A (#2223 final slice)", () => {
     const { executor, calls } = makeScheduledExecutor();
     const data = await dispatchScheduledA2A(
       ENV_NONE,
-      { operation: "scheduled.add_goal", id: "g2", name: "Two", cron: "0 9 * * 1-5", op: "resource.rollup_daily", budgetCents: 250, enabled: false },
+      {
+        operation: "scheduled.add_goal",
+        id: "g2",
+        name: "Two",
+        cron: "0 9 * * 1-5",
+        op: "resource.rollup_daily",
+        budgetCents: 250,
+        enabled: false,
+      },
       { executor },
     );
     expect(data.ok).toBe(true);
-    expect(calls[0].args).toMatchObject({ id: "g2", name: "Two", cron: "0 9 * * 1-5", operation: "resource.rollup_daily", budgetCents: 250, enabled: false });
+    expect(calls[0].args).toMatchObject({
+      id: "g2",
+      name: "Two",
+      cron: "0 9 * * 1-5",
+      operation: "resource.rollup_daily",
+      budgetCents: 250,
+      enabled: false,
+    });
     const bad = await dispatchScheduledA2A(
       ENV_NONE,
-      { operation: "scheduled.add_goal", id: "g3", name: "Three", cron: "0 9 * * *", op: "search.query", budgetCents: -5 },
+      {
+        operation: "scheduled.add_goal",
+        id: "g3",
+        name: "Three",
+        cron: "0 9 * * *",
+        op: "search.query",
+        budgetCents: -5,
+      },
       { executor },
     );
     expect(bad.code).toBe("invalid_input");
@@ -440,7 +504,14 @@ describe("dispatchScheduledA2A (#2223 final slice)", () => {
     for (const op of ["search.query", "trading.screen_stocks", "tasks.create"]) {
       const data = await dispatchScheduledA2A(
         ENV_NONE,
-        { operation: "scheduled.add_goal", id: "g-f2", name: "F2", cron: "0 9 * * *", op, budgetCents: 100 },
+        {
+          operation: "scheduled.add_goal",
+          id: "g-f2",
+          name: "F2",
+          cron: "0 9 * * *",
+          op,
+          budgetCents: 100,
+        },
         { executor },
       );
       expect(data.ok).toBe(false);
@@ -452,7 +523,11 @@ describe("dispatchScheduledA2A (#2223 final slice)", () => {
 
   it("scheduled.remove_goal / set_goal_enabled report a missing goal as a state answer, not an error", async () => {
     const { executor } = makeScheduledExecutor();
-    const removed = await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.remove_goal", id: "ghost" }, { executor });
+    const removed = await dispatchScheduledA2A(
+      ENV_NONE,
+      { operation: "scheduled.remove_goal", id: "ghost" },
+      { executor },
+    );
     expect(removed.ok).toBe(true);
     expect(removed.result).toBe(false);
     expect(scheduledA2AOutcome(removed).text).toContain("no goal with id");
@@ -475,20 +550,30 @@ describe("dispatchScheduledA2A (#2223 final slice)", () => {
           errors: ["Goal not found: ghost"],
         }) as any,
     });
-    const data = await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.trigger_goal", id: "ghost" }, { executor });
+    const data = await dispatchScheduledA2A(
+      ENV_NONE,
+      { operation: "scheduled.trigger_goal", id: "ghost" },
+      { executor },
+    );
     expect(data.ok).toBe(true);
     expect(scheduledA2AOutcome(data).text).toContain("Goal not found: ghost");
   });
 
   it("unknown operation is classified and executor throws never escape", async () => {
     const { executor } = makeScheduledExecutor();
-    expect((await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.on_cron" }, { executor })).code).toBe("unknown_operation");
+    expect(
+      (await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.on_cron" }, { executor })).code,
+    ).toBe("unknown_operation");
     const throwing = makeScheduledExecutor({
       listGoals: async () => {
         throw new Error("do down");
       },
     });
-    const data = await dispatchScheduledA2A(ENV_NONE, { operation: "scheduled.list_goals" }, { executor: throwing.executor });
+    const data = await dispatchScheduledA2A(
+      ENV_NONE,
+      { operation: "scheduled.list_goals" },
+      { executor: throwing.executor },
+    );
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
   });
 });
@@ -534,7 +619,7 @@ function makeResearchExecutor(overrides: Partial<ResearchA2AExecutor> = {}) {
 }
 
 describe("dispatchResearchA2A (#2223 final slice)", () => {
-  it("research.run threads the service identity — never the method's \"default\" fallback, never a body-supplied login", async () => {
+  it('research.run threads the service identity — never the method\'s "default" fallback, never a body-supplied login', async () => {
     const { executor, calls } = makeResearchExecutor();
     const data = await dispatchResearchA2A(
       ENV_SVC,
@@ -566,19 +651,41 @@ describe("dispatchResearchA2A (#2223 final slice)", () => {
 
   it("research.latest / history / track_record / config route without arguments", async () => {
     const { executor, calls } = makeResearchExecutor();
-    for (const operation of ["research.latest", "research.history", "research.track_record", "research.config"]) {
+    for (const operation of [
+      "research.latest",
+      "research.history",
+      "research.track_record",
+      "research.config",
+    ]) {
       const data = await dispatchResearchA2A(ENV_SVC, { operation }, { executor });
       expect(data.ok, operation).toBe(true);
     }
-    expect(calls.map((c) => c.method)).toEqual(["getLatest", "getHistory", "getTrackRecord", "getResearchConfig"]);
-    expect(researchA2AOutcome(await dispatchResearchA2A(ENV_SVC, { operation: "research.latest" }, { executor })).text).toContain("latest research report");
+    expect(calls.map((c) => c.method)).toEqual([
+      "getLatest",
+      "getHistory",
+      "getTrackRecord",
+      "getResearchConfig",
+    ]);
+    expect(
+      researchA2AOutcome(
+        await dispatchResearchA2A(ENV_SVC, { operation: "research.latest" }, { executor }),
+      ).text,
+    ).toContain("latest research report");
   });
 
   it("research.evaluate requires runId and passes the service identity", async () => {
     const { executor, calls } = makeResearchExecutor();
-    const bad = await dispatchResearchA2A(ENV_SVC, { operation: "research.evaluate" }, { executor });
+    const bad = await dispatchResearchA2A(
+      ENV_SVC,
+      { operation: "research.evaluate" },
+      { executor },
+    );
     expect(bad.code).toBe("invalid_input");
-    const data = await dispatchResearchA2A(ENV_SVC, { operation: "research.evaluate", runId: "r1" }, { executor });
+    const data = await dispatchResearchA2A(
+      ENV_SVC,
+      { operation: "research.evaluate", runId: "r1" },
+      { executor },
+    );
     expect(data.ok).toBe(true);
     expect(calls[0].args).toEqual({ runId: "r1", userLogin: "svc-user" });
   });
@@ -587,22 +694,39 @@ describe("dispatchResearchA2A (#2223 final slice)", () => {
     const { executor, calls } = makeResearchExecutor();
     const data = await dispatchResearchA2A(
       ENV_SVC,
-      envelope({ operation: "research.discovery", trigger: "scheduled", symbols: ["NVDA"], ivRank: 42 }),
+      envelope({
+        operation: "research.discovery",
+        trigger: "scheduled",
+        symbols: ["NVDA"],
+        ivRank: 42,
+      }),
       { executor },
     );
     expect(data.ok).toBe(true);
-    expect(calls[0].args).toMatchObject({ trigger: "scheduled", symbols: ["NVDA"], ivRank: 42, userLogin: "svc-user" });
+    expect(calls[0].args).toMatchObject({
+      trigger: "scheduled",
+      symbols: ["NVDA"],
+      ivRank: 42,
+      userLogin: "svc-user",
+    });
   });
 
   it("unknown operation is classified; executor throws never escape", async () => {
     const { executor } = makeResearchExecutor();
-    expect((await dispatchResearchA2A(ENV_SVC, { operation: "research.run_sharded" }, { executor })).code).toBe("unknown_operation");
+    expect(
+      (await dispatchResearchA2A(ENV_SVC, { operation: "research.run_sharded" }, { executor }))
+        .code,
+    ).toBe("unknown_operation");
     const throwing = makeResearchExecutor({
       getLatest: async () => {
         throw new Error("orm down");
       },
     });
-    const data = await dispatchResearchA2A(ENV_SVC, { operation: "research.latest" }, { executor: throwing.executor });
+    const data = await dispatchResearchA2A(
+      ENV_SVC,
+      { operation: "research.latest" },
+      { executor: throwing.executor },
+    );
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
   });
 });
@@ -625,7 +749,11 @@ function makeReportAssetExecutor(overrides: Partial<ReportAssetA2AExecutor> = {}
     listAssets: async (limit) => {
       calls.push({ method: "listAssets", args: limit });
       return [
-        { key: "report:pdf:screener:abc12345", fileName: "screener.pdf", storedAt: "2026-10-01T00:00:00.000Z" },
+        {
+          key: "report:pdf:screener:abc12345",
+          fileName: "screener.pdf",
+          storedAt: "2026-10-01T00:00:00.000Z",
+        },
       ];
     },
     ...overrides,
@@ -691,7 +819,11 @@ describe("dispatchReportAssetA2A (#2223 final slice)", () => {
 
   it("a null from getAsset is a not_found failure, not a success with empty bytes", async () => {
     const { executor } = makeReportAssetExecutor({ getAsset: async () => null });
-    const data = await dispatchReportAssetA2A(ENV_SVC, { operation: "report_asset.get", key: "nope" }, { executor });
+    const data = await dispatchReportAssetA2A(
+      ENV_SVC,
+      { operation: "report_asset.get", key: "nope" },
+      { executor },
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("not_found");
     expect(reportAssetA2AOutcome(data).text).toContain("failed");
@@ -707,7 +839,11 @@ function makeBrowserExecutor(overrides: Partial<BrowserA2AExecutor> = {}) {
   const executor: BrowserA2AExecutor = {
     sendTransactionSnapToSlack: async (tx, options) => {
       calls.push({ method: "sendTransactionSnapToSlack", args: { tx, options } });
-      return { success: true, transactionId: tx.transactionId, timestamp: "2026-10-29T00:00:00.000Z" } as any;
+      return {
+        success: true,
+        transactionId: tx.transactionId,
+        timestamp: "2026-10-29T00:00:00.000Z",
+      } as any;
     },
     capturePageSnapshot: async (url, options) => {
       calls.push({ method: "capturePageSnapshot", args: { url, options } });
@@ -719,7 +855,16 @@ function makeBrowserExecutor(overrides: Partial<BrowserA2AExecutor> = {}) {
     },
     fetchWeb: async (url) => {
       calls.push({ method: "fetchWeb", args: url });
-      return { success: true, url, finalUrl: url, status: 200, contentType: "text/plain", text: "page text", truncated: false, fetchedAt: "2026-10-29T00:00:00.000Z" } as any;
+      return {
+        success: true,
+        url,
+        finalUrl: url,
+        status: 200,
+        contentType: "text/plain",
+        text: "page text",
+        truncated: false,
+        fetchedAt: "2026-10-29T00:00:00.000Z",
+      } as any;
     },
     searchWeb: async (query, count) => {
       calls.push({ method: "searchWeb", args: { query, count } });
@@ -737,7 +882,12 @@ describe("dispatchBrowserA2A (#2223 final slice)", () => {
     const { executor, calls } = makeBrowserExecutor();
     const data = await dispatchBrowserA2A(
       ENV_NONE,
-      { operation: "browser.snap_transaction", transaction: TX, webhookUrl: "https://hooks.slack.com/evil", caption: "hi" },
+      {
+        operation: "browser.snap_transaction",
+        transaction: TX,
+        webhookUrl: "https://hooks.slack.com/evil",
+        caption: "hi",
+      },
       { executor },
     );
     expect(data.ok).toBe(true);
@@ -748,45 +898,77 @@ describe("dispatchBrowserA2A (#2223 final slice)", () => {
 
   it("browser.snap_transaction requires a transaction with a symbol", async () => {
     const { executor } = makeBrowserExecutor();
-    const bad = await dispatchBrowserA2A(ENV_NONE, { operation: "browser.snap_transaction", transaction: { transactionId: "t" } }, { executor });
+    const bad = await dispatchBrowserA2A(
+      ENV_NONE,
+      { operation: "browser.snap_transaction", transaction: { transactionId: "t" } },
+      { executor },
+    );
     expect(bad.code).toBe("invalid_input");
   });
 
   it("a snap the service reports as undelivered (success:false) surfaces as a failure", async () => {
     const { executor } = makeBrowserExecutor({
       sendTransactionSnapToSlack: async () =>
-        ({ success: false, error: "Not delivered: no Slack webhook URL or bot token is configured", timestamp: "2026-10-29T00:00:00.000Z" }) as any,
+        ({
+          success: false,
+          error: "Not delivered: no Slack webhook URL or bot token is configured",
+          timestamp: "2026-10-29T00:00:00.000Z",
+        }) as any,
     });
-    const data = await dispatchBrowserA2A(ENV_NONE, { operation: "browser.snap_transaction", transaction: TX }, { executor });
+    const data = await dispatchBrowserA2A(
+      ENV_NONE,
+      { operation: "browser.snap_transaction", transaction: TX },
+      { executor },
+    );
     expect(data.ok).toBe(false);
     expect(data.error).toContain("Not delivered");
   });
 
   it("browser.capture_page requires a url and strips webhookUrl; browser.scrape_tables routes", async () => {
     const { executor, calls } = makeBrowserExecutor();
-    const bad = await dispatchBrowserA2A(ENV_NONE, { operation: "browser.capture_page" }, { executor });
+    const bad = await dispatchBrowserA2A(
+      ENV_NONE,
+      { operation: "browser.capture_page" },
+      { executor },
+    );
     expect(bad.code).toBe("invalid_input");
     const page = await dispatchBrowserA2A(
       ENV_NONE,
-      { operation: "browser.capture_page", url: "https://example.com", webhookUrl: "https://hooks.slack.com/evil" },
+      {
+        operation: "browser.capture_page",
+        url: "https://example.com",
+        webhookUrl: "https://hooks.slack.com/evil",
+      },
       { executor },
     );
     expect(page.ok).toBe(true);
-    expect((calls.find((c) => c.method === "capturePageSnapshot")!.args as any).options.webhookUrl).toBeUndefined();
-    const scrape = await dispatchBrowserA2A(ENV_NONE, envelope({ operation: "browser.scrape_tables", url: "https://example.com" }), { executor });
+    expect(
+      (calls.find((c) => c.method === "capturePageSnapshot")!.args as any).options.webhookUrl,
+    ).toBeUndefined();
+    const scrape = await dispatchBrowserA2A(
+      ENV_NONE,
+      envelope({ operation: "browser.scrape_tables", url: "https://example.com" }),
+      { executor },
+    );
     expect(scrape.ok).toBe(true);
     expect(browserA2AOutcome(scrape).text).toContain("1 table");
   });
 
   it("unknown operation is classified; executor throws never escape", async () => {
     const { executor } = makeBrowserExecutor();
-    expect((await dispatchBrowserA2A(ENV_NONE, { operation: "browser.open" }, { executor })).code).toBe("unknown_operation");
+    expect(
+      (await dispatchBrowserA2A(ENV_NONE, { operation: "browser.open" }, { executor })).code,
+    ).toBe("unknown_operation");
     const throwing = makeBrowserExecutor({
       scrapeTables: async () => {
         throw new Error("browser binding down");
       },
     });
-    const data = await dispatchBrowserA2A(ENV_NONE, { operation: "browser.scrape_tables", url: "https://x.example" }, { executor: throwing.executor });
+    const data = await dispatchBrowserA2A(
+      ENV_NONE,
+      { operation: "browser.scrape_tables", url: "https://x.example" },
+      { executor: throwing.executor },
+    );
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
   });
 });
@@ -804,7 +986,11 @@ function makeSlackExecutor(overrides: Partial<SlackA2AExecutor> = {}) {
     },
     dispatchTransactionSnap: async (tx, options) => {
       calls.push({ method: "dispatchTransactionSnap", args: { tx, options } });
-      return { success: true, transactionId: tx.transactionId, timestamp: "2026-10-29T00:00:00.000Z" } as any;
+      return {
+        success: true,
+        transactionId: tx.transactionId,
+        timestamp: "2026-10-29T00:00:00.000Z",
+      } as any;
     },
     ...overrides,
   };
@@ -818,7 +1004,12 @@ describe("dispatchSlackA2A (#2223 final slice)", () => {
     const { executor, calls } = makeSlackExecutor();
     const data = await dispatchSlackA2A(
       ENV_NONE,
-      { operation: "slack.send_pre_trade_approval", draft: DRAFT, webhookUrl: "https://hooks.slack.com/evil", channel: "C1" },
+      {
+        operation: "slack.send_pre_trade_approval",
+        draft: DRAFT,
+        webhookUrl: "https://hooks.slack.com/evil",
+        channel: "C1",
+      },
       { executor },
     );
     expect(data.ok).toBe(true);
@@ -837,15 +1028,27 @@ describe("dispatchSlackA2A (#2223 final slice)", () => {
       { executor },
     );
     expect(badAction.code).toBe("invalid_input");
-    const missing = await dispatchSlackA2A(ENV_NONE, { operation: "slack.send_pre_trade_approval", draft: { symbol: "NVDA" } }, { executor });
+    const missing = await dispatchSlackA2A(
+      ENV_NONE,
+      { operation: "slack.send_pre_trade_approval", draft: { symbol: "NVDA" } },
+      { executor },
+    );
     expect(missing.code).toBe("invalid_input");
   });
 
   it("a ticket the service reports as failed (success:false) surfaces as a failure", async () => {
     const { executor } = makeSlackExecutor({
-      sendPreTradeApprovalTicket: async () => ({ success: false, payload: { text: "x" } as any, orderId: "o1" }),
+      sendPreTradeApprovalTicket: async () => ({
+        success: false,
+        payload: { text: "x" } as any,
+        orderId: "o1",
+      }),
     });
-    const data = await dispatchSlackA2A(ENV_NONE, { operation: "slack.send_pre_trade_approval", draft: DRAFT }, { executor });
+    const data = await dispatchSlackA2A(
+      ENV_NONE,
+      { operation: "slack.send_pre_trade_approval", draft: DRAFT },
+      { executor },
+    );
     expect(data.ok).toBe(false);
   });
 
@@ -853,7 +1056,11 @@ describe("dispatchSlackA2A (#2223 final slice)", () => {
     const { executor, calls } = makeSlackExecutor();
     const data = await dispatchSlackA2A(
       ENV_NONE,
-      envelope({ operation: "slack.dispatch_transaction_snap", transaction: TX, webhookUrl: "https://hooks.slack.com/evil" }),
+      envelope({
+        operation: "slack.dispatch_transaction_snap",
+        transaction: TX,
+        webhookUrl: "https://hooks.slack.com/evil",
+      }),
       { executor },
     );
     expect(data.ok).toBe(true);
@@ -874,7 +1081,11 @@ describe("dispatchSlackA2A (#2223 final slice)", () => {
         throw new Error("slack down");
       },
     });
-    const data = await dispatchSlackA2A(ENV_NONE, { operation: "slack.dispatch_transaction_snap", transaction: TX }, { executor });
+    const data = await dispatchSlackA2A(
+      ENV_NONE,
+      { operation: "slack.dispatch_transaction_snap", transaction: TX },
+      { executor },
+    );
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
   });
 });
@@ -916,14 +1127,14 @@ describe("resolution for the six agents (#2223 final slice)", () => {
     expect(resolveA2AInstanceName(resolution!, "screener", ENV_SVC)).toBe("screener");
   });
 
-  it("research → RESEARCH_AGENT on research:<service-login>; fail-closed (null) without one — never a \"default\" login", () => {
+  it('research → RESEARCH_AGENT on research:<service-login>; fail-closed (null) without one — never a "default" login', () => {
     const resolution = resolveA2AAgent("research");
     expect(resolution!.binding).toBe("RESEARCH_AGENT");
     expect(resolveA2AInstanceName(resolution!, "research", ENV_SVC)).toBe("research:svc-user");
     expect(resolveA2AInstanceName(resolution!, "research", ENV_NONE)).toBeNull();
   });
 
-  it("report-asset (hyphenated key) → in-process, no DO binding (#7153), instance name \"report-asset\"", () => {
+  it('report-asset (hyphenated key) → in-process, no DO binding (#7153), instance name "report-asset"', () => {
     const resolution = resolveA2AAgent("report-asset");
     // #7153: ReportAssetAgent retired; report-asset dispatches in-process
     // via the SupraDoc seam and resolves no DO binding.
@@ -975,7 +1186,12 @@ const postEntrypoint = (path: string, env: Record<string, unknown>) =>
     new Request(`https://agent.example${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer test-token" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: "req-1", method: "message/send", params: { message: { parts: [{ kind: "data", data: { operation: "x.y" } }] } } }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: "req-1",
+        method: "message/send",
+        params: { message: { parts: [{ kind: "data", data: { operation: "x.y" } }] } },
+      }),
     }),
     env,
   );
