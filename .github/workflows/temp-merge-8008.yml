@@ -25,6 +25,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config commit.gpgsign false
           git config tag.gpgsign false
+          git config gc.auto 0
           git fetch --no-tags origin main feat/biz-direct-mcp-7793
           git checkout -B feat/biz-direct-mcp-7793 origin/feat/biz-direct-mcp-7793
           BEHIND=$(git rev-list --count HEAD..origin/main)
@@ -33,12 +34,19 @@ jobs:
           if [ "$BEHIND" -gt 0 ] && [ ! -f .git/MERGE_HEAD ]; then echo "Merge did not start"; git status --short; exit 1; fi
           echo "Unmerged files:"
           git diff --name-only --diff-filter=U || true
-          git diff --name-only --diff-filter=U -z | while IFS= read -r -d '' f; do
-            if git rev-parse -q --verify ":2:$f" >/dev/null 2>&1; then
+          rm -f .git/index.lock
+          mapfile -d '' UNMERGED < <(git diff --name-only --diff-filter=U -z)
+          for f in "${UNMERGED[@]}"; do
+            [ -n "$f" ] || continue
+            if ! git rev-parse -q --verify ":3:$f" >/dev/null 2>&1; then
+              echo "Accepting main deletion: $f"
+              git rm -f -- "$f" || true
+            elif ! git rev-parse -q --verify ":2:$f" >/dev/null 2>&1; then
+              echo "Accepting branch deletion: $f"
+              git rm -f -- "$f" || true
+            else
               git checkout --ours -- "$f"
               git add -- "$f"
-            else
-              git rm -f -- "$f" || true
             fi
           done
           git rm -f --ignore-unmatch .github/workflows/temp-merge-8008.yml
