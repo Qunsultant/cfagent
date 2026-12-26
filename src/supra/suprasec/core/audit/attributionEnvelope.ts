@@ -48,11 +48,7 @@
 import type { UsageEventRow } from "@supra/doc/storage";
 import type { AuditEvent } from "../../../../types";
 
-export {
-  DEFAULT_PLATFORM_ID,
-  resolvePlatformId,
-  resolvePlatformIdFromEnv,
-} from "../../../../config/platformId";
+export { DEFAULT_PLATFORM_ID, resolvePlatformId } from "../../../../config/platformId";
 import { DEFAULT_PLATFORM_ID } from "../../../../config/platformId";
 
 /**
@@ -92,6 +88,7 @@ export type AttributionEnvelopeOverride = Partial<
   Pick<AttributionEnvelope, "tenantId" | "principalId" | "traceId" | "correlationId">
 >;
 
+
 function clean(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -126,7 +123,10 @@ export function resolveAttributionEnvelope(
  * Metering is not session-scoped and carries no trace, so those
  * dimensions are null, honestly.
  */
-export function usageEventToEnvelope(row: UsageEventRow, platformId: string): AttributionEnvelope {
+export function usageEventToEnvelope(
+  row: UsageEventRow,
+  platformId: string,
+): AttributionEnvelope {
   return {
     platformId: clean(platformId) ?? DEFAULT_PLATFORM_ID,
     tenantId: clean(row.tenantId),

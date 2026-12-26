@@ -13,7 +13,7 @@ const remote =
 
 export default defineConfig({
   dialect: "sqlite",
-  schema: "./src/data/schema/**/*.ts",
+  schema: "./src/data/drizzleSchema.ts",
   out: "./src/data/migrations",
   tablesFilter: ["!_migrations"],
   // Owner directive 2026-12-13 (#7385): timestamp-prefixed migration
