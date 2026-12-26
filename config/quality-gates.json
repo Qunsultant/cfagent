@@ -45,22 +45,12 @@
       "viteKeyPrefix": "vite-transform"
     },
     "nightlyShardCount": 4,
-    "nightlyShards": [
-      1,
-      2,
-      3,
-      4
-    ],
+    "nightlyShards": [1, 2, 3, 4],
     "playwright": {
-      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
+      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in config/playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
-      "states": [
-        "template",
-        "hub",
-        "shell",
-        "exception"
-      ],
+      "states": ["template", "hub", "shell", "exception"],
       "profiles": {
         "template": {
           "capture": true,
@@ -76,18 +66,12 @@
         "hub": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "shell": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "exception": {
           "capture": false,
@@ -95,11 +79,7 @@
           "checks": []
         }
       },
-      "smokeRouteIds": [
-        "options-screener",
-        "order",
-        "schedules"
-      ],
+      "smokeRouteIds": ["options-screener", "order", "schedules"],
       "modes": {
         "pull_request": {
           "selection": "related+smoke"
@@ -118,7 +98,7 @@
         "^e2e/",
         "^src/.*\\.(tsx|css)$",
         "^index\\.html$",
-        "^playwright\\.config\\.",
+        "^config/playwright\\.config\\.",
         "^scripts/ci/playwright-route-universe\\.mjs$",
         "^scripts/ci/select-playwright-routes\\.mjs$",
         "^config/quality-gates\\.json$",
@@ -131,7 +111,7 @@
         "^src/client/routes\\.ts$",
         "^src/client/navConfig\\.ts$",
         "^index\\.html$",
-        "^playwright\\.config\\.",
+        "^config/playwright\\.config\\.",
         "^e2e/",
         "^config/quality-gates\\.json$",
         "^src/supra/supraexp/config/nav-config\\.json$",

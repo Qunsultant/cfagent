@@ -92,7 +92,7 @@ describe("SupraSet foundation (#7627)", () => {
   it("alias map carries @supra/set in tsconfig and vite", () => {
     expect(readFileSync("tsconfig.json", "utf8")).toContain('"@supra/set"');
     expect(readFileSync("vite.config.ts", "utf8")).toContain('"@supra/set"');
-    expect(readFileSync("eslint.config.mjs", "utf8")).toContain("SET_BOUNDARY_PATTERNS");
+    expect(readFileSync("config/eslint.config.mjs", "utf8")).toContain("SET_BOUNDARY_PATTERNS");
   });
 
   it("families declare the one key lists", () => {

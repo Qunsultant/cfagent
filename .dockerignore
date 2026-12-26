@@ -9,7 +9,7 @@
 !vite.config.ts
 !wrangler.jsonc
 !wrangler.sechub.jsonc
-!drizzle.sechub.config.ts
+!config/drizzle.sechub.config.ts
 !wrangler.tekhub.jsonc
 !drizzle.config.ts
 !.dev.vars.example
