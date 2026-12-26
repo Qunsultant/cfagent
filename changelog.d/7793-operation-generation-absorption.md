@@ -1,0 +1,2 @@
+### Changed
+- **Operation-generation absorption (#7793):** superseded #8072/#8005 delta preserved path-mirrored under `archive/` zero-live with superseded-by markers to the one generator (`scripts/generate/generate-operations.mjs`) and live successors; no doors, NLQ, manual catalogue, or manual pins added. Archive census markers repaired on existing entries so ratchet counts do not increase (#8290).

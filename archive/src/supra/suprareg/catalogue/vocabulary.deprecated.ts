@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/suprareg/catalogue/vocabulary.ts (archive census marker, #8290)
 /**
  * @deprecated superseded by src/supra/supraflo/seeds/vocabulary.ts
  * (#7827/#8016 composition: axes generate from the owning seed

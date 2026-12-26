@@ -3,7 +3,7 @@ type: adr-deprecation
 owner: CLO-arsi
 status: active
 issue: "#8290"
-superseded-by: docs/architecture/adr/deprecations/
+superseded-by: docs/architecture/adr/deprecations/README.md
 ---
 
 # Consolidated deprecation decisions

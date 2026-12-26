@@ -1,9 +1,4 @@
-/**
- * @deprecated Superseded by SupraSec doors/operations.ts + SupraReg capabilityBindings (#7827 item 6 / #7829, 2026-12-18).
- * Archived path-mirrored per gitops §22 / deprecation lifecycle;
- * zero callers both ways (no imports of this module remain in src/
- * or tests/, and it calls nothing). Never a fallback or bridge.
- */
+// @deprecated superseded-by: src/supra/suprasec/doors/operations.ts (#7793)
 /**
  * #7577/#7780 — SupraSec door catalogue. The catalogue, endpoint
  * list and MCP tool list are derived from the one operations
