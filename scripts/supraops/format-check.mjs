@@ -1,5 +1,9 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // Generated artifacts excluded: never hand-edited, formatter included (#8612).
 // Code/config only: markdown has its own doc conventions, and checking it
 // would force whole-file reformats of pre-existing docs on any touch.
@@ -7,7 +11,7 @@ const base = process.env.BASE_REF || "origin/main";
 // Explicit file args bypass prettier --ignore-path, so the ignore
 // list (config/prettierignore, #8698) is applied here mechanically.
 const ignored = new Set(
-  readFileSync("config/prettierignore", "utf8")
+  readFileSync(join(REPO_ROOT, "config/prettierignore"), "utf8")
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith("#")),
@@ -15,6 +19,7 @@ const ignored = new Set(
 let files = [];
 try {
   files = execSync(`git diff --name-only --diff-filter=d ${base}...HEAD`, {
+    cwd: REPO_ROOT,
     encoding: "utf8",
   })
     .split("\n")
@@ -34,6 +39,7 @@ if (!files.length) {
 execSync(
   `npx prettier --config config/prettierrc.json --ignore-path config/prettierignore --check ${files.map((f) => JSON.stringify(f)).join(" ")}`,
   {
+    cwd: REPO_ROOT,
     stdio: "inherit",
   },
 );

@@ -12,7 +12,7 @@
 // the regenerate command. Configuration is externalized in
 // config/document-index.json; no new workflow carries this.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DEFAULTS = {
@@ -164,7 +164,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const check = args.includes("--check");
   const rootIdx = args.indexOf("--root");
-  const root = rootIdx >= 0 ? args[rootIdx + 1] : process.cwd();
+  const root = rootIdx >= 0 ? args[rootIdx + 1] : join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const result = generateDocumentIndexes(root, { check });
   if (check && result.changed.length) {
     console.error(`DOCUMENT_INDEX_STALE: ${result.changed.join(", ")} — regenerate with: ${result.regenerateCommand}`);

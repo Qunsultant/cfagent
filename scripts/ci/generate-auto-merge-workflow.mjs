@@ -2,6 +2,10 @@
 // in config/auto-merge.json (#8618/#8516). Do not hand-edit the YAML:
 // change config, regenerate, drift test enforces equality in CI.
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export function generateAutoMergeWorkflow(config) {
   const gates = (config.gatingWorkflows ?? []).filter(
@@ -95,9 +99,9 @@ jobs:
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const config = JSON.parse(readFileSync("config/auto-merge.json", "utf-8"));
+  const config = JSON.parse(readFileSync(join(REPO_ROOT, "config/auto-merge.json"), "utf-8"));
   const out = generateAutoMergeWorkflow(config);
   if (process.argv.includes("--write")) {
-    writeFileSync(".github/workflows/auto-merge-trusted.yml", out);
+    writeFileSync(join(REPO_ROOT, ".github/workflows/auto-merge-trusted.yml"), out);
   } else process.stdout.write(out);
 }

@@ -33,7 +33,10 @@
  * the release diff for the releaser to handle).
  */
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 import { normalizeVersion, readFragmentDir, renderFragments } from "./release-notes.mjs";
 
 const UNRELEASED_HEADING = /^## \[Unreleased\]/;
@@ -182,8 +185,8 @@ function main(argv) {
     process.stderr.write(`assemble-changelog: ${error.message}\n`);
     return 2;
   }
-  const changelogPath = args.changelog ?? "CHANGELOG.md";
-  const fragmentsDir = args.fragmentsDir ?? "changelog.d";
+  const changelogPath = args.changelog ?? join(REPO_ROOT, "CHANGELOG.md");
+  const fragmentsDir = args.fragmentsDir ?? join(REPO_ROOT, "changelog.d");
   let changelogText;
   try {
     changelogText = readFileSync(changelogPath, "utf-8");

@@ -1,5 +1,5 @@
 # reset-pristine.ps1 — initialize local SupraHub deployment to pristine condition.
-# Anyone deploying locally: run from repo root:  .\scripts\reset-pristine.ps1
+# Anyone deploying locally, from any directory:  .\scripts\docker\reset-pristine.ps1
 # Removes containers + volumes (all local data), pulls latest main,
 # rebuilds, waits for health. Migrations: CDO Drizzle Kit path only,
 # applied by the container entrypoint on the fresh database.
@@ -10,7 +10,8 @@ param(
   [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
-Set-Location (Join-Path $PSScriptRoot '..')
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+Set-Location $RepoRoot
 if (-not (Test-Path 'docker-compose.yml')) { throw 'docker-compose.yml not found; run from the cfagent repo.' }
 if (-not $Yes) {
   $a = Read-Host 'This deletes ALL local SupraHub data (containers + volumes). Type YES to continue'

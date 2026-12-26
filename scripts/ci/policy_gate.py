@@ -201,7 +201,11 @@ import posixpath
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def unreleased_section(text_content: str) -> List[str]:
@@ -1755,7 +1759,7 @@ def evaluate_policy(
             if head_changelog_proc.returncode == 0:
                 head_changelog = head_changelog_proc.stdout
             else:
-                with open("CHANGELOG.md", encoding="utf-8") as handle:
+                with open(REPO_ROOT / "CHANGELOG.md", encoding="utf-8") as handle:
                     head_changelog = handle.read()
 
             base_lines = {line for line in unreleased_section(base_changelog) if line.strip()}
