@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: suprahub
+  title: SupraHub
+  description: Agentic (RSI/ASI) research platform - one shared architecture, control plane and evidence plane; each executive lane owns domain outcomes.
+spec:
+  owner: group:ceo-aimp
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: cfagent
+  title: cfagent (SupraHub composition)
+  description: The SupraHub composition worker - API/MCP/A2A doors over deterministic capabilities.
+  annotations:
+    github.com/project-slug: Qunsultant/cfagent
+    backstage.io/techdocs-ref: dir:.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:ceo-aimp
+  system: suprahub
+  providesApis: [suprahub-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: suprahub-api
+  title: SupraHub API
+  description: One OpenAPI 3.1 spec generated from the zod registry; served live at /api/docs.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:ceo-aimp
+  system: suprahub
+  definition:
+    $text: https://api.openaimp.com/openapi.json
