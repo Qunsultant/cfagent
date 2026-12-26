@@ -11,7 +11,7 @@ One identity model — authentication once, authorization enforced at the door, 
 
 **Intent:** authenticate once, authorize at the door, stamp the actor on every consequential action. **Determinism:** deterministic — the same credential resolves to the same identity on every request. **Dispatch:** any door. **Residency:** as the identity store's (D1). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the one identity resolution per request, the enforced door, the actor stamped on run/audit records, the pin tests.
 
-The way is defined by #7320; its mechanism is the identity resolver + the door's auth mode (supravia-SW-4 contract) + SupraWho context ways; CISO owns IAAA. Added 2026-12-10 by #3837.
+The way is defined by #7320; its mechanism is the identity resolver + the door's auth mode (supravia-SW-4 contract) + SupraWho context ways; SupraSec owns IAAA. Added 2026-12-10 by #3837.
 
 ### The deterministic-only way (suprasec-SW-2)
 

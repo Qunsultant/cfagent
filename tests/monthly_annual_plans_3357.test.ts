@@ -371,7 +371,7 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
 describe("migration 0049 — plan price approval (#3357)", () => {
   it("is consolidated into Drizzle 0000_initial_schema with approval columns on agent_subscription_plans", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
     ]);
     const ddl = externalTableSql("agent_subscription_plans");
     expect(ddl).toContain("approval_status");

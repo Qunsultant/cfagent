@@ -320,6 +320,11 @@ the platform image. Per-hub bundle budgets live in
 
 ## onStart evacuation (#7893)
 
+Research stage deps (#7895): `researchWorkflowStageDeps` composes
+the D1 research task ledger alongside the research store ports and
+fails closed when either is unbound; SupraFlo executes the stages,
+the ledger record lives in D1 under SupraRec.
+
 Async-job queued recovery and stale-running recovery ride the
 stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
 SupraFlo service trigger. They no longer run as agent onStart wake

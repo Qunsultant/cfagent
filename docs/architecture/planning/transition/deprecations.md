@@ -1437,6 +1437,29 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
+## 2026-12-17 — ResearchAgent DO task store (#7895)
+
+- Deprecated in place: `src/data/doSqliteResearchTaskStore.deprecated.ts`
+  (`DoSqliteResearchTaskStore` + `InMemoryResearchTaskStore`, moved from
+  `doSqliteResearchStoreAdapter.ts` / `inMemoryResearchStoreAdapters.ts`
+  with superseded-by markers; the `research_task_store` DO table is
+  frozen history, readable as history only, never merged into D1 —
+  suprarec-SW-3).
+- Date: 2026-12-17
+- Reason: the research task ledger is SupraRec run-ledger data; a DO
+  must not own it. ResearchAgent defines no onStart; recovery is a
+  bounded D1 service sweep.
+- Replacement: D1 `research_tasks` + `research_task_history`
+  (migration `20261218001338_research_tasks_7895`) behind
+  `ResearchTaskLedgerStore` (`src/data/d1ResearchTaskLedgerAdapter.ts`,
+  `src/data/inMemoryResearchTaskLedgerAdapter.ts`,
+  `src/data/createResearchTaskLedger.ts`); sweep in
+  `src/services/researchTaskRecoverySweep.ts`.
+- Consumers at deprecation: none — zero live importers pinned by
+  the research ledger D1 census in `tests/research-task-ledger.test.ts`.
+- Deletion condition: archive-move with the ResearchAgent class
+  archival (elimination phase 3, #7214 remainder); deletion from
+  `archive/` only via a Policy Gate amendment.
 ## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.
@@ -1547,6 +1570,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: Worker executors in the existing dispatch modules (`browserA2aDispatch`, `slackA2aDispatch`, `sandboxA2aDispatch`, `aiSearchDispatch`/`aiSearchPaths`, `payments/workerExecutor`) over the same services; A2A workerHandler surfaces, mesh doors, HTTP intercepts and MCP/search routes consume them.
 - Consumers at deprecation: none on the classes — all stub callers cut over in the same PR; wrangler bindings removed, migration v21 `deleted_classes` names all five, Env/exports removed, registry entries tombstoned retired.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-25 — Options doors flat manual test retired on generated equivalence (#7895)
+
+- File retired by deletion on generated equivalence (titles preserved verbatim in the successor, assertion superset — the SupraTik door-parity pattern): `tests/options_doors_8031.test.ts`.
+- Date: 2026-12-25
+- Reason: manual tests retire per PR on generated equivalence (owner direction 2026-12-25, Policy Gate check (r) #8621/#8643); the flat pin's subject is the one OPTIONS_OPERATIONS definition, which the generated mirrored suite already consumes.
+- Replacement: `tests/supra/suprares/component/options-operation-contract.generated.contract.small.i2.test.ts` — every retired title preserved verbatim with its assertions, plus generated valid/invalid contract cases and the default-deny permission matrix from `src/supra/supraops/generation` (#8612, pipeline #8163).
+- Consumers at deprecation: none — enforcement reference in `docs/supra/supraways/suprares-supraway.md` repointed in the same PR.
+- Deletion condition: none — deleted on generated equivalence; the successor suite is the live home.
 
 ## 2026-12-25 — SupraTap broker/provider-port homes, delegate shims pending archive (#8042)
 
