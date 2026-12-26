@@ -1,0 +1,58 @@
+name: temp-merge-8870
+on:
+  push:
+    branches: [fix/8399-db-evolution-v2]
+    paths: ['.github/workflows/temp-merge-8870.yml']
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Merge main resolving known conflicts
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main fix/8399-db-evolution-v2
+          git checkout -B fix/8399-db-evolution-v2 origin/fix/8399-db-evolution-v2
+          echo "BRANCH_HEAD=$(git rev-parse HEAD)"
+          echo "MAIN_HEAD=$(git rev-parse origin/main)"
+          git merge --no-commit --no-ff origin/main || true
+          git diff --name-only --diff-filter=U | sort > /tmp/conflicts.txt
+          echo '=== UNMERGED FILES ==='
+          cat /tmp/conflicts.txt
+          while IFS= read -r f; do
+            echo "===== CONFLICT: $f ====="
+            git diff --cc -- "$f" | head -c 20000
+            echo
+            case "$f" in
+              config/archive-census-baseline.json|tests/supra/supraops/component/ci-integration.generated.contract.small.i2.test.ts)
+                git checkout --ours -- "$f"
+                git add "$f"
+                ;;
+              package.json)
+                git show :1:package.json > /tmp/pkg-base.json
+                git show :2:package.json > /tmp/pkg-ours.json
+                git show :3:package.json > /tmp/pkg-theirs.json
+                git merge-file -p --union /tmp/pkg-ours.json /tmp/pkg-base.json /tmp/pkg-theirs.json > /tmp/pkg-merged.json || true
+                python3 -c "import json,collections,sys; dups=[]; hook=lambda pairs: (dups.extend([k for k,c in collections.Counter([k for k,v in pairs]).items() if c>1]), dict(pairs))[1]; json.load(open('/tmp/pkg-merged.json'), object_pairs_hook=hook); print('Duplicate keys:', sorted(set(dups))) if dups else print('package.json valid, no duplicate keys'); sys.exit(1 if dups else 0)"
+                cp /tmp/pkg-merged.json package.json
+                git add package.json
+                ;;
+              *)
+                echo "Unexpected conflict: $f; aborting without push."
+                exit 1
+                ;;
+            esac
+          done < /tmp/conflicts.txt
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git rm -q .github/workflows/temp-merge-8870.yml
+          git status --short
+          git commit -m 'merge: resolve conflicts with main keeping branch archive census baseline and ci-integration test (#8870)'
+          echo "MERGE_COMMIT=$(git rev-parse HEAD)"
+          git push origin HEAD:fix/8399-db-evolution-v2
