@@ -1,4 +1,4 @@
-// superseded-by: tests/superseded_successor_proof_8112.test.ts
+// superseded-by: tests/supra/supraops/component/superseded-successor-proof.generated.contract.medium.i2.test.ts
 // (consolidated verbatim into the successor-proof suite, #8478;
 // manual census retirement, titles and assertions preserved live)
 import { describe, it, expect } from "vitest";

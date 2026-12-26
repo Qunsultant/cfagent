@@ -1,4 +1,4 @@
-// @deprecated superseded-by: tests/superseded_successor_proof_8112.test.ts
+// @deprecated superseded-by: tests/supra/supraops/component/superseded-successor-proof.generated.contract.medium.i2.test.ts
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
