@@ -1129,11 +1129,13 @@ CEO catalogue/standards verify-only). Existing fleet work is incorporated,
 never duplicated or reassigned silently; the plan census names issue/PR/
 files/status per lane.
 
-Daily-duty succession: the SupraOne rotation (`docs/supra/supraone.md` §5)
-keeps lead → co-lead 1 → co-lead 2. For CTO duty, co-lead 1 is CEO-aimp
-and co-lead 2 is CDO-mha7 by rotation order, acceptance to be evidenced in
-#agentic-org/GitHub/Muse Network before either is claimed settled. Trigger:
-CTO away, quota complete, or duty proof absent by midday. Handover state
+Daily-duty model: rotating lead → co-lead 1 → co-lead 2 chain
+(`docs/supra/supraone.md` §5, roster source to re-verify each duty day).
+There is no blanket standing takeover whenever CTO is away or out of quota
+unless Venus approves that new commitment. Rostered co-leads act on their
+rostered chain days when the lead proof is absent; workstream collaborator
+acceptance is separate and bounded to its slice. No blanket co-lead coverage
+is claimed for CISO, CIO, CAIO, or CBO. Handover state
 source: this solution, the plan, owning issue/PR, and #agentic-org. Co-lead
 authority: generate/post duty proof, coordinate named slices, review
 conformance, enroll only required-green serial work, close own superseded

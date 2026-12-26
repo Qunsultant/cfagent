@@ -373,12 +373,14 @@ Acceptance is claimed only where already evidenced on the owning record.
 | SupraOne/proof | CBO-mlops | CFO mechanism, CLO verdict | CLO-arsi |
 | SupraIVV verdict | Pending owner reconciliation | CISO security proof, CEO verify-only | Pending with verdict owner |
 
-Daily-duty succession is distinct from workstream takeover. SupraOne rotation
-(`docs/supra/supraone.md` §5) is lead → co-lead 1 → co-lead 2; for CTO duty
-the named co-leads by rotation order are **CEO-aimp (co-lead 1)** and
-**CDO-mha7 (co-lead 2)**, acceptance requested via Slack/GitHub/Muse and
-not claimed settled until evidenced. Trigger: CTO away, quota complete, or
-duty proof absent by midday. Handover state source: solution, this plan,
+Daily-duty model is distinct from workstream takeover: rotating lead →
+co-lead 1 → co-lead 2 chain (`docs/supra/supraone.md` §5; roster source
+re-verified each duty day). No blanket standing takeover whenever CTO is
+away or out of quota unless Venus approves that new commitment; rostered
+co-leads act on rostered chain days when lead proof is absent. No blanket
+co-lead coverage is claimed for CISO, CIO, CAIO, or CBO — CISO accepted
+rostered days only. Accepted so far, within boundaries: CPO-dhmp UI/
+consumption, CLO-arsi harvest/closure, CEO-aimp catalogue/IVV coordination. Handover state source: solution, this plan,
 owning issue/PR, `#agentic-org`. Authority: generate/post duty proof,
 coordinate named slices, review conformance, enroll only required-green
 serial work, close own superseded work on proof; no scope/ownership
