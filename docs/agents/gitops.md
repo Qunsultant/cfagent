@@ -1206,6 +1206,13 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      `Closure-Disposition: rejected reason=<why>` comment authored by
      a repo MEMBER/OWNER/COLLABORATOR other than the PR author, verified by
      `python3 -m pr_closure --closure-disposition` in the watchdog.
+     **No collaborator wait (owner directive 2026-12-26):** the owning
+     lane creates the successor/superseding PR itself, verifies it
+     itself, and closes its own superseded PR itself. When the merged
+     successor is named (`reason=superseded-by-...`), the PR author may
+     author that disposition themselves; plain self-approval without a
+     named merged successor still fails. No lane waits on another
+     collaborator's approval to close its own superseded PRs.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.
    - Manual superseded closure also works: label the old PR `superseded`
