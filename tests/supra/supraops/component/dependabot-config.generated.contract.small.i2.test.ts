@@ -1,3 +1,5 @@
+// Generated mirrored contract (#8818 census): retired from flat manual
+// tests/dependabot_config.test.ts, titles preserved.
 /**
  * Tests for .github/dependabot.yml configuration.
  *
@@ -7,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-const dependabotPath = new URL("../.github/dependabot.yml", import.meta.url);
+const dependabotPath = new URL("../../../../.github/dependabot.yml", import.meta.url);
 const dependabotContent = readFileSync(dependabotPath, "utf-8");
 
 describe("dependabot.yml configuration", () => {

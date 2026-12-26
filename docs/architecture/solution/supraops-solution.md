@@ -139,3 +139,12 @@ run-all executes gates automatically.
 ## CI integration: full verification
 
 SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only.
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.

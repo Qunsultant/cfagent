@@ -10,9 +10,11 @@ fails closed. Absorption judging: proof_absorption.py;
 declaration judging: proof_declaration.py; markdown record:
 proof_markdown.py. Policy: config/ci/pr-closure.json.
 """
+import hashlib
+import json
 from typing import Dict, List
 
-from pr_closure.parsers import extract_issue_refs, is_allowance_file
+from pr_closure.parsers import CLOSURE_POLICY, extract_issue_refs, is_allowance_file
 from pr_closure.proof_absorption import judge_absorption
 from pr_closure.proof_declaration import declaration_state
 
@@ -161,10 +163,9 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         )
     if unabsorbed:
         reasons.append(
-            "unabsorbed functional delta (no identical/moved/deleted/"
-            "successor-evolved/main-absorbed/archived/moved-evolved/obsolete/"
-            "obsolete-generated evidence; harvest the delta or approve its "
-            "generated obsolete record): "
+            "unabsorbed functional delta (zero approval: harvest the "
+            "delta or prove it absorbed in the successor merge tree; "
+            "discard exceptions fail closed): "
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
@@ -216,6 +217,17 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "absorption": absorbed,
         "unabsorbed_functional": unabsorbed,
         "generated_obsolete": list(generated_records.values()),
+        # Audit record only (#8818): deterministic bundle hash, binds
+        # old/successors/files/absorption; approves nothing.
+        "bundle_hash": hashlib.sha256(json.dumps({
+            "old_pr": old_pr, "successor_prs": successor_prs,
+            "merge_commits": [str(s["merge_commit"]) for s in successors],
+            "old_files": old_files, "absorption": absorbed,
+            "unabsorbed": unabsorbed,
+        }, sort_keys=True).encode("utf-8")).hexdigest()[:16],
+        "approval": CLOSURE_POLICY.get("approval", "none"),
+        "exceptions": CLOSURE_POLICY.get("exceptions", "fail-closed-harvest-or-proven-absorbed"),
+        "self_close_on_pass": CLOSURE_POLICY.get("self_close_on_pass", True),
         "reasons": reasons,
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by {successor_label}; "

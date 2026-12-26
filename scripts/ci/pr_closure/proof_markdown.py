@@ -42,7 +42,9 @@ def proof_markdown(result: Dict[str, object]) -> str:
         f"not current main): {result.get('successor_merge_commit') or 'none'}\n"
         f"- Shared issue(s): {result['shared_issues'] or 'none'} "
         f"(old {result['old_issues']}, successor {result['successor_issues']})\n"
-        f"- Verdict: **{verdict}** — {result['message']}\n\n"
+        f"- Verdict: **{verdict}** — {result['message']}\n"
+        f"- Bundle audit hash: `{result.get('bundle_hash')}`; approval: none "
+        "(zero approval, builder self-close on PASS; exceptions fail closed)\n\n"
         f"### Old PR changed files\n{bullets(result['old_files'])}\n\n"
         f"### Successor PR changed files\n{bullets(result['successor_files'])}\n\n"
         f"### Old-only functional files\n{bullets(result['old_only_functional'])}\n\n"
@@ -65,12 +67,6 @@ def proof_markdown(result: Dict[str, object]) -> str:
                     else ""
                 )
                 + f": {e['evidence']}"
-                + (
-                    f" (equivalence approved by @{e['approver']}, "
-                    f"proposed by @{e['proposer']})"
-                    if e.get("approver")
-                    else ""
-                )
                 for e in (result.get("absorption") or [])[:50]
             )
             + (
@@ -87,16 +83,14 @@ def proof_markdown(result: Dict[str, object]) -> str:
             + "\n".join(
                 f"- `{r.get('path')}` record={r.get('record_id')} "
                 f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')} — "
-                f"approve with `Obsolete-Approval: record={r.get('record_id')}` "
-                "by someone other than the old PR author "
-                "(approver != proposer; sensitive paths included), "
-                "or harvest the delta."
+                "discard exception, zero approval: harvest the delta "
+                "or prove it absorbed; no approval closes it."
                 for r in (result.get("generated_obsolete") or [])[:50]
             )
             if result.get("generated_obsolete")
             else ""
         )
-        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or approve the generated record above)\n"
+        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or prove absorbed; zero approval)\n"
         f"{bullets(result.get('unabsorbed_functional'))}"
         + "\n\n"
         f"*Verifier: `python3 -m pr_closure --successor-proof` "
