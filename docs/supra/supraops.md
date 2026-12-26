@@ -71,4 +71,4 @@ tool configs), `src/generated/`, `src/data/evaluations/`,
 `config/root-layout.json`; Policy Gate check (t) reads it from the
 trusted base and rejects new root files/folders outside the
 allowlist. Residual root entries are named there with owner/blocker
-and move on touch; root entries only shrink.
+and move on touch; root entries only shrink. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).

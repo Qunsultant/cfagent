@@ -472,8 +472,10 @@ fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
 `config/root-layout.json` is the externalized allowlist/residual
 registry; check (t) reads it from the trusted base, rejects new
 root files/top-level folders outside it, and residual root files
-move on touch. Residuals: `changelog.d/` + `e2e/` real-git
-renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
-eslint/playwright) via workflow GUI under CTO #8516.
+move on touch. Residuals finish (#8708): eslint/playwright/
+drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays
+archived. Remaining residuals: `changelog.d/` + `e2e/` baseline
+PNGs (real-git renames), `.gitleaks.toml` + `drizzle.config.ts`
+(workflow default-discovery, GUI edit CTO #8516).
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.

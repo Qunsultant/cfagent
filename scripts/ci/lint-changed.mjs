@@ -93,7 +93,11 @@ async function main() {
     return 0;
   }
 
-  const eslint = new ESLint({ cwd: process.cwd(), warnIgnored: false });
+  const eslint = new ESLint({
+    cwd: process.cwd(),
+    warnIgnored: false,
+    overrideConfigFile: "config/eslint.config.mjs",
+  });
   const results = await eslint.lintFiles(files);
   const formatter = await eslint.loadFormatter("stylish");
   const output = formatter.format(results);

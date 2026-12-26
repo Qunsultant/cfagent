@@ -31,4 +31,4 @@ Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
 ratchet, generated mirrored contract. Residual sequence:
 changelog.d/e2e real-git renames, tmp + default-discovery tool
-configs via workflow GUI under CTO #8516.
+configs via workflow GUI under CTO #8516. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
