@@ -24,3 +24,12 @@ the workflow-GUI residual under CTO #8516.
 Generation drift way (#8645): `gen:all`/`gen:check` name one
 generator set; the required build runs `gen:check` before
 bundling, so stale generated outputs fail CI by name.
+
+## The Docker install way (#8735)
+
+One npm install pattern in every Dockerfile stage: shared BuildKit
+npm cache mount with locked sharing, prefer-offline, fetch
+retries/timeout, bounded install retry resuming from cache. Never a
+bare `npm ci` in an image — a transient network reset must cost
+minutes, never the whole build, and stages never re-download the
+same dependency tree in parallel.

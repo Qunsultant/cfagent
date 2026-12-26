@@ -106,6 +106,16 @@ run-all executes gates automatically.
   failing the image build closed. Mirrored generated contract
   `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`
   derives cases from every root `Dockerfile*`.
+- **Docker npm install resilience (#8735):** both Dockerfiles, both
+  stages, one install pattern — BuildKit cache mount
+  `--mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked`,
+  `npm ci --prefer-offline --no-audit --no-fund --fetch-retries=5
+  --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+  --fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
+  resuming from the persisted cache. Locked sharing serializes cache
+  access so stages never download the same tree concurrently. The
+  generated docker contract derives mount/retry/optional invariants
+  from every root `Dockerfile*`; a new image without them fails.
 
 - **Root layout (#8698):** externalized `config/root-layout.json`
   (allowed root dirs/files + residuals with home/owner/blocker) is
