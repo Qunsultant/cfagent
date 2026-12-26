@@ -173,7 +173,7 @@ landed-vs-open evidence in this document.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
+[`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
