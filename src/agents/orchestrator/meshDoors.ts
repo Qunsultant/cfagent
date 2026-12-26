@@ -155,20 +155,6 @@ export interface PaymentsAgentDoorStub {
   }): Promise<PaymentRecord>;
 }
 
-function resolveStub<T>(
-  namespace: DurableObjectNamespace | undefined,
-  instanceName: string,
-  door: string,
-): T {
-  if (!namespace) {
-    throw new MeshDoorError(
-      "door_unavailable",
-      `${door} is unavailable: its Durable Object binding is not configured in this deployment.`,
-    );
-  }
-  return namespace.get(namespace.idFromName(instanceName)) as unknown as T;
-}
-
 /**
  * Issue #4467 — the job-status route context, built where the doors live.
  * The acting login rides the verified request header (never a body

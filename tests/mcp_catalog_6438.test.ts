@@ -27,12 +27,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
+  GENERATED_MCP_TOOLS,
   GENERATED_SCREENER_TOOLS,
-  GENERATED_SUPRASOC_TOOLS,
-  GENERATED_OPTIONS_COPILOT_TOOLS,
-  GENERATED_STOCK_COPILOT_TOOLS,
-  GENERATED_TRADING_TOOLS,
-  GENERATED_SUPRADOC_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -130,23 +126,18 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated door tools (screener, count derived from
-    // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
-    // commands (#7793 shrink-only).
+    // the one GENERATED_MCP_TOOLS aggregate (screener count derived
+    // from SCREENER_OPERATIONS), never platform commands (#7793
+    // shrink-only). Families are never re-enumerated here.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
       sortedNames(
         catalog.tools.map((t) => t.name).filter((n) => !factory.some((t) => t.name === n)),
       ),
-    ).toEqual(
-      sortedNames([
-        ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
-        ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
-        ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
-        ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
-        ...GENERATED_TRADING_TOOLS.map((t) => t.name),
-        ...GENERATED_SUPRADOC_TOOLS.map((t) => t.name),
-      ]),
+    ).toEqual(sortedNames(GENERATED_MCP_TOOLS.map((t) => t.name)));
+    // Derived, not counted: generated names are unique.
+    expect(new Set(GENERATED_MCP_TOOLS.map((t) => t.name)).size).toBe(
+      GENERATED_MCP_TOOLS.length,
     );
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
