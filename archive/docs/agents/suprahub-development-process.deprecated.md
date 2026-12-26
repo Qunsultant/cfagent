@@ -1,4 +1,4 @@
-<!-- @deprecated superseded-by: docs/architecture/standards/suprahub-development-process.md (#8773) -->
+<!-- @deprecated superseded-by: docs/architecture/solution/suprahub-solution.md (#8773) -->
 ---
 type: process
 owner: COO-spr9

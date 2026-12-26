@@ -7,12 +7,12 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { MockD1Database } from "./mock-d1";
-import { FakeD1Database } from "./helpers/fakeD1";
-import { DatabaseORM } from "../src/orm";
-import { marketplaceSeedData } from "../src/data/marketplacePorts";
-import type { Env } from "../src/types";
+import { zodSchemaToJsonSchema } from "../../../../src/api/commercialSchemas";
+import { MockD1Database } from "../../../mock-d1";
+import { FakeD1Database } from "../../../helpers/fakeD1";
+import { DatabaseORM } from "../../../../src/orm";
+import { marketplaceSeedData } from "../../../../src/data/marketplacePorts";
+import type { Env } from "../../../../src/types";
 import {
   McpToolFactory,
   ListDatabaseTablesCommand,
@@ -20,26 +20,26 @@ import {
   ManageCategoriesCommand,
   DraftPaymentCommand,
   ConfirmPaymentDraftCommand,
-} from "../src/mcps/openaimp/commands";
-import { McpAgentToolAdapter, createAgentMcpTools } from "../src/agents/mcpAdapter";
-import { McpSystemFacade } from "../src/patterns/facade";
+} from "../../../../src/mcps/openaimp/commands";
+import { McpAgentToolAdapter, createAgentMcpTools } from "../../../../src/agents/mcpAdapter";
+import { McpSystemFacade } from "../../../../src/patterns/facade";
 import {
   PaymentStrategyFactory,
   StripePaymentStrategy,
   PayPalPaymentStrategy,
   LemonSqueezyPaymentStrategy,
   SandboxPaymentStrategy,
-} from "../src/patterns/paymentStrategies";
+} from "../../../../src/patterns/paymentStrategies";
 import {
   AuditEventPublisher,
   TelemetryAuditObserver,
   D1AuditObserver,
-} from "../src/patterns/observer";
+} from "../../../../src/patterns/observer";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "@supra/aud";
-import type { IMcpToolCommand, IPaymentGatewayStrategy, McpToolContext } from "../src/patterns/interfaces";
+import type { IMcpToolCommand, IPaymentGatewayStrategy, McpToolContext } from "../../../../src/patterns/interfaces";
 import { z } from "zod";
 
 describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {

@@ -1997,7 +1997,7 @@ Author the surface once in the capability definition
 mapping in `docs/architecture/standards/index.md`) and generate it
 through the one CTO pipeline (#8116); drift proof is #8646. Residue
 not duplicated here: check (v) `registerTool` ratchet (#8333,
-derived census outside `registerDoors.ts`, only shrinks),
+derived census outside `gateway/registerMcpOperations.ts`, only shrinks),
 check (p) CEO #8450. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
