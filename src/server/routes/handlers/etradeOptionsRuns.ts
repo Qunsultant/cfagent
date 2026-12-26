@@ -13,7 +13,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { readOptionsRuns } from "../../../agents/optionsRuns";
+import { latestOptionsRunHistory } from "../../../supra/suprares/core/screenerCollation";
 import {
   diffScanRuns,
   getIvHistoryEntry,
@@ -28,9 +28,24 @@ import {
 import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
 import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsLatestRuns(ctx: OptionsRouteDeps): Promise<Response> {
+export async function handleOptionsLatestRuns(
+  ctx: OptionsRouteDeps,
+  request?: Request,
+): Promise<Response> {
+  // Issue #8033 — canonical runs are per-user: a missing verified
+  // login must never read tenant-wide (empty login = no filter in
+  // the ledger adapter). Same guard as the sibling history reads.
+  const userLogin = request?.headers.get("x-user-login");
+  if (!userLogin) return unauthenticatedResponse();
   try {
-    const runs = await readOptionsRuns((ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
+    // Issue #8033 — delegate only: the one SupraRes collation
+    // (canonical options runs + absorbed legacy rows, honest
+    // artifact status via SupraDoc) lives in suprares/core.
+    const runs = await latestOptionsRunHistory(
+      ctx.env as unknown as Record<string, unknown>,
+      userLogin,
+      (ctx.agentCtx as { storage?: unknown } | undefined)?.storage,
+    );
     return Response.json({
       count: runs.length,
       runs,
