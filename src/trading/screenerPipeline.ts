@@ -28,25 +28,16 @@
  */
 
 import { DynamicMarketScreener, inferSectorFromCompanyName, resolveStockSector } from "./screener";
-import {
-  filterTechnologySymbols,
-  withRetries,
-} from "./liveScreener";
+import { filterTechnologySymbols, withRetries } from "./liveScreener";
 import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "@supra/set";
 import { withRetry } from "../services/resilience";
+import { getCachedQuoteWithAge, setCachedQuote } from "../services/quoteCache";
 import {
-  getCachedQuoteWithAge,
-  setCachedQuote,
-} from "../services/quoteCache";
-import {
-  YFINANCE_MARKET_UNIVERSE,
+  CURATED_STOCK_UNIVERSE,
   getCuratedStockBySymbol,
   type CuratedStockSecurity,
 } from "../config/curatedStockUniverse";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "./dataProviders/contract";
+import type { DataProvider, DataRunContext } from "./dataProviders/contract";
 import type {
   CapabilityRouteRecord,
   ProviderConfigRecord,
@@ -56,17 +47,11 @@ import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
 import type { FeedSentimentRow } from "@supra/tap";
 import type { DataProviderPorts } from "../data/buildDataProviderPorts";
-import {
-  createNasdaqDataProvider,
-  verifyNasdaqDataProvider,
-} from "./dataProviders/adapters";
-import {
-  DataProviderNotFoundError,
-  DataProviderRegistry,
-} from "./dataProviders/registry";
+import { createNasdaqDataProvider, verifyNasdaqDataProvider } from "./dataProviders/adapters";
+import { DataProviderNotFoundError, DataProviderRegistry } from "./dataProviders/registry";
 import { computeScreeningIndicators } from "./screeningIndicators";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import type { YahooTechnicals } from "./technicals";
 import {
   computeFactorGrades,
@@ -74,9 +59,7 @@ import {
   type FactorGrades,
   type GradeableStock,
 } from "./factorGrades";
-import {
-  type NasdaqStockListing,
-} from "@supra/tap";
+import { type NasdaqStockListing } from "@supra/tap";
 import type { SqlStorage } from "../orm";
 import type {
   Env,
@@ -185,7 +168,8 @@ export interface OpportunityStock {
 // Universe acquisition — the ONLY stage that varies by trigger.
 // ---------------------------------------------------------------------------
 
-export type UniverseMode = "all-listings" | "live-quotes" | "etrade-only" | "yahoo" | "alpaca" | "public";
+export type UniverseMode =
+  "all-listings" | "live-quotes" | "etrade-only" | "yahoo" | "alpaca" | "public";
 
 /**
  * Issue #1007: which data provider feeds a run. A provider changes
@@ -199,8 +183,16 @@ export type UniverseMode = "all-listings" | "live-quotes" | "etrade-only" | "yah
  * this one list so
  * the default bridge reads the same members the type declares.
  */
-export { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "../shared/stockScreenProviders";
-import { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "../shared/stockScreenProviders";
+export {
+  STOCK_SCREEN_PROVIDERS,
+  isStockScreenProvider,
+  type StockScreenProvider,
+} from "../shared/stockScreenProviders";
+import {
+  STOCK_SCREEN_PROVIDERS,
+  isStockScreenProvider,
+  type StockScreenProvider,
+} from "../shared/stockScreenProviders";
 
 /**
  * Issue #5516 — the configured default screen provider, read on every call
@@ -217,7 +209,6 @@ export function defaultStockScreenProvider(): StockScreenProvider {
       `Screen-capable providers: ${STOCK_SCREEN_PROVIDERS.join(", ")}.`,
   );
 }
-
 
 export interface AcquireUniverseOptions {
   mode: UniverseMode;
@@ -429,7 +420,9 @@ export function yahooDepsFromProvider(provider: {
   return {
     fetchYahooQuote: (symbol) => provider.getQuote(symbol),
     ...(typeof provider.getQuotes === "function"
-      ? { fetchYahooBatchQuotes: (symbols: string[]) => provider.getQuotes!(symbols) }
+      ? {
+          fetchYahooBatchQuotes: (symbols: string[]) => provider.getQuotes!(symbols),
+        }
       : {}),
   };
 }
@@ -446,7 +439,7 @@ export function yahooDepsFromProvider(provider: {
  */
 export function bindYahooScreenerDeps(
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): YahooScreenerDeps {
   // Issue #5822 (#4437 slice 1): freshness gate — the provider
   // seam checks the quoteCache before fetching live. A fresh
@@ -462,11 +455,9 @@ export function bindYahooScreenerDeps(
   return {
     fetchYahooQuote: async (symbol: string) => {
       const key = `yahoo:${symbol.toUpperCase()}`;
-      const cached =
-        getCachedQuoteWithAge<MarketDataResearchQuote>(key);
+      const cached = getCachedQuoteWithAge<MarketDataResearchQuote>(key);
       if (cached) return cached.value;
-      const row = (await provider.getQuote!(symbol, runContext))
-        .result as MarketDataResearchQuote;
+      const row = (await provider.getQuote!(symbol, runContext)).result as MarketDataResearchQuote;
       setCachedQuote(key, row);
       return row;
     },
@@ -476,17 +467,15 @@ export function bindYahooScreenerDeps(
             const bySymbol = new Map<string, MarketDataResearchQuote>();
             const missing: string[] = [];
             for (const symbol of symbols) {
-              const cached =
-                getCachedQuoteWithAge<MarketDataResearchQuote>(
-                  `yahoo:${symbol.toUpperCase()}`
-                );
+              const cached = getCachedQuoteWithAge<MarketDataResearchQuote>(
+                `yahoo:${symbol.toUpperCase()}`,
+              );
               if (cached) bySymbol.set(symbol.toUpperCase(), cached.value);
               else missing.push(symbol);
             }
             if (missing.length > 0) {
-              const rows = (
-                await provider.getQuotesBatch!(missing, runContext)
-              ).result as MarketDataResearchQuote[];
+              const rows = (await provider.getQuotesBatch!(missing, runContext))
+                .result as MarketDataResearchQuote[];
               for (const row of rows) {
                 const upper = String(row.symbol || "").toUpperCase();
                 if (!upper) continue;
@@ -498,24 +487,15 @@ export function bindYahooScreenerDeps(
             // absent, exactly as the ungated dep returned them.
             return symbols
               .map((s) => bySymbol.get(s.toUpperCase()))
-              .filter(
-                (r): r is MarketDataResearchQuote => r !== undefined
-              );
+              .filter((r): r is MarketDataResearchQuote => r !== undefined);
           },
         }
       : {}),
   };
 }
 
-/**
- * The Nasdaq universe seam — mirrors YahooScreenerDeps: an injected
- * listings fetcher. Production binds the platform nasdaq provider
- * (bindNasdaqUniverseDeps); tests bind fixtures.
- */
-export interface NasdaqUniverseDeps {
-  /** Fetch the full listings directory. Throws on failure. */
-  fetchListings: () => Promise<NasdaqStockListing[]>;
-}
+export type { NasdaqUniverseDeps } from "./nasdaqUniverseDeps";
+import type { NasdaqUniverseDeps } from "./nasdaqUniverseDeps";
 
 /**
  * Issue #1368: bind the platform nasdaq provider to the pipeline
@@ -526,7 +506,7 @@ export interface NasdaqUniverseDeps {
  */
 export function bindNasdaqUniverseDeps(
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): NasdaqUniverseDeps {
   return {
     fetchListings: async () =>
@@ -546,24 +526,24 @@ export function bindNasdaqUniverseDeps(
 export function nasdaqUniverseProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   const route = routes.find((r) => r.capability === "screenUniverse");
   if (!route || route.primaryProviderId !== "nasdaq") {
     throw new Error(
-      "Nasdaq-mode universe resolution failed: the screenUniverse route does not name nasdaq as primary."
+      "Nasdaq-mode universe resolution failed: the screenUniverse route does not name nasdaq as primary.",
     );
   }
   const config = configs.find((c) => c.id === "nasdaq");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     throw new Error(
-      "Nasdaq-mode universe resolution failed: the nasdaq provider is not enabled (lifecycle state and flag)."
+      "Nasdaq-mode universe resolution failed: the nasdaq provider is not enabled (lifecycle state and flag).",
     );
   }
   const provider = registry.get("nasdaq");
   if (!provider || !provider.capabilities.includes("screenUniverse")) {
     throw new Error(
-      "Nasdaq-mode universe resolution failed: no screenUniverse-capable nasdaq adapter is registered."
+      "Nasdaq-mode universe resolution failed: no screenUniverse-capable nasdaq adapter is registered.",
     );
   }
   return provider;
@@ -609,7 +589,10 @@ export interface NasdaqUniverseRouteBundle {
  */
 export interface NasdaqUniverseRouteBundleInput {
   /** Blob storage for full capture; omitted → outcome-only. */
-  storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> };
+  storage?: {
+    get: (key: string) => Promise<unknown>;
+    put: (key: string, value: unknown) => Promise<void>;
+  };
   env: Env;
   userLogin: string;
   runId: string;
@@ -622,7 +605,7 @@ export interface NasdaqUniverseRouteBundleInput {
 }
 
 export async function nasdaqUniverseRouteBundle(
-  input: NasdaqUniverseRouteBundleInput
+  input: NasdaqUniverseRouteBundleInput,
 ): Promise<NasdaqUniverseRouteBundle> {
   const { storage, env, userLogin, runId } = input;
   const configPort = input.configPort;
@@ -637,9 +620,7 @@ export async function nasdaqUniverseRouteBundle(
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     const verifyDeps = {
       verifier: async () =>
-        verifyNasdaqDataProvider(
-          input.fetchListings ? { fetchListings: input.fetchListings } : {}
-        ),
+        verifyNasdaqDataProvider(input.fetchListings ? { fetchListings: input.fetchListings } : {}),
     };
     await transitionProviderViaPort(configPort, "nasdaq", "verify", userLogin, verifyDeps);
     await transitionProviderViaPort(configPort, "nasdaq", "enable", userLogin, {});
@@ -658,8 +639,8 @@ export async function nasdaqUniverseRouteBundle(
           }
         : {
             outcomeRecorder: capturePort.createFetchOutcomeRecorder(),
-          }
-    )
+          },
+    ),
   );
   return {
     registry,
@@ -704,7 +685,7 @@ export async function nasdaqUniverseSeamFromPorts(
   env: Env,
   userLogin: string,
   storage: NasdaqUniverseRouteBundleInput["storage"] | undefined,
-  ports: DataProviderPorts
+  ports: DataProviderPorts,
 ): Promise<NasdaqUniverseSeam | undefined> {
   try {
     const bundle = await nasdaqUniverseRouteBundle({
@@ -732,9 +713,7 @@ export async function nasdaqUniverseSeamFromPorts(
  * nasdaq not enabled, fetch failure — becomes the existing
  * error-result shape naming the route/provider.
  */
-async function resolveAllListings(
-  opts: AcquireUniverseOptions
-): Promise<NasdaqStockListing[]> {
+async function resolveAllListings(opts: AcquireUniverseOptions): Promise<NasdaqStockListing[]> {
   // #7838: a live-feed failure or empty feed serves the labeled
   // last-good/curated universe — never silent, never hard-fail while a
   // labeled universe exists (provenance rides every listing). Seam,
@@ -750,7 +729,7 @@ async function resolveAllListings(
     const provider = nasdaqUniverseProviderFromRoute(
       opts.universeRoute.registry,
       opts.universeRoute.configs,
-      opts.universeRoute.routes
+      opts.universeRoute.routes,
     );
     const deps = bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext);
     fetchListings = () => deps.fetchListings();
@@ -781,7 +760,7 @@ async function resolveAllListings(
  */
 async function resolveUniverseListings(
   opts: AcquireUniverseOptions,
-  mode: "live-quotes" | "etrade-only" | "alpaca" | "public"
+  mode: "live-quotes" | "etrade-only" | "alpaca" | "public",
 ): Promise<NasdaqStockListing[]> {
   if (opts.symbols) return opts.symbols;
   if (opts.universeDeps) {
@@ -791,13 +770,13 @@ async function resolveUniverseListings(
     const provider = nasdaqUniverseProviderFromRoute(
       opts.universeRoute.registry,
       opts.universeRoute.configs,
-      opts.universeRoute.routes
+      opts.universeRoute.routes,
     );
     const deps = bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext);
     return withRetries(() => deps.fetchListings(), "Nasdaq listings");
   }
   throw new Error(
-    `${mode} mode requires universeDeps or universeRoute when symbols are absent (#1378)`
+    `${mode} mode requires universeDeps or universeRoute when symbols are absent (#1378)`,
   );
 }
 
@@ -820,24 +799,22 @@ async function resolveUniverseListings(
 export function yahooQuoteProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   const route = routes.find((r) => r.capability === "quotes");
   if (!route) {
-    throw new Error(
-      "Yahoo-mode quote resolution failed: no quotes route exists."
-    );
+    throw new Error("Yahoo-mode quote resolution failed: no quotes route exists.");
   }
   const config = configs.find((c) => c.id === "yahoo");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     throw new Error(
-      "Yahoo-mode quote resolution failed: the yahoo provider is not enabled (lifecycle state and flag)."
+      "Yahoo-mode quote resolution failed: the yahoo provider is not enabled (lifecycle state and flag).",
     );
   }
   const provider = registry.get("yahoo");
   if (!provider || !provider.capabilities.includes("quotes")) {
     throw new Error(
-      "Yahoo-mode quote resolution failed: no quotes-capable yahoo adapter is registered."
+      "Yahoo-mode quote resolution failed: no quotes-capable yahoo adapter is registered.",
     );
   }
   return provider;
@@ -883,7 +860,7 @@ export interface QuoteScreenerDeps {
 export function etradeQuoteProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   return registry.resolveNamedProvider("quotes", "etrade", configs, routes);
 }
@@ -901,7 +878,7 @@ export function etradeQuoteProviderFromRoute(
 export function quotesProvidersFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): { primary: DataProvider; gapFill?: DataProvider } {
   const primary = etradeQuoteProviderFromRoute(registry, configs, routes);
   return { primary };
@@ -921,21 +898,19 @@ export function quotesProvidersFromRoute(
 export function bindEtradeQuoteDeps(
   provider: DataProvider,
   runContext: DataRunContext,
-  providerId: "etrade" | "alpaca" | "public" = "etrade"
+  providerId: "etrade" | "alpaca" | "public" = "etrade",
 ): QuoteScreenerDeps {
   // Issue #5822: freshness gate, same idiom as
   // bindYahooScreenerDeps above — the cache namespace is the
   // provider id, so a row cached for one provider is never served
   // to another. The alpaca/public binds pass their own id.
-  const keyFor = (symbol: string) =>
-    `${providerId}:${symbol.toUpperCase()}`;
+  const keyFor = (symbol: string) => `${providerId}:${symbol.toUpperCase()}`;
   return {
     fetchQuote: async (symbol: string) => {
       const key = keyFor(symbol);
       const cached = getCachedQuoteWithAge<ETradeQuote>(key);
       if (cached) return cached.value;
-      const row = (await provider.getQuote!(symbol, runContext))
-        .result as ETradeQuote;
+      const row = (await provider.getQuote!(symbol, runContext)).result as ETradeQuote;
       setCachedQuote(key, row);
       return row;
     },
@@ -945,16 +920,13 @@ export function bindEtradeQuoteDeps(
             const bySymbol = new Map<string, ETradeQuote>();
             const missing: string[] = [];
             for (const symbol of symbols) {
-              const cached = getCachedQuoteWithAge<ETradeQuote>(
-                keyFor(symbol)
-              );
+              const cached = getCachedQuoteWithAge<ETradeQuote>(keyFor(symbol));
               if (cached) bySymbol.set(symbol.toUpperCase(), cached.value);
               else missing.push(symbol);
             }
             if (missing.length > 0) {
-              const rows = (
-                await provider.getQuotesBatch!(missing, runContext)
-              ).result as ETradeQuote[];
+              const rows = (await provider.getQuotesBatch!(missing, runContext))
+                .result as ETradeQuote[];
               for (const row of rows) {
                 const upper = String(row.symbol || "").toUpperCase();
                 if (!upper) continue;
@@ -984,7 +956,7 @@ export function bindEtradeQuoteDeps(
  */
 export function bindAlpacaQuoteDeps(
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): QuoteScreenerDeps {
   // Issue #5822: the namespace matters now — the alpaca bind
   // passes its own id so the freshness gate caches under
@@ -1003,7 +975,7 @@ export function bindAlpacaQuoteDeps(
  */
 export function bindPublicQuoteDeps(
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): QuoteScreenerDeps {
   // Issue #5822: the namespace matters now — the public bind
   // passes its own id so the freshness gate caches under
@@ -1022,24 +994,22 @@ export function bindPublicQuoteDeps(
 export function alpacaQuoteProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   const route = routes.find((r) => r.capability === "quotes");
   if (!route) {
-    throw new Error(
-      "Alpaca-mode quote resolution failed: no quotes route exists."
-    );
+    throw new Error("Alpaca-mode quote resolution failed: no quotes route exists.");
   }
   const config = configs.find((c) => c.id === "alpaca");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     throw new Error(
-      "Alpaca-mode quote resolution failed: the alpaca provider is not enabled (lifecycle state and flag)."
+      "Alpaca-mode quote resolution failed: the alpaca provider is not enabled (lifecycle state and flag).",
     );
   }
   const provider = registry.get("alpaca");
   if (!provider || !provider.capabilities.includes("quotes")) {
     throw new Error(
-      "Alpaca-mode quote resolution failed: no quotes-capable alpaca adapter is registered."
+      "Alpaca-mode quote resolution failed: no quotes-capable alpaca adapter is registered.",
     );
   }
   return provider;
@@ -1057,24 +1027,22 @@ export function alpacaQuoteProviderFromRoute(
 export function publicQuoteProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   const route = routes.find((r) => r.capability === "quotes");
   if (!route) {
-    throw new Error(
-      "Public-mode quote resolution failed: no quotes route exists."
-    );
+    throw new Error("Public-mode quote resolution failed: no quotes route exists.");
   }
   const config = configs.find((c) => c.id === "public");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     throw new Error(
-      "Public-mode quote resolution failed: the public provider is not enabled (lifecycle state and flag)."
+      "Public-mode quote resolution failed: the public provider is not enabled (lifecycle state and flag).",
     );
   }
   const provider = registry.get("public");
   if (!provider || !provider.capabilities.includes("quotes")) {
     throw new Error(
-      "Public-mode quote resolution failed: no quotes-capable public adapter is registered."
+      "Public-mode quote resolution failed: no quotes-capable public adapter is registered.",
     );
   }
   return provider;
@@ -1093,7 +1061,7 @@ export function publicQuoteProviderFromRoute(
  */
 export function bindYahooQuoteDeps(
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): QuoteScreenerDeps {
   return {
     fetchQuote: async (symbol: string) => {
@@ -1140,7 +1108,7 @@ export function bindYahooQuoteDeps(
 export function bindLiveQuotesQuoteDeps(
   primary: DataProvider,
   gapFill: DataProvider | undefined,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): QuoteScreenerDeps {
   const primaryDeps = bindEtradeQuoteDeps(primary, runContext);
   // Issue #5822: the gap-fill leg reads through the gated Yahoo
@@ -1177,7 +1145,11 @@ export function bindLiveQuotesQuoteDeps(
       try {
         const prime = await primaryDeps.fetchQuote(symbol);
         if (prime && prime.lastPrice > 0) {
-          return { ...prime, source: "E*TRADE live", quoteStatus: "LIVE" } as ETradeQuote;
+          return {
+            ...prime,
+            source: "E*TRADE live",
+            quoteStatus: "LIVE",
+          } as ETradeQuote;
         }
         if (gapQuote) {
           const filled = await gapQuote(symbol);
@@ -1236,17 +1208,14 @@ export function bindLiveQuotesQuoteDeps(
  */
 export function yahooQuoteToPipelineQuote(
   live: MarketDataResearchQuote,
-  base?: CuratedStockSecurity
+  base?: CuratedStockSecurity,
 ): ETradeQuote | null {
   if (!live || live.provenance !== "live" || !(live.price > 0)) return null;
   const symbol = (live.symbol || base?.symbol || "").toUpperCase();
   if (!symbol) return null;
-  const prevClose =
-    live.previousClose ||
-    Number((live.price - live.change).toFixed(2));
+  const prevClose = live.previousClose || Number((live.price - live.change).toFixed(2));
   const change = Number((live.price - prevClose).toFixed(2));
-  const changePercent =
-    prevClose > 0 ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
+  const changePercent = prevClose > 0 ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
   return {
     symbol,
     companyName: live.companyName || base?.companyName || symbol,
@@ -1303,7 +1272,7 @@ export async function fetchYahooQuotes(
      */
     budget?: StockSubrequestBudget;
     onBudgetDeferred?: (symbols: string[]) => void;
-  }
+  },
 ): Promise<ETradeQuote[]> {
   const policy = deps.retryPolicy ?? DEFAULT_PIPELINE_POLICY.retry.acquisition;
   const bySymbol = new Map<string, ETradeQuote>();
@@ -1339,13 +1308,10 @@ export async function fetchYahooQuotes(
             return deps.fetchYahooBatchQuotes!(chunk);
           },
           policy,
-          { label: `yahoo-batch:${chunk.length}`, sleep: deps.retrySleep }
+          { label: `yahoo-batch:${chunk.length}`, sleep: deps.retrySleep },
         );
         for (const live of batch) {
-          const adapted = yahooQuoteToPipelineQuote(
-            live,
-            getCuratedStockBySymbol(live.symbol)
-          );
+          const adapted = yahooQuoteToPipelineQuote(live, getCuratedStockBySymbol(live.symbol));
           if (adapted) bySymbol.set(adapted.symbol.toUpperCase(), adapted);
         }
       } catch (err) {
@@ -1361,7 +1327,7 @@ export async function fetchYahooQuotes(
   const missing = symbols.filter(
     (s) =>
       !bySymbol.has(s.toUpperCase()) &&
-      !deferredSymbols.some((d) => d.toUpperCase() === s.toUpperCase())
+      !deferredSymbols.some((d) => d.toUpperCase() === s.toUpperCase()),
   );
   const quotes: ETradeQuote[] = [];
   const CONCURRENCY = 10;
@@ -1394,21 +1360,16 @@ export async function fetchYahooQuotes(
               throw stockBudgetError();
             }
             const live = await deps.fetchYahooQuote(symbol);
-            const adapted = yahooQuoteToPipelineQuote(
-              live,
-              getCuratedStockBySymbol(symbol)
-            );
+            const adapted = yahooQuoteToPipelineQuote(live, getCuratedStockBySymbol(symbol));
             if (!adapted) {
-              throw new Error(
-                `Yahoo Finance returned no live quote for ${symbol}`
-              );
+              throw new Error(`Yahoo Finance returned no live quote for ${symbol}`);
             }
             return adapted;
           },
           policy,
-          { label: `yahoo:${symbol}`, sleep: deps.retrySleep }
+          { label: `yahoo:${symbol}`, sleep: deps.retrySleep },
         );
-      })
+      }),
     );
     for (const r of results) {
       if (r.status === "fulfilled" && r.value) quotes.push(r.value);
@@ -1417,9 +1378,7 @@ export async function fetchYahooQuotes(
   if (deferredSymbols.length > 0) opts?.onBudgetDeferred?.(deferredSymbols);
   for (const q of quotes) bySymbol.set(q.symbol.toUpperCase(), q);
   // Input order, batch and per-symbol results merged.
-  return symbols
-    .map((s) => bySymbol.get(s.toUpperCase()))
-    .filter((q): q is ETradeQuote => !!q);
+  return symbols.map((s) => bySymbol.get(s.toUpperCase())).filter((q): q is ETradeQuote => !!q);
 }
 
 /**
@@ -1428,7 +1387,7 @@ export async function fetchYahooQuotes(
  * listings. Membership only — prices always come from live quotes.
  */
 export function yahooUniverseListings(): NasdaqStockListing[] {
-  return YFINANCE_MARKET_UNIVERSE.map((item) => ({
+  return CURATED_STOCK_UNIVERSE.map((item) => ({
     symbol: item.symbol,
     companyName: item.companyName,
     exchange: item.exchange,
@@ -1447,10 +1406,7 @@ export function yahooUniverseListings(): NasdaqStockListing[] {
  * structurally — it only reads `.exchange` — so call sites keep their
  * own listing types.
  */
-function applyExchangeScope<T extends { exchange: string }>(
-  listings: T[],
-  exchange?: string
-): T[] {
+function applyExchangeScope<T extends { exchange: string }>(listings: T[], exchange?: string): T[] {
   if (!exchange || exchange === "ALL") return listings;
   const wanted = exchange.toUpperCase();
   return listings.filter((listing) => listing.exchange.toUpperCase() === wanted);
@@ -1463,9 +1419,7 @@ function applyExchangeScope<T extends { exchange: string }>(
  * Returns quotes ready for screenWithQuotes plus discovery metadata
  * for the UI.
  */
-export async function acquireUniverse(
-  opts: AcquireUniverseOptions
-): Promise<AcquiredUniverse> {
+export async function acquireUniverse(opts: AcquireUniverseOptions): Promise<AcquiredUniverse> {
   // Issue #1007: yahoo mode — Yahoo Finance as a data-source adapter
   // inside this pipeline. Quotes arrive already adapted to the
   // pipeline quote shape with RSI/MACD as data fields (helpers above,
@@ -1489,15 +1443,13 @@ export async function acquireUniverse(
       throw new Error(
         "The selected Yahoo universe contains no listings" +
           (opts.exchange && opts.exchange !== "ALL" ? ` in exchange scope ${opts.exchange}` : "") +
-          "; no static symbols were substituted."
+          "; no static symbols were substituted.",
       );
     }
     // Issue #1770: the run's subrequest budget bounds Yahoo
     // acquisition exactly like the E*TRADE legs below; deferred
     // symbols are a named reason, not yahoo-unavailable.
-    const budget = createStockSubrequestBudget(
-      cfg.acquisition.maxSubrequestsPerRun
-    );
+    const budget = createStockSubrequestBudget(cfg.acquisition.maxSubrequestsPerRun);
     const budgetDeferred: string[] = [];
     const quotes = await fetchYahooQuotes(
       limited.map((l) => l.symbol),
@@ -1505,26 +1457,23 @@ export async function acquireUniverse(
       {
         budget,
         onBudgetDeferred: (symbols) => budgetDeferred.push(...symbols),
-      }
+      },
     );
     // Issue #4439: stamp each quote with its listing exchange, so the
     // filter stage can see the scope the acquisition applied.
     const listingsBySymbol = new Map(
-      limited.map((listing) => [listing.symbol.toUpperCase(), listing])
+      limited.map((listing) => [listing.symbol.toUpperCase(), listing]),
     );
     for (const quote of quotes) {
       const listing = listingsBySymbol.get(quote.symbol.toUpperCase());
       if (listing) quote.listingExchange = listing.exchange.toUpperCase();
     }
     const quotedSymbols = new Set(quotes.map((q) => q.symbol.toUpperCase()));
-    const failed = limited
-      .map((l) => l.symbol)
-      .filter((s) => !quotedSymbols.has(s.toUpperCase()));
+    const failed = limited.map((l) => l.symbol).filter((s) => !quotedSymbols.has(s.toUpperCase()));
     const deferredSet = new Set(budgetDeferred.map((s) => s.toUpperCase()));
     const failureReasons: Record<string, number> = {};
     if (failed.length - budgetDeferred.length > 0) {
-      failureReasons["yahoo-unavailable"] =
-        failed.length - budgetDeferred.length;
+      failureReasons["yahoo-unavailable"] = failed.length - budgetDeferred.length;
     }
     if (budgetDeferred.length > 0) {
       failureReasons["request-budget"] = budgetDeferred.length;
@@ -1532,11 +1481,13 @@ export async function acquireUniverse(
     if (quotes.length === 0) {
       throw new Error(
         `Yahoo Finance unavailable: no live quotes returned (0 of ${limited.length} symbols quoted` +
-          (failed.length > 0 ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})` : "") +
+          (failed.length > 0
+            ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})`
+            : "") +
           (budgetDeferred.length > 0
             ? ` (failure reasons: request-budget=${budgetDeferred.length})`
             : "") +
-          `). No fallback data substituted.`
+          `). No fallback data substituted.`,
       );
     }
     const partial: PartialQuoteQualification | undefined =
@@ -1551,7 +1502,7 @@ export async function acquireUniverse(
               .map((s) =>
                 deferredSet.has(s.toUpperCase())
                   ? `${s}: request-budget (${STOCK_SUBREQUEST_BUDGET_DEFERRED_REASON})`
-                  : `${s}: yahoo-unavailable (Yahoo Finance returned no live quote)`
+                  : `${s}: yahoo-unavailable (Yahoo Finance returned no live quote)`,
               ),
           }
         : undefined;
@@ -1585,13 +1536,11 @@ export async function acquireUniverse(
     // Issue #1770: same run budget as the etrade-only leg below —
     // batch + per-symbol passes share one ledger per run, and
     // budget-deferred symbols are never re-attempted.
-    const budget = createStockSubrequestBudget(
-      cfg.acquisition.maxSubrequestsPerRun
-    );
+    const budget = createStockSubrequestBudget(cfg.acquisition.maxSubrequestsPerRun);
     const budgetDeferred = new Set<string>();
     const symbols = applyExchangeScope(
       opts.symbols ?? filterTechnologySymbols(await resolveUniverseListings(opts, "live-quotes")),
-      opts.exchange
+      opts.exchange,
     );
     const maxSymbols = opts.maxSymbols ?? cfg.acquisition.defaultMaxSymbols;
     const limited = maxSymbols > 0 ? symbols.slice(0, maxSymbols) : symbols;
@@ -1616,7 +1565,7 @@ export async function acquireUniverse(
     const failureSamples: string[] = [];
     const quoteErrors = new Map<string, unknown>();
     const listingsBySymbol = new Map(
-      limited.map((listing) => [listing.symbol.toUpperCase(), listing])
+      limited.map((listing) => [listing.symbol.toUpperCase(), listing]),
     );
     const CONCURRENCY = Math.min(cfg.acquisition.quoteConcurrency, 5);
     const BATCH_PAUSE_MS = 500;
@@ -1627,10 +1576,7 @@ export async function acquireUniverse(
     // Issue #4431 (S5/N3): a row with no source is "unknown", never
     // a guessed provider — the old "E*TRADE live" fallback mislabelled
     // provenance the composer never stamped.
-    const acceptQuote = (
-      listing: NasdaqStockListing,
-      live: ETradeQuote | null
-    ): boolean => {
+    const acceptQuote = (listing: NasdaqStockListing, live: ETradeQuote | null): boolean => {
       if (!live || !(live.lastPrice > 0)) return false;
       if (quotedSymbols.has(listing.symbol.toUpperCase())) return true;
       quotes.push({
@@ -1639,7 +1585,11 @@ export async function acquireUniverse(
         companyName: live.companyName || listing.companyName,
         // Issue #4439: the listing row is the authority for exchange.
         listingExchange: listing.exchange.toUpperCase(),
-        sector: resolveStockSector(listing.symbol, live.companyName || listing.companyName, live.sector || listing.sector),
+        sector: resolveStockSector(
+          listing.symbol,
+          live.companyName || listing.companyName,
+          live.sector || listing.sector,
+        ),
         source: live.source ?? "unknown",
         quoteStatus: live.quoteStatus || "LIVE",
       } as ETradeQuote);
@@ -1663,21 +1613,15 @@ export async function acquireUniverse(
         const chunk = requestedSymbols.slice(i, i + batchSize);
         let batchAttempts = 0;
         try {
-          const batchQuotes = await withRetries(
-            () => {
-              batchAttempts++;
-              if (batchAttempts > 1 && !budget.tryConsume()) {
-                throw stockBudgetError();
-              }
-              return opts.quoteDeps!.fetchQuotes!(chunk);
-            },
-            "Live quotes batch"
-          );
+          const batchQuotes = await withRetries(() => {
+            batchAttempts++;
+            if (batchAttempts > 1 && !budget.tryConsume()) {
+              throw stockBudgetError();
+            }
+            return opts.quoteDeps!.fetchQuotes!(chunk);
+          }, "Live quotes batch");
           const bySymbol = new Map(
-            batchQuotes.map((quote) => [
-              String(quote.symbol || "").toUpperCase(),
-              quote,
-            ])
+            batchQuotes.map((quote) => [String(quote.symbol || "").toUpperCase(), quote]),
           );
           for (const symbol of chunk) {
             const listing = listingsBySymbol.get(symbol.toUpperCase());
@@ -1688,7 +1632,9 @@ export async function acquireUniverse(
             } else if (!acceptQuote(listing, live)) {
               quoteErrors.set(
                 symbol,
-                new Error(`No live quote returned for ${symbol} [zero-price(lastPrice=${live.lastPrice})]`)
+                new Error(
+                  `No live quote returned for ${symbol} [zero-price(lastPrice=${live.lastPrice})]`,
+                ),
               );
             }
           }
@@ -1715,8 +1661,7 @@ export async function acquireUniverse(
       .map((listing) => listing.symbol)
       .filter(
         (symbol) =>
-          !quotedSymbols.has(symbol.toUpperCase()) &&
-          !budgetDeferred.has(symbol.toUpperCase())
+          !quotedSymbols.has(symbol.toUpperCase()) && !budgetDeferred.has(symbol.toUpperCase()),
       );
     const retryBudget = Math.max(0, cfg.acquisition.maxIndividualQuoteRetries);
     const retrySymbols = missingSymbols.slice(0, retryBudget);
@@ -1746,7 +1691,7 @@ export async function acquireUniverse(
               return opts.quoteDeps!.fetchQuote(symbol);
             },
             "Live quote",
-            symbol
+            symbol,
           );
           if (!live || !(live.lastPrice > 0)) {
             // Preserve the underlying state for diagnostics: distinguish
@@ -1755,7 +1700,7 @@ export async function acquireUniverse(
             throw new Error(`No live quote returned for ${symbol} [${detail}]`);
           }
           return { symbol, live, deferred: false as const };
-        })
+        }),
       );
       for (let j = 0; j < results.length; j++) {
         const r = results[j];
@@ -1808,14 +1753,19 @@ export async function acquireUniverse(
       const authFailures = failureReasons["auth"] ?? 0;
       if (authFailures > 0) {
         const { BusinessError } = await import("../outcomes/outcomeAspects");
-        throw new BusinessError("FAILURE_AUTH_TOKEN_EXPIRED", { failedCount: failed.length, authFailures });
+        throw new BusinessError("FAILURE_AUTH_TOKEN_EXPIRED", {
+          failedCount: failed.length,
+          authFailures,
+        });
       }
       throw new Error(
         `Live quotes unavailable: ${providerLabel} returned no live quotes (${quotes.length} of ${limited.length} symbols quoted` +
-          (failed.length > 0 ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})` : "") +
+          (failed.length > 0
+            ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})`
+            : "") +
           (reasonSummary ? ` (failure reasons: ${reasonSummary})` : "") +
           (failureSamples.length > 0 ? ` (diagnostics: ${failureSamples.join("; ")})` : "") +
-          `). No fallback data substituted.`
+          `). No fallback data substituted.`,
       );
     }
     const gapFillCount = quotes.filter((q) => q.source === YAHOO_QUOTE_SOURCE).length;
@@ -1839,7 +1789,9 @@ export async function acquireUniverse(
         listingCount: quotes.length,
         message: partial
           ? `Partial screen — qualified results: live quotes covered ${quotes.length} of ${limited.length} symbols ` +
-            (gapFillLabel && gapFillCount > 0 ? `(${gapFillLabel} gap-fill covered ${gapFillCount}) ` : "") +
+            (gapFillLabel && gapFillCount > 0
+              ? `(${gapFillLabel} gap-fill covered ${gapFillCount}) `
+              : "") +
             `(${failed.length} unavailable: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""}` +
             (reasonSummary ? `; failure reasons: ${reasonSummary}` : "") +
             `). Screen ran on the quoted subset only; no fallback data substituted.`
@@ -1921,8 +1873,14 @@ export async function acquireUniverse(
   function safeQuoteFailure(reason: unknown): string {
     const message = reason instanceof Error ? reason.message : String(reason);
     return message
-      .replace(/\b(oauth_(?:token|token_secret|signature|consumer_key|consumer_secret))=[^\s&,]+/gi, "$1=[redacted]")
-      .replace(/\b(accessToken|accessTokenSecret|consumerSecret|tokenSecret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+      .replace(
+        /\b(oauth_(?:token|token_secret|signature|consumer_key|consumer_secret))=[^\s&,]+/gi,
+        "$1=[redacted]",
+      )
+      .replace(
+        /\b(accessToken|accessTokenSecret|consumerSecret|tokenSecret)\s*[:=]\s*[^\s,;]+/gi,
+        "$1=[redacted]",
+      )
       .replace(/[\r\n]+/g, " ")
       .slice(0, 180);
   }
@@ -1953,13 +1911,17 @@ export async function acquireUniverse(
     // tracked separately so the per-symbol pass never re-attempts
     // them and the final loop reports request-budget, not a broker
     // failure, for them.
-    const budget = createStockSubrequestBudget(
-      cfg.acquisition.maxSubrequestsPerRun
-    );
+    const budget = createStockSubrequestBudget(cfg.acquisition.maxSubrequestsPerRun);
     const budgetDeferred = new Set<string>();
     const symbols = applyExchangeScope(
-      opts.symbols ?? filterTechnologySymbols(await resolveUniverseListings(opts, opts.mode === "etrade-only" ? "etrade-only" : opts.mode)),
-      opts.exchange
+      opts.symbols ??
+        filterTechnologySymbols(
+          await resolveUniverseListings(
+            opts,
+            opts.mode === "etrade-only" ? "etrade-only" : opts.mode,
+          ),
+        ),
+      opts.exchange,
     );
     const maxSymbols = opts.maxSymbols ?? cfg.acquisition.defaultMaxSymbols;
     const limited = maxSymbols > 0 ? symbols.slice(0, maxSymbols) : symbols;
@@ -1967,7 +1929,7 @@ export async function acquireUniverse(
       throw new Error(
         "The selected live universe contains no listings" +
           (opts.exchange && opts.exchange !== "ALL" ? ` in exchange scope ${opts.exchange}` : "") +
-          "; no static symbols were substituted."
+          "; no static symbols were substituted.",
       );
     }
     const quotes: ETradeQuote[] = [];
@@ -1980,16 +1942,13 @@ export async function acquireUniverse(
     // per-symbol retry result (which is the more specific one).
     const quoteErrors = new Map<string, unknown>();
     const listingsBySymbol = new Map(
-      limited.map((listing) => [listing.symbol.toUpperCase(), listing])
+      limited.map((listing) => [listing.symbol.toUpperCase(), listing]),
     );
     // Lower concurrency + pacing: the provider rate-limits rapid quote bursts.
     const CONCURRENCY = Math.min(cfg.acquisition.quoteConcurrency, 5);
     const BATCH_PAUSE_MS = 500;
 
-    const acceptQuote = (
-      listing: NasdaqStockListing,
-      live: ETradeQuote | null
-    ): boolean => {
+    const acceptQuote = (listing: NasdaqStockListing, live: ETradeQuote | null): boolean => {
       if (!live || !(live.lastPrice > 0)) return false;
       if (quotedSymbols.has(listing.symbol.toUpperCase())) return true;
       quotes.push({
@@ -2004,8 +1963,16 @@ export async function acquireUniverse(
         // This provider's quote payloads do not reliably include sector. The
         // dynamically fetched Nasdaq listing row does, and resolveStockSector
         // provides curated/inferred enrichment.
-        sector: resolveStockSector(listing.symbol, live.companyName || listing.companyName, live.sector || listing.sector),
-        source: isAlpacaQuotes ? "Alpaca live" : isPublicQuotes ? "Public.com live" : "E*TRADE live",
+        sector: resolveStockSector(
+          listing.symbol,
+          live.companyName || listing.companyName,
+          live.sector || listing.sector,
+        ),
+        source: isAlpacaQuotes
+          ? "Alpaca live"
+          : isPublicQuotes
+            ? "Public.com live"
+            : "E*TRADE live",
         quoteStatus: "LIVE",
       } as ETradeQuote);
       quotedSymbols.add(listing.symbol.toUpperCase());
@@ -2034,21 +2001,15 @@ export async function acquireUniverse(
         const chunk = requestedSymbols.slice(i, i + batchSize);
         let batchAttempts = 0;
         try {
-          const batchQuotes = await withRetries(
-            () => {
-              batchAttempts++;
-              if (batchAttempts > 1 && !budget.tryConsume()) {
-                throw stockBudgetError();
-              }
-              return opts.quoteDeps!.fetchQuotes!(chunk);
-            },
-            `${quoteProviderName} batch quote`
-          );
+          const batchQuotes = await withRetries(() => {
+            batchAttempts++;
+            if (batchAttempts > 1 && !budget.tryConsume()) {
+              throw stockBudgetError();
+            }
+            return opts.quoteDeps!.fetchQuotes!(chunk);
+          }, `${quoteProviderName} batch quote`);
           const bySymbol = new Map(
-            batchQuotes.map((quote) => [
-              String(quote.symbol || "").toUpperCase(),
-              quote,
-            ])
+            batchQuotes.map((quote) => [String(quote.symbol || "").toUpperCase(), quote]),
           );
           for (const symbol of chunk) {
             const listing = listingsBySymbol.get(symbol.toUpperCase());
@@ -2057,12 +2018,12 @@ export async function acquireUniverse(
             if (!live) {
               quoteErrors.set(
                 symbol,
-                new Error(`${quoteProviderName} batch quote omitted ${symbol}`)
+                new Error(`${quoteProviderName} batch quote omitted ${symbol}`),
               );
             } else if (!acceptQuote(listing, live)) {
               quoteErrors.set(
                 symbol,
-                new Error(`${quoteProviderName} returned zero-price quote for ${symbol}`)
+                new Error(`${quoteProviderName} returned zero-price quote for ${symbol}`),
               );
             }
           }
@@ -2090,8 +2051,7 @@ export async function acquireUniverse(
       .map((listing) => listing.symbol)
       .filter(
         (symbol) =>
-          !quotedSymbols.has(symbol.toUpperCase()) &&
-          !budgetDeferred.has(symbol.toUpperCase())
+          !quotedSymbols.has(symbol.toUpperCase()) && !budgetDeferred.has(symbol.toUpperCase()),
       );
     const retryBudget = Math.max(0, cfg.acquisition.maxIndividualQuoteRetries);
     const retrySymbols = missingSymbols.slice(0, retryBudget);
@@ -2121,7 +2081,7 @@ export async function acquireUniverse(
               return opts.quoteDeps!.fetchQuote(symbol);
             },
             quoteProviderName,
-            symbol
+            symbol,
           );
           if (!live || !(live.lastPrice > 0)) {
             // Preserve the underlying state for diagnostics: distinguish
@@ -2130,7 +2090,7 @@ export async function acquireUniverse(
             throw new Error(`${quoteProviderName} returned no quote for ${symbol} [${detail}]`);
           }
           return { symbol, live, deferred: false as const };
-        })
+        }),
       );
       for (let j = 0; j < results.length; j++) {
         const r = results[j];
@@ -2191,14 +2151,19 @@ export async function acquireUniverse(
       // failure is a Public token failure, never an E*TRADE OAuth code.
       if (authFailures > 0 && !isNonEtradeQuotes) {
         const { BusinessError } = await import("../outcomes/outcomeAspects");
-        throw new BusinessError("FAILURE_AUTH_TOKEN_EXPIRED", { failedCount: failed.length, authFailures });
+        throw new BusinessError("FAILURE_AUTH_TOKEN_EXPIRED", {
+          failedCount: failed.length,
+          authFailures,
+        });
       }
       throw new Error(
         `${quoteProviderName} unavailable: no live quotes returned (${quotes.length} of ${limited.length} symbols quoted` +
-          (failed.length > 0 ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})` : "") +
+          (failed.length > 0
+            ? ` (failed: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})`
+            : "") +
           (reasonSummary ? ` (failure reasons: ${reasonSummary})` : "") +
           (failureSamples.length > 0 ? ` (diagnostics: ${failureSamples.join("; ")})` : "") +
-          `). No fallback data substituted.`
+          `). No fallback data substituted.`,
       );
     }
     const partial: PartialQuoteQualification | undefined =
@@ -2234,9 +2199,7 @@ export async function acquireUniverse(
   const sourceCounts: Record<string, number> = {};
   let listings: NasdaqStockListing[];
   try {
-    listings =
-      DynamicMarketScreener.getTestListingsFixture() ??
-      (await resolveAllListings(opts));
+    listings = DynamicMarketScreener.getTestListingsFixture() ?? (await resolveAllListings(opts));
     if (!DynamicMarketScreener.getTestListingsFixture() && (!listings || listings.length === 0)) {
       const { BusinessError } = await import("../outcomes/outcomeAspects");
       throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
@@ -2268,7 +2231,7 @@ export async function acquireUniverse(
     const reason =
       error instanceof Error &&
       typeof (error as unknown as { context?: { reason?: unknown } }).context?.reason === "string"
-        ? ((error as unknown as { context: { reason: string } }).context.reason)
+        ? (error as unknown as { context: { reason: string } }).context.reason
         : undefined;
     const message = reason ?? (error instanceof Error ? error.message : String(error));
     return {
@@ -2296,12 +2259,9 @@ export async function acquireUniverse(
   // its price. Keep symbol-only rows for universe resolution elsewhere, but do
   // not render a made-up zero-price quote in this view.
   selectedListings = selectedListings.filter(
-    (listing) => typeof listing.lastPrice === "number" && listing.lastPrice > 0
+    (listing) => typeof listing.lastPrice === "number" && listing.lastPrice > 0,
   );
-  if (
-    selectedListings.length === 0 &&
-    !DynamicMarketScreener.getTestListingsFixture()
-  ) {
+  if (selectedListings.length === 0 && !DynamicMarketScreener.getTestListingsFixture()) {
     selectedListings = listings;
   }
   sourceCounts.selectedListings = selectedListings.length;
@@ -2326,9 +2286,7 @@ export async function acquireUniverse(
 
   const quotes: ETradeQuote[] = selectedListings.map((listing) => {
     const listingPrice = listing.lastPrice!; // selectedListings excludes missing last-sale values above
-    const sector =
-      listing.sector ||
-      inferSectorFromCompanyName(listing.companyName);
+    const sector = listing.sector || inferSectorFromCompanyName(listing.companyName);
     return {
       symbol: listing.symbol,
       companyName: listing.companyName,
@@ -2375,7 +2333,7 @@ export async function acquireUniverse(
 export function screenUniverse(
   screener: DynamicMarketScreener,
   acquired: AcquiredUniverse,
-  filter: StockScreenerFilter = {}
+  filter: StockScreenerFilter = {},
 ): StockScreenResult {
   return screener.screenWithQuotes(acquired.quotes, filter, false);
 }
@@ -2406,7 +2364,7 @@ export function toScannedStock(
     | "averageVolume"
     | "sector"
   >,
-  screened?: Pick<ScreenedStockItem, "signal" | "momentumScore" | "rsi14"> | null
+  screened?: Pick<ScreenedStockItem, "signal" | "momentumScore" | "rsi14"> | null,
 ): ScannedStock {
   const ind = computeScreeningIndicators({
     lastPrice: quote.lastPrice || 0,
@@ -2475,7 +2433,7 @@ export const EMPTY_TECHNICALS: StockTechnicals = {
  */
 export function attachTechnicals(
   stocks: ScannedStock[],
-  technicalsBySymbol: Map<string, YahooTechnicals>
+  technicalsBySymbol: Map<string, YahooTechnicals>,
 ): ScannedStock[] {
   return stocks.map((s) => {
     const t = technicalsBySymbol.get(s.symbol);
@@ -2569,7 +2527,7 @@ export function toOpportunityStock(s: ScreenedStockItem): OpportunityStock {
       averageVolume: (s as any).averageVolume,
       sector: (s as any).sector,
     },
-    s
+    s,
   );
   return {
     symbol: scanned.symbol,
@@ -2588,16 +2546,11 @@ export function toOpportunityStock(s: ScreenedStockItem): OpportunityStock {
  * Standout filter — the ONLY place this predicate lives.
  * (OVERSOLD_BOUNCE / BULLISH_MOMENTUM / momentumScore >= 60, top N.)
  */
-export function selectStandouts(
-  stocks: ScreenedStockItem[],
-  maxItems = 5
-): ScreenedStockItem[] {
+export function selectStandouts(stocks: ScreenedStockItem[], maxItems = 5): ScreenedStockItem[] {
   return stocks
     .filter(
       (s) =>
-        s.signal === "OVERSOLD_BOUNCE" ||
-        s.signal === "BULLISH_MOMENTUM" ||
-        s.momentumScore >= 60
+        s.signal === "OVERSOLD_BOUNCE" || s.signal === "BULLISH_MOMENTUM" || s.momentumScore >= 60,
     )
     .slice(0, maxItems);
 }
@@ -2609,7 +2562,7 @@ export function selectStandouts(
  */
 export function buildAllStocks(
   quotes: ETradeQuote[],
-  screened: ScreenedStockItem[]
+  screened: ScreenedStockItem[],
 ): ScannedStock[] {
   const screenedBySymbol = new Map(screened.map((s) => [s.symbol, s]));
   return quotes.map((q) => toScannedStock(q, screenedBySymbol.get(q.symbol) ?? null));

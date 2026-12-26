@@ -52,16 +52,8 @@
  * code change.
  */
 
-import type {
-  DataProvider,
-  DataProviderCapability,
-  DataProviderId,
-  Tier,
-} from "./contract";
-import type {
-  CapabilityRouteRecord,
-  ProviderConfigRecord,
-} from "./providerConfigStore";
+import type { DataProvider, DataProviderCapability, DataProviderId, Tier } from "./contract";
+import type { CapabilityRouteRecord, ProviderConfigRecord } from "./providerConfigStore";
 
 /**
  * The routed assignment for one capability: the primary provider that
@@ -80,7 +72,7 @@ export class DataProviderNotFoundError extends Error {
     super(
       `No enabled data provider serves capability "${capability}". ` +
         `Resolution requires a provider whose config-store state is "enabled" ` +
-        `(state and flag) with a registered adapter declaring the capability.`
+        `(state and flag) with a registered adapter declaring the capability.`,
     );
     this.name = "DataProviderNotFoundError";
     this.capability = capability;
@@ -106,12 +98,12 @@ export class DataProviderTierError extends Error {
     providerId: DataProviderId,
     capability: DataProviderCapability,
     requiredTier: Tier,
-    callerTier: Tier
+    callerTier: Tier,
   ) {
     super(
       `Data provider "${providerId}" serves capability "${capability}" ` +
         `only on the ${requiredTier} tier; the caller presented the ${callerTier} tier. ` +
-        `The route is not served at a lower tier and no substitute provider is used.`
+        `The route is not served at a lower tier and no substitute provider is used.`,
     );
     this.name = "DataProviderTierError";
     this.providerId = providerId;
@@ -122,7 +114,7 @@ export class DataProviderTierError extends Error {
 }
 
 export class DataProviderRegistry {
-  private providers = new Map<DataProviderId, DataProvider>();
+  private providers = new Map<string, DataProvider>();
 
   register(provider: DataProvider): void {
     if (this.providers.has(provider.id)) {
@@ -131,7 +123,7 @@ export class DataProviderRegistry {
     this.providers.set(provider.id, provider);
   }
 
-  get(id: DataProviderId): DataProvider | undefined {
+  get(id: string): DataProvider | undefined {
     return this.providers.get(id);
   }
 
@@ -141,9 +133,9 @@ export class DataProviderRegistry {
 
   /** The servable provider registered under `id` for `capability`, or undefined. */
   private servable(
-    id: DataProviderId,
+    id: string,
     capability: DataProviderCapability,
-    configsById: Map<DataProviderId, ProviderConfigRecord>
+    configsById: Map<string, ProviderConfigRecord>,
   ): DataProvider | undefined {
     const config = configsById.get(id);
     if (!config) return undefined;
@@ -160,7 +152,7 @@ export class DataProviderRegistry {
    */
   resolve(
     capability: DataProviderCapability,
-    configs: readonly ProviderConfigRecord[]
+    configs: readonly ProviderConfigRecord[],
   ): DataProvider {
     const ordered = [...configs].sort((a, b) => a.precedence - b.precedence);
     const configsById = new Map(ordered.map((c) => [c.id, c] as const));
@@ -190,7 +182,7 @@ export class DataProviderRegistry {
     capability: DataProviderCapability,
     configs: readonly ProviderConfigRecord[],
     routes: readonly CapabilityRouteRecord[],
-    callerTier?: Tier
+    callerTier?: Tier,
   ): CapabilityAssignment {
     const configsById = new Map(configs.map((c) => [c.id, c] as const));
     const route = routes.find((r) => r.capability === capability);
@@ -199,16 +191,12 @@ export class DataProviderRegistry {
     }
     const primary = this.servable(route.primaryProviderId, capability, configsById);
     if (!primary) throw new DataProviderNotFoundError(capability);
-    if (
-      callerTier !== undefined &&
-      route.minTier === "premium" &&
-      callerTier === "freemium"
-    ) {
+    if (callerTier !== undefined && route.minTier === "premium" && callerTier === "freemium") {
       throw new DataProviderTierError(
         route.primaryProviderId,
         capability,
         route.minTier,
-        callerTier
+        callerTier,
       );
     }
     // Issue #2144 (owner ruling): live quote ROWS are never
@@ -222,9 +210,7 @@ export class DataProviderRegistry {
         : route.gapFillProviderId
           ? this.servable(route.gapFillProviderId, capability, configsById)
           : undefined;
-    return gapFill
-      ? { capability, primary, gapFill }
-      : { capability, primary };
+    return gapFill ? { capability, primary, gapFill } : { capability, primary };
   }
 
   /**
@@ -241,30 +227,20 @@ export class DataProviderRegistry {
     providerId: DataProviderId,
     configs: readonly ProviderConfigRecord[],
     routes: readonly CapabilityRouteRecord[],
-    callerTier?: Tier
+    callerTier?: Tier,
   ): DataProvider {
     const route = routes.find((r) => r.capability === capability);
     if (
       !route ||
-      (route.primaryProviderId !== providerId &&
-        route.gapFillProviderId !== providerId)
+      (route.primaryProviderId !== providerId && route.gapFillProviderId !== providerId)
     ) {
       throw new DataProviderNotFoundError(capability);
     }
     const configsById = new Map(configs.map((c) => [c.id, c] as const));
     const provider = this.servable(providerId, capability, configsById);
     if (!provider) throw new DataProviderNotFoundError(capability);
-    if (
-      callerTier !== undefined &&
-      route.minTier === "premium" &&
-      callerTier === "freemium"
-    ) {
-      throw new DataProviderTierError(
-        providerId,
-        capability,
-        route.minTier,
-        callerTier
-      );
+    if (callerTier !== undefined && route.minTier === "premium" && callerTier === "freemium") {
+      throw new DataProviderTierError(providerId, capability, route.minTier, callerTier);
     }
     return provider;
   }

@@ -17,8 +17,11 @@ import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "../../../data/drizzleSchema";
-import type { DataProviderCapability, DataProviderId } from "../../../trading";
-import type { FetchOutcomeRecorder } from "../../../trading";
+import type {
+  DataProviderCapability,
+  DataProviderId,
+} from "../../../trading/dataProviders/contract";
+import type { FetchOutcomeRecorder } from "../../../trading/dataProviders/fetchOutcome";
 import {
   canonicalJson,
   createFetchOutcomeRecorderWithStore,
@@ -176,10 +179,7 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     return this.listWhere(tenantId, "runId", runId);
   }
 
-  async listCapturesByProvider(
-    tenantId: string,
-    providerId: DataProviderId,
-  ): Promise<DataCaptureRecord[]> {
+  async listCapturesByProvider(tenantId: string, providerId: string): Promise<DataCaptureRecord[]> {
     return this.listWhere(tenantId, "providerId", providerId);
   }
 
@@ -202,7 +202,10 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
     blobDeps: CaptureBlobDeps,
     tenantId: string,
     id: string,
-  ): Promise<{ record: DataCaptureRecord; rawBytes: Uint8Array | null } | null> {
+  ): Promise<{
+    record: DataCaptureRecord;
+    rawBytes: Uint8Array | null;
+  } | null> {
     const record = await this.getCaptureById(tenantId, id);
     if (!record) return null;
     if (!record.rawBlobRef) return { record, rawBytes: null };

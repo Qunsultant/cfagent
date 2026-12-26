@@ -56,6 +56,7 @@ import { z } from "zod";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { UNIVERSES } from "./universes";
+import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import type {
   EventCalendarInfo,
@@ -71,9 +72,7 @@ import { MAX_SAVED_REQUESTS_PER_RUN } from "./options/discoveryRunStore";
 /* Result type + error formatting                                      */
 /* ------------------------------------------------------------------ */
 
-export type ScreeningValidationResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: string };
+export type ScreeningValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
 function formatIssues(kind: string, error: z.ZodError): string {
   const parts = error.issues.slice(0, 3).map((issue) => {
@@ -88,7 +87,11 @@ function formatIssues(kind: string, error: z.ZodError): string {
   return `Invalid ${kind}: ${parts.join("; ")}`;
 }
 
-function parseWith<T>(kind: string, schema: z.ZodType<T>, input: unknown): ScreeningValidationResult<T> {
+function parseWith<T>(
+  kind: string,
+  schema: z.ZodType<T>,
+  input: unknown,
+): ScreeningValidationResult<T> {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: `Invalid ${kind}: expected an object.` };
   }
@@ -158,7 +161,9 @@ export const stockScreenerFilterFields = {
   gainersOnly: z.boolean().optional(),
   losersOnly: z.boolean().optional(),
   rsiFilter: z.enum(["oversold", "overbought", "neutral", "any"]).optional(),
-  momentum: z.enum(["bullish_breakout", "bearish_pullback", "high_relative_volume", "any"]).optional(),
+  momentum: z
+    .enum(["bullish_breakout", "bearish_pullback", "high_relative_volume", "any"])
+    .optional(),
   gainersLosers: z.enum(["gainers", "losers", "active", "all", "movers"]).optional(),
   minVolume: fin().optional(),
   search: z.string().optional(),
@@ -169,8 +174,14 @@ export const stockScreenerFilterFields = {
 
 export const stockScreenerFilterSchema = z.strictObject(stockScreenerFilterFields);
 
-export function parseStockScreenerFilter(input: unknown): ScreeningValidationResult<StockScreenerFilter> {
-  return parseWith("stock screener filter", stockScreenerFilterSchema, input) as ScreeningValidationResult<StockScreenerFilter>;
+export function parseStockScreenerFilter(
+  input: unknown,
+): ScreeningValidationResult<StockScreenerFilter> {
+  return parseWith(
+    "stock screener filter",
+    stockScreenerFilterSchema,
+    input,
+  ) as ScreeningValidationResult<StockScreenerFilter>;
 }
 
 export interface StockScreenRequest {
@@ -258,19 +269,34 @@ const stockScreenRequestSchema = z.strictObject({
   slackChannel: z.string().optional(),
   webhookUrl: z.string().optional(),
   generatePdf: z.boolean().optional(),
-  patternRef: z
-    .strictObject({ patternId: nonEmptyString, version: nonEmptyString })
-    .optional(),
+  patternRef: z.strictObject({ patternId: nonEmptyString, version: nonEmptyString }).optional(),
   patternQualifications: z.array(nonEmptyString).optional(),
   providerId: z.string().optional(),
   brokerId: z.string().optional(),
   dataMode: z.enum(["broker-yahoo", "yahoo-only"]).optional(),
 });
 
-export function parseStockScreenRequest(input: unknown): ScreeningValidationResult<StockScreenRequest> {
+export function parseStockScreenRequest(
+  input: unknown,
+): ScreeningValidationResult<StockScreenRequest> {
   const parsed = parseWith("stock screen request", stockScreenRequestSchema, input);
   if (!parsed.ok) return parsed;
-  const { universe, symbols, minScore, emailTo, pushToSlack, slackChannel, webhookUrl, generatePdf, patternRef, patternQualifications, providerId, brokerId, dataMode, ...filters } = parsed.value as Record<string, unknown>;
+  const {
+    universe,
+    symbols,
+    minScore,
+    emailTo,
+    pushToSlack,
+    slackChannel,
+    webhookUrl,
+    generatePdf,
+    patternRef,
+    patternQualifications,
+    providerId,
+    brokerId,
+    dataMode,
+    ...filters
+  } = parsed.value as Record<string, unknown>;
   return {
     ok: true,
     value: {
@@ -289,8 +315,12 @@ export function parseStockScreenRequest(input: unknown): ScreeningValidationResu
       ...(slackChannel !== undefined ? { slackChannel: slackChannel as string } : {}),
       ...(webhookUrl !== undefined ? { webhookUrl: webhookUrl as string } : {}),
       ...(generatePdf !== undefined ? { generatePdf: generatePdf as boolean } : {}),
-      ...(patternRef !== undefined ? { patternRef: patternRef as StockScreenRequest["patternRef"] } : {}),
-      ...(patternQualifications !== undefined ? { patternQualifications: patternQualifications as string[] } : {}),
+      ...(patternRef !== undefined
+        ? { patternRef: patternRef as StockScreenRequest["patternRef"] }
+        : {}),
+      ...(patternQualifications !== undefined
+        ? { patternQualifications: patternQualifications as string[] }
+        : {}),
       ...(providerId !== undefined ? { providerId: providerId as string } : {}),
       ...(brokerId !== undefined ? { brokerId: brokerId as string } : {}),
       ...(dataMode !== undefined ? { dataMode: dataMode as StockScreenRequest["dataMode"] } : {}),
@@ -337,19 +367,27 @@ export const optionScreenerFilterFields = {
         minDte: z.number().int(),
         maxDte: z.number().int(),
         maxExpirations: z.number().int().optional(),
-      })
+      }),
     )
     .optional(),
   moneyness: z.enum(["ITM", "OTM", "ATM", "ALL"]).optional(),
   maxStrikeDistancePct: fin().optional(),
   limit: intAtLeast(1).optional(),
-  sortBy: z.enum(["volume", "spreadPct", "iv", "volumeOiRatio", "dte", "strikeDistance"]).optional(),
+  sortBy: z
+    .enum(["volume", "spreadPct", "iv", "volumeOiRatio", "dte", "strikeDistance"])
+    .optional(),
 } satisfies Record<keyof OptionScreenerFilter, z.ZodType>;
 
 export const optionScreenerFilterSchema = z.strictObject(optionScreenerFilterFields);
 
-export function parseOptionScreenerFilter(input: unknown): ScreeningValidationResult<OptionScreenerFilter> {
-  return parseWith("options screener filter", optionScreenerFilterSchema, input) as ScreeningValidationResult<OptionScreenerFilter>;
+export function parseOptionScreenerFilter(
+  input: unknown,
+): ScreeningValidationResult<OptionScreenerFilter> {
+  return parseWith(
+    "options screener filter",
+    optionScreenerFilterSchema,
+    input,
+  ) as ScreeningValidationResult<OptionScreenerFilter>;
 }
 
 export interface OptionsScreenRequest {
@@ -378,10 +416,15 @@ const optionsScreenRequestSchema = z.strictObject({
   emailTo: z.string().optional(),
 });
 
-export function parseOptionsScreenRequest(input: unknown): ScreeningValidationResult<OptionsScreenRequest> {
+export function parseOptionsScreenRequest(
+  input: unknown,
+): ScreeningValidationResult<OptionsScreenRequest> {
   const parsed = parseWith("options screen request", optionsScreenRequestSchema, input);
   if (!parsed.ok) return parsed;
-  const { pushToSlack, slackChannel, universe, emailTo, ...filter } = parsed.value as Record<string, unknown>;
+  const { pushToSlack, slackChannel, universe, emailTo, ...filter } = parsed.value as Record<
+    string,
+    unknown
+  >;
   return {
     ok: true,
     value: {
@@ -407,14 +450,19 @@ export const NO_VIEW_REQUEST_INVALID_MESSAGE =
   "Invalid no-view strategy request. Supply a symbol, risk cap, reward/risk minimum, and constraints only — no thesis, target price, target date, or IV direction.";
 
 /** View fields a no-view constraint set must never carry (issue #534). */
-export const NO_VIEW_FORBIDDEN_FIELDS = ["thesis", "targetPrice", "targetDate", "expectedIvDirection"] as const;
+export const NO_VIEW_FORBIDDEN_FIELDS = [
+  "thesis",
+  "targetPrice",
+  "targetDate",
+  "expectedIvDirection",
+] as const;
 
 const allowedStrategiesSchema = z
   .array(z.string())
   .min(1, "must name at least one strategy")
   .refine(
     (names) => defaultRegistry.resolveMany(names).unknown.length === 0,
-    "contains a strategy name the registry cannot resolve"
+    "contains a strategy name the registry cannot resolve",
   );
 
 /** The threshold fields shared by StrategyRequest, NoViewStrategyRequest
@@ -427,7 +475,9 @@ const strategyThresholdFields = {
   maxDte: z.number().int().optional(),
   minVolume: intAtLeast(0).optional(),
   minOpenInterest: intAtLeast(0).optional(),
-  maxSpreadPct: fin().refine((v) => v > 0, "must be greater than 0").optional(),
+  maxSpreadPct: fin()
+    .refine((v) => v > 0, "must be greater than 0")
+    .optional(),
   maxQuoteAgeSeconds: fin().min(0).optional(),
   contractLimit: intAtLeast(1).optional(),
   candidateLimit: intAtLeast(1).optional(),
@@ -467,7 +517,11 @@ export const strategyRequestSchema = z
   .superRefine(dteOrderCheck);
 
 export function parseStrategyRequest(input: unknown): ScreeningValidationResult<StrategyRequest> {
-  return parseWith("strategy request", strategyRequestSchema, input) as ScreeningValidationResult<StrategyRequest>;
+  return parseWith(
+    "strategy request",
+    strategyRequestSchema,
+    input,
+  ) as ScreeningValidationResult<StrategyRequest>;
 }
 
 export const noViewStrategyRequestFields = {
@@ -486,8 +540,14 @@ export const noViewStrategyRequestSchema = z
   .strictObject(noViewStrategyRequestFields)
   .superRefine(dteOrderCheck);
 
-export function parseNoViewStrategyRequest(input: unknown): ScreeningValidationResult<NoViewStrategyRequest> {
-  return parseWith("no-view strategy request", noViewStrategyRequestSchema, input) as ScreeningValidationResult<NoViewStrategyRequest>;
+export function parseNoViewStrategyRequest(
+  input: unknown,
+): ScreeningValidationResult<NoViewStrategyRequest> {
+  return parseWith(
+    "no-view strategy request",
+    noViewStrategyRequestSchema,
+    input,
+  ) as ScreeningValidationResult<NoViewStrategyRequest>;
 }
 
 /* Field-check variants backing the legacy validators in
@@ -498,7 +558,9 @@ export function parseNoViewStrategyRequest(input: unknown): ScreeningValidationR
  * non-strict object. The strict schemas above are what raw entry-point
  * bodies (routes, schedule creation) are validated with. */
 const strategyRequestFieldCheck = z.object(strategyRequestFields).superRefine(dteOrderCheck);
-const noViewStrategyRequestFieldCheck = z.object(noViewStrategyRequestFields).superRefine(dteOrderCheck);
+const noViewStrategyRequestFieldCheck = z
+  .object(noViewStrategyRequestFields)
+  .superRefine(dteOrderCheck);
 
 export function checkStrategyRequestFields(input: unknown): string | null {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
@@ -514,7 +576,8 @@ export function checkNoViewRequestFields(input: unknown): string | null {
   }
   const record = input as Record<string, unknown>;
   for (const field of NO_VIEW_FORBIDDEN_FIELDS) {
-    if (record[field] !== undefined) return `${field}: view fields are not allowed in a no-view request`;
+    if (record[field] !== undefined)
+      return `${field}: view fields are not allowed in a no-view request`;
   }
   const result = noViewStrategyRequestFieldCheck.safeParse(input);
   return result.success ? null : formatIssues("no-view strategy request", result.error);
@@ -599,12 +662,18 @@ const optionsDiscoveryRequestSchema = z
     strategyModeConflictCheck(value, ctx);
   });
 
-export function parseOptionsDiscoveryRequest(input: unknown): ScreeningValidationResult<OptionsDiscoveryRequest> {
+export function parseOptionsDiscoveryRequest(
+  input: unknown,
+): ScreeningValidationResult<OptionsDiscoveryRequest> {
   const parsed = parseWith("options discovery request", optionsDiscoveryRequestSchema, input);
   if (!parsed.ok) return parsed;
   const {
-    strategyFilter, riskProfile, alternatives,
-    strategyMode, farDated, evaluateAllStrategies,
+    strategyFilter,
+    riskProfile,
+    alternatives,
+    strategyMode,
+    farDated,
+    evaluateAllStrategies,
     candidateLimit: candidateLimitRaw,
     ...request
   } = parsed.value as Record<string, unknown>;
@@ -612,11 +681,12 @@ export function parseOptionsDiscoveryRequest(input: unknown): ScreeningValidatio
   // the forwarded request carries it, so engine/scanner/record all
   // read the same mode (the schema's conflict check above already
   // rejected a conflicting pair, so this cannot throw here).
-  const resolvedMode = (
-    strategyMode !== undefined ? strategyMode as "thesis" | "all" | "no-view"
-    : evaluateAllStrategies === true ? "all" as const
-    : "thesis" as const
-  );
+  const resolvedMode =
+    strategyMode !== undefined
+      ? (strategyMode as "thesis" | "all" | "no-view")
+      : evaluateAllStrategies === true
+        ? ("all" as const)
+        : ("thesis" as const);
   return {
     ok: true,
     value: {
@@ -627,12 +697,18 @@ export function parseOptionsDiscoveryRequest(input: unknown): ScreeningValidatio
         ...(farDated !== undefined ? { farDated } : {}),
         ...(evaluateAllStrategies !== undefined ? { evaluateAllStrategies } : {}),
       } as unknown as StrategyRequest,
-      ...(strategyFilter !== undefined ? { strategyFilter: strategyFilter as StrategyScreenFilter } : {}),
-      ...(riskProfile !== undefined ? { riskProfile: riskProfile as OptionsDiscoveryRequest["riskProfile"] } : {}),
+      ...(strategyFilter !== undefined
+        ? { strategyFilter: strategyFilter as StrategyScreenFilter }
+        : {}),
+      ...(riskProfile !== undefined
+        ? { riskProfile: riskProfile as OptionsDiscoveryRequest["riskProfile"] }
+        : {}),
       ...(alternatives !== undefined ? { alternatives: alternatives as number } : {}),
       strategyMode: resolvedMode,
       ...(farDated !== undefined ? { farDated: farDated as boolean } : {}),
-      ...(candidateLimitRaw !== undefined ? { candidateLimit: candidateLimitRaw as number | "all" } : {}),
+      ...(candidateLimitRaw !== undefined
+        ? { candidateLimit: candidateLimitRaw as number | "all" }
+        : {}),
     },
   };
 }
@@ -687,9 +763,7 @@ export const unifiedOptionsRequestFields = {
   // trusted: the unified route deletes it after parsing and refetches
   // coverage server-side before the service runs.
   eventCalendarBySymbol: z.record(z.string(), eventCalendarSchema).optional(),
-  statedTarget: z
-    .strictObject({ price: fin(), symbol: z.string().optional() })
-    .optional(),
+  statedTarget: z.strictObject({ price: fin(), symbol: z.string().optional() }).optional(),
   minDte: intAtLeast(0).optional(),
   maxDte: intAtLeast(0).optional(),
   offset: intAtLeast(0).optional(),
@@ -739,7 +813,9 @@ const unifiedOptionsRouteRequestSchema = z
   })
   .superRefine((value, ctx) => strategyModeConflictCheck(value, ctx));
 
-export function parseUnifiedOptionsRequest(input: unknown): ScreeningValidationResult<UnifiedOptionsRouteRequest> {
+export function parseUnifiedOptionsRequest(
+  input: unknown,
+): ScreeningValidationResult<UnifiedOptionsRouteRequest> {
   const parsed = parseWith("unified options request", unifiedOptionsRouteRequestSchema, input);
   if (!parsed.ok) return parsed;
   const { pushToSlack, slackChannel, ...request } = parsed.value as Record<string, unknown>;
@@ -775,9 +851,7 @@ export const scanRequestTemplateFields = {
   strategyMode: z.enum(["thesis", "all"]).optional(),
   farDated: z.boolean().optional(),
   allowedStrategies: allowedStrategiesSchema,
-  statedTarget: z
-    .strictObject({ price: fin(), symbol: z.string().optional() })
-    .optional(),
+  statedTarget: z.strictObject({ price: fin(), symbol: z.string().optional() }).optional(),
   perSymbol: z.record(z.string(), scanSymbolOverrideSchema).optional(),
 };
 
@@ -785,7 +859,9 @@ export const scanRequestTemplateSchema = z
   .strictObject(scanRequestTemplateFields)
   .superRefine(dteOrderCheck);
 
-export function parseScanRequestTemplate(input: unknown): ScreeningValidationResult<Record<string, unknown>> {
+export function parseScanRequestTemplate(
+  input: unknown,
+): ScreeningValidationResult<Record<string, unknown>> {
   return parseWith("scan request template", scanRequestTemplateSchema, input);
 }
 
@@ -855,8 +931,21 @@ const brokerModeFields = {
   // Issue #5189: the brokers whose catalogue declares `optionChains` — the
   // options schedule's run target. A broker without chains is refused at
   // creation by this enum (a named 400) rather than failing every cron.
-  brokerId: z.enum(["etrade", "alpaca", "public"]).optional(),
-  dataProviderId: z.enum(["etrade", "public", "yahoo", "nasdaq", "alpaca"]).optional(),
+  // #7952 — derived: execution brokers declaring optionChains, and
+  // adapter-backed providers, from the one definition list.
+  brokerId: z
+    .enum(
+      PROVIDER_DEFINITIONS.filter((d) => d.execution?.supports.optionChains).map((d) => d.id) as [
+        string,
+        ...string[],
+      ],
+    )
+    .optional(),
+  dataProviderId: z
+    .enum(
+      PROVIDER_DEFINITIONS.filter((d) => d.adapterBacked).map((d) => d.id) as [string, ...string[]],
+    )
+    .optional(),
   mode: z.enum(["live", "paper"]).optional(),
   /** Issue #5189: broker account scope, when the broker exposes several. */
   accountId: z.string().min(1).optional(),
@@ -995,13 +1084,16 @@ export const strategyDiscoveryScheduleCriteriaSchema = z.strictObject({
    *  not at fire time. maxAgeSeconds bounds generate-time freshness
    *  (absent ⇒ no staleness judgment). Other callbacks' strict
    *  objects reject this field. */
-  snapshotInput: z.object({
-    artifacts: z.record(z.string(), z.string()).optional(),
-    latest: z.boolean().optional(),
-    maxAgeSeconds: z.number().int().positive().optional(),
-  }).refine((v) => v.artifacts !== undefined || v.latest === true, {
-    message: "snapshotInput needs artifacts or latest.",
-  }).optional(),
+  snapshotInput: z
+    .object({
+      artifacts: z.record(z.string(), z.string()).optional(),
+      latest: z.boolean().optional(),
+      maxAgeSeconds: z.number().int().positive().optional(),
+    })
+    .refine((v) => v.artifacts !== undefined || v.latest === true, {
+      message: "snapshotInput needs artifacts or latest.",
+    })
+    .optional(),
   ...brokerModeFields,
   ...stageChainFields,
   ...triggerField,
@@ -1046,9 +1138,7 @@ export const goalScreenScheduleCriteriaSchema = z.strictObject({
 
 const DISCOVERY_INPUT_MODELS = ["saved-request", "profile-derived", "no-view"] as const;
 
-function validateDiscoveryCriteria(
-  criteria: Record<string, unknown>
-): string | null {
+function validateDiscoveryCriteria(criteria: Record<string, unknown>): string | null {
   const inputModel = criteria.inputModel;
   if (
     inputModel !== undefined &&
@@ -1125,8 +1215,7 @@ function validateDiscoveryCriteria(
   for (let i = 0; i < savedRequests.length; i++) {
     const requestError = checkStrategyRequestFields(savedRequests[i]);
     if (requestError !== null) {
-      const symbol =
-        typeof savedRequests[i]?.symbol === "string" ? savedRequests[i].symbol : "?";
+      const symbol = typeof savedRequests[i]?.symbol === "string" ? savedRequests[i].symbol : "?";
       return `Saved discovery request ${i + 1} (${symbol}) is invalid: ${STRATEGY_REQUEST_INVALID_MESSAGE}`;
     }
   }
@@ -1171,7 +1260,7 @@ export function buildSchedulePayload(
      *  and the services apply their own identical defaults at run
      *  time, exactly as they did before #959. */
     applyCreationDefaults?: boolean;
-  }
+  },
 ): ScreeningValidationResult<Record<string, unknown>> {
   const applyCreationDefaults = options?.applyCreationDefaults !== false;
   if (!(SCREENING_SCHEDULE_CALLBACKS as readonly string[]).includes(callback)) {
@@ -1321,7 +1410,13 @@ export function buildSchedulePayload(
 
 /** The kind filter of GET /api/runs — the one Runs read surface over
  *  the five run stores. "all" is the unfiltered merge. */
-export const runsListKindSchema = z.enum(["screener", "options_scanner", "discovery", "goal", "all"]);
+export const runsListKindSchema = z.enum([
+  "screener",
+  "options_scanner",
+  "discovery",
+  "goal",
+  "all",
+]);
 export type RunsListKind = z.infer<typeof runsListKindSchema>;
 
 /** Validate the `kind` query parameter of GET /api/runs in the S1

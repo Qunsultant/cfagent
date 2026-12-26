@@ -44,13 +44,17 @@
  * vocabulary rather than claimed.
  */
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
-import type { DataProviderCapability, DataProviderId, DataRunContext } from "../../../trading";
+import type {
+  DataProviderCapability,
+  DataProviderId,
+  DataRunContext,
+} from "../../../trading/dataProviders/contract";
 import {
   scrubFailureMessage,
   type FetchFailureKind,
   type FetchOutcomeMeta,
   type FetchOutcomeRecorder,
-} from "../../../trading";
+} from "../../../trading/dataProviders/fetchOutcome";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -90,7 +94,7 @@ export type DataCaptureStatus = "captured" | "capture_failed" | "no_payload" | "
 
 export interface DataCaptureRecord {
   id: string;
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters, in canonical (normalized) form. */
   requestParams: Record<string, unknown>;
@@ -132,7 +136,7 @@ export interface CaptureBlobDeps {
 }
 
 export interface RecordCaptureInput {
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters (normalized to canonical JSON for storage). */
   requestParams: unknown;
@@ -157,7 +161,7 @@ export interface RecordCaptureInput {
 }
 
 export interface RecordFetchFailureInput {
-  providerId: DataProviderId;
+  providerId: string;
   capability: DataProviderCapability;
   /** The caller's request parameters (normalized to canonical JSON for storage). */
   requestParams: unknown;
@@ -681,10 +685,7 @@ export interface ProviderCaptureStore {
   getCaptureById(tenantId: string, id: string): Promise<DataCaptureRecord | null>;
   /** Exactly the captures one run produced (including any failure markers). */
   listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]>;
-  listCapturesByProvider(
-    tenantId: string,
-    providerId: DataProviderId,
-  ): Promise<DataCaptureRecord[]>;
+  listCapturesByProvider(tenantId: string, providerId: string): Promise<DataCaptureRecord[]>;
   listCapturesByCapability(
     tenantId: string,
     capability: DataProviderCapability,

@@ -138,7 +138,7 @@ export * from "./optionsReportScope";
 // surface — the SupraDoc renderers read them through this index,
 // never a trading-internal path (issue #290).
 export * from "./optionsReportMatrix";
-export * from "./setupCatalog";
+export * from "../supra/suprares/seeds/setups"; // #7955 setups derive from SupraRes pattern seeds
 export * from "./researchReportData";
 export * from "./discoveryReportData";
 // Issue 6403: the Opportunity Hunt report PDF (same output as the panel).
