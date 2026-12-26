@@ -1023,7 +1023,7 @@ A failed required deployment remains blocking; an intentional, documented approv
 
 ## 11. Merge policy and parallel execution
 
-Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/domains/infrastructure/cicd.md) â€” this section states the rules, cicd.md documents the machinery that implements them.
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`machinery-reference.md`](../architecture/domains/cicd/machinery-reference.md) â€” this section states the rules, the machinery reference documents the machinery that implements them.
 
 ### Before merge
 
@@ -1112,14 +1112,14 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
 
 1. **Verify the landed change actually covers your PR's scope** â€” run the verification guardrail:
    ```bash
-   python3 scripts/ci/verify_pr_closure.py <branch>
+   PYTHONPATH=scripts/ci python3 -m pr_closure <branch>
    # or: scripts/ci/verify-superseded.sh <branch>
    ```
    Do not assume equivalence from the title or issue association alone.
-2. **Diff-before-close enforcement (Â§24)**: If `verify_pr_closure.py` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
+2. **Diff-before-close enforcement (Â§24)**: If `pr_closure` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
    - Rebase the branch onto latest `origin/main` to preserve and merge the remaining delta, or
    - Carve out the unique changes into a distinct follow-up issue and branch before closing.
-3. Only close your PR as superseded once `verify_pr_closure.py` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
+3. Only close your PR as superseded once `pr_closure` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
 4. Reconcile the issue from the landed PR (completion report, checklist state).
 5. **Make the retirement automatic â€” declare `Supersedes #<old PR>` (#8112).**
    The successor PR body carries a structured declaration line,
@@ -1132,7 +1132,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
    - At successor open/reopen/edit, the `label-superseded` job labels each
      declared old PR `superseded`. The label is a claim, not proof.
    - On successor merge, the `close-superseded` job runs successor-proof
-     verification (`scripts/ci/verify_pr_closure.py --successor-proof`):
+     verification (`PYTHONPATH=scripts/ci python3 -m pr_closure --successor-proof`):
      both PRs must reference the same issue (closing/refs keyword or title
      `(#N)`; bare `#N` mentions do not count), the successor must be
      merged (with a named `successor_merge_commit`; merged without one
@@ -1157,7 +1157,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      #8067/#8073/#8069 simulation failure), and a file that only
      reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
-     `deleted`/`obsolete` (claim comment author = approver â‰  proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
+     `deleted`/`obsolete` (claim comment author = approver â‰  proposer). Classifier clauses (`scripts/ci/pr_closure/classify*.py`, CAIO
      mapping): import-only delta judged by symbol â€” `obsolete-import`
      (added-import symbols absent/unused in the merge tree) or
      `import-rewire` (imported there from any specifier);
@@ -1182,7 +1182,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
      (or `Supersedes #<old> jointly with #<other>`), and the bundle
-     (`superseded_proof_bundle.sh <old> <a>,<b> <out>`) proves absorption
+     (`PYTHONPATH=scripts/ci python3 -m pr_closure bundle <old> <a>,<b> <out>`) proves absorption
      as the **union** over every successor's merge tree â€” per file, and
      per old-delta hunk for `successor-evolved`. Fail closed: **any**
      joint successor unmerged or without a merge commit, any declared
@@ -1204,7 +1204,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      no successor, no absorption) closes via a structured
      `Closure-Disposition: rejected reason=<why>` comment authored by
      a repo MEMBER/OWNER other than the PR author, verified by
-     `verify_pr_closure.py --closure-disposition` in the watchdog.
+     `python3 -m pr_closure --closure-disposition` in the watchdog.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.
    - Manual superseded closure also works: label the old PR `superseded`
@@ -1231,7 +1231,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
    hand. A superseded PR's branch is deleted by the `close-superseded` job
    after proof PASS (or by the watchdog after its own proof PASS).
    Fork PRs are the exception: the base repository cannot delete a fork's branch.
-7. **Run the guardrail against a freshly fetched base.** `verify_pr_closure.py`
+7. **Run the guardrail against a freshly fetched base.** `pr_closure`
    compares the branch against `origin/main`. A stale local `origin/main`
    reports the superseding PR's own files as "unmerged" and refuses the close
    with a message that reads like real work loss. `git fetch origin main` before
