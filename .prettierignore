@@ -1,7 +1,0 @@
-# Pre-existing unformatted files touched by #8682 only for a script-path
-# string. Whole-file Prettier reformat trips trusted Policy Gate checks:
-# messaging.ts reformat re-adds direct env reads as added lines (m4);
-# measure-startup.config.json reformat breaks rename detection (i).
-# Remove each entry in the slice that reformats/refactors that file.
-src/server/routes/messaging.ts
-scripts/metrics/measure-startup.config.json

@@ -28,7 +28,7 @@ evaluation — the reference point any future tuning must be compared against
 
 ## Dataset
 
-`evaluations/datasets/v1/`: 5 synthetic held-out cases (zero-qualified,
+`src/data/evaluations/v1/`: 5 synthetic held-out cases (zero-qualified,
 stale-quote, bullish-hit, bearish-miss, adversarial-empty-legs). Manifest
 carries provenance; cases carry expectations. Loader:
 `src/services/researchEvaluationDatasets.ts`.

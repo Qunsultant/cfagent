@@ -107,7 +107,7 @@ import { createSettingsPort } from "../../../data/createSettingsPorts";
 import type { SqlStorage } from "../../../orm";
 // Issue #1169 (S4-4): the seed manifest is a checked-in repo file;
 // JSON imports are the established idiom (cf.
-// researchEvaluationDatasets.ts importing evaluations/*/manifest.json).
+// researchEvaluationDatasets.ts importing src/data/evaluations/*/manifest.json).
 // Entries are mapped to SeedManifestEntry below; the manifest itself
 // is never rewritten by this route.
 import seedManifest from "../../../../docs/architecture/domains/data/knowledge-corpus-seed-manifest.json";

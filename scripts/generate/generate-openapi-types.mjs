@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates TypeScript OpenAPI types (`generated/openapi/platformV2.ts`) from
+ * Generates TypeScript OpenAPI types (`src/generated/openapi/platformV2.ts`) from
  * the unified OpenAPIHono `getPlatformOpenApiDocument()` spec (#7347 / #7352).
  *
  * Usage:
@@ -27,7 +27,7 @@ registerHooks({
 });
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const outPath = path.join(root, "generated", "openapi", "platformV2.ts");
+const outPath = path.join(root, "src", "generated", "openapi", "platformV2.ts");
 mkdirSync(path.dirname(outPath), { recursive: true });
 const bundle = path.join(root, "scripts", `.openapi-platform-${process.pid}.mjs`);
 

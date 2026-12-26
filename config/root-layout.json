@@ -1,0 +1,105 @@
+{
+  "allowedRootDirs": [
+    ".agents",
+    ".github",
+    ".vscode",
+    "archive",
+    "config",
+    "docs",
+    "public",
+    "scripts",
+    "src",
+    "tests"
+  ],
+  "allowedRootFiles": [
+    ".dev.vars.example",
+    ".dockerignore",
+    ".env.master.example",
+    ".gitattributes",
+    ".gitignore",
+    ".gitleaksignore",
+    ".nvmrc",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "DESIGN.md",
+    "Dockerfile",
+    "Dockerfile.hub",
+    "README.md",
+    "SECURITY.md",
+    "docker-compose.yml",
+    "index.html",
+    "package-lock.json",
+    "package.json",
+    "tsconfig.json",
+    "vite.config.ts",
+    "vitest.workers.config.mts",
+    "wrangler.jsonc",
+    "wrangler.sechub.jsonc",
+    "wrangler.tekhub.jsonc"
+  ],
+  "description": "Root layout registry (#8698, owner direction 2026-12-25: no files in root, place them where they belong). Policy Gate check (t) reads this from the trusted base first: a PR may not add a root file or top-level folder outside allowedRootFiles/allowedRootDirs, and modifying a residual root file requires moving it into its home in the same PR. Residuals shrink only; each names its owner and blocker. Tool-mandated root files stay because their tools discover them at root only.",
+  "residualRootDirs": [
+    {
+      "blocker": "2301 fragments exceed snapshot transport cap; real-git/GUI rename",
+      "home": "docs/changelog/fragments",
+      "owner": "CDO-mha7 #8162",
+      "path": "changelog.d"
+    },
+    {
+      "blocker": "binary snapshot PNGs cannot move via snapshot transport; real-git/GUI rename",
+      "home": "tests/e2e",
+      "owner": "CISO-bhdm #7772",
+      "path": "e2e"
+    },
+    {
+      "blocker": "workflow templates installed via GitHub GUI only",
+      "home": "config/workflows",
+      "owner": "CTO-mbshr #8516",
+      "path": "tmp"
+    }
+  ],
+  "residualRootFiles": [
+    {
+      "blocker": "gitleaks workflow relies on root default discovery; workflow GUI edit",
+      "home": "config/gitleaks.toml",
+      "owner": "CTO-mbshr #8516",
+      "path": ".gitleaks.toml"
+    },
+    {
+      "blocker": "drizzle-kit default discovery in workflow/entrypoint/package scripts; workflow GUI edit",
+      "home": "config/drizzle.config.ts",
+      "owner": "CTO-mbshr #8516",
+      "path": "drizzle.config.ts"
+    },
+    {
+      "blocker": "drizzle-kit default discovery in workflow/entrypoint/package scripts; workflow GUI edit",
+      "home": "config/drizzle.sechub.config.ts",
+      "owner": "CTO-mbshr #8516",
+      "path": "drizzle.sechub.config.ts"
+    },
+    {
+      "blocker": "lint-changed move in flight in PR #8682; sequence after it merges",
+      "home": "config/eslint.config.mjs",
+      "owner": "COO-spr9 #8682 sequence",
+      "path": "eslint.config.mjs"
+    },
+    {
+      "blocker": "playwright default discovery in CI workflow; workflow GUI edit",
+      "home": "config/playwright.config.ts",
+      "owner": "CTO-mbshr #8516",
+      "path": "playwright.config.ts"
+    },
+    {
+      "blocker": "stray terminal dump; no archive/delete without proven successor or owner disposition",
+      "home": "archive",
+      "owner": "COO-spr9 #8698",
+      "path": "g.txt"
+    },
+    {
+      "blocker": "stale PR draft; no archive/delete without proven successor or owner disposition",
+      "home": "archive",
+      "owner": "COO-spr9 #8698",
+      "path": "pr-body.md"
+    }
+  ]
+}

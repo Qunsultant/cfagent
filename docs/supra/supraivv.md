@@ -78,7 +78,7 @@ No manual pins (#8523): generated QA and generated contract tests from operation
 ts-morph, ast-grep, fast-check and Stryker are the generated-QA toolset:
 property tests generated from definitions (fast-check), AST/codemod
 checks generated from the source tree (ts-morph, ast-grep rules in
-`rules/qa/`), and mutation testing config (`stryker.config.json`).
+`config/rules/qa/`), and mutation testing config (`config/stryker.config.json`).
 Generated invariants replace manual pins; a missing verdict is
 pending/fail-closed, never a weakened check. SupraIVV owns the QA
 standard/selection/verdict, capabilities own their classified tests,

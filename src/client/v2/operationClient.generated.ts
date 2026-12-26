@@ -6,7 +6,7 @@
  * Regenerate with `npm run gen:operations`.
  */
 import { platformApiClient } from "./apiClient";
-import type { operations as GeneratedOperations } from "../../../generated/openapi/platformV2";
+import type { operations as GeneratedOperations } from "../../generated/openapi/platformV2";
 
 export type OperationApiClient = typeof platformApiClient;
 
