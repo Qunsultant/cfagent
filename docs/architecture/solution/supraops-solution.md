@@ -57,6 +57,11 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+- **Closure proof whitespace-normalized (#8478):** superseded
+  classifier clause 6 covers Prettier split/joined lines by
+  whitespace-removed token containment in the successor merge
+  text (length floor; genuine token loss fails closed), so
+  reformatting alone never blocks PR-zero proof-closure.
 - **Manual census ratchet (#8643):** generation pipeline output
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,

@@ -45,9 +45,9 @@
  * pin updated in the same PR per the §7 pin rule.)
  */
 import { describe, it, expect } from "vitest";
-import { ROUTES, hasNavEntry } from "../src/client/routes";
-import { NAVIGATION_ITEMS } from "../src/client/components/NavigationMenu";
-import { navEntryIdsInOrder, navNeighbours } from "./navRegistryDerived";
+import { ROUTES, hasNavEntry } from "../../../../src/client/routes";
+import { NAVIGATION_ITEMS } from "../../../../src/client/components/NavigationMenu";
+import { navEntryIdsInOrder, navNeighbours } from "../../../navRegistryDerived";
 
 const navRoutes = ROUTES.filter(hasNavEntry);
 // Issue 4682: the referrals, ads, and social nav entries retired into
@@ -123,8 +123,6 @@ describe("left-nav unique icons and badges", () => {
     // already the Audit & Vault nav icon, so it cannot be reused.
     expect(byId.get("observability")!.icon).toBe("Reports");
     expect(byId.get("observability")!.navEntry.badge).toBe("Archive");
-    expect(navEntryIdsInOrder[navEntryIdsInOrder.length - 1]).toBe(
-      "observability",
-    );
+    expect(navEntryIdsInOrder[navEntryIdsInOrder.length - 1]).toBe("observability");
   });
 });

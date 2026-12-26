@@ -1197,6 +1197,22 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
     );
     expect(out.kind).toBe("successor-evolved");
   });
+  it("whitespace-normalized: Prettier split-line absorbed, genuine loss fails (#8464)", () => {
+    const merge =
+      "  const reportUrl =\n    result.reportUrl ||\n    (result.pdfKey\n      ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`\n      : undefined);\n";
+    expect(
+      run("@@ -1 +1 @@\n+  const reportUrl = result.reportUrl || (result.pdfKey\n", merge).kind,
+    ).toBe("successor-evolved");
+    expect(
+      run(
+        "@@ -1 +1 @@\n+  const reportUrl = result.reportUrl || (result.pdfKey\n",
+        "const a = 1;\n",
+      ),
+    ).toEqual({});
+    expect(
+      run("@@ -1 +1 @@\n+  const missingFeatureFlag = computeMissingFeatureFlag(input);\n", merge),
+    ).toEqual({});
+  });
   it("verifier accepts new kinds, sensitive obsolete-import needs approved claim", () => {
     const entry = {
       path: "src/a.ts",
