@@ -171,6 +171,12 @@ Intent: one ledger, one registry, one config via SupraRec / SupraReg / SupraSet.
 
 ### The one-way building way (suprahub-SW-5)
 
+Delivery model: product-first vertical slices, WIP limits, queue-only
+merge sequencing, census deletion, no foundation-only completion, and
+build-versus-adopt are defined once in
+[`supraops.md`](supraops.md) "Delivery model"; this catalogue names
+the ways and points there.
+
 
 Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity. Qualified name: Agentic DevOps — One-Way Building: the one way of building the system, enforced. Family: Agentic DevOps (§6).
 

@@ -180,6 +180,45 @@ and archived path-mirrored under `archive/`; they are not maintained
 copies. `docs/agents/gitops.md` and other process documents point
 here instead of restating SupraOps content.
 
+## Delivery model (owner, 2026-12-16; harvested from #7808)
+
+How one piece of work moves from product need to live proof. This
+section is the one delivery model; `docs/agents/gitops.md` owns GitHub
+mechanics and `docs/supra/supraway.md` owns the named ways, and both
+point here rather than restating these rules. (Originally
+`docs/agentic-org/operating-plan.md` §11 in #7808; that document is
+archived and SupraOps is the one delivery home, owner 2026-12-25.)
+
+- **Product-first vertical slices.** Deliver a slice that works live
+  end-to-end — user surface, generated API/MCP operations,
+  deterministic core, records, and report/delivery — before widening.
+  A slice is done on live proof, not on merged code.
+- **Platform work only when it unblocks multiple consumers.** A
+  platform mechanism earns its slice by naming the consumers it
+  unblocks; single-consumer platform work waits or ships inside that
+  consumer's vertical slice.
+- **WIP limits and queue-only merge sequencing.** Work in progress is
+  limited (2–3 PRs per lane) so main stays mergeable and rebases stay
+  small. Merges enroll on green serially through the merge queue —
+  no merge windows, CLEAR, or expiry (owner, 2026-12-25; see "Merge
+  process" below, which supersedes the merge-window wording in the
+  original #7808 text).
+- **Every slice deletes duplication and lowers census counts.** One
+  of everything: a slice that adds a mechanism retires the duplicate
+  it replaces in the same change, and the relevant census/pin counts
+  move down, never up.
+- **No foundation-only PR presented as completion.** A foundation,
+  catalogue, or template with no live consumer is a step, named as
+  such with its first consumer and live proof still owed — never
+  completion.
+- **Build-versus-adopt recorded before each new capability.** The
+  decision is recorded in the issue before building: reuse what
+  exists, adopt a maintained open-source tool behind a replaceable
+  adapter for generic platform plumbing, or build only where the
+  capability differentiates SupraHub. Generic plumbing leverages open
+  source; SupraHub keeps the domain, catalogue, context, and
+  deterministic rules.
+
 ## Merge process — queue only, no merge windows (owner, 2026-12-25)
 
 Delivery relies on mechanisms, not manual coordination. There are
