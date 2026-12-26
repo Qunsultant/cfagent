@@ -22,7 +22,16 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -83,8 +92,14 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
       ? !parseBooleanFlag(env.WRANGLER_ALLOW_REMOTE, false)
       : block.localOnlyWithoutToken !== false,
     cronEnabled: parseBooleanFlag(env.CONTAINER_CRON_ENABLED, block.cronEnabled !== false),
-    cronStartupDelayMs: parsePositiveInt(env.CONTAINER_CRON_STARTUP_DELAY_MS, block.cronStartupDelayMs),
-    cronIntervalSeconds: parsePositiveInt(env.CONTAINER_CRON_INTERVAL_SECONDS, block.cronIntervalSeconds),
+    cronStartupDelayMs: parsePositiveInt(
+      env.CONTAINER_CRON_STARTUP_DELAY_MS,
+      block.cronStartupDelayMs,
+    ),
+    cronIntervalSeconds: parsePositiveInt(
+      env.CONTAINER_CRON_INTERVAL_SECONDS,
+      block.cronIntervalSeconds,
+    ),
     cronExpressions: Array.isArray(block.cronExpressions) ? block.cronExpressions : [],
     passthroughEnvKeys: Array.isArray(block.passthroughEnvKeys) ? block.passthroughEnvKeys : [],
     passthroughEnvPrefixes: Array.isArray(block.passthroughEnvPrefixes)
@@ -100,7 +115,10 @@ export function loadStartupGateConfig(raw, env = process.env) {
     throw new Error("Invalid or missing defaults.startupGate in environment config");
   }
   const timeoutMs = parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs);
-  const pollFetchTimeoutMarginMs = parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS, block.pollFetchTimeoutMarginMs);
+  const pollFetchTimeoutMarginMs = parsePositiveInt(
+    env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS,
+    block.pollFetchTimeoutMarginMs,
+  );
   return {
     livenessPath: block.livenessPath,
     readinessPath: block.readinessPath,
@@ -112,15 +130,29 @@ export function loadStartupGateConfig(raw, env = process.env) {
       timeoutMs + pollFetchTimeoutMarginMs,
     ),
     pollFetchTimeoutMarginMs,
-    pollInitialDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_INITIAL_DELAY_MS, block.pollInitialDelayMs),
+    pollInitialDelayMs: parsePositiveInt(
+      env.STARTUP_GATE_POLL_INITIAL_DELAY_MS,
+      block.pollInitialDelayMs,
+    ),
     pollMaxDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_MAX_DELAY_MS, block.pollMaxDelayMs),
-    pollBackoffMultiplier: parsePositiveInt(env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER, block.pollBackoffMultiplier),
-    cronFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS, block.cronFetchTimeoutMs),
-    bootTriggerEnabled: parseBooleanFlag(env.STARTUP_GATE_BOOT_TRIGGER_ENABLED, block.bootTriggerEnabled !== false),
-    bootTriggerMaxAttempts: parsePositiveInt(env.STARTUP_GATE_BOOT_TRIGGER_MAX_ATTEMPTS, block.bootTriggerMaxAttempts),
+    pollBackoffMultiplier: parsePositiveInt(
+      env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER,
+      block.pollBackoffMultiplier,
+    ),
+    cronFetchTimeoutMs: parsePositiveInt(
+      env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS,
+      block.cronFetchTimeoutMs,
+    ),
+    bootTriggerEnabled: parseBooleanFlag(
+      env.STARTUP_GATE_BOOT_TRIGGER_ENABLED,
+      block.bootTriggerEnabled !== false,
+    ),
+    bootTriggerMaxAttempts: parsePositiveInt(
+      env.STARTUP_GATE_BOOT_TRIGGER_MAX_ATTEMPTS,
+      block.bootTriggerMaxAttempts,
+    ),
   };
 }
-
 
 /** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
 export function parseEnvTemplateKeys(templatePath) {
@@ -175,7 +207,6 @@ export function buildMigrateArgs(cfg) {
   return [DRIZZLE_KIT_BIN, "migrate"];
 }
 
-
 export const MIGRATIONS_DIR = "src/data/migrations";
 
 /** Run drizzle-kit migrate, surfacing state drizzle-kit itself swallows (#8399). */
@@ -209,7 +240,8 @@ export function buildWranglerDevArgs(cfg, runtimeEnvFilePath = null, env = proce
     getWranglerBin(),
     "dev",
     ...(cfg.workerEntry ? [cfg.workerEntry] : []),
-    "--config", cfg.wranglerConfig ?? "wrangler.jsonc",
+    "--config",
+    cfg.wranglerConfig ?? "wrangler.jsonc",
     "--ip",
     cfg.host,
     "--port",
@@ -243,8 +275,13 @@ export function parseDevVarsStartupToken(content) {
  * absent, an ephemeral per-boot token is generated and injected
  * into the worker env file so only this entrypoint can trigger.
  */
-export function bootTriggerTokenFor(env = process.env, devVarsContent = "", generate = () => randomBytes(32).toString("hex")) {
-  const configured = typeof env.STARTUP_JOBS_TOKEN === "string" ? env.STARTUP_JOBS_TOKEN.trim() : "";
+export function bootTriggerTokenFor(
+  env = process.env,
+  devVarsContent = "",
+  generate = () => randomBytes(32).toString("hex"),
+) {
+  const configured =
+    typeof env.STARTUP_JOBS_TOKEN === "string" ? env.STARTUP_JOBS_TOKEN.trim() : "";
   if (configured) return { token: configured, ephemeral: false };
   const fromFile = parseDevVarsStartupToken(devVarsContent);
   if (fromFile) return { token: fromFile, ephemeral: false };
@@ -278,18 +315,27 @@ export async function triggerStartupJobsAtBoot(cfg, token, deps = {}) {
       const res = await fetchImpl(`${base}${gate.livenessPath}`, {
         signal: AbortSignal.timeout(gate.cronFetchTimeoutMs),
       });
-      if (res.ok) { live = true; break; }
-    } catch { /* worker not up yet; backoff and retry */ }
+      if (res.ok) {
+        live = true;
+        break;
+      }
+    } catch {
+      /* worker not up yet; backoff and retry */
+    }
     if (i < gate.bootTriggerMaxAttempts) {
-      await sleep(Math.min(
-        gate.pollInitialDelayMs * gate.pollBackoffMultiplier ** (i - 1),
-        gate.pollMaxDelayMs,
-      ));
+      await sleep(
+        Math.min(
+          gate.pollInitialDelayMs * gate.pollBackoffMultiplier ** (i - 1),
+          gate.pollMaxDelayMs,
+        ),
+      );
     }
   }
   if (!live) {
     const code = "STARTUP_BOOT_TRIGGER_LIVENESS_TIMEOUT";
-    warn(`[docker-entrypoint] ${code}: liveness ${gate.livenessPath} not ok after ${attempts} attempts; startup jobs not triggered, readiness will report pending`);
+    warn(
+      `[docker-entrypoint] ${code}: liveness ${gate.livenessPath} not ok after ${attempts} attempts; startup jobs not triggered, readiness will report pending`,
+    );
     return { ok: false, code, attempts, posts: 0 };
   }
   try {
@@ -301,11 +347,23 @@ export async function triggerStartupJobsAtBoot(cfg, token, deps = {}) {
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.ok !== true) {
       const code = body.code ?? body.error ?? "STARTUP_BOOT_TRIGGER_FAILED";
-      warn(`[docker-entrypoint] ${code}: startup-jobs POST HTTP ${res.status} ${body.error ?? ""}`.trim());
+      warn(
+        `[docker-entrypoint] ${code}: startup-jobs POST HTTP ${res.status} ${body.error ?? ""}`.trim(),
+      );
       return { ok: false, code, attempts, posts: 1, status: res.status, state: body.state };
     }
-    log(`[docker-entrypoint] startup jobs triggered at boot: state=${body.state} definitionsTotal=${body.definitionsTotal ?? "unknown"}`);
-    return { ok: true, code: "STARTUP_BOOT_TRIGGER_READY", attempts, posts: 1, status: res.status, state: body.state, definitionsTotal: body.definitionsTotal };
+    log(
+      `[docker-entrypoint] startup jobs triggered at boot: state=${body.state} definitionsTotal=${body.definitionsTotal ?? "unknown"}`,
+    );
+    return {
+      ok: true,
+      code: "STARTUP_BOOT_TRIGGER_READY",
+      attempts,
+      posts: 1,
+      status: res.status,
+      state: body.state,
+      definitionsTotal: body.definitionsTotal,
+    };
   } catch (err) {
     const code = "STARTUP_BOOT_TRIGGER_FAILED";
     warn(`[docker-entrypoint] ${code}: ${err instanceof Error ? err.message : String(err)}`);
@@ -318,7 +376,9 @@ async function triggerScheduledCrons(cfg) {
   for (const expr of cfg.cronExpressions) {
     try {
       const url = `${baseUrl}?cron=${encodeURIComponent(expr)}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs) });
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs),
+      });
       if (!res.ok) {
         console.warn(`[docker-entrypoint] Cron tick "${expr}" responded HTTP ${res.status}`);
       }
@@ -337,15 +397,40 @@ export async function runContainerEntrypoint(env = process.env) {
   mkdirSync(cfg.persistPath, { recursive: true });
 
   if (cfg.migrateOnStart) {
-    console.log(`[docker-entrypoint] Applying migrations with Drizzle Kit to ${cfg.persistPath}...`);
+    console.log(
+      `[docker-entrypoint] Applying migrations with Drizzle Kit to ${cfg.persistPath}...`,
+    );
     // Adapter detail only: materialize/locate the Miniflare D1 file, then
     // Drizzle Kit applies migrations to it as a plain SQLite database.
     if (!findLocalDbFile(cfg.persistPath)) {
-      execFileSync(process.execPath, [getWranglerBin(), "d1", "execute", "AGENT_DB", "--local", "--persist-to", cfg.persistPath, "--config", cfg.wranglerConfig ?? "wrangler.jsonc", "--command", "SELECT 1"], { stdio: "inherit", env });
+      execFileSync(
+        process.execPath,
+        [
+          getWranglerBin(),
+          "d1",
+          "execute",
+          "AGENT_DB",
+          "--local",
+          "--persist-to",
+          cfg.persistPath,
+          "--config",
+          cfg.wranglerConfig ?? "wrangler.jsonc",
+          "--command",
+          "SELECT 1",
+        ],
+        { stdio: "inherit", env },
+      );
     }
     const dbFile = findLocalDbFile(cfg.persistPath);
     if (!dbFile) throw new Error(`Local database file not found under ${cfg.persistPath}`);
-    runDrizzleMigrate(cfg, dbFile, env);
+    // #8399 complete DB evolution: backup -> recover empty/short
+    // journal -> drizzle-kit migrate -> verify; rollback on failure.
+    // Exact coded errors (DB_EVOLUTION_*) surface, never generic.
+    const { evolve } = await import("../ci/db-evolution.mjs");
+    const result = evolve(dbFile);
+    console.log(
+      `[docker-entrypoint] DB_EVOLUTION_OK migrations=${result.migrations} recovered=${result.recovered} backup=${result.backupFile ?? "none"}`,
+    );
   } else {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
   }
@@ -359,7 +444,10 @@ export async function runContainerEntrypoint(env = process.env) {
       // Preserve operator .dev.vars, add only the ephemeral token.
       const dir = mkdtempSync(path.join(tmpdir(), "suprahub-wrangler-env-"));
       const filePath = path.join(dir, ".dev.vars");
-      writeFileSync(filePath, `${devVarsContent}\nSTARTUP_JOBS_TOKEN="${bootToken.token}"\n`, { encoding: "utf8", mode: 0o600 });
+      writeFileSync(filePath, `${devVarsContent}\nSTARTUP_JOBS_TOKEN="${bootToken.token}"\n`, {
+        encoding: "utf8",
+        mode: 0o600,
+      });
       runtimeEnv = { dir, filePath };
     }
   } else {
