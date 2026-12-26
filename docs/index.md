@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 121. Documents listed in folder indexes: 824.
+Folders: 120. Documents listed in folder indexes: 816.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -239,7 +239,6 @@ Folders: 121. Documents listed in folder indexes: 824.
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
 | docs/agents/ | 16 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
-| docs/agents/supraops/ | 7 | [agents/supraops/index.md](agents/supraops/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
@@ -339,7 +338,7 @@ Folders: 121. Documents listed in folder indexes: 824.
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
-| docs/plans/ | 51 | [plans/index.md](plans/index.md) |
+| docs/plans/ | 50 | [plans/index.md](plans/index.md) |
 | docs/plans/CAIO/ | 3 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
