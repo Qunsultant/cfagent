@@ -18,6 +18,26 @@ links:
 
 ## 1. Purpose, scope, and precedence
 
+### Business capability and monetization
+
+This is a capability factory: one definition launches and operates paid
+financial-research capabilities — Unified Goal, Stock, and Options screeners,
+reports and delivery, alerts and schedules, Copilot/API/MCP access —
+consistently across every surface, lowering marginal cost, time, and risk per
+new capability. Continuity is part of the outcome: named core leads and
+daily-duty co-leads keep delivery moving when any one lane is away or out of
+quota.
+
+Monetization paths, tied to the existing product: subscriptions and tiers;
+paid screener runs and reports; premium strategies and data; API/MCP usage
+credits; team and enterprise seats. Paid screener-to-trade only with human
+approval per order, and only after live and commercial proof — neither is
+claimed here. Proof metrics: time and cost to launch a capability, generated
+coverage per surface, reliability of runs and delivery, conversion,
+retention, and ARPU. Revenue and live proof are reported only when evidenced;
+merged generation is not revenue and not live.
+
+
 This is the single solution document for SupraHub as a whole: how every
 capability composes into one full-stack, fully generated product platform,
 and the one development baseline every change follows. It is a solution
@@ -43,11 +63,17 @@ fail-closed rule. Detail that truly lives in a governing document is
 pointed to, never restated; everything an agent needs to sequence the
 work is here.
 
-Generation is CTO-owned and already exists: the one definition, the
-`gen:all`/`gen:check` pipeline (drift mechanism merged #8705;
-planted-drift CI proof and the ci.yml step still owed, section 12.1),
-the gateway registrars, generated contract tests, and the Policy Gate
-manual-surface checks are on main. Collaborators build and optimize by completing the
+Generation is CTO-owned and partially exists. This CFO-created solution is
+the existing starting baseline, not assumed complete, accurate, holistic, or
+covering everything: every section is audited against the whole platform in
+`docs/plans/supraops/fully-generative-ai-sdlc-plan.md` §5A, and missing,
+inaccurate, duplicate, or unenforced parts are extended/enhanced/optimized
+in this one document in the same PRs as their mechanism changes, with
+collaborator review. Current state, never blended with target: one
+validator-shaped capability definition, `gen:all`/`gen:check` six generators
+(drift mechanism merged #8705; planted-drift CI proof owed, section 12.1),
+two gateway-registrar consumers, generated contract tests, and Policy Gate
+manual-surface checks are on main; the platform is not fully generative yet. Collaborators build and optimize by completing the
 named gaps in section 15 — nobody rebuilds the mechanism, and nobody
 waits for the CTO to build alone. The CTO owns the solution, states
 exactly what must be done, helps collaborators build it right, and
@@ -273,6 +299,28 @@ definition declares:
   tests generate from the definition, mutation testing verifies their
   strength, and the independent verdict is SupraIVV's function with its
   owner pending reconciliation (section 12).
+- **Configuration** — externalized settings, defaults, and effective-value
+  view declaration, or explicit none.
+- **Schedules** — SupraTik registrations with broker/mode/version, or
+  explicit none.
+- **Events** — webhook, notification, and delivery declarations with
+  schema-validated payloads, or explicit none.
+- **Security** — permission, scope, audience, human approval, and audit
+  declaration joining operation and surface sections.
+- **Documentation** — capability document, SupraWay, plan, and solution
+  pointers; stubs and indexes generate, content is authored.
+- **Operations runbook** — ownership, proof journeys, and live-verification
+  duties.
+
+Every section is declared or explicit `none`; silence never means not
+applicable. The definition is compositional declarative data with Zod
+contracts — normalized flat sections referenced by immutable IDs, ownership
+hierarchy hub > capability > operation/surface only. No OOP inheritance
+hierarchy and no capability subclasses for API/MCP/UI/test variants: surfaces
+are generated projections/adapters behind one Generator/Consumer interface,
+polymorphism at the adapter boundary through discriminated unions and schema
+composition, custom service behind its declared port. No god object, no
+inheritance coupling, no language-specific class model.
 
 Normative requirements:
 
@@ -425,13 +473,17 @@ The pipeline, end to end:
    written once in the capability home.
 2. **Validate** — definition conformance, naming, residency, and
    manual-surface gates reject non-conforming input by name.
-3. **Generate** — `npm run gen:all` regenerates the registered generator
-   set: operations manifest with API and MCP parity, SupraReg catalogue
-   entry, API routes and OpenAPI description, MCP tools, typed client,
-   deep-link and Ctrl+K/navigation catalogues, seed index, database and
-   Zod shapes, user-interface navigation and forms, generated contract
-   and property tests, documentation stubs and indexes, and the
-   operation-contract artifact.
+3. **Generate** — target: `npm run gen:all` regenerates the registered
+   generator set for every surface. Current state (2026-12-26 audit):
+   exactly six generators — operations manifest/client/OpenAPI types/seed
+   rows/legacy census, REST catalogue, deep links, seed index,
+   Ctrl+K/navigation, operation-contract artifact — and only one is
+   registered in the SupraOps generator registry. Database/Zod, UI
+   forms/sections, configuration, documentation stubs/indexes, CLI, SDK
+   beyond the typed client, webhooks/events, schedules, notifications,
+   admin console, Copilot/Autopilot consumption, barrels/complete
+   catalogue/census, and per-capability generated tests are named residue
+   in section 15 until their generators join the one registry.
 4. **Check** — `npm run gen:check` drift-checks exactly the same
    generator set through one end-of-line-normalizing compare; hand-edits
    of generated artifacts fail by name in continuous integration, before
@@ -661,7 +713,9 @@ Quality assurance is split by name, never by implication:
   one pipeline; neither is a co-owner and neither builds a parallel one.
 - **SupraOps continuous integration** executes: the quality runner, the
   Policy Gate, the drift gate, and required checks run on every change —
-  nobody runs the gates by hand as the proof.
+  nobody runs the gates by hand as the proof. Current state: SupraOps QA is
+  advisory and red on the archive census; it becomes the required
+  fail-closed gate only when green, required, and planted-failure proven.
 
 Generated tests are the routine: contract and property tests generate
 from definitions, mirrored suites pair with their families, manual tests
@@ -1064,6 +1118,33 @@ their owners on touch, never absorbed.
 
 Ownership is verified before it is asserted, owner is distinguished from
 optimizer, and a wrong claim is retracted in the same channel at once.
+
+Core leads (lead builds/coordinates the workstream; collaborators plug in;
+CTO owns generation and reviews conformance): definition/pipeline CTO with
+CDO/CISO/CPO; gateway CFO build lead, CBO singularity, CLO harvest; UI/
+consumption CPO; data/schema CDO with CIO; security/catalogue CISO with
+CDO; dispatch/Copilot CAIO; ops/enrollment/SupraTik COO; SupraOne/proof
+CBO; SupraIVV verdict pending owner reconciliation (CISO security proof,
+CEO catalogue/standards verify-only). Existing fleet work is incorporated,
+never duplicated or reassigned silently; the plan census names issue/PR/
+files/status per lane.
+
+Daily-duty model: rotating lead → co-lead 1 → co-lead 2 chain
+(`docs/supra/supraone.md` §5, roster source to re-verify each duty day).
+There is no blanket standing takeover whenever CTO is away or out of quota
+unless Venus approves that new commitment. Rostered co-leads act on their
+rostered chain days when the lead proof is absent; workstream collaborator
+acceptance is separate and bounded to its slice. No blanket co-lead coverage
+is claimed for CISO, CIO, CAIO, or CBO. Handover state
+source: this solution, the plan, owning issue/PR, and #agentic-org. Co-lead
+authority: generate/post duty proof, coordinate named slices, review
+conformance, enroll only required-green serial work, close own superseded
+work on proof; no scope/ownership decisions, no merging another lane's work
+unbidden, no weakening gates. Return handover: post state, decisions taken,
+open blockers, and next slice in #agentic-org and on the owning issue when
+CTO returns. Fully-generative plan coordination/implementation follow-through is a task on the existing rotating duty roster, not a new roster or blanket takeover: rostered lead checks plan slice state, co-leads act only in chain when lead proof absent, handoff on owning issue + #agentic-org, authority limits above, quota/away handled by rostered chain. Roster home: `docs/supra/supraone.md` §5 with operating-plan
+pointer; scheduled-job changes only on owner approval of the exact change
+under #8292.
 
 The owner is never the bottleneck. For every programme the owner states
 exactly what must be done — slice, file boundaries, sequence,
