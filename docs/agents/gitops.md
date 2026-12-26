@@ -1971,3 +1971,10 @@ not duplicated here: `registerTool` CBO #8333, check (p) CEO #8450,
 residency COO #8716. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
+
+Light access-declaration modules (`operationAccess.ts`,
+`screenerNames.ts`) are the one cross-capability import exception in
+`config/dependency-cruiser.cjs`: they declare permission/name data
+only, import nothing heavy, and exist so SupraSec derives static
+scopes from the capability definition without loading its barrel
+(#8741).
