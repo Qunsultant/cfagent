@@ -20,10 +20,8 @@ import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } 
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { SocialBriefStore } from "@supra/pub/delivery";
-import {
-  buildParentScreenCommand,
-  shardsForUniverse,
-} from "../../workflows/screenExecutionBroker";
+import { buildParentScreenCommand } from "../../workflows/screenExecutionBroker";
+import { shardsForUniverse } from "../../trading/universes";
 import { createWorkflowPorts } from "../../supra/supraflo/adapters/createWorkflowPorts";
 import { workflowTenantId } from "../../workflows/screenerWorkflowRoutes";
 import {
@@ -35,10 +33,7 @@ import {
   type WorkflowPort,
 } from "../../supra/supraflo/ports/workflowPorts";
 import { readJobHistory } from "../../data/createShardJobPorts";
-import {
-  resolveChatAwaitDeadlineMs,
-  resolveChatAwaitPollMs,
-} from "./chatAwaitBudget";
+import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "./chatAwaitBudget";
 import { resolvePollingConfigFromEnv } from "../../client/pollingConfig";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import type { ShardJobRow } from "../../data/shardJobPorts";
@@ -52,19 +47,13 @@ import {
 } from "../../services/scheduledReports";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { checkPaymentBudgetViaDoor } from "./meshDoors";
-import {
-  submitPaidScreen,
-  type PaidScreenStorePorts,
-} from "../../services/paidScreenSubmission";
+import { submitPaidScreen, type PaidScreenStorePorts } from "../../services/paidScreenSubmission";
 import type { PaymentWorkflowBinding } from "../../services/paymentWorkflowSubmission";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
 } from "../../data/createPriceCataloguePorts";
-import {
-  createCommercialAdapter,
-  ensureCommercialSchema,
-} from "../../data/createCommercialPorts";
+import { createCommercialAdapter, ensureCommercialSchema } from "../../data/createCommercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
@@ -86,7 +75,12 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * binding routeRequest's contexts use).
  */
 export interface NlqPortsDeps {
-  schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
+  schedule: (
+    when: Date | number | string,
+    callback: string,
+    payload?: unknown,
+    options?: ScheduleOptions,
+  ) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
   listSchedules: () => Promise<unknown[]>;
@@ -265,16 +259,21 @@ export function nlqStockScreenPort(
           "NLQ stock screen requires the acting user's login — refusing to run under a missing or synthetic identity (issue #1185).",
         );
       }
-      const universe = typeof (filters as { universe?: unknown })?.universe === "string"
-        ? ((filters as { universe?: string }).universe as ScreenerRunRequest["universe"])
-        : undefined;
+      const universe =
+        typeof (filters as { universe?: unknown })?.universe === "string"
+          ? ((filters as { universe?: string }).universe as ScreenerRunRequest["universe"])
+          : undefined;
       // Issue #2378 (Agent Mesh S10, #2225 G5): when the
       // monetization flag is on, a chat screen is a PAID
       // request — it takes the paid branch (budget check →
       // caller seam → PaymentWorkflow run) and never the free
       // paths below. Flag off → exactly the pre-S10 behavior.
       if (await chatMonetizationOn(execution, universal, deps)) {
-        return runChatPaidScreen(execution, universal, deps, { filters, userLogin: login, universe });
+        return runChatPaidScreen(execution, universal, deps, {
+          filters,
+          userLogin: login,
+          universe,
+        });
       }
       // Issue #4278: the direct fallback is gone. A screen is a
       // workflow run or it does not run: runChatScreenViaWorkflow
@@ -284,7 +283,11 @@ export function nlqStockScreenPort(
       // deadline/terminal — never a silent second direct run.
       // (The #2867 planner fallback and the #2914 G7 broker
       // consult lived here only to reach that direct call.)
-      return runChatScreenViaWorkflow(execution, universal, deps, { filters, userLogin: login, universe });
+      return runChatScreenViaWorkflow(execution, universal, deps, {
+        filters,
+        userLogin: login,
+        universe,
+      });
     },
   };
 }
@@ -457,7 +460,12 @@ async function runChatScreenViaWorkflow(
     );
   }
 
-  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(execution, universal, deps, req);
+  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(
+    execution,
+    universal,
+    deps,
+    req,
+  );
   const nowMs = deps.nowMs ?? (() => Date.now());
 
   let handle;
@@ -476,7 +484,13 @@ async function runChatScreenViaWorkflow(
 
   // Issue #2428: the run exists — record its start hop on the
   // turn's trace (best-effort; never blocks the await below).
-  await recordChatScreenStartHop(execution, universal, deps, { command, jobId, tenantId, shards, startedAtIso }, "screener.start");
+  await recordChatScreenStartHop(
+    execution,
+    universal,
+    deps,
+    { command, jobId, tenantId, shards, startedAtIso },
+    "screener.start",
+  );
 
   const readHistory =
     deps.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(deps.env, t, c));
@@ -504,7 +518,9 @@ async function runChatScreenViaWorkflow(
     const status = await ports.status(handle.workflowId).catch(() => null);
     const terminal =
       status !== null &&
-      (status.status === "complete" || status.status === "errored" || status.status === "terminated");
+      (status.status === "complete" ||
+        status.status === "errored" ||
+        status.status === "terminated");
     if (terminal) {
       terminalPolls += 1;
       if (terminalPolls >= 3) {
@@ -579,9 +595,7 @@ async function chatMonetizationOn(
 }
 
 /** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
-async function defaultPaidScreenPriceUSD(
-  env: NlqPortsDeps["env"],
-): Promise<number | null> {
+async function defaultPaidScreenPriceUSD(env: NlqPortsDeps["env"]): Promise<number | null> {
   const adapter = createPriceCatalogueAdapter(env as { AGENT_DB?: unknown });
   if (!adapter) return null;
   await ensurePriceCatalogueSchema(adapter.db);
@@ -632,16 +646,19 @@ async function defaultPaymentWorkflowStatus(
 ): Promise<{ status: string; output?: unknown } | null> {
   const binding = env.PAYMENT_WORKFLOW as unknown as
     | {
-        get?: (
-          id: string,
-        ) => Promise<{ status?: () => Promise<{ status: string; output?: unknown }> }>;
+        get?: (id: string) => Promise<{
+          status?: () => Promise<{ status: string; output?: unknown }>;
+        }>;
       }
     | undefined;
   if (!binding || typeof binding.get !== "function") return null;
   const instance = await binding.get(workflowId);
   if (!instance || typeof instance.status !== "function") return null;
   const st = await instance.status();
-  return { status: st.status, ...(st.output !== undefined ? { output: st.output } : {}) };
+  return {
+    status: st.status,
+    ...(st.output !== undefined ? { output: st.output } : {}),
+  };
 }
 
 /**
@@ -659,7 +676,12 @@ async function runChatPaidScreen(
 ): Promise<NLQStockScreenRunResult> {
   void execution;
   void universal;
-  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(execution, universal, deps, req);
+  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(
+    execution,
+    universal,
+    deps,
+    req,
+  );
 
   // The ONE submitPaidScreen door owns price → budget → email →
   // account → start → await; this adapter supplies the chat
@@ -677,12 +699,10 @@ async function runChatPaidScreen(
     pricing: {
       kind: "catalogue",
       resolve: () =>
-        deps.paidScreenPriceUSD
-          ? deps.paidScreenPriceUSD()
-          : defaultPaidScreenPriceUSD(deps.env),
+        deps.paidScreenPriceUSD ? deps.paidScreenPriceUSD() : defaultPaidScreenPriceUSD(deps.env),
       invalidCode: "price_unavailable",
       invalidMessage:
-        "Chat paid screen cannot proceed: no valid stored price for family \"stock\" in the operator price catalogue " +
+        'Chat paid screen cannot proceed: no valid stored price for family "stock" in the operator price catalogue ' +
         "(fail-closed — prices are operator-set, never invented). No budget check ran, no workflow was started, and no screen ran.",
     },
     budgetCheck: {
@@ -733,7 +753,13 @@ async function runChatPaidScreen(
         // hop on the turn's trace (the screener command it will
         // start carries the same traceparent, stamped in
         // buildChatScreenCommand).
-        await recordChatScreenStartHop(execution, universal, deps, { command, jobId, tenantId, shards, startedAtIso }, "payment.start");
+        await recordChatScreenStartHop(
+          execution,
+          universal,
+          deps,
+          { command, jobId, tenantId, shards, startedAtIso },
+          "payment.start",
+        );
         // Await: the payment run starts the screener under the
         // same job id once coverage/payment lands.
         return awaitChatPaidScreenOutcome(execution, universal, deps, {
@@ -745,8 +771,7 @@ async function runChatPaidScreen(
           workflowId: started.workflowId,
           // Issue #4435: the run record names where its receipt
           // email came from (here always the composed seam).
-          receiptEmailSource:
-            started.receiptEmailSource === "seam" ? "seam" : undefined,
+          receiptEmailSource: started.receiptEmailSource === "seam" ? "seam" : undefined,
         });
       },
     },
@@ -775,7 +800,11 @@ function paymentOutcomeStatus(output: unknown): string | null {
  * one-time replacement-run credit, never an automatic cash
  * refund, #2549) is named where it applies.
  */
-function paymentTerminalNote(outcome: string | null, instanceStatus: string, runRequestId: string): string {
+function paymentTerminalNote(
+  outcome: string | null,
+  instanceStatus: string,
+  runRequestId: string,
+): string {
   switch (outcome) {
     case "payment_required":
       return `payment run ${runRequestId} is still awaiting payment (checkout outstanding) — no screen was started and no charge was confirmed`;
@@ -828,8 +857,7 @@ async function awaitChatPaidScreenOutcome(
   const pollIntervalMs = deps.workflowPollIntervalMs ?? resolveChatAwaitPollMs(deps.env);
   const deadline = nowMs() + (deps.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(deps.env));
   const readPaymentStatus =
-    deps.paymentWorkflowStatus ??
-    ((id: string) => defaultPaymentWorkflowStatus(deps.env, id));
+    deps.paymentWorkflowStatus ?? ((id: string) => defaultPaymentWorkflowStatus(deps.env, id));
   // Issue #4435: every outcome carries the receipt-email
   // source, so the run record names it even on deadline.
   const withSource = (result: NLQStockScreenRunResult): NLQStockScreenRunResult =>
@@ -853,7 +881,9 @@ async function awaitChatPaidScreenOutcome(
     const pStatus = await readPaymentStatus(args.workflowId).catch(() => null);
     if (
       pStatus &&
-      (pStatus.status === "complete" || pStatus.status === "errored" || pStatus.status === "terminated")
+      (pStatus.status === "complete" ||
+        pStatus.status === "errored" ||
+        pStatus.status === "terminated")
     ) {
       const outcome = paymentOutcomeStatus(pStatus.output);
       if (outcome !== "started") {
@@ -951,11 +981,18 @@ function parseStoredScreenBody(text: string): StoredScreenBody | null {
       totalScanned: typeof parsed.totalScanned === "number" ? parsed.totalScanned : 0,
       matchedCount: typeof parsed.matchedCount === "number" ? parsed.matchedCount : 0,
       ...(typeof parsed.filterSummary === "string" ? { filterSummary: parsed.filterSummary } : {}),
-      ...(typeof parsed.discoveryMessage === "string" ? { discoveryMessage: parsed.discoveryMessage } : {}),
+      ...(typeof parsed.discoveryMessage === "string"
+        ? { discoveryMessage: parsed.discoveryMessage }
+        : {}),
       ...(typeof parsed.error === "string" ? { error: parsed.error } : {}),
       ...(typeof parsed.pdfKey === "string" ? { pdfKey: parsed.pdfKey } : {}),
       ...(Array.isArray(parsed.rejections)
-        ? { rejections: parsed.rejections as Array<{ symbol: string; reason: string }> }
+        ? {
+            rejections: parsed.rejections as Array<{
+              symbol: string;
+              reason: string;
+            }>,
+          }
         : {}),
       allStocks: Array.isArray(parsed.allStocks)
         ? (parsed.allStocks as NLQStockScreenRunResult["allStocks"])
@@ -1054,7 +1091,13 @@ async function assembleChatScreenResult(
   void execution;
   void universal;
   const { shards, collation, rows, jobId } = args;
-  const bodies = await readStoredScreenBodies(execution, universal, deps, args.userLogin, args.startedAtIso);
+  const bodies = await readStoredScreenBodies(
+    execution,
+    universal,
+    deps,
+    args.userLogin,
+    args.startedAtIso,
+  );
 
   // Match bodies to shards: by the collation's pdfKey first
   // (unique per run), then by universe, then — when exactly
@@ -1090,8 +1133,7 @@ async function assembleChatScreenResult(
   const detailFor = (jobKey: string): string | undefined =>
     rows?.find((r) => r.jobKey === jobKey)?.detail || undefined;
   const shardError = (shardId: string): string | undefined =>
-    collation?.shards.find((s) => s.shardId === shardId)?.error ??
-    detailFor(`leg:${shardId}`);
+    collation?.shards.find((s) => s.shardId === shardId)?.error ?? detailFor(`leg:${shardId}`);
 
   const matched = shards
     .map((s) => perShard.get(s.shardId))
@@ -1124,14 +1166,16 @@ async function assembleChatScreenResult(
   }
 
   const results = matched.map(resultFromStoredBody);
-  const success =
-    collation?.lifecycle === "Failed" ? false : results.some((r) => r.success);
+  const success = collation?.lifecycle === "Failed" ? false : results.some((r) => r.success);
   const firstError =
     results.find((r) => !r.success)?.error ??
     collation?.error ??
     shards.map((s) => shardError(s.shardId)).find((e) => typeof e === "string");
   return {
-    timestamp: results.reduce((max, r) => (r.timestamp > max ? r.timestamp : max), results[0].timestamp),
+    timestamp: results.reduce(
+      (max, r) => (r.timestamp > max ? r.timestamp : max),
+      results[0].timestamp,
+    ),
     universe: shards.length === 1 ? (results[0].universe ?? "") : "ALL",
     sector:
       results.length === 1
