@@ -1,26 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
-import { defineDoor } from "../../../../src/supra/supravia/doors/defineDoor";
-import { readFileSync, existsSync as existsSync7827 } from "node:fs";
-import { join } from "node:path";
-import {
-  SCREENER_DOOR_DEFINITIONS,
-  SCREENER_OPERATIONS,
-} from "../../../../src/supra/suprares/doors/screenerRoutes";
-import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
-import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
-
 /**
  * Generated mirrored contract (#8621): cases generated from the
  * defineOperation validation matrix (#7800 import-cycle hardening) —
  * declaration validation is identical under every import order.
  */
-<<<<<<< HEAD
-=======
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineOperation } from "../../../../src/supra/supravia/gateway/defineOperation";
->>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
+import { existsSync as existsSync7827, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SCREENER_DOOR_DEFINITIONS, SCREENER_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
 
 const base = {
   capability: "supradoc",
@@ -190,7 +180,7 @@ describe("one definition (#8578)", () => {
 
   it("no parallel screener definition shape remains in screenerRoutes", () => {
     const src = readFileSync(
-      join(process.cwd(), "src/supra/suprares/doors/screenerRoutes.ts"),
+      join(process.cwd(), "src/supra/suprares/core/screenerOperations.ts"),
       "utf8",
     );
     expect(src).not.toContain("ScreenerOperationDef");

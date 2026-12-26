@@ -19,12 +19,9 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * SUPRATAP_OPERATIONS definitions (#7800) — uniform fields and
  * generated doors manifest parity.
  */
-<<<<<<< HEAD
-=======
 import { describe, expect, it } from "vitest";
 import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
->>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
 describe("tap operations generated contract (#7800/#8621)", () => {
   it.each(SUPRATAP_OPERATIONS.map((op) => [op.operation, op] as const))(

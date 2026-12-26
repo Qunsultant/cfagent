@@ -36,14 +36,6 @@ export {
   type ApiRegistrarDeps,
 } from "./gateway/registerApiOperations";
 export {
-<<<<<<< HEAD
-  registerDoors,
-  type DoorAuditEvent,
-  type DoorCaller,
-  type RegisterDoorsDeps,
-  type SubmitQueuedDoorJob,
-} from "./doors/registerDoors";
-=======
   registerMcpOperations,
   type OperationAuditEvent,
   type OperationCaller,
@@ -52,7 +44,6 @@ export {
 } from "./gateway/registerMcpOperations";
 export { routeRequest, type RouteRequestDeps } from "./routeDispatch";
 export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
->>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 export {
   routeRequest,
   SUPRAVIA_DISPATCH_TABLE,

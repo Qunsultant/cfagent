@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-import { readFileSync, existsSync as existsSync7827 } from "node:fs";
-=======
 /**
  * Generated mirrored contract (#8741): cases generated from
  * SUPRAPUB_DOOR_DEFINITIONS — every SupraPub operation is the
@@ -12,7 +9,6 @@ import { readFileSync, existsSync as existsSync7827 } from "node:fs";
  * (archived path-mirrored).
  */
 import { readFileSync } from "node:fs";
->>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 import { describe, expect, it } from "vitest";
 import {
   SUPRAPUB_DOOR_DEFINITIONS,

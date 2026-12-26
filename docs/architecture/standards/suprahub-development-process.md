@@ -183,6 +183,23 @@ path-mirrored.
 
 ## Full-stack generation baseline
 
+## Foundational work
+
+Mechanisms and processes are built first. The foundation — one
+operation definition, the generation pipeline, the gateway
+middleware chain, the gates and derived censuses, and this single
+baseline document — is completed and proven before capability or
+family migration expands on top of it. A proving slice exists only
+as mechanism proof: it demonstrates the foundation end to end on a
+real consumer, it does not substitute for the foundation, and its
+residue is named separately from foundation completeness. No new
+capability work starts on an unproven mechanism; no mechanism is
+claimed done from documentation, registration, or a first consumer
+alone. Foundation work is judged by mechanical proof: gates reject
+the bypass, generated surfaces derive from the one definition,
+censuses shrink by derivation, and the merged result is exercised
+live before it is called proven.
+
 ## Problem
 
 Manual work duplicated every surface: hand registries, hand doors,

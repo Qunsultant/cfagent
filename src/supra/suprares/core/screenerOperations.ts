@@ -37,7 +37,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import type { Env } from "../../../types";
-import { defineDoor, type DoorDeclaration, type DoorSchema } from "@supra/via/doors";
+import { defineOperation, type OperationDefinition, type OperationSchema } from "@supra/via/gateway";
 import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
@@ -117,7 +117,7 @@ export interface ScreenerServiceContext {
   deps: ScreenerDoorDeps;
 }
 
-export type ScreenerDoorDefinition = DoorDeclaration<
+export type ScreenerDoorDefinition = OperationDefinition<
   ScreenerOperationInput,
   Response,
   ScreenerServiceContext
@@ -152,12 +152,12 @@ const downloadResponse = (download: {
 function screenerDoor(
   name: ScreenerOperationName,
   summary: string,
-  schema: DoorSchema<ScreenerOperationInput, unknown>,
+  schema: OperationSchema<ScreenerOperationInput, unknown>,
   serviceName: string,
   execute: ScreenerExecute,
 ): ScreenerDoorDefinition {
   const access = SCREENER_OPERATION_ACCESS[name];
-  return defineDoor<ScreenerOperationInput, Response, ScreenerServiceContext>({
+  return defineOperation<ScreenerOperationInput, Response, ScreenerServiceContext>({
     capability: "suprares",
     slug: "screener",
     operation: name.slice("screener_".length),
@@ -165,7 +165,7 @@ function screenerDoor(
     method: SCREENER_OPERATION_METHODS[name],
     path: screenerRoutePath(name),
     description: summary,
-    schema: schema as DoorSchema<ScreenerOperationInput, Response>,
+    schema: schema as OperationSchema<ScreenerOperationInput, Response>,
     permission: {
       scope: access.scope,
       mode: "session",

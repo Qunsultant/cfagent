@@ -39,8 +39,6 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
-<<<<<<< HEAD
-=======
 import { describe, expect, it } from "vitest";
 import {
   catalogueParityViolations,
@@ -54,7 +52,6 @@ import {
   SUPRATIK_CATALOGUE,
   SUPRATIK_OPERATIONS,
 } from "../../../../src/supra/supratik/doors/operations";
->>>>>>> 05ee3744 (feat(supravia): build Hono middleware gateway, archive doors (#8769))
 
 const definitions: OperationDefinition[] = SUPRATIK_OPERATIONS.map((op) => ({
   method: op.method,
