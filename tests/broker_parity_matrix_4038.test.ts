@@ -20,7 +20,7 @@ import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TastytradeTradingPlatform } from "../src/trading/tastytrade/platform";
 
-const DOC = join(__dirname, "..", "docs", "architecture", "business", "broker-parity-matrix.md");
+const DOC = join(__dirname, "..", "docs", "architecture", "domains", "business", "broker-parity-matrix.md");
 
 /** Capability row label -> platform method (absent for data-plane rows). */
 const METHOD_BY_ROW: Record<string, string | null> = {

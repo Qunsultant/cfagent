@@ -17,7 +17,7 @@ import { TradingPlatformRegistry } from "./registry";
 import { ETradeTradingPlatform } from "./etrade/platform";
 import { AlpacaTradingPlatform } from "./alpaca/platform";
 import { PublicTradingPlatform } from "./public/platform";
-import { TastytradeTradingPlatform } from "./tastytrade/platform";
+import { TastytradeTradingPlatform } from "@supra/exe";
 import { assertBrokerCatalogComplete } from "./brokerCatalog";
 
 // Register default pluggable platforms (unchanged)

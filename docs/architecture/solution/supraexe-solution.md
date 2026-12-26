@@ -32,3 +32,11 @@ stamping, in-flight sendEvent, CAS window) tracked in #8472.
 SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
 
 SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
+
+## Tastytrade execution home (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe.
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`
+(`TastytradeTradingPlatform`) composes the SupraTap data platform and
+adds the write path only: order preview (dry-run), human-approved
+execution, placement, and cancel. Human approval before any trade.

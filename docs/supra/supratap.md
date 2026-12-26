@@ -229,3 +229,12 @@ IBKR OAuth stays in SupraSec. Deterministic only; nothing for
 agents or Durable Objects. Census:
 `tests/supra/supratap/component/provider-homes.generated.contract.small.i2.test.ts` (derived from the
 adapter/seed/port trees, not a hand pin).
+
+## Tastytrade data/execution split (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe. The SupraTap
+Tastytrade platform is data-only (`TastytradeDataPlatform`:
+status/accounts/positions/quotes/order history); order preview
+(dry-run), execution, placement, and cancel live in
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`, composing
+the data platform. No execution export remains in SupraTap.

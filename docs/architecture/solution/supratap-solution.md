@@ -177,3 +177,12 @@ client-safe root barrel. Legacy `src/data`, `src/config`, and
 repoint and shims archive (Qunsultant/cfagent#8050). One
 implementation per source, proven by the derived census in
 `tests/supra/supratap/component/provider-homes.generated.contract.small.i2.test.ts`.
+
+## Tastytrade data/execution split (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe. The SupraTap
+Tastytrade platform is data-only (`TastytradeDataPlatform`:
+status/accounts/positions/quotes/order history); order preview
+(dry-run), execution, placement, and cancel live in
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`, composing
+the data platform. No execution export remains in SupraTap.

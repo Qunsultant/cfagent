@@ -19,3 +19,12 @@ Solution: [`docs/architecture/solution/supratap-solution.md`](../architecture/so
   delegate-shim archive remain #8050. Remaining outside code #8035.
 - Providers read, brokers are classified by source; credentials live
   in SupraSec identity, never in the data adapter home.
+
+## Tastytrade data/execution split (issue 8042)
+
+Owner ruling: data in SupraTap, execution in SupraExe. The SupraTap
+Tastytrade platform is data-only (`TastytradeDataPlatform`:
+status/accounts/positions/quotes/order history); order preview
+(dry-run), execution, placement, and cancel live in
+`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`, composing
+the data platform. No execution export remains in SupraTap.

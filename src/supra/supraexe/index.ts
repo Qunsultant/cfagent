@@ -11,6 +11,7 @@
  */
 export { SUPRAEXE_IDENTITY } from "./core/identity";
 export { createD1LadderStateStore } from "./adapters/d1LadderStateAdapter";
+export { TastytradeTradingPlatform } from "./adapters/brokers/tastytrade/platform";
 export {
   proposeStockTradeViaDoor,
   startTradeApprovalViaDoor,
