@@ -512,7 +512,7 @@ deployed, and cron trigger state is declared configuration.
 (12) §15 close-out as in Evidence above. First application:
 `tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
 (owner direction, #7838).
-Composition design: [`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
+Composition design: [`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
 
 
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |
