@@ -1,4 +1,16 @@
 /**
+ * superseded-by: src/supra/supravia/gateway/registerApiOperations.ts (registerApiOperations) + middleware.ts
+ *
+ * DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
+ * #CFO-qunso). Successor is the one Hono middleware gateway in
+ * src/supra/supravia/gateway/, consumed by SupraTik/SupraTap REST+MCP and
+ * every renamed definition family. Zero callers both ways proven by grep
+ * for defineDoor/registerDoors/registerGatewayOperations/@supra/via/doors
+ * across src/tests/scripts/config (only a neutrality baseline path string
+ * remains, generator-owned). Archived path-mirrored, never deleted.
+ */
+
+/**
  * Issue #8575 (SupraVia #7677) — the ONE generated Hono gateway
  * registrar, the REST/OpenAPI sibling of registerDoors.
  *
@@ -67,8 +79,7 @@ export interface GatewayOperation<E> {
 
 /** Door-input transport result (the injected readInput port). */
 export type GatewayInputResult =
-  | { ok: true; input: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; input: Record<string, unknown> } | { ok: false; error: string };
 
 export interface GatewayRegistrarDeps {
   /** OpenAPI tags for every generated operation in this family. */
@@ -107,9 +118,7 @@ export function registerGatewayOperations<
   operations: readonly GatewayOperation<E>[],
   deps: GatewayRegistrarDeps,
 ): void {
-  const requestBodyMethods = new Set<DoorMethod>(
-    deps.requestBodyMethods ?? ["post"],
-  );
+  const requestBodyMethods = new Set<DoorMethod>(deps.requestBodyMethods ?? ["post"]);
   const seen = new Set<string>();
   for (const op of operations) {
     const routeKey = `${op.method} ${op.path}`;

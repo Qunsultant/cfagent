@@ -100,3 +100,16 @@ unverified entries.
 panel (4 scanner tools + 14 command classes). Measurement for K1/K3/K6 is
 the inventory's live `tools/list` reconciliation, repeated at census time —
 not a grep count.
+
+## K7 — Generated operation MCP naming (#8769)
+
+**Definition.** Generated MCP tools are named
+`mcp_<slug>_<operation>`, identical remainder to the API name,
+generated from the same `defineOperation` definition and registered
+through `registerMcpOperations` (SupraSec gate/audit/trace once;
+no hand `server.registerTool` outside the approved registrar,
+Policy Gate check (v)). Grandfathered tool names recorded once.
+Copilot reaches MCP over MCP protocol only. Platform naming
+coordination: CDO naming-standard draft PR #8772; baseline:
+[`suprahub-development-process.md`](../../solution/suprahub-solution.md).
+**Status.** DOCUMENTED (#8769).

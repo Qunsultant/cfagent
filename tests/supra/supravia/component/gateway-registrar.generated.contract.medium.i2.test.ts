@@ -21,11 +21,16 @@ import { readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { registerGatewayOperations, type GatewayOperation } from "@supra/via/doors";
-import { readDoorInput } from "../src/api/v2/routes/doorInput";
-import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
-import { registerV2SupraTikRoutes } from "../src/api/v2/routes/supratikRoutes";
-import type { V2HonoEnv } from "../src/supra/suprasec/doors/callerMiddleware";
+import {
+  defineOperation,
+  registerApiOperations,
+  type AnyOperationDeclaration,
+  type GatewayAuditEvent,
+} from "@supra/via/gateway";
+import { readDoorInput } from "../../../../src/api/v2/routes/doorInput";
+import { registerV2SupraTapRoutes } from "../../../../src/api/v2/routes/supratapRoutes";
+import { registerV2SupraTikRoutes } from "../../../../src/api/v2/routes/supratikRoutes";
+import type { V2HonoEnv } from "../../../../src/supra/suprasec/doors/callerMiddleware";
 
 const errorSchema = z.object({
   ok: z.literal(false),
@@ -33,43 +38,109 @@ const errorSchema = z.object({
   error: z.string(),
 });
 
-type ProbeEnv = { Bindings: Record<string, never>; Variables: { caller: unknown } };
+type ProbeEnv = {
+  Bindings: Record<string, never>;
+  Variables: { caller: { userLogin: string; tenantId?: string } | null };
+};
 
-function probeApp(handler: GatewayOperation<Record<string, never>>["handler"]) {
+type ProbeHandler = (
+  input: Record<string, unknown>,
+  context: { env: Record<string, never> },
+) => Promise<unknown>;
+
+function probeOperation(
+  operation: string,
+  method: "get" | "post",
+  input: z.ZodTypeAny,
+  output: z.ZodTypeAny,
+  execute: ProbeHandler,
+  extra: Record<string, unknown> = {},
+): AnyOperationDeclaration {
+  return defineOperation({
+    capability: "probe",
+    slug: "probe",
+    operation,
+    method,
+    path: `/api/v2/probe/${operation}`,
+    description: `Probe ${operation}`,
+    schema: { input: { body: input }, output },
+    permission: { scope: "mcp:read", mode: "session", hitl: "none" },
+    service: { name: `probeService.${operation}`, execute },
+    execution: "sync",
+    audit: { event: `probe.${operation}` },
+    source: "tests/supravia_gateway_registrar_8575.test.ts:probeOperation",
+    ...extra,
+  }) as AnyOperationDeclaration;
+}
+
+function probeApp(
+  handler: ProbeHandler,
+  auditEvents: GatewayAuditEvent[] = [],
+) {
   const app = new OpenAPIHono<ProbeEnv>();
   app.use("*", async (c, next) => {
-    c.set("caller", c.req.header("x-caller") ? { login: "operator" } : null);
+    c.set(
+      "caller",
+      c.req.header("x-caller")
+        ? { userLogin: "operator", tenantId: c.req.header("x-tenant") ?? undefined }
+        : null,
+    );
     await next();
   });
-  registerGatewayOperations(
+  registerApiOperations(
     app,
     [
-      {
-        method: "post",
-        path: "/api/v2/probe/echo",
-        description: "Probe echo",
-        inputSchema: z.object({
-          value: z.string().min(1),
-          count: z.number().int().default(1),
-        }),
-        outputSchema: z.object({ echoed: z.string(), count: z.number() }),
+      probeOperation(
+        "echo",
+        "post",
+        z.object({ value: z.string().min(1), count: z.number().int().default(1) }),
+        z.object({ echoed: z.string(), count: z.number() }),
         handler,
-      },
-      {
-        method: "get",
-        path: "/api/v2/probe/list",
-        description: "Probe list",
-        inputSchema: z.object({ limit: z.number().int().default(50) }),
-        outputSchema: z.object({ limit: z.number() }),
-        handler: async (_env, input) => ({ limit: input.limit }),
-      },
+      ),
+      probeOperation(
+        "list",
+        "get",
+        z.object({ limit: z.number().int().default(50) }),
+        z.object({ limit: z.number() }),
+        async (input) => ({ limit: input.limit }),
+      ),
+      probeOperation(
+        "limited",
+        "post",
+        z.object({}),
+        z.object({ ok: z.boolean() }),
+        async () => ({ ok: true }),
+        { limits: { rateLimit: { max: 1, windowMs: 60_000 }, maxInputBytes: 16 } },
+      ),
+      probeOperation(
+        "tenant_scoped",
+        "post",
+        z.object({}),
+        z.object({ ok: z.boolean() }),
+        async () => ({ ok: true }),
+        { context: { tenant: "required" } },
+      ),
+      probeOperation(
+        "boom",
+        "post",
+        z.object({}),
+        z.object({ ok: z.boolean() }),
+        async () => {
+          throw new Error("probe failure");
+        },
+      ),
     ],
-    { tags: ["Probe"], errorSchema, readInput: readDoorInput },
+    {
+      tags: ["Probe"],
+      errorSchema,
+      readInput: readDoorInput,
+      audit: (event) => auditEvents.push(event),
+    },
   );
   return app;
 }
 
-describe("registerGatewayOperations (#8575)", () => {
+describe("registerApiOperations (#8575)", () => {
   it("refuses an unauthenticated caller with the exact 401 body, handler never runs", async () => {
     const handler = vi.fn(async () => ({ echoed: "x", count: 1 }));
     const app = probeApp(handler);
@@ -113,7 +184,7 @@ describe("registerGatewayOperations (#8575)", () => {
   });
 
   it("zod-parses input with defaults, dispatches once, and zod-parses output", async () => {
-    const handler = vi.fn(async (_env: Record<string, never>, input: Record<string, unknown>) => ({
+    const handler = vi.fn(async (input: Record<string, unknown>) => ({
       echoed: input.value,
       count: input.count,
       undeclared: "stripped by output schema",
@@ -131,7 +202,7 @@ describe("registerGatewayOperations (#8575)", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ echoed: "hello", count: 1 });
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler.mock.calls[0][1]).toEqual({ value: "hello", count: 1 });
+    expect(handler.mock.calls[0][0]).toEqual({ value: "hello", count: 1 });
   });
 
   it("reads query input for non-body methods through the same transport port", async () => {
@@ -147,21 +218,54 @@ describe("registerGatewayOperations (#8575)", () => {
 
   it("refuses duplicate method+path declarations at registration", () => {
     const app = new OpenAPIHono<ProbeEnv>();
-    const op: GatewayOperation<Record<string, never>> = {
-      method: "get",
-      path: "/api/v2/probe/dup",
-      description: "Probe dup",
-      inputSchema: z.object({}),
-      outputSchema: z.object({}),
-      handler: async () => ({}),
-    };
+    const op = probeOperation("dup", "get", z.object({}), z.object({}), async () => ({}));
     expect(() =>
-      registerGatewayOperations(app, [op, op], {
+      registerApiOperations(app, [op, op], {
         tags: ["Probe"],
         errorSchema,
         readInput: readDoorInput,
       }),
     ).toThrow(/duplicate declaration/);
+  });
+});
+
+describe("Hono middleware gateway chain (#8769)", () => {
+  const post = (app: ReturnType<typeof probeApp>, path: string, headers: Record<string, string> = {}, body = "{}") =>
+    app.request(path, { method: "POST", headers: { "content-type": "application/json", "x-caller": "1", ...headers }, body }, {});
+
+  it("rate limit from the definition refuses the second call with 429", async () => {
+    const app = probeApp(async () => ({ echoed: "x", count: 1 }));
+    expect((await post(app, "/api/v2/probe/limited")).status).toBe(200);
+    const refused = await post(app, "/api/v2/probe/limited");
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ ok: false, code: "rate_limited", error: "Rate limit exceeded." });
+    expect(refused.headers.get("retry-after")).toBeTruthy();
+  });
+
+  it("input-size limit from the definition refuses oversized bodies with 413", async () => {
+    const app = probeApp(async () => ({ echoed: "x", count: 1 }));
+    const refused = await post(app, "/api/v2/probe/limited", {}, JSON.stringify({ padding: "x".repeat(64) }));
+    expect(refused.status).toBe(413);
+    expect((await refused.json()).code).toBe("payload_too_large");
+  });
+
+  it("tenant-required definition refuses a caller with no resolved tenant", async () => {
+    const app = probeApp(async () => ({ echoed: "x", count: 1 }));
+    const refused = await post(app, "/api/v2/probe/tenant_scoped");
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).code).toBe("tenant_required");
+    expect((await post(app, "/api/v2/probe/tenant_scoped", { "x-tenant": "t1" })).status).toBe(200);
+  });
+
+  it("audits exactly once per request and formats handler errors in the one envelope", async () => {
+    const auditEvents: GatewayAuditEvent[] = [];
+    const app = probeApp(async () => ({ echoed: "x", count: 1 }), auditEvents);
+    const res = await post(app, "/api/v2/probe/boom");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false, code: "internal_error", error: "probe failure" });
+    expect(auditEvents).toEqual([
+      { type: "probe.boom", operation: "api_probe_boom", caller: "operator", outcome: "error", status: 500 },
+    ]);
   });
 });
 
@@ -207,8 +311,8 @@ describe("SupraTik consumer parity (#8575)", () => {
 
   it("route module supplies only the registry plus ports — no hand auth/parse/error", () => {
     const source = readFileSync("src/api/v2/routes/supratikRoutes.ts", "utf8");
-    expect(source).toContain("registerGatewayOperations");
-    expect(source).toContain("SUPRATIK_DOOR_OPERATIONS");
+    expect(source).toContain("registerApiOperations");
+    expect(source).toContain("SUPRATIK_OPERATIONS");
     expect(source).not.toContain("unauthenticated");
     expect(source).not.toContain("invalid_json");
     expect(source).not.toContain("inputSchema.parse");
@@ -291,8 +395,8 @@ describe("SupraTap consumer parity (#8599)", () => {
 
   it("route module supplies only the registry plus ports — no hand auth/parse/error", () => {
     const source = readFileSync("src/api/v2/routes/supratapRoutes.ts", "utf8");
-    expect(source).toContain("registerGatewayOperations");
-    expect(source).toContain("SUPRATAP_DOOR_OPERATIONS");
+    expect(source).toContain("registerApiOperations");
+    expect(source).toContain("SUPRATAP_OPERATIONS");
     expect(source).not.toContain("unauthenticated");
     expect(source).not.toContain("invalid_json");
     expect(source).not.toContain("inputSchema.parse");

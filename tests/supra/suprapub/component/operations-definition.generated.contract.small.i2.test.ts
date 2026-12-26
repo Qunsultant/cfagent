@@ -1,4 +1,14 @@
-import { readFileSync, existsSync as existsSync7827 } from "node:fs";
+/**
+ * Generated mirrored contract (#8741): cases generated from
+ * SUPRAPUB_DOOR_DEFINITIONS — every SupraPub operation is the
+ * one CFO/CTO definition (defineOperation schema/permission/service,
+ * frozen, retired spellings absent), SupraSec static scopes
+ * derive from the same access declaration, and the derived
+ * projection/catalogue/metadata cannot drift. Retires flat
+ * tests/suprapub_door_registry_7647.test.ts title-preserved
+ * (archived path-mirrored).
+ */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   SUPRAPUB_DOOR_DEFINITIONS,
@@ -25,7 +35,7 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
 
 describe("suprapub one definition (#8741)", () => {
   it.each(SUPRAPUB_DOOR_DEFINITIONS.map((d) => [d.mcpName, d] as const))(
-    "%s is a frozen defineDoor definition (schema/permission/service)",
+    "%s is a frozen defineOperation definition (schema/permission/service)",
     (_name, definition) => {
       expect(Object.isFrozen(definition)).toBe(true);
       expect(definition.capability).toBe("suprapub");
@@ -55,7 +65,7 @@ describe("suprapub one definition (#8741)", () => {
     },
   );
 
-  it("MCP registration registers every definition through registerDoors", () => {
+  it("MCP registration registers every definition through registerMcpOperations", () => {
     const registered: string[] = [];
     const server = {
       registerTool: (name: string) => registered.push(name),
@@ -85,8 +95,8 @@ describe("suprapub one definition (#8741)", () => {
     expect(server).toContain("...SUPRAPUB_MCP_TOOL_METADATA");
     const operations = readFileSync("src/supra/suprapub/doors/operations.ts", "utf8");
     expect(operations).not.toContain(".registerTool(");
-    expect(operations).toContain("registerDoors(");
-    expect(operations).toContain("defineDoor<");
+    expect(operations).toContain("registerMcpOperations(");
+    expect(operations).toContain("defineOperation<");
   });
 
   it("no hand-written pub route in the REST routes file", () => {

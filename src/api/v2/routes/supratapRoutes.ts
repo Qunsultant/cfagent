@@ -1,7 +1,7 @@
 /**
  * #8045 / #8599 — SupraTap REST surface on the v2 Hono API,
  * generated from the one operations registry (@supra/tap/doors)
- * through the one SupraVia gateway registrar (@supra/via/doors):
+ * through the one SupraVia gateway registrar (@supra/via/gateway):
  * the operation's strict Zod schemas generate its route + OpenAPI
  * here and its MCP tool in registerSupraTapMcpTools, so the
  * surfaces cannot drift. Route construction, caller-presence
@@ -16,24 +16,16 @@
  * No hand-written tap route in this file.
  */
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { registerGatewayOperations } from "@supra/via/doors";
+import { registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../schemas";
 import { readDoorInput } from "./doorInput";
 
 export function registerV2SupraTapRoutes(app: OpenAPIHono<V2HonoEnv>): void {
-  registerGatewayOperations(
-    app,
-    SUPRATAP_DOOR_OPERATIONS.map((op) => ({
-      ...op,
-      handler: (env: Parameters<typeof op.handler>[0], input: Record<string, unknown>) =>
-        op.handler(env, input as Parameters<typeof op.handler>[1]),
-    })),
-    {
-      tags: ["SupraTap"],
-      errorSchema: V2ErrorSchema,
-      readInput: readDoorInput,
-    },
-  );
+  registerApiOperations(app, SUPRATAP_OPERATIONS, {
+    tags: ["SupraTap"],
+    errorSchema: V2ErrorSchema,
+    readInput: readDoorInput,
+  });
 }

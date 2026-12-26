@@ -1,5 +1,5 @@
 /**
- * SupraPub doors barrel (@supra/pub/doors): the defineDoor
+ * SupraPub doors barrel (@supra/pub/doors): the defineOperation
  * definitions in ./operations.ts are the one definition
  * generating REST + OpenAPI and MCP registration; this file
  * only re-exports. No hand-registered pub_* tools, no
@@ -44,7 +44,7 @@ export {
   SupraPubSendInputSchema,
   SupraPubSendOutputSchema,
   supraPubSend,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubSendDeps,
   type SupraPubSendInput,
   type SupraPubSendOutput,

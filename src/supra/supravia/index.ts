@@ -2,45 +2,46 @@
  * SupraVia public surface (#7469) — the barrel.
  * Consumers import via the @supra/via alias; no deep imports
  * (SW-45). Declared Door consumers use the narrow
- * @supra/via/doors subpath instead (#8421): this barrel
+ * @supra/via/gateway subpath instead (#8421): this barrel
  * re-exports routeDispatch first, and its graph reaches door
- * modules whose top-level defineDoor declarations must never
+ * modules whose top-level defineOperation declarations must never
  * depend on barrel initialization order.
  */
 // Door declaration exports evaluate FIRST: routeDispatch pulls the
-// app graph, whose door declarations call defineDoor at module load;
-// if dispatch evaluated first, defineDoor would still be uninitialized
+// app graph, whose door declarations call defineOperation at module load;
+// if dispatch evaluated first, defineOperation would still be uninitialized
 // under cyclic import orders (TDZ / not-a-function at load).
 export {
-  defineDoor,
-  doorMcpToolMetadata,
-  doorOperationDeclaration,
-  DoorDeclarationError,
-  type DoorAuth,
-  type DoorCatalogueScope,
-  type AnyDoorDeclaration,
-  type DoorExecution,
-  type DoorHitl,
-  type DoorMethod,
-  type DoorDeclaration,
-  type DoorDefinitionInput,
-  type DoorPermission,
-  type DoorSchema,
-  type DoorService,
-} from "./doors/defineDoor";
+  defineOperation,
+  operationMcpToolMetadata,
+  operationCatalogueDeclaration,
+  OperationDefinitionError,
+  type OperationAuth,
+  type OperationCatalogueScope,
+  type AnyOperationDeclaration,
+  type OperationExecution,
+  type OperationHitl,
+  type OperationMethod,
+  type OperationDefinition,
+  type OperationDefinitionInput,
+  type OperationPermission,
+  type OperationSchema,
+  type OperationService,
+  type OperationLimits,
+  type OperationContextRequirement,
+} from "./gateway/defineOperation";
 export {
-  registerGatewayOperations,
+  registerApiOperations,
   type GatewayInputResult,
-  type GatewayOperation,
-  type GatewayRegistrarDeps,
-} from "./doors/gatewayRegistrar";
+  type ApiRegistrarDeps,
+} from "./gateway/registerApiOperations";
 export {
-  registerDoors,
-  type DoorAuditEvent,
-  type DoorCaller,
-  type RegisterDoorsDeps,
-  type SubmitQueuedDoorJob,
-} from "./doors/registerDoors";
+  registerMcpOperations,
+  type OperationAuditEvent,
+  type OperationCaller,
+  type RegisterMcpOperationsDeps,
+  type SubmitQueuedOperationJob,
+} from "./gateway/registerMcpOperations";
 export {
   routeRequest,
   SUPRAVIA_DISPATCH_TABLE,

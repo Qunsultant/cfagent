@@ -38,9 +38,9 @@ try {
   await build({
     stdin: {
       contents: [
-        'import { SUPRATAP_DOOR_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
+        'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
-        "export const artifacts = operationContractArtifacts(SUPRATAP_DOOR_OPERATIONS);",
+        "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS);",
       ].join("\n"),
       resolveDir: root,
       loader: "ts",

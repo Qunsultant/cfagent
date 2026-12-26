@@ -164,3 +164,15 @@ gated; the route inventories in `01` A5 / J1 are the evidence.
 **Status.** DOCUMENTED.
 **Conformance at `9925ead8`.** The directory exists; its under-reporting is
 measured on the MCP side as 18 known absences (`10` K6).
+
+## J12 — Generated operation API naming (#8769)
+
+**Definition.** Generated API operations are named
+`api_<slug>_<operation>` with path `/api/v2/<slug>/...`, generated
+from the one `defineOperation` definition and registered through
+the Hono middleware gateway (`registerApiOperations`); grandfathered
+names recorded once in the definition. Error envelope is the one
+gateway envelope `{ ok: false, code, error }` (J5). Platform naming
+coordination: CDO naming-standard draft PR #8772; baseline:
+[`suprahub-development-process.md`](../../solution/suprahub-solution.md).
+**Status.** DOCUMENTED (#8769).

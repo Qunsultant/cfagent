@@ -1,4 +1,16 @@
 /**
+ * superseded-by: src/supra/supravia/gateway/registerMcpOperations.ts (registerMcpOperations)
+ *
+ * DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
+ * #CFO-qunso). Successor is the one Hono middleware gateway in
+ * src/supra/supravia/gateway/, consumed by SupraTik/SupraTap REST+MCP and
+ * every renamed definition family. Zero callers both ways proven by grep
+ * for defineDoor/registerDoors/registerGatewayOperations/@supra/via/doors
+ * across src/tests/scripts/config (only a neutrality baseline path string
+ * remains, generator-owned). Archived path-mirrored, never deleted.
+ */
+
+/**
  * Issue #8167 (SupraVia #7677) — the ONE framework door wrapper.
  *
  * Every MCP door registers through here: direct server.registerTool
@@ -91,10 +103,7 @@ export interface RegisterDoorsDeps {
   submitQueued?: SubmitQueuedDoorJob;
 }
 
-function assertRegistrable(
-  door: AnyDoorDeclaration,
-  resolveScope: typeof resolveToolScope,
-): void {
+function assertRegistrable(door: AnyDoorDeclaration, resolveScope: typeof resolveToolScope): void {
   const staticScope = resolveScope(door.mcpName);
   if ("public" in door.auth) {
     if (staticScope !== null) {
@@ -146,7 +155,11 @@ export function registerDoors(
       async (args: unknown) => {
         const auditEvents: DoorAuditEvent[] = [];
         const collectAudit = (type: string, agent: unknown, payload: Record<string, unknown>) => {
-          auditEvents.push({ type, agent: typeof agent === "string" ? agent : String(agent), payload });
+          auditEvents.push({
+            type,
+            agent: typeof agent === "string" ? agent : String(agent),
+            payload,
+          });
         };
         const tracer = trace.getTracer("supravia.doors");
         try {
@@ -154,8 +167,7 @@ export function registerDoors(
             span.setAttributes({
               "supravia.door.name": door.mcpName,
               "supravia.door.capability": door.capability,
-              "supravia.door.auth_scope":
-                "public" in door.auth ? "public" : door.auth.scope,
+              "supravia.door.auth_scope": "public" in door.auth ? "public" : door.auth.scope,
               "supravia.door.hitl": door.hitl,
               "supravia.door.execution": door.execution,
             });
@@ -202,8 +214,7 @@ export function registerDoors(
                 content: [
                   {
                     type: "text" as const,
-                    text:
-                      typeof result === "string" ? result : JSON.stringify(result),
+                    text: typeof result === "string" ? result : JSON.stringify(result),
                   },
                 ],
               };

@@ -1,7 +1,7 @@
 ### Changed
 
 - One canonical SupraHub development process document
-  (`docs/agents/suprahub-development-process.md`) stating the exact
+  (`docs/architecture/solution/suprahub-solution.md`) stating the exact
   development sequence and linking every governing document; linked
   from `AGENTS.md` and indexed in `docs/agents/process-index.md`.
   Generated mirrored discoverability suite retires flat

@@ -1,4 +1,16 @@
 /**
+ * superseded-by: src/supra/supravia/gateway/index.ts
+ *
+ * DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
+ * #CFO-qunso). Successor is the one Hono middleware gateway in
+ * src/supra/supravia/gateway/, consumed by SupraTik/SupraTap REST+MCP and
+ * every renamed definition family. Zero callers both ways proven by grep
+ * for defineDoor/registerDoors/registerGatewayOperations/@supra/via/doors
+ * across src/tests/scripts/config (only a neutrality baseline path string
+ * remains, generator-owned). Archived path-mirrored, never deleted.
+ */
+
+/**
  * SupraVia doors — the framework door middleware (#8167) lives
  * here: defineDoor declarations + the registerDoors wrapper +
  * the registerGatewayOperations Hono gateway registrar (#8575,
