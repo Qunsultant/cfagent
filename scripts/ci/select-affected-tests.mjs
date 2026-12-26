@@ -92,7 +92,7 @@ export const isPinTest = (p, pins) => pins.has(p) || PIN_NAME.test(p);
 // Document reachability pin (#8051 slice 6): selected on any docs/
 // change (or a change to its generator or itself), bypassing the
 // pin exclusion above. Registered in config/pin-registry.json.
-export const DOCUMENT_INDEX_PIN = "tests/document_index_pin_8051.test.ts";
+export const DOCUMENT_INDEX_PIN = "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts";
 export const selectsDocumentIndexPin = (changed) =>
   changed.some(
     (p) =>

@@ -233,7 +233,7 @@ destination-folder, and master indexes all update:
 npm run docs:index
 ```
 
-`tests/document_index_pin_8051.test.ts` enforces this in existing CI
+`tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts` enforces this in existing CI
 (selected by the affected-test mechanism for any `docs/` change,
 registered in `config/pin-registry.json`, and in `test:pins`): it
 fails **by name** (`DOCUMENT_INDEX_STALE`, naming the stale index
