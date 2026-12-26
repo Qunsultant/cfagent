@@ -2030,7 +2030,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
+describe("Safe closure workflow Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
   const scriptPath = path.resolve(__dirname, "../../../../scripts/ci/verify_pr_closure.py");
   let tempRepoDir: string;
 
@@ -2149,7 +2149,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     }
   });
 
-  it("passes when comparing main against main (zero unmerged changes)", () => {
+  it("passes when comparing main against main (zero unmerged changes) (safe closure)", () => {
     const stdout = execFileSync(
       "python3",
       [scriptPath, "main", "--base", "main", "--json"],
@@ -2162,7 +2162,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("Zero unmerged functional differences");
   });
 
-  it("passes when comparing a branch that was fully merged into main", () => {
+  it("passes when comparing a branch that was fully merged into main (safe closure)", () => {
     const stdout = execFileSync(
       "python3",
       [scriptPath, "absorbed-feature", "--base", "main", "--json"],
@@ -2173,7 +2173,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files_count).toBe(0);
   });
 
-  it("fails when evaluating a branch with unmerged functional changes", () => {
+  it("fails when evaluating a branch with unmerged functional changes (safe closure)", () => {
     let error: any = null;
     try {
       execFileSync(
@@ -2195,7 +2195,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("Refusing closure");
   });
 
-  it("permits emergency override when --allow-override flag is passed", () => {
+  it("permits emergency override when --allow-override flag is passed (safe closure)", () => {
     const stdout = execFileSync(
       "python3",
       [
@@ -2214,7 +2214,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("Work-loss prevention rule");
   });
 
-  it("filters changelog fragments when --ignore-changelog is specified", () => {
+  it("filters changelog fragments when --ignore-changelog is specified (safe closure)", () => {
     const stdout = execFileSync(
       "python3",
       [
@@ -2232,7 +2232,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files_count).toBe(0);
   });
 
-  it("fails when evaluating a superseded branch whose issue landed but modified files differ", () => {
+  it("fails when evaluating a superseded branch whose issue landed but modified files differ (safe closure)", () => {
     let stdout = ""; try { stdout = execFileSync(
       "python3",
       [
@@ -2250,7 +2250,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("unmerged file");
   });
 
-  it("fails when evaluating a superseded branch that has unique added files not absorbed into main", () => {
+  it("fails when evaluating a superseded branch that has unique added files not absorbed into main (safe closure)", () => {
     let error: any = null;
     try {
       execFileSync(
@@ -2276,7 +2276,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files[0].path).toBe("src/lost.ts");
   });
 
-  it("fails when evaluating a superseded branch BY ITS HEAD SHA with modified files", () => {
+  it("fails when evaluating a superseded branch BY ITS HEAD SHA with modified files (safe closure)", () => {
     const sha = runGit(["rev-parse", "bare-subject-superseded-r1"]);
     let stdout = ""; try { stdout = execFileSync(
       "python3",
@@ -2290,7 +2290,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("unmerged file");
   });
 
-  it("fails when evaluating a superseded branch BY ITS HEAD SHA with --head-ref and modified files", () => {
+  it("fails when evaluating a superseded branch BY ITS HEAD SHA with --head-ref and modified files (safe closure)", () => {
     const sha = runGit(["rev-parse", "issue-9999-name-only-r1"]);
 
     // Without --head-ref the number is invisible: still unsafe (the known
@@ -2322,7 +2322,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.message).toContain("unmerged file");
   });
 
-  it("fails when evaluating a SHA-invoked supersede whose issue did not land on main", () => {
+  it("fails when evaluating a SHA-invoked supersede whose issue did not land on main (safe closure)", () => {
     const sha = runGit(["rev-parse", "unlanded-bare-subject"]);
     let error: any = null;
     try {
@@ -2343,7 +2343,7 @@ describe("Anti-Work-Loss Guardrail (scripts/ci/verify_pr_closure.py)", () => {
     expect(parsed.changed_files[0].path).toBe("src/unlanded7777.ts");
   });
 
-  it("fails when evaluating a branch with a date-like subject and otherwise-unmerged content (no phantom issue)", () => {
+  it("fails when evaluating a branch with a date-like subject and otherwise-unmerged content (no phantom issue) (safe closure)", () => {
     const sha = runGit(["rev-parse", "dated-subject-feature"]);
     let error: any = null;
     try {
