@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- Issue #7530 DO-exit — stock_copilot_activity mode/critic columns.
 -- The D1 surface adapter (src/supra/suprakno/adapters/
 -- d1StockCopilotSurfaceAdapter.ts) writes `mode` and

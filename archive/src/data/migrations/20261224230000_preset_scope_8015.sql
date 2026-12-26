@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- Issue #8015 — preset scope: system defaults + user clones in the
 -- ONE D1 ledger. Existing rows are user presets (the default);
 -- system rows are seeded from the SupraReg catalogue definitions.

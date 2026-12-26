@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- ENEO S8 (#6128): transactional JSON columns to structured tables.
 -- agent_billing_policy EAV key/value_json -> typed singleton + child tables.
 -- agent_subscription_plans.features_json -> agent_subscription_plan_features.

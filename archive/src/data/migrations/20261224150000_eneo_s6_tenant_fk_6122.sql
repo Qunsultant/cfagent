@@ -1,4 +1,3 @@
--- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 -- ENEO S6 (#6122): tenant_id foreign key to tenants(id), homogeneous family.
 PRAGMA foreign_keys=OFF;
 --> statement-breakpoint
