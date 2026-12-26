@@ -1,0 +1,3 @@
+### Fixed
+
+- Superseded-PR closure (#8878, under Qunsultant/cfagent#8112) now mechanically proves stale-base copies (old-head blob historical on main for the same path, current main evolved to a different blob) as `main-absorbed`, and composed successor delta (successor touched the file, every old added line covered in the successor merge tree, multiplicity-aware) as `successor-evolved`, in `bundle_mechanical`. Deletion-only delta, untouched files, unproven history, and sensitive-path absent-symbol outcomes still fail closed as discard exceptions under zero approval (#8818). Motivated by #8070 reopening after successor #8763 merged (281 discard exceptions; census 92 historical-blob, 189 composed delta). Scripts-only; `pr-closed.yml` unchanged.
