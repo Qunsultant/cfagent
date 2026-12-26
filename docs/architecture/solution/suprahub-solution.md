@@ -18,7 +18,7 @@ links:
 
 ## 1. Purpose, scope, and precedence
 
-### Business outcome — why this exists
+### Business capability and monetization
 
 This is a capability factory: one definition launches and operates paid
 financial-research capabilities — Unified Goal, Stock, and Options screeners,

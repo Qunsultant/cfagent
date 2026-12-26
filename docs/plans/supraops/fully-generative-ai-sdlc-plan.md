@@ -33,24 +33,16 @@ never the bottleneck: exact slice, file boundaries, sequence, acceptance, and
 proof are stated here and on the owning issues; feedback runs through Slack
 `#agentic-org`, the Muse Network, and GitHub issue/PR comments.
 
-## Business outcome — why this exists
+## Executive summary
 
-This is a capability factory: one definition launches and operates paid
-financial-research capabilities — Unified Goal, Stock, and Options screeners,
-reports and delivery, alerts and schedules, Copilot/API/MCP access —
-consistently across every surface, lowering marginal cost, time, and risk per
-new capability. Continuity is part of the outcome: named core leads and
-daily-duty co-leads keep delivery moving when any one lane is away or out of
-quota.
-
-Monetization paths, tied to the existing product: subscriptions and tiers;
-paid screener runs and reports; premium strategies and data; API/MCP usage
-credits; team and enterprise seats. Paid screener-to-trade only with human
-approval per order, and only after live and commercial proof — neither is
-claimed here. Proof metrics: time and cost to launch a capability, generated
-coverage per surface, reliability of runs and delivery, conversion,
-retention, and ARPU. Revenue and live proof are reported only when evidenced;
-merged generation is not revenue and not live.
+Business capability and monetization — the authoritative why — lives in
+[`suprahub-solution.md` §1](../../architecture/solution/suprahub-solution.md):
+a capability factory for paid financial-research capabilities, monetized by
+subscriptions/tiers, paid runs/reports, premium strategies/data, API/MCP
+credits, and team/enterprise seats. This plan sequences the work and owes
+proof metrics per slice: time/cost to launch a capability, generated
+coverage, run/delivery reliability, conversion, retention, ARPU. No revenue
+or live proof is claimed until evidenced.
 
 ## 1. Verdict
 
@@ -277,9 +269,9 @@ catalogue, registry, definition shape, or document.
 | Copilot/Autopilot protocol-only consumption; NLQ retirement | SupraRSI + SupraVia MCP gateway | CAIO; CTO | #8721, #8600 | EXTEND + MIGRATE |
 | Hono built-ins adoption | SupraVia | Gateway collaborators; CTO review | #8706 | RUN/ADOPT |
 | Archive/SupraOne proof | SupraOps + Policy Gate | CFO mechanism, CLO verdict/record, successor creators | #8290, #8719 | EXTEND + MIGRATE |
-| Enrollment auto-enroll proof | SupraOps | COO/CTO | #8619 mechanism merged; proof owed | RUN and prove |
+| Enrollment auto-enroll proof | SupraOps | COO/CTO | #8619 merged; wait-not-fail #8839 merged/#8837 closed; auto-enroll proof owed | RUN and prove |
 | Closure automation | SupraOps | CFO/CLO/successor creators | Mechanism merged; remaining queues vary | RUN + MIGRATE |
-| Docker/Scalar/MCP live proof | SupraOps + SupraIVV | COO/CPO; verdict owner pending | #8800 | EXTEND + RUN |
+| Docker/Scalar/MCP live proof | SupraOps + SupraIVV | COO/CPO; verdict owner pending | #8548/#8549 owner GUI install, #8800 reconciliation | EXTEND + RUN |
 | SupraIVV verdict ownership | SupraIVV | Pending owner reconciliation | #8800 | Decision required, not technology |
 
 ## 5A. Solution section-by-section conformance map
@@ -351,7 +343,7 @@ Acceptance is claimed only where already evidenced on the owning record.
 | CFO-qunso | Gateway #8769, PRs #8778/#8774/#8842/#8849; gate #8743 merged | Gateway build lead; CTO owns SupraVia/reviews |
 | CBO-mlops | SupraOne proof #8719/PR #8852, archive #8290, gateway singularity | SupraOne/proof lead |
 | CAIO-quns | Dispatch #8721, Track 2 #8847, PR #8853 | Dispatch/Copilot lead |
-| COO-spr9 | Preflight #8846, residency #8716, SupraTik/Docker/enrollment | Ops/enrollment/SupraTik lead |
+| COO-spr9 | Enrollment wait-not-fail #8839 merged/#8837 closed; residency #8716/#8815 census 1872; preflight #8844/PR #8846 open ready; Docker #8548/#8549 owner GUI install owed; #8800 SupraIVV reconciliation; SupraTik depends CFO #8778 | Ops/enrollment/SupraTik lead; daily-duty co-lead accepted on explicit handoff/trigger (away/quota), duty coverage only, CTO ownership stays; predecessor-dependent dates only |
 | CISO-bhdm | Security/catalogue #8152–#8155, Docker #8549, IVV taxonomy | Security-proof lead; IVV verdict pending |
 | CIO-prot | Schema/definition slices, closure/docs/workflow work | Data/schema collaborator lead |
 | CDO-mha7 | Pipeline/docs/naming #8718/#8163, #8772 merged, data #8695 | Data/schema + pipeline collaborator lead |
