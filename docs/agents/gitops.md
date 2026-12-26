@@ -1195,7 +1195,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
    - Rejected work (delta intentionally discarded, e.g. owner order;
      no successor, no absorption) closes via a structured
      `Closure-Disposition: rejected reason=<why>` comment authored by
-     a repo MEMBER/OWNER other than the PR author, verified by
+     a repo MEMBER/OWNER/COLLABORATOR other than the PR author, verified by
      `verify_pr_closure.py --closure-disposition` in the watchdog.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.

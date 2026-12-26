@@ -199,7 +199,7 @@ jobs:
 
           # Rejected-work disposition (#8402): intentionally discarded
           # delta has no successor/absorption. A structured
-          # Closure-Disposition: rejected comment by a MEMBER/OWNER
+          # Closure-Disposition: rejected comment by a MEMBER/OWNER/COLLABORATOR
           # other than the PR author (verifier-enforced) lets the
           # closure stand; anything else falls through and reopens.
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > /tmp/old-pr.json || true

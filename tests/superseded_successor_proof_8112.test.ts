@@ -736,7 +736,7 @@ describe("successor-proof verifier (#8112)", () => {
     }
   });
 
-  it("rejected disposition: MEMBER approver != PR author passes, self/non-member fails", () => {
+  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self/non-member fails", () => {
     const runDisposition = (bundle: Record<string, unknown>) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
       const file = path.join(dir, "bundle.json");
@@ -764,6 +764,13 @@ describe("successor-proof verifier (#8112)", () => {
     });
     expect(ok.status).toBe(0);
     expect(JSON.parse(ok.stdout).safe_to_close).toBe(true);
+    const collaborator = runDisposition({
+      old_pr: 8036,
+      old_author: "agenticrsi-commits",
+      old_comments: [comment("mha786sh-droid", "COLLABORATOR")],
+    });
+    expect(collaborator.status).toBe(0);
+    expect(JSON.parse(collaborator.stdout).safe_to_close).toBe(true);
     for (const bad of [comment("bdhmrs73", "MEMBER"), comment("someone", "CONTRIBUTOR")]) {
       const res = runDisposition({
         old_pr: 8402,
