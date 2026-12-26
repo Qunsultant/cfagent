@@ -35,6 +35,11 @@ import { tenants, users } from "../sechub/suprawho";
  * 8601 UTC TEXT (`created_at`), per Q3 — not epoch-ms.
  */
 export const platforms = sqliteTable("platforms", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   id: text("id").primaryKey(),
   displayName: text("display_name"),
   createdAt: text("created_at").notNull(),

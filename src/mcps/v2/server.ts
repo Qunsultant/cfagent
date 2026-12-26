@@ -19,10 +19,13 @@ import {
 } from "../../supra/supraflo/doors/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
-import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
+import { supraViaDoorCatalogue } from "@supra/via";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
-import { SUPRARSI_BROWSER_MCP_TOOL_METADATA, registerSupraRsiBrowserMcpTools } from "../../supra/suprarsi/doors/browserToolMcpTools";
+import {
+  SUPRARSI_BROWSER_MCP_TOOL_METADATA,
+  registerSupraRsiBrowserMcpTools,
+} from "../../supra/suprarsi/doors/browserToolMcpTools";
 import {
   SupraSetDoorRefusal,
   SupraSetSettingsFamilySchema,
@@ -30,15 +33,15 @@ import {
   readSupraSetSettings,
   writeSupraSetSettings,
 } from "@supra/set";
-import { registerSupraSetMcpTools } from "@supra/set";
+import { registerSupraSetMcpTools, SUPRASET_MCP_TOOL_METADATA } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
 import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/doors";
+import { SUPRASEC_MCP_TOOL_METADATA, registerSupraSecMcpTools } from "@supra/sec";
+import { registerSupraLinMcpTools, SUPRALIN_MCP_TOOL_METADATA } from "@supra/lin";
 import {
-  SUPRASEC_MCP_TOOL_METADATA,
-  registerSupraSecMcpTools,
-} from "@supra/sec";
-import { registerSupraLinMcpTools } from "@supra/lin";
-import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
+  registerScreenerMcpTools,
+  SCREENER_MCP_TOOL_METADATA,
+} from "../../supra/suprares/doors/screenerRoutes";
 import {
   registerOptionsCopilotMcpTools,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
@@ -48,15 +51,12 @@ import {
   STOCK_COPILOT_MCP_TOOL_METADATA,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
-import { registerOptionsMcpTools, OPTIONS_MCP_TOOL_METADATA } from "../../supra/suprares/doors/optionsRoutes";
 import {
-  registerTradingMcpTools,
-  TRADING_MCP_TOOL_METADATA,
-} from "@supra/exe";
-import {
-  registerSupraDocMcpTools,
-  SUPRADOC_MCP_TOOL_METADATA,
-} from "@supra/doc";
+  registerOptionsMcpTools,
+  OPTIONS_MCP_TOOL_METADATA,
+} from "../../supra/suprares/doors/optionsRoutes";
+import { registerTradingMcpTools, TRADING_MCP_TOOL_METADATA } from "@supra/exe";
+import { registerSupraDocMcpTools, SUPRADOC_MCP_TOOL_METADATA } from "@supra/doc";
 
 export interface V2McpToolMeta {
   name: string;
@@ -81,7 +81,11 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRATAP_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA, ...OPTIONS_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA,
+  ...SUPRATIK_MCP_TOOL_METADATA,
+  ...SUPRATAP_MCP_TOOL_METADATA,
+  ...SCREENER_MCP_TOOL_METADATA,
+  ...OPTIONS_MCP_TOOL_METADATA,
   // SupraRes Options Copilot tools direct-registered from the
   // capability home (#8127 — never platform commands).
   ...OPTIONS_COPILOT_MCP_TOOL_METADATA,
@@ -102,114 +106,9 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     executionMode: "sync",
     description: "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
   },
-  {
-    name: "set_settings_read",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read a SupraSet settings family (stored values, recorded defaults, key list).",
-  },
-  {
-    name: "set_settings_write",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
-  },
-  {
-    name: "set_door_catalogue",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "SupraSet door catalogue (settings estate, API + MCP surfaces).",
-  },
-  {
-    name: "set_get_setting",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read one global managed setting from D1 mas_settings (null when absent).",
-  },
-  {
-    name: "set_write_setting",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Write one global managed setting (platform-admin only).",
-  },
-  {
-    name: "set_get_copilot_setting",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read one per-login stock-copilot setting (own login, or platform admin).",
-  },
-  {
-    name: "set_write_copilot_setting",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Write one per-login stock-copilot setting (own login, or platform admin).",
-  },
-  {
-    name: "set_get_report_dispatch_hitl",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read the report-dispatch HITL flag (default ON).",
-  },
-  {
-    name: "set_write_report_dispatch_hitl",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Set the report-dispatch HITL flag (platform-admin only).",
-  },
-  {
-    name: "set_get_report_confirmation_ttl",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read the report-confirmation TTL in ms (default 24h).",
-  },
-  {
-    name: "set_write_report_confirmation_ttl",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Set the report-confirmation TTL in ms (platform-admin only).",
-  },
-  {
-    name: "set_get_research_config",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read the effective research config (stored overrides over defaults).",
-  },
-  {
-    name: "set_write_research_config",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Write a research-config patch (platform-admin only).",
-  },
-  {
-    name: "set_notify_settings_changed",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection).",
-  },
-  {
-    name: "lin_door_catalogue",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces).",
-  },
-  {
-    name: "lin_record_audit_event",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Record one audit event in D1 mas_events through the SupraLin audit door (platform-admin only).",
-  },
-  {
-    name: "lin_reconcile_usage_events",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Reconcile usage events Worker-side over the D1 primary store (platform-admin only).",
-  },
-  {
-    name: "lin_reconcile_shard_jobs",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Reconcile terminal rails jobs into the shard-job projection (platform-admin only).",
-  },
+  // SupraSet/SupraLin metadata derived from their operations tables (#7829).
+  ...SUPRASET_MCP_TOOL_METADATA,
+  ...SUPRALIN_MCP_TOOL_METADATA,
   {
     name: "v2_whoami",
     scope: "mcp:read",
@@ -220,7 +119,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     name: "v2_submit_job",
     scope: "mcp:write",
     executionMode: "supraflo",
-    description: "Submit a discrete SupraFlo job (runs via DiscreteJobWorkflow or inline SupraFlo executor).",
+    description:
+      "Submit a discrete SupraFlo job (runs via DiscreteJobWorkflow or inline SupraFlo executor).",
   },
   {
     name: "v2_list_jobs",
@@ -238,7 +138,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     name: "v2_resolve_id",
     scope: "mcp:read",
     executionMode: "sync",
-    description: "Resolve a canonical run:, derived stage:/step:/event:, or alias ID via D1 mas_runs.",
+    description:
+      "Resolve a canonical run:, derived stage:/step:/event:, or alias ID via D1 mas_runs.",
   },
 ];
 
@@ -263,7 +164,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       inputSchema: z.object({}),
     },
     async () => {
-      const hasWorkersGlobal = typeof (globalThis as Record<string, unknown>).WebSocketPair !== "undefined";
+      const hasWorkersGlobal =
+        typeof (globalThis as Record<string, unknown>).WebSocketPair !== "undefined";
       const raw = env as unknown as Record<string, unknown> | undefined;
       return jsonToolResult({
         ok: true,
@@ -311,17 +213,25 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
     },
     async ({ family }) => {
       if (!env.AGENT_DB) {
-        return jsonToolResult({ ok: false, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." });
+        return jsonToolResult({
+          ok: false,
+          code: "settings_unavailable",
+          error: "SupraSet settings unavailable: AGENT_DB is not bound.",
+        });
       }
       const store = createSupraSetSettingsStore(env.AGENT_DB);
-      return jsonToolResult({ ok: true, ...(await readSupraSetSettings(store, caller.userLogin, family)) });
+      return jsonToolResult({
+        ok: true,
+        ...(await readSupraSetSettings(store, caller.userLogin, family)),
+      });
     },
   );
 
   server.registerTool(
     "set_settings_write",
     {
-      description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
+      description:
+        "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
       inputSchema: z.object({
         family: SupraSetSettingsFamilySchema,
         settings: z.record(z.string(), z.string()),
@@ -329,11 +239,18 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
     },
     async ({ family, settings }) => {
       if (!env.AGENT_DB) {
-        return jsonToolResult({ ok: false, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." });
+        return jsonToolResult({
+          ok: false,
+          code: "settings_unavailable",
+          error: "SupraSet settings unavailable: AGENT_DB is not bound.",
+        });
       }
       const store = createSupraSetSettingsStore(env.AGENT_DB);
       try {
-        return jsonToolResult({ ok: true, ...(await writeSupraSetSettings(store, caller.userLogin, family, settings)) });
+        return jsonToolResult({
+          ok: true,
+          ...(await writeSupraSetSettings(store, caller.userLogin, family, settings)),
+        });
       } catch (err) {
         if (err instanceof SupraSetDoorRefusal) {
           return jsonToolResult({ ok: false, code: err.code, error: err.message });
@@ -565,7 +482,8 @@ export async function registerLegacyMcpToolsOnV2Server(
     const inputSchema = isZodObj ? (rawSchema as never) : z.object({}).passthrough();
 
     const handler = async (args: Record<string, unknown>) => {
-      const principalKind = caller.principalKind === "session" ? ("session" as const) : ("api-key" as const);
+      const principalKind =
+        caller.principalKind === "session" ? ("session" as const) : ("api-key" as const);
       const principal = { kind: principalKind, login: caller.userLogin };
       const { outcome, refusal, resolveRoles } = await establishMcpToolContext(
         { principal, sessionId: caller.userLogin },
@@ -614,7 +532,11 @@ export async function registerLegacyMcpToolsOnV2Server(
     };
 
     try {
-      server.registerTool(cmd.name, { description: cmd.description, inputSchema }, handler as never);
+      server.registerTool(
+        cmd.name,
+        { description: cmd.description, inputSchema },
+        handler as never,
+      );
     } catch {
       server.registerTool(
         cmd.name,
@@ -664,9 +586,7 @@ export async function buildUnifiedV2McpCatalog(env?: Env, caller?: V2CallerState
       client.listResources().catch(() => ({ resources: [] })),
       client.listPrompts().catch(() => ({ prompts: [] })),
     ]);
-    const scopeByName = new Map<string, string>(
-      V2_MCP_TOOL_METADATA.map((t) => [t.name, t.scope]),
-    );
+    const scopeByName = new Map<string, string>(V2_MCP_TOOL_METADATA.map((t) => [t.name, t.scope]));
     try {
       const { buildMcpCatalog } = await import("../openaimp/catalog");
       for (const tool of buildMcpCatalog().tools) {
@@ -735,7 +655,11 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
   const caller = c.get("caller");
   if (!caller) {
     return c.json(
-      { ok: false as const, code: "unauthenticated", error: "Authentication is required for /mcp/v2." },
+      {
+        ok: false as const,
+        code: "unauthenticated",
+        error: "Authentication is required for /mcp/v2.",
+      },
       401,
     );
   }
@@ -749,5 +673,8 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
     console.error("mcp/v2 legacy registration failed", err);
   }
   const response = await serveMcpOnHonoContext(server, c, { enableJsonResponse: true });
-  return response ?? c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405);
+  return (
+    response ??
+    c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405)
+  );
 }

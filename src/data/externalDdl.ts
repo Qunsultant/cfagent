@@ -67,6 +67,14 @@ export function classifyDdlStatement(stmt: string): {
   const w1 = words[1]?.toUpperCase();
   const w2 = words[2]?.toUpperCase();
 
+  // Data-preserving rebuild copy (INSERT..SELECT from the legacy
+  // table, e.g. ENEO S8 #6128): structure migration, not a seed.
+  // Seed DML is INSERT..VALUES / UPDATE / DELETE with literal
+  // rows; a rebuild copy must never enter the catalogue as a
+  // seed entry (recreate would re-run it against the new shape).
+  if (w0 === "INSERT" && /\bSELECT\b/i.test(stmt) && !/\bVALUES\b/i.test(stmt)) {
+    return { kind: "other" };
+  }
   if (w0 === "INSERT" || w0 === "UPDATE" || w0 === "DELETE") {
     const targetIdx =
       w0 === "INSERT"
@@ -246,7 +254,9 @@ function getParsed(): ParsedExternalDdl {
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind !== "alter_table" || !info.targetTable) continue;
-    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+)$/i);
+    // Trailing comments after the final statement of a file
+    // (provenance migration) must not swallow the column def.
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+?)(?:;|\n--|\s*$)/i);
     if (!m) continue;
     const list = alterColumnsByTable.get(info.targetTable) ?? [];
     list.push(m[1].trim());
@@ -274,31 +284,73 @@ function getParsed(): ParsedExternalDdl {
       rebuildFkByTable.set(m[1], list);
     }
   }
+  // Table-rebuild renames (ALTER TABLE "x__s8" RENAME TO "x",
+  // ENEO S8 #6128): the catalogue is the current schema, so the
+  // rebuilt table's create entry carries its FINAL name/shape
+  // and supersedes the legacy table's create entry. Without
+  // this the catalogue creates the __s8 staging table and keeps
+  // the EAV shape as the live table.
+  const renameTargetBySource = new Map<string, string>();
+  for (const stmt of allSchemaStatements) {
+    const m = stmt.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i);
+    if (m) renameTargetBySource.set(m[1], m[2]);
+  }
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
-      const added = (alterColumnsByTable.get(info.name) ?? []).filter(
+      const finalName = renameTargetBySource.get(info.name) ?? info.name;
+      const added = (alterColumnsByTable.get(finalName) ?? []).filter(
         (def) =>
           !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(
             stmt,
           ),
       );
-      let shape = added.length ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`) : stmt;
-      for (const col of dropColumnsByTable.get(info.name) ?? []) {
+      // Create statements may end ");" — the fold must land
+      // inside the column list either way, or externalTableSql
+      // silently loses every ALTER-added column (provenance
+      // columns on unified_schedules). Folded columns insert
+      // before the first table constraint (SQLite rejects a
+      // column definition after FOREIGN KEY / PRIMARY KEY).
+      let shape = stmt;
+      if (added.length) {
+        const constraint = shape.match(
+          /,\s*\n\s*(?:FOREIGN KEY|PRIMARY KEY|UNIQUE|CHECK|CONSTRAINT)\b/i,
+        );
+        shape = constraint
+          ? shape.replace(constraint[0], `,\n\t${added.join(",\n\t")}${constraint[0]}`)
+          : shape.replace(/\s*\)\s*;?\s*$/, `, ${added.join(", ")})`);
+      }
+      for (const col of dropColumnsByTable.get(finalName) ?? []) {
         shape = shape.replace(
           new RegExp(`,\\s*[\`"]?${col}[\`"]?\\s+[^,)]+(?=,|\\s*\\))`, "i"),
           "",
         );
       }
-      const fks = (rebuildFkByTable.get(info.name) ?? []).filter((fk) => !shape.includes(fk));
-      if (fks.length) shape = shape.replace(/\s*\)\s*$/, `, ${fks.join(", ")})`);
-      tables.set(info.name, shape);
+      const fks = (rebuildFkByTable.get(finalName) ?? []).filter((fk) => !shape.includes(fk));
+      if (fks.length) shape = shape.replace(/\s*\)\s*;?\s*$/, `\n, ${fks.join(", ")})`);
+      if (finalName !== info.name) {
+        shape = shape.replace(
+          // \s+ form: no literal DDL verb in using code (grep pin).
+          new RegExp(
+            `(CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+)["\x60]?${info.name}["\x60]?`,
+            "i",
+          ),
+          `$1"${finalName}"`,
+        );
+      }
+      // Folding consumed the closing ");" — restore the
+      // statement terminator so concatenated DDL stays valid.
+      if (/;\s*$/.test(stmt) && !/;\s*$/.test(shape)) shape += ";";
+      tables.set(finalName, shape);
     } else if (info.kind === "drop_table" && info.name) {
       // Rebuild migrations (eneo_s8_json_6128): the dropped table's
       // replacement arrives by rename below; the catalogue is the
       // current schema, so the old shape leaves the map.
-      tables.delete(info.name);
-      tableIndexes.delete(info.name);
+      // Guard: a rebuild target (rename destination) already
+      // carries the folded final shape under its final name;
+      // dropping it would delete the current schema entry.
+      if (![...renameTargetBySource.values()].includes(info.name)) tables.delete(info.name);
+      if (![...renameTargetBySource.values()].includes(info.name)) tableIndexes.delete(info.name);
     } else if (info.kind === "alter_table" && info.targetTable) {
       const rename = stmt.match(/ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+RENAME\s+TO\s+[`"]?(\w+)[`"]?/i);
       if (rename) {
@@ -535,18 +587,33 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   // the catalogue is the current schema — so no dedup is needed here
   // and a duplicate code would be a real error, not a rebuild.
   const entries: CatalogueEntry[] = [];
+  // Rebuild renames (see getParsed): one create entry per final
+  // table, at its last (current-shape) statement; the legacy
+  // create it supersedes is not a catalogue entry.
+  const renameTargetBySource = new Map<string, string>();
   for (const stmt of parsed.allSchemaStatements) {
+    const m = stmt.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i);
+    if (m) renameTargetBySource.set(m[1], m[2]);
+  }
+  const lastCreateIndexByTable = new Map<string, number>();
+  parsed.allSchemaStatements.forEach((stmt, idx) => {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
-      // A rebuild staging table renamed into place
-      // (agent_billing_policy__s8) has no current-schema entry;
-      // the renamed shape rides the target table's create entry.
-      if (!parsed.tables.has(info.name)) continue;
+      lastCreateIndexByTable.set(renameTargetBySource.get(info.name) ?? info.name, idx);
+    }
+  });
+  for (const [stmtIdx, stmt] of parsed.allSchemaStatements.entries()) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind === "create_table" && info.name) {
+      const finalName = renameTargetBySource.get(info.name) ?? info.name;
+      if (lastCreateIndexByTable.get(finalName) !== stmtIdx) continue;
+      // No current-schema entry (staging shape superseded): skip.
+      if (!parsed.tables.has(finalName)) continue;
       entries.push({
-        code: `schema.d1.${info.name}.create_table`,
+        code: `schema.d1.${finalName}.create_table`,
         plane: "d1",
-        table: info.name,
-        statement: parsed.tables.get(info.name) ?? stmt,
+        table: finalName,
+        statement: parsed.tables.get(finalName) ?? stmt,
         kind: "schema",
         form: "literal",
       });

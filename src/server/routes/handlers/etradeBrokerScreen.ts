@@ -14,11 +14,11 @@
 
 import type { TradingMode } from "../../../config/modeSwitch";
 import { parseStockScreenRequest } from "../../../trading";
-import type {
-  StockScreenDelivery,
-  StockScreenRunSpec,
-} from "../../../workflows/stockScreenRunSpec";
-import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
+import {
+  type StockScreenDelivery,
+  type StockScreenRunSpec,
+} from "../../../workflows/stockScreenSpecTypes";
+import { specCanonicalFields } from "../../../workflows/stockScreenSpecTypes";
 import { screenerOutcomeFromRunResult, manualDeliveryIdentity } from "@supra/pub/delivery";
 import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
 import { configuredAppBaseUrl } from "../../../config/envBindings";

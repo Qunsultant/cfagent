@@ -185,7 +185,7 @@ export interface ScreenerResearchRouteDeps {
       mode?: string;
       runId?: string;
       stage?: "analyze" | "generate" | "deliver";
-      report?: import("../../../services/researchPipeline").ResearchReport;
+      report?: import("../../../services/researchTypes").ResearchReport;
       publication?: unknown;
     },
   ): Promise<{

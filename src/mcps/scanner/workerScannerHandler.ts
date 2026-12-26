@@ -19,12 +19,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env, X402PaymentProof } from "../../types";
 import { resolveEnvironmentConfig } from "../../config/environment";
+import { cfWalletRecipient } from "../../config/envBindings";
 import { optionScreenerFilterFields } from "../../trading";
 import { AGENT_DIDS } from "../../agents/did";
-import {
-  mintScannerReceiptToken,
-  verifyScannerReceiptToken,
-} from "../../data/d1McpStore";
+import { mintScannerReceiptToken, verifyScannerReceiptToken } from "../../data/d1McpStore";
 import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -37,8 +35,7 @@ import {
 import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
 import { verifyOnChainClaim } from "../../services/x402Verifier";
 import { resolveX402Network, usdToAtomic } from "../../services/x402Networks";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
+import { executePlatformMcpTool } from "../openaimp/commands";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "mcps/scanner/workerScannerHandler",
@@ -68,9 +65,7 @@ export interface WorkerScannerDispatchInput {
 function getScannerReceiptSecret(env: Env): string {
   const rec = env as unknown as Record<string, string | undefined>;
   const configured =
-    rec.MCP_RECEIPT_SECRET?.trim() ||
-    rec.DID_ATTESTATION_KEY?.trim() ||
-    rec.SESSION_SECRET?.trim();
+    rec.MCP_RECEIPT_SECRET?.trim() || rec.DID_ATTESTATION_KEY?.trim() || rec.SESSION_SECRET?.trim();
   if (configured) return configured;
   return "";
 }
@@ -192,10 +187,7 @@ async function defaultVerifyScannerPayment(
   }
 }
 
-function extractReceiptToken(
-  argToken: string | undefined,
-  request: Request,
-): string | undefined {
+function extractReceiptToken(argToken: string | undefined, request: Request): string | undefined {
   if (argToken?.trim()) return argToken.trim();
   const headerReceipt = request.headers.get("x-scanner-receipt")?.trim();
   if (headerReceipt) return headerReceipt;
@@ -212,20 +204,14 @@ async function selectScannerJobScope(
   request: Request,
   argReceiptToken: string | undefined,
   callerLogin: string | undefined,
-): Promise<
-  | { kind: "receipt"; receiptHash: string }
-  | { kind: "owner"; ownerLogin: string }
-> {
+): Promise<{ kind: "receipt"; receiptHash: string } | { kind: "owner"; ownerLogin: string }> {
   const db = (env as unknown as { AGENT_DB?: unknown })?.AGENT_DB;
   if (!db) {
     throw new Error("Scanner job store is unavailable: AGENT_DB is not bound.");
   }
   const token = extractReceiptToken(argReceiptToken, request);
   if (token) {
-    const verification = await verifyScannerReceiptToken(
-      token,
-      getScannerReceiptSecret(env),
-    );
+    const verification = await verifyScannerReceiptToken(token, getScannerReceiptSecret(env));
     if (!verification.valid) {
       throw new Error(
         `[FAILURE_MCP_SCANNER_RECEIPT_REQUIRED] Invalid scanner receiptToken (${verification.reason}).`,
@@ -277,8 +263,7 @@ export async function handleWorkerScannerMcpRequest(
   const cfg = resolveEnvironmentConfig(env);
   const priceUsd = cfg.workerSettings.mcp.scannerPriceUsd;
   const walletCfg = cfg.workerSettings.wallet;
-  const recipient =
-    env.CF_WALLET_RECIPIENT ?? "0x0000000000000000000000000000000000000000";
+  const recipient = cfWalletRecipient(env) ?? "0x0000000000000000000000000000000000000000";
 
   if (request.method === "GET") {
     return Response.json({
@@ -290,12 +275,7 @@ export async function handleWorkerScannerMcpRequest(
         network: walletCfg.network,
         recipient: env.CF_WALLET_RECIPIENT ?? "(not configured - set CF_WALLET_RECIPIENT)",
       },
-      tools: [
-        "screen_options",
-        "scanner_status",
-        "get_scan_job",
-        "list_scan_jobs",
-      ],
+      tools: ["screen_options", "scanner_status", "get_scan_job", "list_scan_jobs"],
       endpoints: {
         jsonrpc: "/mcp/scanner",
         protocol: "MCP JSON-RPC 2.0",
@@ -321,8 +301,7 @@ export async function handleWorkerScannerMcpRequest(
   }
 
   const isScreenOptionsCall =
-    parsedBody?.method === "tools/call" &&
-    parsedBody?.params?.name === "screen_options";
+    parsedBody?.method === "tools/call" && parsedBody?.params?.name === "screen_options";
 
   let verifiedPayer = callerLogin?.trim() || "x402_payer";
 
@@ -405,17 +384,37 @@ export async function handleWorkerScannerMcpRequest(
       underlying: z
         .string()
         .optional()
-        .describe("Optional underlying ticker; omit to dynamically discover current U.S. stock listings"),
-      maxUnderlyings: optionScreenerFilterFields.maxUnderlyings.describe("Maximum underlying symbols for a broad scan"),
-      contractType: optionScreenerFilterFields.contractType.describe("Option contract type; omitted screens calls and puts"),
-      minDelta: optionScreenerFilterFields.minDelta.unwrap().min(0).max(1).optional().describe("Minimum absolute delta"),
-      maxDelta: optionScreenerFilterFields.maxDelta.unwrap().min(0).max(1).optional().describe("Maximum absolute delta"),
+        .describe(
+          "Optional underlying ticker; omit to dynamically discover current U.S. stock listings",
+        ),
+      maxUnderlyings: optionScreenerFilterFields.maxUnderlyings.describe(
+        "Maximum underlying symbols for a broad scan",
+      ),
+      contractType: optionScreenerFilterFields.contractType.describe(
+        "Option contract type; omitted screens calls and puts",
+      ),
+      minDelta: optionScreenerFilterFields.minDelta
+        .unwrap()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe("Minimum absolute delta"),
+      maxDelta: optionScreenerFilterFields.maxDelta
+        .unwrap()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe("Maximum absolute delta"),
       minOpenInterest: optionScreenerFilterFields.minOpenInterest.describe("Minimum open interest"),
       maxDTE: optionScreenerFilterFields.maxDte.describe("Maximum days-to-expiry"),
       minDTE: optionScreenerFilterFields.minDte.describe("Minimum days-to-expiry"),
       minVolume: optionScreenerFilterFields.minVolume.describe("Minimum daily contract volume"),
-      maxSpreadPct: optionScreenerFilterFields.maxSpreadPct.describe("Maximum bid/ask spread as percent of midpoint"),
-      maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds.describe("Quote-age freshness reference; stale rows remain labeled, not excluded"),
+      maxSpreadPct: optionScreenerFilterFields.maxSpreadPct.describe(
+        "Maximum bid/ask spread as percent of midpoint",
+      ),
+      maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds.describe(
+        "Quote-age freshness reference; stale rows remain labeled, not excluded",
+      ),
       limit: optionScreenerFilterFields.limit.describe("Maximum contracts to return"),
     },
     { readOnlyHint: true, title: "Options Screener (Pay-Per-Use via Cloudflare Wallets)" },
@@ -457,20 +456,21 @@ export async function handleWorkerScannerMcpRequest(
         payload: scanInput,
         executionWaiter,
         runner: () =>
-          executePlatformCommand(
-            "run_options_strategy_screen",
-            scanInput,
-            {
-              env,
-              orm: undefined,
-              sessionId: verifiedPayer,
-              actingLogin: () => verifiedPayer,
-              asyncJobId: jobId,
-              audit: (type, agent, payload) => {
-                recordScannerAuditBestEffort(env, verifiedPayer, { type, agent, ...payload }, executionWaiter);
-              },
+          executePlatformMcpTool("run_options_strategy_screen", scanInput, {
+            env,
+            orm: undefined,
+            sessionId: verifiedPayer,
+            actingLogin: () => verifiedPayer,
+            asyncJobId: jobId,
+            audit: (type, agent, payload) => {
+              recordScannerAuditBestEffort(
+                env,
+                verifiedPayer,
+                { type, agent, ...payload },
+                executionWaiter,
+              );
             },
-          ),
+          }),
       });
 
       const normalizedUnderlying = args.underlying?.toUpperCase().trim() || "all_exchange_listings";
@@ -569,12 +569,7 @@ export async function handleWorkerScannerMcpRequest(
         .describe("HMAC-SHA256 scanner receipt token returned by screen_options"),
     },
     async ({ jobId, receiptToken }) => {
-      const scope = await selectScannerJobScope(
-        env,
-        request,
-        receiptToken,
-        callerLogin,
-      );
+      const scope = await selectScannerJobScope(env, request, receiptToken, callerLogin);
       const job = await getSupraFloMcpJob(env, {
         jobId,
         ...(scope.kind === "receipt"
@@ -600,12 +595,7 @@ export async function handleWorkerScannerMcpRequest(
         .describe("HMAC-SHA256 scanner receipt token returned by screen_options"),
     },
     async ({ receiptToken }) => {
-      const scope = await selectScannerJobScope(
-        env,
-        request,
-        receiptToken,
-        callerLogin,
-      );
+      const scope = await selectScannerJobScope(env, request, receiptToken, callerLogin);
       const jobs = await listSupraFloMcpJobs(env, {
         ...(scope.kind === "receipt"
           ? { receiptHash: scope.receiptHash }

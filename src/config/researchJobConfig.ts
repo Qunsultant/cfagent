@@ -8,38 +8,33 @@
 
 import { ACCOUNT_TYPES } from "./accountBindings";
 import { isRetryBucketName, RETRY_BUCKET_NAMES } from "@supra/set";
-import type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
 
 // Issue #6466 part 4 — re-exported so the execution view (and any other
 // reader of the effective retry-bucket table) names the bucket type from the
 // one job-config module instead of reaching into the stage-runner ports.
-export type { StageRetryBucket } from "../supra/supraflo/ports/stageRunnerPorts";
+export {
+  EXECUTION_MODE_AXES,
+  RESEARCH_STAGE_KINDS,
+  type ExecutionModeAxis,
+  type ResearchStageKind,
+  type ResearchStageModes,
+  type ResearchStageRetryBuckets,
+  type ResearchStageTimeouts,
+  type StageRetryBucket,
+} from "./researchStageTypes";
+import {
+  EXECUTION_MODE_AXES,
+  RESEARCH_STAGE_KINDS,
+  type ExecutionModeAxis,
+  type ResearchStageKind,
+  type ResearchStageModes,
+  type ResearchStageRetryBuckets,
+  type ResearchStageTimeouts,
+  type StageRetryBucket,
+} from "./researchStageTypes";
 
 export type ResearchStorageMode = "durable" | "in-memory";
 export type ResearchAccountType = (typeof ACCOUNT_TYPES)[number];
-
-/** Issue #5916 — the six research stages, in execution order. */
-export const RESEARCH_STAGE_KINDS = [
-  "feed",
-  "enrich",
-  "analyze",
-  "generate",
-  "deliver",
-  "evaluate",
-] as const;
-export type ResearchStageKind = (typeof RESEARCH_STAGE_KINDS)[number];
-
-/** Issue #5916 / #6333 — the five execution-mode axes a research stage may override. */
-export const EXECUTION_MODE_AXES = ["concurrency", "pacing", "delivery", "shape", "durability"] as const;
-export type ExecutionModeAxis = (typeof EXECUTION_MODE_AXES)[number];
-
-/**
- * Issue #5916 — per-stage overrides, keyed by stage kind. Unset stages run
- * the job's mode; nothing is inferred and no stage gets a different default.
- */
-export type ResearchStageModes = Partial<
-  Record<ResearchStageKind, Partial<Record<ExecutionModeAxis, string>>>
->;
 
 /**
  * Issue #5916 — read the per-stage overrides from one config value
@@ -92,7 +87,9 @@ export function validateResearchStageModes(
       // refuses the engine's opt-in ephemeral mode rather than silently
       // weakening the research run's durability guarantee.
       if (axis === "durability" && mode.trim() !== "durable") {
-        errors.push(`${source}.${stage}.durability must be "durable" for research; "in-memory" is not supported.`);
+        errors.push(
+          `${source}.${stage}.durability must be "durable" for research; "in-memory" is not supported.`,
+        );
         continue;
       }
       axes[axis as ExecutionModeAxis] = mode.trim();
@@ -190,12 +187,6 @@ export const DEFAULT_RESEARCH_STAGE_RETRY_BUCKETS: Readonly<
   deliver: "delivery",
   evaluate: "report",
 };
-
-/** Issue #5109, Fix 2 — per-stage timeout overrides, keyed by stage kind. */
-export type ResearchStageTimeouts = Partial<Record<ResearchStageKind, number>>;
-
-/** Issue #5109, Fix 2 — per-stage retry-bucket overrides, keyed by stage kind. */
-export type ResearchStageRetryBuckets = Partial<Record<ResearchStageKind, StageRetryBucket>>;
 
 /**
  * Issue #5109, Fix 2 — validate one parsed stage-timeout map, returning
@@ -302,9 +293,7 @@ export function readResearchStageRetryBuckets(env?: Record<string, string | unde
   } catch {
     return {
       retryBuckets: {},
-      errors: [
-        "RESEARCH_STAGE_RETRY_BUCKETS is not valid JSON; expected { <stage>: <bucket> }.",
-      ],
+      errors: ["RESEARCH_STAGE_RETRY_BUCKETS is not valid JSON; expected { <stage>: <bucket> }."],
     };
   }
   return validateResearchStageRetryBuckets(parsed, "RESEARCH_STAGE_RETRY_BUCKETS");
@@ -376,7 +365,12 @@ export function validateResearchSettlementWaitMs(
   source = "RESEARCH_SETTLEMENT_WAIT_MS",
 ): { waitMs: number | null; errors: string[] } {
   if (value === null || value === undefined) return { waitMs: null, errors: [] };
-  if (typeof value !== "number" || !Number.isInteger(value) || value < MIN_RESEARCH_SETTLEMENT_WAIT_MS || value > MAX_RESEARCH_SETTLEMENT_WAIT_MS) {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < MIN_RESEARCH_SETTLEMENT_WAIT_MS ||
+    value > MAX_RESEARCH_SETTLEMENT_WAIT_MS
+  ) {
     return {
       waitMs: null,
       errors: [
@@ -388,9 +382,10 @@ export function validateResearchSettlementWaitMs(
 }
 
 /** Issue #6466 part 3 — read the deployment carrier (plain integer ms). */
-export function readResearchSettlementWaitMs(
-  env?: Record<string, string | undefined>,
-): { waitMs: number | null; errors: string[] } {
+export function readResearchSettlementWaitMs(env?: Record<string, string | undefined>): {
+  waitMs: number | null;
+  errors: string[];
+} {
   const raw = env?.RESEARCH_SETTLEMENT_WAIT_MS;
   if (raw === undefined || raw === "") return { waitMs: null, errors: [] };
   const parsed = Number(raw);
@@ -535,7 +530,8 @@ export function resolveResearchJobConfig(
   // mas_settings values). Absent → the env/default behavior is unchanged.
   managed?: { scheduleUtcHour?: unknown },
 ): ResearchJobConfig {
-  const accountBindingType = env?.RESEARCH_ACCOUNT_BINDING_TYPE ?? DEFAULT_RESEARCH_JOB_CONFIG.accountBindingType;
+  const accountBindingType =
+    env?.RESEARCH_ACCOUNT_BINDING_TYPE ?? DEFAULT_RESEARCH_JOB_CONFIG.accountBindingType;
   if (!(ACCOUNT_TYPES as readonly string[]).includes(accountBindingType)) {
     throw new Error(`RESEARCH_ACCOUNT_BINDING_TYPE must be one of: ${ACCOUNT_TYPES.join(", ")}`);
   }
@@ -590,7 +586,10 @@ export function resolveResearchJobConfig(
  */
 export function isWithinResearchGuardWindow(
   now: Date,
-  config: Pick<ResearchJobConfig, "scheduleUtcHour" | "scheduleWindowMinutes"> = DEFAULT_RESEARCH_JOB_CONFIG,
+  config: Pick<
+    ResearchJobConfig,
+    "scheduleUtcHour" | "scheduleWindowMinutes"
+  > = DEFAULT_RESEARCH_JOB_CONFIG,
 ): boolean {
   const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const windowStart = config.scheduleUtcHour * 60;
