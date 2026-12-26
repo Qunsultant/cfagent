@@ -43,7 +43,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Render a surface | `docs/supra/supraexp.md`; plan `docs/plans/supraexp-plan.md`; design `docs/architecture/solution/supraexp-solution.md` |
 | Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
-| File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
+| File, branch, verify, merge, post a §15 | `docs/operations/gitops.md` — wins on any conflict |
 | CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/domains/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md`; cadence in `docs/supra/supraone.md` |
 | How the fleet works | `docs/plans/agentic-fleet-operating-plan.md` |
@@ -58,7 +58,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Build an API or MCP | `docs/architecture/domains/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/domains/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/domains/code/` 09 API and 10 MCP standards |
 | Agents, workflows, schedules, queues lifecycle | `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
-| Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/planning/transition/deprecations.md` |
+| Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/adr/deprecations/` |
 | Create, consolidate, or check for duplicates | `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence; identification on every issue/PR |
 | Daily / agentic duty | `docs/supra/supraone.md` §5 — sole duty: prove SupraOne today; operating plan carries the definition |
 

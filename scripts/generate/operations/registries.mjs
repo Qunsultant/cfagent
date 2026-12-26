@@ -1,0 +1,44 @@
+// Operation registries scan (#7793/#7949, #8758 slice 5): extracted from generate-operations.mjs.
+import { existsSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+export const fail = (message) => {
+  console.error(message);
+  rmSync(bundle, { force: true });
+  process.exit(1);
+};
+
+/**
+ * Scan capability door homes for *_OPERATIONS definition
+ * registries. A registry is a generation source when its entries
+ * carry uniform definition fields whose `source` names this
+ * exact file:export; subset registries composed into a door
+ * registry (source naming the parent) and bare name lists are
+ * not generation sources.
+ */
+export function scanDefinitionRegistries(root) {
+  const supraRoot = path.join(root, "src", "supra");
+  const found = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const full = path.join(dir, entry);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (entry.endsWith(".ts")) {
+        const rel = path.relative(path.join(root, "src"), full);
+        if (!rel.includes("/doors/")) continue;
+        const text = readFileSync(full, "utf8");
+        for (const match of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
+          found.push({
+            file: full,
+            exportName: match[1],
+            source: `${rel.replace(/^supra\//, "")}:${match[1]}`,
+          });
+        }
+      }
+    }
+  };
+  walk(supraRoot);
+  found.sort((a, b) => a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName));
+  if (found.length === 0) fail("OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.");
+  return found;
+}
+

@@ -1,6 +1,6 @@
 ---
 name: Task (gitops §5)
-about: One unit of work — issue first, per docs/agents/gitops.md
+about: One unit of work — issue first, per docs/operations/gitops.md
 title: ""
 labels: []
 assignees: []
@@ -287,7 +287,7 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/supra/hubs/README.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/operations/gitops.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/tech-standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/compliance/anti-drift.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/domains/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )

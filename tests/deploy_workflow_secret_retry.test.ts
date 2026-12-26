@@ -31,7 +31,7 @@ const BROKER_PUT = /npx wrangler [a-z-]+ put "\$name"/;
 
 /**
  * The steps that push Worker secrets, in workflow order. This is the
- * accounting the size rule asks for (gitops §7, docs/agents/gitops.md:378-381:
+ * accounting the size rule asks for (gitops §7, docs/operations/gitops.md:378-381:
  * a test that asserts a size must assert accounting — every member declared
  * once — because a literal count is a change detector every additive PR must
  * edit). So a new provider step is a deliberate edit here, in the same PR,

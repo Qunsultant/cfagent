@@ -33,9 +33,9 @@ guide.
 
 | Process | Category | Owner | Guide | Status | Last verified |
 | --- | --- | --- | --- | --- | --- |
-| Slice delivery via the gitops gate | Autonomous | COO-spr9 | [gitops.md](../agents/gitops.md) §§5–11, 17 | Current | 2026-11-07 |
-| Merge-queue landing (replayed tip / tag / post-merge CI) | Autonomous | COO-spr9 | [gitops.md](../agents/gitops.md) §11, §19.5 | Current | 2026-11-07 |
-| Close-out tail (§15 + close + tick) | Autonomous | COO-spr9 | [gitops.md](../agents/gitops.md) §15 | Current | 2026-11-07 |
+| Slice delivery via the gitops gate | Autonomous | COO-spr9 | [gitops.md](gitops.md) §§5–11, 17 | Current | 2026-11-07 |
+| Merge-queue landing (replayed tip / tag / post-merge CI) | Autonomous | COO-spr9 | [gitops.md](gitops.md) §11, §19.5 | Current | 2026-11-07 |
+| Close-out tail (§15 + close + tick) | Autonomous | COO-spr9 | [gitops.md](gitops.md) §15 | Current | 2026-11-07 |
 | Verification routines (live re-checks, latest-per-check-name) | Autonomous | COO-spr9 | Not yet documented — #3465 | Not yet documented | — |
 
 ## Deterministic — HITL
@@ -130,5 +130,29 @@ issue-template enforcement for that rule is #3469.
 
 - Workflows Hub (`?tab=workflows`, Platform Workflows panel) — links
   to this index and to the [taxonomy](process-taxonomy.md).
-- Repo docs home: [gitops.md](../agents/gitops.md),
+- Repo docs home: [gitops.md](gitops.md),
   [coo.md](../agentic-org/coo.md), `docs/operations/`.
+
+## Agent process documents (merged from docs/operations/process-index.md, #8758 slice 5)
+
+Single process-index home: this file. `docs/agents/` holds agent-specific documents only; gitops and engineering-process live in `docs/operations/`.
+
+- [`fleet-memory-consolidation.md`](../agents/fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
+- [`fleet-memory/cio-aimp.md`](../agents/fleet-memory/cio-aimp.md) — temporary per-lane input to the fleet memory consolidation: CIO lane role, decisions, lessons and mistakes seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
+- [`fleet-memory/clo-arsi.md`](../agents/fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
+- [`fleet-memory/cto-mbshr.md`](../agents/fleet-memory/cto-mbshr.md) — temporary per-lane input to the fleet memory consolidation: CTO-mbshr lane role, programmes, boundaries and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
+- [`gitops.md`](../operations/gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue, releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
+- [`agent-execution-checklist.md`](../agents/agent-execution-checklist.md) — agent execution checklist.
+- [`anti-work-loss.md`](../agents/anti-work-loss.md) — anti work loss.
+- [`authorization-and-external-actions.md`](../agents/authorization-and-external-actions.md) — authorization and external actions.
+- [`docs/supra/supraone.md`](../supra/supraone.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../supra/supraone.md), communication cadence in [`../communication/`](../supra/supraone.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
+- [`deprecation-process.md`](../agents/deprecation-process.md) — deprecation process.
+- [`documentation-promotion.md`](../agents/documentation-promotion.md) — documentation promotion.
+- [`engineering-process.md`](../agents/engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
+- [`fleet-memory-consolidation-review-plan.md`](../agents/fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
+- [`governance-checklist.md`](../agents/governance-checklist.md) — governance checklist.
+- [`../architecture/cicd/github-platform-policies.md`](../architecture/cicd/github-platform-policies.md) — GitHub platform policies register: every GitHub-side policy the repo depends on, verified daily (governance row 13).
+- [`process-decisions.md`](../agents/process-decisions.md) — process decisions.
+- [`regression-discipline.md`](../agents/regression-discipline.md) — regression discipline.
+- [`repository-reconnaissance.md`](../agents/repository-reconnaissance.md) — repository reconnaissance.
+- [`skills.md`](../agents/skills.md) — skills.

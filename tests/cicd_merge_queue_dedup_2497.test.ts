@@ -42,7 +42,7 @@ const conflictLabelYml = readFileSync(
   "utf-8"
 );
 const autoMergeConfig = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8")
 );
 
 describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #2499)", () => {
@@ -159,6 +159,6 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(conflictLabelYml).toContain("conflictLabelMode");
     expect(conflictLabelYml).toContain("data.mergeable === false");
     expect(conflictLabelYml).toContain("phantom guard");
-    expect(conflictLabelYml).toContain("config/auto-merge.json");
+    expect(conflictLabelYml).toContain("config/ci/enrollment.json");
   });
 });

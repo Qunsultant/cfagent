@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * WCAG 2.2 AA regression gate (#3830, S7 of #3695).
  *
- * The audit (`node scripts/qa/wcag-audit.mjs`, report in
+ * The audit (`node scripts/qa/wcag/wcag-audit.mjs`, report in
  * docs/plans/UX/baseline/wcag-3830-audit.md) recorded the baseline in
  * tests/wcag_baseline_3830.json: 127 findings on main 39faa3d. This gate
  * fails on NEW violations against that baseline — never on the recorded
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * fixing PR (the ratchet pattern, same as the inline-style and
  * token-contrast baselines).
  *
- * The scan mirrors scripts/qa/wcag-audit.mjs — the same pattern the
+ * The scan mirrors scripts/qa/wcag/wcag-audit.mjs — the same pattern the
  * contrast test uses with token-contrast.mjs: the suite reimplements
  * rather than shells out (no test in this repo spawns a process).
  * Mirror drift between test and script is itself pinned: the rule list
@@ -64,7 +64,7 @@ function rel(path: string): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* CSS rule parsing — mirrors scripts/qa/wcag-audit.mjs                   */
+/* CSS rule parsing — mirrors scripts/qa/wcag/wcag-audit.mjs                   */
 /* ------------------------------------------------------------------ */
 
 interface CssRule {
@@ -206,7 +206,7 @@ function auditFocus(files: string[]): { sites: FocusSite[]; deprecatedCount: num
 }
 
 /* ------------------------------------------------------------------ */
-/* JSX tag scanning — mirrors scripts/qa/wcag-audit.mjs                   */
+/* JSX tag scanning — mirrors scripts/qa/wcag/wcag-audit.mjs                   */
 /* ------------------------------------------------------------------ */
 
 function stripComments(src: string): string {
@@ -511,7 +511,7 @@ function auditJsx(files: string[]): JsxAudit {
 }
 
 /* ------------------------------------------------------------------ */
-/* Reduced motion + target size — mirrors scripts/qa/wcag-audit.mjs      */
+/* Reduced motion + target size — mirrors scripts/qa/wcag/wcag-audit.mjs      */
 /* ------------------------------------------------------------------ */
 
 function auditPrimitives() {
@@ -576,11 +576,11 @@ const byRule = (rule: string) => jsx.findings.filter((f) => f.rule === rule);
 const newKeys = (rule: string, computed: JsxFinding[] | FocusSite[]) =>
   computed.filter((f) => f.key && !baselineKeys.has(f.key)).map((f) => `${f.file}:${f.line} ${f.key}`);
 
-describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag-audit.mjs)", () => {
-  it("rule list is in sync with scripts/qa/wcag-audit.mjs", () => {
+describe("WCAG 2.2 AA gate (#3830; mirrors scripts/qa/wcag/wcag-audit.mjs)", () => {
+  it("rule list is in sync with scripts/qa/wcag/wcag-audit.mjs", () => {
     const src = readFileSync(AUDIT_SCRIPT, "utf8");
     const block = src.match(/const RULES = \[([\s\S]*?)\];/);
-    expect(block, "RULES block not found in scripts/qa/wcag-audit.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
+    expect(block, "RULES block not found in scripts/qa/wcag/wcag-audit.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
     const scriptRules = [...block![1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
     expect(scriptRules).toEqual([
       "focus-suppression",

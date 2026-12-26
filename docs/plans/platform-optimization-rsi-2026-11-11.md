@@ -2,12 +2,12 @@
 
 - **Date** 2026-11-11 · **Status** proposed · **Owner** platform strategist, improvement and RSI domain
 - **Scope** The improvement plane of the federated model — candidate generation, sandboxing, independent tests, promotion (`docs/supra/hubs/README.md:144`) — as it is actually operated through this repository's delivery machinery, together with the evidence plane it depends on (`docs/supra/hubs/README.md:143`) and the control plane that bounds it (`docs/supra/hubs/README.md:142`).
-- **Authority** None of its own. `docs/agents/gitops.md` is the single home for delivery rules (`docs/agents/gitops.md:1636`); this is a plan, and where it and gitops disagree, gitops wins.
-- **Read for this document** `docs/supra/hubs/README.md` §3, §5, §6E, §7; `docs/agentic-org/agentic-roles.md` §7; `docs/agents/gitops.md` §7 and §22; the `scripts` block of `package.json`; `docs/architecture/domains/agentic/mcp-server-inventory.md` §2.2. Nothing else — no repository survey. A claim that would need a file outside that list is marked unverified instead of asserted.
+- **Authority** None of its own. `docs/operations/gitops.md` is the single home for delivery rules (`docs/operations/gitops.md:1636`); this is a plan, and where it and gitops disagree, gitops wins.
+- **Read for this document** `docs/supra/hubs/README.md` §3, §5, §6E, §7; `docs/agentic-org/agentic-roles.md` §7; `docs/operations/gitops.md` §7 and §22; the `scripts` block of `package.json`; `docs/architecture/domains/agentic/mcp-server-inventory.md` §2.2. Nothing else — no repository survey. A claim that would need a file outside that list is marked unverified instead of asserted.
 
-Two counts here were obtained by running, not by reading: `docs/agents/gitops.md` contains exactly 24 top-level `## N.` sections, and `package.json:18` names 9 pin suites (checked with a one-off `node -e` script over both files; output `sections 24`, `pins 9`). No test, lint or build was run for this plan — the brief named no check to run, and §5's exit evidence below is a proposal, not a result.
+Two counts here were obtained by running, not by reading: `docs/operations/gitops.md` contains exactly 24 top-level `## N.` sections, and `package.json:18` names 9 pin suites (checked with a one-off `node -e` script over both files; output `sections 24`, `pins 9`). No test, lint or build was run for this plan — the brief named no check to run, and §5's exit evidence below is a proposal, not a result.
 
-**Position in one paragraph.** This repository has a strong *control plane* and a strong *procedural* improvement loop: test-first, pinned surfaces, review, queue merge, daily audit. It has no *evidence plane for improvement* — nothing in the record is a measurement a second party can recompute. The proof is structural rather than rhetorical: the change record is prose in an issue (`docs/agents/gitops.md:651`), and the machine-readable assertions it does have freeze the shape and count of surfaces rather than their effect (`package.json:18`). Every section below follows from that asymmetry: the platform can already describe itself, and cannot yet score itself.
+**Position in one paragraph.** This repository has a strong *control plane* and a strong *procedural* improvement loop: test-first, pinned surfaces, review, queue merge, daily audit. It has no *evidence plane for improvement* — nothing in the record is a measurement a second party can recompute. The proof is structural rather than rhetorical: the change record is prose in an issue (`docs/operations/gitops.md:651`), and the machine-readable assertions it does have freeze the shape and count of surfaces rather than their effect (`package.json:18`). Every section below follows from that asymmetry: the platform can already describe itself, and cannot yet score itself.
 
 ## 1. Where the platform stands today
 
@@ -19,19 +19,19 @@ The improvement plane is not a deployment. In the federated model it is the disc
 
 | Mechanism | Where it lives | What it actually freezes | What it cannot tell you |
 |---|---|---|---|
-| 24-section delivery policy, one issue one PR | `docs/agents/gitops.md:650`; 24 sections verified by count | Traceability: every change has one issue, one PR, one §15 report (`docs/agents/gitops.md:645-651`) | Whether the change was worth making; the report's value claim is author prose |
+| 24-section delivery policy, one issue one PR | `docs/operations/gitops.md:650`; 24 sections verified by count | Traceability: every change has one issue, one PR, one §15 report (`docs/operations/gitops.md:645-651`) | Whether the change was worth making; the report's value claim is author prose |
 | Nine pin suites | `package.json:18` | Frozen shared surfaces: tool attribution, mesh registry (2), OASF records, thin router inventory, neutrality census (#3525), global dd census (#2356), trading extraction ledger, policy gate guards | Any outcome. A census pin fails when a count moves, not when the change is bad |
 | Census pins specifically | `tests/neutrality_census_3525.test.ts`, `tests/global_dd_census_2356.test.ts` as named in `package.json:18` | A population count at a point in time | Direction of travel: a census that rises and a census that falls both pass or both fail identically |
-| Lint ratchet | `docs/agents/gitops.md:600-618`; `scripts/ci/lint-changed.mjs` via `package.json:25-26` | Defect-class rules only, changed files only (`docs/agents/gitops.md:606-615`); recorded backlog 31 findings across 23 files (`:616`) | Code quality in general: style and formatting are explicitly out of scope, and untouched files are never audited |
-| Lane labels | `docs/agents/gitops.md:1522-1550` | Filterable ownership: `lane:<agent-id>`, seven labels live, finance has none (`:1526-1532`) | Historical denominators. Backfill reached 311 of 1,358 items; 1,047 stay unlabeled by rule (`:1549-1550`), so lane is unusable as a retroactive denominator |
-| Completion report as single record | `docs/agents/gitops.md:651`; §15 at `:1161` | One place per change for what was built, what proves it, and what value it created | Comparability. It is a document per issue, not a schema; no two reports share fields |
-| Policy Gate and ruleset | `docs/agents/gitops.md:1583-1588`; ruleset `protectmain` id 25543527, verified 2026-11-09 (`:1567-1570`) | Presence of linked issue, lane label, agent hashtag, CHANGELOG entry, §23 line; five required checks (`:1563-1567`) | Whether any challenge occurred. Every gate field is an attribution field, not an evaluation field |
+| Lint ratchet | `docs/operations/gitops.md:600-618`; `scripts/ci/lint-changed.mjs` via `package.json:25-26` | Defect-class rules only, changed files only (`docs/operations/gitops.md:606-615`); recorded backlog 31 findings across 23 files (`:616`) | Code quality in general: style and formatting are explicitly out of scope, and untouched files are never audited |
+| Lane labels | `docs/operations/gitops.md:1522-1550` | Filterable ownership: `lane:<agent-id>`, seven labels live, finance has none (`:1526-1532`) | Historical denominators. Backfill reached 311 of 1,358 items; 1,047 stay unlabeled by rule (`:1549-1550`), so lane is unusable as a retroactive denominator |
+| Completion report as single record | `docs/operations/gitops.md:651`; §15 at `:1161` | One place per change for what was built, what proves it, and what value it created | Comparability. It is a document per issue, not a schema; no two reports share fields |
+| Policy Gate and ruleset | `docs/operations/gitops.md:1583-1588`; ruleset `protectmain` id 25543527, verified 2026-11-09 (`:1567-1570`) | Presence of linked issue, lane label, agent hashtag, CHANGELOG entry, §23 line; five required checks (`:1563-1567`) | Whether any challenge occurred. Every gate field is an attribution field, not an evaluation field |
 
 The control plane is the one part of the platform with countable, current numbers: 6 scopes over 134 tools, every tool declaring exactly one scope and executing through `executeWithPermissionGate` — 65 `mcp:read`, 27 `mcp:write`, 7 `mcp:execute`, 21 `mcp:trade`, 10 `mcp:payments`, 4 `mcp:admin` (`docs/architecture/domains/agentic/mcp-server-inventory.md:73-87`). That is a real baseline for the permission never-list, and §4 uses it as one.
 
 ### 1.3 The absence that defines the work
 
-The `scripts` block (`package.json:8-28`) contains `test`, `test:ci`, `test:pins`, `test:quarantine`, `test:workers`, `test:watch`, `typecheck`, `check`, `parity`, `lint:changed`, `lint:audit`, `test:coverage`, `dev`, `build`. Not one command records a candidate, an evaluation, a decision or a promotion. Coverage exists but is a partial report by construction, with no threshold, because a threshold needs a recorded baseline first (`docs/agents/gitops.md:620-626`). So: the platform's improvement loop is *procedural* — TDD (`:542-598`), pins (`:673-701`), review — and not *instrumented*. The nine pins freeze surfaces; none of them evaluates a change against a predicted effect. No file I read establishes a protected test set held by someone other than the candidate's author; I did not survey `tests/` beyond the nine names in `package.json:18`, so that is a finding about what the named evidence shows, not a claim that no such set exists.
+The `scripts` block (`package.json:8-28`) contains `test`, `test:ci`, `test:pins`, `test:quarantine`, `test:workers`, `test:watch`, `typecheck`, `check`, `parity`, `lint:changed`, `lint:audit`, `test:coverage`, `dev`, `build`. Not one command records a candidate, an evaluation, a decision or a promotion. Coverage exists but is a partial report by construction, with no threshold, because a threshold needs a recorded baseline first (`docs/operations/gitops.md:620-626`). So: the platform's improvement loop is *procedural* — TDD (`:542-598`), pins (`:673-701`), review — and not *instrumented*. The nine pins freeze surfaces; none of them evaluates a change against a predicted effect. No file I read establishes a protected test set held by someone other than the candidate's author; I did not survey `tests/` beyond the nine names in `package.json:18`, so that is a finding about what the named evidence shows, not a claim that no such set exists.
 
 ## 2. The governed loop applied here
 
@@ -39,7 +39,7 @@ The `scripts` block (`package.json:8-28`) contains `test`, `test:ci`, `test:pins
 
 | # | Step (§5) | Artifact that exists today | Owner per `agentic-roles.md` §7 | Gap this plan must close |
 |---|---|---|---|---|
-| 1 | Observation | Issue `## Problem` field (`docs/agents/gitops.md:159`); `[audit]` issues filed by Main Audit (`:1678-1687`); a failing pin | The lane agent whose surface is observed (`docs/agents/gitops.md:1522`) | No observation taxonomy: the lint ratchet holds a defect-class list (`:606-615`), nothing holds a class list for workflow or evaluation defects |
+| 1 | Observation | Issue `## Problem` field (`docs/operations/gitops.md:159`); `[audit]` issues filed by Main Audit (`:1678-1687`); a failing pin | The lane agent whose surface is observed (`docs/operations/gitops.md:1522`) | No observation taxonomy: the lint ratchet holds a defect-class list (`:606-615`), nothing holds a class list for workflow or evaluation defects |
 | 2 | Diagnosis | The same issue's Problem plus `## Scope` (`:159`, `:175`) | Lane agent, with the improvement owner | Diagnosis is not separated from the proposed fix, so a wrong diagnosis is indistinguishable from a wrong implementation |
 | 3 | Hypothesis | `## Outcome` and `## Acceptance criteria` (`:162`, `:179`) | Proposing agent | The template has no field for predicted effect or falsifier — its fields are Agent, Problem, Outcome, User journey, Scope, Acceptance criteria, Test plan, Dependencies, Change management, Conformance, Agentic design, Engineering standards, Standing guardrails, Completion report (`:156-254`). A hypothesis without a predicted effect cannot be refuted |
 | 4 | Bounded candidate | One branch, one PR per issue (`:650`); `## Agentic design` names policies and budgets (`:667`) | Engineering / the relevant function | Bound is social (sizing guidance `:301`, small slices `:384`) rather than declared; nothing records what the candidate is forbidden to touch |
@@ -61,9 +61,9 @@ A third observation is about who writes the record. In steps 1 to 5 the author o
 
 | Kind | Examples in this repository | Path | Mechanical difference today |
 |---|---|---|---|
-| 1 — Execution adaptation | A bug fix inside an existing route; a test added for an untested branch; a doc correction | Lane agent: issue → PR → merge queue (`docs/agents/gitops.md:650`, `:1561-1575`) | None beyond the standard gates |
+| 1 — Execution adaptation | A bug fix inside an existing route; a test added for an untested branch; a doc correction | Lane agent: issue → PR → merge queue (`docs/operations/gitops.md:650`, `:1561-1575`) | None beyond the standard gates |
 | 2 — Reusable capability improvement | A new shared surface with its pin (`:680`); a consolidation that folds a duplicate into the canonical implementation (`:632-641`) | Same path, plus a pin in the same PR (`:675-677`) and an explicit reuse justification in the completion report (`:638-641`) | Automatically mergeable when green, except for workflow files (`:1665-1670`) |
-| 3 — Governance or evaluation-system change | Editing `eslint.config.mjs`'s rule set; adding or removing a suite in `package.json:18`; changing a census pin's expected count; editing the §15 report template; editing lane labels; changing the measures in §4 of this plan | Separate, human-governed approval (`docs/supra/hubs/README.md:264`) | **Incomplete.** The only withhold I can evidence is for workflow files, which get no auto-merge and need a human click (`docs/agents/gitops.md:1665-1670`). Nothing I read withholds a merge for `eslint.config.mjs`, `package.json:18` or the census tests, so today kind 3 is a convention for most of its surface, not a gate |
+| 3 — Governance or evaluation-system change | Editing `eslint.config.mjs`'s rule set; adding or removing a suite in `package.json:18`; changing a census pin's expected count; editing the §15 report template; editing lane labels; changing the measures in §4 of this plan | Separate, human-governed approval (`docs/supra/hubs/README.md:264`) | **Incomplete.** The only withhold I can evidence is for workflow files, which get no auto-merge and need a human click (`docs/operations/gitops.md:1665-1670`). Nothing I read withholds a merge for `eslint.config.mjs`, `package.json:18` or the census tests, so today kind 3 is a convention for most of its surface, not a gate |
 
 ### 3.1 Classifying a real change
 
@@ -72,7 +72,7 @@ Four changes that look alike and are not:
 | Change | Kind | Why |
 |---|---|---|
 | A flaky selector fixed in an existing test | 1 | Behavior of the test changes; no criterion moves |
-| A pin added for a newly introduced route family | 2 | New shared surface takes its freeze in the same PR (`docs/agents/gitops.md:680`) |
+| A pin added for a newly introduced route family | 2 | New shared surface takes its freeze in the same PR (`docs/operations/gitops.md:680`) |
 | `eslint.config.mjs` gains a rule class | 3 | The rule set is the acceptance criteria for code; widening it changes what every future PR is judged against |
 | A census pin's expected count is raised | 3 | The number is a judgement about the population, not a fact about it — and the pin exists precisely so that judgement is made deliberately (`:679`) |
 
@@ -80,11 +80,11 @@ The distinguishing question is not size or risk. It is whether the change alters
 
 ### 3.2 The hole in kind 3
 
-The gap named in the kind-3 row above is the highest-value finding in this plan: the class of change most able to flatter the platform's own numbers — rewriting what counts as success — is the class with the weakest mechanical control, and it is exactly the class `hubs/README.md:264` singles out. Two adjacent holes compound it: a pure-documentation PR bypasses the linked-issue, lane, hashtag, §23 and CHANGELOG requirements (`docs/agents/gitops.md:1651-1659`), so a documentation-shaped evaluation change can land with no attribution at all; and no suite in `test:pins` is named for MCP scope, so the 134-tool / 6-scope table (`docs/architecture/domains/agentic/mcp-server-inventory.md:73-87`) is not obviously frozen by anything in that list.
+The gap named in the kind-3 row above is the highest-value finding in this plan: the class of change most able to flatter the platform's own numbers — rewriting what counts as success — is the class with the weakest mechanical control, and it is exactly the class `hubs/README.md:264` singles out. Two adjacent holes compound it: a pure-documentation PR bypasses the linked-issue, lane, hashtag, §23 and CHANGELOG requirements (`docs/operations/gitops.md:1651-1659`), so a documentation-shaped evaluation change can land with no attribution at all; and no suite in `test:pins` is named for MCP scope, so the 134-tool / 6-scope table (`docs/architecture/domains/agentic/mcp-server-inventory.md:73-87`) is not obviously frozen by anything in that list.
 
 ### 3.3 The never-list and its tripwires
 
-The never-list is `gitops.md` §7's absolute rule, and it is broader than the five classes in this plan's brief: no adaptive behavior may expand permissions, remove approvals, raise spend, rewrite evaluation criteria, change production config, deploy, or take unauthorized financial actions, and every adaptive behavior is an explicit recorded policy with budgets (`docs/agents/gitops.md:670`). Each item and its tripwire:
+The never-list is `gitops.md` §7's absolute rule, and it is broader than the five classes in this plan's brief: no adaptive behavior may expand permissions, remove approvals, raise spend, rewrite evaluation criteria, change production config, deploy, or take unauthorized financial actions, and every adaptive behavior is an explicit recorded policy with budgets (`docs/operations/gitops.md:670`). Each item and its tripwire:
 
 | Never | Where the surface is countable | Tripwire today |
 |---|---|---|
@@ -114,9 +114,9 @@ Reading the table as a whole: five of eight dimensions have no number at all, tw
 
 Three rules keep the blanks honest while they are filled.
 
-1. **Sample before instrument.** A metric built before a baseline exists encodes the builder's assumption about what good looks like — the same error the coverage decision avoids by shipping a report with no threshold (`docs/agents/gitops.md:620-626`). Ten hand-coded cases establish whether a number is even obtainable; only then is a script justified.
+1. **Sample before instrument.** A metric built before a baseline exists encodes the builder's assumption about what good looks like — the same error the coverage decision avoids by shipping a report with no threshold (`docs/operations/gitops.md:620-626`). Ten hand-coded cases establish whether a number is even obtainable; only then is a script justified.
 2. **A measure is trustworthy when a second party can recompute it from files** — the same test as §2 step 5. Author-reported numbers, however precise, are step-5 evidence wearing step-6 clothing.
-3. **Name the denominator before the numerator.** Closed issues are the only population every lane labels reliably going forward; the 1,047 unlabeled historical items (`docs/agents/gitops.md:1549-1550`) mean any rate computed over all history is a rate over a biased sample. Windows start at a declared date, not at "all time".
+3. **Name the denominator before the numerator.** Closed issues are the only population every lane labels reliably going forward; the 1,047 unlabeled historical items (`docs/operations/gitops.md:1549-1550`) mean any rate computed over all history is a rate over a biased sample. Windows start at a declared date, not at "all time".
 
 One dimension deserves a warning rather than a plan. Trading quality (`docs/supra/hubs/README.md:344`) cannot be proxied by the 21 `mcp:trade` tools (`docs/architecture/domains/agentic/mcp-server-inventory.md:84`) or by the trading extraction ledger pin (`package.json:18`); both count surfaces. If this platform ever reports trading quality from repository artifacts, it has substituted capability for outcome, which is the exact failure §6E's closing line forbids (`docs/supra/hubs/README.md:351`).
 
@@ -125,10 +125,10 @@ One dimension deserves a warning rather than a plan. Trading quality (`docs/supr
 | Tempting proxy | What it actually measures | Why it fails §6E |
 |---|---|---|
 | Issues or PRs closed per week | Throughput of the paperwork | A platform can double its issue count by splitting work; §6E asks for net benefit, not activity (`docs/supra/hubs/README.md:349`) |
-| Test files or statements — 1,391 files, 14,940 statements recorded when the static gates were adopted (`docs/agents/gitops.md:603-604`) | Surface area of the suite | Adding tests is a capability change; it says nothing about whether a promoted change helped |
+| Test files or statements — 1,391 files, 14,940 statements recorded when the static gates were adopted (`docs/operations/gitops.md:603-604`) | Surface area of the suite | Adding tests is a capability change; it says nothing about whether a promoted change helped |
 | Number of pins (9, `package.json:18`) | How much is frozen | A pin prevents drift; it does not produce value, and a tenth pin may protect nothing that moves |
 | Tool count (134) or scope count (6, `mcp-server-inventory.md:77-78`) | Breadth of the authorized surface | Breadth is a liability as often as an asset; the never-list treats expansion as the risk (§3.3) |
-| Completion reports filed | Compliance with the template | The report is required by the gate (`docs/agents/gitops.md:1583-1588`); presence is attribution, not evidence |
+| Completion reports filed | Compliance with the template | The report is required by the gate (`docs/operations/gitops.md:1583-1588`); presence is attribution, not evidence |
 
 Every row here is cheap and available today, which is exactly why none of them belongs in §4's evidence column. The discipline §6E's closing line demands — no architecture, agent count, framework adoption or backtest proves the ambition (`docs/supra/hubs/README.md:351`) — is easiest to keep when the rejected proxies are written down before the dashboard exists.
 
@@ -145,7 +145,7 @@ Every row here is cheap and available today, which is exactly why none of them b
 
 Phase D may not start before B's exit holds and C has produced at least one withdrawal. A loop that has never rejected and never reversed has not been tested; it has only been exercised.
 
-Sizing and sequencing, so that each phase is one epic with sub-issues under `docs/agents/gitops.md:318-337` and never a program slice:
+Sizing and sequencing, so that each phase is one epic with sub-issues under `docs/operations/gitops.md:318-337` and never a program slice:
 
 | Phase | Issues | Files touched | Wall time if unblocked |
 |---|---|---|---|
@@ -154,7 +154,7 @@ Sizing and sequencing, so that each phase is one epic with sub-issues under `doc
 | C | 2 — post-merge check; withdrawal record | 1 new plus the record from A | 2 weeks after B |
 | D | 3 — portfolio view; control-integrity assertion; window report | 2 new, 1 script | after C |
 
-Phase A's sample is a table with five columns: issue number, the claim verbatim, the command or file that would show it, the result, and who coded it. B's evaluations reuse that shape. Nothing in A to D requires a database, a service or a dashboard; the whole program is documents and, at most, one script, which is the only size that survives a repository whose gates are documents (`docs/agents/gitops.md:1636-1649`).
+Phase A's sample is a table with five columns: issue number, the claim verbatim, the command or file that would show it, the result, and who coded it. B's evaluations reuse that shape. Nothing in A to D requires a database, a service or a dashboard; the whole program is documents and, at most, one script, which is the only size that survives a repository whose gates are documents (`docs/operations/gitops.md:1636-1649`).
 
 ### 5.1 First bounded candidate
 
@@ -173,7 +173,7 @@ Why this candidate and not something more impressive: it is the smallest artifac
 
 ### 5.2 Sampling frame for phase A
 
-Ten issues, chosen before any of them is read: one closed issue per lane label (`docs/agents/gitops.md:1526-1532`), plus three closed issues that changed a pinned surface, since that is where a value claim is most testable. Within each stratum, selection is by ascending issue number, not by which claims look checkable — otherwise the sample measures the sampler.
+Ten issues, chosen before any of them is read: one closed issue per lane label (`docs/operations/gitops.md:1526-1532`), plus three closed issues that changed a pinned surface, since that is where a value claim is most testable. Within each stratum, selection is by ascending issue number, not by which claims look checkable — otherwise the sample measures the sampler.
 
 The reproduction attempt gets one hour and no contact with the author. Outcomes are pass, fail, or cannot-determine, and cannot-determine is a result rather than a deferral: it means the completion report did not carry enough to recompute the claim, which is the finding §1 predicts. A second coder re-codes three of the ten; disagreement on more than one invalidates the frame and the phase restarts with a tighter coding rule, which is cheaper than trusting a number nobody can reproduce.
 
@@ -199,8 +199,8 @@ The reproduction attempt gets one hour and no contact with the author. Outcomes 
 5. If a scope-count or never-list change can be merged green today, then governance — the one dimension §4 scores as strong — is measuring the wrong thing, and the plan's order is wrong: fix that gate before building any record.
 6. If more than half the sampled completion reports turn out to contain a falsifiable claim already, the diagnosis in §1 is too pessimistic and the platform needs sampling, not new artifacts.
 
-**Decisions this plan surfaces and does not take.** Three, all owner-side, each a consequence of §3.2: whether a kind-3 change should gain a mechanical withhold so evaluation edits cannot merge on green alone; whether the pure-documentation bypass (`docs/agents/gitops.md:1651-1659`) should keep applying to documents that define evaluation, since a docs-only PR can today redefine a measure with no issue, lane or hashtag; and whether the candidate record joins `package.json:18` after its first use — a pin-list edit, and therefore kind 3 by this plan's own classification. None of the three is settled here, because each changes the rules the platform is judged by.
+**Decisions this plan surfaces and does not take.** Three, all owner-side, each a consequence of §3.2: whether a kind-3 change should gain a mechanical withhold so evaluation edits cannot merge on green alone; whether the pure-documentation bypass (`docs/operations/gitops.md:1651-1659`) should keep applying to documents that define evaluation, since a docs-only PR can today redefine a measure with no issue, lane or hashtag; and whether the candidate record joins `package.json:18` after its first use — a pin-list edit, and therefore kind 3 by this plan's own classification. None of the three is settled here, because each changes the rules the platform is judged by.
 
-**What this plan deliberately does not do.** It does not amend `docs/agents/gitops.md` — the two gaps it finds (kind-3 changes have no mechanical withhold; documentation-shaped evaluation changes bypass the gate) are reported here for their owners to decide, because a plan that fixes the rulebook it is judged by is the failure mode the rulebook warns about (`docs/supra/hubs/README.md:264`). It does not build a dashboard: a dashboard over unverified numbers is a more convincing version of the status quo. It does not score lanes against each other, because lane labels are attribution, not performance (`docs/agents/gitops.md:1688-1699`), and a per-lane ranking over a 23% backfilled label (`:1549-1550`) would be a ranking of who tags their work. It does not touch trading behavior, deployment or spend.
+**What this plan deliberately does not do.** It does not amend `docs/operations/gitops.md` — the two gaps it finds (kind-3 changes have no mechanical withhold; documentation-shaped evaluation changes bypass the gate) are reported here for their owners to decide, because a plan that fixes the rulebook it is judged by is the failure mode the rulebook warns about (`docs/supra/hubs/README.md:264`). It does not build a dashboard: a dashboard over unverified numbers is a more convincing version of the status quo. It does not score lanes against each other, because lane labels are attribution, not performance (`docs/operations/gitops.md:1688-1699`), and a per-lane ranking over a 23% backfilled label (`:1549-1550`) would be a ranking of who tags their work. It does not touch trading behavior, deployment or spend.
 
 **Review point.** Re-read this plan at the first phase exit, or on 2026-12-11, whichever comes first, and record the outcome in the issue that produced the exit evidence — not in a new document. If phase A has not exited by then, the correct revision is to cut the record to whatever the sample could actually fill.

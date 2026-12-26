@@ -29,7 +29,7 @@ Minor non-conformances and evolution recommendations are identified across requi
   - Clear C4 container and component abstractions mapping edge Workers, Durable Objects (`SearchAgent`, `ScreenerAgent`, `ResearchAgent`, `PaymentsAgent`, `TradingAgent`, `SessionStore`), and storage bindings (`VECTOR_MEMORY`, `REPORTS_BUCKET`).
 * **Gaps / Non-Conformances:**
   - *Minor (P2):* Absence of a single centralized Requirements Traceability Matrix (RTM) explicitly mapping BABOK business requirements to C4 Level 4 TypeScript interfaces and Vitest test specs.
-* **Evidence:** `docs/architecture/`, `wrangler.jsonc`, `docs/agents/gitops.md`.
+* **Evidence:** `docs/architecture/`, `wrangler.jsonc`, `docs/operations/gitops.md`.
 
 ---
 
@@ -111,7 +111,7 @@ Minor non-conformances and evolution recommendations are identified across requi
 * **Strengths:**
   - 100% Edge-native global serverless deployment with zero cold starts (`wrangler.jsonc`).
   - Fully declarative IaC using `wrangler.jsonc` bindings for all compute, storage, vector, and cron triggers.
-  - Strict GitOps workflow (`AGENTS.md`, `docs/agents/gitops.md`) with automated rebase verification script (`scripts/ci/verify-before-merge.sh`) and pinned GitHub runner OS (`ubuntu-24.04`).
+  - Strict GitOps workflow (`AGENTS.md`, `docs/operations/gitops.md`) with automated rebase verification script (`scripts/ci/verify-before-merge.sh`) and pinned GitHub runner OS (`ubuntu-24.04`).
 * **Gaps / Non-Conformances:**
   - *Minor (P2):* Infrastructure is defined solely via `wrangler.jsonc` without secondary Terraform/Pulumi state management wrappers.
 * **Evidence:** `wrangler.jsonc`, `.github/workflows/ci.yml`, `scripts/ci/verify-before-merge.sh`.

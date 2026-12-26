@@ -4,7 +4,7 @@
 links to the individual architecture docs. It duplicates nothing — it
 links. Each section below links to its individual doc, or states it as
 pending with its owning issue. Delivery rules live in
-[gitops](../../agents/gitops.md); user journeys live in
+[gitops](../../operations/gitops.md); user journeys live in
 [ux-architecture](../domains/UX/ux-architecture.md).
 
 **Technology, cloud, and vendor agnostic.** No section of this

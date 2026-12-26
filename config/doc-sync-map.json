@@ -35,7 +35,7 @@
    ],
    "docsAny": [
     "docs/architecture/domains/infrastructure/cicd.md",
-    "docs/agents/gitops.md"
+    "docs/operations/gitops.md"
    ],
    "id": "cicd",
    "owner": "CI/CD machinery reference / gitops rulebook"
@@ -48,7 +48,7 @@
    "docsAny": [
     "docs/supra/supraset.md",
     "docs/architecture/solution/supraset-solution.md",
-    "docs/agents/gitops.md",
+    "docs/operations/gitops.md",
     "docs/architecture/domains/infrastructure/cicd.md",
     "docs/agents/documentation-promotion.md"
    ],
@@ -60,8 +60,8 @@
     "scripts/**"
    ],
    "docsAny": [
-    "docs/agents/gitops.md",
-    "docs/agents/process-index.md",
+    "docs/operations/gitops.md",
+    "docs/operations/process-index.md",
     "docs/architecture/domains/infrastructure/cicd.md"
    ],
    "id": "process",

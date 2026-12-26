@@ -295,7 +295,7 @@ SupraHub is built as a composable suite of platforms: each Supra capability an i
 
 **Deprecation:** anything superseded exits by SupraOne Deprecate/Archive (`docs/supra/supraone.md`; process `docs/agents/deprecation-process.md` §9/§10) — successor proven better-or-equivalent and consumed, zero callers both ways, evidence record, deprecate in place (`.deprecated.ts` + successor marker), move to repo-root `archive/` path-mirrored. A deprecated label is a claim, never proof. Deterministic work never runs in an agent or Durable Object; agents are thin think wrappers over deterministic APIs/MCPs.
 
-Full plan: `docs/plans/composable-platform-program.md`. Delivery policy: `docs/agents/gitops.md` governs on any conflict.
+Full plan: `docs/plans/composable-platform-program.md`. Delivery policy: `docs/operations/gitops.md` governs on any conflict.
 
 **Documentation promotion:** any documentation created is promoted to GitHub
 the same day — filed as an issue or riding the next code PR as a committed

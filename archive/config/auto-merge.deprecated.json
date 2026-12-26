@@ -1,0 +1,68 @@
+{
+  "_deprecated": "DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by config/ci/enrollment.json. No bridge; do not import or run.",
+  "archived": {
+    "_comment": "Merge-queue automation tunables \u2014 the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md \u00a711.",
+    "_mergeMethod_comment": "Queue merge method (SQUASH default; REBASE also allowed by ruleset for linear branches). Owner flip 2026-12-15 after PR #7752: squash avoids rebase replay failure on merge-commit/large branches; rebase remains allowed. Workflows/scripts read this + allowedMergeMethods.",
+    "mergeMethod": "SQUASH",
+    "_deadMethodHandling_comment": "Auto-merge request whose method is not in allowedMergeMethods can never merge. disable-and-enroll: disable dead request, enroll via merge queue.",
+    "deadMethodHandling": "disable-and-enroll",
+    "_branchUpdateMode_comment": "queue: conflict-free vs main, queue merge_group is integration proof (squash default). rebase-required retained as config rollback.",
+    "branchUpdateMode": "queue",
+    "_conflictLabelMode_comment": "confirmed: label has-conflicts only when mergeable_state is dirty AND mergeable is false (CONFLICTING), guarding against phantom dirty flags. immediate: label on dirty alone (legacy behavior).",
+    "conflictLabelMode": "confirmed",
+    "_squashMessage_comment": "Mirror of the repo squash commit message setting, for script/workflow messaging. title-and-body = pull request title and description.",
+    "squashMessage": "title-and-body",
+    "label": "auto-merge",
+    "sweepLimit": 100,
+    "_excludedAuthors_comment": "PRs authored by these accounts are never labelled for automation, never flipped ready and never enrolled. Dependabot updates need a human decision (owner direction, 2026-11-14).",
+    "excludedAuthors": [
+      "app/dependabot",
+      "dependabot[bot]"
+    ],
+    "gatingWorkflows": [
+      "Continuous Integration & Test Verification",
+      "Policy Gate",
+      "CodeQL",
+      "Secret Scanning",
+      "Auto-merge trusted PRs"
+    ],
+    "allowedMergeMethods": [
+      "SQUASH",
+      "REBASE"
+    ],
+    "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
+    "requiredChecks": [
+      "Load Active Environment",
+      "Test & Build (Node 22) [PROD]",
+      "Policy Gate",
+      "Gitleaks secret scan",
+      "Analyze (javascript-typescript)"
+    ],
+    "_enrollment_comment": "Enrollment policy declaration (#8454, Venus 2026-12-24: no custom solutions, generation/declaration only). The verdict mechanism and its test derive behavior from this block; changing policy is a declaration edit here, not code. Custom, named and justified: the workflow YAML concurrency expression and verdict fallback string cannot read this file (GitHub evaluates concurrency before checkout; fallback covers verdict-script fetch failure) \u2014 they mirror this declaration and the starvation test pins them to it.",
+    "enrollment": {
+      "missingRequiredCheck": "pending",
+      "emptyRequiredChecks": "fail-closed-not-pending",
+      "concurrencyScope": "per-head-branch",
+      "watchdogGroup": "watchdog",
+      "fallbackVerdict": {
+        "verdict": "MISSING",
+        "pending": true
+      },
+      "watchdogGraceSeconds": 0,
+      "checkRunScope": "single-pr",
+      "timeoutMinutes": 15,
+      "settleSeconds": 8,
+      "enqueueRetry": {
+        "attempts": 12,
+        "backoffSeconds": 15
+      },
+      "_bootstrap_comment": "Bootstrap versioning (#8619): the generated workflow fetches config + verdict + enrollment mechanism from ONE ref matching the workflow version GitHub loaded \u2014 same-repo pull_request (job-gated, fork PRs never run it) uses the PR head SHA; workflow_run/check_run/workflow_dispatch use the default branch. Never per-file fallback across refs (mixed versions).",
+      "bootstrap": {
+        "pullRequestSameRepo": "head-sha",
+        "workflowRun": "default-branch",
+        "checkRun": "default-branch",
+        "workflowDispatch": "default-branch"
+      }
+    }
+  }
+}

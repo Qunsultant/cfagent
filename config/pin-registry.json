@@ -57,7 +57,7 @@
       "kind": "census",
       "triggers": [
         ".github/workflows",
-        "config/auto-merge.json",
+        "config/ci/enrollment.json",
         "config/watchdogs.json",
         "docs/architecture/domains/infrastructure/cicd.md"
       ]
@@ -72,7 +72,7 @@
       "kind": "pin",
       "triggers": [
         "src/agents/orchestrator",
-        "docs/architecture/planning/transition/deprecations.md",
+        "docs/architecture/adr/deprecations/consolidated-deprecations.md",
         "src/mcps/openaimp/commands.ts",
         "src/services/platformDomainCommands.ts",
         "src/services/platformCommandRegistry.ts"
@@ -180,7 +180,7 @@
       ]
     },
     {
-      "test": "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts",
+      "test": "tests/document_index_pin_8051.test.ts",
       "kind": "pin",
       "triggers": [
         "docs",
@@ -651,7 +651,7 @@
       "test": "tests/universal_context_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "config/auto-merge.json",
+        "config/ci/enrollment.json",
         "config/brand.json",
         "src/supra/supratik/config/builtin-scheduled-goals.json",
         "config/channel-brokers.json",
@@ -698,7 +698,7 @@
       "kind": "census",
       "triggers": [
         "scripts/ci/lint-changed.mjs",
-        "scripts/ci/prDeliveryState.mjs",
+        "scripts/ci/enrollment/delivery-state.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",
         "src/actors/capabilityManifest.ts",

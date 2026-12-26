@@ -413,7 +413,7 @@ prefers it; the default is inline.
 
 ### 2.6 The governing rule — gitops §7, "The pin rule"
 
-`docs/agents/gitops.md` §7 (quoted/paraphrased — rules 1–3 verbatim in
+`docs/operations/gitops.md` §7 (quoted/paraphrased — rules 1–3 verbatim in
 substance):
 
 1. **Same PR.** "A change that alters a pinned surface MUST update the

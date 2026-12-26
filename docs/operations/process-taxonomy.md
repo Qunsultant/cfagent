@@ -162,7 +162,7 @@ its category is decided.
 
 ## Governing documents
 
-- [gitops.md](../agents/gitops.md) — the deterministic delivery
+- [gitops.md](../operations/gitops.md) — the deterministic delivery
   processes (branching §6, TDD §7, PR requirements §9, merge policy
   §11, completion report §15, post-merge verification §17, merge
   queue §19.5, policy gate §22, process decisions in the repository

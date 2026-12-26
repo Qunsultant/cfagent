@@ -96,7 +96,7 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 ## What changes to produce this (done in the collector script)
 
 - The workflow YAML does NOT change for the format — it just runs the script. The balanced format comes from the collector script
-  (`scripts/metrics/governance-scorecard.mjs`), which outputs the four perspectives above and, with `--html-dir`, versioned HTML history (`scorecard-<date>.html`,
+  (`scripts/metrics/scorecard/governance-scorecard.mjs`), which outputs the four perspectives above and, with `--html-dir`, versioned HTML history (`scorecard-<date>.html`,
   `scorecard.html`, `index.html`) for GitHub Pages, alongside the #1872 comment. The workflow change that passes `--html-dir` and publishes to the `gh-pages`
   branch follows as an owner web-UI step after #1911 merges.
 

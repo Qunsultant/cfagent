@@ -24,7 +24,7 @@ import {
   validateChecklist,
   renderReport,
   CHECKLIST_GROUPS,
-} from "../scripts/qa/parity.mjs";
+} from "../scripts/qa/parity/parity.mjs";
 
 const ROOT = "/repo";
 

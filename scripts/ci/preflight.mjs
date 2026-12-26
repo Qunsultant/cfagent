@@ -1,159 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatVitestSummary } from "./summarize-vitest.mjs";
-import { classify, pinImpact, selectAffected, fullThreshold } from "./select-affected-tests.mjs";
-
-// Preflight gate (quality way suprahub-SW-21, owner 2026-12-15): every
-// PR merges on the first attempt. Before push, locally replicate CI:
-//   1. stale-base check — branch must sit on current base head; a stale
-//      base is the top first-attempt killer (dirty PR, pin drift).
-//   2. pin impact preview — which pin/census suites this diff triggers
-//      (config/pin-registry.json), shown before any test runs.
-//   3. pin discipline — Policy Gate check (n) (suprahub-SW-23) runs in
-//      the fast gates below: literal-count/hand-list pins rejected.
-//   4. affected-test replication — same classify/select as CI; full
-//      shards only when CI would run full (or --full).
-// Flags: --base <ref> --pr <n> --full --preview-only --allow-stale
-//        --no-fetch
-export function staleBaseVerdict(behindCount, allowStale = false) {
-  if (behindCount <= 0) return { ok: true, reason: "branch is on current base head" };
-  return {
-    ok: allowStale,
-    reason: `stale base: branch is ${behindCount} commit(s) behind base head — rebase onto fresh base before push (first-attempt merge rule)`,
-  };
-}
-
-// Impacted-test proof (#7903): a passing preflight records exactly
-// what ran for this head; filing verifies the record or fails closed.
-// --preview-only never writes proof.
-export const PROOF_FILE = ".preflight-proof.json";
-export function proofVerdict(proof, expected) {
-  if (!proof)
-    return {
-      ok: false,
-      reason: "no impacted-test proof recorded — run npm run preflight (preview-only is not proof)",
-    };
-  if (proof.head !== expected.head)
-    return {
-      ok: false,
-      reason: `stale proof: recorded head ${proof.head} != HEAD ${expected.head} — rerun preflight`,
-    };
-  if (proof.base !== expected.base)
-    return { ok: false, reason: "stale proof: base moved — rerun preflight" };
-  if (JSON.stringify(proof.changed) !== JSON.stringify(expected.changed))
-    return { ok: false, reason: "stale proof: changed-file set differs — rerun preflight" };
-  if (proof.mode !== expected.mode)
-    return {
-      ok: false,
-      reason: `proof mode ${proof.mode} != required ${expected.mode} (cross-cutting = full shards)`,
-    };
-  if (JSON.stringify(proof.affected) !== JSON.stringify(expected.affected))
-    return { ok: false, reason: "stale proof: impacted test list differs — rerun preflight" };
-  if (proof.result !== "passed") return { ok: false, reason: "proof result is not passed" };
-  return {
-    ok: true,
-    reason: `impacted-test proof ok: mode=${proof.mode} impacted=${proof.affected.length} head=${proof.head}`,
-  };
-}
-
-export function formatPinImpact(hits) {
-  if (!hits.length) return "Pin impact: no pin/census suite triggered by this diff.";
-  const lines = hits.map((h) => `  ${h.test}  <- ${h.triggers.join(", ")}`);
-  return `Pin impact: ${hits.length} pin/census suite(s) triggered:\n${lines.join("\n")}`;
-}
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const NPM_CLI = process.env.npm_execpath;
-
-function run(label, command, args, { cwd = ROOT, env = process.env } = {}) {
-  console.log(`\n==> ${label}`);
-  console.log(`    ${command} ${args.join(" ")}`);
-  const result = spawnSync(command, args, { cwd, env, stdio: "inherit" });
-  if (result.error) {
-    console.error(`${label} could not start: ${result.error.message}`);
-    return 1;
-  }
-  return result.status ?? 1;
-}
-
-function runGit(args) {
-  const result = spawnSync("git", args, {
-    cwd: ROOT,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
-  return result.stdout.trim();
-}
-
-function npm(args, env = process.env) {
-  return run(`npm ${args.join(" ")}`, process.execPath, [NPM_CLI, ...args], { env });
-}
-
-function nodeScript(scriptPath, args = [], options = {}) {
-  return run(scriptPath, process.execPath, [resolve(ROOT, scriptPath), ...args], options);
-}
-
-function selectedBase(args) {
-  const index = args.indexOf("--base");
-  if (index >= 0) {
-    if (!args[index + 1]) throw new Error("--base requires a Git ref or commit SHA");
-    return args[index + 1];
-  }
-  if (process.env.PREFLIGHT_BASE) return process.env.PREFLIGHT_BASE;
-  try {
-    return runGit(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
-  } catch {
-    throw new Error("origin/HEAD is unavailable; pass --base <ref> to select the intended PR base");
-  }
-}
-
-function selectedPr(args) {
-  const index = args.indexOf("--pr");
-  if (index >= 0) {
-    if (!/^\d+$/.test(args[index + 1] ?? ""))
-      throw new Error("--pr requires a pull request number");
-    return args[index + 1];
-  }
-  return "";
-}
-
-function readPullRequest(number) {
-  const args = ["pr", "view"];
-  if (number) args.push(number);
-  args.push("--json", "number,title,body,labels");
-  const result = spawnSync("gh", args, {
-    cwd: ROOT,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  if (result.status !== 0) {
-    throw new Error(
-      `Could not read PR metadata with gh; open a draft PR or pass --pr <number>. ${result.stderr.trim()}`,
-    );
-  }
-  const pr = JSON.parse(result.stdout);
-  return {
-    number: String(pr.number),
-    title: pr.title ?? "",
-    body: pr.body ?? "",
-    labels: (pr.labels ?? [])
-      .map((label) => label.name)
-      .filter(Boolean)
-      .join(" "),
-  };
-}
-
+import { staleBaseVerdict, PROOF_FILE, proofVerdict, formatPinImpact, classify, pinImpact, selectAffected, fullThreshold } from "./preflight-verdict.mjs";
+import { ROOT, NPM_CLI, run, runGit, npm, nodeScript, selectedBase, selectedPr, readPullRequest } from "./preflight-runner.mjs";
+export { staleBaseVerdict, PROOF_FILE, proofVerdict, formatPinImpact };
 async function main() {
   if (!NPM_CLI) {
     console.error("Run this command as `npm run preflight`; npm did not provide its CLI path.");
     process.exitCode = 2;
     return;
   }
-
   const args = process.argv.slice(2);
   const prNumber = selectedPr(args);
   const baseRef = selectedBase(args);
@@ -167,7 +26,6 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-
   const config = JSON.parse(await readFile(join(ROOT, "config/quality-gates.json"), "utf8"));
   const environmentConfig = JSON.parse(
     await readFile(join(ROOT, "src/config/environment.config.json"), "utf8"),
@@ -208,7 +66,6 @@ async function main() {
     console.log(
       "note: uncommitted changes present; CI replicates committed HEAD only — commit before push.",
     );
-
   // 2. Pin impact preview + affected classification (same as CI).
   const committed = runGit(["diff", "--name-only", `${baseSha}...HEAD`])
     .split("\n")
@@ -273,9 +130,7 @@ async function main() {
       `Impacted-test proof recorded: ${PROOF_FILE} mode=${mode} impacted=${affected.length}`,
     );
   };
-
   const pullRequest = readPullRequest(prNumber);
-
   console.log(`Preflight PR: #${pullRequest.number}`);
   console.log(`Preflight base: ${baseRef} (${baseSha})`);
   console.log(

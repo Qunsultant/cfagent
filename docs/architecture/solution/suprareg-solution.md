@@ -27,7 +27,7 @@ Design: aggregator reads uniform fields from SUPRAPUB_DOOR_OPERATIONS entries; s
 Problem: no schedulable/UI-runnable full clean+reseed job
 existed; partial pieces were scripts/YAML
 (`regenerate-d1-from-master.mjs` + `ops-dispatch.yml` archived
-in #8392; `scripts/ci/postdeploy-seed.mjs` still live until
+in #8392; `scripts/ci/deploy/postdeploy-seed.mjs` still live until
 smart-seeding equivalence, #7827).
 
 Design: one SupraFlo chain job `suprareg-clean-reseed`

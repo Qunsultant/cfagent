@@ -121,7 +121,7 @@ fifth entry fails the entire deploy.
   target environment. CI and deploy both key off this step.
 - **Runtime:** Node 22. Branch protection on `main` requires a PR,
   green checks, up-to-date branches, and linear history (rebase merges
-  only); delivery rules live in `docs/agents/gitops.md`.
+  only); delivery rules live in `docs/operations/gitops.md`.
 
 ## 9. Configuration
 
@@ -153,7 +153,7 @@ in the repo. The PROD E*TRADE session is owner-connected in Settings.
 - ADD container: `docs/architecture/enterprise/ADD-guidelines.md` (issue #1449, CPO lane) —
   pending; this file is its infrastructure section when it lands.
 - Networking operations: the COO lane's #1449 sibling view.
-- Delivery rules: `docs/agents/gitops.md`.
+- Delivery rules: `docs/operations/gitops.md`.
 - System overview: `docs/architecture/domains/business/system-overview.md`.
 - Architecture decision records: `docs/architecture/adr/`.
 - Observability detail: `docs/architecture/domains/observability/observability.md`.

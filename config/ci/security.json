@@ -1,0 +1,17 @@
+{
+  "_comment": "Security workflow policy (#8758 slice 5): CodeQL docs-only/dedup + gitleaks pin, externalized from workflow YAML. Values unchanged.",
+  "codeql": {
+    "languages": "javascript-typescript",
+    "category": "/language:javascript-typescript",
+    "docsOnlyPattern": "^(docs/|changelog\\.d/|CHANGELOG\\.md$|README\\.md$|.*\\.md$)",
+    "dedupWindowHours": 24,
+    "workflowFile": "codeql.yml",
+    "jobName": "Analyze (javascript-typescript)",
+    "runsPageSize": 30,
+    "jobsPageSize": 10
+  },
+  "gitleaks": {
+    "version": "8.24.2",
+    "sha256": "fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"
+  }
+}

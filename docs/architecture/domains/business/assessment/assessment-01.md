@@ -52,7 +52,7 @@ To prevent confusing internal vendor capabilities with customer-facing product f
 
 | Evidence ID | Source Artifact | Evidence Type | Authority Level | Verification Status |
 |---|---|---|---|---|
-| EVD-01 | `AGENTS.md` & `docs/agents/gitops.md` | Approved Policy | Governance Policy | Verified against repository rules |
+| EVD-01 | `AGENTS.md` & `docs/operations/gitops.md` | Approved Policy | Governance Policy | Verified against repository rules |
 | EVD-02 | `docs/agentic-org/ceo.md` (and executive charters) | Approved Charter | Governance Policy | Verified charter specifications |
 | EVD-03 | `src/trading/optionsScreener.ts` | Source Code Inspection | Implemented Feature | Verified passing unit/integration tests |
 | EVD-04 | `src/agentic/autopilot/` | Source Code Inspection | Implemented Feature | Verified passing test suite (`npm run check`) |

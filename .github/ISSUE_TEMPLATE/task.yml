@@ -1,12 +1,12 @@
 name: "Task form (gitops §5)"
-description: "One unit of work — issue first, per docs/agents/gitops.md"
+description: "One unit of work — issue first, per docs/operations/gitops.md"
 body:
   - type: markdown
     attributes:
       value: |
         ## Task (gitops §5)
 
-        One unit of work — issue first, per docs/agents/gitops.md. Fields marked required must be answered before Submit enables. The Full-stack coverage section is architecture-first and REQUIRED: an unanswered row makes the issue incomplete.
+        One unit of work — issue first, per docs/operations/gitops.md. Fields marked required must be answered before Submit enables. The Full-stack coverage section is architecture-first and REQUIRED: an unanswered row makes the issue incomplete.
 
   - type: input
     id: agent
@@ -843,7 +843,7 @@ body:
           required: true
         - label: "`docs/architecture/standards/standards.md` — answered below"
           required: true
-        - label: "`docs/agents/gitops.md` — answered below"
+        - label: "`docs/operations/gitops.md` — answered below"
           required: true
         - label: "`docs/agents/tech-standards.md` — answered below"
           required: true
@@ -861,7 +861,7 @@ body:
         docs/supra/hubs/README.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/enterprise/ADD.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/standards/standards.md — applies (evidence: ) / N/A (reason: )
-        docs/agents/gitops.md — applies (evidence: ) / N/A (reason: )
+        docs/operations/gitops.md — applies (evidence: ) / N/A (reason: )
         docs/agents/tech-standards.md — applies (evidence: ) / N/A (reason: )
         docs/compliance/anti-drift.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/domains/UX/ux-architecture.md — applies (evidence: ) / N/A (reason: )

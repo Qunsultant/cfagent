@@ -7,12 +7,12 @@ import {
   enrollDecision,
   isRetryableEnqueueError,
   // @ts-expect-error script module has no types
-} from "../../../../scripts/ci/enrollment.mjs";
+} from "../../../../scripts/ci/enrollment/queue.mjs";
 // @ts-expect-error script module has no types
-import { generateAutoMergeWorkflow } from "../../../../scripts/ci/generate-auto-merge-workflow.mjs";
+import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/generate.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../../../../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
 const workflow = readFileSync(
   new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
@@ -46,7 +46,7 @@ describe("enrollment automation (#8618)", () => {
 
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
-    expect(workflow).toContain("scripts/ci/enrollment.mjs");
+    expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
   });

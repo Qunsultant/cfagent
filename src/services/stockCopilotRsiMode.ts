@@ -2,7 +2,7 @@
  * Stock Copilot RSI Mode (Governed vs Self).
  *
  * Governed mode (default): Capability improvements requiring code changes are
- * formatted as GitHub issues conforming to docs/agents/gitops.md and published
+ * formatted as GitHub issues conforming to docs/operations/gitops.md and published
  * to GitHub for the agentic team (#ceo-aimp, #clo-arsi, etc.) to review, build, and deploy.
  *
  * Self mode: the doc's §7 pipeline (research → sandbox synthesis → backtest →

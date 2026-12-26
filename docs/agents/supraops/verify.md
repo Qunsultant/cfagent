@@ -1,6 +1,6 @@
 # SupraOps — verify
 
-Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
+Moved from docs/operations/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
 
 ## 18. Regression-prevention discipline
 
@@ -65,7 +65,7 @@ implement.
      be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
      add a header marker naming what superseded it, remove it from
      exports/indexes, and record an entry in the single deprecation
-     ledger at `docs/architecture/planning/transition/deprecations.md` (file,
+     ledger at `docs/architecture/adr/deprecations/` (file,
      date, reason, replacement, consumers at deprecation, deletion
      condition). Deprecated code must not be used.
   3. Move out of the source tree into repo-root `archive/`, original

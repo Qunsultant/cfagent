@@ -5,8 +5,8 @@
  * merge-queue enrollment still judged the WHOLE statusCheckRollup, so a
  * failing advisory Playwright shard blocked enrollment of a PR whose
  * required checks were all green by name (#8335). The verdict mechanism
- * (scripts/ci/enrollment-verdict.mjs, consumed by the enrollment and
- * ready-flip workflows) now decides on config/auto-merge.json
+ * (scripts/ci/enrollment/verdict.mjs, consumed by the enrollment and
+ * ready-flip workflows) now decides on config/ci/enrollment.json
  * `requiredChecks` only: advisory excluded, missing required fails closed.
  * Behaviour test over the real mechanism + the real config, not a pin of
  * the list: required names are read from config and each must be a job
@@ -15,10 +15,10 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain .mjs mechanism, no types
-import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment-verdict.mjs";
+import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment/verdict.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 ) as { requiredChecks?: string[] };
 const REQUIRED = config.requiredChecks ?? [];
 
