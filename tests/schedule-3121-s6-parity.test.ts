@@ -432,7 +432,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
   });
 
   it("the deprecation ledger carries the five #3123 entries", () => {
-    const ledger = source("docs/architecture/planning/transition/deprecations.md");
+    const ledger = source("docs/architecture/adr/deprecations/consolidated-deprecations.md");
     expect(ledger).toContain("#3123");
     for (const file of [
       "archive/src/data/pausedSchedulePorts.deprecated.ts",

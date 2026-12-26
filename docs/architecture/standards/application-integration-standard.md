@@ -85,6 +85,40 @@ definition owns declaration only (SRP), surfaces extend by generation
 Expert (capability owns its definition), Creator (pipeline creates
 surfaces), Low Coupling (no cross-capability internals).
 
+
+### Full generated list
+
+Authored once: identity/owner/hub, operations (schema, permission,
+service), data tables/ports, UI surfaces, test invariants. No doors of
+any kind, hand or generated; gateway registration only.
+
+Generated from one definition:
+
+- **Definition and registration:** operation definition itself, doors
+  replaced by gateway registration, catalogue, census, SupraReg entry,
+  REST/MCP/navigation/deep-link catalogues, barrels,
+  operation-contract artifact, seed index.
+- **API and agent surfaces:** API via one Hono gateway, MCP tools,
+  canonical `api_`/`mcp_` names, OpenAPI/Scalar, docs/Scalar, typed
+  client, client SDK.
+- **Data and validation:** DB schema/Zod, insert/select schemas, seeds,
+  error/validation.
+- **UI:** UI nav/forms, UI forms/components, routes/deep-links, Ctrl+K.
+- **Governance:** permission/default-deny matrix, audit/metering hooks,
+  docs stubs.
+- **Proof:** generated tests, contract/property/mirrored tests,
+  conformance/consume tests, parity checks, CI regeneration, CI drift
+  fails.
+- **CI/CD artifacts:** Vitest/coverage/Playwright/CodeQL/Gitleaks/
+  governance/token-coverage/knip/live-proof/preflight reports,
+  superseded-proof bundle, frontend/Worker bundles, release/tag/notes/
+  CHANGELOG, generated auto-merge YAML, container/Wrangler config,
+  caches, strategy HTML, document/survey indexes, design-token mirror,
+  D1 snapshot intermediates, watchdog issues/comments.
+- **Manifests:** evaluation/injection manifests, agent capability
+  manifest, Backstage catalog, dependency lockfile (hand-authored unless
+  generated above). No SBOM/provenance generation is claimed.
+
 ### Technology matrix
 
 Each definition element, the technologies and capabilities that
