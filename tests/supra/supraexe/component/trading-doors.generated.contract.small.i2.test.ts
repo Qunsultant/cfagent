@@ -1,11 +1,18 @@
 // @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  TRADING_DOORS,
+  TRADING_OPERATIONS,
+} from "../../../../src/supra/supraexe/doors/tradingMcpTools";
+import { existsSync as existsSync7827 } from "node:fs";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
  * from the one definition registry (TRADING_DOORS) — every door
  * carries schema/permission/named service and an immutable
  * operationId; projections derive from the definition.
  */
-import { describe, expect, it } from "vitest";
 
 describe("SupraExe trading doors one definition (#8578)", () => {
   it("every door is a frozen one definition with derived projections", () => {
@@ -30,10 +37,6 @@ describe("SupraExe trading doors one definition (#8578)", () => {
 
 // Retired manual test moved here on generated equivalence (#8578):
 // tests/trading_doors_supraexe.test.ts (titles preserved).
-import {
-  TRADING_DOORS,
-  TRADING_OPERATIONS,
-} from "../../../../src/supra/supraexe/doors/tradingMcpTools";
 
 describe("SupraExe trading Declared Doors parity", () => {
   it("preserves names, scopes, HITL, execution parity (sync x4, queued reads x4)", () => {
@@ -56,5 +59,13 @@ describe("SupraExe trading Declared Doors parity", () => {
       ["slack_send_pre_trade_approval", "mcp:trade", "approval", "sync"],
     ]);
     expect(TRADING_OPERATIONS).toHaveLength(9);
+  });
+});
+
+describe("supraexe seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "supraexe");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

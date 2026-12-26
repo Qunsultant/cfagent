@@ -32,7 +32,7 @@
  *
  * What lives where:
  *  - Chain/family short ids: the catalogs (`workflowCatalog`,
- *    `jobDefinitionCatalog`, `chainPipelineJobs`, `optionsChainJobDefinition`).
+ *    `jobDefinitionSpecs`, `chainPipelineJobs`, `optionsChainJobDefinition`).
  *  - Stage/step/event execution ids: the engine's formats, owned here
  *    — `stageExecutionId` (`stage:`), `stepExecutionId` (`step:`, the
  *    journal id in `jobPipelineEngine.ts`), `stageActionEventId`
@@ -82,7 +82,7 @@
  * The registry (`mas_runs`, slice 2) and the resolver API / MCP
  * `resolve_id` (slice 5) are NOT built here.
  */
-import type { OodaStep } from "./researchPipeline";
+import type { OodaStep } from "./researchTypes";
 
 /** Every level of the execution tree, with its short id. */
 export const EXECUTION_TREE_LEVEL_SHORT_IDS = {
@@ -112,27 +112,8 @@ export function qualifyExecutionId(level: ExecutionTreeLevel, localId: string): 
   return `${EXECUTION_TREE_LEVEL_SHORT_IDS[level]}:${localId}`;
 }
 
-/**
- * The body of a run id: the part after the `run:` type prefix.
- * Lenient by design — an id without the prefix (an injected test id
- * such as `run-1`, or a legacy `rsr_*` research run id) is returned
- * unchanged, so callers that mint their own ids keep working and the
- * legacy research format stays resolvable until #5175 migrates it.
- */
-export function runIdBody(runId: string): string {
-  return runId.startsWith("run:") ? runId.slice("run:".length) : runId;
-}
-
-/**
- * The body of a stage / node id: the part after the `job:` type
- * prefix (`job:feed` → `feed`). Stage ids and node paths share the
- * `job:<nodePath>` namespace; composite ids embed the body, never the
- * qualified id — that is what keeps every id's arity fixed. Lenient
- * like `runIdBody`: a bare name passes through unchanged.
- */
-export function stageIdBody(stageId: string): string {
-  return stageId.startsWith("job:") ? stageId.slice("job:".length) : stageId;
-}
+export { runIdBody, stageIdBody } from "./runIdBody";
+import { runIdBody, stageIdBody } from "./runIdBody";
 
 /**
  * One printable id for one stage execution:
@@ -145,7 +126,11 @@ export function stageIdBody(stageId: string): string {
  * unit segments with this id — that segment equality, not a string
  * prefix, is the link between a stage execution and its events.
  */
-export function stageExecutionId(runId: string, stageId: string, unitId?: string): StageExecutionId {
+export function stageExecutionId(
+  runId: string,
+  stageId: string,
+  unitId?: string,
+): StageExecutionId {
   return `stage:${runIdBody(runId)}:${stageIdBody(stageId)}:${unitId ?? "-"}` as StageExecutionId;
 }
 
@@ -211,7 +196,11 @@ export function oodaStepShortId(stage: OodaStep["stage"]): string {
  * per-step instance ids ever need to be stored fields rather than
  * derived, that is follow-up work, not this slice.
  */
-export function traceStepInstanceId(runId: string, shortId: string, index: number): TraceStepInstanceId {
+export function traceStepInstanceId(
+  runId: string,
+  shortId: string,
+  index: number,
+): TraceStepInstanceId {
   const [loop, step] = shortId.split(":");
   if (step === undefined) {
     throw new Error(
@@ -627,10 +616,7 @@ export function parseId(id: string): ParsedId {
         if (!NON_NEGATIVE_INTEGER_PATTERN.test(segments[3] as string)) {
           throw parseError(id, `segment 4 is not a step index: "${segments[3]}"`);
         }
-        if (
-          segments[5] !== "-" &&
-          !NON_NEGATIVE_INTEGER_PATTERN.test(segments[5] as string)
-        ) {
+        if (segments[5] !== "-" && !NON_NEGATIVE_INTEGER_PATTERN.test(segments[5] as string)) {
           throw parseError(id, `segment 6 is not an item index: "${segments[5]}"`);
         }
         break;

@@ -41,13 +41,14 @@
  * is invented anywhere in this slice).
  */
 import { isValidCron, previousCronTickMs } from "../schedule";
+export { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "./scheduleRecordIds";
+import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "./scheduleRecordIds";
 import type { StockCopilotCycleResult } from "./stockCopilot";
 
 /** Durable first-seen key (one map per agent store): goal/schedule id → ISO. */
 export const SCHEDULE_WATCHDOG_FIRST_SEEN_KEY = "scheduleWatchdogFirstSeen";
 
 /** The watchdog's own heartbeat job id (one ledger row per tick). */
-export const SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID = "schedule-watchdog-heartbeat";
 
 /**
  * Issue #6503 step 12 — the two `operation` values written under
@@ -65,8 +66,7 @@ export const SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID = "schedule-watchdog-heartbeat";
  * the other. The outer observation (step 12) reads the heartbeat
  * operation's row, not the sweep's.
  */
-export const SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION =
-  "schedule.watchdog_heartbeat";
+export const SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION = "schedule.watchdog_heartbeat";
 export const SCHEDULE_WATCHDOG_SWEEP_OPERATION = "schedule.watchdog_sweep";
 
 /** Audit codes for missed firings (never a raw message, #1743). */
@@ -303,7 +303,11 @@ export function copilotCycleLedgerOutcome(
       descriptor: traded ? "cycle complete: traded" : "cycle complete: no trade",
     };
   }
-  if (status === "mode_unresolved" || status === "refused_mode_mismatch" || status === "inactive_broker") {
+  if (
+    status === "mode_unresolved" ||
+    status === "refused_mode_mismatch" ||
+    status === "inactive_broker"
+  ) {
     return {
       outcome: "skipped",
       detail: `cycle refused: ${status}${refusal ? ` (${refusal})` : ""}`,

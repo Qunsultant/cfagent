@@ -186,6 +186,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #8572 re-conform onto eneo_s8 (#6128): +4 structured tables,
     // typed billing policy, features_json dropped: combined
     // 243 → 247 tables, indexes unchanged.
+    // #7827 provenance columns (14 seed-area tables): counts
+    // unchanged. Re-seeded via computeCombinedUnion.
     expect(Object.keys(model.tables).length).toBe(247);
     expect(Object.keys(model.indexes).length).toBe(201);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(

@@ -27,12 +27,14 @@ export function buildMigrationJobDefinition(cadenceMinutes: number): unknown {
 }
 
 /**
- * Refuse seed data in migrations by name. Data-preserving
- * transformation DML is legitimate migration work and must
- * never be stripped: INSERT..SELECT legacy copy (0006/0011,
- * 124 rows) and UPDATE backfill (0012) preserve existing
- * rows across schema change. Seed INSERT..VALUES belongs
- * in capability seeds/, loaded by seeding job.
+ * Refuse ALL DML in migrations by name (#7827 item 2):
+ * migrations are structure-only. Seed rows belong in
+ * capability seeds/ and data-preserving transforms (the
+ * 0006/0011 legacy copies incl. key-splitting, the 0012
+ * kind backfill) run in the seeding job against the legacy
+ * tables the migrations retain
+ * (`suprareg/seeding/legacyTransforms.ts`), count-verified
+ * before any legacy table is dropped.
  */
 export function assertMigrationsDdlOnly(): { migrations: number; statements: number } {
   let statements = 0;
@@ -40,8 +42,10 @@ export function assertMigrationsDdlOnly(): { migrations: number; statements: num
     for (const statement of migration.statements) {
       statements += 1;
       const stripped = statement.replace(/--.*$/gm, "").trim();
-      if (/^(INSERT|REPLACE)\b[\s\S]*\bVALUES\b/i.test(stripped)) {
-        throw new BusinessError("MIGRATION_NOT_DDL_ONLY");
+      if (/^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(stripped)) {
+        throw new BusinessError(
+          `MIGRATION_NOT_DDL_ONLY: ${migration.tag} carries DML — migrations are structure-only; seed/transform data belongs in the seeding job (#7827 item 2).`,
+        );
       }
     }
   }

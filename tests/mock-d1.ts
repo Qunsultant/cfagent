@@ -105,12 +105,17 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "20261213172223_sessionstore_exit_7385.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
-  // Issue #7895 — 20261218000300 creates the research_tasks
-  // ledger table (SupraRec run-ledger contract). The fixture
-  // carries it, exactly like production after deploy.
-  // Issue #7894 — 20261217144600 creates unified_schedule_settings
-  // (schedule settings D1 home). The fixture carries it, exactly
-  // like production after deploy.
+  // Versions 15-17 + 19-20 (timestamp migrations the fixture
+  // omitted, so applyMigrations re-applied [15,16,17,19,20] on a
+  // supposedly fully migrated DB): schedule settings (#7894),
+  // job enriched datasets restore (#7838, idempotent CREATE),
+  // SupraTik goals (#7853), ENEO S5 derived-counter drops
+  // (#6120 — contract_count/ideas_count leave the fresh schema),
+  // and ENEO S6 tenant-FK rebuilds (#6122). All run in journal
+  // order below, exactly like production after deploy.
+  // Issue #7895 — 20261218001338_research_tasks_7895 creates the
+  // research_tasks ledger table (SupraRec run-ledger contract);
+  // sorted journal order places it after schedule settings.
   const scheduleSettingsSql = readFileSync(
     path.join(MIGRATIONS_DIR, "20261217144600_schedule_settings_d1_7894.sql"),
     "utf8",
@@ -119,10 +124,7 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "20261218001338_research_tasks_7895.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
-  // Journal-order remainder (#7838/#7853/ENEO S6): fixture is a fully
-  // migrated DB, so it carries these and their tags too — otherwise
-  // applyMigrations re-applies them on the baseline.
-  const enrichedDatasetsSql = readFileSync(
+  const jobEnrichedSql = readFileSync(
     path.join(MIGRATIONS_DIR, "20261220044000_job_enriched_datasets_7838.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
@@ -160,6 +162,14 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "20261223040147_stock_copilot_activity_mode_7530.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
+  // #7827 item 5 — 20261225235900_supraset_seed_provenance_7827.sql
+  // adds seed_hash/seed_version/operator_modified to every seed-area
+  // table. The fixture is a fully migrated DB, so it carries the
+  // columns and the tag, exactly like production after deploy.
+  const seedProvenanceSql = readFileSync(
+    path.join(MIGRATIONS_DIR, "20261225235900_supraset_seed_provenance_7827.sql"),
+    "utf8",
+  ).replaceAll("--> statement-breakpoint", ";");
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
     "--> statement-breakpoint",
     ";",
@@ -177,18 +187,19 @@ function getCachedInitSql(): string {
     `${watchdogMarkersSql};\n` +
     `${sessionQuotaExitSql};\n` +
     `${scheduleSettingsSql};\n` +
-    `${enrichedDatasetsSql};\n` +
+    `${researchTasksSql};\n` +
+    `${jobEnrichedSql};\n` +
     `${tikGoalsSql};\n` +
     `${stockCopilotModeSql};\n` +
     `${eneoS5Sql};\n` +
     `${eneoS6Sql};\n` +
     `${presetScopeSql};\n` +
     `${eneoS8Sql};\n` +
-    `${researchTasksSql};\n` +
+    `${seedProvenanceSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql'), ('0012_catalog_kind_equity_7558.sql'), ('20261213172223_sessionstore_exit_7385.sql'), ('20261217144600_schedule_settings_d1_7894.sql'), ('20261220044000_job_enriched_datasets_7838.sql'), ('20261220161800_tik_goals_7853.sql'), ('20261223040147_stock_copilot_activity_mode_7530.sql'), ('20261224140000_eneo_s5_derived_counters_6120.sql'), ('20261224150000_eneo_s6_tenant_fk_6122.sql'), ('20261224230000_preset_scope_8015.sql'), ('20261225160000_eneo_s8_json_6128.sql'), ('20261218001338_research_tasks_7895.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_same_exodus', 1), ('0011_join_tables_6118', 1), ('0012_catalog_kind_equity_7558', 1), ('20261213172223_sessionstore_exit_7385', 1), ('20261217144600_schedule_settings_d1_7894', 1), ('20261220044000_job_enriched_datasets_7838', 1), ('20261220161800_tik_goals_7853', 1), ('20261223040147_stock_copilot_activity_mode_7530', 1), ('20261224140000_eneo_s5_derived_counters_6120', 1), ('20261224150000_eneo_s6_tenant_fk_6122', 1), ('20261224230000_preset_scope_8015', 1), ('20261225160000_eneo_s8_json_6128', 1), ('20261218001338_research_tasks_7895', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql'), ('0012_catalog_kind_equity_7558.sql'), ('20261213172223_sessionstore_exit_7385.sql'), ('20261217144600_schedule_settings_d1_7894.sql'), ('20261218001338_research_tasks_7895.sql'), ('20261220044000_job_enriched_datasets_7838.sql'), ('20261220161800_tik_goals_7853.sql'), ('20261223040147_stock_copilot_activity_mode_7530.sql'), ('20261224140000_eneo_s5_derived_counters_6120.sql'), ('20261224150000_eneo_s6_tenant_fk_6122.sql'), ('20261224230000_preset_scope_8015.sql'), ('20261225160000_eneo_s8_json_6128.sql'), ('20261225235900_supraset_seed_provenance_7827.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_same_exodus', 1), ('0011_join_tables_6118', 1), ('0012_catalog_kind_equity_7558', 1), ('20261213172223_sessionstore_exit_7385', 1), ('20261217144600_schedule_settings_d1_7894', 1), ('20261218001338_research_tasks_7895', 1), ('20261220044000_job_enriched_datasets_7838', 1), ('20261220161800_tik_goals_7853', 1), ('20261223040147_stock_copilot_activity_mode_7530', 1), ('20261224140000_eneo_s5_derived_counters_6120', 1), ('20261224150000_eneo_s6_tenant_fk_6122', 1), ('20261224230000_preset_scope_8015', 1), ('20261225160000_eneo_s8_json_6128', 1), ('20261225235900_supraset_seed_provenance_7827', 1);\n`;
   return cachedInitSql;
 }
 

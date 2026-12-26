@@ -237,8 +237,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  + periods/dunning/stripe_prices + agent_subscription_plan_features,
  *  features_json dropped. D1 tables 242 → 246; combined 243 → 247
  *  tables, indexes unchanged. Re-seeded via computeCombinedUnion. */
+/** #7827 (migration 20261225235900) re-seeds it: seed_hash /
+ *  seed_version / operator_modified provenance columns on the 14
+ *  seed-area tables. Tables/indexes unchanged (247 / 201).
+ *  Re-seeded via computeCombinedUnion; sha recomputed. */
 export const COMBINED_FIXTURE_SHA256 =
-  "efc9a70963f4062098a2993270c86a0b1dd7c1b50f0332162498f1ba950a704b";
+  "aaeabb4958dbb5e7abf0606299225d52aada1323eb5bb8c70a13d8e9f092ad32";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

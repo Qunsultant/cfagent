@@ -30,10 +30,7 @@ import {
 } from "../core/scheduledTasksPipeline";
 import { readPipelineDispatcherSeams } from "./pipelineDispatcher";
 import { createD1UnifiedSchedulePorts } from "@supra/tik/data-ports";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../../../data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import {
   declaredTaskIntervalSeconds,
   filterUndeclaredTasks,
@@ -50,14 +47,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/doors/pipelineTick",
 });
 
-export interface PipelineTickResult {
-  /** Specs dispatched this tick. */
-  fired: number;
-  /** Specs evaluated but not dispatched (not due / running / paused). */
-  skipped: number;
-  /** Specs whose dispatch threw, with the reason — the tick never fails for one job. */
-  errors: Array<{ jobId: string; reason: string }>;
-}
+export type { PipelineTickResult } from "../ports/pipelineTickPort";
+import type { PipelineTickResult } from "../ports/pipelineTickPort";
 
 /**
  * Fire every due pipeline schedule once. Best-effort per spec:
@@ -65,10 +56,7 @@ export interface PipelineTickResult {
  * job cannot starve the other 120 specs. No AGENT_DB ⇒ no
  * specs ⇒ an empty result, never a throw.
  */
-export async function fireDuePipelineSchedules(
-  env: Env,
-  now: Date,
-): Promise<PipelineTickResult> {
+export async function fireDuePipelineSchedules(env: Env, now: Date): Promise<PipelineTickResult> {
   const result: PipelineTickResult = { fired: 0, skipped: 0, errors: [] };
   const seams = readPipelineDispatcherSeams(env);
   // #6799 — the feed-job config resolves once per tick (one D1
@@ -146,7 +134,9 @@ export async function fireDuePipelineSchedules(
       const lastStarted = lastRun?.started;
       let due: boolean;
       if (spec.cron) {
-        due = isDue(spec.cron, lastStarted, now, undefined, { subDailyOptIn: true });
+        due = isDue(spec.cron, lastStarted, now, undefined, {
+          subDailyOptIn: true,
+        });
       } else {
         const intervalSeconds = declaredTaskIntervalSeconds(schedule);
         if (intervalSeconds === null) {
@@ -155,15 +145,20 @@ export async function fireDuePipelineSchedules(
         }
         // Never-run = due; otherwise the last run must be at
         // least one interval old.
-        due =
-          !lastStarted ||
-          nowMs - Date.parse(lastStarted) >= intervalSeconds * 1000;
+        due = !lastStarted || nowMs - Date.parse(lastStarted) >= intervalSeconds * 1000;
       }
       if (!due) {
         result.skipped += 1;
         continue;
       }
-      await dispatchScheduledPipelineJob(undefined, undefined, ctx, spec.jobId, spec.nodePath, taskId);
+      await dispatchScheduledPipelineJob(
+        undefined,
+        undefined,
+        ctx,
+        spec.jobId,
+        spec.nodePath,
+        taskId,
+      );
       result.fired += 1;
     } catch (error) {
       result.errors.push({

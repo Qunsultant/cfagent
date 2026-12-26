@@ -44,7 +44,11 @@ import { TradingPlatformRegistry } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../../../agents/nlq";
+import {
+  executeNaturalLanguageQuery,
+  type NLQSchedulingPort,
+  type NLQSocialBriefPort,
+} from "../../../agents/nlq";
 import {
   NLQ_MODE_SWITCH,
   nlqConfigErrorEvent,
@@ -62,8 +66,13 @@ import {
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
 } from "../../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
+import {
+  resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
+  resolveEffectiveScheduleStartPaused,
+} from "../../../services/scheduleControls";
 import { createDiscoveryService } from "../../../services/discoveryService";
+import { createETradeService } from "../../../services/etrade";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -95,10 +104,10 @@ export interface McpChatNlqRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   submitAsyncJob(
-    job: AsyncJobSubmission
+    job: AsyncJobSubmission,
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined>;
   listAsyncJobs(): Promise<AsyncJobRecord[]>;
@@ -108,7 +117,7 @@ export interface McpChatNlqRouteDeps {
   recordMessage(
     role: "user" | "assistant" | "system",
     content: string,
-    agent: AgentName | "orchestrator"
+    agent: AgentName | "orchestrator",
   ): void;
   runAgenticChatTurn(opts: {
     userText: string;
@@ -214,8 +223,10 @@ export async function handleMcpChatNlqRoutes(
     const chatUserText = deps.extractMessageText(lastUserMessage);
     if (!chatUserText) {
       return Response.json(
-        { error: "messages must be a non-empty array with a final user message containing text." },
-        { status: 400 }
+        {
+          error: "messages must be a non-empty array with a final user message containing text.",
+        },
+        { status: 400 },
       );
     }
     const chatUserLogin = request.headers.get("x-user-login");
@@ -230,9 +241,7 @@ export async function handleMcpChatNlqRoutes(
       // record. This adapter only reads history for the judge's
       // recent-turns context.
       const existingMessages = await deps.getMessages();
-      const tailUser = [...existingMessages]
-        .reverse()
-        .find((m: any) => m?.role === "user");
+      const tailUser = [...existingMessages].reverse().find((m: any) => m?.role === "user");
       const chatRecentTurns = [
         ...existingMessages.slice(-6).map((m: any) => ({
           role: m?.role,
@@ -271,7 +280,11 @@ export async function handleMcpChatNlqRoutes(
       // Same degraded content the WebSocket chat would stream, as JSON.
       const fallbackText = await deps.buildChatErrorFallback(err, chatUserText, chatUserLogin);
       deps.recordMessage("assistant", fallbackText, "orchestrator");
-      return Response.json({ reply: fallbackText, fallback: true, streaming: false });
+      return Response.json({
+        reply: fallbackText,
+        fallback: true,
+        streaming: false,
+      });
     }
   }
 
@@ -292,7 +305,7 @@ export async function handleMcpChatNlqRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const contextHeader = request.headers.get("x-nlq-context") || body.context;
       const userDid = getUserDid(sessionId);
-      const orm = (deps.getOrm?.() as any);
+      const orm = deps.getOrm?.() as any;
       // #1077 Phase 5b slice 2: the social brief port is bound ONLY
       // for trusted chat requests. Webhook-originated NLQ (the
       // server's NLQ webhook forwards here with x-nlq-source:
@@ -333,33 +346,69 @@ export async function handleMcpChatNlqRoutes(
       // screens; ports, stores, and runners stay absent.
       // #2303: ports for the REST-mode discovery runner (mcp
       // mode keeps its no-options shape, #1686 exception aside).
-      const nlqDpPorts =
-        nlqMode === "mcp" ? null : await buildDataProviderPorts(deps.env);
-      const { plan, result } = nlqMode === "mcp"
-        ? await executeNaturalLanguageQuery(orm, sessionId, query, deps.env, userLogin, userDid, { storage: deps.getStorage?.() })
-        : await executeNaturalLanguageQuery(
-            orm,
-            sessionId,
-            query,
-            deps.env,
-            userLogin,
-            userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(deps.env)).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(deps.env)).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(deps.env, (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: agentDb(deps.env) }).unifiedSchedules, {
-              // Issue #6503 — the start-paused control, resolved here so
-              // a schedule created through chat/NLQ starts active when
-              // the control is off (resume arms it through the NLQ
-              // port's alarms).
-              startPaused: (await resolveEffectiveScheduleStartPaused(deps.env)).paused,
-              // Issue #6722 — the paused-trigger switch, resolved here
-              // so a paused record can be triggered through chat/NLQ
-              // when the switch is on (default OFF keeps the 409).
-              allowPausedTrigger:
-                (await resolveEffectiveSchedulePausedTriggerEnabled(deps.env)).enabled,
-              alarms: nlqPortToScheduleAlarms(deps.nlqSchedulingPort(), async () =>
-                (await resolveEffectiveScheduleFloor(deps.env)).seconds,
+      const nlqDpPorts = nlqMode === "mcp" ? null : await buildDataProviderPorts(deps.env);
+      const { plan, result } =
+        nlqMode === "mcp"
+          ? await executeNaturalLanguageQuery(orm, sessionId, query, deps.env, userLogin, userDid, {
+              storage: deps.getStorage?.(),
+              etradeServiceFactory: createETradeService,
+            })
+          : await executeNaturalLanguageQuery(orm, sessionId, query, deps.env, userLogin, userDid, {
+              context: contextHeader,
+              validateWithLLM: body.validateWithLLM,
+              scanRunStore: (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+              profileStore: (await buildOptionsDiscoveryPorts(deps.env)).strategyProfiles,
+              schedulingPort: deps.nlqSchedulingPort(),
+              agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(
+                deps.env,
+                (type, payload) => deps.audit(type, "orchestrator", payload),
+                {
+                  sdk: nlqPortToAgentSdkAdapter(
+                    deps.nlqSchedulingPort(),
+                    createD1UnifiedSchedulePorts({ d1: agentDb(deps.env) }).unifiedSchedules,
+                    {
+                      // Issue #6503 — the start-paused control, resolved here so
+                      // a schedule created through chat/NLQ starts active when
+                      // the control is off (resume arms it through the NLQ
+                      // port's alarms).
+                      startPaused: (await resolveEffectiveScheduleStartPaused(deps.env)).paused,
+                      // Issue #6722 — the paused-trigger switch, resolved here
+                      // so a paused record can be triggered through chat/NLQ
+                      // when the switch is on (default OFF keeps the 409).
+                      allowPausedTrigger: (
+                        await resolveEffectiveSchedulePausedTriggerEnabled(deps.env)
+                      ).enabled,
+                      alarms: nlqPortToScheduleAlarms(
+                        deps.nlqSchedulingPort(),
+                        async () => (await resolveEffectiveScheduleFloor(deps.env)).seconds,
+                      ),
+                    },
+                  ),
+                },
               ),
-            }) }), socialBriefPort, storage: deps.getStorage?.(), discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, blobStorage: deps.getStorage?.(), platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), configPort: nlqDpPorts!.config, capturePort: nlqDpPorts!.captures }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, storage: deps.getStorage?.() }) }
-          );
+              socialBriefPort,
+              storage: deps.getStorage?.(),
+              etradeServiceFactory: createETradeService,
+              discoveryRunner: createDiscoveryService({
+                env: deps.env,
+                userLogin,
+                orm,
+                blobStorage: deps.getStorage?.(),
+                platform: TradingPlatformRegistry.getPlatform(
+                  await resolveTenantBroker(deps.env),
+                  deps.env,
+                  orm,
+                  userLogin,
+                ),
+                configPort: nlqDpPorts!.config,
+                capturePort: nlqDpPorts!.captures,
+              }),
+              fitDiscoveryRunner: createFitDiscoveryRunner({
+                env: deps.env,
+                userLogin,
+                storage: deps.getStorage?.(),
+              }),
+            });
       deps.audit("nlq.executed", "nlq", {
         query,
         domain: result.domain,
@@ -369,7 +418,12 @@ export async function handleMcpChatNlqRoutes(
 
       return Response.json(result);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "NLQ query processing failed" }, { status: 500 });
+      return Response.json(
+        {
+          error: err instanceof Error ? err.message : "NLQ query processing failed",
+        },
+        { status: 500 },
+      );
     }
   }
   return null;

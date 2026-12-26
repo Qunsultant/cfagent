@@ -24,7 +24,7 @@
  * unvalidated.
  *
  * Harness mirrors tests/payment_webhook_default_deny.test.ts (#148):
- * agent-SDK module mocks, MockSqlStorage, and fetch stubbed at the real
+ * agent-SDK module mocks, MockD1Database (transactions land in D1 mas_transactions, #7530), and fetch stubbed at the real
  * gateway endpoints so supported gateways create exactly as before.
  *
  * UPDATE (#1690, owner HITL-draft decision 2026-10-26): POST
@@ -92,10 +92,7 @@ import { PaymentGatewayService, type SupportedGateway } from "../src/services/pa
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import type { Env } from "../src/types";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo root).
@@ -129,7 +126,10 @@ function stubGatewayFetch() {
           ok: true,
           status: 200,
           statusText: "OK",
-          json: async () => ({ id: "cs_test_156", url: "https://checkout.stripe.com/c/pay/cs_test_156" }),
+          json: async () => ({
+            id: "cs_test_156",
+            url: "https://checkout.stripe.com/c/pay/cs_test_156",
+          }),
         } as any;
       }
       if (url.includes("/v1/oauth2/token")) {
@@ -141,7 +141,12 @@ function stubGatewayFetch() {
           status: 200,
           json: async () => ({
             id: "PP-ORDER-156",
-            links: [{ rel: "approve", href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-ORDER-156" }],
+            links: [
+              {
+                rel: "approve",
+                href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-ORDER-156",
+              },
+            ],
           }),
         } as any;
       }
@@ -155,7 +160,7 @@ function stubGatewayFetch() {
         } as any;
       }
       throw new Error(`Unexpected fetch in test: ${url}`);
-    })
+    }),
   );
 }
 
@@ -172,10 +177,9 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
     };
     const agent = new OrchestratorAgent(ctx as any, env);
     // #6102: read audit rows from the same mock bound as AGENT_DB.
-    const d1Store = new D1AuditEventStore(
-      createD1AuditEventDb((env as any).AGENT_DB as never),
-    );
-    return { agent, sql, d1Store };
+    const db = (env as any).AGENT_DB as MockD1Database;
+    const d1Store = new D1AuditEventStore(createD1AuditEventDb(db as never));
+    return { agent, db, d1Store };
   };
 
   const postCreate = (agent: OrchestratorAgent, body: Record<string, unknown>) =>
@@ -184,11 +188,11 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      })
+      }),
     );
 
-  const allTx = (sql: MockSqlStorage) =>
-    Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
+  const allTx = (db: MockD1Database) =>
+    db.sqlite.prepare("SELECT * FROM mas_transactions").all() as any[];
 
   // #1690: the create audit is now the draft command's
   // payment.awaiting_confirmation (payment.created no longer exists).
@@ -212,16 +216,16 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
   // seed ids: "no row written" means no NEW row, and "created" means
   // exactly one new row.
   const SEED_IDS = new Set(["pay_init_stripe", "pay_init_paypal"]);
-  const baseline = async (d1Store: D1AuditEventStore, sql: MockSqlStorage) => ({
-    txIds: new Set(allTx(sql).map((r) => r.id as string)),
+  const baseline = async (d1Store: D1AuditEventStore, db: MockD1Database) => ({
+    txIds: new Set(allTx(db).map((r) => r.id as string)),
     audits: (await createdAudits(d1Store)).length,
   });
-  const newTx = (sql: MockSqlStorage, base: { txIds: Set<string> }) =>
-    allTx(sql).filter((r) => !base.txIds.has(r.id) && !SEED_IDS.has(r.id));
+  const newTx = (db: MockD1Database, base: { txIds: Set<string> }) =>
+    allTx(db).filter((r) => !base.txIds.has(r.id) && !SEED_IDS.has(r.id));
 
   it("unknown gateway: 400 naming the supported list, and NO transaction row is written", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "boguspay" });
     expect(res.status).toBe(400);
     const json = (await res.json()) as any;
@@ -229,50 +233,52 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
     expect(json.code).toBe("UNSUPPORTED_GATEWAY");
     expect(json.error).toContain('Unsupported payment gateway: "boguspay"');
     expect(json.error).toContain("stripe, paypal, lemonsqueezy, sandbox");
-    expect(newTx(sql, base)).toHaveLength(0);
+    expect(newTx(db, base)).toHaveLength(0);
     // A rejected create writes no audit (direct read: nothing is
     // in flight for this type on a fresh D1).
     expect(await createdAudits(d1Store)).toHaveLength(base.audits);
   });
 
   it("uppercase garbage is still garbage after normalization: 400, no row", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "BOGUSPAY" });
     expect(res.status).toBe(400);
-    expect(newTx(sql, base)).toHaveLength(0);
+    expect(newTx(db, base)).toHaveLength(0);
   });
 
   it("a non-string gateway is rejected, not crashed on: 400, no row", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: 123 });
     expect(res.status).toBe(400);
     const json = (await res.json()) as any;
     expect(json.code).toBe("UNSUPPORTED_GATEWAY");
-    expect(newTx(sql, base)).toHaveLength(0);
+    expect(newTx(db, base)).toHaveLength(0);
   });
 
   it("explicit sandbox drafts as before, stored as sandbox (awaiting_confirmation, no checkout at create)", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "sandbox" });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.success).toBe(true);
     expect(json.transaction.gateway).toBe("sandbox");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("sandbox");
     expect(rows[0].status).toBe("awaiting_confirmation");
     expect(rows[0].checkout_url).toBe("");
     expect(rows[0].gateway_ref).toBe("");
-    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(base.audits + 1);
+    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(
+      base.audits + 1,
+    );
   });
 
   it("stripe drafts without checkout (#1690: stubbed endpoint never fires at create)", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "stripe" });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
@@ -281,7 +287,7 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.gatewayRef).toBe("");
     expect(json.transaction.checkoutUrl).toBe("");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("stripe");
     expect(rows[0].status).toBe("awaiting_confirmation");
@@ -290,8 +296,8 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
   });
 
   it("paypal drafts without checkout (#1690: stubbed endpoints never fire at create)", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "paypal" });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
@@ -300,7 +306,7 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.gatewayRef).toBe("");
     expect(json.transaction.checkoutUrl).toBe("");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("paypal");
     expect(rows[0].status).toBe("awaiting_confirmation");
@@ -309,9 +315,13 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
   });
 
   it("lemonsqueezy drafts without checkout (#1690: stubbed endpoint never fires at create)", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
-    const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: "lemonsqueezy" });
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
+    const res = await postCreate(agent, {
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "lemonsqueezy",
+    });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.success).toBe(true);
@@ -319,7 +329,7 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.gatewayRef).toBe("");
     expect(json.transaction.checkoutUrl).toBe("");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("lemonsqueezy");
     expect(rows[0].status).toBe("awaiting_confirmation");
@@ -328,27 +338,27 @@ describe("POST /payments/create — gateway validated at creation (#156)", () =>
   });
 
   it("case/whitespace normalization: ' Stripe ' creates a 'stripe' row, matching the webhook verifier", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp", gateway: " Stripe " });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.success).toBe(true);
     expect(json.transaction.gateway).toBe("stripe");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("stripe");
   });
 
   it("omitted gateway still defaults to stripe, as before", async () => {
-    const { agent, sql, d1Store } = makeAgent(makeEnv());
-    const base = await baseline(d1Store, sql);
+    const { agent, db, d1Store } = makeAgent(makeEnv());
+    const base = await baseline(d1Store, db);
     const res = await postCreate(agent, { amount: 25, customer: "Acme Corp" });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.success).toBe(true);
     expect(json.transaction.gateway).toBe("stripe");
-    const rows = newTx(sql, base);
+    const rows = newTx(db, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].gateway).toBe("stripe");
   });
@@ -368,8 +378,10 @@ describe("PaymentGatewayService.createCheckout — validation at the service sea
         customer: "Acme",
         gateway: "boguspay" as SupportedGateway,
         userLogin: "tester",
-      })
-    ).rejects.toThrow(/Unsupported payment gateway: boguspay\. Supported gateways: stripe, paypal, lemonsqueezy, sandbox\./);
+      }),
+    ).rejects.toThrow(
+      /Unsupported payment gateway: boguspay\. Supported gateways: stripe, paypal, lemonsqueezy, sandbox\./,
+    );
   });
 
   it("normalization matches the route/verifier: ' Sandbox ' resolves the sandbox harness", async () => {
@@ -399,7 +411,7 @@ describe("Source pins (#156)", () => {
     // because the draft command does not validate the gateway itself.
     const routes = src("server/routes/handlers/payments.ts");
     const start = routes.indexOf('"/payments/create"');
-    const callIdx = routes.indexOf('executePlatformCommand("draft_payment"', start);
+    const callIdx = routes.indexOf('executeDomainMcpTool("draft_payment"', start);
     expect(callIdx).toBeGreaterThan(start);
     const block = routes.slice(start, callIdx);
     expect(block).toContain("isSupportedGateway(gatewayInput)");

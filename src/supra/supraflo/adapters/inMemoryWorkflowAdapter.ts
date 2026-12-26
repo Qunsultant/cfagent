@@ -54,10 +54,8 @@ import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAda
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { InMemoryMessagingAdapter } from "../../../messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../../../messaging/messagingPorts";
-import {
-  JobPipelineControl,
-  jobRunRecorderFromStore,
-} from "../core/jobPipelineEngine";
+import { JobPipelineControl } from "../core/jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../ports/jobRunRecorder";
 
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "./enrichPipelineJobs";
@@ -88,10 +86,7 @@ import {
   SCREENER_STORE_STEP,
 } from "./screenerPipelineJobs";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
-import {
-  runScreenOnGenericHost,
-  type ScreenerEngineStep,
-} from "../../../workflows/screenDispatch";
+import { runScreenOnGenericHost, type ScreenerEngineStep } from "../../../workflows/screenDispatch";
 
 import type { JobPipelineDeps } from "../core/jobPipelineEngine";
 import {
@@ -160,7 +155,12 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     this.stores = createInMemoryJobPipelineStores();
     const runStore = new InMemoryJobRunRecordStore();
     const messaging = new InMemoryMessagingAdapter();
-    const ports: MessagingPorts = { producer: messaging, consumer: messaging, publisher: messaging, subscriber: messaging };
+    const ports: MessagingPorts = {
+      producer: messaging,
+      consumer: messaging,
+      publisher: messaging,
+      subscriber: messaging,
+    };
     const registry = createBuiltinStepRegistry();
     this.registerCannedSteps(registry);
     // Issue #6250 — the in-memory adapter builds through the ONE
@@ -183,10 +183,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
   }
 
   /** Record one trace hop for a completed step, best-effort (never throws into the run). */
-  private async traceStep(
-    command: WorkflowJobCommand,
-    operation: string,
-  ): Promise<void> {
+  private async traceStep(command: WorkflowJobCommand, operation: string): Promise<void> {
     try {
       await this.deps.traceHop?.(command, { kind: "workflow-step", operation });
     } catch {
@@ -226,9 +223,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
    * definition (#5884, 6b3): feed/gather/analysis share the
    * bespoke handlers, and generate composes store + serve.
    */
-  private registerCannedSteps(
-    registry: ReturnType<typeof createBuiltinStepRegistry>,
-  ): void {
+  private registerCannedSteps(registry: ReturnType<typeof createBuiltinStepRegistry>): void {
     const feedHandler = async (ctx: JobStepContext) => {
       const command = this.commandFor(ctx.chainId);
       const table = (ctx.params.shards ?? []) as {
@@ -236,9 +231,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
         universe?: string;
         symbols?: unknown[];
       }[];
-      const row = ctx.shardKey
-        ? table.find((entry) => entry.shardId === ctx.shardKey)
-        : undefined;
+      const row = ctx.shardKey ? table.find((entry) => entry.shardId === ctx.shardKey) : undefined;
       const symbols = (row?.symbols ?? ctx.params.symbols ?? []) as unknown[];
       return {
         output: {
@@ -395,9 +388,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
           "Goal-screen workflow command reached a runner without runGoalScreen — refusing a market-screen fallback for a goal run (issue #1996).",
         );
       }
-      const result: ShardScreenResult = await runGoalScreen(
-        goalShardRequest(command),
-      );
+      const result: ShardScreenResult = await runGoalScreen(goalShardRequest(command));
       // The goal leg returns its failed goalResult as data: the
       // unit continues to store/deliver, and the composer fails
       // the shard on the goal verdict (the real agent's
@@ -406,9 +397,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
       // The goal result rides the canned result's `full`
       // envelope (goalResultToShardResult) when present; else
       // the runner's success flag is the goal verdict.
-      const goalFull = (
-        result.full as { result?: Record<string, unknown> } | undefined
-      )?.result;
+      const goalFull = (result.full as { result?: Record<string, unknown> } | undefined)?.result;
       return {
         output: {
           ...prior,
@@ -463,9 +452,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
 
     // The store leg as a value (not a registration), so the
     // canned generate step below can compose store + serve.
-    const storeOutput = async (
-      ctx: JobStepContext,
-    ): Promise<Record<string, unknown>> => {
+    const storeOutput = async (ctx: JobStepContext): Promise<Record<string, unknown>> => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
       if (isDupOutput(prior)) return prior;
       const command = this.commandFor(ctx.chainId);
@@ -481,17 +468,10 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
       // recorded on the summary win over a predating envelope.
       const runnerResult = (prior.runnerResult ?? {}) as Record<string, unknown>;
       const payload = {
-        ...((runnerResult.full as Record<string, unknown> | undefined) ??
-          runnerResult),
-        ...(typeof runnerResult.pdfKey === "string"
-          ? { pdfKey: runnerResult.pdfKey }
-          : {}),
-        ...(typeof runnerResult.xlsxKey === "string"
-          ? { xlsxKey: runnerResult.xlsxKey }
-          : {}),
-        ...(typeof runnerResult.csvKey === "string"
-          ? { csvKey: runnerResult.csvKey }
-          : {}),
+        ...((runnerResult.full as Record<string, unknown> | undefined) ?? runnerResult),
+        ...(typeof runnerResult.pdfKey === "string" ? { pdfKey: runnerResult.pdfKey } : {}),
+        ...(typeof runnerResult.xlsxKey === "string" ? { xlsxKey: runnerResult.xlsxKey } : {}),
+        ...(typeof runnerResult.csvKey === "string" ? { csvKey: runnerResult.csvKey } : {}),
         trigger: command.trigger,
       };
       let stored = false;

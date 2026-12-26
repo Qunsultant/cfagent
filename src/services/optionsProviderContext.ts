@@ -62,7 +62,7 @@
  * is deliberately out of this slice.
  */
 
-import { DATA_PROVIDER_IDS, type DataProviderCapability } from "../trading";
+import { DATA_PROVIDER_IDS, type DataProviderCapability } from "../trading/dataProviders/contract";
 import {
   BROKER_IDENTITIES,
   BROKER_IDS,
@@ -124,10 +124,15 @@ export interface TenantProviderContext {
   brokerDisplayName: string;
 }
 
-function normalizeId<T extends string>(value: unknown, known: readonly T[], fallback: T): { id: T; fellBack: boolean } {
+function normalizeId<T extends string>(
+  value: unknown,
+  known: readonly T[],
+  fallback: T,
+): { id: T; fellBack: boolean } {
   if (typeof value === "string") {
     const trimmed = value.trim().toLowerCase();
-    if ((known as readonly string[]).includes(trimmed)) return { id: trimmed as T, fellBack: false };
+    if ((known as readonly string[]).includes(trimmed))
+      return { id: trimmed as T, fellBack: false };
   }
   return { id: fallback, fellBack: true };
 }
@@ -145,11 +150,17 @@ function normalizeId<T extends string>(value: unknown, known: readonly T[], fall
  * resolved ids through the one identity map, so a fell-back field names
  * the default provider whose data/brokerage the tenant actually gets.
  */
-export function resolveTenantProviderContext(input?: {
-  dataProviderId?: unknown;
-  brokerId?: unknown;
-} | null): TenantProviderContext {
-  const data = normalizeId(input?.dataProviderId, DATA_PROVIDER_IDS, DEFAULT_DATA_PROVIDER_ID as DataProviderId);
+export function resolveTenantProviderContext(
+  input?: {
+    dataProviderId?: unknown;
+    brokerId?: unknown;
+  } | null,
+): TenantProviderContext {
+  const data = normalizeId(
+    input?.dataProviderId,
+    DATA_PROVIDER_IDS,
+    DEFAULT_DATA_PROVIDER_ID as DataProviderId,
+  );
   const broker = normalizeId(input?.brokerId, BROKER_IDS, DEFAULT_BROKER_ID as BrokerId);
   return {
     dataProviderId: data.id,
@@ -181,7 +192,9 @@ export function showEtradeBrokerSurface(context: TenantProviderContext): boolean
 export function dataProviderDeclaredCapabilities(
   providerId: string,
 ): readonly DataProviderCapability[] | undefined {
-  return (DATA_PROVIDER_CAPABILITIES as Record<string, readonly DataProviderCapability[] | undefined>)[providerId];
+  return (
+    DATA_PROVIDER_CAPABILITIES as Record<string, readonly DataProviderCapability[] | undefined>
+  )[providerId];
 }
 
 /** Capability lookup over the declared matrix only. Unknown providers support nothing. */
@@ -227,10 +240,11 @@ export function optionsChainsServingProvider(
 }
 
 /** Provenance fields for a chain-serving run record (#4014). */
-export function optionsFeedProviderStamp(input: {
-  dataProviderId: string;
-  brokerId: string;
-}): { dataProviderId: DataProviderId; brokerId: BrokerId; requestedDataProviderId?: string } {
+export function optionsFeedProviderStamp(input: { dataProviderId: string; brokerId: string }): {
+  dataProviderId: DataProviderId;
+  brokerId: BrokerId;
+  requestedDataProviderId?: string;
+} {
   const serving = optionsChainsServingProvider(input.dataProviderId);
   return {
     dataProviderId: serving.servingProviderId,

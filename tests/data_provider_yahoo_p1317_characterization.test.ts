@@ -24,7 +24,7 @@ import {
 } from "../src/trading/screenerPipeline";
 import { acquireUniverse } from "../src/trading/screenerPipeline";
 import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import { YFINANCE_MARKET_UNIVERSE } from "../src/config/curatedStockUniverse";
+import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";
 
@@ -101,7 +101,17 @@ describe("characterization: screenerPipeline yahoo mode (pre-#1317 behaviour)", 
   it("quotes carry the pipeline shape, Yahoo source, and indicator data fields", async () => {
     const out = await acquireUniverse({
       mode: "yahoo",
-      symbols: [{ symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ", change: 0, changePercent: 0, marketCap: 0, sector: "Technology" }],
+      symbols: [
+        {
+          symbol: "AAPL",
+          companyName: "Apple Inc.",
+          exchange: "NASDAQ",
+          change: 0,
+          changePercent: 0,
+          marketCap: 0,
+          sector: "Technology",
+        },
+      ],
       maxSymbols: 1,
       yahooDeps: deps(),
     });
@@ -121,30 +131,50 @@ describe("characterization: screenerPipeline yahoo mode (pre-#1317 behaviour)", 
 
   it("the universe listing is the curated universe as listings", () => {
     const listings = yahooUniverseListings();
-    expect(listings.length).toBe(YFINANCE_MARKET_UNIVERSE.length);
+    expect(listings.length).toBe(CURATED_STOCK_UNIVERSE.length);
     expect(listings.length).toBeGreaterThan(0);
     for (const l of listings) {
       expect(typeof l.symbol).toBe("string");
       expect(typeof l.companyName).toBe("string");
     }
-    const curated = new Map(YFINANCE_MARKET_UNIVERSE.map((c) => [c.symbol, c]));
+    const curated = new Map(CURATED_STOCK_UNIVERSE.map((c) => [c.symbol, c]));
     for (const l of listings) {
       expect(curated.has(l.symbol)).toBe(true);
     }
   });
 
   it("all-fail fails the run visibly; partial qualifies without fallback", async () => {
-    const failing = deps({ fetchYahooQuote: async () => { throw new Error("boom"); } });
+    const failing = deps({
+      fetchYahooQuote: async () => {
+        throw new Error("boom");
+      },
+    });
     await expect(
       acquireUniverse({
         mode: "yahoo",
         symbols: [
-          { symbol: "AAPL", companyName: "Apple", exchange: "NASDAQ", change: 0, changePercent: 0, marketCap: 0, sector: "Technology" },
-          { symbol: "MSFT", companyName: "Microsoft", exchange: "NASDAQ", change: 0, changePercent: 0, marketCap: 0, sector: "Technology" },
+          {
+            symbol: "AAPL",
+            companyName: "Apple",
+            exchange: "NASDAQ",
+            change: 0,
+            changePercent: 0,
+            marketCap: 0,
+            sector: "Technology",
+          },
+          {
+            symbol: "MSFT",
+            companyName: "Microsoft",
+            exchange: "NASDAQ",
+            change: 0,
+            changePercent: 0,
+            marketCap: 0,
+            sector: "Technology",
+          },
         ],
         maxSymbols: 2,
         yahooDeps: failing,
-      })
+      }),
     ).rejects.toThrow(/Yahoo Finance unavailable/);
 
     const partial = deps({
@@ -156,8 +186,24 @@ describe("characterization: screenerPipeline yahoo mode (pre-#1317 behaviour)", 
     const out = await acquireUniverse({
       mode: "yahoo",
       symbols: [
-        { symbol: "AAPL", companyName: "Apple", exchange: "NASDAQ", change: 0, changePercent: 0, marketCap: 0, sector: "Technology" },
-        { symbol: "MSFT", companyName: "Microsoft", exchange: "NASDAQ", change: 0, changePercent: 0, marketCap: 0, sector: "Technology" },
+        {
+          symbol: "AAPL",
+          companyName: "Apple",
+          exchange: "NASDAQ",
+          change: 0,
+          changePercent: 0,
+          marketCap: 0,
+          sector: "Technology",
+        },
+        {
+          symbol: "MSFT",
+          companyName: "Microsoft",
+          exchange: "NASDAQ",
+          change: 0,
+          changePercent: 0,
+          marketCap: 0,
+          sector: "Technology",
+        },
       ],
       maxSymbols: 2,
       yahooDeps: partial,
@@ -170,19 +216,24 @@ describe("characterization: screenerPipeline yahoo mode (pre-#1317 behaviour)", 
   });
 
   it("adaptation refuses non-live and non-positive quotes", () => {
-    expect(yahooQuoteToPipelineQuote({ ...liveQuote("AAPL"), provenance: "generated" as never })).toBeNull();
+    expect(
+      yahooQuoteToPipelineQuote({ ...liveQuote("AAPL"), provenance: "generated" as never }),
+    ).toBeNull();
     expect(yahooQuoteToPipelineQuote({ ...liveQuote("AAPL"), price: 0 })).toBeNull();
     expect(yahooQuoteToPipelineQuote({ ...liveQuote("AAPL"), price: -5 })).toBeNull();
     expect(yahooQuoteToPipelineQuote(liveQuote("AAPL"))).not.toBeNull();
   });
 
   it("fetchYahooQuotes preserves input order and skips failures", async () => {
-    const out = await fetchYahooQuotes(["B", "A", "C"], deps({
-      fetchYahooQuote: async (s: string) => {
-        if (s === "A") throw new Error("boom");
-        return liveQuote(s);
-      },
-    }));
+    const out = await fetchYahooQuotes(
+      ["B", "A", "C"],
+      deps({
+        fetchYahooQuote: async (s: string) => {
+          if (s === "A") throw new Error("boom");
+          return liveQuote(s);
+        },
+      }),
+    );
     expect(out.map((q) => q.symbol)).toEqual(["B", "C"]);
   });
 });

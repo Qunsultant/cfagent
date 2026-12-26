@@ -21,7 +21,7 @@ import {
   validateAdvancedOrder,
   validateReplaceOrder,
 } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MockSqlStorage } from "./mock-sql";
 
 describe("#3892 — one registry, every type", () => {
@@ -69,7 +69,11 @@ describe("#3892 — one registry, every type", () => {
 
   it("a bracket is day-only (#3839)", () => {
     expect(advancedOrderType("bracket")?.tif).toEqual(["day"]);
-    const refused = validateAdvancedOrder({ type: "bracket", broker: "alpaca", params: { take_profit: {}, stop_loss: {}, time_in_force: "gtc" } });
+    const refused = validateAdvancedOrder({
+      type: "bracket",
+      broker: "alpaca",
+      params: { take_profit: {}, stop_loss: {}, time_in_force: "gtc" },
+    });
     expect(refused).toMatchObject({ ok: false, code: "order_tif_unsupported" });
     if (refused.ok) return;
     expect(refused.message).toContain("day-only");
@@ -78,7 +82,11 @@ describe("#3892 — one registry, every type", () => {
 
 describe("#3892 — no silent downgrade", () => {
   it("refuses a trailing stop on a broker that cannot place one, naming the supported set", () => {
-    const refused = validateAdvancedOrder({ type: "trailing_stop", broker: "etrade", params: { trail_percent: 5 } });
+    const refused = validateAdvancedOrder({
+      type: "trailing_stop",
+      broker: "etrade",
+      params: { trail_percent: 5 },
+    });
     expect(refused).toMatchObject({ ok: false, code: "order_type_unsupported" });
     if (refused.ok) return;
     expect(refused.message).toContain("trailing_stop @ etrade");
@@ -92,7 +100,11 @@ describe("#3892 — no silent downgrade", () => {
     // (MARKET_ON_OPEN / …_ON_CLOSE / LIMIT_ON_OPEN / …_ON_CLOSE), so the one
     // capability entry is now native on both.
     for (const broker of ["alpaca", "etrade"] as const) {
-      const accepted = validateAdvancedOrder({ type: "session_timed", broker, params: { time_in_force: "opg" } });
+      const accepted = validateAdvancedOrder({
+        type: "session_timed",
+        broker,
+        params: { time_in_force: "opg" },
+      });
       expect(accepted, broker).toMatchObject({ ok: true, support: "native" });
     }
   });
@@ -105,7 +117,13 @@ describe("#3892 — no silent downgrade", () => {
   });
 
   it("enforces mutual exclusions and required params", () => {
-    expect(validateAdvancedOrder({ type: "notional", broker: "alpaca", params: { qty: 1, notional: 500 } })).toMatchObject({
+    expect(
+      validateAdvancedOrder({
+        type: "notional",
+        broker: "alpaca",
+        params: { qty: 1, notional: 500 },
+      }),
+    ).toMatchObject({
       ok: false,
       code: "conflicting_order_parameters",
     });
@@ -113,23 +131,41 @@ describe("#3892 — no silent downgrade", () => {
       ok: false,
       code: "missing_order_parameter",
     });
-    expect(validateAdvancedOrder({ type: "gtd", broker: "alpaca", params: { time_in_force: "gtd" } })).toMatchObject({
+    expect(
+      validateAdvancedOrder({ type: "gtd", broker: "alpaca", params: { time_in_force: "gtd" } }),
+    ).toMatchObject({
       ok: false,
       code: "missing_order_parameter",
     });
     expect(
-      validateAdvancedOrder({ type: "trailing_stop", broker: "alpaca", params: { trail_price: 1, trail_percent: 2 } }),
+      validateAdvancedOrder({
+        type: "trailing_stop",
+        broker: "alpaca",
+        params: { trail_price: 1, trail_percent: 2 },
+      }),
     ).toMatchObject({ ok: false, code: "conflicting_order_parameters" });
   });
 
   it("accepts the types a broker does support", () => {
-    expect(validateAdvancedOrder({ type: "trailing_stop", broker: "alpaca", params: { trail_percent: 5 } })).toMatchObject({
+    expect(
+      validateAdvancedOrder({
+        type: "trailing_stop",
+        broker: "alpaca",
+        params: { trail_percent: 5 },
+      }),
+    ).toMatchObject({
       ok: true,
       support: "native",
     });
-    expect(validateAdvancedOrder({ type: "notional", broker: "alpaca", params: { notional: 250 } })).toMatchObject({ ok: true });
     expect(
-      validateAdvancedOrder({ type: "gtd", broker: "alpaca", params: { time_in_force: "gtd", good_till_date: "2026-12-01T20:00:00Z" } }),
+      validateAdvancedOrder({ type: "notional", broker: "alpaca", params: { notional: 250 } }),
+    ).toMatchObject({ ok: true });
+    expect(
+      validateAdvancedOrder({
+        type: "gtd",
+        broker: "alpaca",
+        params: { time_in_force: "gtd", good_till_date: "2026-12-01T20:00:00Z" },
+      }),
     ).toMatchObject({ ok: true });
   });
 });
@@ -150,7 +186,9 @@ describe("#3892 — replace never detaches a parent's legs", () => {
     // Issue #5001 flipped E*TRADE to native (its change preview + change place),
     // so the gate now opens there too; the parent rule is what stays.
     for (const broker of ["alpaca", "etrade"] as const) {
-      expect(validateReplaceOrder({ broker, orderClass: "simple" }), broker).toMatchObject({ ok: true });
+      expect(validateReplaceOrder({ broker, orderClass: "simple" }), broker).toMatchObject({
+        ok: true,
+      });
       expect(validateReplaceOrder({ broker, orderClass: "bracket" }), broker).toMatchObject({
         ok: false,
         code: "replace_parent_unsupported",
@@ -165,27 +203,34 @@ describe("#3892 — the copilot enumerates per broker", () => {
     const etrade = describeAdvancedOrderTypes("etrade");
     expect(alpaca.available.map((entry) => entry.id)).toContain("trailing_stop");
     expect(etrade.refused.map((entry) => entry.id)).toContain("trailing_stop");
-    expect(etrade.refused.find((entry) => entry.id === "trailing_stop")?.reason).toContain("not available on etrade");
+    expect(etrade.refused.find((entry) => entry.id === "trailing_stop")?.reason).toContain(
+      "not available on etrade",
+    );
     expect(alpaca.available.find((entry) => entry.id === "trailing_stop")?.support).toBe("native");
   });
 
   it("the trading_limits tool returns the enumeration", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
-    const payload = (await tool.execute(
-      {},
-      { env: {} as any, orm: { getSql: () => new MockSqlStorage() } as any, sessionId: "s1" } as any,
-    )) as any;
+    const tool = getPlatformMcpTool("trading_limits")!;
+    const payload = (await tool.execute({}, {
+      env: {} as any,
+      orm: { getSql: () => new MockSqlStorage() } as any,
+      sessionId: "s1",
+    } as any)) as any;
     expect(payload.orderTypes.alpaca.available.length).toBeGreaterThan(0);
     expect(payload.orderTypes.etrade.refused.length).toBeGreaterThan(0);
   });
 
   it("the placeable-type enum is DERIVED from the registry, not a second list", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_order")!;
-    const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>).type.enum as string[];
+    const tool = getPlatformMcpTool("alpaca_place_order")!;
+    const enumValues = (
+      (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>
+    ).type.enum as string[];
     const expected = ADVANCED_ORDER_TYPES.filter(
       (entry) =>
         entry.broker.alpaca !== "none" &&
-        ["market", "limit", "stop", "stop_limit", "trailing_stop", "trailing_stop_limit"].includes(entry.id),
+        ["market", "limit", "stop", "stop_limit", "trailing_stop", "trailing_stop_limit"].includes(
+          entry.id,
+        ),
     ).map((entry) => entry.id);
     expect([...enumValues].sort()).toEqual([...expected].sort());
     // Every placeable type validates; a type only the registry knows is refused.
@@ -196,7 +241,9 @@ describe("#3892 — the copilot enumerates per broker", () => {
       trailing_stop_limit: { limit_price: 1 },
     };
     for (const type of enumValues) {
-      expect(validateAdvancedOrder({ type, broker: "alpaca", params: paramsFor[type] ?? {} }).ok).toBe(true);
+      expect(
+        validateAdvancedOrder({ type, broker: "alpaca", params: paramsFor[type] ?? {} }).ok,
+      ).toBe(true);
     }
   });
 

@@ -28,6 +28,7 @@ import {
   createYahooDataProvider,
 } from "../src/trading/dataProviders/adapters";
 import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+import { createETradeService } from "../src/services/etrade";
 import { DATA_PROVIDER_CAPABILITIES } from "../src/trading/dataProviders/contract";
 import {
   dataCapabilityUnavailable,
@@ -122,7 +123,12 @@ describe("3990: Alpaca data adapter declares exactly what it serves", () => {
   it("declares quotes, historicalBars, optionsChains, news — and no fundamentals", () => {
     const adapter = createAlpacaDataProvider(fixtureMarketData());
     expect(adapter.id).toBe("alpaca");
-    expect([...adapter.capabilities]).toEqual(["quotes", "historicalBars", "news", "optionsChains"]);
+    expect([...adapter.capabilities]).toEqual([
+      "quotes",
+      "historicalBars",
+      "news",
+      "optionsChains",
+    ]);
   });
 
   it("has getOptionsChain/getOptionExpiryDates and no getFundamentals by default", () => {
@@ -198,12 +204,7 @@ describe("3990: Alpaca data adapter declares exactly what it serves", () => {
 describe("3990: Yahoo still declares quotes, bars, fundamentals, news", () => {
   it("capabilities are unchanged by the wrapper rework", () => {
     const adapter = createYahooDataProvider(new YahooFinanceProvider({} as Env), {} as Env);
-    expect([...adapter.capabilities]).toEqual([
-      "quotes",
-      "historicalBars",
-      "fundamentals",
-      "news",
-    ]);
+    expect([...adapter.capabilities]).toEqual(["quotes", "historicalBars", "fundamentals", "news"]);
     expect(typeof adapter.getFundamentals).toBe("function");
     expect(typeof adapter.getNews).toBe("function");
   });
@@ -213,7 +214,9 @@ describe("3990: the options-gate map equals the adapters' declared capabilities"
   it("every adapter's declaration matches the gate map, capability by capability", () => {
     const env = {} as Env;
     const adapters = [
-      createETradeDataProviderFromEnv(env, "tester"),
+      createETradeDataProviderFromEnv(env, "tester", {
+        etradeServiceFactory: createETradeService,
+      }),
       createPublicDataProviderFromEnv(env, "tester"),
       createYahooDataProvider(new YahooFinanceProvider(env), env),
       createNasdaqDataProvider(),
@@ -230,7 +233,7 @@ describe("3990: the options-gate map equals the adapters' declared capabilities"
       for (const capability of DATA_PROVIDER_CAPABILITIES) {
         expect(
           dataProviderSupportsCapability(adapter.id, capability),
-          `${adapter.id} / ${capability}`
+          `${adapter.id} / ${capability}`,
         ).toBe(adapter.capabilities.includes(capability));
       }
     }
@@ -249,7 +252,10 @@ describe("3990: the options-gate map equals the adapters' declared capabilities"
 
 describe("3990: default pair is alpaca data + alpaca broker", () => {
   it("server default and client mirror agree", () => {
-    expect(DEFAULT_TENANT_PROVIDERS).toEqual({ dataProviderId: "alpaca", brokerId: "alpaca" });
+    expect(DEFAULT_TENANT_PROVIDERS).toEqual({
+      dataProviderId: "alpaca",
+      brokerId: "alpaca",
+    });
     expect(DEFAULT_TENANT_PROVIDERS_STATE).toEqual({
       dataProviderId: "alpaca",
       brokerId: "alpaca",
@@ -275,9 +281,12 @@ describe("3990: default pair is alpaca data + alpaca broker", () => {
 
 describe("taxonomy: the kind map splits brokers from pure data providers", () => {
   it("every provider id carries exactly one kind, and the derived lists partition the ids", async () => {
-    const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS, BROKER_DATA_PROVIDER_IDS, PURE_DATA_PROVIDER_IDS } = await import(
-      "../src/trading/dataProviders/contract"
-    );
+    const {
+      DATA_PROVIDER_IDS,
+      DATA_PROVIDER_KINDS,
+      BROKER_DATA_PROVIDER_IDS,
+      PURE_DATA_PROVIDER_IDS,
+    } = await import("../src/trading/dataProviders/contract");
     expect(Object.keys(DATA_PROVIDER_KINDS).sort()).toEqual([...DATA_PROVIDER_IDS].sort());
     expect(DATA_PROVIDER_KINDS.etrade).toBe("broker");
     expect(DATA_PROVIDER_KINDS.public).toBe("broker");
@@ -286,12 +295,15 @@ describe("taxonomy: the kind map splits brokers from pure data providers", () =>
     expect(DATA_PROVIDER_KINDS.nasdaq).toBe("pure");
     expect([...BROKER_DATA_PROVIDER_IDS]).toEqual(["alpaca", "etrade", "public"]);
     expect([...PURE_DATA_PROVIDER_IDS]).toEqual(["yahoo", "nasdaq"]);
-    expect([...BROKER_DATA_PROVIDER_IDS, ...PURE_DATA_PROVIDER_IDS].sort()).toEqual([...DATA_PROVIDER_IDS].sort());
+    expect([...BROKER_DATA_PROVIDER_IDS, ...PURE_DATA_PROVIDER_IDS].sort()).toEqual(
+      [...DATA_PROVIDER_IDS].sort(),
+    );
   });
 
   it("the client data-provider options are derived from the same kind map, one entry per id", async () => {
     const { DATA_PROVIDER_OPTIONS } = await import("../src/client/tenantProviders");
-    const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } = await import("../src/trading/dataProviders/contract");
+    const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } =
+      await import("../src/trading/dataProviders/contract");
     expect(DATA_PROVIDER_OPTIONS.map((o) => o.id).sort()).toEqual([...DATA_PROVIDER_IDS].sort());
     for (const opt of DATA_PROVIDER_OPTIONS) {
       expect(opt.kind).toBe(DATA_PROVIDER_KINDS[opt.id as keyof typeof DATA_PROVIDER_KINDS]);

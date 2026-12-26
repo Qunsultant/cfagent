@@ -13,7 +13,8 @@
  * preview or placement into a failure. The caller keeps its own result; a
  * console warning names the lost trace.
  */
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
+import { platformIdValue } from "../config/envBindings";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -75,14 +76,23 @@ export interface TradingRunOutcomeInput {
  * copilot's externalized STOCK_COPILOT_MODE is the next signal; unset is
  * paper, matching the resolver's default. Never inferred from a URL.
  */
-export function alpacaModeFromEnv(env: {
-  ALPACA_TRADING_TYPE?: string;
-  STOCK_COPILOT_MODE?: string;
-} | null | undefined): "live" | "paper" {
-  const explicit = String(env?.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+export function alpacaModeFromEnv(
+  env:
+    | {
+        ALPACA_TRADING_TYPE?: string;
+        STOCK_COPILOT_MODE?: string;
+      }
+    | null
+    | undefined,
+): "live" | "paper" {
+  const explicit = String(env?.ALPACA_TRADING_TYPE ?? "")
+    .trim()
+    .toLowerCase();
   if (explicit === "live" || explicit === "prod") return "live";
   if (explicit === "paper" || explicit === "test") return "paper";
-  const copilot = String(env?.STOCK_COPILOT_MODE ?? "").trim().toLowerCase();
+  const copilot = String(env?.STOCK_COPILOT_MODE ?? "")
+    .trim()
+    .toLowerCase();
   if (copilot === "live" || copilot === "prod") return "live";
   return "paper";
 }
@@ -112,42 +122,42 @@ export async function recordTradingRunOutcome(
           kind: "trading",
           trigger: "manual",
           status: input.status,
-        // One order attempt is one unit: scanned=1, matched=1 only when the
-        // broker accepted the draft/order. A refusal records matched=0. A
-        // batch cancel supplies its own counts (#3884/#3885).
-        scanned: input.scanned ?? 1,
-        matched: input.matched ?? (input.status === "completed" ? 1 : 0),
-        ...(input.codedError ? { codedError: input.codedError } : {}),
-        deliveryStates: {
-          broker: input.broker ?? vocabularyDefaults().broker,
-          mode: input.mode ?? vocabularyDefaults().mode,
-          action: input.action,
-          symbol: input.symbol ?? "",
-          quantity: input.quantity !== undefined ? String(input.quantity) : "",
-          orderType: input.orderType ?? "",
-          orderClass: input.orderClass ?? "",
-          ...(input.priceSource ? { priceSource: input.priceSource } : {}),
-          ...(input.takeProfitPercent !== undefined
-            ? { takeProfitPercent: String(input.takeProfitPercent) }
-            : {}),
-          ...(input.stopLossPercent !== undefined
-            ? { stopLossPercent: String(input.stopLossPercent) }
-            : {}),
-          ...(input.takeProfitPrice !== undefined
-            ? { takeProfitPrice: String(input.takeProfitPrice) }
-            : {}),
-          ...(input.stopLossPrice !== undefined
-            ? { stopLossPrice: String(input.stopLossPrice) }
-            : {}),
-          ...(input.slackNotification ? { slackNotification: input.slackNotification } : {}),
-          ...(input.emailNotification ? { emailNotification: input.emailNotification } : {}),
-          ...(input.cancelOutcome ? { outcome: input.cancelOutcome } : {}),
-          ...(input.brokerStatus ? { brokerStatus: input.brokerStatus } : {}),
-        },
+          // One order attempt is one unit: scanned=1, matched=1 only when the
+          // broker accepted the draft/order. A refusal records matched=0. A
+          // batch cancel supplies its own counts (#3884/#3885).
+          scanned: input.scanned ?? 1,
+          matched: input.matched ?? (input.status === "completed" ? 1 : 0),
+          ...(input.codedError ? { codedError: input.codedError } : {}),
+          deliveryStates: {
+            broker: input.broker ?? vocabularyDefaults().broker,
+            mode: input.mode ?? vocabularyDefaults().mode,
+            action: input.action,
+            symbol: input.symbol ?? "",
+            quantity: input.quantity !== undefined ? String(input.quantity) : "",
+            orderType: input.orderType ?? "",
+            orderClass: input.orderClass ?? "",
+            ...(input.priceSource ? { priceSource: input.priceSource } : {}),
+            ...(input.takeProfitPercent !== undefined
+              ? { takeProfitPercent: String(input.takeProfitPercent) }
+              : {}),
+            ...(input.stopLossPercent !== undefined
+              ? { stopLossPercent: String(input.stopLossPercent) }
+              : {}),
+            ...(input.takeProfitPrice !== undefined
+              ? { takeProfitPrice: String(input.takeProfitPrice) }
+              : {}),
+            ...(input.stopLossPrice !== undefined
+              ? { stopLossPrice: String(input.stopLossPrice) }
+              : {}),
+            ...(input.slackNotification ? { slackNotification: input.slackNotification } : {}),
+            ...(input.emailNotification ? { emailNotification: input.emailNotification } : {}),
+            ...(input.cancelOutcome ? { outcome: input.cancelOutcome } : {}),
+            ...(input.brokerStatus ? { brokerStatus: input.brokerStatus } : {}),
+          },
           origin: input.origin,
         },
         resolveIaaaTenant(project.env),
-resolvePlatformId(project.env.PLATFORM_ID),
+        resolvePlatformId(platformIdValue(project.env)),
         Date.now(),
       );
     }

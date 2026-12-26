@@ -27,11 +27,7 @@
  * Nasdaq-100 universe copy, the copy every quotes job reads.
  */
 import type { DataProvider, DataProviderId, IndexId } from "../../../../trading";
-import type {
-  BrokerOptionChain,
-  BrokerOptionExpireDate,
-  Env,
-} from "../../../../types";
+import type { BrokerOptionChain, BrokerOptionExpireDate, Env } from "../../../../types";
 import type { IndexListStore } from "../../../../data/indexListPorts";
 import type {
   FeedDatasetArtifact,
@@ -39,7 +35,7 @@ import type {
   FeedOptionsChainRow,
 } from "../ports/feedDatasetPorts";
 import type { FeedProviderWiringDeps } from "../pipeline/feedProviderWiring";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { resolveProviderDataset } from "@supra/flo/vocabulary";
 import {
   buildFeedJobRegistry,
   buildFeedStatus,
@@ -81,15 +77,9 @@ import type {
 } from "../../../../data/jobPipelinePorts";
 import { createInMemoryJobPipelineStores } from "../../../../data/inMemoryJobPipelineAdapter";
 import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefinitionStore";
-import type {
-  JobPipelineControl,
-  JobStatusView,
-} from "../../../supraflo/core/jobPipelineEngine";
+import type { JobPipelineControl, JobStatusView } from "../../../supraflo/core/jobPipelineEngine";
 import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine";
-import {
-  JobPipelineError,
-  resolveJobDefinition,
-} from "../../../supraflo/core/jobPipelineConfig";
+import { JobPipelineError, resolveJobDefinition } from "../../../supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
@@ -176,8 +166,8 @@ export interface FeedPipelineCatalogEntry {
  * resolve through `RETIRED_FEED_JOB_ALIASES` (see
  * `resolveFeedJobWithUniverse`).
  */
-export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] =
-  FEED_JOB_SEEDS.map((seed) => ({
+export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] = FEED_JOB_SEEDS.map(
+  (seed) => ({
     jobId: seed.jobId,
     sourceId: seed.sourceId,
     dataset: seed.dataset,
@@ -186,10 +176,9 @@ export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] =
     label: seed.label,
     aliases: seed.aliases,
     ...(seed.indices ? { indices: seed.indices } : {}),
-    ...(seed.cadenceMinutes !== undefined
-      ? { cadenceMinutes: seed.cadenceMinutes }
-      : {}),
-  }));
+    ...(seed.cadenceMinutes !== undefined ? { cadenceMinutes: seed.cadenceMinutes } : {}),
+  }),
+);
 
 /**
  * Resolve a surface's name for a feed job ("Yahoo", "Alpaca",
@@ -199,21 +188,15 @@ export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] =
  * return null — the caller refuses by name rather than guessing
  * (the #2144 no-silent-substitution rule, applied to job names).
  */
-export function resolveFeedJob(
-  query: string,
-): FeedPipelineCatalogEntry | null {
+export function resolveFeedJob(query: string): FeedPipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = FEED_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = FEED_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = FEED_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = FEED_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = FEED_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -233,9 +216,11 @@ export function resolveFeedJob(
  * in its run inputs wins over the retired map's universe (the
  * door applies that precedence, not this resolver).
  */
-export function resolveFeedJobWithUniverse(
-  query: string,
-): { entry: FeedPipelineCatalogEntry; universe?: string; label?: string } | null {
+export function resolveFeedJobWithUniverse(query: string): {
+  entry: FeedPipelineCatalogEntry;
+  universe?: string;
+  label?: string;
+} | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const retired = RETIRED_FEED_JOB_ALIASES[q];
@@ -289,7 +274,12 @@ export function buildFeedPipelineJobDefinition(
     // whole universe 100 times over. The list is declared once
     // (processing.shards) and referenced here, never a second
     // enumeration of the universe.
-    root.steps = [{ step: FEED_PULL_STEP, params: { feedJobId: def.id, shards: [...shards] } }];
+    root.steps = [
+      {
+        step: FEED_PULL_STEP,
+        params: { feedJobId: def.id, shards: [...shards] },
+      },
+    ];
     root.processing = { shards };
     root.executionMode = { shape: "sharded", concurrency: "parallel" };
     // The collate child MUST declare its own monolith mode:
@@ -369,9 +359,7 @@ export function buildAllFeedPipelineJobDefinitions(
   // operator configuration (withSchedulePreserved).
   feedJobConfig?: ResolvedFeedJobConfig,
 ): unknown[] {
-  const registry = buildFeedJobRegistry(
-    feedJobConfig ? feedJobConfig.mergedKnobs(env) : env,
-  );
+  const registry = buildFeedJobRegistry(feedJobConfig ? feedJobConfig.mergedKnobs(env) : env);
   const definitions: unknown[] = FEED_PIPELINE_CATALOG.map((entry) => {
     // #6799 — a universe job is one `feed.universe` step over its
     // index set. Its cadence resolves env knob > D1 row > the
@@ -385,12 +373,7 @@ export function buildAllFeedPipelineJobDefinitions(
         feedJobConfig?.cadenceMinutes(entry.jobId) ??
         entry.cadenceMinutes ??
         FEED_JOB_DEFAULTS.cadenceMinutes;
-      return buildUniverseJobDefinition(
-        entry.jobId,
-        entry.label,
-        indices,
-        cadenceMinutes,
-      );
+      return buildUniverseJobDefinition(entry.jobId, entry.label, indices, cadenceMinutes);
     }
     const def = registry.get(entry.jobId);
     if (!def) {
@@ -402,10 +385,7 @@ export function buildAllFeedPipelineJobDefinitions(
     // resolved per-job count (env > D1 row > file default);
     // every other dataset keeps its flat monolith definition.
     return entry.dataset === "options-chains"
-      ? buildFeedPipelineJobDefinition(
-          def,
-          feedJobConfig?.optionsChainsShards(entry.jobId),
-        )
+      ? buildFeedPipelineJobDefinition(def, feedJobConfig?.optionsChainsShards(entry.jobId))
       : buildFeedPipelineJobDefinition(def);
   });
   return definitions;
@@ -461,10 +441,7 @@ export function feedFirstPipelineStores(
     if (!fileDefinitions) return stores;
     return {
       ...stores,
-      definitions: createLayeredJobDefinitionStore(
-        stores.definitions,
-        fileDefinitions,
-      ),
+      definitions: createLayeredJobDefinitionStore(stores.definitions, fileDefinitions),
     };
   }
   const memory = createInMemoryJobPipelineStores();
@@ -541,20 +518,14 @@ export function createFileFeedDefinitionsStore(
  * in-memory store) both apply it, so a disabled universe trigger
  * is repaired whichever store the host is composed with.
  */
-function withUniverseTriggerRepaired<T>(
-  raw: unknown,
-  effective: T,
-  jobId: string,
-): T {
+function withUniverseTriggerRepaired<T>(raw: unknown, effective: T, jobId: string): T {
   const catalogEntry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
   if (catalogEntry?.dataset !== "universe") return effective;
-  const rawSchedule = (
-    raw as { root?: { schedule?: { enabled?: boolean; interval?: string } } }
-  ).root?.schedule;
+  const rawSchedule = (raw as { root?: { schedule?: { enabled?: boolean; interval?: string } } })
+    .root?.schedule;
   const effectiveRoot = (effective as { root?: Record<string, unknown> }).root;
   const effectiveSchedule = effectiveRoot?.schedule as
-    | { enabled?: boolean; interval?: string }
-    | undefined;
+    { enabled?: boolean; interval?: string } | undefined;
   // Owner 2026-12-10: no default schedule shorter than monthly.
   // The pre-#7523 universe defaults (weekly Wikipedia/listings,
   // daily holdings) are repaired to the file default by drift
@@ -565,8 +536,7 @@ function withUniverseTriggerRepaired<T>(
   const repairInterval =
     effectiveSchedule?.interval === retiredDefaultInterval &&
     rawSchedule?.interval !== retiredDefaultInterval;
-  const repairEnabled =
-    rawSchedule?.enabled === true && effectiveSchedule?.enabled === false;
+  const repairEnabled = rawSchedule?.enabled === true && effectiveSchedule?.enabled === false;
   if (repairInterval || repairEnabled) {
     return {
       ...(effective as Record<string, unknown>),
@@ -640,10 +610,7 @@ export async function ensureFeedPipelineJobs(
       // an operator pause, so the ensure re-enables it while
       // keeping the interval.
       effective = withUniverseTriggerRepaired(raw, effective, jobId);
-      if (
-        existing &&
-        JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-      ) {
+      if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
         ensured.push(jobId);
         continue;
       }
@@ -740,9 +707,7 @@ export async function listFeedPipelineSeedDrift(
   // panel builds a fresh pipeline control per job per door list, so
   // one GET issues ~700 ensure calls on one binding and the per-job
   // getDefinition was 16,400 SELECTs (~40s of CPU) per request.
-  const storedById = new Map(
-    (await definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
+  const storedById = new Map((await definitions.listDefinitions()).map((d) => [d.jobId, d]));
   const missing: string[] = [];
   const stale: string[] = [];
   for (const raw of buildAllFeedPipelineJobDefinitions(env, feedJobConfig)) {
@@ -903,9 +868,7 @@ function shardRowFor(
       entry !== null &&
       typeof entry === "object" &&
       (entry as { shardId?: unknown }).shardId === ctx.shardKey,
-  ) as
-    | { shardId?: unknown; universe?: unknown; symbols?: unknown }
-    | undefined;
+  ) as { shardId?: unknown; universe?: unknown; symbols?: unknown } | undefined;
 }
 
 /**
@@ -1020,12 +983,10 @@ export function mergeFeedOptionsChainRows(
   rowsByUnit: readonly (readonly FeedOptionsChainRow[])[],
 ): FeedOptionsChainRow[] {
   const bySymbol = new Map<string, FeedOptionsChainRow>();
-  const expiryMs = (e: BrokerOptionExpireDate): number =>
-    Date.UTC(e.year, e.month - 1, e.day);
+  const expiryMs = (e: BrokerOptionExpireDate): number => Date.UTC(e.year, e.month - 1, e.day);
   const chainMs = (c: BrokerOptionChain): number =>
     c.selectedExpiry ? expiryMs(c.selectedExpiry) : Number.MAX_SAFE_INTEGER;
-  const byExpiry = (e: BrokerOptionExpireDate): string =>
-    `${e.year}-${e.month}-${e.day}`;
+  const byExpiry = (e: BrokerOptionExpireDate): string => `${e.year}-${e.month}-${e.day}`;
   for (const rows of rowsByUnit) {
     for (const row of rows) {
       const existing = bySymbol.get(row.symbol);
@@ -1046,9 +1007,7 @@ export function mergeFeedOptionsChainRows(
         }
       }
       const seenChains = new Set(
-        existing.chains.map((c) =>
-          c.selectedExpiry ? byExpiry(c.selectedExpiry) : "",
-        ),
+        existing.chains.map((c) => (c.selectedExpiry ? byExpiry(c.selectedExpiry) : "")),
       );
       for (const chain of row.chains) {
         const key = chain.selectedExpiry ? byExpiry(chain.selectedExpiry) : "";
@@ -1102,8 +1061,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
     // param by name — a goal run belongs on the goalScreen
     // definition, never on this step.
     refuseGoalScreenParam(ctx.params, FEED_PULL_STEP);
-    const feedJobId =
-      typeof ctx.params.feedJobId === "string" ? ctx.params.feedJobId : "";
+    const feedJobId = typeof ctx.params.feedJobId === "string" ? ctx.params.feedJobId : "";
     const def = deps.registry.get(feedJobId);
     if (!def) {
       throw new Error(
@@ -1169,9 +1127,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       (typeof ctx.params.universe === "string" && ctx.params.universe.trim() !== ""
         ? ctx.params.universe.trim().toLowerCase()
         : undefined);
-    const effectiveUniverse = symbolsMode
-      ? undefined
-      : resolveRunUniverse(def, universeParam);
+    const effectiveUniverse = symbolsMode ? undefined : resolveRunUniverse(def, universeParam);
 
     // #3976: hydration lives in the RUNNERS now — the host's
     // indexRefresh wiring is passed into the runner deps below,
@@ -1223,9 +1179,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
             // resolved the config, else env knobs + file defaults.
             (
               deps.feedJobTimeouts ??
-              resolveFeedJobTimeouts(
-                (deps.env ?? {}) as Record<string, unknown>,
-              )
+              resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>)
             ).refreshMs,
             FEED_JOB_CODES.refreshTimeout,
           );
@@ -1308,9 +1262,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // #7245 — a sharded options-chains unit's partial
       // artifact defers the dataset prune until the collation
       // reads it (see FeedDatasetStoreInput.deferPrune).
-      ...(ctx.shardKey && def.dataset === "options-chains"
-        ? { deferDatasetPrune: true }
-        : {}),
+      ...(ctx.shardKey && def.dataset === "options-chains" ? { deferDatasetPrune: true } : {}),
       ...(deps.userLogin ? { userLogin: deps.userLogin } : {}),
       // #5954: symbols mode passes the explicit list and no
       // universe (the runner resolves the job's default list
@@ -1327,12 +1279,10 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // in); absent ⇒ the runner's defaults. A non-numeric
       // value is ignored, never coerced into a window the
       // caller did not name.
-      ...(typeof ctx.params.minDte === "number" &&
-      Number.isFinite(ctx.params.minDte)
+      ...(typeof ctx.params.minDte === "number" && Number.isFinite(ctx.params.minDte)
         ? { minDte: ctx.params.minDte }
         : {}),
-      ...(typeof ctx.params.maxDte === "number" &&
-      Number.isFinite(ctx.params.maxDte)
+      ...(typeof ctx.params.maxDte === "number" && Number.isFinite(ctx.params.maxDte)
         ? { maxDte: ctx.params.maxDte }
         : {}),
       ...(typeof ctx.params.maxExpirationsPerSymbol === "number" &&
@@ -1351,15 +1301,11 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       ...(deps.env ? { env: deps.env } : {}),
       // #6799 — the resolved timeouts ride with the runner deps
       // when the caller resolved the config.
-      ...(deps.feedJobTimeouts
-        ? { feedJobTimeouts: deps.feedJobTimeouts }
-        : {}),
+      ...(deps.feedJobTimeouts ? { feedJobTimeouts: deps.feedJobTimeouts } : {}),
       // #7358 — the resolved freshness budgets ride with the
       // runner deps the same way, so the hydration's staleness
       // check reads the configured budget.
-      ...(deps.feedJobMaxAgeDays
-        ? { feedJobMaxAgeDays: deps.feedJobMaxAgeDays }
-        : {}),
+      ...(deps.feedJobMaxAgeDays ? { feedJobMaxAgeDays: deps.feedJobMaxAgeDays } : {}),
       ...(deps.now ? { now: deps.now } : {}),
     };
     const result: FeedRunResult =
@@ -1368,19 +1314,9 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         : def.dataset === "technicals"
           ? await runFeedTechnicalsJob(deps.registry, runnerDeps, def.id, runOpts)
           : def.dataset === "sentiment"
-            ? await runFeedSentimentJob(
-                deps.registry,
-                runnerDeps,
-                def.id,
-                runOpts,
-              )
+            ? await runFeedSentimentJob(deps.registry, runnerDeps, def.id, runOpts)
             : def.dataset === "options-chains"
-              ? await runFeedOptionsChainsJob(
-                  deps.registry,
-                  runnerDeps,
-                  def.id,
-                  runOpts,
-                )
+              ? await runFeedOptionsChainsJob(deps.registry, runnerDeps, def.id, runOpts)
               : await runFeedJob(deps.registry, runnerDeps, def.id, runOpts);
     if (result.status === "failed" && !(ctx.shardKey && def.dataset === "options-chains")) {
       // The feed run recorded its own failure in the dataset
@@ -1525,22 +1461,18 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       const out = raw as Record<string, unknown>;
       const artifactId =
         typeof out.artifactId === "string" && out.artifactId ? out.artifactId : null;
-      const artifact = artifactId
-        ? await deps.datasetStore.get(artifactId)
-        : undefined;
+      const artifact = artifactId ? await deps.datasetStore.get(artifactId) : undefined;
       const requestedSymbols = Array.isArray(out.requestedSymbols)
-        ? (out.requestedSymbols.filter((s): s is string => typeof s === "string"))
+        ? out.requestedSymbols.filter((s): s is string => typeof s === "string")
         : [];
       const missingSymbols = Array.isArray(out.missingSymbols)
-        ? (out.missingSymbols.filter((s): s is string => typeof s === "string"))
+        ? out.missingSymbols.filter((s): s is string => typeof s === "string")
         : [];
       const numeric = (value: unknown): number =>
         typeof value === "number" && Number.isFinite(value) ? value : 0;
       units.push({
         shardKey,
-        status:
-          artifact?.run.status ??
-          (typeof out.status === "string" ? out.status : "failed"),
+        status: artifact?.run.status ?? (typeof out.status === "string" ? out.status : "failed"),
         requested: artifact?.run.requested ?? numeric(out.requested),
         artifact,
         artifactMissing: artifactId !== null && artifact === undefined,
@@ -1585,8 +1517,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       startedMs.length > 0 ? new Date(Math.min(...startedMs)).toISOString() : ctx.now;
     const finishedAt =
       finishedMs.length > 0 ? new Date(Math.max(...finishedMs)).toISOString() : ctx.now;
-    const everyUnitFailed =
-      units.length > 0 && units.every((u) => u.status === "failed");
+    const everyUnitFailed = units.length > 0 && units.every((u) => u.status === "failed");
     const mergedStatus =
       everyUnitFailed || (received === 0 && requested > 0) ? "failed" : "completed";
     const codedError =
@@ -1634,10 +1565,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // latestUsable could serve a partial. The +1ms is an
       // ordering step only, not data; when every unit was
       // trivial (no finishes) it falls back to ctx.now.
-      nowIso:
-        finishedMs.length > 0
-          ? new Date(Math.max(...finishedMs) + 1).toISOString()
-          : ctx.now,
+      nowIso: finishedMs.length > 0 ? new Date(Math.max(...finishedMs) + 1).toISOString() : ctx.now,
     });
     if (mergedStatus === "failed") {
       // The merged failure is stored (like the runner's own
@@ -1723,12 +1651,8 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
               artifactId: first?.artifactId ?? null,
               memberCount: first?.memberCount ?? 0,
               snapshotDate: first?.snapshotDate ?? null,
-              ...(first?.artifactId
-                ? { snapshotId: first.artifactId }
-                : {}),
-              ...(first?.snapshotDate
-                ? { freshness: first.snapshotDate }
-                : {}),
+              ...(first?.artifactId ? { snapshotId: first.artifactId } : {}),
+              ...(first?.snapshotDate ? { freshness: first.snapshotDate } : {}),
             }
           : {}),
         // Issue #6762: the same lineage shape as feed.pull
@@ -1830,9 +1754,7 @@ export async function buildFeedJobSurfaceView(args: {
 }): Promise<FeedJobSurfaceView> {
   const def = args.registry.get(args.entry.jobId);
   const feed =
-    args.datasetStore && def
-      ? await buildFeedStatus(args.datasetStore, def, args.nowMs)
-      : null;
+    args.datasetStore && def ? await buildFeedStatus(args.datasetStore, def, args.nowMs) : null;
   const pipeline = args.pipeline
     ? {
         state: args.pipeline.instance?.state ?? "idle",
@@ -1842,10 +1764,7 @@ export async function buildFeedJobSurfaceView(args: {
         // which the host's orphan settle rewrites to settle time.
         runStartedAt: args.pipeline.instance?.runStartedAt ?? null,
         lastRunStatus: args.pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          args.pipeline.latestRun?.finished ??
-          args.pipeline.latestRun?.started ??
-          null,
+        lastRunAt: args.pipeline.latestRun?.finished ?? args.pipeline.latestRun?.started ?? null,
         lastError:
           args.pipeline.latestRun?.error ??
           args.pipeline.latestRun?.detail ??
@@ -1857,8 +1776,7 @@ export async function buildFeedJobSurfaceView(args: {
   let nextScheduledRun: string | null = null;
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      args.pipeline?.instance?.runStartedAt ?? feed?.lastRun?.startedAt ?? null;
+    const anchor = args.pipeline?.instance?.runStartedAt ?? feed?.lastRun?.startedAt ?? null;
     const cadence = def?.cadenceMinutes ?? null;
     if (anchor && cadence) {
       const at = Date.parse(anchor);
@@ -1887,7 +1805,6 @@ export async function buildFeedJobSurfaceView(args: {
       : null,
   };
 }
-
 
 /**
  * Issue #5499 — the universe step serves every index the refresh service can
@@ -1921,9 +1838,7 @@ export function resolveUniverseIndex(params: Record<string, unknown>): IndexId {
  * refuses by name — a universe job with no indices is a definition
  * error, never a silent no-op.
  */
-export function resolveUniverseIndices(
-  params: Record<string, unknown>,
-): IndexId[] {
+export function resolveUniverseIndices(params: Record<string, unknown>): IndexId[] {
   const raw = params?.indices;
   if (raw !== undefined) {
     if (!Array.isArray(raw) || raw.length === 0) {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { handleBrokerOrderRoutes } from "../src/server/routes/handlers/brokerOrders";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { Env } from "../src/types";
 
@@ -109,7 +109,7 @@ describe("Option exercise & assignment visibility (#4672)", () => {
   });
 
   it("registers alpaca_exercise_option MCP tool with mcp:trade permission", () => {
-    const tool = McpToolFactory.getTool("alpaca_exercise_option");
+    const tool = getPlatformMcpTool("alpaca_exercise_option");
     expect(tool).toBeDefined();
     expect(MCP_TOOL_SCOPES["alpaca_exercise_option"]).toBe("mcp:trade");
   });

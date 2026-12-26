@@ -4,7 +4,7 @@
  *
  * The generator (src/services/oasfRecords.ts) derives OASF v1.1.0
  * records from the two existing sources of truth — the mesh
- * registry + A2A agent cards, and the McpToolFactory catalog — and
+ * registry + A2A agent cards, and the PLATFORM_MCP_TOOLS catalog — and
  * from nothing else. These pins fail when a source moves without
  * the generator's pinned mapping tables following: a new card, a
  * new capability, a new catalog tool, or a new owning family must
@@ -21,11 +21,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
-import {
-  MESH_SURFACES,
-  MESH_TOOL_FAMILIES,
-  mcpCommandOwners,
-} from "../src/agents/registry";
+import { MESH_SURFACES, MESH_TOOL_FAMILIES, mcpCommandOwners } from "../src/agents/registry";
 import { MCP_TOOLS, MCP_SERVER_INFO } from "../src/mcps/openaimp/index";
 import {
   OASF_SCHEMA_VERSION,
@@ -49,9 +45,7 @@ const generated = generateOasfRecords({ createdAt: CREATED_AT });
 describe("record set == source sets", () => {
   it("one agent record per A2A card, named by the card", () => {
     expect(generated.agents).toHaveLength(AGENT_CARDS.length);
-    expect(generated.agents.map((r) => r.name)).toEqual(
-      AGENT_CARDS.map((c) => c.name),
-    );
+    expect(generated.agents.map((r) => r.name)).toEqual(AGENT_CARDS.map((c) => c.name));
   });
 
   it("every card-carrying registry surface has a record; dispatch-only surfaces do not", () => {
@@ -83,10 +77,7 @@ describe("mapping tables are complete and carry no stale entries", () => {
   it("every card capability maps through the table", () => {
     for (const card of AGENT_CARDS) {
       for (const capability of card.capabilities) {
-        expect(
-          CAPABILITY_OASF_SKILLS[capability],
-          `${card.name}:${capability}`,
-        ).toBeDefined();
+        expect(CAPABILITY_OASF_SKILLS[capability], `${card.name}:${capability}`).toBeDefined();
         expect(oasfSkillsForCapability(capability).length).toBeGreaterThan(0);
       }
     }
@@ -115,9 +106,7 @@ describe("mapping tables are complete and carry no stale entries", () => {
         MESH_TOOL_FAMILIES.some((f) => f.id === key),
         `unknown family ${key}`,
       ).toBe(true);
-      expect(owningFamilies.has(key), `family ${key} owns no catalog tool`).toBe(
-        true,
-      );
+      expect(owningFamilies.has(key), `family ${key} owns no catalog tool`).toBe(true);
     }
     // And the converse: every family that owns catalog tools is mapped.
     for (const familyId of owningFamilies) {
@@ -126,9 +115,7 @@ describe("mapping tables are complete and carry no stale entries", () => {
   });
 
   it("every card has exactly one domain mapping, with no stale entries", () => {
-    expect(Object.keys(CARD_OASF_DOMAINS).sort()).toEqual(
-      AGENT_CARDS.map((c) => c.name).sort(),
-    );
+    expect(Object.keys(CARD_OASF_DOMAINS).sort()).toEqual(AGENT_CARDS.map((c) => c.name).sort());
   });
 
   it("taxonomy refs are internally consistent: one id per name, one name per id", () => {
@@ -148,15 +135,11 @@ describe("mapping tables are complete and carry no stale entries", () => {
   });
 
   it("an unmapped capability fails loudly", () => {
-    expect(() => oasfSkillsForCapability("no-such-capability")).toThrow(
-      /unmapped/,
-    );
+    expect(() => oasfSkillsForCapability("no-such-capability")).toThrow(/unmapped/);
     expect(() => oasfSkillsForMcpTool("no_such_tool")).toThrow(/unmapped|no owning family/);
     const realCard = AGENT_CARDS.find((c) => c.name === "sandbox")!;
     const bogusCard = { ...realCard, capabilities: ["no-such-capability"] };
-    expect(() => buildAgentOasfRecord(bogusCard, { createdAt: CREATED_AT })).toThrow(
-      /unmapped/,
-    );
+    expect(() => buildAgentOasfRecord(bogusCard, { createdAt: CREATED_AT })).toThrow(/unmapped/);
   });
 });
 
@@ -209,9 +192,7 @@ describe("records validate against the OASF v1.1.0 record contract", () => {
   });
 
   it("generation rejects a non-RFC3339 created_at", () => {
-    expect(() => generateOasfRecords({ createdAt: "2026-11-01" })).toThrow(
-      /RFC3339/,
-    );
+    expect(() => generateOasfRecords({ createdAt: "2026-11-01" })).toThrow(/RFC3339/);
   });
 });
 
@@ -267,9 +248,7 @@ describe("determinism and the sample record", () => {
 
   it("records carry the owner class DID annotation exactly when the registry records one", () => {
     const trading = generated.agents.find((r) => r.name === "trading");
-    expect(trading?.annotations?.["openaimp.did"]).toBe(
-      "did:agent:openaimp:trading",
-    );
+    expect(trading?.annotations?.["openaimp.did"]).toBe("did:agent:openaimp:trading");
     const sandbox = generated.agents.find((r) => r.name === "sandbox");
     expect(sandbox?.annotations?.["openaimp.did"]).toBeUndefined();
   });

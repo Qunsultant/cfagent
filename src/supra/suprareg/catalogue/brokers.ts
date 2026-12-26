@@ -1,36 +1,41 @@
 /**
- * Issue #7743 — catalogue: broker picker. Issue #8016: the one broker
- * definition, including which broker modes (./modes.ts BROKER_MODES)
- * each broker offers. The server vocabulary broker axis derives from
- * the brokers that declare at least one mode — a registered broker
- * with no declared mode is in the catalogue but is not a
- * job-selectable broker until its modes are declared here.
+ * #7827 item 1 — broker picker DERIVED from the one broker
+ * definition list (SupraTap seeds; every broker is a provider).
+ * Modes derive from the execution block: a registered broker with
+ * no execution adapter declares no job-selectable mode, so the
+ * vocabulary broker axis excludes it until its adapter lands.
  */
-import { picker, type PickerLifecycle } from "./types";
+import { picker, type PickerEntry } from "./types";
 import type { BrokerModeId } from "./modes";
+import { BROKER_DEFINITIONS, type BrokerDefinitionId } from "@supra/tap/seed-definitions";
 
-const broker = <const I extends string, const C extends string>(
-  id: I, shortName: string, description: string, capability: C,
-  precedence: number, modes: readonly BrokerModeId[],
-  lifecycle: PickerLifecycle = "configured",
-) => ({ ...picker("broker", id, shortName, description, capability, precedence, lifecycle), modes });
+export interface BrokerPickerEntry extends PickerEntry {
+  modes: readonly BrokerModeId[];
+}
 
-export const BROKERS = [
-  broker("alpaca", "Alpaca", "Broker and market-data provider; paper mode has platform precedence.", "trading+quotes+optionsChains", 1, ["paper", "live"]),
-  broker("etrade", "E*TRADE", "Broker and data provider (OAuth per user).", "trading+quotes+optionsChains", 2, ["paper", "live"]),
-  broker("public", "Public.com", "Broker descriptor; adapter pending.", "trading", 3, ["live"], "registered"),
-  broker("tastytrade", "tastytrade", "Broker and data provider.", "trading+quotes", 4, ["paper", "live"], "registered"),
-  broker("ibkr", "IBKR", "Interactive Brokers via hosted MCP; broker registration.", "trading", 5, [], "registered"),
-] as const;
+export const BROKERS: readonly BrokerPickerEntry[] = BROKER_DEFINITIONS.map((d) => ({
+  ...picker(
+    "broker",
+    d.id,
+    d.shortName ?? d.displayName,
+    d.description,
+    d.brokerCapability ?? d.capability,
+    d.precedence,
+    d.lifecycleState === "registered" ? "registered" : "configured",
+  ),
+  modes: d.execution
+    ? d.execution.paperMode
+      ? (["paper", "live"] as const)
+      : (["live"] as const)
+    : [],
+}));
 
-export type BrokerSlug = (typeof BROKERS)[number]["id"];
+export type BrokerSlug = BrokerDefinitionId;
 
 /** Modes each broker offers; empty = registered, not job-selectable. */
-export const BROKER_MODES_BY_ID: Record<BrokerSlug, readonly BrokerModeId[]> =
-  Object.fromEntries(BROKERS.map((entry) => [entry.id, entry.modes])) as Record<
-    BrokerSlug,
-    readonly BrokerModeId[]
-  >;
+export const BROKER_MODES_BY_ID: Record<BrokerSlug, readonly BrokerModeId[]> = Object.fromEntries(
+  BROKERS.map((entry) => [entry.id, entry.modes]),
+) as Record<BrokerSlug, readonly BrokerModeId[]>;
 
 /**
  * Issue #8127 — brokers the options-strategy screen accepts, in

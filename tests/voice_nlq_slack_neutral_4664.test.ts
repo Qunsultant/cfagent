@@ -6,7 +6,7 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
-import { resolveChannelBroker, resolveNoSelectionBroker } from "../src/trading";
+import { resolveChannelBroker } from "../src/trading";
 import { executeNLQQueryAsync } from "../src/agents/nlq/execution";
 import type { Env } from "../src/types";
 
@@ -20,7 +20,8 @@ vi.mock("../src/agents/nlq", async (importOriginal) => {
     ...actual,
     executeNaturalLanguageQuery: vi.fn((...args: unknown[]) => {
       const prompt = String(args[2] ?? "");
-      if (!/preview|buy|sell/i.test(prompt)) return (realExecute as (...a: unknown[]) => unknown)(...args);
+      if (!/preview|buy|sell/i.test(prompt))
+        return (realExecute as (...a: unknown[]) => unknown)(...args);
       return Promise.resolve({
         plan: { domain: "trading", tradingData: { action: "preview_order" } },
         result: {
@@ -193,7 +194,14 @@ describe("Issue #4664 (Gap 10) — Voice, NLQ preview, and Slack resolve non-E*T
       "nlq-user",
     );
 
-    expect(getPlatformSpy).toHaveBeenCalledWith("alpaca", expect.anything(), orm, "nlq-user", undefined, undefined);
+    expect(getPlatformSpy).toHaveBeenCalledWith(
+      "alpaca",
+      expect.anything(),
+      orm,
+      "nlq-user",
+      undefined,
+      undefined,
+    );
     expect(getQuote).toHaveBeenCalledWith("NVDA");
     expect(previewOrder).toHaveBeenCalled();
     expect(res.summary).toContain("Alpaca order preview drafted");
@@ -206,7 +214,12 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
   });
 
   function previewCardViaSlack(env: unknown) {
-    const service = new ETradeSlackTradingService(env as unknown as Env, makeTradesOrm(), "slack-user", undefined);
+    const service = new ETradeSlackTradingService(
+      env as unknown as Env,
+      makeTradesOrm(),
+      "slack-user",
+      undefined,
+    );
     return service.processSlackEvent({
       type: "event_callback",
       event: {
@@ -251,15 +264,11 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
     expect(channelBroker.presentation.label).toBe("Alpaca");
   });
 
-  it("the configured policy decides the no-selection broker, and an unknown legacy id never guesses", () => {
-    // Shipped policy: the one platform default (#3937/#5147).
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "platform", legacyDefaultBroker: "etrade" }, "alpaca")).toBe("alpaca");
-    // Explicit escape hatch: the pre-#5147 per-channel broker.
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "legacy", legacyDefaultBroker: "etrade" }, "alpaca")).toBe("etrade");
-    // A typo in the escape hatch falls back to the platform default.
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "legacy", legacyDefaultBroker: "tradier" }, "alpaca")).toBe("alpaca");
-    // An unrecognised policy is treated as "platform".
-    expect(resolveNoSelectionBroker({ noSelectionDefault: "bogus", legacyDefaultBroker: "etrade" }, "public")).toBe("public");
+  it("no legacy channel fallback home remains (#7952)", async () => {
+    const { existsSync } = await import("node:fs");
+    expect(existsSync("src/config/channelBrokers.ts")).toBe(false);
+    expect(existsSync("config/channel-brokers.json")).toBe(false);
+    expect(existsSync("archive/src/config/channelBrokers.deprecated.ts")).toBe(true);
   });
 
   it("an id outside the catalogue renders the name-free fallback, never E*TRADE", async () => {
@@ -298,15 +307,17 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
 
   it("a voice quote heading names the selected broker (Alpaca)", async () => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    DynamicMarketScreener.setTestListingsFixture(MOCK_TEST_UNIVERSE.map((stock) => ({
-      symbol: stock.symbol,
-      companyName: stock.companyName,
-      exchange: "nasdaq" as const,
-      lastPrice: stock.lastPrice,
-      change: stock.change,
-      changePercent: stock.changePercent,
-      marketCap: (stock.marketCap || 0) * 1e9,
-    })));
+    DynamicMarketScreener.setTestListingsFixture(
+      MOCK_TEST_UNIVERSE.map((stock) => ({
+        symbol: stock.symbol,
+        companyName: stock.companyName,
+        exchange: "nasdaq" as const,
+        lastPrice: stock.lastPrice,
+        change: stock.change,
+        changePercent: stock.changePercent,
+        marketCap: (stock.marketCap || 0) * 1e9,
+      })),
+    );
     try {
       const sql = new FakeD1Database();
       const orm = new DatabaseORM(sql as never);
@@ -326,7 +337,7 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
       expect(res.success).toBe(true);
       expect(res.displayMarkdown).toContain("Alpaca Quote");
       expect(res.displayMarkdown).not.toContain("E*TRADE");
-      } finally {
+    } finally {
       DynamicMarketScreener.setTestUniverseFixture(null);
       DynamicMarketScreener.setTestListingsFixture(null);
     }
@@ -334,15 +345,17 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
 
   it("Slack quote card names the selected broker (Alpaca, #5148)", async () => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    DynamicMarketScreener.setTestListingsFixture(MOCK_TEST_UNIVERSE.map((stock) => ({
-      symbol: stock.symbol,
-      companyName: stock.companyName,
-      exchange: "nasdaq" as const,
-      lastPrice: stock.lastPrice,
-      change: stock.change,
-      changePercent: stock.changePercent,
-      marketCap: (stock.marketCap || 0) * 1e9,
-    })));
+    DynamicMarketScreener.setTestListingsFixture(
+      MOCK_TEST_UNIVERSE.map((stock) => ({
+        symbol: stock.symbol,
+        companyName: stock.companyName,
+        exchange: "nasdaq" as const,
+        lastPrice: stock.lastPrice,
+        change: stock.change,
+        changePercent: stock.changePercent,
+        marketCap: (stock.marketCap || 0) * 1e9,
+      })),
+    );
     try {
       const sql = new FakeD1Database();
       const orm = new DatabaseORM(sql as never);
@@ -387,8 +400,15 @@ describe("Issue #5131 — channel labels name the broker the surface executes on
       totalValue: 180,
       status: "previewed",
     };
-    const executeOrder = vi.fn(async () => ({ success: true, executionId: "alp_exec_receipt_1", message: "ok" }));
-    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockReturnValue({ executeOrder, placeOrderRemote: vi.fn() } as any);
+    const executeOrder = vi.fn(async () => ({
+      success: true,
+      executionId: "alp_exec_receipt_1",
+      message: "ok",
+    }));
+    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockReturnValue({
+      executeOrder,
+      placeOrderRemote: vi.fn(),
+    } as any);
 
     const service = new ETradeSlackTradingService(
       { TENANT_BROKER_ID: "alpaca" } as unknown as Env,

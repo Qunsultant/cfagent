@@ -13,14 +13,12 @@
  *   deliver: records the handoff - deliveryState "deferred-to-goal-run"
  *     with the goal run id. The goal run's delivery is the delivery.
  */
-import type {
-  OptionsDeliverFn,
-  OptionsShapeReportFn,
-} from "./optionsScreenPorts";
+import type { OptionsDeliverFn, OptionsShapeReportFn } from "./optionsScreenPortTypes";
 
-export function createGoalOptionsLegDelivery(input: {
-  goalRunId: string;
-}): { shapeReport: OptionsShapeReportFn; deliver: OptionsDeliverFn } {
+export function createGoalOptionsLegDelivery(input: { goalRunId: string }): {
+  shapeReport: OptionsShapeReportFn;
+  deliver: OptionsDeliverFn;
+} {
   return {
     shapeReport: async ({ runId, canonical, screen }) => {
       const screened = (screen as { result?: Record<string, unknown> } | undefined)?.result ?? {};

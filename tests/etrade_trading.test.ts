@@ -9,7 +9,7 @@ import { ETradeService } from "../src/services/etrade";
 import { AGENT_DIDS } from "../src/agents/did";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import type { TradingOrderLeg } from "../src/trading/interfaces";
 import type { NasdaqStockListing } from "@supra/tap";
@@ -62,7 +62,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(nvda?.rsi14).toBeDefined();
       expect(nvda?.macdSignal).toBeDefined();
       expect(nvda?.sector).toBe("Semiconductors");
-      expect(["BULLISH_MOMENTUM", "OVERSOLD_BOUNCE", "RANGE_BOUND", "OVERBOUGHT"]).toContain(nvda?.signal);
+      expect(["BULLISH_MOMENTUM", "OVERSOLD_BOUNCE", "RANGE_BOUND", "OVERBOUGHT"]).toContain(
+        nvda?.signal,
+      );
     });
 
     it("filters equities by sector (e.g. Technology or Semiconductors)", () => {
@@ -92,7 +94,11 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     it("filters equities by minimum market capitalization", () => {
       const megaCaps = etrade.screenStocks({ minMarketCap: 1_000_000_000_000 }); // $1T+
       expect(megaCaps.stocks.every((s) => s.marketCap >= 1_000_000_000_000)).toBe(true);
-      expect(megaCaps.stocks.some((s) => s.symbol === "MSFT" || s.symbol === "AAPL" || s.symbol === "NVDA")).toBe(true);
+      expect(
+        megaCaps.stocks.some(
+          (s) => s.symbol === "MSFT" || s.symbol === "AAPL" || s.symbol === "NVDA",
+        ),
+      ).toBe(true);
     });
 
     it("applies relative-volume screening only when average volume is available", () => {
@@ -105,7 +111,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       const matched = screener.screenWithQuotes([quote], { momentum: "high_relative_volume" });
       expect(matched.stocks).toHaveLength(1);
 
-      const unavailable = screener.screenWithQuotes([MOCK_TEST_UNIVERSE[0]], { momentum: "high_relative_volume" });
+      const unavailable = screener.screenWithQuotes([MOCK_TEST_UNIVERSE[0]], {
+        momentum: "high_relative_volume",
+      });
       expect(unavailable.stocks).toHaveLength(0);
       expect(unavailable.ledger?.rejections[0].reason).toContain("N/A");
     });
@@ -225,7 +233,12 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // an environment with no broker credentials — positions derive
       // from executed records, and that derivation is this test's
       // subject).
-      const draft = await etrade.previewOrder({ sessionId, symbol: "NVDA", orderAction: "BUY", quantity: 15 });
+      const draft = await etrade.previewOrder({
+        sessionId,
+        symbol: "NVDA",
+        orderAction: "BUY",
+        quantity: 15,
+      });
       await orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_pos",
@@ -256,38 +269,48 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
   describe("E*TRADE Model Context Protocol (MCP) Commands", () => {
     const auditMock = vi.fn();
     const mcpContext = {
-      get env() { return mockEnv; },
-      get orm() { return orm; },
+      get env() {
+        return mockEnv;
+      },
+      get orm() {
+        return orm;
+      },
       sessionId,
       audit: auditMock,
     };
 
     it("etrade_market_scan: reports unsupported sector/RSI criteria for listing data", async () => {
-      const cmd = McpToolFactory.getTool("etrade_market_scan");
+      const cmd = getPlatformMcpTool("etrade_market_scan");
       expect(cmd).toBeDefined();
 
-      DynamicMarketScreener.setTestListingsFixture([{
-        symbol: "LIVE",
-        companyName: "Live Corp",
-        exchange: "nasdaq",
-        lastPrice: 50,
-        change: 1,
-        changePercent: 2,
-        marketCap: 1_000_000_000,
-      }]);
+      DynamicMarketScreener.setTestListingsFixture([
+        {
+          symbol: "LIVE",
+          companyName: "Live Corp",
+          exchange: "nasdaq",
+          lastPrice: 50,
+          change: 1,
+          changePercent: 2,
+          marketCap: 1_000_000_000,
+        },
+      ]);
       try {
         const res = await cmd.execute({ sector: "Semiconductors", minRsi: 50 }, mcpContext);
         expect(res.stocks).toHaveLength(0);
         expect(res.validationError).toContain("sector, RSI");
         expect(res.discovery.candidateCount).toBe(1);
-        expect(auditMock).toHaveBeenCalledWith("etrade.market_scanned", "trading", expect.any(Object));
+        expect(auditMock).toHaveBeenCalledWith(
+          "etrade.market_scanned",
+          "trading",
+          expect.any(Object),
+        );
       } finally {
         DynamicMarketScreener.setTestListingsFixture(null);
       }
     });
 
     it("etrade_get_quote: retrieves real-time quote", async () => {
-      const cmd = McpToolFactory.getTool("etrade_get_quote");
+      const cmd = getPlatformMcpTool("etrade_get_quote");
       expect(cmd).toBeDefined();
 
       const quote = await cmd.execute({ symbol: "AAPL" }, mcpContext);
@@ -297,7 +320,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_preview_order: drafts order preview with safety guarantees", async () => {
-      const cmd = McpToolFactory.getTool("etrade_preview_order");
+      const cmd = getPlatformMcpTool("etrade_preview_order");
       expect(cmd).toBeDefined();
 
       const preview = await cmd.execute(
@@ -307,7 +330,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
           quantity: 20,
           orderType: "MARKET",
         },
-        mcpContext
+        mcpContext,
       );
 
       expect(preview.orderId).toMatch(/^ord_/);
@@ -322,17 +345,17 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // context env carries no broker credentials, so the honest
       // outcome is a failed result and the draft is never stamped.
       // First preview
-      const previewCmd = McpToolFactory.getTool("etrade_preview_order");
+      const previewCmd = getPlatformMcpTool("etrade_preview_order");
       const draft = await previewCmd.execute(
         { symbol: "PLTR", orderAction: "BUY", quantity: 50 },
-        mcpContext
+        mcpContext,
       );
 
       // Now execute
-      const execCmd = McpToolFactory.getTool("etrade_execute_order");
+      const execCmd = getPlatformMcpTool("etrade_execute_order");
       const executed = await execCmd.execute(
         { orderId: draft.orderId, decision: "approved" },
-        mcpContext
+        mcpContext,
       );
 
       expect(executed.success).toBe(false);
@@ -342,7 +365,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_get_positions: returns broker account holdings", async () => {
-      const cmd = McpToolFactory.getTool("etrade_get_positions");
+      const cmd = getPlatformMcpTool("etrade_get_positions");
       const pos = await cmd.execute({}, mcpContext);
       expect(pos.account).toBeDefined();
       expect(Array.isArray(pos.positions)).toBe(true);
@@ -406,7 +429,12 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // the executed record is seeded the way the platform persists
       // it after a real placement; the NLQ positions read is the
       // subject under test).
-      const draft = await etrade.previewOrder({ sessionId, symbol: "MSFT", orderAction: "BUY", quantity: 10 });
+      const draft = await etrade.previewOrder({
+        sessionId,
+        symbol: "MSFT",
+        orderAction: "BUY",
+        quantity: 10,
+      });
       await orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_nlq",
@@ -444,7 +472,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("DynamicMarketScreener.screenMarkets enriches stocks with real-time quotes", async () => {
-      const listings: NasdaqStockListing[] = MOCK_TEST_UNIVERSE.filter((stock) => stock.sector === "Semiconductors").map((stock) => ({
+      const listings: NasdaqStockListing[] = MOCK_TEST_UNIVERSE.filter(
+        (stock) => stock.sector === "Semiconductors",
+      ).map((stock) => ({
         symbol: stock.symbol,
         companyName: stock.companyName,
         exchange: "nasdaq",
@@ -463,10 +493,42 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
 
     it("screens the dynamic listings universe using visible exchange and price filters", async () => {
       const listings: NasdaqStockListing[] = [
-        { symbol: "PASS", companyName: "Pass Corp", exchange: "nasdaq", lastPrice: 40, change: 2, changePercent: 5, marketCap: 100_000_000_000 },
-        { symbol: "OTHER_EXCHANGE", companyName: "Other Corp", exchange: "nyse", lastPrice: 40, change: 2, changePercent: 5, marketCap: 100_000_000_000 },
-        { symbol: "TOO_CHEAP", companyName: "Cheap Corp", exchange: "nasdaq", lastPrice: 5, change: 2, changePercent: 5, marketCap: 100_000_000_000 },
-        { symbol: "LOSER", companyName: "Down Corp", exchange: "nasdaq", lastPrice: 40, change: -2, changePercent: -5, marketCap: 100_000_000_000 },
+        {
+          symbol: "PASS",
+          companyName: "Pass Corp",
+          exchange: "nasdaq",
+          lastPrice: 40,
+          change: 2,
+          changePercent: 5,
+          marketCap: 100_000_000_000,
+        },
+        {
+          symbol: "OTHER_EXCHANGE",
+          companyName: "Other Corp",
+          exchange: "nyse",
+          lastPrice: 40,
+          change: 2,
+          changePercent: 5,
+          marketCap: 100_000_000_000,
+        },
+        {
+          symbol: "TOO_CHEAP",
+          companyName: "Cheap Corp",
+          exchange: "nasdaq",
+          lastPrice: 5,
+          change: 2,
+          changePercent: 5,
+          marketCap: 100_000_000_000,
+        },
+        {
+          symbol: "LOSER",
+          companyName: "Down Corp",
+          exchange: "nasdaq",
+          lastPrice: 40,
+          change: -2,
+          changePercent: -5,
+          marketCap: 100_000_000_000,
+        },
       ];
       DynamicMarketScreener.setTestListingsFixture(listings);
 
@@ -490,7 +552,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
 
       expect(result.status).toBe("no_universe");
       expect(result.discovery?.candidateCount).toBe(0);
-      expect(result.discovery?.message).toContain("Dynamic all-exchange listing request returned no rows");
+      expect(result.discovery?.message).toContain(
+        "Dynamic all-exchange listing request returned no rows",
+      );
     });
 
     it("NLQ classifies 'Preview buy 10 shares of NVDA at market' and executeNLQQueryAsync drafts order with live quote", async () => {
@@ -519,24 +583,32 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
   // =========================================================================
   describe("Security Layer & Aspect-Oriented Sandbox Guards", () => {
     it("etrade_auth_status MCP command inspects token health and active environment", async () => {
-      const res = await McpToolFactory.executeTool("etrade_auth_status", {}, {
-        env: mockEnv,
-        orm,
-        sessionId,
-        audit: vi.fn(),
-      });
+      const res = await executePlatformMcpTool(
+        "etrade_auth_status",
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId,
+          audit: vi.fn(),
+        },
+      );
       expect(res.broker).toBe("etrade");
       expect(res.environment).toBe("paper");
       expect(res.activeEnvironment).toBeDefined();
     });
 
     it("etrade_account_discovery MCP command discovers account list via real API contract", async () => {
-      const res = await McpToolFactory.executeTool("etrade_account_discovery", {}, {
-        env: mockEnv,
-        orm,
-        sessionId,
-        audit: vi.fn(),
-      });
+      const res = await executePlatformMcpTool(
+        "etrade_account_discovery",
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId,
+          audit: vi.fn(),
+        },
+      );
       expect(res.accounts).toBeDefined();
       expect(Array.isArray(res.accounts)).toBe(true);
       expect(res.count).toBe(res.accounts.length);
@@ -567,7 +639,10 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // Userinfo trick: the real host IS api.etrade.com (production). The old
       // substring check saw "apisb.etrade.com" inside the userinfo and let it through.
       expect(() => {
-        assertSandboxUrlSafety("https://apisb.etrade.com@api.etrade.com/v1/market/quote/NVDA.json", false);
+        assertSandboxUrlSafety(
+          "https://apisb.etrade.com@api.etrade.com/v1/market/quote/NVDA.json",
+          false,
+        );
       }).toThrowError(/SECURITY VIOLATION/);
 
       // Percent-encoded host: invisible to the substring check, decoded by the URL parser.
@@ -616,17 +691,19 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_ENVIRONMENT: "sandbox",
       } as Env;
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         // 1. Initial place call fails with E*TRADE timeout error
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
               Error: {
-                message: "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
+                message:
+                  "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
               },
             }),
-            { status: 400 }
-          )
+            { status: 400 },
+          ),
         )
         // 2. Auto-recovery calls previewOrder with a fresh unique clientOrderId
         .mockResolvedValueOnce(
@@ -637,8 +714,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 Order: [{ estimatedTotalAmount: 198.0 }],
               },
             }),
-            { status: 200 }
-          )
+            { status: 200 },
+          ),
         )
         // 3. Auto-recovery re-submits placeOrder with the new previewId and fresh clientOrderId
         .mockResolvedValueOnce(
@@ -648,8 +725,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 OrderIds: [{ orderId: "888222" }],
               },
             }),
-            { status: 200 }
-          )
+            { status: 200 },
+          ),
         );
 
       const tradingService = new ETradeService(orm, liveEnv, "test-user");
@@ -684,7 +761,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_ENVIRONMENT: "sandbox",
       } as Env;
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         // fetchAccounts fails because user has no stored OAuth tokens
         .mockResolvedValueOnce(new Response("Unauthorized", { status: 401 }));
 
@@ -702,7 +780,9 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(res.success).toBe(false);
       expect(res.status).toBe("failed");
       expect(res.message).toContain("E*TRADE Execution Blocked");
-      expect(res.message).toMatch(/Account Not Connected|No active brokerage account|Session Expired|Token rejected/i);
+      expect(res.message).toMatch(
+        /Account Not Connected|No active brokerage account|Session Expired|Token rejected/i,
+      );
       // Ensure it never attempted to place an order to /accounts//orders/place
       const calledUrls = fetchSpy.mock.calls.map((c) => String(c[0]));
       expect(calledUrls.some((u) => u.includes("/accounts//orders/place"))).toBe(false);
@@ -718,17 +798,19 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_ENVIRONMENT: "sandbox",
       } as Env;
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         // 1. Initial place call fails with timeout because previewId was omitted/expired
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
               Error: {
-                message: "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
+                message:
+                  "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
               },
             }),
-            { status: 400 }
-          )
+            { status: 400 },
+          ),
         )
         // 2. Auto-recovery previewOrder acquires previewId
         .mockResolvedValueOnce(
@@ -739,8 +821,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 Order: [{ estimatedTotalAmount: 293.0 }],
               },
             }),
-            { status: 200 }
-          )
+            { status: 200 },
+          ),
         )
         // 3. placeOrder executes with acquired previewId
         .mockResolvedValueOnce(
@@ -750,8 +832,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 OrderIds: [{ orderId: "333444" }],
               },
             }),
-            { status: 200 }
-          )
+            { status: 200 },
+          ),
         );
 
       const tradingService = new ETradeService(orm, liveEnv, "test-user");
@@ -786,17 +868,19 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_ENVIRONMENT: "sandbox",
       } as Env;
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         // 1. Initial place call fails with timeout
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
               Error: {
-                message: "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
+                message:
+                  "For your protection, we have timed out your original order request. If you would like to place this order, please resubmit it now.",
               },
             }),
-            { status: 400 }
-          )
+            { status: 400 },
+          ),
         )
         // 2. previewOrder returns XML format
         .mockResolvedValueOnce(
@@ -805,8 +889,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
               <PreviewIds><previewId>777999</previewId></PreviewIds>
               <Order><estimatedTotalAmount>293.00</estimatedTotalAmount></Order>
             </PreviewOrderResponse>`,
-            { status: 200, headers: { "Content-Type": "application/xml" } }
-          )
+            { status: 200, headers: { "Content-Type": "application/xml" } },
+          ),
         )
         // 3. Retry placeOrder succeeds
         .mockResolvedValueOnce(
@@ -816,8 +900,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 OrderIds: [{ orderId: "666111" }],
               },
             }),
-            { status: 200 }
-          )
+            { status: 200 },
+          ),
         );
 
       const tradingService = new ETradeService(orm, liveEnv, "test-user");
@@ -846,7 +930,12 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         idFromName: (name: string) => name,
         get: (_id: unknown) => ({
           fetch: async (request: Request) => {
-            const payload = await request.json() as { op: string; ns: string; key: string; value?: string };
+            const payload = (await request.json()) as {
+              op: string;
+              ns: string;
+              key: string;
+              value?: string;
+            };
             const key = `${payload.ns}:${payload.key}`;
             if (payload.op === "get") return Response.json({ value: tokenStore.get(key) ?? null });
             if (payload.op === "put") {
@@ -887,14 +976,14 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                     All: {
                       lastTrade: 54.43,
                       bid: 54.22,
-                      ask: 54.30,
+                      ask: 54.3,
                       companyName: "Bank of America Corporation",
                     },
                   },
                 ],
               },
             }),
-            { status: 200 }
+            { status: 200 },
           );
         }
         if (url.includes("/orders/preview")) {
@@ -907,7 +996,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
                 </Message>
               </messageList>
             </PreviewOrderResponse>`,
-            { status: 200 }
+            { status: 200 },
           );
         }
         return new Response("Not Found", { status: 404 });
@@ -920,7 +1009,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         action: "BUY",
         quantity: 1,
         orderType: "LIMIT",
-        limitPrice: 43.30,
+        limitPrice: 43.3,
       });
 
       expect(draft).toBeDefined();
@@ -928,29 +1017,53 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(draft.status).toBe("previewed");
       expect(draft.symbol).toBe("BAC");
       expect(draft.quantity).toBe(1);
-      expect(draft.limitPrice).toBe(43.30);
+      expect(draft.limitPrice).toBe(43.3);
       expect(draft.proposerDid).toBe("did:agent:openaimp:trading");
       expect(draft.authorizerDid).toBe("did:user:github:openaimp");
-      expect(draft.previewNotes).toContain("Proposed limit price $43.30 is outside prevailing market collar");
+      expect(draft.previewNotes).toContain(
+        "Proposed limit price $43.30 is outside prevailing market collar",
+      );
     });
 
     it("requires a connected broker preview for option strategies and never falls back to simulated pricing", async () => {
-      const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Underlying quote must not be requested for an option strategy"));
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(
+          new Error("Underlying quote must not be requested for an option strategy"),
+        );
       const optionLegs: TradingOrderLeg[] = [
-        { underlyingSymbol: "CRWV", securityType: "OPTN", side: "SELL", quantity: 1, optionType: "PUT", strike: 30, expirationDate: "2026-11-20" },
-        { underlyingSymbol: "CRWV", securityType: "OPTN", side: "BUY", quantity: 1, optionType: "PUT", strike: 25, expirationDate: "2026-11-20" },
+        {
+          underlyingSymbol: "CRWV",
+          securityType: "OPTN",
+          side: "SELL",
+          quantity: 1,
+          optionType: "PUT",
+          strike: 30,
+          expirationDate: "2026-11-20",
+        },
+        {
+          underlyingSymbol: "CRWV",
+          securityType: "OPTN",
+          side: "BUY",
+          quantity: 1,
+          optionType: "PUT",
+          strike: 25,
+          expirationDate: "2026-11-20",
+        },
       ];
       try {
-        await expect(new ETradeService(orm, mockEnv, "openaimp").previewOrderRemote({
-          sessionId: "openaimp",
-          symbol: "CRWV",
-          orderAction: "BUY",
-          quantity: 1,
-          orderType: "LIMIT",
-          limitPrice: 0.75,
-          optionLegs,
-          strategyNetDebit: -75,
-        })).rejects.toThrow(/Connect and authorize E\*TRADE/);
+        await expect(
+          new ETradeService(orm, mockEnv, "openaimp").previewOrderRemote({
+            sessionId: "openaimp",
+            symbol: "CRWV",
+            orderAction: "BUY",
+            quantity: 1,
+            orderType: "LIMIT",
+            limitPrice: 0.75,
+            optionLegs,
+            strategyNetDebit: -75,
+          }),
+        ).rejects.toThrow(/Connect and authorize E\*TRADE/);
 
         expect(fetchSpy).not.toHaveBeenCalled();
       } finally {
@@ -966,15 +1079,17 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
 
     it("searches the dynamic listings table by ticker and company name", async () => {
       try {
-        DynamicMarketScreener.setTestListingsFixture([{
-          symbol: "DELL",
-          companyName: "Dell Technologies Inc.",
-          exchange: "nasdaq",
-          lastPrice: 120,
-          change: 1,
-          changePercent: 0.84,
-          marketCap: 50_000_000_000,
-        }]);
+        DynamicMarketScreener.setTestListingsFixture([
+          {
+            symbol: "DELL",
+            companyName: "Dell Technologies Inc.",
+            exchange: "nasdaq",
+            lastPrice: 120,
+            change: 1,
+            changePercent: 0.84,
+            marketCap: 50_000_000_000,
+          },
+        ]);
         const tradingService = new ETradeService(orm, mockEnv, "test-user");
         const res = await tradingService.screenMarketsAsync({ search: "DELL" });
         expect(res.ledger.universeSymbols).toContain("DELL");
@@ -988,23 +1103,28 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       DynamicMarketScreener.setTestUniverseFixture([]);
       try {
         const screener = new DynamicMarketScreener();
-        const res = screener.screenWithQuotes([{
-          symbol: "CUSTOM",
-          companyName: "Custom Corp",
-          lastPrice: 100,
-          price: 100,
-          change: 1,
-          changePercent: 1,
-          bid: 99.9,
-          ask: 100.1,
-          volume: 1000,
-          open: 99,
-          high: 101,
-          low: 98,
-          week52High: 120,
-          week52Low: 80,
-          timestamp: new Date().toISOString(),
-        }], { maxRsi: 40 });
+        const res = screener.screenWithQuotes(
+          [
+            {
+              symbol: "CUSTOM",
+              companyName: "Custom Corp",
+              lastPrice: 100,
+              price: 100,
+              change: 1,
+              changePercent: 1,
+              bid: 99.9,
+              ask: 100.1,
+              volume: 1000,
+              open: 99,
+              high: 101,
+              low: 98,
+              week52High: 120,
+              week52Low: 80,
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          { maxRsi: 40 },
+        );
         expect(res.stocks).toHaveLength(0);
         expect(res.ledger.rejections[0].reason).toContain("N/A");
       } finally {
@@ -1013,4 +1133,3 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
   });
 });
-

@@ -17,6 +17,8 @@
  * logins and delivery addresses stay server-side.
  */
 import { apiFetch } from "./apiFetch";
+import { defaultUniverseId } from "../config/defaultUniverse";
+import { UNIVERSE_DEFINITIONS } from "@supra/tap/client";
 import { platformApiClient } from "./v2/apiClient";
 import {
   buildScheduleSubmission,
@@ -56,7 +58,12 @@ export interface CancelAllResult {
   pausedPreserved: number;
 }
 
-export type ClearableTable = "mas_async_jobs" | "mas_job_outcomes" | "mas_job_outcomes_meta" | "mas_events" | "unified_schedules";
+export type ClearableTable =
+  | "mas_async_jobs"
+  | "mas_job_outcomes"
+  | "mas_job_outcomes_meta"
+  | "mas_events"
+  | "unified_schedules";
 
 export interface ClearTablePreview {
   table: string;
@@ -142,7 +149,10 @@ async function postJson(path: string, body: Record<string, unknown>): Promise<un
   });
   const data = await readJson(response);
   if (!response.ok) {
-    const message = isRecord(data) && typeof data.error === "string" ? data.error : `Request failed: ${response.status}`;
+    const message =
+      isRecord(data) && typeof data.error === "string"
+        ? data.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
   return data;
@@ -175,9 +185,16 @@ async function postTyped(
 }
 
 export async function fetchQueueDump(): Promise<QueueDump> {
-  const { data: rawData, error, response } = await platformApiClient.GET("/api/v2/tik/api_tik_schedule_list");
+  const {
+    data: rawData,
+    error,
+    response,
+  } = await platformApiClient.GET("/api/v2/tik/api_tik_schedule_list");
   if (!response.ok) {
-    const message = isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+    const message =
+      isRecord(error) && typeof error.error === "string"
+        ? error.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
   const data: unknown = isRecord(rawData) && "data" in rawData ? rawData.data : rawData;
@@ -191,13 +208,27 @@ export async function fetchQueueDump(): Promise<QueueDump> {
     const payload = isRecord(item.payload) ? item.payload : undefined;
     return {
       id: requireString(item.id, "id"),
-      callback: requireString(item.callback ?? item.operation ?? (isRecord(item.provenance) ? item.provenance.callback : undefined), "callback"),
-      type: optionalString(item.type ?? item.scheduleType ?? (isRecord(item.provenance) ? item.provenance.scheduleType : undefined)),
+      callback: requireString(
+        item.callback ??
+          item.operation ??
+          (isRecord(item.provenance) ? item.provenance.callback : undefined),
+        "callback",
+      ),
+      type: optionalString(
+        item.type ??
+          item.scheduleType ??
+          (isRecord(item.provenance) ? item.provenance.scheduleType : undefined),
+      ),
       cron: optionalString(item.cron),
-      intervalSeconds: optionalNumber(item.intervalSeconds ?? (isRecord(item.provenance) ? item.provenance.intervalSeconds : undefined)),
+      intervalSeconds: optionalNumber(
+        item.intervalSeconds ??
+          (isRecord(item.provenance) ? item.provenance.intervalSeconds : undefined),
+      ),
       time: optionalNumber(item.time),
       nextRun: optionalString(item.nextRun),
-      paused: optionalBoolean(item.paused ?? (typeof item.state === "string" ? item.state !== "active" : undefined)),
+      paused: optionalBoolean(
+        item.paused ?? (typeof item.state === "string" ? item.state !== "active" : undefined),
+      ),
       universe: payload ? optionalString(payload.universe) : undefined,
     };
   });
@@ -211,14 +242,19 @@ export async function previewCancelAll(): Promise<CancelAllPreview> {
   const raw = await postTyped(
     platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: {} }),
   );
-  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw; if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
+  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw;
+  if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
     throw new Error("Malformed cancel-all preview: wouldCancel must be an array");
   }
   return {
     confirmRequired: data.confirmRequired === true,
     wouldCancel: data.wouldCancel.map((item) => {
-      if (!isRecord(item)) throw new Error("Malformed cancel-all preview: wouldCancel row must be an object");
-      return { id: requireString(item.id, "id"), callback: requireString(item.callback, "callback") };
+      if (!isRecord(item))
+        throw new Error("Malformed cancel-all preview: wouldCancel row must be an object");
+      return {
+        id: requireString(item.id, "id"),
+        callback: requireString(item.callback, "callback"),
+      };
     }),
     wouldCancelCount: requireNumber(data.wouldCancelCount, "wouldCancelCount"),
     pausedPreserved: requireNumber(data.pausedPreserved, "pausedPreserved"),
@@ -229,12 +265,14 @@ export async function confirmCancelAll(): Promise<CancelAllResult> {
   const raw = await postTyped(
     platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: { confirm: true } }),
   );
-  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw; if (!isRecord(data)) {
+  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw;
+  if (!isRecord(data)) {
     throw new Error("Malformed cancel-all result: expected an object");
   }
   const failed = Array.isArray(data.failed)
     ? data.failed.map((item) => {
-        if (!isRecord(item)) throw new Error("Malformed cancel-all result: failed row must be an object");
+        if (!isRecord(item))
+          throw new Error("Malformed cancel-all result: failed row must be an object");
         return { id: requireString(item.id, "id"), error: requireString(item.error, "error") };
       })
     : [];
@@ -264,7 +302,10 @@ export async function previewClearTable(table: ClearableTable): Promise<ClearTab
   };
 }
 
-export async function confirmClearTable(table: ClearableTable, statuses?: string[]): Promise<ClearTableResult> {
+export async function confirmClearTable(
+  table: ClearableTable,
+  statuses?: string[],
+): Promise<ClearTableResult> {
   const data = await postJson("/api/maintenance/clear-table", {
     table,
     confirm: true,
@@ -305,7 +346,7 @@ function track1FormState(
     jobType,
     targetSymbols: "",
     maxItems: 100,
-    targetUniverse: "NASDAQ100",
+    targetUniverse: defaultUniverseId(),
     sector: "ALL",
     minPrice: "",
     maxPrice: "",
@@ -352,17 +393,27 @@ export function track1RecreatePlan(): Track1PlanItem[] {
   const specs: Array<{ label: string; state: ScheduleFormState }> = [
     {
       label: "Stock pre-market",
-      state: track1FormState("marketScreen", "cron", { cron: "30 12 * * 1-5" }, {
-        slackChannel: "#screener_slack_channel",
-        emailTo: "dhmprstw@gmail.com",
-      }),
+      state: track1FormState(
+        "marketScreen",
+        "cron",
+        { cron: "30 12 * * 1-5" },
+        {
+          slackChannel: "#screener_slack_channel",
+          emailTo: "dhmprstw@gmail.com",
+        },
+      ),
     },
     {
       label: "Stock intra-day",
-      state: track1FormState("marketScreen", "cron", { cron: "30 16 * * 1-5" }, {
-        slackChannel: "#screener_slack_channel",
-        emailTo: "dhmprstw@gmail.com",
-      }),
+      state: track1FormState(
+        "marketScreen",
+        "cron",
+        { cron: "30 16 * * 1-5" },
+        {
+          slackChannel: "#screener_slack_channel",
+          emailTo: "dhmprstw@gmail.com",
+        },
+      ),
     },
     {
       label: "Options NASDAQ100",
@@ -370,9 +421,14 @@ export function track1RecreatePlan(): Track1PlanItem[] {
     },
     {
       label: "Options SP100",
-      state: track1FormState("optionsAnalysis", "interval", { intervalSeconds: 3600 }, {
-        targetUniverse: "SP100",
-      }),
+      state: track1FormState(
+        "optionsAnalysis",
+        "interval",
+        { intervalSeconds: 3600 },
+        {
+          targetUniverse: UNIVERSE_DEFINITIONS.find((d) => d.id === "sp100")?.alias ?? "",
+        },
+      ),
     },
   ];
   return specs.map(({ label, state }) => {
@@ -380,7 +436,10 @@ export function track1RecreatePlan(): Track1PlanItem[] {
     if ("error" in built) {
       throw new Error(`Track 1 plan for ${label} failed validation: ${built.error}`);
     }
-    const criteriaError = validateScheduleCriteriaClient(built.requestBody.callback, built.requestBody.payload);
+    const criteriaError = validateScheduleCriteriaClient(
+      built.requestBody.callback,
+      built.requestBody.payload,
+    );
     if (criteriaError) {
       throw new Error(`Track 1 plan for ${label} failed criteria validation: ${criteriaError}`);
     }
@@ -388,8 +447,14 @@ export function track1RecreatePlan(): Track1PlanItem[] {
     // shape the panel renders and posts. A shape change in the builder
     // fails here, loudly, instead of posting a malformed create.
     const raw = built.requestBody as Record<string, unknown>;
-    if (typeof raw.callback !== "string" || typeof raw.scheduleType !== "string" || !isRecord(raw.payload)) {
-      throw new Error(`Track 1 plan for ${label} has a malformed body: callback, scheduleType, and payload are required`);
+    if (
+      typeof raw.callback !== "string" ||
+      typeof raw.scheduleType !== "string" ||
+      !isRecord(raw.payload)
+    ) {
+      throw new Error(
+        `Track 1 plan for ${label} has a malformed body: callback, scheduleType, and payload are required`,
+      );
     }
     return {
       label,
@@ -410,14 +475,29 @@ export async function recreateTrack1(): Promise<RecreateResultItem[]> {
   for (const item of plan) {
     try {
       const data = await postTyped(
-        platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, { body: { operation: item.requestBody.callback, cron: item.requestBody.cron, provenance: { ...item.requestBody, label: item.label } } } as never),
+        platformApiClient.POST(
+          "/api/v2/tik/api_tik_schedule_create" as never,
+          {
+            body: {
+              operation: item.requestBody.callback,
+              cron: item.requestBody.cron,
+              provenance: { ...item.requestBody, label: item.label },
+            },
+          } as never,
+        ),
       );
-      const payload = isRecord(data) && isRecord(data.data) ? data.data : data; if (!isRecord(payload) || (payload.success !== true && typeof payload.id !== "string")) {
-        const message = isRecord(payload) && typeof payload.error === "string" ? payload.error : "Create failed";
+      const payload = isRecord(data) && isRecord(data.data) ? data.data : data;
+      if (!isRecord(payload) || (payload.success !== true && typeof payload.id !== "string")) {
+        const message =
+          isRecord(payload) && typeof payload.error === "string" ? payload.error : "Create failed";
         results.push({ label: item.label, ok: false, error: message });
         continue;
       }
-      const schedule = isRecord(payload.schedule) ? payload.schedule : isRecord(payload) ? payload : undefined;
+      const schedule = isRecord(payload.schedule)
+        ? payload.schedule
+        : isRecord(payload)
+          ? payload
+          : undefined;
       results.push({
         label: item.label,
         ok: true,
@@ -425,7 +505,11 @@ export async function recreateTrack1(): Promise<RecreateResultItem[]> {
         duplicate: payload.duplicate === true,
       });
     } catch (err) {
-      results.push({ label: item.label, ok: false, error: err instanceof Error ? err.message : String(err) });
+      results.push({
+        label: item.label,
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
   return results;
@@ -452,12 +536,7 @@ export type SelectiveSqlRow =
   | "mas_events"
   | "unified_schedules";
 
-export type SelectiveKvRow =
-  | "memberships"
-  | "tokens"
-  | "bindings"
-  | "marker"
-  | "sessions";
+export type SelectiveKvRow = "memberships" | "tokens" | "bindings" | "marker" | "sessions";
 
 export interface KvWipeRowResult {
   row: string;
@@ -491,7 +570,9 @@ export async function previewKvWipe(rows: SelectiveKvRow[]): Promise<KvWipeRowRe
   });
   if (!response.ok) {
     const message =
-      isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+      isRecord(error) && typeof error.error === "string"
+        ? error.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
   return parseKvWipeRows(data);
@@ -503,7 +584,9 @@ export async function confirmKvWipe(rows: SelectiveKvRow[]): Promise<KvWipeRowRe
   });
   if (!response.ok) {
     const message =
-      isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+      isRecord(error) && typeof error.error === "string"
+        ? error.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
   return parseKvWipeRows(data);
@@ -537,7 +620,10 @@ export async function exportAuditEvents(): Promise<AuditExport> {
   const response = await apiFetch("/api/maintenance/events-export");
   const data = await readJson(response);
   if (!response.ok) {
-    const message = isRecord(data) && typeof data.error === "string" ? data.error : `Request failed: ${response.status}`;
+    const message =
+      isRecord(data) && typeof data.error === "string"
+        ? data.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
   if (!isRecord(data) || !Array.isArray(data.events)) {
@@ -554,7 +640,10 @@ export async function purgeSessionMessages(): Promise<void> {
   const response = await apiFetch("/api/clear?purge=true", { method: "POST" });
   const data = await readJson(response);
   if (!response.ok) {
-    const message = isRecord(data) && typeof data.error === "string" ? data.error : `Request failed: ${response.status}`;
+    const message =
+      isRecord(data) && typeof data.error === "string"
+        ? data.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
 }

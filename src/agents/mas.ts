@@ -1,4 +1,5 @@
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { didAttestationKey } from "../config/envBindings";
 import { tool } from "ai";
 import { z } from "zod";
 import type { AgentName, Env } from "../types";
@@ -20,10 +21,7 @@ import { getAiSearchCache, aiSearchCacheKey } from "../services/aiSearchCache";
 import { searchAiSearchNamespaceChunks } from "./aiSearchPaths";
 import { searchScheduledReports } from "../services/scheduledReports";
 // Issue #1169 (S2, flag-gated): corpus provenance on index chunks.
-import {
-  attachCorpusProvenance,
-  isKnowledgeServingEnabled,
-} from "../services/knowledgeCorpus";
+import { attachCorpusProvenance, isKnowledgeServingEnabled } from "../services/knowledgeCorpus";
 // Issue #2345 (#1976 step 3a): the payment-ledger and memory
 // tools run on the data layer's ports, composed here from the
 // same handle the factory already receives — the raw
@@ -42,16 +40,28 @@ export interface MASOptions {
   env: Env;
   sessionId: string;
   requestId: string;
-  audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
+  audit: (
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ) => void;
 }
 
 export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
   // #7530 DO-exit: ORM ports over D1 (AGENT_DB), fail-closed.
-  const ormPorts = createOrmPorts(resolveAgentDbBinding(env));
+  // Lazy: construction/surface listing must not require AGENT_DB;
+  // D1-backed tool execution still fail-closes by name on first use.
+  let ormPortsCache: ReturnType<typeof createOrmPorts> | undefined;
+  const ormPorts = () => (ormPortsCache ??= createOrmPorts(resolveAgentDbBinding(env)));
   const searchKnowledge = tool({
-    description: "Search the organization's knowledge base using Cloudflare AI Search RAG. Use for factual inquiries, documented product features, release notes, or policies.",
+    description:
+      "Search the organization's knowledge base using Cloudflare AI Search RAG. Use for factual inquiries, documented product features, release notes, or policies.",
     inputSchema: z.object({
-      query: z.string().min(1).max(500).describe("The concise search query or topic to retrieve documents for"),
+      query: z
+        .string()
+        .min(1)
+        .max(500)
+        .describe("The concise search query or topic to retrieve documents for"),
     }),
     execute: async ({ query }) => {
       // Issue #278: bounded in-isolate TTL cache, keyed by query + session
@@ -115,9 +125,7 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
         // expire (<= 5 minutes, in-isolate) — a documented limit,
         // not a second cache.
         const servingOn = isKnowledgeServingEnabled(env);
-        const servingChunks = servingOn
-          ? chunks.map((c) => attachCorpusProvenance(c))
-          : chunks;
+        const servingChunks = servingOn ? chunks.map((c) => attachCorpusProvenance(c)) : chunks;
         // Cross-cutting (S2): provenance application is logged via
         // the repo's console-stream idiom — counts and flag state
         // only, never chunk content, keys, or logins.
@@ -139,7 +147,10 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
               ? `Retrieved ${reports.length} scheduled-run report(s) and ${chunks.length} factual documents from Cloudflare AI Search.`
               : `Retrieved ${chunks.length} factual documents from Cloudflare AI Search.`
             : "No custom indexed documents found in the Cloudflare AI Search knowledge base. Synthesize a helpful, authoritative response from general knowledge, clearly informing the user that no specific internal documents were indexed.",
-          source: reports.length > 0 ? "Scheduled reports + Cloudflare AI Search" : "Cloudflare AI Search",
+          source:
+            reports.length > 0
+              ? "Scheduled reports + Cloudflare AI Search"
+              : "Cloudflare AI Search",
         };
         cache.set(cacheKey, result);
         audit("search.completed", "search", {
@@ -172,13 +183,23 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
   const userDid = getUserDid(sessionId);
 
   const draftPayment = tool({
-    description: "Draft a payment operation (charge, refund, invoice, or payout) across Stripe, PayPal, Lemon Squeezy, or Sandbox. Safety guarantee: Creates a cryptographically signed authorization draft with Agent DIDs pending human approval.",
+    description:
+      "Draft a payment operation (charge, refund, invoice, or payout) across Stripe, PayPal, Lemon Squeezy, or Sandbox. Safety guarantee: Creates a cryptographically signed authorization draft with Agent DIDs pending human approval.",
     inputSchema: z.object({
-      action: z.enum(["charge", "refund", "invoice", "payout"]).describe("The financial operation to draft"),
+      action: z
+        .enum(["charge", "refund", "invoice", "payout"])
+        .describe("The financial operation to draft"),
       amount: z.number().positive().max(100000).describe("Monetary amount"),
-      currency: z.string().length(3).default("USD").describe("Three-letter ISO currency code, e.g. USD, EUR, GBP"),
+      currency: z
+        .string()
+        .length(3)
+        .default("USD")
+        .describe("Three-letter ISO currency code, e.g. USD, EUR, GBP"),
       customer: z.string().min(1).max(200).describe("Customer name or account identifier"),
-      gateway: z.enum(["stripe", "paypal", "lemonsqueezy", "sandbox"]).default("stripe").describe("Target payment gateway provider"),
+      gateway: z
+        .enum(["stripe", "paypal", "lemonsqueezy", "sandbox"])
+        .default("stripe")
+        .describe("Target payment gateway provider"),
       note: z.string().optional().describe("Optional note or reference for the payment"),
     }),
     execute: async (input) => {
@@ -186,20 +207,23 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
       const now = new Date().toISOString();
       const gateway = (input.gateway || "stripe") as SupportedGateway;
 
-      const didProof = await createDidAttestation({
-        draftId,
-        action: input.action,
-        amount: input.amount,
-        currency: input.currency,
-        customer: input.customer,
-        gateway,
-        proposerDid: AGENT_DIDS.PAYMENTS,
-        authorizerDid: userDid,
-      }, env.DID_ATTESTATION_KEY);
+      const didProof = await createDidAttestation(
+        {
+          draftId,
+          action: input.action,
+          amount: input.amount,
+          currency: input.currency,
+          customer: input.customer,
+          gateway,
+          proposerDid: AGENT_DIDS.PAYMENTS,
+          authorizerDid: userDid,
+        },
+        didAttestationKey(env),
+      );
 
       let inserted = false;
       try {
-        await ormPorts.transactions.replace({
+        await ormPorts().transactions.replace({
           id: draftId,
           sessionId,
           action: input.action,
@@ -255,11 +279,15 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
   });
 
   const createTaskDraft = tool({
-    description: "Draft a task or reminder for the user or organization. Returns a structured task proposal for user confirmation.",
+    description:
+      "Draft a task or reminder for the user or organization. Returns a structured task proposal for user confirmation.",
     inputSchema: z.object({
       title: z.string().min(1).max(300).describe("Task title or summary"),
       dueDate: z.string().optional().describe("Optional target deadline or ISO date"),
-      priority: z.enum(["low", "medium", "high", "urgent"]).default("medium").describe("Urgency level"),
+      priority: z
+        .enum(["low", "medium", "high", "urgent"])
+        .default("medium")
+        .describe("Urgency level"),
       assignee: z.string().optional().describe("Assignee name or role"),
     }),
     execute: async (input) => {
@@ -277,20 +305,30 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
   });
 
   const confirmDraft = tool({
-    description: "Execute, authorize, or reject a previously proposed payment draft (pay_xxx) or task proposal (task_xxx) after explicit human confirmation.",
+    description:
+      "Execute, authorize, or reject a previously proposed payment draft (pay_xxx) or task proposal (task_xxx) after explicit human confirmation.",
     inputSchema: z.object({
-      draftId: z.string().describe("The ID of the draft to confirm or reject (e.g. pay_xxx or task_xxx)"),
-      decision: z.enum(["approved", "rejected"]).describe("Human decision: 'approved' or 'rejected'"),
-      note: z.string().optional().describe("Optional confirmation rationale or human reviewer note"),
+      draftId: z
+        .string()
+        .describe("The ID of the draft to confirm or reject (e.g. pay_xxx or task_xxx)"),
+      decision: z
+        .enum(["approved", "rejected"])
+        .describe("Human decision: 'approved' or 'rejected'"),
+      note: z
+        .string()
+        .optional()
+        .describe("Optional confirmation rationale or human reviewer note"),
     }),
     execute: async ({ draftId, decision, note }) => {
       const isPayment = draftId.startsWith("pay_");
       const now = new Date().toISOString();
 
       if (isPayment) {
-        let existingTx: Awaited<ReturnType<typeof ormPorts.transactions.findById>>;
+        let existingTx: Awaited<
+          ReturnType<ReturnType<typeof createOrmPorts>["transactions"]["findById"]>
+        >;
         try {
-          existingTx = await ormPorts.transactions.findById(draftId);
+          existingTx = await ormPorts().transactions.findById(draftId);
         } catch (err) {
           const errorMsg = err instanceof Error ? err.message : String(err);
           audit("payment.confirm_failed", "payments", {
@@ -332,7 +370,8 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
               customer,
               gateway,
               userLogin: sessionId,
-              description: note || existingTx.note || `Payment of ${amount} ${currency} for ${customer}`,
+              description:
+                note || existingTx.note || `Payment of ${amount} ${currency} for ${customer}`,
             });
             checkoutUrl = gatewayResult.checkoutUrl;
             gatewayRef = gatewayResult.gatewayRef;
@@ -349,7 +388,7 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
           }
 
           try {
-            await ormPorts.transactions.update(draftId, {
+            await ormPorts().transactions.update(draftId, {
               status: "completed",
               gatewayRef,
               checkoutUrl,
@@ -393,7 +432,7 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
           return payload;
         } else {
           try {
-            await ormPorts.transactions.update(draftId, {
+            await ormPorts().transactions.update(draftId, {
               status: "rejected",
               authorizerDid: userDid,
               note: note || "Rejected by human reviewer",
@@ -435,7 +474,9 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
         status,
         decision,
         executedAt: now,
-        note: note || (decision === "approved" ? "Human confirmed operation" : "Operation rejected by user"),
+        note:
+          note ||
+          (decision === "approved" ? "Human confirmed operation" : "Operation rejected by user"),
         auditNotice:
           decision === "approved"
             ? "Task confirmed and added to scheduled execution queue."
@@ -447,32 +488,41 @@ export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
   });
 
   const rememberFact = tool({
-    description: "Persist a key fact, user preference, or project context into durable SQLite memory for this user session.",
+    description:
+      "Persist a key fact, user preference, or project context into durable SQLite memory for this user session.",
     inputSchema: z.object({
-      key: z.string().min(1).max(100).describe("Descriptive memory key (e.g. 'preferred_tone', 'client_project')"),
+      key: z
+        .string()
+        .min(1)
+        .max(100)
+        .describe("Descriptive memory key (e.g. 'preferred_tone', 'client_project')"),
       value: z.string().min(1).max(2000).describe("The information to store"),
     }),
     execute: async ({ key, value }) => {
       const normalizedKey = key.trim().toLowerCase();
       const now = new Date().toISOString();
-      await ormPorts.memory.upsert({ key: normalizedKey, value, updatedAt: now });
+      await ormPorts().memory.upsert({ key: normalizedKey, value, updatedAt: now });
       audit("memory.remembered", "memory", { key: normalizedKey, value });
       return { stored: true, key: normalizedKey, value, updatedAt: now };
     },
   });
 
   const recallFacts = tool({
-    description: "Recall all stored memory facts and user preferences recorded during this session.",
+    description:
+      "Recall all stored memory facts and user preferences recorded during this session.",
     inputSchema: z.object({
       filter: z.string().optional().describe("Optional keyword to filter stored memories"),
     }),
     execute: async ({ filter }) => {
       const records =
         filter && filter.trim()
-          ? await ormPorts.memory.search(filter, 50)
-          : await ormPorts.memory.listRecent(50);
-      const facts: Array<{ key: string; value: string; updated_at: string }> =
-        records.map((r) => ({ key: r.key, value: r.value, updated_at: r.updatedAt }));
+          ? await ormPorts().memory.search(filter, 50)
+          : await ormPorts().memory.listRecent(50);
+      const facts: Array<{ key: string; value: string; updated_at: string }> = records.map((r) => ({
+        key: r.key,
+        value: r.value,
+        updated_at: r.updatedAt,
+      }));
       audit("memory.recalled", "memory", { count: facts.length, filter });
       return { count: facts.length, facts };
     },

@@ -1,8 +1,7 @@
-/** Issue #7743 — catalogue: accountType picker. */
+/** #7954 — accountType picker DERIVED from SupraReg seed definitions. */
+import { ACCOUNT_TYPE_DEFINITIONS } from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const ACCOUNT_TYPES: readonly PickerEntry[] = [
-  picker("accountType", "margin", "margin", "Account type margin.", "account", 1),
-  picker("accountType", "cash", "cash", "Account type cash.", "account", 2),
-  picker("accountType", "retirement", "retirement", "Account type retirement.", "account", 3),
-];
+export const ACCOUNT_TYPES: readonly PickerEntry[] = ACCOUNT_TYPE_DEFINITIONS.map((d, i) =>
+  picker("accountType", d.id, d.shortName, d.description, d.capability, i + 1),
+);

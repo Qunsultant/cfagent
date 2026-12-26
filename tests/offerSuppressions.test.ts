@@ -187,7 +187,7 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     expect(INITIAL_SCHEMA_SQL).toContain("`rank` integer");
     expect(SEEDS_SQL).not.toContain("INSERT INTO"); // #7654: prod-free rank 1 is a spine seed row
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
   });
 

@@ -14,7 +14,7 @@
  */
 
 import type { ResearchLeg } from "../services/researchEconomics";
-import type { ResearchReport, TradeCard } from "../services/researchPipeline";
+import type { ResearchReport, TradeCard } from "../services/researchTypes";
 import { canonicalResearchRulesJson } from "../config/researchRules";
 
 export type ResearchReportFormat = "pdf" | "xlsx" | "csv";
@@ -38,7 +38,10 @@ export const RESEARCH_IDEA_COLUMNS = [
   "legs",
 ] as const;
 
-export type ResearchIdeaRow = Record<(typeof RESEARCH_IDEA_COLUMNS)[number], string | number | null>;
+export type ResearchIdeaRow = Record<
+  (typeof RESEARCH_IDEA_COLUMNS)[number],
+  string | number | null
+>;
 
 export const RESEARCH_TRADE_CARD_COLUMNS = [
   "rank",
@@ -80,7 +83,10 @@ export const RESEARCH_SYMBOL_EVALUATION_COLUMNS = [
   "strategies",
 ] as const;
 
-export type ResearchSymbolEvaluationRow = Record<(typeof RESEARCH_SYMBOL_EVALUATION_COLUMNS)[number], string | number | boolean | null>;
+export type ResearchSymbolEvaluationRow = Record<
+  (typeof RESEARCH_SYMBOL_EVALUATION_COLUMNS)[number],
+  string | number | boolean | null
+>;
 
 export const RESEARCH_CSV_COLUMNS = [
   "record_type",
@@ -88,7 +94,10 @@ export const RESEARCH_CSV_COLUMNS = [
   ...RESEARCH_SYMBOL_EVALUATION_COLUMNS,
 ] as const;
 
-export type ResearchTradeCardRow = Record<(typeof RESEARCH_TRADE_CARD_COLUMNS)[number], string | number | null>;
+export type ResearchTradeCardRow = Record<
+  (typeof RESEARCH_TRADE_CARD_COLUMNS)[number],
+  string | number | null
+>;
 
 export interface ResearchLegRow {
   idea_rank: number | null;
@@ -283,7 +292,9 @@ export function researchRejectedRows(report: ResearchReport): ResearchRejectedRo
   }));
 }
 
-export function researchSymbolEvaluationRows(report: ResearchReport): ResearchSymbolEvaluationRow[] {
+export function researchSymbolEvaluationRows(
+  report: ResearchReport,
+): ResearchSymbolEvaluationRow[] {
   return (report?.symbolEvaluations ?? []).map((evaluation) => ({
     symbol: String(evaluation.symbol ?? ""),
     outcome: String(evaluation.outcome ?? "unknown"),
@@ -308,7 +319,9 @@ export function researchSymbolEvaluationRows(report: ResearchReport): ResearchSy
 }
 
 /** The run-level field/value rows, mirroring the PDF's config page. */
-export function researchSummaryRows(report: ResearchReport): Array<[string, string | number | null]> {
+export function researchSummaryRows(
+  report: ResearchReport,
+): Array<[string, string | number | null]> {
   const stats = report?.stats;
   return [
     ["run_id", String(report?.runId ?? "")],
@@ -322,8 +335,26 @@ export function researchSummaryRows(report: ResearchReport): Array<[string, stri
     ["asset_type", String(report?.assetType ?? "not recorded")],
     ["account_type", String(report?.accountType ?? "not recorded")],
     ["account_id", String(report?.accountId ?? "not recorded")],
-    ["quote_sources", [...new Set((report?.symbolEvaluations ?? []).map((evaluation) => evaluation.quote?.source).filter(Boolean))].join(", ")],
-    ["chain_sources", [...new Set((report?.symbolEvaluations ?? []).map((evaluation) => evaluation.chain?.source).filter(Boolean))].join(", ")],
+    [
+      "quote_sources",
+      [
+        ...new Set(
+          (report?.symbolEvaluations ?? [])
+            .map((evaluation) => evaluation.quote?.source)
+            .filter(Boolean),
+        ),
+      ].join(", "),
+    ],
+    [
+      "chain_sources",
+      [
+        ...new Set(
+          (report?.symbolEvaluations ?? [])
+            .map((evaluation) => evaluation.chain?.source)
+            .filter(Boolean),
+        ),
+      ].join(", "),
+    ],
     ["regime", String(report?.regime?.regime ?? "")],
     ["summary", String(report?.summary ?? "")],
     ["universe", finite(stats?.universeSize)],
@@ -341,7 +372,10 @@ export function researchSummaryRows(report: ResearchReport): Array<[string, stri
 }
 
 /** `research_<trigger>_<timestamp>_<runId>.<format>` — mirrors the PDF name. */
-export function researchReportFileName(report: ResearchReport, format: ResearchReportFormat): string {
+export function researchReportFileName(
+  report: ResearchReport,
+  format: ResearchReportFormat,
+): string {
   const createdAt = report?.createdAt ? new Date(report.createdAt) : new Date(0);
   const stamp = Number.isNaN(createdAt.getTime())
     ? "unknown"
@@ -355,7 +389,9 @@ export function researchReportFileName(report: ResearchReport, format: ResearchR
  * Map a run's stored keys to the research download URLs. A failed leg has
  * no key, so it contributes no link — never a URL that 404s.
  */
-export function researchReportArtifactLinks(outcome: ResearchReportArtifactOutcome): ResearchReportArtifactLinks {
+export function researchReportArtifactLinks(
+  outcome: ResearchReportArtifactOutcome,
+): ResearchReportArtifactLinks {
   const links: ResearchReportArtifactLinks = {};
   if (outcome.pdfKey) {
     links.pdfKey = outcome.pdfKey;

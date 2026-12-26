@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import {
   DefinePipelineChainCommand,
   RunResearchJobCommand,
@@ -8,9 +8,9 @@ import { codedMessage } from "../src/outcomes/outcomeAspects";
 import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => {
-  it("registers run_research_job and define_pipeline_chain in McpToolFactory", () => {
-    expect(McpToolFactory.getTool("run_research_job")).toBeDefined();
-    expect(McpToolFactory.getTool("define_pipeline_chain")).toBeDefined();
+  it("registers run_research_job and define_pipeline_chain in PLATFORM_MCP_TOOLS", () => {
+    expect(getPlatformMcpTool("run_research_job")).toBeDefined();
+    expect(getPlatformMcpTool("define_pipeline_chain")).toBeDefined();
   });
 
   it("executes run_research_job (full run & per-stage) and define_pipeline_chain with acting identity", async () => {
@@ -52,10 +52,7 @@ describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => 
 
     // The dispatch completes the evaluate stage, so the control op
     // for it is "rerun" (op "run" is for a stage that never ran).
-    const stage = await runCmd.execute(
-      { runId: "r-mcp-1", stageId: "evaluate", op: "rerun" },
-      ctx,
-    );
+    const stage = await runCmd.execute({ runId: "r-mcp-1", stageId: "evaluate", op: "rerun" }, ctx);
     expect(stage).toMatchObject({
       ok: true,
       engineJobId: "research:r-mcp-1",
@@ -64,7 +61,11 @@ describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => 
     });
 
     await expect(
-      runCmd.execute({ trigger: "manual" }, { actingLogin: () => undefined, audit: () => {}, env: {} } as any),
+      runCmd.execute({ trigger: "manual" }, {
+        actingLogin: () => undefined,
+        audit: () => {},
+        env: {},
+      } as any),
     ).rejects.toThrow(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
 
     const defineCmd = new DefinePipelineChainCommand();

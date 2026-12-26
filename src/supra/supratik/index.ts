@@ -76,10 +76,7 @@ export {
   createD1IvHistoryDb,
   createD1ScanRunDb,
 } from "./adapters/d1";
-export {
-  createD1BudgetCheckPort,
-  createFailClosedTickDispatchPort,
-} from "./adapters/do";
+export { createD1BudgetCheckPort, createFailClosedTickDispatchPort } from "./adapters/do";
 export {
   createScheduledServiceRuntime,
   scheduledAgentService,
@@ -130,7 +127,11 @@ export * from "./core/declaredTaskObserve";
 // binding stays in the orchestrator, delegating.
 export * from "./core/scheduleMaintenance";
 export { createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm } from "./adapters/d1Alarms";
-export { fireDueUnifiedSchedules, type UnifiedFirerDeps, type UnifiedFirerResult } from "./core/fireDueUnifiedSchedules";
+export {
+  fireDueUnifiedSchedules,
+  type UnifiedFirerDeps,
+  type UnifiedFirerResult,
+} from "./core/fireDueUnifiedSchedules";
 export { dispatchScheduleCallbackFromWorker } from "./core/dispatchScheduleCallback";
 export { scheduledAgentContextsService } from "./core/contexts";
 export { scheduledAgentAsyncJobsService } from "./core/asyncJobsHost";
@@ -188,3 +189,7 @@ export * from "./core/agentScheduleExecutor";
 
 // One-schema doors (#7853): registry SSOT generating API + MCP.
 export * from "./doors/operations";
+/** Built-in scheduled goals (#7827): seed definitions consume through the barrel only. */
+export { getBuiltinScheduledGoals } from "./config/builtinScheduledGoals";
+/** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
+export { SEED_AREAS as SUPRATIK_SEED_AREAS } from "./seeds/index";

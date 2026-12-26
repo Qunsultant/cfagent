@@ -29,7 +29,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   buildScreenerJobDefinition,
@@ -52,10 +52,7 @@ import { ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichP
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import type {
-  MarketDataResearchHistoricalBar,
-  MarketDataResearchQuote,
-} from "../src/types";
+import type { MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading";
 import type { MarketDataResearchCompanyFundamentals } from "../src/types";
 
@@ -152,16 +149,18 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
     getQuotesBatch: async (symbols: string[]) => {
       quoteCalls.push(...symbols);
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
     getFundamentals: async (symbol: string) =>
       ({
         providerId: id,
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
     getHistoricalBars: async (symbol: string) => {
       void symbol;
@@ -206,10 +205,12 @@ interface Harness {
   universes: InMemoryIndexListStore;
 }
 
-async function makeHarness(opts: {
-  seedUniverse?: boolean;
-  omitAnalyzedDep?: boolean;
-} = {}): Promise<Harness> {
+async function makeHarness(
+  opts: {
+    seedUniverse?: boolean;
+    omitAnalyzedDep?: boolean;
+  } = {},
+): Promise<Harness> {
   const stores = createInMemoryJobPipelineStores();
   const runStore = new InMemoryJobRunRecordStore();
   const datasetStore = new InMemoryFeedDatasetStore();
@@ -272,8 +273,7 @@ async function makeHarness(opts: {
     deliverOutcome: async (payload, userLogin) => {
       delivered.push({ payload, userLogin });
     },
-    goalTaskLedgerFor: () =>
-      new ScreenerTaskLedger(taskStore, { newId: () => "goal-task-6073" }),
+    goalTaskLedgerFor: () => new ScreenerTaskLedger(taskStore, { newId: () => "goal-task-6073" }),
     goalQuotaCharge: async (input) => {
       quotaCharges.push({ userLogin: input.userLogin, runId: input.runId });
     },
@@ -370,7 +370,12 @@ describe("symbol resolution (#6073)", () => {
     });
     expect(
       resolveGoalStockLegSymbols(
-        goalCommand({ goalScreen: { ...(goalCommand().goalScreen as object), symbols: [" aapl ", "AAPL", "msft"] } as never }),
+        goalCommand({
+          goalScreen: {
+            ...(goalCommand().goalScreen as object),
+            symbols: [" aapl ", "AAPL", "msft"],
+          } as never,
+        }),
       ),
     ).toEqual({ symbols: ["AAPL", "MSFT"] });
   });
@@ -390,9 +395,7 @@ describe("symbol resolution (#6073)", () => {
       shards: [{ shardId: "goal" }],
       goalScreen: { ...(goalCommand().goalScreen as object), symbols: undefined } as never,
     });
-    expect(() => resolveGoalStockLegSymbols(noSymbols, "")).toThrow(
-      /GOAL_STOCK_LEG_NO_SYMBOLS/,
-    );
+    expect(() => resolveGoalStockLegSymbols(noSymbols, "")).toThrow(/GOAL_STOCK_LEG_NO_SYMBOLS/);
   });
 });
 
@@ -423,13 +426,8 @@ describe("goal definition builder (#6073)", () => {
     // The command's row already carried them as listings, so the
     // builder does not duplicate them as bare strings.
     const shards = raw.root.steps[0].params.shards as { shardId: string; symbols?: unknown[] }[];
-    expect(shards).toEqual([
-      { shardId: "goal", symbols: [listing("AAPL"), listing("MSFT")] },
-    ]);
-    expect(raw.root.steps[0].params.symbols).toEqual([
-      listing("AAPL"),
-      listing("MSFT"),
-    ]);
+    expect(shards).toEqual([{ shardId: "goal", symbols: [listing("AAPL"), listing("MSFT")] }]);
+    expect(raw.root.steps[0].params.symbols).toEqual([listing("AAPL"), listing("MSFT")]);
     // No universe param: symbols mode needs none.
     expect(paramsByKind.get("feed")!.universe).toBeUndefined();
     // The composition is untouched.
@@ -440,9 +438,7 @@ describe("goal definition builder (#6073)", () => {
     // The production shape (buildGoalScreenCommand puts symbols
     // only on goalScreen.symbols; the shard row is empty): the
     // builder injects the resolved symbols as bare strings.
-    const raw = buildScreenerJobDefinition(
-      goalCommand({ shards: [{ shardId: "goal" }] }),
-    ) as any;
+    const raw = buildScreenerJobDefinition(goalCommand({ shards: [{ shardId: "goal" }] })) as any;
     const shards = raw.root.steps[0].params.shards as {
       shardId: string;
       symbols?: unknown[];
@@ -466,9 +462,7 @@ describe("goal definition builder (#6073)", () => {
     }
     expect(paramsByKind.get("feed")!.universe).toBe("nasdaq100");
     expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
-    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-quotes-enrich-analyze",
-    );
+    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
     // The leg's working copy of the resolved universe, frozen at
     // build time on the analyze node (the leg runs there, not on
     // the feed node).
@@ -506,9 +500,7 @@ describe("goal definition builder (#6073)", () => {
       node = node.children?.[0];
     }
     expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
-    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-quotes-enrich-analyze",
-    );
+    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
     // A market run never carries a goal param.
     expect(paramsByKind.get("feed")!.goalScreen).toBeUndefined();
   });
@@ -542,17 +534,13 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     expect(feed!.quotes.map((q) => q.symbol).sort()).toEqual(["AAPL", "MSFT"]);
     const enriched = await h.enrichedStore.latestUsable("yahoo-quotes-enrich");
     expect(enriched).toBeTruthy();
-    const analyzed = await h.analyzedStore.latestUsable(
-      "yahoo-quotes-enrich-analyze",
-    );
+    const analyzed = await h.analyzedStore.latestUsable("yahoo-quotes-enrich-analyze");
     expect(analyzed).toBeTruthy();
     expect(analyzed!.rows.map((r) => r.symbol).sort()).toEqual(["AAPL", "MSFT"]);
     // The family's own matched set: AAPL flagged (momentum 8),
     // MSFT not (momentum -2).
     expect(analyzed!.summary.standouts.map((s) => s.symbol)).toEqual(["AAPL"]);
-    const generated = await h.generatedStore.latestUsable(
-      "yahoo-quotes-enrich-analyze-generate",
-    );
+    const generated = await h.generatedStore.latestUsable("yahoo-quotes-enrich-analyze-generate");
     expect(generated).toBeTruthy();
     expect(generated!.reports.map((r) => r.kind)).toContain("screener-report");
 
@@ -591,9 +579,7 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     expect(outcome.state).toBe("completed");
     // The feed pulled the default universe's stored list.
     expect([...new Set(h.quoteCalls)].sort()).toEqual(["AAPL", "MSFT"]);
-    const analyzed = await h.analyzedStore.latestUsable(
-      "yahoo-quotes-enrich-analyze",
-    );
+    const analyzed = await h.analyzedStore.latestUsable("yahoo-quotes-enrich-analyze");
     expect(analyzed!.summary.standouts.map((s) => s.symbol)).toEqual(["AAPL"]);
     const envelope = h.stored[0] as { result: Record<string, unknown> };
     const result = envelope.result as {

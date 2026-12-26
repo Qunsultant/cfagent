@@ -24,12 +24,15 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
-import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/supra/supraflo/core/jobDefinitionScheduling";
+import {
+  JOB_DEFINITION_SCHEDULE_CALLBACK,
+  jobIdForSpec,
+} from "../src/supra/supraflo/seeds/jobDefinitionScheduling";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -79,7 +82,14 @@ describe("4366-P01 the spec builds the engine config", () => {
 
 describe("4366-P02 the definition routes", () => {
   it("lists the catalogue", async () => {
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      new Request("https://x/api/job-definitions"),
+      new URL("https://x/api/job-definitions"),
+      "/api/job-definitions",
+    );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.count).toBeGreaterThan(0);
@@ -88,40 +98,68 @@ describe("4366-P02 the definition routes", () => {
 
   it("defines a job from a spec", async () => {
     const asked: Array<[string, string]> = [];
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
         defineJobFromSpec: async (specId, jobId) => {
           asked.push([specId, jobId]);
           return { jobId, name: "Screen", version: 1, stages: 6 };
         },
-      }, new Request("https://x/api/job-definitions/screener/define", {
+      },
+      new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({ jobId: "job-1" }),
-      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
+      }),
+      new URL("https://x/api/job-definitions/screener/define"),
+      "/api/job-definitions/screener/define",
+    );
     expect(res!.status).toBe(200);
     expect(asked).toEqual([["screener", "job-1"]]);
   });
 
   it("refuses a missing job id and an unknown spec by name", async () => {
-    const missing = await handleJobDefinitionsRoutes(undefined, undefined, { defineJobFromSpec: async () => ({ jobId: "x", name: "x", version: 1, stages: 1 }) }, new Request("https://x/api/job-definitions/screener/define", {
+    const missing = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      { defineJobFromSpec: async () => ({ jobId: "x", name: "x", version: 1, stages: 1 }) },
+      new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({}),
-      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
+      }),
+      new URL("https://x/api/job-definitions/screener/define"),
+      "/api/job-definitions/screener/define",
+    );
     expect(missing!.status).toBe(400);
     expect(((await missing!.json()) as any).error).toContain("requires a jobId");
 
-    const unknown = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions/nope/define", {
+    const unknown = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      new Request("https://x/api/job-definitions/nope/define", {
         method: "POST",
         body: JSON.stringify({ jobId: "job-1" }),
-      }), new URL("https://x/api/job-definitions/nope/define"), "/api/job-definitions/nope/define");
+      }),
+      new URL("https://x/api/job-definitions/nope/define"),
+      "/api/job-definitions/nope/define",
+    );
     expect(unknown!.status).toBe(404);
     expect(((await unknown!.json()) as any).error).toContain("No job definition spec with id");
   });
 
   it("names a missing host instead of pretending", async () => {
-    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions/screener/define", {
+    const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({ jobId: "job-1" }),
-      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
+      }),
+      new URL("https://x/api/job-definitions/screener/define"),
+      "/api/job-definitions/screener/define",
+    );
     expect(res!.status).toBe(503);
   });
 });
@@ -129,9 +167,9 @@ describe("4366-P02 the definition routes", () => {
 describe("4366-P03 the schedule callback", () => {
   it("is allow-listed for creation through the one schedule store", () => {
     expect(JOB_DEFINITION_SCHEDULE_CALLBACK).toBe("runPipelineJobSchedule");
-    expect((CREATABLE_SCHEDULE_CALLBACKS as readonly string[]).includes("runPipelineJobSchedule")).toBe(
-      true,
-    );
+    expect(
+      (CREATABLE_SCHEDULE_CALLBACKS as readonly string[]).includes("runPipelineJobSchedule"),
+    ).toBe(true);
   });
 
   it("dispatches the job by id and refuses a payload without one", () => {
@@ -142,12 +180,17 @@ describe("4366-P03 the schedule callback", () => {
     // is recorded. The pin reads the dispatch home, not the shim
     // home (same rule as the #3121 #3394 pins in
     // schedule-3121-4242-sweeps-watchdog-record).
-    const scheduledAgent = readFileSync(join(root, "src/supra/supratik/core/callbackExecution.ts"), "utf8");
+    const scheduledAgent = readFileSync(
+      join(root, "src/supra/supratik/core/callbackExecution.ts"),
+      "utf8",
+    );
     // Issue #6482 — the method takes the optional schedule stamp so
     // the callback runs through recordScheduleCallbackRun (the
     // firing kill-switch); dispatch-by-jobId and the refuse-without-
     // one behavior are unchanged.
-    expect(scheduledAgent).toContain("async runPipelineJobSchedule(this: ScheduledAgentRuntime, payload: unknown, schedule?: { id?: unknown })");
+    expect(scheduledAgent).toContain(
+      "async runPipelineJobSchedule(this: ScheduledAgentRuntime, payload: unknown, schedule?: { id?: unknown })",
+    );
     expect(scheduledAgent).toContain("requires a jobId in its payload");
     // Issue #6557 — the callback now also forwards the firing payload's
     // provenance, so the assertion matches the multi-line call and pins
@@ -185,7 +228,10 @@ describe("4366-P05 the host defines from the validated spec", () => {
     // Issue #6796 — the DO method is a 1-line delegation; the define
     // path lives in the one module function, which the dispatcher calls
     // (and the DO delegates to).
-    const host = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
+    const host = readFileSync(
+      join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"),
+      "utf8",
+    );
     expect(host).toContain("export async function definePipelineJobFromSpec(");
     expect(host).toContain("jobDefinitionSpec(specId)");
     expect(host).toContain("one is never invented");
@@ -197,7 +243,11 @@ describe("4366-P05 the host defines from the validated spec", () => {
 
 describe("4366-P06 the run parameters are bound and the mutation is CSRF-safe", () => {
   it("binds universe → shards for the screener", () => {
-    const bound = bindJobDefinitionParams(jobDefinitionSpec("screener"), { universe: "NASDAQ100" }, "owner");
+    const bound = bindJobDefinitionParams(
+      jobDefinitionSpec("screener"),
+      { universe: "NASDAQ100" },
+      "owner",
+    );
     expect(bound.userLogin).toBe("owner");
     expect(bound.universe).toBe("NASDAQ100");
     expect(Array.isArray(bound.shards)).toBe(true);
@@ -209,7 +259,11 @@ describe("4366-P06 the run parameters are bound and the mutation is CSRF-safe", 
       /requires the "universe" parameter/,
     );
     expect(() =>
-      bindJobDefinitionParams(jobDefinitionSpec("screener"), { universe: "NASDAQ100", nope: 1 }, "owner"),
+      bindJobDefinitionParams(
+        jobDefinitionSpec("screener"),
+        { universe: "NASDAQ100", nope: 1 },
+        "owner",
+      ),
     ).toThrow(/does not declare the parameter "nope"/);
     expect(() =>
       bindJobDefinitionParams(jobDefinitionSpec("screener"), { universe: "MARS" }, "owner"),

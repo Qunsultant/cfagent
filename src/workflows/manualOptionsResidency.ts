@@ -72,7 +72,7 @@ import type {
   OptionsDeliverFn,
   OptionsShapeReportFn,
   OptionsStageStorage,
-} from "./optionsScreenPorts";
+} from "./optionsScreenPortTypes";
 import { countsSummary, symbolsLabel } from "./manualOptionsRecordBuilder";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -100,18 +100,8 @@ export interface ManualOptionsResidencyEnvelope {
   deferDelivery?: boolean;
 }
 
-export interface ManualOptionsResidencyInput {
-  /** The Worker env — the report pipeline, the blob store, the gates, and the email service all read it. Absent ⇒ the builders refuse at invocation. */
-  env?: Env;
-  /** The stage storage the stages read/write artifacts through (the host's artifact-store adapter). */
-  storage: OptionsStageStorage;
-  /** The stored classInput.request envelope (filter + delivery prefs + deferDelivery). */
-  request: unknown;
-  /** The engine's tenant-aware canonical leg, when bound — the shapeReport re-record rides it. Absent ⇒ no re-record (the report artifact carries the keys). */
-  canonicalLeg?: CanonicalReportStoreSeam;
-  /** The duplicate-delivery suppressor. Absent ⇒ a fresh in-memory suppressor (the runDeliverJob fallback idiom). */
-  suppressor?: DeliverySuppressor;
-}
+export type { ManualOptionsResidencyInput } from "./optionsScreenPortTypes";
+import type { ManualOptionsResidencyInput } from "./optionsScreenPortTypes";
 
 function readEnvelope(request: unknown): ManualOptionsResidencyEnvelope {
   const envelope = (request ?? {}) as Record<string, unknown>;
@@ -187,18 +177,15 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     let reportUrl: string | undefined;
     try {
       const { runReportPipeline } = await import("@supra/doc");
-      const pipelineResult = await runReportPipeline(
-        env as never,
-        {
-          type: "options",
-          trigger: "manual",
-          result,
-          userLogin,
-          title,
-          summary,
-          timestamp: new Date().toISOString(),
-        },
-      );
+      const pipelineResult = await runReportPipeline(env as never, {
+        type: "options",
+        trigger: "manual",
+        result,
+        userLogin,
+        title,
+        summary,
+        timestamp: new Date().toISOString(),
+      });
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
         reportUrl = `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
@@ -216,10 +203,10 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
       pdfStatus = "failed";
       pdfError = pdfErr instanceof Error ? pdfErr.message : String(pdfErr);
       structuredLog.warn("manualOptionsResidency.pdf_generation_failed", {
-          message: "Manual options contract PDF generation failed",
-          runId,
-          error: pdfError,
-        });
+        message: "Manual options contract PDF generation failed",
+        runId,
+        error: pdfError,
+      });
     }
 
     // XLSX/CSV mirror the agent twins' generate-and-store exactly
@@ -239,16 +226,21 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
       try {
         const { withRetry } = await import("../services/resilience");
         const { resolvePipelinePolicy } = await import("@supra/set");
-        const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
+        const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry
+          .report;
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
-        await withRetry(async () => {
-          const { generateOptionsXlsx, optionsXlsxFileName } = await import("@supra/doc");
-          const { putReportPdf } = await import("@supra/doc/storage");
-          const bytes = generateOptionsXlsx(result as never);
-          const fileName = optionsXlsxFileName(result as never);
-          await putReportPdf(env, key, fileName, bytes);
-          await putReportPdf(env, OPTIONS_XLSX_LATEST_KEY, fileName, bytes);
-        }, reportRetry, { label: "options-xlsx" });
+        await withRetry(
+          async () => {
+            const { generateOptionsXlsx, optionsXlsxFileName } = await import("@supra/doc");
+            const { putReportPdf } = await import("@supra/doc/storage");
+            const bytes = generateOptionsXlsx(result as never);
+            const fileName = optionsXlsxFileName(result as never);
+            await putReportPdf(env, key, fileName, bytes);
+            await putReportPdf(env, OPTIONS_XLSX_LATEST_KEY, fileName, bytes);
+          },
+          reportRetry,
+          { label: "options-xlsx" },
+        );
         xlsxKey = key;
         xlsxStatus = "generated";
       } catch (xlsxErr) {
@@ -261,7 +253,9 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         });
       }
     }
-    const xlsxUrl = xlsxKey ? `/api/options/report.xlsx?key=${encodeURIComponent(xlsxKey)}` : undefined;
+    const xlsxUrl = xlsxKey
+      ? `/api/options/report.xlsx?key=${encodeURIComponent(xlsxKey)}`
+      : undefined;
 
     let csvKey: string | undefined;
     let csvStatus: "generated" | "failed" | undefined;
@@ -273,16 +267,21 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
       try {
         const { withRetry } = await import("../services/resilience");
         const { resolvePipelinePolicy } = await import("@supra/set");
-        const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
+        const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry
+          .report;
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
-        await withRetry(async () => {
-          const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
-          const { putReportPdf } = await import("@supra/doc/storage");
-          const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
-          const fileName = optionsCsvFileName(result as never);
-          await putReportPdf(env, key, fileName, bytes, "text/csv");
-          await putReportPdf(env, OPTIONS_CSV_LATEST_KEY, fileName, bytes, "text/csv");
-        }, reportRetry, { label: "options-csv" });
+        await withRetry(
+          async () => {
+            const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
+            const { putReportPdf } = await import("@supra/doc/storage");
+            const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
+            const fileName = optionsCsvFileName(result as never);
+            await putReportPdf(env, key, fileName, bytes, "text/csv");
+            await putReportPdf(env, OPTIONS_CSV_LATEST_KEY, fileName, bytes, "text/csv");
+          },
+          reportRetry,
+          { label: "options-csv" },
+        );
         csvKey = key;
         csvStatus = "generated";
       } catch (csvErr) {
@@ -377,9 +376,15 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const summary = `📊 Options Contract Screen — ${symbolsLabel(screenFilter, screenUniverseLabel)}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
         try {
           const { getReportPdf } = await import("@supra/doc/storage");
-          const pdfData = shaped["pdfKey"] ? await getReportPdf(env, String(shaped["pdfKey"])) : null;
-          const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, String(shaped["xlsxKey"])) : null;
-          const csvData = shaped["csvKey"] ? await getReportPdf(env, String(shaped["csvKey"])) : null;
+          const pdfData = shaped["pdfKey"]
+            ? await getReportPdf(env, String(shaped["pdfKey"]))
+            : null;
+          const xlsxData = shaped["xlsxKey"]
+            ? await getReportPdf(env, String(shaped["xlsxKey"]))
+            : null;
+          const csvData = shaped["csvKey"]
+            ? await getReportPdf(env, String(shaped["csvKey"]))
+            : null;
           const sent = await deliverGatedSlack(env, {
             text: summary,
             channel: slackChannel,
@@ -395,10 +400,26 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
                 }
               : {}),
             ...(xlsxData
-              ? { files: [{ bytes: xlsxData.bytes, fileName: xlsxData.fileName, title: xlsxData.fileName }] }
+              ? {
+                  files: [
+                    {
+                      bytes: xlsxData.bytes,
+                      fileName: xlsxData.fileName,
+                      title: xlsxData.fileName,
+                    },
+                  ],
+                }
               : {}),
             ...(csvData
-              ? { files: [{ bytes: csvData.bytes, fileName: csvData.fileName, title: csvData.fileName }] }
+              ? {
+                  files: [
+                    {
+                      bytes: csvData.bytes,
+                      fileName: csvData.fileName,
+                      title: csvData.fileName,
+                    },
+                  ],
+                }
               : {}),
           });
           slackState = sent.ok ? "sent" : "failed";
@@ -441,25 +462,41 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           const symbols = symbolsLabel(screenFilter, screenUniverseLabel);
           const emailSummary = `📊 Options Contract Screen — ${symbols}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
           try {
-            const { ETradeEmailTradingService } = await import("../trading");
+            const { ETradeEmailTradingService } = await import("../trading/email/agent");
             const emailService = new ETradeEmailTradingService(env as never, undefined, userLogin);
             const { getReportPdf } = await import("@supra/doc/storage");
-            const pdfData = shaped["pdfKey"] ? await getReportPdf(env, String(shaped["pdfKey"])) : null;
-            const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, String(shaped["xlsxKey"])) : null;
+            const pdfData = shaped["pdfKey"]
+              ? await getReportPdf(env, String(shaped["pdfKey"]))
+              : null;
+            const xlsxData = shaped["xlsxKey"]
+              ? await getReportPdf(env, String(shaped["xlsxKey"]))
+              : null;
             const sent = await sendOptionsRunEmail(
               {
                 cfpay: getCfpayConfig(env as never),
                 sendCfpay: (config, a) => cfpaySendEmail(config, a.to, a.subject, a.body),
                 sendCfpayWithAttachments: (config, a) => cfpaySendEmailWithAttachments(config, a),
-                sendLocal: (to, subject, html, text, attachments) => emailService.sendOutboundEmail(to, subject, html, text, attachments),
+                sendLocal: (to, subject, html, text, attachments) =>
+                  emailService.sendOutboundEmail(to, subject, html, text, attachments),
               },
               {
                 to: emailTo,
                 subject: `📊 Options Contract Screen — ${symbols} — ${new Date().toISOString().slice(0, 10)}`,
                 textBody: `${emailSummary}${shaped["reportUrl"] ? `\n\nPDF report: ${shaped["reportUrl"]}` : ""}`,
                 htmlBody: `${emailSummary.replace(/\n/g, "<br/>")}${shaped["reportUrl"] ? `<br/><br/>PDF report: ${shaped["reportUrl"]}` : ""}`,
-                ...(pdfData ? { pdf: { bytes: pdfData.bytes, fileName: pdfData.fileName } } : {}),
-                ...(xlsxData ? { xlsx: { bytes: xlsxData.bytes, fileName: xlsxData.fileName } } : {}),
+                ...(pdfData
+                  ? {
+                      pdf: { bytes: pdfData.bytes, fileName: pdfData.fileName },
+                    }
+                  : {}),
+                ...(xlsxData
+                  ? {
+                      xlsx: {
+                        bytes: xlsxData.bytes,
+                        fileName: xlsxData.fileName,
+                      },
+                    }
+                  : {}),
               },
             );
             emailState = sent.sent ? "sent" : "failed";

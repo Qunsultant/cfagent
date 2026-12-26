@@ -52,7 +52,7 @@
       4
     ],
     "playwright": {
-      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
+      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in config/playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
       "states": [
@@ -118,7 +118,7 @@
         "^e2e/",
         "^src/.*\\.(tsx|css)$",
         "^index\\.html$",
-        "^playwright\\.config\\.",
+        "^config/playwright\\.config\\.",
         "^scripts/ci/playwright-route-universe\\.mjs$",
         "^scripts/ci/select-playwright-routes\\.mjs$",
         "^config/quality-gates\\.json$",
@@ -131,7 +131,7 @@
         "^src/client/routes\\.ts$",
         "^src/client/navConfig\\.ts$",
         "^index\\.html$",
-        "^playwright\\.config\\.",
+        "^config/playwright\\.config\\.",
         "^e2e/",
         "^config/quality-gates\\.json$",
         "^src/supra/supraexp/config/nav-config\\.json$",
@@ -198,6 +198,31 @@
       "explicitExclusions": [],
       "singleH1Exceptions": {},
       "matrixFailFast": false
+    },
+    "genCheck": {
+      "command": "node scripts/ci/gen-check.mjs",
+      "required": true,
+      "fix": "See FIX plan output; regenerate, never hand-patch"
+    },
+    "definitionValidator": {
+      "command": "node scripts/ci/validate-definitions.mjs",
+      "required": true,
+      "fix": "See FIX plan output; regenerate, never hand-patch"
+    },
+    "archiveCensus": {
+      "command": "node scripts/ci/archive-census.mjs",
+      "required": true,
+      "fix": "See FIX plan output; regenerate, never hand-patch"
+    },
+    "prPreflight": {
+      "command": "node scripts/ci/pr-preflight.mjs",
+      "required": true,
+      "fix": "See FIX plan output; regenerate, never hand-patch"
+    },
+    "fullVerification": {
+      "command": "node scripts/ci/full-verification.mjs",
+      "required": true,
+      "fix": "See FIX plan output; regenerate, never hand-patch"
     }
   }
 }

@@ -44,6 +44,26 @@
  * in src/client/brokerEndpoints.ts, and the client reads them
  * through the selectors there.
  */
+/** Seed definitions (#7827): SupraReg consumes through the barrel only. */
+export {
+  CATALOG_FILE_DEFINITIONS,
+  CATALOG_LAYERS,
+  FILE_DEFINITION_IDS,
+  getFileDefinition,
+  getLayer,
+  listFileDefinitions,
+  toEntryInput,
+  validateFileDefinitions,
+  type CatalogFileDefinition,
+  type CatalogLayer,
+} from "./seeds/definitions";
+export {
+  RESEARCH_SERVICE_DEFINITIONS,
+  SERVICE_DEFAULT_DEFINITIONS,
+  type ServiceBrokerDefault,
+  type ServiceDefaults,
+} from "./seeds/researchServices";
+export * from "./seeds/catalogContract";
 export * from "./ports/strategyProfilePorts";
 export * from "./adapters/d1StrategyProfileAdapter";
 export * from "./doors/strategyProfileDoors";

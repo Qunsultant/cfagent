@@ -30,6 +30,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
+import { createETradeService } from "../src/services/etrade";
 import {
   classifyFetchError,
   scrubFailureMessage,
@@ -73,9 +74,7 @@ import type { Env, ETradeQuote } from "../src/types";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
-import type {
-  DataProviderView,
-} from "../src/client/dataProvidersApi";
+import type { DataProviderView } from "../src/client/dataProvidersApi";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -119,7 +118,9 @@ const META: FetchOutcomeMeta = {
 // file runs several public failure cases before success/probe tests
 // — without a reset the tripped breaker would (correctly) change
 // their outcomes. Resetting test state, not production behavior.
-beforeEach(() => { __resetDefaultBreakerRegistry(); });
+beforeEach(() => {
+  __resetDefaultBreakerRegistry();
+});
 
 describe("classifyFetchError (issue #1248)", () => {
   it("maps E*TRADE's coded errors by their catalog code", () => {
@@ -148,33 +149,58 @@ describe("classifyFetchError (issue #1248)", () => {
 
   it("maps Public's MCP errors: 401 naming is auth, JSON-RPC errors are upstream, unparseable is parse", () => {
     expect(
-      classifyFetchError(new PublicMcpError("Public.com tools/call failed (401): the access token was rejected.", 401))
+      classifyFetchError(
+        new PublicMcpError(
+          "Public.com tools/call failed (401): the access token was rejected.",
+          401,
+        ),
+      ),
     ).toBe("auth");
-    expect(classifyFetchError(new PublicMcpError("Public.com tools/call failed (429): slow down", 429))).toBe(
-      "rate_limit"
-    );
-    expect(classifyFetchError(new PublicMcpError("Public.com tools/call failed (503): down", 503))).toBe("upstream");
+    expect(
+      classifyFetchError(new PublicMcpError("Public.com tools/call failed (429): slow down", 429)),
+    ).toBe("rate_limit");
+    expect(
+      classifyFetchError(new PublicMcpError("Public.com tools/call failed (503): down", 503)),
+    ).toBe("upstream");
     expect(
       classifyFetchError(
         new PublicMcpError(
-          "no Public.com credential is available for this user (connect Public in Settings, or store a personal access token); the MCP server was not called."
-        )
-      )
+          "no Public.com credential is available for this user (connect Public in Settings, or store a personal access token); the MCP server was not called.",
+        ),
+      ),
     ).toBe("auth");
     expect(
-      classifyFetchError(new PublicMcpError('Public.com tools/call error: {"code":-32601,"message":"method not found"}'))
+      classifyFetchError(
+        new PublicMcpError(
+          'Public.com tools/call error: {"code":-32601,"message":"method not found"}',
+        ),
+      ),
     ).toBe("upstream");
-    expect(classifyFetchError(new PublicMcpError("unparseable MCP response: <html>oops</html>"))).toBe("parse");
+    expect(
+      classifyFetchError(new PublicMcpError("unparseable MCP response: <html>oops</html>")),
+    ).toBe("parse");
     expect(
       classifyFetchError(
-        new PublicMcpError('tool "place_order" is not on the Public data allow-list; the data provider is read-only by construction and never calls it.')
-      )
+        new PublicMcpError(
+          'tool "place_order" is not on the Public data allow-list; the data provider is read-only by construction and never calls it.',
+        ),
+      ),
     ).toBe("unknown");
   });
 
   it("maps Public's payload/mapping errors to parse", () => {
-    expect(classifyFetchError(new PublicDataError("get_quotes requires account_id, which could not be mapped from its declared schema."))).toBe("parse");
-    expect(classifyFetchError(new PublicDataError("Public.com get_quotes returned no usable quote for AAPL."))).toBe("parse");
+    expect(
+      classifyFetchError(
+        new PublicDataError(
+          "get_quotes requires account_id, which could not be mapped from its declared schema.",
+        ),
+      ),
+    ).toBe("parse");
+    expect(
+      classifyFetchError(
+        new PublicDataError("Public.com get_quotes returned no usable quote for AAPL."),
+      ),
+    ).toBe("parse");
   });
 
   it("maps transport shapes: aborts/timeouts, network TypeErrors, JSON SyntaxErrors", () => {
@@ -188,11 +214,15 @@ describe("classifyFetchError (issue #1248)", () => {
     expect(classifyFetchError(new TypeError("fetch failed"))).toBe("network");
     expect(classifyFetchError(new Error("socket hang up"))).toBe("network");
     expect(classifyFetchError(new Error("getaddrinfo ENOTFOUND api.etrade.com"))).toBe("network");
-    expect(classifyFetchError(new SyntaxError("Unexpected token < in JSON at position 0"))).toBe("parse");
+    expect(classifyFetchError(new SyntaxError("Unexpected token < in JSON at position 0"))).toBe(
+      "parse",
+    );
   });
 
   it("falls back to unknown for unclassifiable shapes — never guesses", () => {
-    expect(classifyFetchError(new Error("E*TRADE returned no live quote for ZZZZ"))).toBe("unknown");
+    expect(classifyFetchError(new Error("E*TRADE returned no live quote for ZZZZ"))).toBe(
+      "unknown",
+    );
     expect(classifyFetchError(new Error("something entirely bespoke"))).toBe("unknown");
     expect(classifyFetchError(null)).toBe("unknown");
     expect(classifyFetchError(undefined)).toBe("unknown");
@@ -233,9 +263,13 @@ describe("scrubFailureMessage (issue #1248)", () => {
     // the fixture text is not.
     const hostile = ["sk", "live", "4eC39HqLyjWDarjtT1zdp7dc"].join("-");
     const hexSecret = ["deadbeef", "cafebabe", "0123456789abcdef", "ff00ff00"].join("");
-    const jwt = ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", "sigpart"].join(".");
+    const jwt = [
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+      "eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+      "sigpart",
+    ].join(".");
     const out = scrubFailureMessage(
-      `auth failed for key ${hostile}; hex ${hexSecret}; jwt ${jwt}; end`
+      `auth failed for key ${hostile}; hex ${hexSecret}; jwt ${jwt}; end`,
     );
     expect(out).not.toContain("4eC39HqLyjWDarjtT1zdp7dc");
     expect(out).not.toContain(hexSecret);
@@ -260,7 +294,11 @@ describe("scrubFailureMessage (issue #1248)", () => {
 
 describe("trackFetchOutcome (issue #1248)", () => {
   function spyRecorder(overrides: Partial<FetchOutcomeRecorder> = {}) {
-    const calls: Array<{ method: string; meta: FetchOutcomeMeta; failure?: unknown }> = [];
+    const calls: Array<{
+      method: string;
+      meta: FetchOutcomeMeta;
+      failure?: unknown;
+    }> = [];
     const recorder: FetchOutcomeRecorder = {
       recordSuccess: async (meta) => {
         calls.push({ method: "recordSuccess", meta });
@@ -393,7 +431,7 @@ describe("recordFetchFailure + capture-store recorder (issue #1248)", () => {
       null,
       "retained-365d",
       null,
-      "2026-10-22T09:00:00.000Z"
+      "2026-10-22T09:00:00.000Z",
     );
     const rows = listCapturesByProvider(sql as any, TENANT, "etrade");
     expect(rows).toHaveLength(1);
@@ -418,7 +456,10 @@ describe("recordFetchFailure + capture-store recorder (issue #1248)", () => {
     await recorder.recordSuccess(META);
     expect(listCapturesByProvider(sql as any, TENANT, "etrade")).toEqual([]);
     const err = new PublicMcpError("Public.com tools/call failed (429): slow down", 429);
-    await recorder.recordFailure(META, { kind: "rate_limit", message: err.message });
+    await recorder.recordFailure(META, {
+      kind: "rate_limit",
+      message: err.message,
+    });
     const rows = listCapturesByProvider(sql as any, TENANT, "etrade");
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("fetch_failed");
@@ -433,7 +474,9 @@ describe("recordFetchFailure + capture-store recorder (issue #1248)", () => {
       },
     };
     const recorder = createCaptureFetchOutcomeRecorder(brokenSql as any);
-    await expect(recorder.recordFailure(META, { kind: "auth", message: "x" })).resolves.toBeUndefined();
+    await expect(
+      recorder.recordFailure(META, { kind: "auth", message: "x" }),
+    ).resolves.toBeUndefined();
     await expect(recorder.recordSuccess(META)).resolves.toBeUndefined();
   });
 });
@@ -479,7 +522,7 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
           throw err;
         },
       }),
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     const caught = await provider.getQuote!("AAPL", RUN).catch((e) => e);
     expect(caught).toBe(err);
@@ -513,7 +556,7 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
           throw err;
         },
       }),
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     const caught = await provider.getOptionsChain!({ symbol: "AAPL" }, RUN).catch((e) => e);
     expect(caught).toBe(err);
@@ -536,7 +579,7 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
           throw new ETradeError(ETradeErrorCode.UPSTREAM_ERROR);
         },
       }),
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     const caughtBatch = await provider.getQuotesBatch!(["AAPL", "MSFT"], RUN).catch((e) => e);
     expect(caughtBatch).toBe(batchErr);
@@ -544,7 +587,9 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
     expect(caughtExpiry).toBeInstanceOf(ETradeError);
     const rows = listCapturesByProvider(sql as any, TENANT, "etrade");
     expect(rows).toHaveLength(2);
-    const batchRow = rows.find((r) => r.requestParams.kind === undefined && r.capability === "quotes")!;
+    const batchRow = rows.find(
+      (r) => r.requestParams.kind === undefined && r.capability === "quotes",
+    )!;
     expect(batchRow.status).toBe("fetch_failed");
     expect(batchRow.failureKind).toBe("network");
     const expiryRow = rows.find((r) => r.capability === "optionsChains")!;
@@ -564,7 +609,7 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
           throw err;
         },
       }),
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     const deps = bindEtradeQuoteDeps(provider, RUN);
     const caught = await deps.fetchQuote("AAPL").catch((e) => e);
@@ -597,7 +642,7 @@ describe("E*TRADE adapter fetch outcomes (issue #1248)", () => {
         getQuoteAsync: async () => {
           throw err;
         },
-      })
+      }),
     );
     const caught = await provider.getQuote!("AAPL", RUN).catch((e) => e);
     expect(caught).toBe(err);
@@ -658,7 +703,11 @@ function publicOkFetch(): typeof fetch {
     if (url !== MCP_URL) throw new Error(`unexpected URL ${url}`);
     const rpc = JSON.parse(init.body as string);
     if (rpc.method === "tools/list") {
-      return Response.json({ jsonrpc: "2.0", id: rpc.id, result: { tools: PUBLIC_TOOLS } });
+      return Response.json({
+        jsonrpc: "2.0",
+        id: rpc.id,
+        result: { tools: PUBLIC_TOOLS },
+      });
     }
     if (rpc.method === "tools/call" && rpc.params?.name === "get_quotes") {
       const payload = {
@@ -767,7 +816,9 @@ describe("Market-data / nasdaq wrapper readiness (issue #1248)", () => {
         seen.push({ meta, kind: failure.kind });
       },
     };
-    const withRec = createYahooDataProvider(marketDataResearch, undefined, { outcomeRecorder: recorder });
+    const withRec = createYahooDataProvider(marketDataResearch, undefined, {
+      outcomeRecorder: recorder,
+    });
     const caught = await withRec.getQuote!("AAPL").catch((e) => e);
     expect(caught).toBe(err);
     expect(seen).toHaveLength(1);
@@ -792,7 +843,7 @@ describe("Market-data / nasdaq wrapper readiness (issue #1248)", () => {
       async () => {
         throw err;
       },
-      { outcomeRecorder: recorder }
+      { outcomeRecorder: recorder },
     );
     const caught = await provider.getScreenUniverse!().catch((e) => e);
     expect(caught).toBe(err);
@@ -819,7 +870,7 @@ describe("verifier probe outcomes (issue #1248)", () => {
     expect(rows.every((r) => r.status === "fetch_failed")).toBe(true);
     expect(rows.every((r) => r.failureKind === "auth")).toBe(true);
     expect(new Set(rows.map((r) => r.capability))).toEqual(
-      new Set(["quotes", "optionsChains", "historicalBars"])
+      new Set(["quotes", "optionsChains", "historicalBars"]),
     );
   });
 
@@ -838,6 +889,7 @@ describe("verifier probe outcomes (issue #1248)", () => {
     try {
       const result = await verifyETradeDataProvider({} as Env, "ops", {
         outcomeRecorder: recorder,
+        etradeServiceFactory: createETradeService,
       });
       expect(result.ok).toBe(false);
       expect(listCapturesByProvider(sql as any, TENANT, "etrade")).toEqual([]);
@@ -869,7 +921,7 @@ async function writeCaptured(sql: MockSqlStorage, at: string, capability = "quot
       rawPayload: { ok: true },
       rawKind: "provider-response",
       fetchedAt: at,
-    }
+    },
   );
 }
 
@@ -885,7 +937,7 @@ async function writeNoPayload(sql: MockSqlStorage, at: string) {
       tenantId: TENANT,
       userLogin: "ops",
       fetchedAt: at,
-    }
+    },
   );
 }
 
@@ -903,7 +955,7 @@ async function writeCaptureFailed(sql: MockSqlStorage, at: string) {
       rawPayload: { ok: true },
       rawKind: "provider-response",
       fetchedAt: at,
-    }
+    },
   );
 }
 
@@ -911,7 +963,7 @@ async function writeFetchFailed(
   sql: MockSqlStorage,
   at: string,
   kind: "auth" | "rate_limit" | "upstream" = "auth",
-  capability = "quotes"
+  capability = "quotes",
 ) {
   return recordFetchFailure(sql as any, {
     providerId: "etrade",
@@ -1033,13 +1085,35 @@ describe("health projection v2 (issue #1248)", () => {
       latestFetchFailureKind: null,
     };
     expect(
-      deriveProviderHealth({ ...base, totalCaptures: 5, capturedCount: 4, fetchAttempts: 5, fetchFailures: 1, fetchFailureRate: 0.2 })
+      deriveProviderHealth({
+        ...base,
+        totalCaptures: 5,
+        capturedCount: 4,
+        fetchAttempts: 5,
+        fetchFailures: 1,
+        fetchFailureRate: 0.2,
+      }),
     ).toBe("degraded");
     expect(
-      deriveProviderHealth({ ...base, totalCaptures: 100, capturedCount: 81, fetchAttempts: 100, fetchFailures: 19, fetchFailureRate: 0.19 })
+      deriveProviderHealth({
+        ...base,
+        totalCaptures: 100,
+        capturedCount: 81,
+        fetchAttempts: 100,
+        fetchFailures: 19,
+        fetchFailureRate: 0.19,
+      }),
     ).toBe("healthy");
     expect(
-      deriveProviderHealth({ ...base, totalCaptures: 3, fetchAttempts: 3, fetchFailures: 3, fetchFailureRate: 1, consecutiveFailures: 3, fetchConsecutiveFailures: 3 })
+      deriveProviderHealth({
+        ...base,
+        totalCaptures: 3,
+        fetchAttempts: 3,
+        fetchFailures: 3,
+        fetchFailureRate: 1,
+        consecutiveFailures: 3,
+        fetchConsecutiveFailures: 3,
+      }),
     ).toBe("down");
   });
 
@@ -1054,7 +1128,15 @@ describe("health projection v2 (issue #1248)", () => {
       userLogin: "ops",
       recordAudit: () => ({ id: "audit-1" }),
     };
-    const res = await handleDataProviderRoutes(undefined, undefined, ctx, new Request("http://x/data-providers"), new URL("http://x/data-providers"), "/data-providers", "sess");
+    const res = await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("http://x/data-providers"),
+      new URL("http://x/data-providers"),
+      "/data-providers",
+      "sess",
+    );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     const etrade = body.providers.find((p: any) => p.id === "etrade");
@@ -1132,10 +1214,12 @@ describe("DataProvidersPanel fetch outcomes (issue #1248)", () => {
           return Response.json({ providers, routes: [] }, { status: 200 });
         }
         throw new Error(`unstubbed fetch: ${method} ${url}`);
-      })
+      }),
     );
     await act(async () => {
-      root.render(React.createElement(ToastProvider, null, React.createElement(DataProvidersPanel)));
+      root.render(
+        React.createElement(ToastProvider, null, React.createElement(DataProvidersPanel)),
+      );
     });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

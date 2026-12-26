@@ -8,8 +8,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import "../src/mcps/openaimp/commands";
-import { createPlatformCatalogTurnTools, OPENAIMP_MCP_TOOL_PREFIX } from "../src/services/platformTurnTools";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
+import {
+  createPlatformCatalogTurnTools,
+  OPENAIMP_MCP_TOOL_PREFIX,
+} from "../src/services/platformTurnTools";
 import type { Env } from "../src/types";
 
 describe("DO MCP removal (#6771)", () => {
@@ -37,13 +40,16 @@ describe("DO MCP removal (#6771)", () => {
   });
 
   it("provides tool_openaimp_* catalog tools in-process for chat turns without this.mcp", async () => {
-    const tools = createPlatformCatalogTurnTools({
-      env: {} as Env,
-      orm: undefined,
-      sessionId: "turn-session",
-      actingLogin: () => undefined,
-      audit: () => {},
-    }) as Record<string, { execute: (input: never, opts: never) => Promise<unknown> }>;
+    const tools = createPlatformCatalogTurnTools(
+      {
+        env: {} as Env,
+        orm: undefined,
+        sessionId: "turn-session",
+        actingLogin: () => undefined,
+        audit: () => {},
+      },
+      PLATFORM_MCP_TOOLS,
+    ) as Record<string, { execute: (input: never, opts: never) => Promise<unknown> }>;
 
     expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}list_database_tables`]).toBeDefined();
     expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}stock_copilot_status`]).toBeDefined();
@@ -53,6 +59,9 @@ describe("DO MCP removal (#6771)", () => {
         {} as never,
         { toolCallId: "c1", messages: [] } as never,
       ),
-    ).rejects.toMatchObject({ code: "FAILURE_MCP_PERMISSION_DENIED", context: { detail: expect.stringContaining("MESH_MCP_IDENTITY_REQUIRED") } });
+    ).rejects.toMatchObject({
+      code: "FAILURE_MCP_PERMISSION_DENIED",
+      context: { detail: expect.stringContaining("MESH_MCP_IDENTITY_REQUIRED") },
+    });
   });
 });

@@ -67,6 +67,31 @@ export async function ensureBillingPolicySchema(db: BillingPolicyDb): Promise<nu
   if (existing.length === 0) {
     const adapter = new D1BillingPolicyAdapter(db);
     await adapter.writePolicy(PROPOSED_SEED_BILLING_POLICY);
+    return [];
+  }
+  // #7827 item 2: the S8 rebuild migration carries no seed
+  // VALUES, so a singleton rebuilt from an EAV store with no
+  // billing_periods_allowed / dunning_retry_schedule rows has
+  // empty child tables (an invalid policy: both lists must be
+  // non-empty). Seed the proposed defaults for the empty child
+  // tables only; operator rows are never touched.
+  const periods = await db.select().from(agentBillingPolicyPeriods);
+  if (periods.length === 0) {
+    for (const period of PROPOSED_SEED_BILLING_POLICY.billingPeriodsAllowed) {
+      await db.insert(agentBillingPolicyPeriods).values({ period }).onConflictDoNothing();
+    }
+  }
+  const dunning = await db.select().from(agentBillingPolicyDunning);
+  if (dunning.length === 0) {
+    for (const [
+      position,
+      delayDays,
+    ] of PROPOSED_SEED_BILLING_POLICY.dunningRetryDelayDays.entries()) {
+      await db
+        .insert(agentBillingPolicyDunning)
+        .values({ position, delayDays })
+        .onConflictDoNothing();
+    }
   }
   return [];
 }

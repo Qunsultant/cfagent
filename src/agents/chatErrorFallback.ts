@@ -9,7 +9,13 @@
  * idiom): their own orm, session id, audit sink, NLQ stores and
  * scheduling port.
  */
-import { executeNaturalLanguageQuery, formatMarketCap, type NLQSchedulingPort, type NLQStockScreenPort } from "./nlq";
+import {
+  executeNaturalLanguageQuery,
+  formatMarketCap,
+  type NLQSchedulingPort,
+  type NLQStockScreenPort,
+} from "./nlq";
+import { createETradeService } from "../services/etrade";
 import { resolveErrorAspect } from "../aspects/errorCodes";
 import { logAspectEvent } from "../aspects/loggingAspect";
 import type { DatabaseORM } from "../orm";
@@ -59,7 +65,7 @@ export async function buildChatErrorFallback(
   sessionId: string,
   streamErr: unknown,
   userText: string,
-  userLogin: string
+  userLogin: string,
 ): Promise<string> {
   void execution;
   void universal;
@@ -86,7 +92,14 @@ export async function buildChatErrorFallback(
         deps.env,
         userLogin,
         undefined,
-        { scanRunStore: deps.scanRunStore, profileStore: deps.profileStore, schedulingPort: deps.schedulingPort, agentScheduleCapability: deps.agentScheduleCapability, stockScreenPort: deps.stockScreenPort }
+        {
+          scanRunStore: deps.scanRunStore,
+          profileStore: deps.profileStore,
+          schedulingPort: deps.schedulingPort,
+          agentScheduleCapability: deps.agentScheduleCapability,
+          stockScreenPort: deps.stockScreenPort,
+          etradeServiceFactory: createETradeService,
+        },
       );
       if (result && result.status !== "error") {
         if (Array.isArray(result.rows) && result.rows.length > 0) {
@@ -99,9 +112,15 @@ export async function buildChatErrorFallback(
             ...result.rows.slice(0, 12).map((row: any) => {
               const sym = row.symbol || row.ticker || "";
               const name = row.companyName || row.name || "";
-              const mcap = row.marketCap ? ` · MCap: ${formatMarketCap(Number(row.marketCap))}` : "";
-              const price = row.price !== undefined ? ` · Price: $${Number(row.price).toFixed(2)}` : "";
-              const change = row.changePct !== undefined ? ` (${row.changePct >= 0 ? "+" : ""}${Number(row.changePct).toFixed(2)}%)` : "";
+              const mcap = row.marketCap
+                ? ` · MCap: ${formatMarketCap(Number(row.marketCap))}`
+                : "";
+              const price =
+                row.price !== undefined ? ` · Price: $${Number(row.price).toFixed(2)}` : "";
+              const change =
+                row.changePct !== undefined
+                  ? ` (${row.changePct >= 0 ? "+" : ""}${Number(row.changePct).toFixed(2)}%)`
+                  : "";
               return `- **${sym}** ${name ? `(${name})` : ""}${price}${change}${mcap}`;
             }),
           ].join("\n");
@@ -112,7 +131,8 @@ export async function buildChatErrorFallback(
     } catch (fallbackQueryErr) {
       structuredLog.warn("chatErrorFallback.deterministic_fallback_query_failed", {
         message: "[OrchestratorAgent] Deterministic fallback query error:",
-        error: fallbackQueryErr instanceof Error ? fallbackQueryErr.message : String(fallbackQueryErr),
+        error:
+          fallbackQueryErr instanceof Error ? fallbackQueryErr.message : String(fallbackQueryErr),
       });
     }
   }
@@ -129,6 +149,8 @@ export async function buildChatErrorFallback(
       ? `👉 **Direct Navigation:** Go to the **${aspect.suggestedTabLabel || aspect.suggestedTab}** from the navigation bar to run scans and queries directly with direct exchange feeds.`
       : "",
     deterministicSection,
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   return fallbackText;
 }

@@ -27,7 +27,7 @@ import {
   jobDefinitionSpec,
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
-} from "../src/supra/supraflo/core/jobDefinitionCatalog";
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import {
   SCREENER_NODE_KINDS,
   SCREENER_NODE_STEPS,
@@ -125,7 +125,9 @@ describe("4365-P03 the screener loads from the spec", () => {
   it("builds the nine stages with the spec's steps and mode", () => {
     const def = buildScreenerJobDefinition(command()) as any;
     const spec = jobDefinitionSpec("screener");
-    expect(chainKindsAndSteps(def)).toEqual(spec.stages.map((s) => ({ kind: s.kind, step: s.step })));
+    expect(chainKindsAndSteps(def)).toEqual(
+      spec.stages.map((s) => ({ kind: s.kind, step: s.step })),
+    );
     expect(def.root.executionMode).toEqual(
       expect.objectContaining({ concurrency: "sequential", pacing: "batch", delivery: "async" }),
     );
@@ -168,10 +170,11 @@ describe("4365-P05 stage parameters merge over the run's", () => {
     // flip #5885 deliver carries the screener marker. Since
     // slice 6 #5827 enrich carries the hand-off param. The
     // run's params still ride as-is underneath.
-    const byKind = new Map(
-      jobDefinitionSpec("screener").stages.map((s) => [s.kind, s.params]),
-    );
-    expect(byKind.get("analyze")).toEqual({ ruleSets: ["screen", "factors"], inputMode: "handOff" });
+    const byKind = new Map(jobDefinitionSpec("screener").stages.map((s) => [s.kind, s.params]));
+    expect(byKind.get("analyze")).toEqual({
+      ruleSets: ["screen", "factors"],
+      inputMode: "handOff",
+    });
     expect(byKind.get("generate")).toEqual({ reports: ["screener-report"] });
     expect(byKind.get("deliver")).toEqual({ screener: true });
     expect(byKind.get("feed")).toBeUndefined();

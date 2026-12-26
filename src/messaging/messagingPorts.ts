@@ -142,32 +142,14 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "messaging/messagingPorts",
 });
 
-/** Pipeline stage identity (owner stage-architecture spec). */
-export type StageName =
-  | "feed"
-  | "gather"
-  | "analysis"
-  | "store"
-  | "serve"
-  | "deliver";
-
-export const STAGE_NAMES: readonly StageName[] = [
-  "feed",
-  "gather",
-  "analysis",
-  "store",
-  "serve",
-  "deliver",
-];
+export { STAGE_NAMES, type StageName } from "./stageName";
+import { STAGE_NAMES, type StageName } from "./stageName";
 
 /** Stage outcome vocabulary for stage-typed type values. */
 export type StageOutcome = "started" | "completed" | "failed";
 
 /** Build a first-class stage-typed type value, e.g. "feed.completed". */
-export function stageEventType(
-  stage: StageName,
-  outcome: StageOutcome
-): string {
+export function stageEventType(stage: StageName, outcome: StageOutcome): string {
   return `${stage}.${outcome}`;
 }
 
@@ -217,9 +199,7 @@ export interface JobContext {
 }
 
 /** Extract the job-routing context from an envelope, if it carries one. */
-export function jobContextFromEnvelope(
-  envelope: MessageEnvelope
-): JobContext | null {
+export function jobContextFromEnvelope(envelope: MessageEnvelope): JobContext | null {
   if (!envelope.jobid) return null;
   const ctx: JobContext = { jobId: envelope.jobid };
   if (envelope.parentjobid) ctx.parentJobId = envelope.parentjobid;
@@ -232,7 +212,7 @@ export function jobContextFromEnvelope(
 export type ConsumeOutcome = "processed" | "retry" | "drop";
 
 export type MessageHandler = (
-  envelope: MessageEnvelope
+  envelope: MessageEnvelope,
 ) => Promise<ConsumeOutcome> | ConsumeOutcome;
 
 /** One item of a consumption report, in input order. */
@@ -246,10 +226,7 @@ export interface ConsumeReport {
 }
 
 /** Neutral error codes. Provider error shapes never escape an adapter. */
-export type MessagingErrorCode =
-  | "invalid_envelope"
-  | "send_failed"
-  | "unavailable";
+export type MessagingErrorCode = "invalid_envelope" | "send_failed" | "unavailable";
 
 export class MessagingError extends Error {
   readonly code: MessagingErrorCode;
@@ -268,10 +245,7 @@ export interface MessageProducer {
 
 /** Consumer side of the port. Never throws for handler failures. */
 export interface MessageConsumer {
-  consume(
-    envelopes: readonly unknown[],
-    handler: MessageHandler
-  ): Promise<ConsumeReport>;
+  consume(envelopes: readonly unknown[], handler: MessageHandler): Promise<ConsumeReport>;
 }
 
 /**
@@ -324,23 +298,17 @@ export function isMessageEnvelope(value: unknown): value is MessageEnvelope {
     return false;
   }
   if (
-    (v.subject !== undefined &&
-      (typeof v.subject !== "string" || v.subject.length === 0)) ||
+    (v.subject !== undefined && (typeof v.subject !== "string" || v.subject.length === 0)) ||
     (v.correlationid !== undefined &&
-      (typeof v.correlationid !== "string" ||
-        v.correlationid.length === 0)) ||
+      (typeof v.correlationid !== "string" || v.correlationid.length === 0)) ||
     (v.traceparent !== undefined &&
-      (typeof v.traceparent !== "string" ||
-        v.traceparent.length === 0)) ||
-    (v.jobid !== undefined &&
-      (typeof v.jobid !== "string" || v.jobid.length === 0)) ||
+      (typeof v.traceparent !== "string" || v.traceparent.length === 0)) ||
+    (v.jobid !== undefined && (typeof v.jobid !== "string" || v.jobid.length === 0)) ||
     (v.parentjobid !== undefined &&
       (typeof v.parentjobid !== "string" || v.parentjobid.length === 0)) ||
-    (v.shardid !== undefined &&
-      (typeof v.shardid !== "string" || v.shardid.length === 0)) ||
+    (v.shardid !== undefined && (typeof v.shardid !== "string" || v.shardid.length === 0)) ||
     (v.stage !== undefined &&
-      (typeof v.stage !== "string" ||
-        !(STAGE_NAMES as readonly string[]).includes(v.stage)))
+      (typeof v.stage !== "string" || !(STAGE_NAMES as readonly string[]).includes(v.stage)))
   ) {
     return false;
   }
@@ -383,7 +351,7 @@ export function assertMessageEnvelope(value: unknown): MessageEnvelope {
   if (!isMessageEnvelope(value)) {
     throw new MessagingError(
       "invalid_envelope",
-      "Envelope lacks a required CloudEvents attribute (specversion 1.0, id, source, type, time, data) or carries a malformed extension."
+      "Envelope lacks a required CloudEvents attribute (specversion 1.0, id, source, type, time, data) or carries a malformed extension.",
     );
   }
   return value;
@@ -399,7 +367,7 @@ export function assertMessageEnvelope(value: unknown): MessageEnvelope {
 export async function deliverEnvelopes(
   items: readonly unknown[],
   seen: Set<string>,
-  handler: MessageHandler
+  handler: MessageHandler,
 ): Promise<ConsumeReport> {
   const results: ConsumeResult[] = [];
   for (const item of items) {
@@ -423,11 +391,7 @@ export async function deliverEnvelopes(
     results.push({
       id: item.id,
       disposition:
-        outcome === "processed"
-          ? "processed"
-          : outcome === "drop"
-            ? "dropped"
-            : "retried",
+        outcome === "processed" ? "processed" : outcome === "drop" ? "dropped" : "retried",
     });
   }
   return { results };
@@ -453,15 +417,8 @@ export interface MessagePublisher {
  * only loop.
  */
 export interface MessageSubscriber {
-  subscribe(
-    subscriber: string,
-    type: string,
-    handler: MessageHandler
-  ): () => void;
-  dispatch(
-    subscriber: string,
-    envelope: MessageEnvelope
-  ): Promise<ConsumeOutcome>;
+  subscribe(subscriber: string, type: string, handler: MessageHandler): () => void;
+  dispatch(subscriber: string, envelope: MessageEnvelope): Promise<ConsumeOutcome>;
 }
 
 /** Handlers keyed by subscriber, then by type. */
@@ -481,7 +438,7 @@ export async function dispatchEnvelope(
   handlers: SubscriberHandlers,
   seen: Set<string>,
   subscriber: string,
-  envelope: MessageEnvelope
+  envelope: MessageEnvelope,
 ): Promise<ConsumeOutcome> {
   const handler = handlers.get(subscriber)?.get(envelope.type);
   if (!handler) {

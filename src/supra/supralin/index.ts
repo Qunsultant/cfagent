@@ -41,10 +41,7 @@ export {
   createD1UsageEventsSource,
   D1_USAGE_EVENTS_SOURCE_INSTANCE,
 } from "./core/usageEventsFromD1";
-export {
-  recordSupraLinAudit,
-  type SupraLinAuditBoundary,
-} from "./doors/auditDoor";
+export { recordSupraLinAudit, type SupraLinAuditBoundary } from "./doors/auditDoor";
 export * from "./config/reconcileSchemas";
 export {
   supraLinDoorCatalogue,
@@ -52,9 +49,12 @@ export {
   SUPRALIN_DOOR_OPERATIONS,
   SUPRALIN_API_ENDPOINTS,
   SUPRALIN_MCP_TOOLS,
-  SUPRALIN_REGISTRY_ENTRY,
+  SUPRALIN_MCP_TOOL_METADATA,
+  supraLinOperation,
   type SupraLinDoorCatalogue,
+  type SupraLinDoorOperation,
 } from "./doorCatalogue";
+export { SUPRALIN_OPERATION_DECLARATIONS, SUPRALIN_REGISTRY_ENTRY } from "./doorCatalogue";
 export { registerSupraLinMcpTools } from "./mcp/reconcileTools";
 export { SUPRALIN_IDENTITY } from "./core/identity";
 export { D1AdaptationAuditStore } from "./adapters/d1AdaptationAuditAdapter";

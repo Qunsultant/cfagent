@@ -62,17 +62,30 @@ export default defineConfig({
         find: /^(\.\/|\.\.\/.*\/)schedulesHome$/,
         replacement: configPath("./src/client/schedulesHome.ts"),
       },
-      { find: "@supra/via/doors", replacement: configPath("./src/supra/supravia/doors/index.ts") },
+      {
+        find: "@supra/via/doors",
+        replacement: configPath("./src/supra/supravia/doors/index.ts"),
+      },
       {
         find: "@supra/via/door-identity",
         replacement: configPath("./src/supra/supravia/core/doorIdentity.ts"),
       },
       {
+        find: "@supra/via/path-grammar",
+        replacement: configPath("./src/supra/supravia/core/pathGrammar.ts"),
+      },
+      {
         find: "@supra/via/define-door",
         replacement: configPath("./src/supra/supravia/doors/defineDoor.ts"),
       },
-      { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
-      { find: "@supra/tap/doors", replacement: configPath("./src/supra/supratap/doors/index.ts") },
+      {
+        find: "@supra/via",
+        replacement: configPath("./src/supra/supravia/index.ts"),
+      },
+      {
+        find: "@supra/tap/doors",
+        replacement: configPath("./src/supra/supratap/doors/index.ts"),
+      },
       {
         find: "@supra/tap/commands",
         replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
@@ -85,15 +98,54 @@ export default defineConfig({
         find: "@supra/tap/brokers/alpaca",
         replacement: configPath("./src/supra/supratap/adapters/brokers/alpaca/index.ts"),
       },
-      { find: "@supra/tap/seeds", replacement: configPath("./src/supra/supratap/seeds/index.ts") },
-      { find: "@supra/tap", replacement: configPath("./src/supra/supratap/index.ts") },
-      { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
-      { find: "@supra/exp/doors", replacement: configPath("./src/supra/supraexp/doors/index.ts") },
+      {
+        find: "@supra/tap/seed-definitions",
+        replacement: configPath("./src/supra/supratap/seeds/definitions.ts"),
+      },
+      {
+        find: "@supra/tap/seeds",
+        replacement: configPath("./src/supra/supratap/seeds/index.ts"),
+      },
+      {
+        find: "@supra/tap/client",
+        replacement: configPath("./src/supra/supratap/client.ts"),
+      },
+      {
+        find: "@supra/tap",
+        replacement: configPath("./src/supra/supratap/index.ts"),
+      },
+      {
+        find: "@supra/flo/vocabulary",
+        replacement: configPath("./src/supra/supraflo/seeds/vocabulary.ts"),
+      },
+      {
+        find: "@supra/flo/vocabulary-seed",
+        replacement: configPath("./src/supra/supraflo/seeds/vocabularySeed.ts"),
+      },
+      {
+        find: "@supra/flo/client",
+        replacement: configPath("./src/supra/supraflo/client.ts"),
+      },
+      {
+        find: "@supra/flo",
+        replacement: configPath("./src/supra/supraflo/index.ts"),
+      },
+      {
+        find: "@supra/exp/doors",
+        replacement: configPath("./src/supra/supraexp/doors/index.ts"),
+      },
       {
         find: "@supra/exp/config",
         replacement: configPath("./src/supra/supraexp/config/navConfigData.ts"),
       },
-      { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
+      {
+        find: "@supra/exp/seeds",
+        replacement: configPath("./src/supra/supraexp/seeds/index.ts"),
+      },
+      {
+        find: "@supra/exp",
+        replacement: configPath("./src/supra/supraexp/index.ts"),
+      },
       {
         find: "@supra/res/taxonomy",
         replacement: configPath("./src/supra/suprares/taxonomy/index.ts"),
@@ -106,11 +158,26 @@ export default defineConfig({
         find: "@supra/res/research-schedule",
         replacement: configPath("./src/supra/suprares/adapters/researchScheduleRun.ts"),
       },
-      { find: "@supra/res/doors", replacement: configPath("./src/supra/suprares/doors/index.ts") },
-      { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
-      { find: "@supra/rsi", replacement: configPath("./src/supra/suprarsi/index.ts") },
-      { find: "@supra/ivv", replacement: configPath("./src/supra/supraivv/index.ts") },
-      { find: "@supra/srv", replacement: configPath("./src/supra/suprasrv/index.ts") },
+      {
+        find: "@supra/res/doors",
+        replacement: configPath("./src/supra/suprares/doors/index.ts"),
+      },
+      {
+        find: "@supra/res",
+        replacement: configPath("./src/supra/suprares/index.ts"),
+      },
+      {
+        find: "@supra/rsi",
+        replacement: configPath("./src/supra/suprarsi/index.ts"),
+      },
+      {
+        find: "@supra/ivv",
+        replacement: configPath("./src/supra/supraivv/index.ts"),
+      },
+      {
+        find: "@supra/srv",
+        replacement: configPath("./src/supra/suprasrv/index.ts"),
+      },
       {
         find: "@supra/pub/doors",
         replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
@@ -147,7 +214,10 @@ export default defineConfig({
         find: "@supra/pub/client",
         replacement: configPath("./src/supra/suprapub/client/clientEntry.ts"),
       },
-      { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
+      {
+        find: "@supra/pub",
+        replacement: configPath("./src/supra/suprapub/index.ts"),
+      },
       {
         find: "@supra/tik/data-ports",
         replacement: configPath("./src/supra/supratik/dataPorts.ts"),
@@ -160,9 +230,22 @@ export default defineConfig({
         find: "@supra/tik/config",
         replacement: configPath("./src/supra/supratik/config/index.ts"),
       },
-      { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
-      { find: "@supra/rec/ports", replacement: configPath("./src/supra/suprarec/ports/index.ts") },
-      { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
+      {
+        find: "@supra/tik/seeds",
+        replacement: configPath("./src/supra/supratik/seeds/index.ts"),
+      },
+      {
+        find: "@supra/tik",
+        replacement: configPath("./src/supra/supratik/index.ts"),
+      },
+      {
+        find: "@supra/rec/ports",
+        replacement: configPath("./src/supra/suprarec/ports/index.ts"),
+      },
+      {
+        find: "@supra/rec",
+        replacement: configPath("./src/supra/suprarec/index.ts"),
+      },
       {
         find: "@supra/reg/client",
         replacement: configPath("./src/supra/suprareg/client/index.ts"),
@@ -175,17 +258,74 @@ export default defineConfig({
         find: "@supra/reg/operations",
         replacement: configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
       },
-      { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
-      { find: "@supra/set/client", replacement: configPath("./src/supra/supraset/client.ts") },
-      { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
-      { find: "@supra/lin", replacement: configPath("./src/supra/supralin/index.ts") },
-      { find: "@supra/who", replacement: configPath("./src/supra/suprawho/index.ts") },
-      { find: "@supra/rev", replacement: configPath("./src/supra/suprarev/index.ts") },
-      { find: "@supra/mkt", replacement: configPath("./src/supra/supramkt/index.ts") },
-      { find: "@supra/soc", replacement: configPath("./src/supra/suprasoc/index.ts") },
-      { find: "@supra/pay", replacement: configPath("./src/supra/suprapay/index.ts") },
-      { find: "@supra/sub", replacement: configPath("./src/supra/suprasub/index.ts") },
-      { find: "@supra/sku", replacement: configPath("./src/supra/suprasku/index.ts") },
+      {
+        find: "@supra/reg/catalogue",
+        replacement: configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
+      },
+      {
+        find: "@supra/reg",
+        replacement: configPath("./src/supra/suprareg/index.ts"),
+      },
+      {
+        find: "@supra/set/client",
+        replacement: configPath("./src/supra/supraset/client.ts"),
+      },
+      {
+        find: "@supra/set",
+        replacement: configPath("./src/supra/supraset/index.ts"),
+      },
+      {
+        find: "@supra/lin",
+        replacement: configPath("./src/supra/supralin/index.ts"),
+      },
+      {
+        find: "@supra/who",
+        replacement: configPath("./src/supra/suprawho/index.ts"),
+      },
+      {
+        find: "@supra/rev",
+        replacement: configPath("./src/supra/suprarev/index.ts"),
+      },
+      {
+        find: "@supra/mkt/seeds",
+        replacement: configPath("./src/supra/supramkt/seeds/index.ts"),
+      },
+      {
+        find: "@supra/mkt",
+        replacement: configPath("./src/supra/supramkt/index.ts"),
+      },
+      {
+        find: "@supra/soc/seeds",
+        replacement: configPath("./src/supra/suprasoc/seeds/index.ts"),
+      },
+      {
+        find: "@supra/soc",
+        replacement: configPath("./src/supra/suprasoc/index.ts"),
+      },
+      {
+        find: "@supra/pay/seeds",
+        replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
+      },
+      {
+        find: "@supra/pay",
+        replacement: configPath("./src/supra/suprapay/index.ts"),
+      },
+      {
+        find: "@supra/sub/seeds",
+        replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sub",
+        replacement: configPath("./src/supra/suprasub/index.ts"),
+      },
+      {
+        find: "@supra/sku/seeds",
+        replacement: configPath("./src/supra/suprasku/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sku",
+        replacement: configPath("./src/supra/suprasku/index.ts"),
+      },
       {
         find: "@supra/sec/authz/mcpPermissionPorts",
         replacement: configPath("./src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
@@ -706,33 +846,138 @@ export default defineConfig({
         find: "@supra/sec/authz",
         replacement: configPath("./src/supra/suprasec/core/authz/index.ts"),
       },
-      { find: "@supra/sec/doors", replacement: configPath("./src/supra/suprasec/doors/index.ts") },
-      { find: "@supra/sec/ports", replacement: configPath("./src/supra/suprasec/ports/index.ts") },
-      { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
-      { find: "@supra/pod", replacement: configPath("./src/supra/suprapod/index.ts") },
-      { find: "@supra/pay", replacement: configPath("./src/supra/suprapay/index.ts") },
-      { find: "@supra/sku", replacement: configPath("./src/supra/suprasku/index.ts") },
-      { find: "@supra/que", replacement: configPath("./src/supra/supraque/index.ts") },
-      { find: "@supra/cap", replacement: configPath("./src/supra/supracap/index.ts") },
-      { find: "@supra/sim", replacement: configPath("./src/supra/suprasim/index.ts") },
-      { find: "@supra/box", replacement: configPath("./src/supra/suprabox/index.ts") },
-      { find: "@supra/kno", replacement: configPath("./src/supra/suprakno/index.ts") },
-      { find: "@supra/rev", replacement: configPath("./src/supra/suprarev/index.ts") },
-      { find: "@supra/sub", replacement: configPath("./src/supra/suprasub/index.ts") },
-      { find: "@supra/soc", replacement: configPath("./src/supra/suprasoc/index.ts") },
-      { find: "@supra/mkt", replacement: configPath("./src/supra/supramkt/index.ts") },
-      { find: "@supra/exe", replacement: configPath("./src/supra/supraexe/index.ts") },
-      { find: "@supra/syn", replacement: configPath("./src/supra/suprasyn/index.ts") },
-      { find: "@supra/pre", replacement: configPath("./src/supra/suprapre/index.ts") },
-      { find: "@supra/aud", replacement: configPath("./src/supra/supraaud/index.ts") },
-      { find: "@supra/doc/client/reports-surface", replacement: configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx") },
-      { find: "@supra/doc/publish", replacement: configPath("./src/supra/supradoc/publish.ts") },
+      {
+        find: "@supra/sec/doors",
+        replacement: configPath("./src/supra/suprasec/doors/index.ts"),
+      },
+      {
+        find: "@supra/sec/ports",
+        replacement: configPath("./src/supra/suprasec/ports/index.ts"),
+      },
+      {
+        find: "@supra/sec/seeds",
+        replacement: configPath("./src/supra/suprasec/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sec",
+        replacement: configPath("./src/supra/suprasec/index.ts"),
+      },
+      {
+        find: "@supra/pod",
+        replacement: configPath("./src/supra/suprapod/index.ts"),
+      },
+      {
+        find: "@supra/pay/seeds",
+        replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
+      },
+      {
+        find: "@supra/pay",
+        replacement: configPath("./src/supra/suprapay/index.ts"),
+      },
+      {
+        find: "@supra/sku/seeds",
+        replacement: configPath("./src/supra/suprasku/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sku",
+        replacement: configPath("./src/supra/suprasku/index.ts"),
+      },
+      {
+        find: "@supra/que",
+        replacement: configPath("./src/supra/supraque/index.ts"),
+      },
+      {
+        find: "@supra/cap",
+        replacement: configPath("./src/supra/supracap/index.ts"),
+      },
+      {
+        find: "@supra/sim",
+        replacement: configPath("./src/supra/suprasim/index.ts"),
+      },
+      {
+        find: "@supra/box",
+        replacement: configPath("./src/supra/suprabox/index.ts"),
+      },
+      {
+        find: "@supra/kno/seeds",
+        replacement: configPath("./src/supra/suprakno/seeds/index.ts"),
+      },
+      {
+        find: "@supra/kno",
+        replacement: configPath("./src/supra/suprakno/index.ts"),
+      },
+      {
+        find: "@supra/rev",
+        replacement: configPath("./src/supra/suprarev/index.ts"),
+      },
+      {
+        find: "@supra/sub/seeds",
+        replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sub",
+        replacement: configPath("./src/supra/suprasub/index.ts"),
+      },
+      {
+        find: "@supra/soc/seeds",
+        replacement: configPath("./src/supra/suprasoc/seeds/index.ts"),
+      },
+      {
+        find: "@supra/soc",
+        replacement: configPath("./src/supra/suprasoc/index.ts"),
+      },
+      {
+        find: "@supra/mkt/seeds",
+        replacement: configPath("./src/supra/supramkt/seeds/index.ts"),
+      },
+      {
+        find: "@supra/mkt",
+        replacement: configPath("./src/supra/supramkt/index.ts"),
+      },
+      {
+        find: "@supra/exe/seeds",
+        replacement: configPath("./src/supra/supraexe/seeds/index.ts"),
+      },
+      {
+        find: "@supra/exe",
+        replacement: configPath("./src/supra/supraexe/index.ts"),
+      },
+      {
+        find: "@supra/syn",
+        replacement: configPath("./src/supra/suprasyn/index.ts"),
+      },
+      {
+        find: "@supra/pre",
+        replacement: configPath("./src/supra/suprapre/index.ts"),
+      },
+      {
+        find: "@supra/aud",
+        replacement: configPath("./src/supra/supraaud/index.ts"),
+      },
+      {
+        find: "@supra/doc/client/reports-surface",
+        replacement: configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx"),
+      },
+      {
+        find: "@supra/doc/publish",
+        replacement: configPath("./src/supra/supradoc/publish.ts"),
+      },
       {
         find: "@supra/doc/client",
         replacement: configPath("./src/supra/supradoc/client/index.ts"),
       },
-      { find: "@supra/doc/storage", replacement: configPath("./src/supra/supradoc/storage.ts") },
-      { find: "@supra/doc", replacement: configPath("./src/supra/supradoc/index.ts") },
+      {
+        find: "@supra/doc/storage",
+        replacement: configPath("./src/supra/supradoc/storage.ts"),
+      },
+      {
+        find: "@supra/doc/seeds",
+        replacement: configPath("./src/supra/supradoc/seeds/index.ts"),
+      },
+      {
+        find: "@supra/doc",
+        replacement: configPath("./src/supra/supradoc/index.ts"),
+      },
       { find: "@", replacement: configPath("./src") },
     ],
   },
@@ -760,6 +1005,7 @@ export default defineConfig({
     alias: {
       "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
       "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
+      "@supra/via/path-grammar": configPath("./src/supra/supravia/core/pathGrammar.ts"),
       "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
       "@supra/via/define-door": configPath("./src/supra/supravia/doors/defineDoor.ts"),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
@@ -769,11 +1015,17 @@ export default defineConfig({
       "@supra/tap/brokers/alpaca": configPath(
         "./src/supra/supratap/adapters/brokers/alpaca/index.ts",
       ),
+      "@supra/tap/seed-definitions": configPath("./src/supra/supratap/seeds/definitions.ts"),
       "@supra/tap/seeds": configPath("./src/supra/supratap/seeds/index.ts"),
+      "@supra/tap/client": configPath("./src/supra/supratap/client.ts"),
       "@supra/tap": configPath("./src/supra/supratap/index.ts"),
+      "@supra/flo/vocabulary": configPath("./src/supra/supraflo/seeds/vocabulary.ts"),
+      "@supra/flo/vocabulary-seed": configPath("./src/supra/supraflo/seeds/vocabularySeed.ts"),
+      "@supra/flo/client": configPath("./src/supra/supraflo/client.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp/doors": configPath("./src/supra/supraexp/doors/index.ts"),
       "@supra/exp/config": configPath("./src/supra/supraexp/config/navConfigData.ts"),
+      "@supra/exp/seeds": configPath("./src/supra/supraexp/seeds/index.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
       "@supra/pub/doors": configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
       "@supra/pub/edge": configPath("./src/supra/suprapub/doors/webhookDoors.ts"),
@@ -788,6 +1040,7 @@ export default defineConfig({
       "@supra/tik/data-ports": configPath("./src/supra/supratik/dataPorts.ts"),
       "@supra/tik/config/catalogue": configPath("./src/supra/supratik/config/catalogue.ts"),
       "@supra/tik/config": configPath("./src/supra/supratik/config/index.ts"),
+      "@supra/tik/seeds": configPath("./src/supra/supratik/seeds/index.ts"),
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec/ports": configPath("./src/supra/suprarec/ports/index.ts"),
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
@@ -804,16 +1057,22 @@ export default defineConfig({
       "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
       "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
       "@supra/reg/operations": configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
+      "@supra/reg/catalogue": configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set/client": configPath("./src/supra/supraset/client.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/who": configPath("./src/supra/suprawho/index.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
+      "@supra/mkt/seeds": configPath("./src/supra/supramkt/seeds/index.ts"),
       "@supra/mkt": configPath("./src/supra/supramkt/index.ts"),
+      "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),
+      "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
+      "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
+      "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
       "@supra/sec/authz/mcpPermissionPorts": configPath(
         "./src/supra/suprasec/core/authz/mcpPermissionPorts.ts",
@@ -1127,28 +1386,39 @@ export default defineConfig({
       "@supra/sec/authz": configPath("./src/supra/suprasec/core/authz/index.ts"),
       "@supra/sec/doors": configPath("./src/supra/suprasec/doors/index.ts"),
       "@supra/sec/ports": configPath("./src/supra/suprasec/ports/index.ts"),
+      "@supra/sec/seeds": configPath("./src/supra/suprasec/seeds/index.ts"),
       "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
       "@supra/pod": configPath("./src/supra/suprapod/index.ts"),
+      "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
+      "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
       "@supra/que": configPath("./src/supra/supraque/index.ts"),
       "@supra/cap": configPath("./src/supra/supracap/index.ts"),
       "@supra/sim": configPath("./src/supra/suprasim/index.ts"),
       "@supra/box": configPath("./src/supra/suprabox/index.ts"),
+      "@supra/kno/seeds": configPath("./src/supra/suprakno/seeds/index.ts"),
       "@supra/kno": configPath("./src/supra/suprakno/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
+      "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
+      "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),
+      "@supra/mkt/seeds": configPath("./src/supra/supramkt/seeds/index.ts"),
       "@supra/mkt": configPath("./src/supra/supramkt/index.ts"),
+      "@supra/exe/seeds": configPath("./src/supra/supraexe/seeds/index.ts"),
       "@supra/exe": configPath("./src/supra/supraexe/index.ts"),
       "@supra/syn": configPath("./src/supra/suprasyn/index.ts"),
       "@supra/pre": configPath("./src/supra/suprapre/index.ts"),
       "@supra/aud": configPath("./src/supra/supraaud/index.ts"),
-      "@supra/doc/client/reports-surface": configPath("./src/supra/supradoc/client/SupraDocReportsSurface.tsx"),
+      "@supra/doc/client/reports-surface": configPath(
+        "./src/supra/supradoc/client/SupraDocReportsSurface.tsx",
+      ),
       "@supra/doc/publish": configPath("./src/supra/supradoc/publish.ts"),
       "@supra/doc/client": configPath("./src/supra/supradoc/client/index.ts"),
       "@supra/doc/storage": configPath("./src/supra/supradoc/storage.ts"),
+      "@supra/doc/seeds": configPath("./src/supra/supradoc/seeds/index.ts"),
       "@supra/doc": configPath("./src/supra/supradoc/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays for tests that import the SDK
@@ -1173,4 +1443,3 @@ export default defineConfig({
     },
   },
 });
-

@@ -11,10 +11,24 @@
  */
 
 import type { z } from "zod";
-import type { AsyncJobSubmission, Env, MarketDataResearchQuote, MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, AlpacaMarketSnapshot } from "../types";
-import type { DatabaseORM } from "../orm";
+import type {
+  AsyncJobSubmission,
+  Env,
+  MarketDataResearchQuote,
+  MarketDataResearchCompanyFundamentals,
+  MarketDataResearchHistoricalBar,
+  AlpacaMarketSnapshot,
+} from "../types";
+import type { DatabaseORM } from "../data/ormFacade";
 import type { AdsRevenueScopedModes } from "../config/adsRevenueModes";
-import type { SupportedGateway, CreateCheckoutParams, CheckoutResult, RefundParams, RefundResult, GatewayStatus } from "../services/payments";
+import type {
+  SupportedGateway,
+  CreateCheckoutParams,
+  CheckoutResult,
+  RefundParams,
+  RefundResult,
+  GatewayStatus,
+} from "../services/payments";
 import type { DidAttestationProof } from "../agents/did";
 
 /**
@@ -91,7 +105,7 @@ export interface McpToolContext {
    * src/supra/suprares/doors/optionsStrategyDoor.ts,
    * MeshOptionsStrategyDoorSeams).
    */
-  meshOptionsStrategyDoorSeams?: import("../supra/suprares/doors/optionsStrategyDoor").MeshOptionsStrategyDoorSeams;
+  meshOptionsStrategyDoorSeams?: import("./optionsStrategyDoorSeams").MeshOptionsStrategyDoorSeams;
   /**
    * #1723: optional session/user carriers for the KNOWLEDGE_MODE switch
    * (run comes from the per-call `mode` input, global env from
@@ -209,8 +223,7 @@ export interface McpToolContext {
   ) => Promise<import("../services/agentScheduleCapability").AgentScheduleActionResult>;
   /** Server-authored origin for a schedule-management tool running inside a scheduled loop. */
   agentScheduleLoopOrigin?: () =>
-    | import("../services/agentScheduleCapability").AgentScheduleLoopOrigin
-    | undefined;
+    import("../services/agentScheduleCapability").AgentScheduleLoopOrigin | undefined;
   /**
    * #2428 (Agent Mesh S17): resolver for the current mesh
    * trace's W3C traceparent, populated ONLY by a server-side
@@ -264,11 +277,19 @@ export interface IMcpToolCommand<TInput = any, TOutput = any> {
 export interface IPaymentGatewayStrategy {
   readonly gatewayId: SupportedGateway;
   readonly name: string;
-  
+
   isConfigured(env: Env): boolean;
   getStatus(env: Env): GatewayStatus;
-  createCheckout(env: Env, params: CreateCheckoutParams, attestation: DidAttestationProof): Promise<CheckoutResult>;
-  executeRefund(env: Env, params: RefundParams, attestation: DidAttestationProof): Promise<RefundResult>;
+  createCheckout(
+    env: Env,
+    params: CreateCheckoutParams,
+    attestation: DidAttestationProof,
+  ): Promise<CheckoutResult>;
+  executeRefund(
+    env: Env,
+    params: RefundParams,
+    attestation: DidAttestationProof,
+  ): Promise<RefundResult>;
 }
 
 /**
@@ -325,16 +346,5 @@ export interface IMcpSystemFacade {
   publishAudit(type: string, agent: any, payload: Record<string, unknown>): void;
 }
 
-/**
- * GoF Strategy Pattern: Market Data Provider Strategy contract for market-data research & quoting
- * Implemented by YahooFinanceProvider, AlpacaMarketDataProvider, and HybridMarketDataProvider.
- */
-export interface IMarketDataProvider {
-  readonly providerId: "yfinance" | "alpaca" | "hybrid";
-  readonly name: string;
-  isConfigured(env?: Env): boolean;
-  getQuote(symbol: string): Promise<MarketDataResearchQuote>;
-  getFundamentals(symbol: string): Promise<MarketDataResearchCompanyFundamentals>;
-  getHistoricalBars(symbol: string, timeframe?: string, limit?: number): Promise<MarketDataResearchHistoricalBar[]>;
-  getMarketSnapshot?(symbol: string): Promise<AlpacaMarketSnapshot>;
-}
+export type { IMarketDataProvider } from "./marketDataProviderPort";
+import type { IMarketDataProvider } from "./marketDataProviderPort";

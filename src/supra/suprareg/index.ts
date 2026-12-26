@@ -5,7 +5,6 @@
  * bindings and spine seed rows; SupraFlo executes seeding.
  */
 export * from "./core/catalogPorts";
-export * from "./core/seedAreas";
 export * from "./core/cleanReseed"; // #8436 clean+reseed chain/guard/verify/clean port
 export * from "./core/seedMechanism";
 export * from "./core/seedRows";
@@ -15,6 +14,10 @@ export * from "./core/catalogService";
 export * from "./store/d1CatalogAdapter";
 export * from "./store/createCatalogPorts";
 export * from "./seeding/fileDefinitions";
+export * from "./seeding/seedingJobDefinition";
+export * from "./seeding/seedIndex";
+export { SEED_INDEX } from "./seeding/seedIndex.generated";
+export * from "./seeding/seedHandlers";
 export * from "./api/catalogRoutes";
 export * from "./integrity/index";
 export * from "./catalogue/index"; // #7743 one catalogue/pickers

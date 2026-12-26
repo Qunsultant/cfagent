@@ -1,0 +1,9 @@
+{
+  "allowedOutsideFamilies": [
+    {
+      "family": "generated",
+      "reason": "generated output home; regenerated from the one definition by the CTO pipeline, drift-checked, never hand-authored (#8116)"
+    }
+  ],
+  "description": "Capability residency allowlist (#8716, under #8117). Policy Gate check (w) derives the outside-capability-home census from the tree at base and head and reads this file from the trusted base first: only framework/entry/generated families with a named reason are excluded. Every other src/<family>/ count and the total never increase, and a capability-code PR shrinks the total strictly down until zero. No stored baseline or pin; counts derive from the tree."
+}

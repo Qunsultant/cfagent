@@ -6,11 +6,6 @@
  * stays out of the browser bundle. Pinned by
  * tests/client_graph_no_node_8328.test.ts.
  */
-export {
-  DEFAULT_PIPELINE_POLICY,
-  type PipelinePolicy,
-} from "./core/pipelinePolicy";
-export {
-  RETRY_BUCKET_NAMES,
-  isRetryBucketName,
-} from "./core/pipelinePolicySettings";
+export { DEFAULT_PIPELINE_POLICY, type PipelinePolicy } from "./core/pipelinePolicy";
+export { RETRY_BUCKET_NAMES, isRetryBucketName } from "./core/pipelinePolicySettings";
+export { PERSONA_IDS, type PersonaId } from "./core/personaSettings";

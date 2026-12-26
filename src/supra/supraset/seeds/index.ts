@@ -1,11 +1,20 @@
 /**
- * supraset seed definitions home (standard structure
- * src/supra/<capability>/{core,ports,adapters,doors,seeds,index.ts}).
- * Declarative definitions live here; the one seeding engine is
- * suprareg/seeding/. No seed rows are defined by #7743 — this
- * completes the standard folder so definitions have their home.
+ * SupraSet seed set (#7827 item 5): the global-scope settings
+ * families' recorded defaults, smart-seeded into the one settings
+ * table (`agent_mcp_settings`) with per-row provenance.
+ * Derived from the one family contract — never a second defaults
+ * list. Caller-scope families are per-login values and are not
+ * platform-seeded; their defaults resolve at read time.
  */
-export const SEED_DEFINITIONS: readonly never[] = [];
+import { SUPRASET_SETTING_FAMILIES } from "../core/settingsContract";
+
+/** Global-scope default settings the seeding job smart-seeds. */
+export const SUPRASET_GLOBAL_SEED_SETTINGS: ReadonlyArray<{
+  key: string;
+  value: string;
+}> = SUPRASET_SETTING_FAMILIES.filter((f) => f.scope === "global").flatMap((f) =>
+  Object.entries(f.defaults).map(([key, value]) => ({ key, value })),
+);
 
 /** #7827 seed set registration: generated SupraReg index entry. */
 export const SEED_SET = {

@@ -27,18 +27,8 @@ import type { YahooDailyBar } from "../technicals";
 import type { IvStats } from "./ivHistoryStore";
 import type { EventCalendarInfo } from "./strategyEngine";
 
-export type DiscoverySignalType =
-  | "IV_EXPENSIVE"
-  | "IV_CHEAP"
-  | "TREND_UP"
-  | "TREND_DOWN"
-  | "RANGE_PINNED"
-  | "BREAKOUT_WATCH"
-  | "EVENT_NEAR"
-  | "MOVE_UNDERPRICED"
-  | "FLOW_BULLISH"
-  | "FLOW_BEARISH"
-  | "LIQUIDITY_OK";
+export type { DiscoverySignalType } from "./discoverySignalTypes";
+import type { DiscoverySignalType } from "./discoverySignalTypes";
 
 /** Chain aggregates the characterization needs — computed by the
  *  caller from a snapshot so this module never touches contract
@@ -219,7 +209,10 @@ export function characterizeName(
   let priorHigh: number | null = null;
   let priorLow: number | null = null;
   if (bars.length >= 2) {
-    const prior = bars.slice(Math.max(0, bars.length - 1 - config.breakoutLookbackDays), bars.length - 1);
+    const prior = bars.slice(
+      Math.max(0, bars.length - 1 - config.breakoutLookbackDays),
+      bars.length - 1,
+    );
     if (prior.length > 0) {
       priorHigh = Math.max(...prior.map((b) => b.high));
       priorLow = Math.min(...prior.map((b) => b.low));
@@ -264,7 +257,11 @@ export function characterizeName(
   };
 }
 
-function ivEvidence(c: NameCharacterization, config: EtapiDiscoveryConfig, kind: "expensive" | "cheap"): string {
+function ivEvidence(
+  c: NameCharacterization,
+  config: EtapiDiscoveryConfig,
+  kind: "expensive" | "cheap",
+): string {
   if (c.ivRank === null) {
     return c.ivObservations === 0
       ? `no IV history for ${c.symbol} — IV signals abstain`
@@ -295,7 +292,8 @@ export function detectSignals(
   });
 
   // --- Trend (SMA alignment + fast-window return) ---
-  const trendKnown = c.spot !== null && c.smaFast !== null && c.smaSlow !== null && c.returnFastPct !== null;
+  const trendKnown =
+    c.spot !== null && c.smaFast !== null && c.smaSlow !== null && c.returnFastPct !== null;
   const trendEvidence = trendKnown
     ? `close ${fmt(c.spot!)} vs SMA${config.trendFastWindow} ${fmt(c.smaFast!)} vs SMA${config.trendSlowWindow} ${fmt(c.smaSlow!)}; ${config.trendFastWindow}d return ${c.returnFastPct! >= 0 ? "+" : ""}${fmt(c.returnFastPct!)}%`
     : `insufficient price history for trend (needs ${config.trendSlowWindow} sessions)`;
@@ -336,7 +334,9 @@ export function detectSignals(
   signals.push({
     type: "BREAKOUT_WATCH",
     fired:
-      boKnown && c.distanceToPriorHighPct! >= 0 && c.distanceToPriorHighPct! <= config.breakoutProximityPct,
+      boKnown &&
+      c.distanceToPriorHighPct! >= 0 &&
+      c.distanceToPriorHighPct! <= config.breakoutProximityPct,
     evidence: boKnown
       ? `close ${fmt(c.spot!)} sits ${fmt(c.distanceToPriorHighPct!)}% below the ${config.breakoutLookbackDays}d prior high ${fmt(c.priorHigh!)} (watch band ≤ ${config.breakoutProximityPct}%)`
       : "insufficient price history for breakout watch",
@@ -346,7 +346,10 @@ export function detectSignals(
   // earnings inside the window makes the name earnings-adjacent —
   // the label rides this evidence line onto every setup card.
   const eventNear =
-    c.eventCovered && c.daysToEarnings !== null && c.daysToEarnings >= 0 && c.daysToEarnings <= config.eventNearDays;
+    c.eventCovered &&
+    c.daysToEarnings !== null &&
+    c.daysToEarnings >= 0 &&
+    c.daysToEarnings <= config.eventNearDays;
   signals.push({
     type: "EVENT_NEAR",
     fired: eventNear,
@@ -385,8 +388,10 @@ export function detectSignals(
   // construction (a share cannot be ≥ the dominance bar both ways).
   const flow = c.flow;
   const directionalPremium = flow ? flow.bullishPremium + flow.bearishPremium : 0;
-  const bullShare = flow && directionalPremium > 0 ? flow.bullishPremium / directionalPremium : null;
-  const flowKnown = flow !== null && flow.derivedCount >= config.flowMinRecords && bullShare !== null;
+  const bullShare =
+    flow && directionalPremium > 0 ? flow.bullishPremium / directionalPremium : null;
+  const flowKnown =
+    flow !== null && flow.derivedCount >= config.flowMinRecords && bullShare !== null;
   const flowEvidence =
     flow === null
       ? `no flow data supplied for ${c.symbol} — FLOW signals abstain`
@@ -394,7 +399,9 @@ export function detectSignals(
         ? `0 chain-derived flow records for ${c.symbol} (${flow.excludedCount} seeded rows excluded) — FLOW signals abstain`
         : `chain-derived flow over ${flow.derivedCount} records (${flow.excludedCount} seeded rows excluded): ` +
           `bullish $${Math.round(flow.bullishPremium).toLocaleString("en-US")} vs bearish $${Math.round(flow.bearishPremium).toLocaleString("en-US")}` +
-          (bullShare !== null ? ` — bullish share ${fmt(bullShare, 2)} (dominance ≥ ${config.flowDominanceShare})` : "");
+          (bullShare !== null
+            ? ` — bullish share ${fmt(bullShare, 2)} (dominance ≥ ${config.flowDominanceShare})`
+            : "");
   signals.push({
     type: "FLOW_BULLISH",
     fired: flowKnown && bullShare! >= config.flowDominanceShare,
@@ -451,7 +458,10 @@ export function prescreenOptionability(
   config: EtapiDiscoveryConfig,
 ): { optionable: boolean; reason: string } {
   if (inputs.chain === null) {
-    return { optionable: false, reason: `no chain snapshot for ${inputs.symbol.toUpperCase().trim()}` };
+    return {
+      optionable: false,
+      reason: `no chain snapshot for ${inputs.symbol.toUpperCase().trim()}`,
+    };
   }
   if (inputs.chain.contractCount < config.minContractsForOptionable) {
     return {
@@ -459,7 +469,10 @@ export function prescreenOptionability(
       reason: `only ${inputs.chain.contractCount} contracts in chain (< ${config.minContractsForOptionable} minimum)`,
     };
   }
-  return { optionable: true, reason: `${inputs.chain.contractCount} contracts in chain` };
+  return {
+    optionable: true,
+    reason: `${inputs.chain.contractCount} contracts in chain`,
+  };
 }
 
 /** The structural subset of a screened chain contract the
@@ -492,7 +505,10 @@ export function chainAggregatesFromContracts(
     }
     return total;
   };
-  const spreads = contracts.map((c) => c.spreadPct).filter(finite).sort((a, b) => a - b);
+  const spreads = contracts
+    .map((c) => c.spreadPct)
+    .filter(finite)
+    .sort((a, b) => a - b);
   const medianSpreadPct =
     spreads.length === 0
       ? null

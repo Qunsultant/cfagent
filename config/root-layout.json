@@ -40,66 +40,30 @@
   "description": "Root layout registry (#8698, owner direction 2026-12-25: no files in root, place them where they belong). Policy Gate check (t) reads this from the trusted base first: a PR may not add a root file or top-level folder outside allowedRootFiles/allowedRootDirs, and modifying a residual root file requires moving it into its home in the same PR. Residuals shrink only; each names its owner and blocker. Tool-mandated root files stay because their tools discover them at root only.",
   "residualRootDirs": [
     {
-      "blocker": "2301 fragments exceed snapshot transport cap; real-git/GUI rename",
+      "blocker": "2305 fragments exceed snapshot transport cap and per-file delete approvals; real-git/GUI rename, references in policy gate/scripts/templates",
       "home": "docs/changelog/fragments",
       "owner": "CDO-mha7 #8162",
       "path": "changelog.d"
     },
     {
-      "blocker": "binary snapshot PNGs cannot move via snapshot transport; real-git/GUI rename",
+      "blocker": "spec + 17 binary baseline PNGs move together: PNGs cannot move via UTF-8 snapshot transport, and Policy Gate check (r) rejects rename to tests/e2e flat-manual path / mirrored family census growth \u2014 CISO #7772 real-git rename + Playwright-spec grammar/selector disposition",
       "home": "tests/e2e",
       "owner": "CISO-bhdm #7772",
       "path": "e2e"
-    },
-    {
-      "blocker": "workflow templates installed via GitHub GUI only",
-      "home": "config/workflows",
-      "owner": "CTO-mbshr #8516",
-      "path": "tmp"
     }
   ],
   "residualRootFiles": [
     {
-      "blocker": "gitleaks workflow relies on root default discovery; workflow GUI edit",
+      "blocker": "gitleaks workflow invokes gitleaks git with root default discovery, no --config; workflow YAML edit via GitHub GUI only",
       "home": "config/gitleaks.toml",
       "owner": "CTO-mbshr #8516",
       "path": ".gitleaks.toml"
     },
     {
-      "blocker": "drizzle-kit default discovery in workflow/entrypoint/package scripts; workflow GUI edit",
+      "blocker": "deploy workflow invokes npx drizzle-kit migrate with root default discovery, no --config; workflow YAML edit via GitHub GUI only (package/entrypoint callers can be pointed in same GUI slice)",
       "home": "config/drizzle.config.ts",
       "owner": "CTO-mbshr #8516",
       "path": "drizzle.config.ts"
-    },
-    {
-      "blocker": "drizzle-kit default discovery in workflow/entrypoint/package scripts; workflow GUI edit",
-      "home": "config/drizzle.sechub.config.ts",
-      "owner": "CTO-mbshr #8516",
-      "path": "drizzle.sechub.config.ts"
-    },
-    {
-      "blocker": "lint-changed move in flight in PR #8682; sequence after it merges",
-      "home": "config/eslint.config.mjs",
-      "owner": "COO-spr9 #8682 sequence",
-      "path": "eslint.config.mjs"
-    },
-    {
-      "blocker": "playwright default discovery in CI workflow; workflow GUI edit",
-      "home": "config/playwright.config.ts",
-      "owner": "CTO-mbshr #8516",
-      "path": "playwright.config.ts"
-    },
-    {
-      "blocker": "stray terminal dump; no archive/delete without proven successor or owner disposition",
-      "home": "archive",
-      "owner": "COO-spr9 #8698",
-      "path": "g.txt"
-    },
-    {
-      "blocker": "stale PR draft; no archive/delete without proven successor or owner disposition",
-      "home": "archive",
-      "owner": "COO-spr9 #8698",
-      "path": "pr-body.md"
     }
   ]
 }

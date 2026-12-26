@@ -68,7 +68,7 @@ vi.mock("../src/orchestrate", () => ({
     {
       agent: "test",
       binding: "SCHEDULED_AGENT",
-      operations: ["test.op", "index.refresh_holdings"],
+      operations: ["qa.run_sweep", "index.refresh_holdings"],
       blurb: "",
     },
   ],
@@ -91,7 +91,7 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   etradeIdentityFromLogin: vi.fn(async () => ({})),
 }));
 
-import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { createWorkerScheduledRuntime } from "@supra/tik";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
@@ -210,7 +210,9 @@ function testGoal(overrides: Record<string, unknown> = {}) {
     id: "test-goal",
     name: "Test goal",
     cron: "0 6 * * *",
-    operation: "test.op",
+    // Allowlisted non-broker operation (#7530 D1-native budget
+    // guard): the fired goal records with explicit nulls.
+    operation: "qa.run_sweep",
     budgetCents: 1,
     enabled: true,
     ...overrides,
@@ -349,7 +351,7 @@ describe("builder + normalizer (#5102)", () => {
 describe("migration 0084 + adapters (#5102)", () => {
   it("externalized DDL declares all four binding columns + the binding index on job_run_records", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     const ddl = externalTableSql("job_run_records");
     expect(ddl).toContain("`account_type`");
@@ -468,7 +470,7 @@ describe("scheduled-agent funnel (#5102)", () => {
     for (const row of await store.listByKind("goal")) {
       if (row.id !== "test-goal") await store.remove(row.id);
     }
-    const agent = new ScheduledAgent(ctx as never, env as never);
+    const agent = createWorkerScheduledRuntime(env as never);
     const tick = await agent.onCron(env as never, { halted: false } as never);
     expect(tick.jobsCreated).toBe(1);
     const runs = await agent.listJobRuns("test-goal");

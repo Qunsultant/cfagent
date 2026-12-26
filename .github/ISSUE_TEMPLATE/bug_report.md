@@ -1,7 +1,8 @@
 ---
 name: Bug report (gitops §5)
 about: Defect, incident, or problem record — pick Classification below; the label follows the choice and the title uses the SupraHub grammar. Includes ITIL incident triage + problem-management RCA.
-title: "[SupraHub: ][Product: ][Feature: ] Optimize "
+title: "[SupraHub: ][Product: SupraHub
+<!-- Product is SupraHub. cfagent is the repository name only — never Product: cfagent. -->][Feature: ] Optimize "
 labels: [bug]
 assignees: []
 ---
@@ -12,7 +13,7 @@ assignees: []
 ## SupraHub title fields
 Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 

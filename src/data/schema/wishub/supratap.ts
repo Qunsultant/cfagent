@@ -23,6 +23,11 @@ import { tenants, users } from "../sechub/suprawho";
 export const agentDataProviders = sqliteTable(
   "agent_data_providers",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     id: text("id").primaryKey(),
     adapterKind: text("adapter_kind").notNull(),
     lifecycleState: text("lifecycle_state").notNull(),
@@ -39,6 +44,11 @@ export const agentDataProviders = sqliteTable(
 export const agentDataProviderRoutes = sqliteTable(
   "agent_data_provider_routes",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     capability: text("capability").primaryKey(),
     primaryProviderId: text("primary_provider_id")
       .notNull()

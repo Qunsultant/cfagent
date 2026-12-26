@@ -26,10 +26,16 @@
  */
 
 import type { BrokerAccount, BrokerOptionChain, BrokerPosition, ETradePosition } from "../types";
-import type { ETradeService } from "./etrade";
+import type { ETradeServicePort } from "./etradeServicePort";
 import { sharedBetaService, type BetaResolution, type BetaSource } from "./betaService";
 
 export type { BetaResolution, BetaSource } from "./betaService";
+import type {
+  PortfolioRiskReport,
+  PortfolioRiskTotals,
+  PositionRiskRow,
+} from "./portfolioRiskTypes";
+export type { PortfolioRiskReport, PortfolioRiskTotals, PositionRiskRow };
 
 /** Standard equity-options contract multiplier (shares per contract). */
 export const OPTION_CONTRACT_MULTIPLIER = 100;
@@ -54,7 +60,13 @@ export interface ResolvedPosition {
   /** Per-share reference price: market price for equities, underlying spot for options. */
   referencePrice: number;
   /** Per-share Greeks (full displayed set); equities use delta 1, others 0. Null when unresolvable. */
-  greeks: { delta: number; gamma: number; theta: number; vega: number; rho: number } | null;
+  greeks: {
+    delta: number;
+    gamma: number;
+    theta: number;
+    vega: number;
+    rho: number;
+  } | null;
   greeksMissingReason?: string;
   /** Underlying beta (the symbol's own beta for equities). Null when unknown. */
   beta: number | null;
@@ -62,62 +74,6 @@ export interface ResolvedPosition {
   betaSource: BetaSource;
   /** Aligned return observations behind a computed beta (0 otherwise). */
   betaObservations: number;
-}
-
-export interface PositionRiskRow {
-  symbol: string;
-  kind: "equity" | "option";
-  signedQuantity: number;
-  /** Delta expressed in shares of the underlying (signed). */
-  deltaShares: number | null;
-  deltaDollars: number | null;
-  betaWeightedDeltaDollars: number | null;
-  /** Beta-weighted delta expressed as an equivalent SPY share count. */
-  betaWeightedSpyShares: number | null;
-  /** Change in delta (shares) per $1 move in the underlying. */
-  gammaSharesPerDollar: number | null;
-  thetaDollarsPerDay: number | null;
-  /** P&L change per +0.01 (one vol point) move in implied volatility. */
-  vegaDollarsPerVolPoint: number | null;
-  /** P&L change per +1% move in interest rates (the panels' "/1%" convention). */
-  rhoDollarsPerRatePoint: number | null;
-  beta: number | null;
-  betaSource: BetaSource;
-  /** Standalone defined max loss in dollars; null when not defined (see undefinedRiskPositions). */
-  definedMaxLoss: number | null;
-}
-
-export interface PortfolioRiskTotals {
-  deltaShares: number;
-  deltaDollars: number;
-  /** Null when no position in the book has a known beta. */
-  betaWeightedDeltaDollars: number | null;
-  betaWeightedSpyShares: number | null;
-  gammaSharesPerDollar: number;
-  thetaDollarsPerDay: number;
-  vegaDollarsPerVolPoint: number;
-  rhoDollarsPerRatePoint: number;
-  /** Sum over positions whose standalone max loss is defined. */
-  definedMaxLoss: number;
-  definedMaxLossPctOfNav: number | null;
-  /** Positions whose beta is known / total positions contributing delta,
-   *  split by provenance: computed live, or unavailable (excluded from
-   *  beta-weighted totals, never assumed). */
-  betaCoverage: { covered: number; total: number; computedLive: number; unavailable: number };
-}
-
-export interface PortfolioRiskReport {
-  asOf: string;
-  nav: number;
-  spyPrice: number | null;
-  totals: PortfolioRiskTotals;
-  rows: PositionRiskRow[];
-  /** Positions that contributed nothing, with the reason. */
-  excluded: Array<{ symbol: string; reason: string }>;
-  /** Positions that contributed partially (e.g. raw delta yes, beta-weighted no). */
-  partial: Array<{ symbol: string; reason: string }>;
-  /** Symbols with undefined standalone max risk (short options, short equity). */
-  undefinedRiskPositions: string[];
 }
 
 export interface AggregateOptions {
@@ -130,7 +86,10 @@ export interface AggregateOptions {
  * Pure aggregation over a resolved snapshot. Identical input → identical
  * output; all monetary/share totals rounded to 2dp at the boundary.
  */
-export function aggregatePortfolioRisk(resolved: ResolvedPosition[], opts: AggregateOptions): PortfolioRiskReport {
+export function aggregatePortfolioRisk(
+  resolved: ResolvedPosition[],
+  opts: AggregateOptions,
+): PortfolioRiskReport {
   const rows: PositionRiskRow[] = [];
   const excluded: PortfolioRiskReport["excluded"] = [];
   const partial: PortfolioRiskReport["partial"] = [];
@@ -154,7 +113,10 @@ export function aggregatePortfolioRisk(resolved: ResolvedPosition[], opts: Aggre
     const symbol = position.symbol;
 
     if (!r.greeks) {
-      excluded.push({ symbol, reason: r.greeksMissingReason ?? "Greeks unavailable for this position" });
+      excluded.push({
+        symbol,
+        reason: r.greeksMissingReason ?? "Greeks unavailable for this position",
+      });
       continue;
     }
 
@@ -186,7 +148,10 @@ export function aggregatePortfolioRisk(resolved: ResolvedPosition[], opts: Aggre
       }
     } else {
       betaUnavailable += 1;
-      partial.push({ symbol, reason: "No beta available for this symbol; excluded from beta-weighted totals" });
+      partial.push({
+        symbol,
+        reason: "No beta available for this symbol; excluded from beta-weighted totals",
+      });
     }
 
     // Standalone defined max loss.
@@ -234,14 +199,21 @@ export function aggregatePortfolioRisk(resolved: ResolvedPosition[], opts: Aggre
       deltaDollars: round2(deltaDollars),
       betaWeightedDeltaDollars: betaWeightedTotal,
       betaWeightedSpyShares:
-        betaWeightedTotal !== null && opts.spyPrice && opts.spyPrice > 0 ? round2(betaWeightedTotal / opts.spyPrice) : null,
+        betaWeightedTotal !== null && opts.spyPrice && opts.spyPrice > 0
+          ? round2(betaWeightedTotal / opts.spyPrice)
+          : null,
       gammaSharesPerDollar: round2(gammaSharesPerDollar),
       thetaDollarsPerDay: round2(thetaDollarsPerDay),
       vegaDollarsPerVolPoint: round2(vegaDollarsPerVolPoint),
       rhoDollarsPerRatePoint: round2(rhoDollarsPerRatePoint),
       definedMaxLoss: round2(definedMaxLoss),
       definedMaxLossPctOfNav: opts.nav > 0 ? round2((definedMaxLoss / opts.nav) * 100) : null,
-      betaCoverage: { covered: betaCovered, total: betaTotal, computedLive: betaComputedLive, unavailable: betaUnavailable },
+      betaCoverage: {
+        covered: betaCovered,
+        total: betaTotal,
+        computedLive: betaComputedLive,
+        unavailable: betaUnavailable,
+      },
     },
     rows,
     excluded,
@@ -283,7 +255,9 @@ export function evaluatePostTradeTotals(
     deltaDollars: round2(t.deltaDollars + candidate.deltaDollars),
     betaWeightedDeltaDollars: betaWeighted,
     betaWeightedSpyShares:
-      betaWeighted !== null && report.spyPrice && report.spyPrice > 0 ? round2(betaWeighted / report.spyPrice) : null,
+      betaWeighted !== null && report.spyPrice && report.spyPrice > 0
+        ? round2(betaWeighted / report.spyPrice)
+        : null,
     gammaSharesPerDollar: round2(t.gammaSharesPerDollar + candidate.gammaSharesPerDollar),
     thetaDollarsPerDay: round2(t.thetaDollarsPerDay + candidate.thetaDollarsPerDay),
     vegaDollarsPerVolPoint: round2(t.vegaDollarsPerVolPoint + candidate.vegaDollarsPerVolPoint),
@@ -299,7 +273,17 @@ export function evaluatePostTradeTotals(
 // ---------------------------------------------------------------------------
 
 type ContractLookup =
-  | { status: "ok"; greeks: { delta: number; gamma: number; theta: number; vega: number; rho: number }; underlyingPrice: number }
+  | {
+      status: "ok";
+      greeks: {
+        delta: number;
+        gamma: number;
+        theta: number;
+        vega: number;
+        rho: number;
+      };
+      underlyingPrice: number;
+    }
   | { status: "incomplete"; missing: string[] }
   | { status: "not-found" };
 
@@ -364,18 +348,26 @@ export interface PortfolioRiskSource {
  * read the book the same way, so an E*TRADE report is unchanged by the
  * introduction of the Alpaca path.
  */
-export function etradePortfolioRiskSource(etrade: ETradeService): PortfolioRiskSource {
+export function etradePortfolioRiskSource(etrade: ETradeServicePort): PortfolioRiskSource {
   return {
     readBook: () => etrade.fetchPortfolioRemote(undefined, true),
     optionChain: (symbol, expiry) =>
       etrade.getOptionChains({
         symbol,
-        ...(expiry ? { expiryYear: expiry.year, expiryMonth: expiry.month, expiryDay: expiry.day } : {}),
+        ...(expiry
+          ? {
+              expiryYear: expiry.year,
+              expiryMonth: expiry.month,
+              expiryDay: expiry.day,
+            }
+          : {}),
       }),
     spotPrice: async (symbol) => {
       try {
         const quote = await etrade.getQuote(symbol);
-        return typeof quote?.lastPrice === "number" && Number.isFinite(quote.lastPrice) ? quote.lastPrice : null;
+        return typeof quote?.lastPrice === "number" && Number.isFinite(quote.lastPrice)
+          ? quote.lastPrice
+          : null;
       } catch {
         return null;
       }
@@ -409,12 +401,30 @@ export async function resolvePositionsSnapshot(
   const betaBySymbol = new Map<string, BetaResolution>();
   await Promise.all(
     [...new Set(positions.map((p) => p.symbol.toUpperCase()))].map(async (symbol) => {
-      betaBySymbol.set(symbol, await betaResolver(symbol).catch(() => ({ beta: null, source: "unavailable" as const, observations: 0, asOf: new Date().toISOString() })));
+      betaBySymbol.set(
+        symbol,
+        await betaResolver(symbol).catch(() => ({
+          beta: null,
+          source: "unavailable" as const,
+          observations: 0,
+          asOf: new Date().toISOString(),
+        })),
+      );
     }),
   );
-  const betaFields = (symbol: string): { beta: number | null; betaSource: BetaSource; betaObservations: number } => {
+  const betaFields = (
+    symbol: string,
+  ): {
+    beta: number | null;
+    betaSource: BetaSource;
+    betaObservations: number;
+  } => {
     const r = betaBySymbol.get(symbol.toUpperCase());
-    return { beta: r?.beta ?? null, betaSource: r?.source ?? "unavailable", betaObservations: r?.observations ?? 0 };
+    return {
+      beta: r?.beta ?? null,
+      betaSource: r?.source ?? "unavailable",
+      betaObservations: r?.observations ?? 0,
+    };
   };
 
   const resolved: ResolvedPosition[] = [];
@@ -439,7 +449,8 @@ export async function resolvePositionsSnapshot(
         signedQuantity,
         referencePrice: 0,
         greeks: null,
-        greeksMissingReason: "Option position without contract detail (strike/expiry/type not reported by the source payload)",
+        greeksMissingReason:
+          "Option position without contract detail (strike/expiry/type not reported by the source payload)",
         ...beta,
       });
       continue;
@@ -474,7 +485,9 @@ export async function resolvePositionsSnapshot(
 }
 
 /** Full pipeline used by the HTTP endpoints: read, resolve, aggregate. */
-export async function computePortfolioRisk(source: PortfolioRiskSource): Promise<PortfolioRiskReport> {
+export async function computePortfolioRisk(
+  source: PortfolioRiskSource,
+): Promise<PortfolioRiskReport> {
   const { account, positions } = await source.readBook();
   const nav = account.netAccountValue || account.totalAccountValue || 0;
   const resolved = await resolvePositionsSnapshot(source, positions);
@@ -482,5 +495,9 @@ export async function computePortfolioRisk(source: PortfolioRiskSource): Promise
   // broker that cannot price SPY yields null, and the beta-weighted totals
   // say so rather than borrowing another broker's price.
   const spyPrice = await source.spotPrice("SPY").catch(() => null);
-  return aggregatePortfolioRisk(resolved, { nav, spyPrice, asOf: new Date().toISOString() });
+  return aggregatePortfolioRisk(resolved, {
+    nav,
+    spyPrice,
+    asOf: new Date().toISOString(),
+  });
 }

@@ -22,6 +22,7 @@ import {
   reconcileUsageEventsFromD1Source,
   runShardJobReconcile,
   supraLinDoorCatalogue,
+  supraLinOperation,
 } from "@supra/lin";
 
 const FORBIDDEN_BODY = {
@@ -39,10 +40,10 @@ const UNAUTHENTICATED_BODY = {
 export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   app.openapi(
     createRoute({
-      method: "get",
-      path: "/api/v2/lin/door",
+      method: supraLinOperation("lin_door_catalogue").method,
+      path: supraLinOperation("lin_door_catalogue").path,
       tags: ["SupraLin"],
-      summary: "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces)",
+      summary: supraLinOperation("lin_door_catalogue").summary,
       responses: {
         200: {
           description: "SupraLin door catalogue",
@@ -62,10 +63,10 @@ export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/lin/audit/event",
+      method: supraLinOperation("lin_record_audit_event").method,
+      path: supraLinOperation("lin_record_audit_event").path,
       tags: ["SupraLin"],
-      summary: "Record one audit event in D1 mas_events (platform-admin only; fail-closed when AGENT_DB is unbound)",
+      summary: supraLinOperation("lin_record_audit_event").summary,
       request: {
         body: {
           content: { "application/json": { schema: SupraLinAuditEventWriteSchema } },
@@ -124,10 +125,10 @@ export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/lin/reconcile/usage-events",
+      method: supraLinOperation("lin_reconcile_usage_events").method,
+      path: supraLinOperation("lin_reconcile_usage_events").path,
       tags: ["SupraLin"],
-      summary: "Reconcile usage events Worker-side over the D1 primary store (platform-admin only; unbound AGENT_DB is a named refusal)",
+      summary: supraLinOperation("lin_reconcile_usage_events").summary,
       request: {
         body: {
           content: { "application/json": { schema: SupraLinUsageReconcileWriteSchema } },
@@ -163,10 +164,10 @@ export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   app.openapi(
     createRoute({
-      method: "post",
-      path: "/api/v2/lin/reconcile/shard-jobs",
+      method: supraLinOperation("lin_reconcile_shard_jobs").method,
+      path: supraLinOperation("lin_reconcile_shard_jobs").path,
       tags: ["SupraLin"],
-      summary: "Reconcile terminal rails jobs into the shard-job projection (platform-admin only; fail-closed when AGENT_DB is unbound)",
+      summary: supraLinOperation("lin_reconcile_shard_jobs").summary,
       request: {
         body: {
           content: { "application/json": { schema: SupraLinShardReconcileWriteSchema } },

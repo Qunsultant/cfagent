@@ -33,17 +33,10 @@ import {
   resolveProviderDataset,
   setVocabulary,
   type Vocabulary,
-} from "../src/config/vocabulary";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
+} from "../src/supra/supraflo/seeds/vocabulary";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
-import {
-  FEED_PIPELINE_CATALOG,
-  FEED_PULL_STEP,
-  createFeedStepRegistry,
-} from "@supra/tap";
+import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
@@ -255,7 +248,9 @@ describe("#5494 feed provider × dataset matrix", () => {
         runKind: "original",
       }),
     ).rejects.toThrow(
-      new RegExp(`${VOCABULARY_CODES.unsupportedPair}.*nasdaq.*quotes|${VOCABULARY_CODES.unsupportedPair}`),
+      new RegExp(
+        `${VOCABULARY_CODES.unsupportedPair}.*nasdaq.*quotes|${VOCABULARY_CODES.unsupportedPair}`,
+      ),
     );
   });
 

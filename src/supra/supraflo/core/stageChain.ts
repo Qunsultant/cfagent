@@ -28,13 +28,8 @@ export const PIPELINE_STAGE_ORDER: readonly PipelineStage[] = [
   "deliver",
 ];
 
-export type StageStatus =
-  | "queued"
-  | "running"
-  | "completed"
-  | "failed"
-  | "skipped"
-  | "held";
+export type { StageStatus } from "./stageStatus";
+import type { StageStatus } from "./stageStatus";
 
 export interface StageStatusView {
   stage: PipelineStage;
@@ -67,13 +62,19 @@ function stageStatusOf(job: AsyncJobRecord): { status: StageStatus; reason: stri
     if (result.status === "skipped") {
       return {
         status: "skipped",
-        reason: typeof result.reason === "string" ? result.reason : "Stage skipped without a recorded reason.",
+        reason:
+          typeof result.reason === "string"
+            ? result.reason
+            : "Stage skipped without a recorded reason.",
       };
     }
     if (result.status === "held") {
       return {
         status: "held",
-        reason: typeof result.reason === "string" ? result.reason : "Stage held without a recorded reason.",
+        reason:
+          typeof result.reason === "string"
+            ? result.reason
+            : "Stage held without a recorded reason.",
       };
     }
     return { status: "completed", reason: null };
@@ -102,7 +103,13 @@ export function buildStageChainView(jobs: AsyncJobRecord[]): StageChainView[] {
     const sorted = [...chainJobs].sort((a, b) => {
       const byStage =
         PIPELINE_STAGE_ORDER.indexOf(a.stage!) - PIPELINE_STAGE_ORDER.indexOf(b.stage!);
-      return byStage !== 0 ? byStage : a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
+      return byStage !== 0
+        ? byStage
+        : a.createdAt < b.createdAt
+          ? -1
+          : a.createdAt > b.createdAt
+            ? 1
+            : 0;
     });
     const stages: StageStatusView[] = sorted.map((job) => {
       const { status, reason } = stageStatusOf(job);

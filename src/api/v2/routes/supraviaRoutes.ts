@@ -3,7 +3,7 @@
  * schema as the MCP via_door_catalogue tool (one implementation).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { SupraViaDoorCatalogueSchema, supraViaDoorCatalogue } from "../../../supra/supravia/doorCatalogue";
+import { SupraViaDoorCatalogueSchema, supraViaDoorCatalogue } from "@supra/via";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 

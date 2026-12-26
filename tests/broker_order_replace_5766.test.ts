@@ -38,7 +38,7 @@ vi.mock("../src/trading", async (importOriginal) => {
 
 import { replaceOrderViaSelectedBroker } from "../src/services/brokerOrderReplace";
 import { BrokerOrderReplaceCommand } from "../src/mcps/openaimp/brokerOrderCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/supra/supraflo/core/asyncJobModes";
 
@@ -59,12 +59,12 @@ beforeEach(() => {
 
 describe("5766-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_replace");
+    const tool = getPlatformMcpTool("broker_order_replace");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_replace");
     expect(MCP_TOOL_SCOPES.broker_order_replace).toBe("mcp:trade");
     expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_replace")).toBe(true);
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["orderId"]);
+    expect((zodSchemaToJsonSchema(tool!.zodSchema) as any as any).required).toEqual(["orderId"]);
   });
 });
 
@@ -137,15 +137,12 @@ describe("5766-P06 the command resolves the environment and audits", () => {
     h.platform.replaceOrderRemote.mockResolvedValue({ success: true, message: "ok" });
     const audited: unknown[] = [];
     const command = new BrokerOrderReplaceCommand();
-    await command.execute(
-      { orderId: "ord-1", quantity: 5 },
-      {
-        env: {} as never,
-        actingLogin: () => "alice",
-        readSettingRaw: () => null,
-        audit: (type: string, _c: string, payload: unknown) => audited.push({ type, payload }),
-      } as never,
-    );
+    await command.execute({ orderId: "ord-1", quantity: 5 }, {
+      env: {} as never,
+      actingLogin: () => "alice",
+      readSettingRaw: () => null,
+      audit: (type: string, _c: string, payload: unknown) => audited.push({ type, payload }),
+    } as never);
     expect(h.platform.replaceOrderRemote.mock.calls[0][0]).toEqual({
       orderId: "ord-1",
       quantity: 5,

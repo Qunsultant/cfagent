@@ -984,6 +984,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "start_trade_approval",
       "decide_trade_approval",
       "get_trade_approval_status",
+      "slack_send_pre_trade_approval",
     ],
     notes:
       "Direct SupraExe capability doors (#8340, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; Declared Doors generate the catalog, /mcp/v2 registration and dispatch over the trading door, preserving mcp:trade/mcp:read scopes, approval HITL on start/decide, sync proposals/approval and queued reads, acting-identity gate and audit.",
@@ -1009,7 +1010,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
   },
   {
-    id: "suprarsi-browser-tools",
+    id: "suprarsi-browser-doors",
     name: "SupraRSI Browser tools",
     source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
     status: "live",

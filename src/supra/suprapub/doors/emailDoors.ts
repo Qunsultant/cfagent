@@ -4,8 +4,8 @@
  * MCP inputSchema and OpenAPI generated from it, never
  * hand-written. Short capability slug standard (owner ruling
  * 2026-12-12): REST `/api/v2/pub/email`, MCP `pub_email_channel`.
- * Registered in the one door catalogue
- * (src/supra/supravia/doorCatalogue.ts SUPRAPUB_REGISTRY_ENTRY).
+ * Registry binding in SupraReg capabilityBindings
+ * (SUPRAPUB_REGISTRY_ENTRY, #7829).
  *
  * Read-only channel descriptor: which email transports are
  * configured (booleans only — never a secret value, never an
@@ -18,19 +18,18 @@ import { z } from "zod";
 export const SUPRAPUB_EMAIL_DOOR = {
   name: "pub_email_channel",
   path: "/api/v2/pub/email",
-  description:
-    "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+  description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
 } as const;
 
 export const SupraPubEmailChannelSchema = z
   .object({
-  ok: z.literal(true),
-  capability: z.literal("SupraPub"),
-  channel: z.literal("email"),
-  transports: z.object({
-    cloudflareEmailBinding: z.boolean(),
-    cfpayEmail: z.boolean(),
-  }),
+    ok: z.literal(true),
+    capability: z.literal("SupraPub"),
+    channel: z.literal("email"),
+    transports: z.object({
+      cloudflareEmailBinding: z.boolean(),
+      cfpayEmail: z.boolean(),
+    }),
     doors: z.array(
       z
         .object({

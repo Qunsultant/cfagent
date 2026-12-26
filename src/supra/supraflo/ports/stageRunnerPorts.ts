@@ -31,19 +31,16 @@
  * explicit act and is refused downstream while the gate is off.
  */
 
-import type { StageName } from "../../../messaging/messagingPorts";
+import type { StageName } from "../../../messaging/stageName";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
-import type { StageStatus } from "../core/stageChain";
+import type { StageStatus } from "../core/stageStatus";
 import type { PipelineStage } from "../../../types";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
   type ScreenMode,
-} from "./workflowPorts";
+} from "./workflowConstants";
 
 /** Canonical runner stage order (the StageName vocabulary, in pipeline order). */
 export const RUNNER_STAGE_ORDER: readonly StageName[] = [
@@ -232,7 +229,8 @@ export interface StageRunnerPlan {
  * reaching it settles cancelled with the stage named, its
  * downstream never proceeding past it.
  */
-export type StageUnitStatus = StageStatus | "timed_out" | "never-attempted" | "stopped" | "cancelled" | "retired";
+export type StageUnitStatus =
+  StageStatus | "timed_out" | "never-attempted" | "stopped" | "cancelled" | "retired";
 
 /**
  * Issue #6763 — the durable objects a unit's work produced or consumed,

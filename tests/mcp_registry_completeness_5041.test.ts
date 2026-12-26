@@ -7,10 +7,14 @@
  *  - H-15 / H-9: query_table_data allowlist gating (ALLOWED_QUERY_TABLES)
  */
 import { describe, expect, it, vi } from "vitest";
-import { isSynchronousMcpTool, SYNCHRONOUS_MCP_TOOLS } from "../src/supra/supraflo/core/asyncJobModes";
+import {
+  isSynchronousMcpTool,
+  SYNCHRONOUS_MCP_TOOLS,
+} from "../src/supra/supraflo/core/asyncJobModes";
 import {
   ALLOWED_QUERY_TABLES,
-  McpToolFactory,
+  getPlatformMcpTool,
+  PLATFORM_MCP_TOOLS,
   QueryTableDataCommand,
 } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -19,7 +23,7 @@ import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 /**
  * Explicit set of registered MCP tools intentionally routed to async job
  * queueing when `submitJob` is available (#5041). Adding a new tool to
- * `McpToolFactory` without classifying it in `SYNCHRONOUS_MCP_TOOLS` or
+ * `PLATFORM_MCP_TOOLS` without classifying it in `SYNCHRONOUS_MCP_TOOLS` or
  * `QUEUED_MCP_TOOLS` fails the completeness pin below.
  */
 const QUEUED_MCP_TOOLS = new Set<string>([
@@ -114,8 +118,8 @@ const QUEUED_MCP_TOOLS = new Set<string>([
 ]);
 
 describe("#5041 MCP registry completeness", () => {
-  it("reconciles McpToolFactory registered tools against MCP_TOOL_SCOPES and sync/queued sets", () => {
-    const registered = McpToolFactory.getAllTools().map((t) => t.name);
+  it("reconciles PLATFORM_MCP_TOOLS registered tools against MCP_TOOL_SCOPES and sync/queued sets", () => {
+    const registered = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(registered.length).toBeGreaterThan(0);
 
     // Every registered tool must have a permission scope
@@ -127,7 +131,9 @@ describe("#5041 MCP registry completeness", () => {
       (name) => !isSynchronousMcpTool(name) && !QUEUED_MCP_TOOLS.has(name),
     );
     if (unclassified.length > 0) {
-      throw new Error(`Unclassified MCP tools (add to SYNCHRONOUS_MCP_TOOLS or QUEUED_MCP_TOOLS): ${unclassified.join(", ")}`);
+      throw new Error(
+        `Unclassified MCP tools (add to SYNCHRONOUS_MCP_TOOLS or QUEUED_MCP_TOOLS): ${unclassified.join(", ")}`,
+      );
     }
     expect(SYNCHRONOUS_MCP_TOOLS.size).toBeGreaterThan(0);
   });
@@ -141,7 +147,13 @@ describe("#5041 MCP registry completeness", () => {
     await cmd.execute({ tableName: "mas_categories" }, ctx);
     expect(getTableData).toHaveBeenCalledTimes(1);
 
-    for (const sensitive of ["mas_events", "mas_transactions", "mas_trades", "mas_policy_verdicts", "mas_settings"]) {
+    for (const sensitive of [
+      "mas_events",
+      "mas_transactions",
+      "mas_trades",
+      "mas_policy_verdicts",
+      "mas_settings",
+    ]) {
       await expect(cmd.execute({ tableName: sensitive }, ctx)).rejects.toThrow(
         /not in ALLOWED_QUERY_TABLES/,
       );
@@ -150,7 +162,7 @@ describe("#5041 MCP registry completeness", () => {
   });
 
   it("queueing paid_options_screener returns queued receipt without executing payment", async () => {
-    const cmd = McpToolFactory.getTool("paid_options_screener")!;
+    const cmd = getPlatformMcpTool("paid_options_screener")!;
     expect(cmd).toBeDefined();
     const submitJob = vi.fn().mockResolvedValue({ jobId: "job-paid-1", status: "queued" });
     const authorize = vi.fn().mockResolvedValue({ allowed: true });

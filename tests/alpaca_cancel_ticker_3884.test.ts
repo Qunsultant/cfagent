@@ -17,7 +17,7 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelTickerOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
 import { resolveTradingLimits } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -46,7 +46,11 @@ describe("#3884 — every open order for one ticker", () => {
     expect(receipt.action).toBe("cancel_ticker");
     expect(receipt.targeted).toBe(2);
     expect(receipt.cancelled.map((entry) => entry.orderId).sort()).toEqual(["a1", "a2"]);
-    expect(receipt.cancelled[0]).toMatchObject({ symbol: "AAPL", statusBefore: "new", statusAfter: "canceled" });
+    expect(receipt.cancelled[0]).toMatchObject({
+      symbol: "AAPL",
+      statusBefore: "new",
+      statusAfter: "canceled",
+    });
     expect(broker.cancelled.sort()).toEqual(["a1", "a2"]);
     // MSFT was never touched.
     expect(broker.orders.get("m1")?.status).toBe("new");
@@ -109,7 +113,11 @@ describe("#3884 — every open order for one ticker", () => {
 
   it("refuses when the broker's open-order read fails, instead of reporting zero", async () => {
     const broker = stubBroker([]);
-    broker.listOpenOrders = async () => ({ success: false, message: "HTTP 503 from the broker", httpStatus: 503 });
+    broker.listOpenOrders = async () => ({
+      success: false,
+      message: "HTTP 503 from the broker",
+      httpStatus: 503,
+    });
     const receipt = await cancelTickerOrders(broker, { symbol: "AAPL" });
     expect(receipt.code).toBe("cancel_read_failed");
     expect(receipt.message).toContain("HTTP 503");
@@ -117,7 +125,12 @@ describe("#3884 — every open order for one ticker", () => {
 
   it("honours the shared filter: cancel the ladder, keep the protective stop", async () => {
     const broker = stubBroker([
-      simpleOrder({ id: "rung-1", order_class: "bracket", client_order_id: "lad_7_x-r1", legs: [{ id: "rung-1-tp" }] }),
+      simpleOrder({
+        id: "rung-1",
+        order_class: "bracket",
+        client_order_id: "lad_7_x-r1",
+        legs: [{ id: "rung-1-tp" }],
+      }),
       simpleOrder({ id: "rung-1-tp", status: "held" }),
       simpleOrder({ id: "protect", type: "stop", status: "held" }),
     ]);
@@ -131,7 +144,11 @@ describe("#3884 — every open order for one ticker", () => {
 
 describe("#3884 — the cancel cap (#3888)", () => {
   it("refuses above the configured cap and reports the real count", async () => {
-    const broker = stubBroker([simpleOrder({ id: "a1" }), simpleOrder({ id: "a2" }), simpleOrder({ id: "a3" })]);
+    const broker = stubBroker([
+      simpleOrder({ id: "a1" }),
+      simpleOrder({ id: "a2" }),
+      simpleOrder({ id: "a3" }),
+    ]);
     const receipt = await cancelTickerOrders(broker, { symbol: "AAPL", limits: limitsWith(2) });
 
     expect(receipt.success).toBe(false);
@@ -157,22 +174,40 @@ describe("#3884 — the cancel cap (#3888)", () => {
 describe("#3884 — records and surfaces", () => {
   it("records ONE cancel_ticker run with the real counts", async () => {
     const sql = new MockSqlStorage();
-    const broker = stubBroker([simpleOrder({ id: "a1" }), simpleOrder({ id: "a2", __refuse: true })]);
+    const broker = stubBroker([
+      simpleOrder({ id: "a1" }),
+      simpleOrder({ id: "a2", __refuse: true }),
+    ]);
     const receipt = await cancelTickerOrders(broker, { symbol: "AAPL" });
     // #6101: the cancel outcome folds onto D1 (recordScopedCancelOutcome
     // threads env through); the read-back is the D1 run record.
     const d1 = new MockD1Database();
-    await recordScopedCancelOutcome(sql, receipt, "alpaca_cancel_ticker", { ALPACA_TRADING_TYPE: "paper", AGENT_DB: d1 } as any, "cancel_ticker:test");
+    await recordScopedCancelOutcome(
+      receipt,
+      "alpaca_cancel_ticker",
+      { ALPACA_TRADING_TYPE: "paper", AGENT_DB: d1 } as any,
+      "cancel_ticker:test",
+    );
 
     const store = createJobRunRecordAdapter({ AGENT_DB: d1 });
     const row = await store!.latestByJob("order:cancel_ticker:test");
     expect(row).toBeDefined();
-    expect(row).toMatchObject({ jobId: "order:cancel_ticker:test", operation: "trading", outcome: "failure", scanned: 2, matched: 1 });
-    expect(row!.deliveryStates).toMatchObject({ action: "cancel_ticker", outcome: "cancel_failed", symbol: "AAPL" });
+    expect(row).toMatchObject({
+      jobId: "order:cancel_ticker:test",
+      operation: "trading",
+      outcome: "failure",
+      scanned: 2,
+      matched: 1,
+    });
+    expect(row!.deliveryStates).toMatchObject({
+      action: "cancel_ticker",
+      outcome: "cancel_failed",
+      symbol: "AAPL",
+    });
   });
 
   it("the tool is registered on the trade scope and declares the shared filter", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_ticker");
+    const tool = getPlatformMcpTool("alpaca_cancel_ticker");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_ticker")).toBe("mcp:trade");
     const properties = Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties);

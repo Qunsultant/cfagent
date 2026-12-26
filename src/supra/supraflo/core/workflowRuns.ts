@@ -70,7 +70,7 @@ import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
 // Issue #4069 (Option B for options): the scanner's scan-run rows
 // (mas_opportunity_scans) merge the same way through runFromScanRun.
 import { d1JobRunRecordId } from "./jobRunRecordReads";
-import type { JobRunRecord } from "./jobRunRecords";
+import type { JobRunRecord } from "../../../data/jobRunRecordPorts";
 // Issue #4359 — the run's stages come from the engine's own checkpoint
 // read (getJob's stage views), projected here once; the stage-status
 // roll-up is the chain surface's (one rule, not a second copy).
@@ -399,67 +399,8 @@ export interface WorkflowRunDocuments {
   csvError: string | null;
 }
 
-/** The columns of mas_async_jobs this model reads (payload included). */
-export interface WorkflowRunJobRow {
-  job_id: string;
-  capability: string;
-  display_name: string;
-  status: string;
-  payload_json?: string | null;
-  result_json?: string | null;
-  error?: string | null;
-  created_at: string;
-  updated_at?: string | null;
-  started_at?: string | null;
-  completed_at?: string | null;
-  parent_job_id?: string | null;
-  job_kind?: string | null;
-  channel?: string | null;
-  not_before?: string | null;
-  stage?: string | null;
-  chain_id?: string | null;
-  /** Issue #3784: the stuck-alert claim stamp (#2567) — the ISO
-   *  instant the (single) stuck alert was claimed for this row,
-   *  or NULL while unclaimed. Carried through the route mapping
-   *  so the runs view can derive the Stuck display. */
-  stuck_alerted_at?: string | null;
-  /** Issue #4417: the durable attempt history (JSON array of {attempt,error,at}). */
-  attempts_json?: string | null;
-  /** Issue #3810: provenance stamped at submission — the trigger
-   *  that caused this job, its actor, and the originating schedule
-   *  id. NULL = the submission carried none (the read model renders
-   *  that as "Not recorded", never invented). */
-  trigger?: string | null;
-  triggered_by?: string | null;
-  schedule_id?: string | null;
-  /** Issue #3811: the executor's last recorded activity (claim,
-   *  heartbeat, or terminal transition), or NULL for rows claimed
-   *  before heartbeats existed. Carried through the route mapping
-   *  so the runs view can show last activity + heartbeat age. */
-  last_activity_at?: string | null;
-  /** Issue #3811: the coded failure (single outcome catalog),
-   *  or NULL for rows that never failed. Carried through the route
-   *  mapping so the runs view can show the coded error. */
-  error_code?: string | null;
-}
-
-/** The mas_job_outcomes columns this model reads. */
-export interface WorkflowRunOutcomeRow {
-  id: string;
-  kind: string;
-  trigger: string;
-  status: string;
-  scanned?: number | null;
-  matched?: number | null;
-  codedError?: string | null;
-  reportUrl?: string | null;
-  pdfKey?: string | null;
-  xlsxKey?: string | null;
-  csvKey?: string | null;
-  deliveryStates?: Record<string, string>;
-  origin?: string | null;
-  createdAt: string;
-}
+export type { WorkflowRunJobRow, WorkflowRunOutcomeRow } from "../ports/workflowRunRows";
+import type { WorkflowRunJobRow, WorkflowRunOutcomeRow } from "../ports/workflowRunRows";
 
 /** One kind="stage" screening-activity row, flattened for this model. */
 export interface WorkflowRunStageTransition {
@@ -919,12 +860,18 @@ function triggerEvidence(job: WorkflowRunJobRow): {
     return { trigger: "manual", ...(chainActor ? { actor: chainActor } : {}) };
   }
   if (candidates.includes("scheduled")) {
-    return { trigger: "scheduled", ...(chainActor ? { actor: chainActor } : {}) };
+    return {
+      trigger: "scheduled",
+      ...(chainActor ? { actor: chainActor } : {}),
+    };
   }
   // Issue #5052: a payload carrying the Run-now trigger evidences
   // "triggered" the same way a manual/scheduled payload does.
   if (candidates.includes("triggered")) {
-    return { trigger: "triggered", ...(chainActor ? { actor: chainActor } : {}) };
+    return {
+      trigger: "triggered",
+      ...(chainActor ? { actor: chainActor } : {}),
+    };
   }
   // Issue #5053: a payload carrying the copilot trigger evidences
   // "copilot" the same way.
@@ -935,7 +882,10 @@ function triggerEvidence(job: WorkflowRunJobRow): {
   // "autopilot" the same way — the legacy "autonomous" spelling
   // reads as the one name.
   if (candidates.includes("autopilot") || candidates.includes("autonomous")) {
-    return { trigger: "autopilot", ...(chainActor ? { actor: chainActor } : {}) };
+    return {
+      trigger: "autopilot",
+      ...(chainActor ? { actor: chainActor } : {}),
+    };
   }
 
   const scheduleName =
@@ -1063,7 +1013,11 @@ function triggerFromOutcome(outcome: WorkflowRunOutcomeRow): {
       triggeredBy: origin,
     };
   }
-  return { trigger: "unknown", detail: "Not recorded by the source", triggeredBy: origin };
+  return {
+    trigger: "unknown",
+    detail: "Not recorded by the source",
+    triggeredBy: origin,
+  };
 }
 
 function isoOrNull(value: unknown): string | null {
@@ -1889,7 +1843,11 @@ export function stagesFromEngineViews(
       }
       if (reportId && !mergedRefs.reportId) mergedRefs.reportId = reportId;
       if (pointer && !mergedRefs.bodyR2Key) mergedRefs.bodyR2Key = pointer;
-      if (formatKeys) mergedRefs.formatKeys = { ...(mergedRefs.formatKeys ?? {}), ...formatKeys };
+      if (formatKeys)
+        mergedRefs.formatKeys = {
+          ...(mergedRefs.formatKeys ?? {}),
+          ...formatKeys,
+        };
     }
     const stageOutput: Record<string, unknown> = {};
     if (outputRefs.length > 0) stageOutput.outputRefs = outputRefs;
@@ -1960,7 +1918,11 @@ function outputsForGroup(
   }
   const stageSummary = stages
     .filter((s) => s.status !== "completed" || s.reason)
-    .map((s) => ({ stage: s.stage, status: s.status, ...(s.reason ? { reason: s.reason } : {}) }));
+    .map((s) => ({
+      stage: s.stage,
+      status: s.status,
+      ...(s.reason ? { reason: s.reason } : {}),
+    }));
   if (stageSummary.length > 0) out.stageOutcomes = stageSummary;
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -2410,7 +2372,10 @@ export function runFromOutcome(
     // transitions recorded under its own id. An empty list is the
     // truthful answer, not a fabricated one.
     stages,
-    inputs: unified?.inputs ?? { kind: outcome.kind, origin: outcome.origin ?? null },
+    inputs: unified?.inputs ?? {
+      kind: outcome.kind,
+      origin: outcome.origin ?? null,
+    },
     outputs: unified?.outputs ?? {
       status: outcome.status,
       scanned: outcome.scanned ?? null,
@@ -2561,7 +2526,10 @@ export function runFromReportDocument(input: {
     status,
     // Issue #3021: lifecycle from the recorded verb; schedule from
     // the trigger alone (a canonical row carries no schedule id).
-    lifecycle: lifecycleStateForRun({ status: reportStatus(input.status), stages }),
+    lifecycle: lifecycleStateForRun({
+      status: reportStatus(input.status),
+      stages,
+    }),
     schedule: scheduleProvenanceForTrigger(trigger),
     ...(input.engineJobId ? { engineJobId: input.engineJobId } : {}),
     ...(checkpointRunId ? { workflowId: checkpointRunId } : {}),
@@ -2767,7 +2735,11 @@ export function runFromScanRun(scan: ScanRunSummary): WorkflowRun {
     inputs: {},
     outputs: {
       status: "completed",
-      gate: { fit: gate?.fit ?? 0, borderline: gate?.borderline ?? 0, noFit: gate?.noFit ?? 0 },
+      gate: {
+        fit: gate?.fit ?? 0,
+        borderline: gate?.borderline ?? 0,
+        noFit: gate?.noFit ?? 0,
+      },
       ...(evaluated !== null ? { evaluated } : {}),
       ...(scan.partial ? { partial: scan.partial } : {}),
     },
@@ -3180,7 +3152,15 @@ export function summarizeWorkflowRuns(runs: WorkflowRun[]): {
     else if (run.status === "running" || run.status === "queued" || run.status === "awaiting")
       active += 1;
   }
-  return { total: runs.length, completed, partial, failed, active, scheduled, byTrigger };
+  return {
+    total: runs.length,
+    completed,
+    partial,
+    failed,
+    active,
+    scheduled,
+    byTrigger,
+  };
 }
 
 /**
@@ -3459,5 +3439,9 @@ export function buildWorkflowRunsPage(input: BuildWorkflowRunsInput & WorkflowRu
   const totalMatched = filtered.length;
   const offset = Math.max(0, Math.min(Math.floor(input.offset ?? 0) || 0, 10000));
   const limit = Math.max(1, Math.min(Math.floor(input.limit ?? 40) || 40, 100));
-  return { runs: filtered.slice(offset, offset + limit), hiddenTraceCount, totalMatched };
+  return {
+    runs: filtered.slice(offset, offset + limit),
+    hiddenTraceCount,
+    totalMatched,
+  };
 }

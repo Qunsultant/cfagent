@@ -584,3 +584,12 @@ execution unchanged. MCP input derives from schema.input;
 `schema.input.tool` only where the MCP envelope genuinely
 differs (screener screen_run). Generation CI drift proof remains
 CISO #8116 — not claimed here.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 9 file(s) under `src/supra/supravia/`
+(adapters/orchestratorWorkerHost.ts, core/pathGrammar.ts, dispatchCatalogue.ts, dispatchContract.ts, doors/defineDoor.ts, doors/index.ts, doors/pathGrammar.ts, index.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

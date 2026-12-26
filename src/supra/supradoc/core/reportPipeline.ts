@@ -34,7 +34,7 @@
 
 import { scrubFailureMessage } from "../../../trading";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { type ScreenerPdfOptions } from "../index";
+import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -86,7 +86,8 @@ export interface UnifiedReportOutput {
  * was serve-only and is now generated here through
  * src/trading/discoveryReportPdf.ts.
  */
-export type ReportAssetKind = "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
+export type ReportAssetKind =
+  "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
 
 /**
  * Generate the PDF bytes for a report.
@@ -113,7 +114,7 @@ export type ReportAssetKind = "screener" | "options" | "research" | "opportunity
 export async function generateReportPdf(
   type: ReportAssetKind,
   result: unknown,
-  pdfOptions?: ScreenerPdfOptions
+  pdfOptions?: ScreenerPdfOptions,
 ): Promise<Uint8Array> {
   if (type === "screener") {
     const { generateScreenerPdf } = await import("./renderers/screenerReportPdf");
@@ -144,7 +145,7 @@ export async function generateReportPdf(
     return generateDiscoveryReportPdf(result as any);
   }
   throw new BusinessError(
-    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
+    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`,
   );
 }
 
@@ -154,10 +155,7 @@ export async function generateReportPdf(
  * Issue #1731: exhaustive like generateReportPdf above — an unknown
  * type is refused, never silently named as an options report.
  */
-export async function getReportFileName(
-  type: ReportAssetKind,
-  result: unknown
-): Promise<string> {
+export async function getReportFileName(type: ReportAssetKind, result: unknown): Promise<string> {
   if (type === "screener") {
     const { screenerPdfFileName } = await import("./renderers/screenerReportPdf");
     return screenerPdfFileName(result as any);
@@ -180,7 +178,7 @@ export async function getReportFileName(
     return discoveryReportFileName(result as any, "pdf");
   }
   throw new BusinessError(
-    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
+    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`,
   );
 }
 
@@ -250,7 +248,7 @@ export async function generateReportStage(
             delayMs: Math.round(event.delayMs),
           });
         },
-      }
+      },
     );
 
     return {
@@ -271,7 +269,9 @@ export async function generateReportStage(
       generationId,
       pdfStatus: "failed",
       // Issue #1252 (R4): the recorded error carries its catalog code.
-      pdfError: hasOutcomeCodePrefix(message) ? message : codedMessage("FAILURE_REPORT_PDF_GENERATION", message),
+      pdfError: hasOutcomeCodePrefix(message)
+        ? message
+        : codedMessage("FAILURE_REPORT_PDF_GENERATION", message),
     };
   }
 }
@@ -332,14 +332,17 @@ export interface CanonicalReportInput {
  * (frozen fallback per the #6731 ledger entry).
  */
 export async function storeReportStage(
-  orm: {
-    storeCanonicalReport: (
-      input: CanonicalReportInput,
-      env?: { AI?: any; VECTOR_MEMORY?: any }
-    ) => Promise<{ reportId: string; created: boolean } | null>;
-  } | null | undefined,
+  orm:
+    | {
+        storeCanonicalReport: (
+          input: CanonicalReportInput,
+          env?: { AI?: any; VECTOR_MEMORY?: any },
+        ) => Promise<{ reportId: string; created: boolean } | null>;
+      }
+    | null
+    | undefined,
   input: CanonicalReportInput,
-  env?: { AI?: any; VECTOR_MEMORY?: any }
+  env?: { AI?: any; VECTOR_MEMORY?: any },
 ): Promise<{ reportId: string; created: boolean } | null> {
   if (!orm || typeof orm.storeCanonicalReport !== "function") return null;
   try {
@@ -365,7 +368,10 @@ export async function serveReportStage(input: {
 }): Promise<{ verified: boolean; reason?: string }> {
   if (input.canonicalReportId) {
     if (typeof input.findCanonicalReport !== "function") {
-      return { verified: false, reason: "No canonical-report lookup supplied for serve verification." };
+      return {
+        verified: false,
+        reason: "No canonical-report lookup supplied for serve verification.",
+      };
     }
     const row = await input.findCanonicalReport(input.canonicalReportId);
     if (!row) {
@@ -388,7 +394,10 @@ export async function serveReportStage(input: {
     }
   }
   if (!input.canonicalReportId && !input.pdfKey) {
-    return { verified: false, reason: "Nothing to verify: no canonical report id or artifact key was named." };
+    return {
+      verified: false,
+      reason: "Nothing to verify: no canonical report id or artifact key was named.",
+    };
   }
   return { verified: true };
 }
@@ -543,10 +552,12 @@ function coverageNumber(value: unknown): number | null {
  * yields nulls, and the run record says so instead of showing 0.
  */
 export function optionsResultCoverage(dataset: unknown): OptionsResultCoverage {
-  const d = (dataset && typeof dataset === "object" ? (dataset as Record<string, unknown>) : {}) as Record<string, unknown>;
-  const coverage = (d.coverage && typeof d.coverage === "object"
-    ? (d.coverage as Record<string, unknown>)
-    : {}) as Record<string, unknown>;
+  const d = (
+    dataset && typeof dataset === "object" ? (dataset as Record<string, unknown>) : {}
+  ) as Record<string, unknown>;
+  const coverage = (
+    d.coverage && typeof d.coverage === "object" ? (d.coverage as Record<string, unknown>) : {}
+  ) as Record<string, unknown>;
   const hasCoverage = d.coverage !== undefined && d.coverage !== null;
   return {
     considered: hasCoverage
@@ -555,7 +566,10 @@ export function optionsResultCoverage(dataset: unknown): OptionsResultCoverage {
     evaluated: hasCoverage
       ? coverageNumber(coverage.evaluated)
       : coverageNumber(d.totalContractsEvaluated),
-    matched: coverageNumber(d.withTrades) ?? coverageNumber(coverage.withTrades) ?? coverageNumber(d.matchedCount),
+    matched:
+      coverageNumber(d.withTrades) ??
+      coverageNumber(coverage.withTrades) ??
+      coverageNumber(d.matchedCount),
     scanned: hasCoverage
       ? (coverageNumber(coverage.scanned) ?? coverageNumber(d.scanned))
       : (coverageNumber(d.totalUnderlyingsScanned) ?? coverageNumber(d.scanned)),
@@ -631,7 +645,9 @@ export function assembleOptionsResult(input: AssembleOptionsResultInput): Assemb
       ? optionsFormatOutcome(format, outcome)
       : { format, status: "failed", error: `No ${format} artifact was produced for this run.` };
   }
-  const generatedFormats = OPTIONS_ARTIFACT_FORMATS.filter((f) => artifacts[f].status === "generated");
+  const generatedFormats = OPTIONS_ARTIFACT_FORMATS.filter(
+    (f) => artifacts[f].status === "generated",
+  );
   const failedFormats = OPTIONS_ARTIFACT_FORMATS.filter((f) => artifacts[f].status === "failed");
   const skippedFormats = OPTIONS_ARTIFACT_FORMATS.filter((f) => artifacts[f].status === "skipped");
   const urlFor = (format: OptionsArtifactFormat): string | undefined => {
@@ -704,7 +720,9 @@ export interface ShardArtifactRow {
  * - No row at all for a format is "failed" with a named reason,
  *   matching the serve planner's previous missing → failed mapping.
  */
-export function optionsArtifactsFromShardRows(rows: readonly ShardArtifactRow[]): OptionsArtifactOutcomes {
+export function optionsArtifactsFromShardRows(
+  rows: readonly ShardArtifactRow[],
+): OptionsArtifactOutcomes {
   const outcomes = {} as OptionsArtifactOutcomes;
   for (const format of OPTIONS_ARTIFACT_FORMATS) {
     const generateRows = rows.filter((r) => r.stage === "generate" && r.shardKey === format);
@@ -713,24 +731,29 @@ export function optionsArtifactsFromShardRows(rows: readonly ShardArtifactRow[])
     const storeRows = rows.filter((r) => r.stage === "store" && r.shardKey === format);
     const latestStoreCompleted = storeRows.filter((r) => r.status === "completed").at(-1);
     const latestStoreFailedJob = storeRows.filter((r) => r.status === "failed").at(-1);
-    const generateResult = (latestCompleted?.result && typeof latestCompleted.result === "object"
-      ? (latestCompleted.result as Record<string, unknown>)
-      : {}) as Record<string, unknown>;
+    const generateResult = (
+      latestCompleted?.result && typeof latestCompleted.result === "object"
+        ? (latestCompleted.result as Record<string, unknown>)
+        : {}
+    ) as Record<string, unknown>;
     let outcome: OptionsFormatOutcome;
     if (latestCompleted && generateResult.status === "failed") {
       outcome = {
         format,
         status: "failed",
-        error: typeof generateResult.error === "string" && generateResult.error
-          ? generateResult.error
-          : (latestCompleted.error ?? `Options ${format} generation failed.`),
+        error:
+          typeof generateResult.error === "string" && generateResult.error
+            ? generateResult.error
+            : (latestCompleted.error ?? `Options ${format} generation failed.`),
       };
     } else if (latestCompleted && typeof generateResult.key === "string" && generateResult.key) {
       outcome = {
         format,
         status: "generated",
         key: generateResult.key,
-        ...(typeof generateResult.fileName === "string" ? { fileName: generateResult.fileName } : {}),
+        ...(typeof generateResult.fileName === "string"
+          ? { fileName: generateResult.fileName }
+          : {}),
       };
     } else if (latestFailedJob) {
       outcome = {
@@ -752,16 +775,19 @@ export function optionsArtifactsFromShardRows(rows: readonly ShardArtifactRow[])
       };
     }
     if (outcome.status === "generated") {
-      const storeResult = (latestStoreCompleted?.result && typeof latestStoreCompleted.result === "object"
-        ? (latestStoreCompleted.result as Record<string, unknown>)
-        : {}) as Record<string, unknown>;
+      const storeResult = (
+        latestStoreCompleted?.result && typeof latestStoreCompleted.result === "object"
+          ? (latestStoreCompleted.result as Record<string, unknown>)
+          : {}
+      ) as Record<string, unknown>;
       if (latestStoreCompleted && storeResult.status === "failed") {
         outcome = {
           format,
           status: "failed",
-          error: typeof storeResult.error === "string" && storeResult.error
-            ? storeResult.error
-            : (latestStoreCompleted.error ?? `Options ${format} store verification failed.`),
+          error:
+            typeof storeResult.error === "string" && storeResult.error
+              ? storeResult.error
+              : (latestStoreCompleted.error ?? `Options ${format} store verification failed.`),
         };
       } else if (latestStoreFailedJob && !latestStoreCompleted) {
         outcome = {
@@ -788,7 +814,7 @@ export function optionsArtifactsFromShardRows(rows: readonly ShardArtifactRow[])
 export function assembleOptionsResultForServe(
   rows: readonly ShardArtifactRow[],
   dataset: unknown,
-  _chain?: unknown
+  _chain?: unknown,
 ): AssembledOptionsResult {
   void _chain;
   return assembleOptionsResult({

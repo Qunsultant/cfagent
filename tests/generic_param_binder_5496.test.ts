@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import {
+  jobDefinitionSpec,
+  resolveJobDefinitionSpec,
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 
 describe("5496 generic declarative parameter binder", () => {
@@ -39,11 +42,8 @@ describe("5496 generic declarative parameter binder", () => {
         },
       ],
     });
-    const bound = bindJobDefinitionParams(
-      customSpec,
-      { source: "alpaca" },
-      "owner",
-      (key) => (key === "custom.maxItems" ? 25 : undefined),
+    const bound = bindJobDefinitionParams(customSpec, { source: "alpaca" }, "owner", (key) =>
+      key === "custom.maxItems" ? 25 : undefined,
     );
     expect(bound).toEqual({
       userLogin: "owner",

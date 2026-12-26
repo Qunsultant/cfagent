@@ -75,9 +75,8 @@ type Catalog = Record<string, OutcomeCatalogEntry>;
 const outcomeCatalog = (catalog as { outcomes: Catalog }).outcomes;
 
 /** The Run Details messages, read from the same catalog file. */
-const runDetailMessages = (
-  catalog as { runDetailMessages: RunDetailMessageCatalog }
-).runDetailMessages;
+const runDetailMessages = (catalog as { runDetailMessages: RunDetailMessageCatalog })
+  .runDetailMessages;
 
 /** The Run Details message catalog (the catalog file's section, by code). */
 export function getRunDetailMessageCatalog(): RunDetailMessageCatalog {
@@ -230,9 +229,8 @@ export function renderChannelText(
   fallbackTemplateKey?: string,
 ): string {
   try {
-    const templates = (
-      catalog as { channelTemplates?: Record<string, ChannelTemplateSet> }
-    ).channelTemplates;
+    const templates = (catalog as { channelTemplates?: Record<string, ChannelTemplateSet> })
+      .channelTemplates;
     const template =
       templates?.[templateKey]?.[channel] ??
       (fallbackTemplateKey ? templates?.[fallbackTemplateKey]?.[channel] : undefined);
@@ -284,6 +282,26 @@ export class BusinessError extends Error {
       message: this.entry ? this.entry.businessMessage : this.code,
       retryable: this.entry ? this.entry.retryable : false,
     };
+  }
+}
+
+/**
+ * Cataloged refusal that refuses BY NAME: the outcome code resolves
+ * through the one catalog (rendered to clients via toJSON /
+ * codedOutcomeResponse as the catalog business message), while the
+ * named technical detail stays on err.message for server-side logs,
+ * run records and startup state — the RefundTenantUnresolvableError
+ * shape (#5606 G-3), generalized once here so seeding/door/catalogue
+ * refusals never lose their name to the generic catalog message and
+ * never raw-throw (Policy Gate m1, #2363).
+ */
+export class DetailedBusinessError extends BusinessError {
+  readonly detail: string;
+  constructor(code: string, detail: string, context: Record<string, unknown> = {}) {
+    super(code, { ...context, detail });
+    this.name = "DetailedBusinessError";
+    this.detail = detail;
+    this.message = detail;
   }
 }
 
@@ -394,10 +412,13 @@ export function withSecurity<TArgs extends unknown[], TReturn>(
 /** Map a raw error to an outcome code. */
 function mapToOutcomeCode(err: unknown, defaultCode: string): string {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  if (msg.includes("oauth") || msg.includes("401") || msg.includes("token missing")) return "FAILURE_QUOTE_AUTH_MISSING";
+  if (msg.includes("oauth") || msg.includes("401") || msg.includes("token missing"))
+    return "FAILURE_QUOTE_AUTH_MISSING";
   if (msg.includes("429") || msg.includes("rate limit")) return "FAILURE_QUOTE_RATE_LIMITED";
-  if (msg.includes("empty response") || msg.includes("no quote data")) return "FAILURE_QUOTE_PARTIAL_SYMBOLS";
-  if (msg.includes("parse") || msg.includes("unexpected token") || msg.includes("json")) return "FAILURE_QUOTE_FORMAT_UNEXPECTED";
+  if (msg.includes("empty response") || msg.includes("no quote data"))
+    return "FAILURE_QUOTE_PARTIAL_SYMBOLS";
+  if (msg.includes("parse") || msg.includes("unexpected token") || msg.includes("json"))
+    return "FAILURE_QUOTE_FORMAT_UNEXPECTED";
   if (msg.includes("http 5") || msg.includes("http 4")) return "FAILURE_QUOTE_SERVICE_UNAVAILABLE";
   return defaultCode;
 }

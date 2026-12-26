@@ -26,8 +26,11 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/server/routes/handlers/brokerOrders";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
+import {
+  handleBrokerOrderRoutes,
+  type BrokerOrderRouteDeps,
+} from "../src/server/routes/handlers/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 
@@ -39,7 +42,10 @@ const PAPER_ENV = {
 type Call = { url: string; method: string; body: any };
 
 /** Stub the order read and the PATCH; the current order is the caller's fixture. */
-function installFetch(currentOrder: Record<string, unknown>, patchResponse?: { status: number; body: any }): Call[] {
+function installFetch(
+  currentOrder: Record<string, unknown>,
+  patchResponse?: { status: number; body: any },
+): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -51,7 +57,10 @@ function installFetch(currentOrder: Record<string, unknown>, patchResponse?: { s
         return Response.json(currentOrder);
       }
       if (method === "PATCH" && url.includes("/v2/orders/")) {
-        const response = patchResponse ?? { status: 200, body: { ...currentOrder, ...(init?.body ? JSON.parse(String(init.body)) : {}) } };
+        const response = patchResponse ?? {
+          status: 200,
+          body: { ...currentOrder, ...(init?.body ? JSON.parse(String(init.body)) : {}) },
+        };
         return new Response(JSON.stringify(response.body), { status: response.status });
       }
       return new Response("Not Found", { status: 404 });
@@ -72,7 +81,11 @@ describe("#4670 — the provider sends a real PATCH, with only the changed field
 
   it("PATCHes the order path and returns the broker's own status", async () => {
     const calls = installFetch(openSimple);
-    const res = await platform().replaceOrderRemote({ orderId: "ord-1", quantity: 5, limitPrice: 101.5 });
+    const res = await platform().replaceOrderRemote({
+      orderId: "ord-1",
+      quantity: 5,
+      limitPrice: 101.5,
+    });
     expect(res.success).toBe(true);
     const patch = calls.find((call) => call.method === "PATCH");
     expect(patch?.url).toContain("/v2/orders/ord-1");
@@ -142,7 +155,8 @@ describe("#4670 — the neutral route serves the selected broker", () => {
       audit: vi.fn(),
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
-      evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as any,
+      evaluateAndRecordAutopilotVerdict: async () =>
+        ({ verdict: { executionAllowed: true } }) as any,
       getAutopilotState: async () => ({ running: false }),
       incrementAutopilotOrdersToday: vi.fn(async () => {}),
       schedule: async () => ({ id: "sched-1" }) as any,
@@ -154,25 +168,42 @@ describe("#4670 — the neutral route serves the selected broker", () => {
 
   it("calls the selected broker's replace and returns its receipt", async () => {
     const seen: any[] = [];
-    TradingPlatformRegistry.register("alpaca", () =>
-      ({
-        platformId: "alpaca",
-        name: "Alpaca",
-        async replaceOrderRemote(params: any) {
-          seen.push(params);
-          return { success: true, orderId: params.orderId, message: "replaced", status: "new" };
-        },
-      }) as any,
+    TradingPlatformRegistry.register(
+      "alpaca",
+      () =>
+        ({
+          platformId: "alpaca",
+          name: "Alpaca",
+          async replaceOrderRemote(params: any) {
+            seen.push(params);
+            return { success: true, orderId: params.orderId, message: "replaced", status: "new" };
+          },
+        }) as any,
     );
-    const res = await handleBrokerOrderRoutes(req({ orderId: "ord-9", quantity: 3, timeInForce: "GTC" }), new URL(`https://agent.internal${path}`), path, "alice", ctx());
+    const res = await handleBrokerOrderRoutes(
+      req({ orderId: "ord-9", quantity: 3, timeInForce: "GTC" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "alice",
+      ctx(),
+    );
     expect(res!.status).toBe(200);
     expect(seen[0]).toMatchObject({ orderId: "ord-9", quantity: 3, timeInForce: "gtc" });
   });
 
   it("refuses a broker without replace by name — it never cancels and re-places", async () => {
     tenant.broker = "etrade";
-    TradingPlatformRegistry.register("etrade", () => ({ platformId: "etrade", name: "E*TRADE" }) as any);
-    const res = await handleBrokerOrderRoutes(req({ orderId: "ord-9", quantity: 3 }), new URL(`https://agent.internal${path}`), path, "alice", ctx());
+    TradingPlatformRegistry.register(
+      "etrade",
+      () => ({ platformId: "etrade", name: "E*TRADE" }) as any,
+    );
+    const res = await handleBrokerOrderRoutes(
+      req({ orderId: "ord-9", quantity: 3 }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "alice",
+      ctx(),
+    );
     expect(res!.status).toBe(501);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("provider_unsupported");
@@ -181,14 +212,20 @@ describe("#4670 — the neutral route serves the selected broker", () => {
   });
 
   it("refuses a request that changes nothing", async () => {
-    const res = await handleBrokerOrderRoutes(req({ orderId: "ord-9" }), new URL(`https://agent.internal${path}`), path, "alice", ctx());
+    const res = await handleBrokerOrderRoutes(
+      req({ orderId: "ord-9" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "alice",
+      ctx(),
+    );
     expect(res!.status).toBe(400);
   });
 });
 
 describe("#4670 — the agent tool rides the same platform method", () => {
   it("is registered with the trade scope", () => {
-    const names = McpToolFactory.getAllTools().map((tool) => tool.name);
+    const names = PLATFORM_MCP_TOOLS.map((tool) => tool.name);
     expect(names).toContain("alpaca_replace_order");
     expect(MCP_TOOL_SCOPES.alpaca_replace_order).toBe("mcp:trade");
   });

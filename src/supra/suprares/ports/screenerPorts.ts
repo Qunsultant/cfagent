@@ -13,15 +13,11 @@ import type {
   PortfolioContextSnapshot,
 } from "../../../services/portfolioContextRanking";
 import type { NasdaqStockListing } from "@supra/tap";
-import type { ETradeService } from "../../../services/etrade";
+import type { ETradeServicePort } from "../../../services/etradeServicePort";
 // Type-only: these functions are referenced solely via ReturnType<>.
 // Value imports here dragged server-only modules (csv-stringify via
 // goalScreenReports) into the client bundle (#7213 regression, #5828).
-import type {
-  readPersistedSentiment,
-  FeedSentimentRow,
-  PersistedSentimentRead,
-} from "@supra/tap";
+import type { readPersistedSentiment, FeedSentimentRow, PersistedSentimentRead } from "@supra/tap";
 import type {
   bindAlpacaQuoteDeps,
   bindEtradeQuoteDeps,
@@ -35,11 +31,9 @@ import type { StockScreenPlan } from "../../../workflows/stockScreenPlanner";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
 
 import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
-import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
+import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
 import type { YahooDataMode } from "../../../workflows/stockScreenPlanner";
-import type {
-  GoalDrivenScreenResult,
-} from "../../../services/goalDrivenScreen";
+import type { GoalDrivenScreenResult } from "../../../services/goalScreenPlanTypes";
 import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import type {
   OpportunityStock,
@@ -187,7 +181,7 @@ export interface ScreenerEngineRunState {
   taskId: string | null;
   appliedLearnings: string[];
   lastHeartbeatMs: number;
-  etrade: ETradeService | null;
+  etrade: ETradeServicePort | null;
   acquired?: AcquiredUniverse;
   technicalsBySymbol?: Map<string, YahooTechnicals>;
   persistedSentiment?: Awaited<ReturnType<typeof readPersistedSentiment>>;
@@ -236,12 +230,19 @@ export interface ScreenerGatherStageInput {
 
 export interface ScreenerGatherStageOutput extends ScreenerFeedStageOutput {
   technicalsBySymbol: Record<string, YahooTechnicals>;
-  technicalsCoverage: { symbols: number; withMacd: number; withGap: number; withAtr: number };
+  technicalsCoverage: {
+    symbols: number;
+    withMacd: number;
+    withGap: number;
+    withAtr: number;
+  };
   /** Serialized form of the persisted-sentiment Map (hand-offs are JSON). */
-  persistedSentiment: (
-    & { entries: [string, FeedSentimentRow][] }
-    & Omit<PersistedSentimentRead, "sentimentBySymbol">
-  ) | null;
+  persistedSentiment:
+    | ({ entries: [string, FeedSentimentRow][] } & Omit<
+        PersistedSentimentRead,
+        "sentimentBySymbol"
+      >)
+    | null;
   /**
    * Issue #5874: the portfolio book for the analyze stage's
    * portfolio-context modifier, carried as a JSON snapshot on the
@@ -272,7 +273,11 @@ export interface ScreenerGoalRunner {
     /** Issue #4279: caller base filters, carried from the goal command (see GoalScreenCommand). */
     baseStockFilter?: StockScreenerFilter;
     baseOptionsFilter?: OptionScreenerFilter;
-  }): Promise<{ task: unknown; executed: boolean; result?: GoalDrivenScreenResult }>;
+  }): Promise<{
+    task: unknown;
+    executed: boolean;
+    result?: GoalDrivenScreenResult;
+  }>;
 }
 
 export interface ScreenerAnalysisStageInput {
@@ -289,7 +294,12 @@ export interface ScreenerGoalStageInput {
 }
 
 export interface ScreenerAnalysisStageOutput extends ScreenerGatherStageOutput {
-  screenResult: { totalScanned: number; matchedCount: number; filterSummary: unknown; rejections?: unknown };
+  screenResult: {
+    totalScanned: number;
+    matchedCount: number;
+    filterSummary: unknown;
+    rejections?: unknown;
+  };
   allStocks: ScannedStock[];
   opportunities: OpportunityStock[];
   sentimentCoverage: { symbols: number; withSentiment: number };
@@ -300,7 +310,11 @@ export interface ScreenerAnalysisStageOutput extends ScreenerGatherStageOutput {
 }
 
 export interface ScreenerStoreDoor {
-  (payload: unknown, userLogin: string, opts?: { goalScreen?: GoalScreenCommand }): Promise<unknown>;
+  (
+    payload: unknown,
+    userLogin: string,
+    opts?: { goalScreen?: GoalScreenCommand },
+  ): Promise<unknown>;
 }
 
 export interface ScreenerStoreStageInput {
@@ -326,7 +340,11 @@ export interface ScreenerServeStageInput {
 export interface ScreenerServeStageOutput extends ScreenerStoreStageOutput {
   servedReport: {
     reportId?: string;
-    formats: { format: "pdf" | "xlsx" | "csv"; key?: string; status?: string }[];
+    formats: {
+      format: "pdf" | "xlsx" | "csv";
+      key?: string;
+      status?: string;
+    }[];
     servedAt: string;
   };
 }
@@ -373,12 +391,30 @@ export interface ScreenerDeliverStageOutput extends ScreenerServeStageOutput {
 /** The narrow agent surface the engine's screener steps call. */
 export interface ScreenerStagePort {
   screenFeedStage(runId: string, input: ScreenerFeedStageInput): Promise<ScreenerFeedStageOutput>;
-  screenGatherStage(runId: string, input: ScreenerGatherStageInput): Promise<ScreenerGatherStageOutput>;
-  screenAnalysisStage(runId: string, input: ScreenerAnalysisStageInput): Promise<ScreenerAnalysisStageOutput>;
-  screenGoalStage(runId: string, input: ScreenerGoalStageInput): Promise<ScreenerAnalysisStageOutput>;
-  screenStoreStage(runId: string, input: ScreenerStoreStageInput): Promise<ScreenerStoreStageOutput>;
-  screenServeStage(runId: string, input: ScreenerServeStageInput): Promise<ScreenerServeStageOutput>;
-  screenDeliverStage(runId: string, input: ScreenerDeliverStageInput): Promise<ScreenerDeliverStageOutput>;
+  screenGatherStage(
+    runId: string,
+    input: ScreenerGatherStageInput,
+  ): Promise<ScreenerGatherStageOutput>;
+  screenAnalysisStage(
+    runId: string,
+    input: ScreenerAnalysisStageInput,
+  ): Promise<ScreenerAnalysisStageOutput>;
+  screenGoalStage(
+    runId: string,
+    input: ScreenerGoalStageInput,
+  ): Promise<ScreenerAnalysisStageOutput>;
+  screenStoreStage(
+    runId: string,
+    input: ScreenerStoreStageInput,
+  ): Promise<ScreenerStoreStageOutput>;
+  screenServeStage(
+    runId: string,
+    input: ScreenerServeStageInput,
+  ): Promise<ScreenerServeStageOutput>;
+  screenDeliverStage(
+    runId: string,
+    input: ScreenerDeliverStageInput,
+  ): Promise<ScreenerDeliverStageOutput>;
   /**
    * Issue #6072 (#4437 slice 6d-a) — the goal composition's production
    * bindings: the quota charge (the DO-SQLite quota counters live
@@ -470,7 +506,12 @@ export interface ScreenerRunResult {
    * signal anywhere that history coverage was zero). #3931: ATR
    * coverage rides the same record (same bars).
    */
-  technicalsCoverage?: { symbols: number; withMacd: number; withGap: number; withAtr?: number };
+  technicalsCoverage?: {
+    symbols: number;
+    withMacd: number;
+    withGap: number;
+    withAtr?: number;
+  };
   /**
    * #3932: sentiment coverage for this run — how many quoted
    * symbols the persisted sentiment copy actually labelled.
@@ -526,4 +567,3 @@ export interface ScreenerRunResult {
   /** Issue #706: learnings applied at run start. */
   appliedLearnings?: string[];
 }
-

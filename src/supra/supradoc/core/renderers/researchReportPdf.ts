@@ -18,7 +18,7 @@ import type {
   TradeCard,
   WatchlistEntry,
   RejectedEntry,
-} from "../../../../services/researchPipeline";
+} from "../../../../services/researchTypes";
 import { researchLegLine, researchReportFileName } from "../../../../trading";
 import { cleanForPdf } from "./pdfText";
 
@@ -55,7 +55,7 @@ function ensureSpace(ctx: Ctx, needed: number): void {
 function text(
   ctx: Ctx,
   rawStr: string,
-  opts: { size?: number; bold?: boolean; color?: [number, number, number]; x?: number } = {}
+  opts: { size?: number; bold?: boolean; color?: [number, number, number]; x?: number } = {},
 ): void {
   // #5109 — WinAnsi-sanitize before measuring: a raw "≥" (or "⚠") in a
   // reason, thesis, or warning aborts the whole PDF at widthOfTextAtSize.
@@ -135,14 +135,14 @@ function renderRankedTable(ctx: Ctx, ideas: TradeCard[]): void {
     text(
       ctx,
       `#${idea.rank} ${idea.symbol} — ${idea.outlook} — ${idea.structure} (score ${idea.score.toFixed(1)})`,
-      { size: 10, bold: true }
+      { size: 10, bold: true },
     );
     text(ctx, idea.thesis, { size: 9, color: PRINT_MUTED, x: MARGIN + 12 });
     const e = idea.economics;
     text(
       ctx,
       `Net ${e.netCredit > 0 ? "credit" : "debit"} ${fmtMoney(e.netCredit || e.netDebit)} · max loss ${fmtMoney(e.maxLoss)} · max gain ${e.maxGain == null ? "unbounded" : fmtMoney(e.maxGain)}`,
-      { size: 9, x: MARGIN + 12 }
+      { size: 9, x: MARGIN + 12 },
     );
     ctx.y -= 4;
   }
@@ -189,18 +189,47 @@ function renderRejected(ctx: Ctx, rejected: RejectedEntry[]): void {
 
 function renderRunProvenance(ctx: Ctx, report: ResearchReport): void {
   heading(ctx, "Run provenance");
-  text(ctx, `Broker: ${report.brokerId ?? "not recorded"} · Mode: ${report.mode ?? "not recorded"} · Asset: ${report.assetType ?? "options"}`, { size: 9, color: PRINT_MUTED });
-  text(ctx, `Account type: ${report.accountType ?? "not recorded"} · Account: ${report.accountId ?? "not recorded"}`, { size: 9, color: PRINT_MUTED });
-  const quoteSources = [...new Set((report.symbolEvaluations ?? []).map((row) => row.quote?.source).filter((source): source is string => Boolean(source)))];
-  const chainSources = [...new Set((report.symbolEvaluations ?? []).map((row) => row.chain?.source).filter((source): source is string => Boolean(source)))];
-  text(ctx, `Quote sources: ${quoteSources.join(", ") || "not recorded"}`, { size: 9, color: PRINT_MUTED });
-  text(ctx, `Option-chain sources: ${chainSources.join(", ") || "not recorded"}`, { size: 9, color: PRINT_MUTED });
+  text(
+    ctx,
+    `Broker: ${report.brokerId ?? "not recorded"} · Mode: ${report.mode ?? "not recorded"} · Asset: ${report.assetType ?? "options"}`,
+    { size: 9, color: PRINT_MUTED },
+  );
+  text(
+    ctx,
+    `Account type: ${report.accountType ?? "not recorded"} · Account: ${report.accountId ?? "not recorded"}`,
+    { size: 9, color: PRINT_MUTED },
+  );
+  const quoteSources = [
+    ...new Set(
+      (report.symbolEvaluations ?? [])
+        .map((row) => row.quote?.source)
+        .filter((source): source is string => Boolean(source)),
+    ),
+  ];
+  const chainSources = [
+    ...new Set(
+      (report.symbolEvaluations ?? [])
+        .map((row) => row.chain?.source)
+        .filter((source): source is string => Boolean(source)),
+    ),
+  ];
+  text(ctx, `Quote sources: ${quoteSources.join(", ") || "not recorded"}`, {
+    size: 9,
+    color: PRINT_MUTED,
+  });
+  text(ctx, `Option-chain sources: ${chainSources.join(", ") || "not recorded"}`, {
+    size: 9,
+    color: PRINT_MUTED,
+  });
 }
 
 function renderSymbolEvaluations(ctx: Ctx, report: ResearchReport): void {
   heading(ctx, `Universe evaluation (${(report.symbolEvaluations ?? []).length})`);
   if (!report.symbolEvaluations?.length) {
-    text(ctx, "Per-symbol evaluation evidence was not recorded for this run.", { size: 9, color: PRINT_MUTED });
+    text(ctx, "Per-symbol evaluation evidence was not recorded for this run.", {
+      size: 9,
+      color: PRINT_MUTED,
+    });
     return;
   }
   for (const evaluation of report.symbolEvaluations) {
@@ -214,9 +243,14 @@ function renderSymbolEvaluations(ctx: Ctx, report: ResearchReport): void {
     text(ctx, `${evaluation.symbol} — ${evaluation.outcome}`, { size: 9, bold: true });
     text(ctx, `${quote} · ${chain}`, { size: 8, color: PRINT_MUTED, x: MARGIN + 12 });
     if (evaluation.strategies.length) {
-      text(ctx, `Strategies: ${evaluation.strategies.map((strategy) => `${strategy.strategy}=${strategy.outcome}${strategy.gate ? `(${strategy.gate})` : ""}${strategy.legs?.length ? ` [${strategy.legs.map(researchLegLine).join("; ")}]` : ""}`).join(", ")}`, { size: 8, x: MARGIN + 12 });
+      text(
+        ctx,
+        `Strategies: ${evaluation.strategies.map((strategy) => `${strategy.strategy}=${strategy.outcome}${strategy.gate ? `(${strategy.gate})` : ""}${strategy.legs?.length ? ` [${strategy.legs.map(researchLegLine).join("; ")}]` : ""}`).join(", ")}`,
+        { size: 8, x: MARGIN + 12 },
+      );
     }
-    if (evaluation.reason) text(ctx, evaluation.reason, { size: 8, color: PRINT_MUTED, x: MARGIN + 12 });
+    if (evaluation.reason)
+      text(ctx, evaluation.reason, { size: 8, color: PRINT_MUTED, x: MARGIN + 12 });
   }
 }
 
@@ -265,9 +299,7 @@ function renderTradeCard(ctx: Ctx, idea: TradeCard): void {
   labeled(
     ctx,
     "Net",
-    e.netCredit > 0
-      ? `credit ${fmtMoney(e.netCredit)}`
-      : `debit ${fmtMoney(e.netDebit)}`
+    e.netCredit > 0 ? `credit ${fmtMoney(e.netCredit)}` : `debit ${fmtMoney(e.netDebit)}`,
   );
   labeled(ctx, "Max loss", fmtMoney(e.maxLoss));
   labeled(ctx, "Max gain", e.maxGain == null ? "unbounded" : fmtMoney(e.maxGain));
@@ -302,8 +334,7 @@ function renderConfigSnapshot(ctx: Ctx, report: ResearchReport): void {
   }
   for (const k of keys.slice(0, 40)) {
     const v = cfg[k];
-    const vs =
-      typeof v === "object" ? JSON.stringify(v).slice(0, 160) : String(v);
+    const vs = typeof v === "object" ? JSON.stringify(v).slice(0, 160) : String(v);
     ensureSpace(ctx, 16);
     text(ctx, `${k}: ${vs}`, { size: 8, color: PRINT_MUTED });
   }
@@ -322,9 +353,7 @@ function renderConfigSnapshot(ctx: Ctx, report: ResearchReport): void {
  * Generate the research-run PDF from the canonical stored report.
  * Returns the raw PDF bytes.
  */
-export async function generateResearchPdf(
-  report: ResearchReport
-): Promise<Uint8Array> {
+export async function generateResearchPdf(report: ResearchReport): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -346,7 +375,7 @@ export async function generateResearchPdf(
   text(
     ctx,
     `Regime: ${regime?.regime ?? "unknown"}${regime?.notes?.length ? ` — ${regime.notes.slice(0, 2).join("; ")}` : ""}`,
-    { size: 10, color: PRINT_LABEL }
+    { size: 10, color: PRINT_LABEL },
   );
   rule(ctx);
   text(ctx, report.summary || "No summary.", { size: 10 });
@@ -357,7 +386,7 @@ export async function generateResearchPdf(
     text(
       ctx,
       `Universe ${s.universeSize} · quotes ${s.quotesRetrieved} · chains attempted ${s.chainsAttempted ?? "not recorded"} / fetched ${s.chainsFetched} · evaluated ${s.candidatesEvaluated} · qualified ${s.qualified} · watchlist ${s.watchlist} · rejected ${s.rejected}`,
-      { size: 9, color: PRINT_MUTED }
+      { size: 9, color: PRINT_MUTED },
     );
   }
 

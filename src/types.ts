@@ -1,5 +1,5 @@
 import type { TradingMode } from "./config/modeSwitch";
-import type { NormalizedTimeInForce } from "./trading";
+import type { NormalizedTimeInForce } from "./trading/timeInForce";
 
 // Env fields marked "#6720 unread (kept for reference)" are declared but never read
 // via `env.*` in src/ (survey read-site inventory, #6718 decision, owner ruling
@@ -140,8 +140,16 @@ export interface Env {
   // Conforms to OpenFeature boolean/value evaluation. Optional so code
   // is safe before the flagship binding is provisioned in wrangler.jsonc.
   FLAGS?: {
-    getBooleanValue(flag: string, defaultValue: boolean, context?: Record<string, unknown>): Promise<boolean>;
-    getValue?(flag: string, defaultValue: unknown, context?: Record<string, unknown>): Promise<unknown>;
+    getBooleanValue(
+      flag: string,
+      defaultValue: boolean,
+      context?: Record<string, unknown>,
+    ): Promise<boolean>;
+    getValue?(
+      flag: string,
+      defaultValue: unknown,
+      context?: Record<string, unknown>,
+    ): Promise<unknown>;
   };
   FEATURE_SCREENER?: string;
   // #6720 unread (kept for reference): FEATURE_OPTIONS_RESEARCH?: string;
@@ -1019,7 +1027,7 @@ export interface Env {
   MPP_SECRET_KEY?: string;
   // Cloudflare Wallets — native paidTool / withX402 binding for OptionsScannerMCP
   // https://blog.cloudflare.com/wallets/
-  CF_WALLET_RECIPIENT?: string;    // 0x... USDC recipient address
+  CF_WALLET_RECIPIENT?: string; // 0x... USDC recipient address
   // #6720 unread (kept for reference): CF_WALLET_NETWORK?: string;      // "base-sepolia" (test) | "base" (prod)
   // #6720 unread (kept for reference): CF_WALLET_FACILITATOR?: string;  // https://x402.org/facilitator (default)
   // Cloudflare Browser Rendering & Puppeteer
@@ -1134,14 +1142,22 @@ export interface TransactionRecord {
   /** "credit" is a one-time replacement-run credit (#2019): value granted
       for a failed paid run; a credit is not a cash refund (cash refunds
       are operator-initiated only, #2204 / #2549). */
-  action: "charge" | "refund" | "invoice" | "payout" | "micropayment" | "agentic_payment" | "credit";
+  action:
+    "charge" | "refund" | "invoice" | "payout" | "micropayment" | "agentic_payment" | "credit";
   amount: number;
   currency: string;
   customer: string;
   gateway: "stripe" | "paypal" | "lemonsqueezy" | "sandbox" | "x402" | "mpp" | "cfpay-channel";
   gatewayRef?: string;
   /** "simulated" marks local records of simulated agentic payments — no real payment occurred (issue #122). */
-  status: "draft" | "awaiting_confirmation" | "authorized" | "completed" | "failed" | "rejected" | "simulated";
+  status:
+    | "draft"
+    | "awaiting_confirmation"
+    | "authorized"
+    | "completed"
+    | "failed"
+    | "rejected"
+    | "simulated";
   checkoutUrl?: string;
   proposerDid: string;
   authorizerDid?: string;
@@ -1192,7 +1208,20 @@ export interface SessionData {
   sessionVersion?: number;
 }
 
-export type AgentName = "search" | "payments" | "tasks" | "memory" | "general" | "trading" | "research" | "browser" | "sandbox" | "think" | "webhook" | "broker_webhook" | "durable_execution";
+export type AgentName =
+  | "search"
+  | "payments"
+  | "tasks"
+  | "memory"
+  | "general"
+  | "trading"
+  | "research"
+  | "browser"
+  | "sandbox"
+  | "think"
+  | "webhook"
+  | "broker_webhook"
+  | "durable_execution";
 
 export interface AuditEvent {
   id: string;
@@ -1343,11 +1372,7 @@ export interface RevenueFamilyCut {
   runs: number;
 }
 
-export type RevenueCoverageKind =
-  | "paid"
-  | "subscription_included"
-  | "credits"
-  | "unknown";
+export type RevenueCoverageKind = "paid" | "subscription_included" | "credits" | "unknown";
 
 export interface RevenueCoverageCut {
   coverage: RevenueCoverageKind;
@@ -2128,7 +2153,12 @@ export interface BrokerStatus {
    * reports `paper_api`/`live_api`; no broker may report another's strings.
    */
   mode: "live_oauth" | "sandbox_api" | "paper_api" | "live_api" | "mcp_remote" | "simulated_engine";
-  protocol: "mcp_json_rpc" | "etrade_oauth_rest" | "alpaca_rest_v2" | "tastytrade_oauth2_rest" | "sandbox_simulated";
+  protocol:
+    | "mcp_json_rpc"
+    | "etrade_oauth_rest"
+    | "alpaca_rest_v2"
+    | "tastytrade_oauth2_rest"
+    | "sandbox_simulated";
   mcpServerUrl?: string;
   /** Broker status always uses the canonical trading-mode pair. */
   environment: TradingMode;
@@ -2553,7 +2583,16 @@ export interface InboundEmailPayload {
 
 export interface EmailTradingResult {
   success: boolean;
-  actionType: "quote" | "screener" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "error" | "refusal";
+  actionType:
+    | "quote"
+    | "screener"
+    | "preview"
+    | "approval"
+    | "rejection"
+    | "portfolio"
+    | "general"
+    | "error"
+    | "refusal";
   from: string;
   to: string;
   responseSubject: string;
@@ -2592,7 +2631,20 @@ export interface SlackBlockKitPayload {
 
 export interface SlackEventResult {
   handled: boolean;
-  actionType: "quote" | "screener" | "options_research" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "challenge" | "ignored" | "snap" | "refusal" | "link";
+  actionType:
+    | "quote"
+    | "screener"
+    | "options_research"
+    | "preview"
+    | "approval"
+    | "rejection"
+    | "portfolio"
+    | "general"
+    | "challenge"
+    | "ignored"
+    | "snap"
+    | "refusal"
+    | "link";
   response?: SlackBlockKitPayload;
   orderId?: string;
   challenge?: string;
@@ -2655,7 +2707,21 @@ export interface VoiceTradingTurnResponse {
   success: boolean;
   spokenText: string;
   displayMarkdown: string;
-  actionType: "quote" | "screener" | "options_screener" | "options_research" | "watchlist" | "preview" | "approval" | "rejection" | "portfolio" | "schedule" | "agentic_payment" | "capabilities" | "general" | "error";
+  actionType:
+    | "quote"
+    | "screener"
+    | "options_screener"
+    | "options_research"
+    | "watchlist"
+    | "preview"
+    | "approval"
+    | "rejection"
+    | "portfolio"
+    | "schedule"
+    | "agentic_payment"
+    | "capabilities"
+    | "general"
+    | "error";
   orderId?: string;
   orderDraft?: ETradeOrderDraft;
   orderStatus?: "previewed" | "executed" | "rejected" | "not_found";
@@ -2846,7 +2912,9 @@ export interface PaidTradingServiceDescriptor {
   rateLimitPerMin?: number;
 }
 
-export type PaymentRequiredCallback = (challenge: X402PaymentChallenge | MppChallenge) => Promise<boolean>;
+export type PaymentRequiredCallback = (
+  challenge: X402PaymentChallenge | MppChallenge,
+) => Promise<boolean>;
 
 // =========================================================================
 // 1. Cloudflare Browser Agent & Rendering Models
@@ -2881,7 +2949,8 @@ export interface BrowserInspectResult {
 export interface TransactionSnapData {
   transactionId: string;
   symbol: string;
-  action: "BUY" | "SELL" | "BUY_TO_OPEN" | "SELL_TO_CLOSE" | "BUY_TO_CLOSE" | "SELL_TO_OPEN" | string;
+  action:
+    "BUY" | "SELL" | "BUY_TO_OPEN" | "SELL_TO_CLOSE" | "BUY_TO_CLOSE" | "SELL_TO_OPEN" | string;
   quantity: number;
   price?: number;
   orderType?: "MARKET" | "LIMIT" | "STOP" | string;
@@ -3029,11 +3098,7 @@ export interface QuantBacktestResult {
 // =========================================================================
 
 export type ThinkValidationPhase =
-  | "market_condition"
-  | "risk_limits"
-  | "regulatory_rules"
-  | "execution_feasibility"
-  | "attestation";
+  "market_condition" | "risk_limits" | "regulatory_rules" | "execution_feasibility" | "attestation";
 
 export interface ThinkStepLog {
   phase: ThinkValidationPhase;
@@ -3050,10 +3115,15 @@ export type ThinkInputSource = "provided" | "live" | "unavailable";
 export interface ThinkTradeValidationResult {
   approved: boolean;
   overallConfidence: number;
-  recommendation: "PROCEED_TO_HITL" | "REVISE_PARAMETERS" | "REJECT_RISK_LIMIT" | "INPUTS_UNAVAILABLE";
+  recommendation:
+    "PROCEED_TO_HITL" | "REVISE_PARAMETERS" | "REJECT_RISK_LIMIT" | "INPUTS_UNAVAILABLE";
   /** Provenance of every input the decision rested on — a decision made
    *  without live state must say so, and unavailable inputs fail closed. */
-  inputSources: { price: ThinkInputSource; accountBalance: ThinkInputSource; spread: ThinkInputSource };
+  inputSources: {
+    price: ThinkInputSource;
+    accountBalance: ThinkInputSource;
+    spread: ThinkInputSource;
+  };
   steps: ThinkStepLog[];
   proposedDraft?: any;
   reason: string;
@@ -3402,7 +3472,7 @@ export type AsyncJobSubmission =
        *  to the discovery trigger route); without it, the job is a
        *  standalone refresh. */
       capability: "feed.snapshot";
-      payload: import("./services/feedSnapshotJob").FeedSnapshotJobPayload;
+      payload: import("./data/feedSnapshotPayload").FeedSnapshotJobPayload;
     } & AsyncJobGraphFields);
 
 export interface TWAPOrderConfig {

@@ -10,7 +10,7 @@ import manifestV1 from "../data/evaluations/v1/manifest.json";
 import casesV1 from "../data/evaluations/v1/cases.json";
 import manifestV2 from "../data/evaluations/v2/manifest.json";
 import casesV2 from "../data/evaluations/v2/cases.json";
-import type { StoredIdeaRecord } from "./researchPipeline";
+import type { StoredIdeaRecord } from "./researchTypes";
 
 export interface EvaluationDatasetManifest {
   version: string;
@@ -49,9 +49,7 @@ function isManifest(m: unknown): m is EvaluationDatasetManifest {
   if (typeof m !== "object" || m === null) return false;
   const o = m as Record<string, unknown>;
   return (
-    typeof o.version === "string" &&
-    typeof o.provenance === "string" &&
-    Array.isArray(o.dimensions)
+    typeof o.version === "string" && typeof o.provenance === "string" && Array.isArray(o.dimensions)
   );
 }
 
@@ -76,7 +74,7 @@ export function loadEvaluationDataset(version: string): EvaluationDataset {
   if (!entry) {
     throw new Error(
       `Unknown research evaluation dataset version: ${version} ` +
-        `(available: ${Object.keys(REGISTRY).join(", ")})`
+        `(available: ${Object.keys(REGISTRY).join(", ")})`,
     );
   }
   if (!isManifest(entry.manifest)) {
@@ -93,15 +91,12 @@ export function loadEvaluationDataset(version: string): EvaluationDataset {
 }
 
 /** Fetch one case by ID; throws when absent. */
-export function getDatasetCase(
-  ds: EvaluationDataset,
-  caseId: string
-): EvaluationDatasetCase {
+export function getDatasetCase(ds: EvaluationDataset, caseId: string): EvaluationDatasetCase {
   const c = ds.cases.find((x) => x.caseId === caseId);
   if (!c) {
     throw new Error(
       `Dataset ${ds.manifest.version}: unknown case ${caseId} ` +
-        `(available: ${ds.cases.map((x) => x.caseId).join(", ")})`
+        `(available: ${ds.cases.map((x) => x.caseId).join(", ")})`,
     );
   }
   return c;

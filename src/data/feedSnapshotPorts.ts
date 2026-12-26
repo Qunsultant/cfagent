@@ -38,27 +38,8 @@ export interface FeedSqlExecutor {
   exec(query: string, ...params: unknown[]): Iterable<unknown>;
 }
 
-/**
- * The load-shape a snapshot was produced with. These are the
- * SnapshotParams fields that shape WHICH contracts passed the screen;
- * a generate-time request whose filters differ from the artifact's
- * load params must NOT silently run on it (see
- * resolveFeedSnapshotForSymbol's filter-match rule). maxQuoteAgeSeconds
- * is a load-time quote filter only — generate-time freshness is the
- * artifact's maxAgeSeconds staleness rule, a separate control.
- */
-export interface FeedSnapshotLoadParams {
-  symbol?: string;
-  minDte?: number;
-  maxDte?: number;
-  minVolume?: number;
-  minOpenInterest?: number;
-  maxSpreadPct?: number;
-  maxQuoteAgeSeconds?: number;
-  contractLimit?: number;
-  dataMode?: string;
-  expirationDteBands?: unknown;
-}
+export type { FeedSnapshotLoadParams } from "./feedSnapshotPayload";
+import type { FeedSnapshotLoadParams } from "./feedSnapshotPayload";
 
 export interface FeedSnapshotArtifact {
   id: string;
@@ -134,8 +115,13 @@ export function pickFeedLoadParams(request: {
     out.symbol = request.symbol.toUpperCase().trim();
   }
   const numeric: Array<keyof FeedSnapshotLoadParams> = [
-    "minDte", "maxDte", "minVolume", "minOpenInterest",
-    "maxSpreadPct", "maxQuoteAgeSeconds", "contractLimit",
+    "minDte",
+    "maxDte",
+    "minVolume",
+    "minOpenInterest",
+    "maxSpreadPct",
+    "maxQuoteAgeSeconds",
+    "contractLimit",
   ];
   for (const key of numeric) {
     if (typeof request[key] === "number") (out as Record<string, unknown>)[key] = request[key];
@@ -153,17 +139,12 @@ function filtersMatch(
   artifactParams: FeedSnapshotLoadParams,
   requestFilters: FeedSnapshotLoadParams,
 ): boolean {
-  const keys = new Set([
-    ...Object.keys(artifactParams),
-    ...Object.keys(requestFilters),
-  ] as Array<keyof FeedSnapshotLoadParams>);
+  const keys = new Set([...Object.keys(artifactParams), ...Object.keys(requestFilters)] as Array<
+    keyof FeedSnapshotLoadParams
+  >);
   for (const key of keys) {
-    const a = key === "dataMode"
-      ? normalizeDataMode(artifactParams[key])
-      : artifactParams[key];
-    const b = key === "dataMode"
-      ? normalizeDataMode(requestFilters[key])
-      : requestFilters[key];
+    const a = key === "dataMode" ? normalizeDataMode(artifactParams[key]) : artifactParams[key];
+    const b = key === "dataMode" ? normalizeDataMode(requestFilters[key]) : requestFilters[key];
     // An absent dataMode is the live path (loadSnapshot: anything
     // other than "calibrated-demo" loads live), so normalization
     // above makes absent ≡ "live" on both sides.

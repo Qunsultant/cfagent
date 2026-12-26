@@ -23,9 +23,10 @@ import {
   assertCleanReseedGuard,
   CLEAN_RUN_STEP,
   cleanReseedJournalMigrations,
+  CAPABILITY_ROUTE_SEED_AREA,
   createD1CleanReseedPort,
+  PROVIDER_SEED_AREA,
   readCleanReseedCounts,
-  SEED_AREAS,
   VERIFY_RUN_STEP,
   verifyCleanReseedCounts,
   type CleanReseedDb,
@@ -37,7 +38,6 @@ import {
   runSeedingJob,
   type SeedingStepDeps,
 } from "./seedingJob";
-
 
 export { CLEAN_RUN_STEP, SEED_RUN_STEP, VERIFY_RUN_STEP };
 export type { SeedingStepDeps };
@@ -67,10 +67,7 @@ function cleanReseedDb(deps: SeedingStepDeps): CleanReseedDb {
 }
 
 /** Register `seed.run` on the one step registry. Host-wired deps only — no store is constructed here. */
-export function registerSeedingStep(
-  registry: JobStepRegistry,
-  deps: SeedingStepDeps,
-): void {
+export function registerSeedingStep(registry: JobStepRegistry, deps: SeedingStepDeps): void {
   registry.register(CLEAN_RUN_STEP, async (ctx) => {
     // Guard first, before any drop: manual + platform-admin +
     // explicit confirmation, each refusal by name.
@@ -111,6 +108,8 @@ export function registerSeedingStep(
         definitionsTotal: counts.definitionsTotal,
         retiredDisabled: counts.retiredDisabled,
         areas: counts.areas,
+        seedSets: counts.seedSets,
+        settingsSeeded: counts.settingsSeeded,
         driftBefore: counts.driftBefore,
         ...(cleanReseed ? { cleanReseed } : {}),
       },
@@ -122,13 +121,11 @@ export function registerSeedingStep(
     if (!cleanReseed) {
       throw new BusinessError("CLEAN_RESEED_VERIFY_HANDOFF_MISSING");
     }
-    const areaRows = (table: string) =>
-      SEED_AREAS.find((a) => a.table === table)?.rows ?? 0;
     const expected = {
       tables: cleanReseed.tablesBefore,
       journalMigrations: cleanReseedJournalMigrations(),
-      providers: areaRows("agent_data_providers"),
-      routes: areaRows("agent_data_provider_routes"),
+      providers: PROVIDER_SEED_AREA.rows.length,
+      routes: CAPABILITY_ROUTE_SEED_AREA.rows.length,
       definitions: buildAllCatalogueJobDefinitions(
         deps.env,
         deps.cadenceMinutes,

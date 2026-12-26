@@ -1,38 +1,32 @@
 /**
- * Issue #7743 — catalogue: sector picker. Issue #8016: the one sector
- * definition — the 11 GICS sectors in GICS code order (10, 15, 20, 25,
- * 30, 35, 40, 45, 50, 55, 60) with their real GICS labels. The sector
- * leaf (src/data/sectorIds.ts), the server vocabulary sector axis and
- * the client pickers all derive from this list; the `sector-<slug>`
- * stored spelling is derived from the id, never restated.
+ * #7827 item 1 — sector picker DERIVED from the sector slice of
+ * the one universe definition list (SupraTap seeds, GICS code
+ * order). The stored `sector-<slug>` spelling is the definition
+ * id itself, never restated.
  */
-import { picker } from "./types";
+import { picker, type PickerEntry } from "./types";
+import { SECTOR_DEFINITIONS, type SectorSlug } from "@supra/tap/seed-definitions";
 
-export const SECTORS = [
-  picker("sector", "energy", "Energy", "GICS sector Energy.", "sector", 1),
-  picker("sector", "materials", "Materials", "GICS sector Materials.", "sector", 2),
-  picker("sector", "industrials", "Industrials", "GICS sector Industrials.", "sector", 3),
-  picker("sector", "consumer-discretionary", "Consumer Discretionary", "GICS sector Consumer Discretionary.", "sector", 4),
-  picker("sector", "consumer-staples", "Consumer Staples", "GICS sector Consumer Staples.", "sector", 5),
-  picker("sector", "health-care", "Health Care", "GICS sector Health Care.", "sector", 6),
-  picker("sector", "financials", "Financials", "GICS sector Financials.", "sector", 7),
-  picker("sector", "information-technology", "Information Technology", "GICS sector Information Technology.", "sector", 8),
-  picker("sector", "communication-services", "Communication Services", "GICS sector Communication Services.", "sector", 9),
-  picker("sector", "utilities", "Utilities", "GICS sector Utilities.", "sector", 10),
-  picker("sector", "real-estate", "Real Estate", "GICS sector Real Estate.", "sector", 11),
-] as const;
+export type { SectorSlug };
 
-export type SectorSlug = (typeof SECTORS)[number]["id"];
+export const SECTORS: readonly PickerEntry[] = SECTOR_DEFINITIONS.map((d, i) =>
+  picker(
+    "sector",
+    d.id.replace(/^sector-/, ""),
+    d.gicsName ?? d.pickerLabel,
+    `GICS sector ${d.gicsName ?? d.pickerLabel}.`,
+    "sector",
+    i + 1,
+  ),
+);
 
-/** Stored sector-list spelling (`sector-<slug>`), derived from the id. */
+/** Stored sector-list spelling (`sector-<slug>`), the definition id. */
 export type SectorId = `sector-${SectorSlug}`;
 
 /** All sector keys, in GICS code order. */
-export const SECTOR_IDS: SectorId[] = SECTORS.map(
-  (sector) => `sector-${sector.id}` as SectorId,
-);
+export const SECTOR_IDS: SectorId[] = SECTOR_DEFINITIONS.map((d) => d.id as SectorId);
 
 /** Wikipedia GICS Sector cell value per sector key. */
 export const SECTOR_GICS_NAME: Record<SectorId, string> = Object.fromEntries(
-  SECTORS.map((sector) => [`sector-${sector.id}`, sector.shortName]),
+  SECTOR_DEFINITIONS.map((d) => [d.id, d.gicsName ?? d.pickerLabel]),
 ) as Record<SectorId, string>;

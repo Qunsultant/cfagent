@@ -20,7 +20,7 @@ and named working folders. The one layout registry is
 trusted base; residuals are named with owner/blocker, move on touch,
 and only shrink. Never add a root file/folder to make a tool
 discover it — point the tool at its config home explicitly, or name
-the workflow-GUI residual under CTO #8516.
+the workflow-GUI residual under CTO #8516. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 Generation drift way (#8645): `gen:all`/`gen:check` name one
 generator set; the required build runs `gen:check` before
 bundling, so stale generated outputs fail CI by name.
@@ -38,3 +38,14 @@ same dependency tree in parallel. The retry loop runs directly
 in the RUN shell: never wrap it in an inner `sh -c` and never
 escape its dollars — escaped arithmetic is a dash syntax error
 that kills the build before install starts (#8738).
+
+## The definition-conformance way (#8716)
+
+Declare once with a conforming defineDoor/defineOperation or not at
+all: a mention, a comment, a bare generated header, definition
+marker words, or one good declaration beside a hand registry
+exempts nothing. Retired scope/inputSchema/outputSchema/handler
+entries, push-expansion, and fake generated projections fail in
+check (u); `Generation: generated` names its evidence in check (q);
+residency outside capability homes only shrinks in check (w)
+(`config/residency.json` allowlist, trusted-base read).

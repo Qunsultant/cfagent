@@ -10,26 +10,14 @@
  * Durable Object, and no agent is involved in generation.
  */
 import type { GenerateJobDefinition } from "./generateJobs";
-import type { ScreenerPdfOptions } from "../index";
+import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 
 /** The six report types (supradoc.md §2; registry.ts states them once). */
 export type SupraDocReportType =
-  | "screener"
-  | "options"
-  | "research"
-  | "opportunity-hunt"
-  | "goal-screen"
-  | "discovery";
+  "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
 
 /** The seven report formats (supradoc.md §2; registry.ts states them once). */
-export type SupraDocFormat =
-  | "pdf"
-  | "xlsx"
-  | "csv"
-  | "json"
-  | "markdown"
-  | "ux"
-  | "chat";
+export type SupraDocFormat = "pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat";
 
 /** Per-format outcome status — the options-assembler vocabulary (#2621 P0). */
 export type SupraDocFormatStatus = "generated" | "failed" | "skipped";
@@ -136,11 +124,7 @@ export interface SupraDocGenerateResult {
  * identity (no-op) journal.
  */
 export interface SupraDocJournal {
-  do<T>(
-    name: string,
-    fn: () => Promise<T>,
-    meta?: { runId?: string; jobId?: string },
-  ): Promise<T>;
+  do<T>(name: string, fn: () => Promise<T>, meta?: { runId?: string; jobId?: string }): Promise<T>;
 }
 
 export const identitySupraDocJournal: SupraDocJournal = {

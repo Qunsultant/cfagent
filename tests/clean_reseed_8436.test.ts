@@ -18,7 +18,7 @@ import {
   verifyCleanReseedCounts,
   type CleanReseedDb,
 } from "../src/supra/suprareg/core/cleanReseed";
-import { SEED_AREAS } from "../src/supra/suprareg/core/seedAreas";
+import { buildJobDefinitionSeedRows } from "../src/supra/supraflo/seeds/jobDefinitions";
 
 interface FakeDb extends CleanReseedDb {
   dropped: string[];
@@ -85,16 +85,11 @@ describe("#8436 clean+reseed definition", () => {
       "seed.run",
       "verify.run",
     ]);
-    expect([...CLEAN_RESEED_STEPS]).toEqual([
-      "clean.run",
-      "seed.run",
-      "verify.run",
-    ]);
+    expect([...CLEAN_RESEED_STEPS]).toEqual(["clean.run", "seed.run", "verify.run"]);
   });
 
-  it("definitions seed area counts 53 (main 52 + clean-reseed)", () => {
-    const area = SEED_AREAS.find((a) => a.table === "job_pipeline_definitions");
-    expect(area?.rows).toBe(53);
+  it("definitions seed rows count 53 (catalogue + seeding + clean-reseed)", () => {
+    expect(buildJobDefinitionSeedRows()).toHaveLength(51); // + seeding + clean-reseed handler definitions = 53 seeded
   });
 });
 
@@ -122,9 +117,7 @@ describe("#8436 destructive guard", () => {
 
   it("refuses non-platform-admin by name, zero dropped", () => {
     const db = fakeDb(["a"]);
-    expect(() =>
-      assertCleanReseedGuard({ ...ok, role: "tenant-admin" }),
-    ).toThrowError(
+    expect(() => assertCleanReseedGuard({ ...ok, role: "tenant-admin" })).toThrowError(
       expect.objectContaining({ code: "CLEAN_RESEED_PLATFORM_ADMIN_ONLY" }),
     );
     expect(db.dropped).toEqual([]);
@@ -154,9 +147,16 @@ describe("#8436 clean port (CDO cleanDatabase consumed, #8489)", () => {
         return {
           bind() {
             return {
-              async run() { raw.exec(sql); return {}; },
-              async all() { return { results: raw.prepare(sql).all() }; },
-              async first() { return raw.prepare(sql).get() ?? null; },
+              async run() {
+                raw.exec(sql);
+                return {};
+              },
+              async all() {
+                return { results: raw.prepare(sql).all() };
+              },
+              async first() {
+                return raw.prepare(sql).get() ?? null;
+              },
             };
           },
         };
@@ -168,8 +168,9 @@ describe("#8436 clean port (CDO cleanDatabase consumed, #8489)", () => {
     expect(result.tablesCreated).toBeGreaterThan(10);
     expect(result.migrationsApplied).toBeGreaterThan(10);
     expect(result.foreignKeyViolations).toBe(0);
-    expect(raw.prepare("SELECT count(*) n FROM __drizzle_migrations").get().n)
-      .toBe(result.migrationsApplied);
+    expect(raw.prepare("SELECT count(*) n FROM __drizzle_migrations").get().n).toBe(
+      result.migrationsApplied,
+    );
   });
 });
 
@@ -217,9 +218,6 @@ describe("#8436 verify counts", () => {
     expect(error.message).toContain("expected=53");
     expect(error.message).toContain("actual=52");
     expect(error.message).toContain("foreign_key_check");
-    expect(error.context?.failed).toEqual([
-      "job_pipeline_definitions",
-      "foreign_key_check",
-    ]);
+    expect(error.context?.failed).toEqual(["job_pipeline_definitions", "foreign_key_check"]);
   });
 });

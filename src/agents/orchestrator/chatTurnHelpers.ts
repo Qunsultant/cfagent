@@ -10,12 +10,7 @@
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { ToolSet } from "ai";
 import type { DatabaseORM } from "../../orm";
-import type {
-  AgentName,
-  AsyncJobRecord,
-  AsyncJobSubmission,
-  Env,
-} from "../../types";
+import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../types";
 import type {
   AgentScheduleActionRequest,
   AgentScheduleActionResult,
@@ -27,7 +22,10 @@ import { createStructuredLogger } from "../../observability/structuredLogger";
 import { McpSystemFacade } from "../../patterns/facade";
 import { createAgentMcpTools } from "../mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools";
-import { synthesizeToolTurnSummary } from "./replyCompleteness";
+import type { IMcpToolCommand } from "../../patterns/interfaces";
+import { extractMessageText } from "./messageText";
+
+export { extractMessageText } from "./messageText";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -80,38 +78,20 @@ export interface ChatTurnHelpersDeps {
    * call is then skipped — never fabricated.
    */
   turnTraceparent?: () => string | undefined;
-  audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
-  submitAsyncJob: (job: AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
+  audit: (
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ) => void;
+  submitAsyncJob: (
+    job: AsyncJobSubmission,
+  ) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   getAsyncJob: (jobId: string) => Promise<AsyncJobRecord | undefined>;
   listAsyncJobs: (limit?: number) => Promise<AsyncJobRecord[]>;
   getMessages: () => Promise<any[]>;
-}
-
-export function extractMessageText(message: unknown): string {
-  if (!message || typeof message !== "object") return "";
-  const m = message as { content?: unknown; text?: unknown; parts?: Array<{ type?: string; text?: string }> };
-
-  if (typeof m.content === "string" && m.content.trim()) {
-    return m.content.trim();
-  }
-
-  if (Array.isArray(m.parts) && m.parts.length > 0) {
-    const extracted = m.parts
-      .filter((p) => p && p.type === "text" && typeof p.text === "string")
-      .map((p) => p.text)
-      .join("")
-      .trim();
-    const synth = synthesizeToolTurnSummary(message);
-    if (extracted && synth) return `${extracted}\n\n${synth}`;
-    if (extracted) return extracted;
-    if (synth) return synth;
-  }
-
-  if (typeof m.text === "string" && m.text.trim()) {
-    return m.text.trim();
-  }
-
-  return "";
+  /** Platform MCP tool estate, supplied by the composition root
+   * (the commands module reaches back into orchestrator doors). */
+  platformMcpTools: readonly IMcpToolCommand[];
 }
 
 /**
@@ -144,9 +124,7 @@ export function createTurnTools(
     // #2341 (Agent Mesh S5): the acting-identity carrier the mesh
     // door commands resolve through (see McpToolContext.actingLogin).
     actingLogin: deps.turnUserLogin,
-    ...(deps.agentScheduleExecute
-      ? { agentScheduleExecute: deps.agentScheduleExecute }
-      : {}),
+    ...(deps.agentScheduleExecute ? { agentScheduleExecute: deps.agentScheduleExecute } : {}),
     // #2428 (Agent Mesh S17): the trace carrier the door/job
     // paths resolve through (see McpToolContext.traceparent).
     traceparent: deps.turnTraceparent,
@@ -162,7 +140,7 @@ export function createTurnTools(
     facade,
     principal: { kind: "agent-turn", login: null },
   });
-  const catalogTools = createPlatformCatalogTurnTools(sharedToolOptions);
+  const catalogTools = createPlatformCatalogTurnTools(sharedToolOptions, deps.platformMcpTools);
   return {
     ...catalogTools,
     ...nativeTools,
@@ -252,9 +230,11 @@ export async function assembleGrounding(
   void universal;
   // #7530 DO-exit: memory port over D1 (AGENT_DB), async.
   const activeMemories = await createOrmPorts(resolveAgentDbBinding(deps.env)).memory.listRecent(8);
-  const memoryContext = activeMemories.length > 0
-    ? `\nActive Persistent Memory (SQLite Session Facts):\n` + activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
-    : "";
+  const memoryContext =
+    activeMemories.length > 0
+      ? `\nActive Persistent Memory (SQLite Session Facts):\n` +
+        activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
+      : "";
   let vectorContext = "";
   let recalledSummaries: string[] = [];
   const vectorizeBinding = (deps.env as any).VECTOR_MEMORY;
@@ -283,12 +263,9 @@ export async function assembleGrounding(
     try {
       const { createMarketGraphAdapter, ensureMarketGraphTables } =
         await import("../../retrieval/createRetrievalPorts");
-      const { expandGraphContext, formatGraphContext } = await import(
-        "../../retrieval/hybridRetrieval"
-      );
-      const { resolveIaaaTenant } = await import(
-        "@supra/sec"
-      );
+      const { expandGraphContext, formatGraphContext } =
+        await import("../../retrieval/hybridRetrieval");
+      const { resolveIaaaTenant } = await import("@supra/sec");
       const adapter = createMarketGraphAdapter(deps.env as any);
       if (adapter) {
         await ensureMarketGraphTables(adapter);

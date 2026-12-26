@@ -50,6 +50,7 @@
  */
 import type { SqlStorage } from "../orm";
 import { ormIndexSql } from "./schemaComponent/ormCatalogue";
+import { execEnsureBestEffort } from "./ormSchema";
 
 /**
  * #4282 P2a: the index SQL lives in the schema catalogue
@@ -79,6 +80,11 @@ export const FRAMEWORK_QUEUE_INDEXES: Array<{ name: string; sql: string }> = [
  */
 export function ensureFrameworkQueueIndexes(sql: SqlStorage): void {
   for (const index of FRAMEWORK_QUEUE_INDEXES) {
-    sql.exec(index.sql);
+    // #7827 cluster A: a synchronous throw (table absent on the DO
+    // queue) still propagates to the caller's catch; an async
+    // D1-shaped exec rejection (cf_agents_jobs is a DO framework
+    // table, never on D1) is swallowed by execEnsureBestEffort
+    // instead of escaping as an unhandled rejection.
+    execEnsureBestEffort(sql, index.sql);
   }
 }

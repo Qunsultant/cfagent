@@ -28,3 +28,12 @@ memory-reset purge. Retention prunes the same table from D1
 (d1RetentionAdapters). Named remaining DO message surface:
 ScheduledTasksService `orm.messages` writers and the legacy
 `cf_ai_chat_agent_messages` lift (#7897 zero-inventory).
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/suprakno/`
+(adapters/d1CanonicalReportStoreAdapter.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/suprakno/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

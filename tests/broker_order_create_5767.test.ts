@@ -36,7 +36,7 @@ vi.mock("../src/supra/supraexe/doors/tradingDoor", async (importOriginal) => {
 
 import { createOrderViaSelectedBroker } from "../src/services/brokerOrderCreate";
 import { BrokerOrderCreateCommand } from "../src/mcps/openaimp/brokerOrderCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/supra/supraflo/core/asyncJobModes";
 
@@ -56,12 +56,16 @@ beforeEach(() => {
 
 describe("5767C-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_create");
+    const tool = getPlatformMcpTool("broker_order_create");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_create");
     expect(MCP_TOOL_SCOPES.broker_order_create).toBe("mcp:trade");
     expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_create")).toBe(true);
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["symbol", "action", "quantity"]);
+    expect((zodSchemaToJsonSchema(tool!.zodSchema) as any as any).required).toEqual([
+      "symbol",
+      "action",
+      "quantity",
+    ]);
   });
 });
 
@@ -86,7 +90,11 @@ describe("5767C-P03 the broker is resolved, never guessed", () => {
   it("defaults to the tenant's selected broker", async () => {
     h.tenantBroker = "tastytrade";
     h.propose.mockResolvedValue({ status: "pending_approval", proposal: { orderId: "draft-1" } });
-    h.approval.mockResolvedValue({ workflowId: "wf-1", orderId: "draft-1", status: "awaiting_approval" });
+    h.approval.mockResolvedValue({
+      workflowId: "wf-1",
+      orderId: "draft-1",
+      status: "awaiting_approval",
+    });
     const r = await createOrderViaSelectedBroker(base);
     expect(r.success).toBe(true);
     expect(h.propose.mock.calls[0][2]).toMatchObject({ provider: "tastytrade" });
@@ -95,7 +103,11 @@ describe("5767C-P03 the broker is resolved, never guessed", () => {
 
   it("lets an explicit provider win", async () => {
     h.propose.mockResolvedValue({ status: "pending_approval", proposal: { orderId: "draft-2" } });
-    h.approval.mockResolvedValue({ workflowId: "wf-2", orderId: "draft-2", status: "awaiting_approval" });
+    h.approval.mockResolvedValue({
+      workflowId: "wf-2",
+      orderId: "draft-2",
+      status: "awaiting_approval",
+    });
     await createOrderViaSelectedBroker({ ...base, provider: "alpaca" });
     expect(h.propose.mock.calls[0][2]).toMatchObject({ provider: "alpaca" });
   });
@@ -103,7 +115,11 @@ describe("5767C-P03 the broker is resolved, never guessed", () => {
 
 describe("5767C-P04 a proposal without an order id is reported, not approved", () => {
   it("names the door's status and submits nothing", async () => {
-    h.propose.mockResolvedValue({ status: "rejected_by_risk", proposal: {}, note: "size above the cap" });
+    h.propose.mockResolvedValue({
+      status: "rejected_by_risk",
+      proposal: {},
+      note: "size above the cap",
+    });
     const r = await createOrderViaSelectedBroker(base);
     expect(r.success).toBe(false);
     expect(r.code).toBe("proposal_refused");
@@ -115,7 +131,11 @@ describe("5767C-P04 a proposal without an order id is reported, not approved", (
 describe("5767C-P05 success submits the approval run and places nothing", () => {
   it("passes the order id to the approval door and says so", async () => {
     h.propose.mockResolvedValue({ status: "pending_approval", proposal: { orderId: "draft-3" } });
-    h.approval.mockResolvedValue({ workflowId: "wf-3", orderId: "draft-3", status: "awaiting_approval" });
+    h.approval.mockResolvedValue({
+      workflowId: "wf-3",
+      orderId: "draft-3",
+      status: "awaiting_approval",
+    });
     const r = await createOrderViaSelectedBroker(base);
     expect(h.approval).toHaveBeenCalledTimes(1);
     expect(h.approval.mock.calls[0][2]).toMatchObject({ orderId: "draft-3" });
@@ -137,17 +157,18 @@ describe("5767C-P06 a door failure is named", () => {
 describe("5767C-P07 the command audits", () => {
   it("records the create attempt", async () => {
     h.propose.mockResolvedValue({ status: "pending_approval", proposal: { orderId: "draft-4" } });
-    h.approval.mockResolvedValue({ workflowId: "wf-4", orderId: "draft-4", status: "awaiting_approval" });
+    h.approval.mockResolvedValue({
+      workflowId: "wf-4",
+      orderId: "draft-4",
+      status: "awaiting_approval",
+    });
     const audited: unknown[] = [];
     const command = new BrokerOrderCreateCommand();
-    await command.execute(
-      { symbol: "NVDA", action: "BUY", quantity: 1 },
-      {
-        env: {} as never,
-        actingLogin: () => "alice",
-        audit: (type: string, _c: string, payload: unknown) => audited.push({ type, payload }),
-      } as never,
-    );
+    await command.execute({ symbol: "NVDA", action: "BUY", quantity: 1 }, {
+      env: {} as never,
+      actingLogin: () => "alice",
+      audit: (type: string, _c: string, payload: unknown) => audited.push({ type, payload }),
+    } as never);
     expect(audited).toHaveLength(1);
     expect((audited[0] as any).type).toBe("broker_order_create");
   });

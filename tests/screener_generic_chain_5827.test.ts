@@ -14,7 +14,7 @@
  * the leg resolves the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { ENRICH_APPLY_STEP } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {

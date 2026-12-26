@@ -12,12 +12,20 @@
  * original inline block returned.
  */
 
-import {
-  deliverGatedSlack,
-  createLazySupraPubSuppressor,
-} from "@supra/pub";
+import { deliverGatedSlack, createLazySupraPubSuppressor } from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { DynamicOptionsScreener, UnifiedOptionsService, parseOptionsScreenRequest, buildOpportunityScanSummary, bodyPresentFields, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, resolveStrategyMode, type OpportunityScanResult } from "../../../trading";
+import {
+  DynamicOptionsScreener,
+  UnifiedOptionsService,
+  parseOptionsScreenRequest,
+  buildOpportunityScanSummary,
+  bodyPresentFields,
+  OptionsDataAgent,
+  RecommendationAgent,
+  StrategyRiskAgent,
+  resolveStrategyMode,
+  type OpportunityScanResult,
+} from "../../../trading";
 import { buildStrategyReportInput, strategyReportArtifactLinks } from "@supra/doc";
 // Issue #7213: the options report adapter is imported directly, not through
 // the trading barrel — the barrel no longer re-exports it.
@@ -29,17 +37,26 @@ import {
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../../services/optionsServeRecord";
+import {
+  recordOptionsRunOutcome,
+  storeOptionsCanonicalReport,
+} from "../../../services/optionsServeRecord";
 import { resolveTenantProviders, type BrokerId } from "../../../services/tenantProviders";
 import type { Env } from "../../../types";
-import { resolveTenantProviderContext, withProviderProvenance } from "../../../services/optionsProviderContext";
+import {
+  resolveTenantProviderContext,
+  withProviderProvenance,
+} from "../../../services/optionsProviderContext";
 import {
   resolveUnifiedScanHostDispatch,
   runUnifiedScanViaHost,
 } from "../../../services/unifiedScanHostDispatch";
 import { getEventCalendarCoverage, toEventCalendarInfo } from "../../../services/eventCalendar";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
-import { createOptionsScreenPorts, optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import {
+  createOptionsScreenPorts,
+  optionsArtifactKey,
+} from "../../../workflows/optionsScreenPorts";
 import { createManualOptionsCanonicalLeg } from "../../../workflows/optionsCanonicalLeg";
 import {
   optionsEngineStoresFromEnv,
@@ -48,7 +65,7 @@ import {
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
 } from "../../../workflows/optionsScreenEngine";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
+import type { OptionsStageStorage } from "../../../workflows/optionsScreenPortTypes";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -89,12 +106,17 @@ function optionsStageStorage(ctx: EtradeOptionsRouteDeps, runId: string): Option
   if (stores) return optionsStageStorageFromArtifacts(stores.stores.artifacts, runId);
   const memory = new Map<string, unknown>();
   return {
-    put: async (key, value) => { memory.set(key, value); },
+    put: async (key, value) => {
+      memory.set(key, value);
+    },
     get: async <T>(key: string): Promise<T | undefined> => memory.get(key) as T | undefined,
   };
 }
 
-type OptionsScreenValue = Extract<ReturnType<typeof parseOptionsScreenRequest>, { ok: true }>["value"];
+type OptionsScreenValue = Extract<
+  ReturnType<typeof parseOptionsScreenRequest>,
+  { ok: true }
+>["value"];
 
 /**
  * Issue #4450 — the manual route's dispatch decision: the host path
@@ -120,7 +142,8 @@ export function manualScreenDispatchRoute(input: {
   if (input.broker !== "etrade") {
     return {
       route: "sync",
-      reason: "the resolved broker is not the residency's bound broker; broker+mode as a stage input is #3960's to carry",
+      reason:
+        "the resolved broker is not the residency's bound broker; broker+mode as a stage input is #3960's to carry",
     };
   }
   // Gate 2 — universe deps do not travel as a stage input (#4473),
@@ -134,7 +157,8 @@ export function manualScreenDispatchRoute(input: {
   if (!symbolScoped) {
     return {
       route: "sync",
-      reason: "the filter carries no explicit underlyingSymbols; universe deps as a stage input is #4473's to carry",
+      reason:
+        "the filter carries no explicit underlyingSymbols; universe deps as a stage input is #4473's to carry",
     };
   }
   // Gate 3 — the residency bindings. The start seam re-checks
@@ -211,8 +235,21 @@ export async function executeOptionsScreen(args: ExecuteOptionsScreenArgs): Prom
   return executeOptionsScreenViaSync(args, generationId);
 }
 
-async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, generationId: string): Promise<Response> {
-  const { ctx, userLogin, screener, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery } = args;
+async function executeOptionsScreenViaSync(
+  args: ExecuteOptionsScreenArgs,
+  generationId: string,
+): Promise<Response> {
+  const {
+    ctx,
+    userLogin,
+    screener,
+    screenFilter,
+    screenPushToSlack,
+    screenSlackChannel,
+    screenUniverseLabel,
+    screenEmailTo,
+    deferDelivery,
+  } = args;
   // Issue #3186 (step 3d): the manual screen runs the one options
   // pipeline instead of the registry provider.
   // The report + delivery blocks live in the manual delivery module
@@ -274,7 +311,9 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
     {
       stages: ports,
       claims,
-      queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
+      queue:
+        (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } })
+          .SCREENER_EVENTS ?? null,
       // The persistent engine state is shared through D1.
       engineStores: optionsEngineStoresFromEnv(ctx.env),
       // Issue #6179: the OTel observers for this dispatch — the
@@ -294,7 +333,9 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
     optionsArtifactKey(generationId, "shapeReport"),
   );
   if (!screened || screened.result === undefined || !shaped || shaped.report === undefined) {
-    throw new Error(`options screen completed but its artifacts are missing for run ${generationId}`);
+    throw new Error(
+      `options screen completed but its artifacts are missing for run ${generationId}`,
+    );
   }
   const result = screened.result;
   const report = shaped.report;
@@ -316,8 +357,20 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
  * <stage>: <reason>`), so the caller's failure handling is
  * unchanged.
  */
-async function executeOptionsScreenViaHost(args: ExecuteOptionsScreenArgs, generationId: string): Promise<Response> {
-  const { ctx, userLogin, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery } = args;
+async function executeOptionsScreenViaHost(
+  args: ExecuteOptionsScreenArgs,
+  generationId: string,
+): Promise<Response> {
+  const {
+    ctx,
+    userLogin,
+    screenFilter,
+    screenPushToSlack,
+    screenSlackChannel,
+    screenUniverseLabel,
+    screenEmailTo,
+    deferDelivery,
+  } = args;
   const request = {
     assetClass: "options",
     runIdentity: { runId: generationId },
@@ -353,7 +406,9 @@ async function executeOptionsScreenViaHost(args: ExecuteOptionsScreenArgs, gener
     );
   }
   if (!view.engineRunId) {
-    throw new Error(`options screen completed but its engine run id is missing for run ${generationId}`);
+    throw new Error(
+      `options screen completed but its engine run id is missing for run ${generationId}`,
+    );
   }
   const stageStorage = optionsStageStorageFromArtifacts(deps.stores.artifacts, view.engineRunId);
   const screened = await stageStorage.get<{ result: Record<string, unknown> }>(
@@ -363,11 +418,12 @@ async function executeOptionsScreenViaHost(args: ExecuteOptionsScreenArgs, gener
     optionsArtifactKey(generationId, "shapeReport"),
   );
   if (!screened || screened.result === undefined || !shaped || shaped.report === undefined) {
-    throw new Error(`options screen completed but its artifacts are missing for run ${generationId}`);
+    throw new Error(
+      `options screen completed but its artifacts are missing for run ${generationId}`,
+    );
   }
   return Response.json(manualScreenResponseBody(screened.result, shaped.report));
 }
-
 
 /**
  * Issue #3186 step 3e - the unified handler's opportunities action
@@ -398,7 +454,9 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
         ? [reqData.symbol.toUpperCase()]
         : [];
   if (symbols.length === 0) {
-    throw new Error("Provide explicit symbols or a live universe for options screening; no static symbols are substituted.");
+    throw new Error(
+      "Provide explicit symbols or a live universe for options screening; no static symbols are substituted.",
+    );
   }
   const targetDate =
     reqData.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
@@ -416,76 +474,86 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   // Issue #4893 — the scan envelope, extracted verbatim so the host
   // dispatch and the sync dispatch below serve the same request.
   const request = {
-        assetClass: "options",
-        runIdentity: { runId },
-        trigger: "manual",
-        classInput: {
-          scan: {
-            symbols,
-            template: {
-              thesis: reqData.thesis || "bullish",
-              targetDate,
-              expectedIvDirection: reqData.expectedIvDirection || "unchanged",
-              maxPlannedLoss: reqData.maxPlannedLoss || 1000,
-              minRewardRisk: reqData.minRewardRisk || 1.5,
-              allowedStrategies:
-                reqData.allowedStrategies && reqData.allowedStrategies.length > 0
-                  ? reqData.allowedStrategies
-                  : ["all"],
-              optimizationBias: reqData.optimizationBias,
-              ...(reqData.perSymbol ? { perSymbol: reqData.perSymbol } : {}),
-              ...(reqData.statedTarget ? { statedTarget: reqData.statedTarget } : {}),
-              ...(reqData.minDte !== undefined ? { minDte: reqData.minDte } : {}),
-              ...(reqData.maxDte !== undefined ? { maxDte: reqData.maxDte } : {}),
-              strategyMode: resolveStrategyMode(reqData),
-              ...(resolveStrategyMode(reqData) === "all" ? { evaluateAllStrategies: true } : {}),
-              ...(reqData.farDated !== undefined ? { farDated: reqData.farDated } : {}),
-            },
-            options: {
-              riskProfile: reqData.riskProfile || "balanced",
-              ...(reqData.mode ? { mode: reqData.mode } : {}),
-              ...(reqData.limit !== undefined ? { limit: reqData.limit } : {}),
-              ...(reqData.candidateLimit !== undefined ? { candidateLimit: reqData.candidateLimit } : {}),
-              ...(reqData.maxSymbols !== undefined ? { maxSymbols: reqData.maxSymbols } : {}),
-              ...(reqData.eventCalendarBySymbol ? { eventCalendarBySymbol: reqData.eventCalendarBySymbol } : {}),
-              ...(reqData.offset !== undefined ? { offset: reqData.offset } : {}),
-              ...(strategyProfile
-                ? { profile: strategyProfile, explicitFields: bodyPresentFields(reqData, true) }
-                : {}),
-            },
-          },
-          // Issue #103: the caller's original request, recorded
-          // BEFORE the save - only fields the caller sent, with
-          // symbols/targetDate the resolved values the scan ran
-          // under - exactly as execute() built it.
-          requestRecord: {
-            symbols,
-            targetDate,
-            ...(reqData.thesis !== undefined ? { thesis: reqData.thesis } : {}),
-            ...(reqData.riskProfile !== undefined ? { riskProfile: reqData.riskProfile } : {}),
-            ...(reqData.mode !== undefined ? { mode: reqData.mode } : {}),
-            ...(reqData.profileId !== undefined ? { profileId: reqData.profileId } : {}),
-            ...(reqData.profileName !== undefined ? { profileName: reqData.profileName } : {}),
-            ...(reqData.limit !== undefined ? { limit: reqData.limit } : {}),
-            ...(reqData.offset !== undefined ? { offset: reqData.offset } : {}),
-            ...(reqData.expectedIvDirection !== undefined ? { expectedIvDirection: reqData.expectedIvDirection } : {}),
-            ...(reqData.optimizationBias !== undefined ? { optimizationBias: reqData.optimizationBias } : {}),
-            ...(reqData.maxPlannedLoss !== undefined ? { maxPlannedLoss: reqData.maxPlannedLoss } : {}),
-            ...(reqData.minRewardRisk !== undefined ? { minRewardRisk: reqData.minRewardRisk } : {}),
-            ...(reqData.allowedStrategies !== undefined ? { allowedStrategies: reqData.allowedStrategies } : {}),
-            ...(reqData.perSymbol !== undefined ? { perSymbol: reqData.perSymbol } : {}),
-            ...(reqData.statedTarget !== undefined ? { statedTarget: reqData.statedTarget } : {}),
-            ...(reqData.minDte !== undefined ? { minDte: reqData.minDte } : {}),
-            ...(reqData.maxDte !== undefined ? { maxDte: reqData.maxDte } : {}),
-            ...(reqData.strategyMode !== undefined || reqData.evaluateAllStrategies !== undefined
-              ? { strategyMode: resolveStrategyMode(reqData) }
-              : {}),
-            ...(reqData.farDated !== undefined ? { farDated: reqData.farDated } : {}),
-            ...(reqData.candidateLimit !== undefined ? { candidateLimit: reqData.candidateLimit } : {}),
-          },
-          ...(platformRunId ? { platformRunId } : {}),
+    assetClass: "options",
+    runIdentity: { runId },
+    trigger: "manual",
+    classInput: {
+      scan: {
+        symbols,
+        template: {
+          thesis: reqData.thesis || "bullish",
+          targetDate,
+          expectedIvDirection: reqData.expectedIvDirection || "unchanged",
+          maxPlannedLoss: reqData.maxPlannedLoss || 1000,
+          minRewardRisk: reqData.minRewardRisk || 1.5,
+          allowedStrategies:
+            reqData.allowedStrategies && reqData.allowedStrategies.length > 0
+              ? reqData.allowedStrategies
+              : ["all"],
+          optimizationBias: reqData.optimizationBias,
+          ...(reqData.perSymbol ? { perSymbol: reqData.perSymbol } : {}),
+          ...(reqData.statedTarget ? { statedTarget: reqData.statedTarget } : {}),
+          ...(reqData.minDte !== undefined ? { minDte: reqData.minDte } : {}),
+          ...(reqData.maxDte !== undefined ? { maxDte: reqData.maxDte } : {}),
+          strategyMode: resolveStrategyMode(reqData),
+          ...(resolveStrategyMode(reqData) === "all" ? { evaluateAllStrategies: true } : {}),
+          ...(reqData.farDated !== undefined ? { farDated: reqData.farDated } : {}),
         },
-      } as ScannerPipelineRequest;
+        options: {
+          riskProfile: reqData.riskProfile || "balanced",
+          ...(reqData.mode ? { mode: reqData.mode } : {}),
+          ...(reqData.limit !== undefined ? { limit: reqData.limit } : {}),
+          ...(reqData.candidateLimit !== undefined
+            ? { candidateLimit: reqData.candidateLimit }
+            : {}),
+          ...(reqData.maxSymbols !== undefined ? { maxSymbols: reqData.maxSymbols } : {}),
+          ...(reqData.eventCalendarBySymbol
+            ? { eventCalendarBySymbol: reqData.eventCalendarBySymbol }
+            : {}),
+          ...(reqData.offset !== undefined ? { offset: reqData.offset } : {}),
+          ...(strategyProfile
+            ? { profile: strategyProfile, explicitFields: bodyPresentFields(reqData, true) }
+            : {}),
+        },
+      },
+      // Issue #103: the caller's original request, recorded
+      // BEFORE the save - only fields the caller sent, with
+      // symbols/targetDate the resolved values the scan ran
+      // under - exactly as execute() built it.
+      requestRecord: {
+        symbols,
+        targetDate,
+        ...(reqData.thesis !== undefined ? { thesis: reqData.thesis } : {}),
+        ...(reqData.riskProfile !== undefined ? { riskProfile: reqData.riskProfile } : {}),
+        ...(reqData.mode !== undefined ? { mode: reqData.mode } : {}),
+        ...(reqData.profileId !== undefined ? { profileId: reqData.profileId } : {}),
+        ...(reqData.profileName !== undefined ? { profileName: reqData.profileName } : {}),
+        ...(reqData.limit !== undefined ? { limit: reqData.limit } : {}),
+        ...(reqData.offset !== undefined ? { offset: reqData.offset } : {}),
+        ...(reqData.expectedIvDirection !== undefined
+          ? { expectedIvDirection: reqData.expectedIvDirection }
+          : {}),
+        ...(reqData.optimizationBias !== undefined
+          ? { optimizationBias: reqData.optimizationBias }
+          : {}),
+        ...(reqData.maxPlannedLoss !== undefined ? { maxPlannedLoss: reqData.maxPlannedLoss } : {}),
+        ...(reqData.minRewardRisk !== undefined ? { minRewardRisk: reqData.minRewardRisk } : {}),
+        ...(reqData.allowedStrategies !== undefined
+          ? { allowedStrategies: reqData.allowedStrategies }
+          : {}),
+        ...(reqData.perSymbol !== undefined ? { perSymbol: reqData.perSymbol } : {}),
+        ...(reqData.statedTarget !== undefined ? { statedTarget: reqData.statedTarget } : {}),
+        ...(reqData.minDte !== undefined ? { minDte: reqData.minDte } : {}),
+        ...(reqData.maxDte !== undefined ? { maxDte: reqData.maxDte } : {}),
+        ...(reqData.strategyMode !== undefined || reqData.evaluateAllStrategies !== undefined
+          ? { strategyMode: resolveStrategyMode(reqData) }
+          : {}),
+        ...(reqData.farDated !== undefined ? { farDated: reqData.farDated } : {}),
+        ...(reqData.candidateLimit !== undefined ? { candidateLimit: reqData.candidateLimit } : {}),
+      },
+      ...(platformRunId ? { platformRunId } : {}),
+    },
+  } as ScannerPipelineRequest;
   // Issue #4893 — the gated cutover: the host serves this scan only
   // when the leg's (broker, mode) pair derives from the tenant
   // selection and the residency bindings are configured; the
@@ -526,7 +594,9 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
         scanRunStore: discoveryPorts.scanRuns,
       }),
       claims: createD1StageClaimStore(resolveAgentDbBinding(ctx.env)),
-      queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
+      queue:
+        (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } })
+          .SCREENER_EVENTS ?? null,
       // Issue #4068 (fix): the engine's SQL stores run DDL (sql.exec) at
       // defineJob time, and SqlStorage declares exec — a handle without it
       // (a test double, or a host that bound no SQL) cannot host the
@@ -534,10 +604,9 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
       // #4069 accepted-absent discipline: the durable record is the
       // canonical write + downstream record). A real DO handle always
       // takes the D1 path; unbound local runs stay in-memory.
-      engineStores:
-        ctx.env?.AGENT_DB
-          ? optionsEngineStoresFromEnv(ctx.env)
-          : optionsEngineStoresInMemory(),
+      engineStores: ctx.env?.AGENT_DB
+        ? optionsEngineStoresFromEnv(ctx.env)
+        : optionsEngineStoresInMemory(),
       // Issue #6179: the OTel observers for this dispatch — the
       // unified scan emits job.run.settled like the scheduled runs.
       otel: getOtelJobPipelineObservers(ctx.env),
@@ -546,11 +615,13 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   if (outcome.outcome !== "completed") {
     throw new Error(`Unified options scan failed at ${outcome.failedStage}: ${outcome.reason}`);
   }
-  const shaped = await stageStorage.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
-    optionsArtifactKey(runId, "shapeReport"),
-  );
+  const shaped = await stageStorage.get<
+    OpportunityScanResult & { scanRunId?: string; persisted?: boolean }
+  >(optionsArtifactKey(runId, "shapeReport"));
   if (!shaped) {
-    throw new Error("Unified options scan completed without a report artifact; refusing to answer from nothing.");
+    throw new Error(
+      "Unified options scan completed without a report artifact; refusing to answer from nothing.",
+    );
   }
   // The shaped result already carries its save receipt (scanRunId /
   // persisted) from the persist stage; the summary is the shared
@@ -583,7 +654,17 @@ export async function executeUnifiedOptions(args: {
   // from the env-aware D1 build; the sync DO root is retired.
   const profileStore = (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles;
   // #8483: Worker mount has no blob handle — capture is outcome-only (#1661 contract).
-  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, { blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env, capturePort: dpPorts.captures }, undefined, dpPorts);
+  const service = new UnifiedOptionsService(
+    ctx.env,
+    userLogin,
+    ctx.requestedEnv,
+    ctx.getOrm?.() as any,
+    discoveryPorts.scanRuns,
+    profileStore,
+    { blobStorage: ctx.agentCtx?.storage as any, env: ctx.env, capturePort: dpPorts.captures },
+    undefined,
+    dpPorts,
+  );
   // Issue #16: event calendars are server-side facts — strip any
   // client-supplied calendar, then fetch coverage for the
   // actions that run the strategy engine. The calendar service
@@ -597,14 +678,31 @@ export async function executeUnifiedOptions(args: {
   // here; only the scheduled caller passes "scheduled" to the
   // service. Overwrite, never trust a client-supplied value.
   reqData.trigger = "manual";
-  if (reqData.action === "opportunities" || reqData.action === "strategies" || reqData.action === "best_trade" || reqData.action === "compare" || reqData.action === "llm_ideas" || reqData.action === "llm_evaluate") {
-    const calSymbols = reqData.action === "opportunities"
-      ? (Array.isArray(reqData.symbols) && reqData.symbols.length > 0 ? reqData.symbols : (reqData.symbol ? [reqData.symbol] : []))
-      : [reqData.symbol || (reqData.action === "llm_ideas" || reqData.action === "llm_evaluate" ? "NVDA" : "SPY")];
+  if (
+    reqData.action === "opportunities" ||
+    reqData.action === "strategies" ||
+    reqData.action === "best_trade" ||
+    reqData.action === "compare" ||
+    reqData.action === "llm_ideas" ||
+    reqData.action === "llm_evaluate"
+  ) {
+    const calSymbols =
+      reqData.action === "opportunities"
+        ? Array.isArray(reqData.symbols) && reqData.symbols.length > 0
+          ? reqData.symbols
+          : reqData.symbol
+            ? [reqData.symbol]
+            : []
+        : [
+            reqData.symbol ||
+              (reqData.action === "llm_ideas" || reqData.action === "llm_evaluate"
+                ? "NVDA"
+                : "SPY"),
+          ];
     if (calSymbols.length > 0) {
       const calendarCoverage = await getEventCalendarCoverage(calSymbols);
       reqData.eventCalendarBySymbol = Object.fromEntries(
-        Array.from(calendarCoverage.bySymbol, ([sym, cal]) => [sym, toEventCalendarInfo(cal)])
+        Array.from(calendarCoverage.bySymbol, ([sym, cal]) => [sym, toEventCalendarInfo(cal)]),
       );
     }
   }
@@ -616,7 +714,13 @@ export async function executeUnifiedOptions(args: {
   // reads it unchanged.
   const result =
     reqData.action === "opportunities"
-      ? await runUnifiedOpportunitiesViaPipeline({ ctx, service, reqData, userLogin, discoveryPorts })
+      ? await runUnifiedOpportunitiesViaPipeline({
+          ctx,
+          service,
+          reqData,
+          userLogin,
+          discoveryPorts,
+        })
       : await service.execute(reqData);
 
   let reportUrl: string | undefined;
@@ -641,18 +745,15 @@ export async function executeUnifiedOptions(args: {
     // fallback; on failure pdfKey/reportUrl stay undefined.
     try {
       const { runReportPipeline } = await import("@supra/doc");
-      const pipelineResult = await runReportPipeline(
-        ctx.env as any,
-        {
-          type: "options",
-          trigger: "manual",
-          result: result.data,
-          userLogin,
-          title: `Options scanner — ${reqData.thesis || "mixed"} (${timestamp.slice(0, 10)})`,
-          summary: result.summary,
-          timestamp,
-        }
-      );
+      const pipelineResult = await runReportPipeline(ctx.env as any, {
+        type: "options",
+        trigger: "manual",
+        result: result.data,
+        userLogin,
+        title: `Options scanner — ${reqData.thesis || "mixed"} (${timestamp.slice(0, 10)})`,
+        summary: result.summary,
+        timestamp,
+      });
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
         const screenerAgent = ctx.getScreenerDoors(userLogin);
@@ -703,7 +804,9 @@ export async function executeUnifiedOptions(args: {
     // (XLSX only; the CSV call below is untouched by this slice).
     try {
       const agent = ctx.getScreenerDoors(userLogin);
-      const stored = await agent.generateAndStoreOptionsXlsx(adaptOpportunityScanToOptionScreenResult(result.data));
+      const stored = await agent.generateAndStoreOptionsXlsx(
+        adaptOpportunityScanToOptionScreenResult(result.data),
+      );
       scannerXlsxKey = stored.key;
       scannerXlsxFileName = stored.fileName;
       scannerXlsxUrl = `/api/options/report.xlsx?key=${encodeURIComponent(stored.key)}`;
@@ -724,7 +827,9 @@ export async function executeUnifiedOptions(args: {
     // (same as the :409 XLSX seam fixed by #1570).
     try {
       const agent = ctx.getScreenerDoors(userLogin);
-      const stored = await agent.generateAndStoreOptionsCsv(adaptOpportunityScanToOptionScreenResult(result.data));
+      const stored = await agent.generateAndStoreOptionsCsv(
+        adaptOpportunityScanToOptionScreenResult(result.data),
+      );
       scannerCsvKey = stored.key;
       scannerCsvFileName = stored.fileName;
       scannerCsvUrl = `/api/options/report.csv?key=${encodeURIComponent(stored.key)}`;
@@ -746,14 +851,18 @@ export async function executeUnifiedOptions(args: {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
           const scanStore = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
-          if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
+          if (scannerXlsxKey)
+            await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }
       } catch (stampErr) {
-        structuredLog.warn("etradeOptionsScreen.execute_unified_options_stamp_xlsx_csv_keys_failed", {
-          message: "[Orchestrator] Failed to stamp XLSX/CSV keys on scan run:",
-          error: stampErr instanceof Error ? stampErr.message : String(stampErr),
-        });
+        structuredLog.warn(
+          "etradeOptionsScreen.execute_unified_options_stamp_xlsx_csv_keys_failed",
+          {
+            message: "[Orchestrator] Failed to stamp XLSX/CSV keys on scan run:",
+            error: stampErr instanceof Error ? stampErr.message : String(stampErr),
+          },
+        );
       }
     }
 
@@ -761,36 +870,64 @@ export async function executeUnifiedOptions(args: {
     if (shouldNotifySlack) {
       try {
         const slackPayload = result.toSlack();
-        const text = typeof slackPayload === "string" ? slackPayload : slackPayload.text || JSON.stringify(slackPayload);
+        const text =
+          typeof slackPayload === "string"
+            ? slackPayload
+            : slackPayload.text || JSON.stringify(slackPayload);
         const matchCount = result.data?.opportunities?.length ?? result.data?.matchedCount ?? 0;
         const sent = await deliverGatedSlack(ctx.env, {
           userLogin,
           text,
           channel: reqData.slackChannel,
-          ...(scannerPdfBytes && scannerPdfFileName ? {
-            pdf: {
-              bytes: scannerPdfBytes,
-              fileName: scannerPdfFileName,
-              title: `Options Scanner Report — manual ${timestamp.slice(0, 10)}`,
-              comment: `📄 Manual options scan PDF — ${matchCount} matches\n\n${text}`,
+          ...(scannerPdfBytes && scannerPdfFileName
+            ? {
+                pdf: {
+                  bytes: scannerPdfBytes,
+                  fileName: scannerPdfFileName,
+                  title: `Options Scanner Report — manual ${timestamp.slice(0, 10)}`,
+                  comment: `📄 Manual options scan PDF — ${matchCount} matches\n\n${text}`,
+                },
+              }
+            : {}),
+          ...(scannerXlsxBytes && scannerXlsxFileName
+            ? {
+                files: [
+                  {
+                    bytes: scannerXlsxBytes,
+                    fileName: scannerXlsxFileName,
+                    title: scannerXlsxFileName,
+                  },
+                ],
+              }
+            : {}),
+          ...(scannerCsvBytes && scannerCsvFileName
+            ? {
+                files: [
+                  {
+                    bytes: scannerCsvBytes,
+                    fileName: scannerCsvFileName,
+                    title: scannerCsvFileName,
+                  },
+                ],
+              }
+            : {}),
+        });
+        if (!sent.ok)
+          structuredLog.warn(
+            "etradeOptionsScreen.execute_unified_options_slack_pdf_delivery_failed",
+            {
+              message: "[Orchestrator] Slack PDF delivery (manual options) failed:",
+              error: sent.error,
             },
-          } : {}),
-          ...(scannerXlsxBytes && scannerXlsxFileName ? {
-            files: [{ bytes: scannerXlsxBytes, fileName: scannerXlsxFileName, title: scannerXlsxFileName }],
-          } : {}),
-          ...(scannerCsvBytes && scannerCsvFileName ? {
-            files: [{ bytes: scannerCsvBytes, fileName: scannerCsvFileName, title: scannerCsvFileName }],
-          } : {}),
-        });
-        if (!sent.ok) structuredLog.warn("etradeOptionsScreen.execute_unified_options_slack_pdf_delivery_failed", {
-          message: "[Orchestrator] Slack PDF delivery (manual options) failed:",
-          error: sent.error,
-        });
+          );
       } catch (slackErr) {
-        structuredLog.warn("etradeOptionsScreen.execute_unified_options_slack_notification_failed", {
-          message: "[Orchestrator] Slack notification (manual options) error:",
-          error: slackErr instanceof Error ? slackErr.message : String(slackErr),
-        });
+        structuredLog.warn(
+          "etradeOptionsScreen.execute_unified_options_slack_notification_failed",
+          {
+            message: "[Orchestrator] Slack notification (manual options) error:",
+            error: slackErr instanceof Error ? slackErr.message : String(slackErr),
+          },
+        );
       }
     }
 
@@ -803,22 +940,37 @@ export async function executeUnifiedOptions(args: {
     // below derives from the generation, as before.
     const runId = newRunId();
     const rowGenerationId = generationId(runId);
-    const orm = (ctx.getOrm?.() as any);
-    await storeOptionsCanonicalReport(orm, {
-      runId,
-      generationId: rowGenerationId,
-      title: `Options scanner — ${reqData.thesis || "mixed"} (${generatedAt.slice(0, 10)})`,
-      source: "options_scanner",
-      summary: result.summary,
-      body: { generatedAt, provenance: unifiedProviderProvenance, request: reqData, report: result.toWebhook(), pdfKey, pdfStatus: pdfKey ? "generated" : "failed", reportUrl, xlsxKey: scannerXlsxKey, xlsxUrl: scannerXlsxUrl, csvKey: scannerCsvKey, csvUrl: scannerCsvUrl },
-      createdAt: generatedAt,
-      // Options run-record fix: owner-scope the row (ownerless rows are invisible to
-      // the owner-scoped Reports read).
-      userLogin,
-    },
-    // Issue #1169 S4-1: thread ctx.env so the seam indexes this
-    // options_scanner row at write time.
-    ctx.env);
+    const orm = ctx.getOrm?.() as any;
+    await storeOptionsCanonicalReport(
+      orm,
+      {
+        runId,
+        generationId: rowGenerationId,
+        title: `Options scanner — ${reqData.thesis || "mixed"} (${generatedAt.slice(0, 10)})`,
+        source: "options_scanner",
+        summary: result.summary,
+        body: {
+          generatedAt,
+          provenance: unifiedProviderProvenance,
+          request: reqData,
+          report: result.toWebhook(),
+          pdfKey,
+          pdfStatus: pdfKey ? "generated" : "failed",
+          reportUrl,
+          xlsxKey: scannerXlsxKey,
+          xlsxUrl: scannerXlsxUrl,
+          csvKey: scannerCsvKey,
+          csvUrl: scannerCsvUrl,
+        },
+        createdAt: generatedAt,
+        // Options run-record fix: owner-scope the row (ownerless rows are invisible to
+        // the owner-scoped Reports read).
+        userLogin,
+      },
+      // Issue #1169 S4-1: thread ctx.env so the seam indexes this
+      // options_scanner row at write time.
+      ctx.env,
+    );
     // Options run-record fix: this path has no follow-up bridge, so it owns its run
     // record. Without it the run never appears in Workflow Runs and its
     // artifacts (PDF/XLSX/CSV) have nothing to attach to.
@@ -827,10 +979,16 @@ export async function executeUnifiedOptions(args: {
         id: `options-unified:${rowGenerationId}`,
         trigger: "manual",
         status: "completed",
-        scanned: typeof result.data?.scanned === "number" ? result.data.scanned : result.data?.totalScanned,
-        matched: typeof result.data?.matchedCount === "number"
-          ? result.data.matchedCount
-          : Array.isArray(result.data?.opportunities) ? result.data.opportunities.length : undefined,
+        scanned:
+          typeof result.data?.scanned === "number"
+            ? result.data.scanned
+            : result.data?.totalScanned,
+        matched:
+          typeof result.data?.matchedCount === "number"
+            ? result.data.matchedCount
+            : Array.isArray(result.data?.opportunities)
+              ? result.data.opportunities.length
+              : undefined,
         reportUrl,
         pdfKey,
         xlsxKey: scannerXlsxKey,
@@ -861,7 +1019,9 @@ export async function executeUnifiedOptions(args: {
     const data = result.data as Record<string, any> | undefined;
     const ranked = Array.isArray(data?.ranked)
       ? data.ranked
-      : Array.isArray(data?.quant?.ranked) ? data.quant.ranked : undefined;
+      : Array.isArray(data?.quant?.ranked)
+        ? data.quant.ranked
+        : undefined;
     const matched = ranked?.length ?? (data?.bestTrade ? 1 : undefined);
     const reportInput = buildStrategyReportInput({
       action,
@@ -871,7 +1031,9 @@ export async function executeUnifiedOptions(args: {
       generatedAt,
       symbol,
     });
-    const artifacts = await ctx.getScreenerDoors(userLogin).generateAndStoreStrategyReport(reportInput);
+    const artifacts = await ctx
+      .getScreenerDoors(userLogin)
+      .generateAndStoreStrategyReport(reportInput);
     // Issue #2162: the response carries the same downloads the run records,
     // so the panel can open the report it just generated. A failed leg has
     // no key, so it contributes no link.
@@ -881,7 +1043,7 @@ export async function executeUnifiedOptions(args: {
     scannerXlsxUrl = artifactLinks.xlsxUrl;
     scannerCsvKey = artifactLinks.csvKey;
     scannerCsvUrl = artifactLinks.csvUrl;
-    const orm = (ctx.getOrm?.() as any);
+    const orm = ctx.getOrm?.() as any;
     await storeOptionsCanonicalReport(orm, {
       runId: strategyRunId,
       generationId: strategyGenerationId,
@@ -927,12 +1089,23 @@ export async function executeUnifiedOptions(args: {
     );
   } else if (!result.success && reqData.pushToSlack !== false && reqData.pushToSlack !== "false") {
     const slackPayload = result.toSlack();
-    const text = typeof slackPayload === "string" ? slackPayload : slackPayload.text || JSON.stringify(slackPayload);
-    const sent = await deliverGatedSlack(ctx.env, { userLogin, text, channel: reqData.slackChannel });
-    if (!sent.ok) structuredLog.warn("etradeOptionsScreen.execute_unified_options_failed_run_slack_notification_failed", {
-      message: "[Orchestrator] Slack notification (manual options failed) error:",
-      error: sent.error,
+    const text =
+      typeof slackPayload === "string"
+        ? slackPayload
+        : slackPayload.text || JSON.stringify(slackPayload);
+    const sent = await deliverGatedSlack(ctx.env, {
+      userLogin,
+      text,
+      channel: reqData.slackChannel,
     });
+    if (!sent.ok)
+      structuredLog.warn(
+        "etradeOptionsScreen.execute_unified_options_failed_run_slack_notification_failed",
+        {
+          message: "[Orchestrator] Slack notification (manual options failed) error:",
+          error: sent.error,
+        },
+      );
   }
 
   const channel = reqData.channel || "ui";
@@ -940,16 +1113,32 @@ export async function executeUnifiedOptions(args: {
     return Response.json(result.toSlack());
   }
   if (channel === "email") {
-    return Response.json({ html: result.toEmailHtml(), text: result.toEmailText(), summary: result.summary });
+    return Response.json({
+      html: result.toEmailHtml(),
+      text: result.toEmailText(),
+      summary: result.summary,
+    });
   }
   if (channel === "voice") {
     return Response.json(result.toVoice());
   }
   if (channel === "webhook") {
-    return Response.json({ ...result.toWebhook(), reportUrl, xlsxUrl: scannerXlsxUrl, csvKey: scannerCsvKey, csvUrl: scannerCsvUrl });
+    return Response.json({
+      ...result.toWebhook(),
+      reportUrl,
+      xlsxUrl: scannerXlsxUrl,
+      csvKey: scannerCsvKey,
+      csvUrl: scannerCsvUrl,
+    });
   }
   if (channel === "mcp") {
     return Response.json(result.toMcp());
   }
-  return Response.json({ ...result.toUi(), reportUrl, xlsxUrl: scannerXlsxUrl, csvKey: scannerCsvKey, csvUrl: scannerCsvUrl });
+  return Response.json({
+    ...result.toUi(),
+    reportUrl,
+    xlsxUrl: scannerXlsxUrl,
+    csvKey: scannerCsvKey,
+    csvUrl: scannerCsvUrl,
+  });
 }

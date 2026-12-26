@@ -15,10 +15,22 @@ import {
   type CapabilityMatrixRow,
 } from "../client/workflowsFaqData";
 
-import { defaultRegistry } from "../trading";
+import { listFileDefinitions } from "../supra/suprares/seeds/definitions";
 
-/** Live strategy-catalog size, derived from the server registry so published counts cannot drift (issue #29). */
-const STRATEGY_CATALOG_COUNT = defaultRegistry.list().length;
+/** Live strategy-catalog size, derived from the canonical seed
+ * definitions the registry is built from (#29; #7952: reading the
+ * trading barrel at module top was an import-cycle TDZ). */
+// Lazy: this module can evaluate inside the seeding barrel cycle
+// before listFileDefinitions is initialized (TDZ by entry point).
+const STRATEGY_CATALOG_COUNT = {
+  toString() {
+    return String(
+      typeof listFileDefinitions === "function"
+        ? listFileDefinitions("strategy", "options").length
+        : 0,
+    );
+  },
+};
 
 export interface PlatformWorkflowSummary {
   id: string;
@@ -45,15 +57,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "stocks",
     categoryLabel: "Stocks",
     badge: "Dual-Engine (Listings & Quotes)",
-    subtitle: "Screen 8,000+ US equities dynamically across NASDAQ, NYSE, and AMEX with technical indicators and auditable scan ledgers.",
-    overview: "The Stock Screener allows filtering across all active US equities by price, market cap, exchange, 14-period daily RSI, MACD momentum, and daily gainers/losers. It queries official Nasdaq multi-exchange listings (api.nasdaq.com) across 8,000+ active tickers, with resilient automatic fallback to the externalized curated universe (src/config/curatedStockUniverse.json) or Yahoo Finance feeds if upstream APIs are rate-limited. Downstream workflows (including Options Flow) query this screener first as their primary dynamic market underlyings engine.",
+    subtitle:
+      "Screen 8,000+ US equities dynamically across NASDAQ, NYSE, and AMEX with technical indicators and auditable scan ledgers.",
+    overview:
+      "The Stock Screener allows filtering across all active US equities by price, market cap, exchange, 14-period daily RSI, MACD momentum, and daily gainers/losers. It queries official Nasdaq multi-exchange listings (api.nasdaq.com) across 8,000+ active tickers, with resilient automatic fallback to the externalized curated universe (src/config/curatedStockUniverse.json) or Yahoo Finance feeds if upstream APIs are rate-limited. Downstream workflows (including Options Flow) query this screener first as their primary dynamic market underlyings engine.",
     apiEndpoint: "POST /api/etrade/screen · POST /api/v2/screener/screens",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Filter Configuration", description: "Configure exchange (NASDAQ, NYSE, AMEX, or ALL), price boundaries, market cap, sector, and trend (Gainers, Losers, Most Active)." },
-      { step: "Step 2", title: "Dynamic Exchange Ingestion & Fallback Decision", description: "Queries official Nasdaq Screener API (api.nasdaq.com) across 8,000+ active tickers. If rate-limited, automatically falls back to externalized curated universe (src/config/curatedStockUniverse.json) or Yahoo Finance feeds." },
-      { step: "Step 3", title: "Indicator Computation", description: "Calculates 14-Period Daily RSI and MACD (12, 26, 9 EMA) to classify momentum into Overbought, Oversold Bounce, Bullish, or Range-Bound." },
-      { step: "Step 4", title: "Auditable Scan Ledger", description: "Compiles a complete audit ledger recording total evaluated tickers, passed candidates, and exact failure reasons for every rejected security." },
+      {
+        step: "Step 1",
+        title: "Filter Configuration",
+        description:
+          "Configure exchange (NASDAQ, NYSE, AMEX, or ALL), price boundaries, market cap, sector, and trend (Gainers, Losers, Most Active).",
+      },
+      {
+        step: "Step 2",
+        title: "Dynamic Exchange Ingestion & Fallback Decision",
+        description:
+          "Queries official Nasdaq Screener API (api.nasdaq.com) across 8,000+ active tickers. If rate-limited, automatically falls back to externalized curated universe (src/config/curatedStockUniverse.json) or Yahoo Finance feeds.",
+      },
+      {
+        step: "Step 3",
+        title: "Indicator Computation",
+        description:
+          "Calculates 14-Period Daily RSI and MACD (12, 26, 9 EMA) to classify momentum into Overbought, Oversold Bounce, Bullish, or Range-Bound.",
+      },
+      {
+        step: "Step 4",
+        title: "Auditable Scan Ledger",
+        description:
+          "Compiles a complete audit ledger recording total evaluated tickers, passed candidates, and exact failure reasons for every rejected security.",
+      },
     ],
     keyFeatures: [
       "Dynamic all-exchange discovery with live Nasdaq, NYSE, and AMEX support.",
@@ -68,7 +102,8 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
       "Yahoo Finance Chart & Summary API (query1/query2.finance.yahoo.com)",
       "E*TRADE Market Quote & Orders API (api.etrade.com/v1/market/quote)",
     ],
-    sampleQueryOrAction: "Screen NASDAQ stocks with price > $50 and RSI < 35 for oversold tech bounce",
+    sampleQueryOrAction:
+      "Screen NASDAQ stocks with price > $50 and RSI < 35 for oversold tech bounce",
   },
   {
     id: "options-strategy-discovery",
@@ -78,14 +113,35 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     categoryLabel: "Options",
     badge: `${STRATEGY_CATALOG_COUNT}-Strategy Catalog`,
     subtitle: `Discover, filter, and score optimal option setups across ${STRATEGY_CATALOG_COUNT} catalog strategies using calibrated pricing and Black-Scholes Greeks.`,
-    overview: "Evaluates multi-leg options structures (Iron Condors, Vertical Spreads, Butterflies, Calendars, Straddles, Strangles) against live calibrated option chains. Calculates Delta, Gamma, Theta, Vega, IV Rank, Probability of Profit (POP), and Expected Value (EV). Supports strict user budget and risk filtering (e.g. Max Loss <= $30, Max Profit > $0).",
+    overview:
+      "Evaluates multi-leg options structures (Iron Condors, Vertical Spreads, Butterflies, Calendars, Straddles, Strangles) against live calibrated option chains. Calculates Delta, Gamma, Theta, Vega, IV Rank, Probability of Profit (POP), and Expected Value (EV). Supports strict user budget and risk filtering (e.g. Max Loss <= $30, Max Profit > $0).",
     apiEndpoint: "POST /api/etrade/options/strategy · POST /api/etrade/options/screen",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Option Chain Ingestion", description: "Fetches live option chains with strikes, expirations, bid/ask spreads, open interest, and implied volatility." },
-      { step: "Step 2", title: "Pricing Calibration", description: "Calibrates mid-market pricing with synthetic smoothing to eliminate wide spread anomalies and stale quotes." },
-      { step: "Step 3", title: "Black-Scholes Greek & POP Computation", description: "Computes Delta, Gamma, Theta, Vega, and Probability of Profit (N(d2)) for every candidate structure." },
-      { step: "Step 4", title: "Filter & Score Evaluation", description: "Filters candidates by user criteria (max loss, max profit, delta range, DTE) and computes multivariate composite ranking score." },
+      {
+        step: "Step 1",
+        title: "Option Chain Ingestion",
+        description:
+          "Fetches live option chains with strikes, expirations, bid/ask spreads, open interest, and implied volatility.",
+      },
+      {
+        step: "Step 2",
+        title: "Pricing Calibration",
+        description:
+          "Calibrates mid-market pricing with synthetic smoothing to eliminate wide spread anomalies and stale quotes.",
+      },
+      {
+        step: "Step 3",
+        title: "Black-Scholes Greek & POP Computation",
+        description:
+          "Computes Delta, Gamma, Theta, Vega, and Probability of Profit (N(d2)) for every candidate structure.",
+      },
+      {
+        step: "Step 4",
+        title: "Filter & Score Evaluation",
+        description:
+          "Filters candidates by user criteria (max loss, max profit, delta range, DTE) and computes multivariate composite ranking score.",
+      },
     ],
     keyFeatures: [
       `${STRATEGY_CATALOG_COUNT} distinct options strategies spanning directional, neutral, volatility, and income plays.`,
@@ -98,7 +154,8 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
       "E*TRADE Option Expirations API (api.etrade.com/v1/market/optionexpiredate)",
       "Calibrated Synthetic Pricing Engine (src/trading/options/calibratedOptionChains.ts)",
     ],
-    sampleQueryOrAction: "Find bullish call spreads on NVDA expiring in 30-45 days with max loss <= $30 and max profit > $0",
+    sampleQueryOrAction:
+      "Find bullish call spreads on NVDA expiring in 30-45 days with max loss <= $30 and max profit > $0",
   },
   {
     id: "options-flows",
@@ -107,15 +164,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "flows",
     categoryLabel: "Flows",
     badge: "Smart Money Tracker",
-    subtitle: "Track unusual options volume, modelled institutional sweep & block estimates, and sentiment anomalies derived from option-chain snapshots.",
-    overview: "Derives modelled options-flow estimates from option-chain snapshots across the market — there is no live options trade-tape feed, so these are estimates, not executed prints. Filters by trade type (SWEEP, BLOCK, SPLIT), sentiment (BULLISH, BEARISH), moneyness (ITM, ATM, OTM), and minimum premium. Dynamically screens underlying equities using the Stock Screener first (with fallback to curated universe), computes Bull/Bear volume ratios, and aggregates top institutional ticker leaderboards.",
+    subtitle:
+      "Track unusual options volume, modelled institutional sweep & block estimates, and sentiment anomalies derived from option-chain snapshots.",
+    overview:
+      "Derives modelled options-flow estimates from option-chain snapshots across the market — there is no live options trade-tape feed, so these are estimates, not executed prints. Filters by trade type (SWEEP, BLOCK, SPLIT), sentiment (BULLISH, BEARISH), moneyness (ITM, ATM, OTM), and minimum premium. Dynamically screens underlying equities using the Stock Screener first (with fallback to curated universe), computes Bull/Bear volume ratios, and aggregates top institutional ticker leaderboards.",
     apiEndpoint: "GET /api/options/flows · GET /api/options/flows/summary",
     targetTab: "options-flows",
     steps: [
-      { step: "Step 1", title: "Dynamic Universe Resolution", description: "Queries DynamicMarketScreener to obtain active, liquid underlyings partitioned by mega/large/mid caps rather than using a static list." },
-      { step: "Step 2", title: "Flow Derivation & Normalization", description: "Derives estimated flow from option-chain snapshots (contract volume, open interest, last price), normalizing strikes, expirations, spot prices, and modelled premiums. Side and size are inferred — these are estimates, not executed prints." },
-      { step: "Step 3", title: "Anomaly & Sweep Classification", description: "Flags unusual estimated flow where Volume exceeds Open Interest (>1.5x) or modelled premium exceeds $100k+ with aggressive-at-ask positioning (Sweeps)." },
-      { step: "Step 4", title: "Sentiment Aggregation & Leaderboards", description: "Computes net premium delta and ranks top bullish and bearish tickers in visual leaderboards." },
+      {
+        step: "Step 1",
+        title: "Dynamic Universe Resolution",
+        description:
+          "Queries DynamicMarketScreener to obtain active, liquid underlyings partitioned by mega/large/mid caps rather than using a static list.",
+      },
+      {
+        step: "Step 2",
+        title: "Flow Derivation & Normalization",
+        description:
+          "Derives estimated flow from option-chain snapshots (contract volume, open interest, last price), normalizing strikes, expirations, spot prices, and modelled premiums. Side and size are inferred — these are estimates, not executed prints.",
+      },
+      {
+        step: "Step 3",
+        title: "Anomaly & Sweep Classification",
+        description:
+          "Flags unusual estimated flow where Volume exceeds Open Interest (>1.5x) or modelled premium exceeds $100k+ with aggressive-at-ask positioning (Sweeps).",
+      },
+      {
+        step: "Step 4",
+        title: "Sentiment Aggregation & Leaderboards",
+        description:
+          "Computes net premium delta and ranks top bullish and bearish tickers in visual leaderboards.",
+      },
     ],
     keyFeatures: [
       "Integrated directly with Stock Screener as single source of truth for dynamic underlyings.",
@@ -137,15 +216,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "options",
     categoryLabel: "Options",
     badge: "Interactive Payoff Analyzer",
-    subtitle: "Construct custom multi-leg options positions with real-time interactive payoff curves, breakevens, and risk metrics.",
-    overview: "Allows constructing custom 1-to-4 leg options positions (calls, puts, stock shares). Interactively calculates max profit, max loss, breakeven price points, return on risk (RoR), and dynamic Greeks exposure across an underlying price continuum.",
+    subtitle:
+      "Construct custom multi-leg options positions with real-time interactive payoff curves, breakevens, and risk metrics.",
+    overview:
+      "Allows constructing custom 1-to-4 leg options positions (calls, puts, stock shares). Interactively calculates max profit, max loss, breakeven price points, return on risk (RoR), and dynamic Greeks exposure across an underlying price continuum.",
     apiEndpoint: "POST /api/options/builder/payoff · POST /api/options/builder/analyze",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Leg Configuration", description: "Add individual legs specifying action (Buy/Sell), type (Call/Put/Stock), strike price, quantity, and expiration." },
-      { step: "Step 2", title: "Payoff Curve Modeling", description: "Computes expiration payoff curve: PnL(S) = sum(leg_pnl(S)) across underlying price points from 0.5x to 1.5x spot." },
-      { step: "Step 3", title: "Breakeven & Boundary Calculation", description: "Determines upper and lower breakeven boundaries, theoretical max gain, and max capital at risk." },
-      { step: "Step 4", title: "Execution Proposal", description: "Generates one-click order ticket draft ready for Human-in-the-Loop review and execution." },
+      {
+        step: "Step 1",
+        title: "Leg Configuration",
+        description:
+          "Add individual legs specifying action (Buy/Sell), type (Call/Put/Stock), strike price, quantity, and expiration.",
+      },
+      {
+        step: "Step 2",
+        title: "Payoff Curve Modeling",
+        description:
+          "Computes expiration payoff curve: PnL(S) = sum(leg_pnl(S)) across underlying price points from 0.5x to 1.5x spot.",
+      },
+      {
+        step: "Step 3",
+        title: "Breakeven & Boundary Calculation",
+        description:
+          "Determines upper and lower breakeven boundaries, theoretical max gain, and max capital at risk.",
+      },
+      {
+        step: "Step 4",
+        title: "Execution Proposal",
+        description:
+          "Generates one-click order ticket draft ready for Human-in-the-Loop review and execution.",
+      },
     ],
     keyFeatures: [
       "Dynamic payoff diagram rendering at expiration and pre-expiration (T+0).",
@@ -167,13 +268,30 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     categoryLabel: "Brokerage",
     badge: "Positions & Account",
     subtitle: "Sync live E*TRADE positions, account balances, and unrealized PnL.",
-    overview: "Syncs active stock and options positions from your connected E*TRADE account, with per-position quantity, cost basis, current market price, and unrealized PnL, plus account balance and purchasing power. Portfolio-level risk aggregation is available via GET /api/etrade/portfolio-risk: aggregate Delta, Gamma, Theta, Vega and Rho across open positions, SPY beta-weighted Delta (betas computed from live daily price history against SPY; the static universe table is used only as a marked fallback and coverage by provenance is reported), and total defined max loss vs NAV, plus correlation & concentration assessment (pairwise correlations among held names measured from live price history — sector proxy or unknown when unmeasurable, never assumed zero — with flags naming positions a candidate would duplicate) via POST /api/etrade/portfolio-risk/correlation, and portfolio-aware position sizing (NAV band as outer cap plus aggregate delta, total max-loss, and concentration budgets, each output naming its binding constraint) via POST /api/etrade/portfolio-risk/size, with a per-position breakdown; positions that cannot be priced or beta-weighted are listed as excluded rather than silently zeroed, and POST /api/etrade/portfolio-risk/evaluate states post-trade totals for a candidate. Draft hedge proposals sized from the aggregates (SPY shares or SPY puts, pre/post beta-weighted Delta stated, missing-beta symbols named) are available via POST /api/etrade/hedge/analyze — drafts for human review only, never auto-executed. Per-trade risk analysis is available separately via the Strategy Risk tools.",
-    apiEndpoint: "GET /api/etrade/positions · GET /api/etrade/portfolio-risk · POST /api/etrade/portfolio-risk/evaluate",
+    overview:
+      "Syncs active stock and options positions from your connected E*TRADE account, with per-position quantity, cost basis, current market price, and unrealized PnL, plus account balance and purchasing power. Portfolio-level risk aggregation is available via GET /api/etrade/portfolio-risk: aggregate Delta, Gamma, Theta, Vega and Rho across open positions, SPY beta-weighted Delta (betas computed from live daily price history against SPY; the static universe table is used only as a marked fallback and coverage by provenance is reported), and total defined max loss vs NAV, plus correlation & concentration assessment (pairwise correlations among held names measured from live price history — sector proxy or unknown when unmeasurable, never assumed zero — with flags naming positions a candidate would duplicate) via POST /api/etrade/portfolio-risk/correlation, and portfolio-aware position sizing (NAV band as outer cap plus aggregate delta, total max-loss, and concentration budgets, each output naming its binding constraint) via POST /api/etrade/portfolio-risk/size, with a per-position breakdown; positions that cannot be priced or beta-weighted are listed as excluded rather than silently zeroed, and POST /api/etrade/portfolio-risk/evaluate states post-trade totals for a candidate. Draft hedge proposals sized from the aggregates (SPY shares or SPY puts, pre/post beta-weighted Delta stated, missing-beta symbols named) are available via POST /api/etrade/hedge/analyze — drafts for human review only, never auto-executed. Per-trade risk analysis is available separately via the Strategy Risk tools.",
+    apiEndpoint:
+      "GET /api/etrade/positions · GET /api/etrade/portfolio-risk · POST /api/etrade/portfolio-risk/evaluate",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Position Synchronization", description: "Fetches live positions, quantity, cost basis, current market price, and unrealized PnL from E*TRADE." },
-      { step: "Step 2", title: "Account Overview", description: "Shows account balance, purchasing power, and per-position market value and unrealized PnL." },
-      { step: "Step 3", title: "Portfolio Risk Aggregation", description: "Aggregate Delta/Gamma/Theta/Vega, SPY beta-weighted Delta, and total defined max loss vs NAV across all open positions (GET /api/etrade/portfolio-risk), with per-position rows and explicit exclusions for positions that cannot be resolved." },
+      {
+        step: "Step 1",
+        title: "Position Synchronization",
+        description:
+          "Fetches live positions, quantity, cost basis, current market price, and unrealized PnL from E*TRADE.",
+      },
+      {
+        step: "Step 2",
+        title: "Account Overview",
+        description:
+          "Shows account balance, purchasing power, and per-position market value and unrealized PnL.",
+      },
+      {
+        step: "Step 3",
+        title: "Portfolio Risk Aggregation",
+        description:
+          "Aggregate Delta/Gamma/Theta/Vega, SPY beta-weighted Delta, and total defined max loss vs NAV across all open positions (GET /api/etrade/portfolio-risk), with per-position rows and explicit exclusions for positions that cannot be resolved.",
+      },
     ],
     keyFeatures: [
       "Real-time account balance, purchasing power, and unrealized PnL tracking.",
@@ -191,15 +309,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "brokerage",
     categoryLabel: "Brokerage",
     badge: "DID-Attested HITL Guardrails",
-    subtitle: "Prepare, preview, and safely execute stock and options orders with cryptographic DID attestations and mandatory human approval.",
-    overview: "Enforces strict safety guardrails for real-world trading. The AI agent NEVER places orders autonomously without explicit human authorization. Orders are first prepared as an order preview draft (signed with Decentralized Identifier `did:agent:openaimp:trading`), showing estimated total, commission, and margin impact. Execution only proceeds when the user explicitly approves the proposal.",
+    subtitle:
+      "Prepare, preview, and safely execute stock and options orders with cryptographic DID attestations and mandatory human approval.",
+    overview:
+      "Enforces strict safety guardrails for real-world trading. The AI agent NEVER places orders autonomously without explicit human authorization. Orders are first prepared as an order preview draft (signed with Decentralized Identifier `did:agent:openaimp:trading`), showing estimated total, commission, and margin impact. Execution only proceeds when the user explicitly approves the proposal.",
     apiEndpoint: "POST /api/etrade/order/preview · POST /api/etrade/order/execute",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Order Drafting", description: "Agent or user drafts an order ticket with symbol, action (BUY/SELL), quantity, order type (LIMIT/MARKET), and price." },
-      { step: "Step 2", title: "E*TRADE Preview Handshake", description: "Calls E*TRADE Preview API to validate account buying power, calculate exact commissions/fees, and obtain a previewId." },
-      { step: "Step 3", title: "DID Attestation & Human Review", description: "Signs proposal with Agent DID and displays draft modal in UI. Requires user to review details and click 'Confirm & Execute'." },
-      { step: "Step 4", title: "Authorized Execution & Audit", description: "Upon explicit confirmation, submits final order to E*TRADE broker API and records immutable event in SQLite audit ledger." },
+      {
+        step: "Step 1",
+        title: "Order Drafting",
+        description:
+          "Agent or user drafts an order ticket with symbol, action (BUY/SELL), quantity, order type (LIMIT/MARKET), and price.",
+      },
+      {
+        step: "Step 2",
+        title: "E*TRADE Preview Handshake",
+        description:
+          "Calls E*TRADE Preview API to validate account buying power, calculate exact commissions/fees, and obtain a previewId.",
+      },
+      {
+        step: "Step 3",
+        title: "DID Attestation & Human Review",
+        description:
+          "Signs proposal with Agent DID and displays draft modal in UI. Requires user to review details and click 'Confirm & Execute'.",
+      },
+      {
+        step: "Step 4",
+        title: "Authorized Execution & Audit",
+        description:
+          "Upon explicit confirmation, submits final order to E*TRADE broker API and records immutable event in SQLite audit ledger.",
+      },
     ],
     keyFeatures: [
       "Zero unconfirmed trading: strict Human-in-the-Loop guarantee prevents accidental money movement.",
@@ -221,15 +361,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "scheduled",
     categoryLabel: "Automation",
     badge: "Autonomous State Alarms",
-    subtitle: "Execute scheduled market scans, proactive OAuth token renewals, and background notifications autonomously.",
-    overview: "Leverages persistent state-machine alarms for resilient 24/7 background tasks. Automatically renews E*TRADE OAuth access tokens daily at 23:00 EDT / 22:00 EST (03:00 UTC), always at least an hour ahead of the midnight-ET expiration, runs autonomous market screening every 5 minutes (300 seconds), and broadcasts actionable market alerts over WebSockets.",
+    subtitle:
+      "Execute scheduled market scans, proactive OAuth token renewals, and background notifications autonomously.",
+    overview:
+      "Leverages persistent state-machine alarms for resilient 24/7 background tasks. Automatically renews E*TRADE OAuth access tokens daily at 23:00 EDT / 22:00 EST (03:00 UTC), always at least an hour ahead of the midnight-ET expiration, runs autonomous market screening every 5 minutes (300 seconds), and broadcasts actionable market alerts over WebSockets.",
     apiEndpoint: "POST /api/tasks/schedule · GET /api/tasks/active",
     targetTab: "trading",
     steps: [
-      { step: "Step 1", title: "Task Registration", description: "Registers cron schedules ('0 3 * * *' UTC) or interval alarms (every 300s) on agent startup via idempotent persistent alarms." },
-      { step: "Step 2", title: "Proactive Token Renewal", description: "Executes OAuth renewal at 23:00 EDT / 22:00 EST, updating KV tokens and preventing mid-trading session session expiries." },
-      { step: "Step 3", title: "Interval Market Screening", description: "Runs autonomous market scan across sectors, filtering top momentum or oversold candidates." },
-      { step: "Step 4", title: "Real-Time WebSocket Broadcast", description: "Broadcasts opportunity alerts to connected client UIs via Durable Object WebSocket connections." },
+      {
+        step: "Step 1",
+        title: "Task Registration",
+        description:
+          "Registers cron schedules ('0 3 * * *' UTC) or interval alarms (every 300s) on agent startup via idempotent persistent alarms.",
+      },
+      {
+        step: "Step 2",
+        title: "Proactive Token Renewal",
+        description:
+          "Executes OAuth renewal at 23:00 EDT / 22:00 EST, updating KV tokens and preventing mid-trading session session expiries.",
+      },
+      {
+        step: "Step 3",
+        title: "Interval Market Screening",
+        description:
+          "Runs autonomous market scan across sectors, filtering top momentum or oversold candidates.",
+      },
+      {
+        step: "Step 4",
+        title: "Real-Time WebSocket Broadcast",
+        description:
+          "Broadcasts opportunity alerts to connected client UIs via Durable Object WebSocket connections.",
+      },
     ],
     keyFeatures: [
       "Native persistent state scheduling: persists across restarts and idle cycles.",
@@ -242,7 +404,8 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
       "E*TRADE OAuth Renewal Endpoint (api.etrade.com/oauth/renew_access_token)",
       "SQLite Job Ledger (`mas_async_jobs`)",
     ],
-    sampleQueryOrAction: "Schedule a background market scan for oversold tech stocks every 15 minutes",
+    sampleQueryOrAction:
+      "Schedule a background market scan for oversold tech stocks every 15 minutes",
   },
   {
     id: "nlq-conversational-agent",
@@ -251,15 +414,37 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
     category: "nlq",
     categoryLabel: "Chat & NLQ",
     badge: "Vercel AI SDK + LLM Judge",
-    subtitle: "Ask financial questions, query database tables, screen markets, and command tools seamlessly through natural chat.",
-    overview: "Combines neural strategy AI models with an intelligent LLM Judge router. Understands user intents, retrieves facts from the platform knowledge base, queries SQLite database tables (ORM), screens equities, analyzes options payoffs, and drafts actions with Human-in-the-Loop safety.",
+    subtitle:
+      "Ask financial questions, query database tables, screen markets, and command tools seamlessly through natural chat.",
+    overview:
+      "Combines neural strategy AI models with an intelligent LLM Judge router. Understands user intents, retrieves facts from the platform knowledge base, queries SQLite database tables (ORM), screens equities, analyzes options payoffs, and drafts actions with Human-in-the-Loop safety.",
     apiEndpoint: "POST /api/chat · POST /api/nlq",
     targetTab: "chat",
     steps: [
-      { step: "Step 1", title: "Intent Routing & Safety Classification", description: "LLM Judge evaluates prompt, classifying intent into search, trading, research, payments, tasks, or memory with confidence score." },
-      { step: "Step 2", title: "Knowledge & Tool Retrieval", description: "Queries internal Platform Knowledge Base, SQLite tables, or market data feeds to gather grounded facts." },
-      { step: "Step 3", title: "Multi-Agent Execution", description: "Executes appropriate MCP commands or drafts proposals requiring confirmation." },
-      { step: "Step 4", title: "Streaming Response & Audit", description: "Streams structured markdown response with tool cards, citations, and records audit event in SQLite." },
+      {
+        step: "Step 1",
+        title: "Intent Routing & Safety Classification",
+        description:
+          "LLM Judge evaluates prompt, classifying intent into search, trading, research, payments, tasks, or memory with confidence score.",
+      },
+      {
+        step: "Step 2",
+        title: "Knowledge & Tool Retrieval",
+        description:
+          "Queries internal Platform Knowledge Base, SQLite tables, or market data feeds to gather grounded facts.",
+      },
+      {
+        step: "Step 3",
+        title: "Multi-Agent Execution",
+        description:
+          "Executes appropriate MCP commands or drafts proposals requiring confirmation.",
+      },
+      {
+        step: "Step 4",
+        title: "Streaming Response & Audit",
+        description:
+          "Streams structured markdown response with tool cards, citations, and records audit event in SQLite.",
+      },
     ],
     keyFeatures: [
       "Natural language understanding for complex multi-leg options queries and equity screening.",
@@ -272,7 +457,8 @@ export const PLATFORM_WORKFLOWS_KNOWLEDGE: PlatformWorkflowSummary[] = [
       "Internal Platform Knowledge Base (Workflows, FAQs, Decisioning Logic)",
       "SQLite Database ORM (tables, transactions, trades, categories, audit logs)",
     ],
-    sampleQueryOrAction: "What are the capabilities of this platform and how do I use the stock screener?",
+    sampleQueryOrAction:
+      "What are the capabilities of this platform and how do I use the stock screener?",
   },
 ];
 
@@ -295,7 +481,7 @@ export interface KnowledgeSearchResult {
  */
 export function searchPlatformKnowledge(
   query: string,
-  options?: { maxResults?: number; category?: string }
+  options?: { maxResults?: number; category?: string },
 ): {
   query: string;
   count: number;
@@ -310,7 +496,11 @@ export function searchPlatformKnowledge(
   const normalizedQ = q.replace(/[^a-z0-9]/g, "");
 
   // Dedicated handler for workflow count & analysis vs execution breakdown
-  if (/\b(how\s+many\s+workflows|analysis\s+and\s+execution|analysis\s+vs\s+execution|execution\s+workflows|analysis\s+workflows|what\s+components.*apis)\b/i.test(q)) {
+  if (
+    /\b(how\s+many\s+workflows|analysis\s+and\s+execution|analysis\s+vs\s+execution|execution\s+workflows|analysis\s+workflows|what\s+components.*apis)\b/i.test(
+      q,
+    )
+  ) {
     const formattedAnswer = getAnalysisAndExecutionWorkflowsMarkdown();
     return {
       query,
@@ -393,7 +583,11 @@ export function searchPlatformKnowledge(
 
   // 1. Search Workflows
   for (const wf of PLATFORM_WORKFLOWS_KNOWLEDGE) {
-    if (targetCategory && wf.category.toLowerCase() !== targetCategory && targetCategory !== "all") {
+    if (
+      targetCategory &&
+      wf.category.toLowerCase() !== targetCategory &&
+      targetCategory !== "all"
+    ) {
       continue;
     }
     const searchableText = `${wf.title} ${wf.subtitle} ${wf.overview} ${wf.keyFeatures.join(" ")} ${wf.dataSources.join(" ")} ${wf.sampleQueryOrAction}`;
@@ -444,12 +638,15 @@ export function searchPlatformKnowledge(
 
   // 3. Search Decisioning Engines
   for (const dec of DECISIONING_SECTIONS) {
-    const rulesText = dec.rules.map((r) => `${r.name} ${r.description} ${r.formulaOrCode || ""}`).join(" ");
-    const extraKeywords = dec.id === "pickbesttrades-engine"
-      ? "pickbesttrades pick best trade recommendationagent recommendation agent best trade trade plan"
-      : dec.id === "stock-screener-logic"
-      ? "stock screener nasdaq fallback curated stock universe rsi macd"
-      : "";
+    const rulesText = dec.rules
+      .map((r) => `${r.name} ${r.description} ${r.formulaOrCode || ""}`)
+      .join(" ");
+    const extraKeywords =
+      dec.id === "pickbesttrades-engine"
+        ? "pickbesttrades pick best trade recommendationagent recommendation agent best trade trade plan"
+        : dec.id === "stock-screener-logic"
+          ? "stock screener nasdaq fallback curated stock universe rsi macd"
+          : "";
     const searchableText = `${dec.title} ${dec.subtitle} ${dec.overview} ${rulesText} ${extraKeywords}`;
     const score = computeScore(searchableText, true);
     if (score > 0) {

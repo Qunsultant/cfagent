@@ -34,7 +34,8 @@
  * contract violations throw (unknown job id — a caller bug).
  */
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../../config/tenantDefaults";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { UNIVERSE_DEFINITIONS } from "../../seeds/universes";
+import { resolveProviderDataset } from "@supra/flo/vocabulary";
 import {
   HISTORY_BAR_LIMIT,
   classifyNewsSentiment,
@@ -66,14 +67,8 @@ import {
   type PersistedSentiment,
 } from "../ports/feedDatasetPorts";
 import type { IndexListStore } from "../../../../data/indexListPorts";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../../data/jobRunRecordPorts";
 import { executeIndexListRefreshJob } from "../../core/indexListJob";
 import { withVerificationAspect } from "../../../supraflo/core/verificationAspect";
 import {
@@ -156,10 +151,7 @@ export function isKnownIndexId(value: unknown): value is IndexId {
  * configuration bug — never a silent default, never a list
  * the input did not name).
  */
-export function resolveRunUniverse(
-  def: FeedJobDefinition,
-  rawUniverse: unknown,
-): IndexId {
+export function resolveRunUniverse(def: FeedJobDefinition, rawUniverse: unknown): IndexId {
   if (rawUniverse === undefined || rawUniverse === null) {
     return def.universe.index;
   }
@@ -188,24 +180,10 @@ export function resolveRunUniverse(
  * feed job (russell2000/1000/3000, tech, etf, lev_etf) keep the
  * honest raw-id fallback below — no label is invented for them.
  */
-export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = {
-  nasdaq100: "Nasdaq-100",
-  sp100: "S&P 100",
-  sp500: "S&P 500",
-  dow: "Dow Jones Industrial Average",
-  sp400: "S&P MidCap 400",
-  "sector-energy": "Energy",
-  "sector-materials": "Materials",
-  "sector-industrials": "Industrials",
-  "sector-consumer-discretionary": "Consumer Discretionary",
-  "sector-consumer-staples": "Consumer Staples",
-  "sector-health-care": "Health Care",
-  "sector-financials": "Financials",
-  "sector-information-technology": "Information Technology",
-  "sector-communication-services": "Communication Services",
-  "sector-utilities": "Utilities",
-  "sector-real-estate": "Real Estate",
-};
+/** #7827 item 1 — derived from the one universe definition list. */
+export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  UNIVERSE_DEFINITIONS.filter((d) => d.label).map((d) => [d.id, d.label as string]),
+);
 
 /**
  * #3930 — the display label for a run's universe: the
@@ -213,13 +191,11 @@ export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = {
  * the index's display label above, else the index id itself
  * (the honest identifier, never a fabricated label).
  */
-export function labelForRunUniverse(
-  registry: FeedJobRegistry,
-  universeIndex: IndexId,
-): string {
+export function labelForRunUniverse(registry: FeedJobRegistry, universeIndex: IndexId): string {
   return (
-    registry.list().find((j) => j.universe.index === universeIndex)?.universe
-      .label ?? INDEX_DISPLAY_LABELS[universeIndex] ?? universeIndex
+    registry.list().find((j) => j.universe.index === universeIndex)?.universe.label ??
+    INDEX_DISPLAY_LABELS[universeIndex] ??
+    universeIndex
   );
 }
 
@@ -285,7 +261,7 @@ export class FeedJobRegistry {
   }
 
   /** The job maintaining a source's dataset, if one is registered. */
-  forSource(sourceId: DataProviderId): FeedJobDefinition | undefined {
+  forSource(sourceId: string): FeedJobDefinition | undefined {
     return this.list().find((j) => j.sourceId === sourceId);
   }
 }
@@ -376,11 +352,7 @@ export function resolveFeedJobCount(
   const raw = env[knob];
   if (raw === undefined) return fallback;
   const parsed =
-    typeof raw === "number"
-      ? raw
-      : typeof raw === "string"
-        ? Number.parseInt(raw, 10)
-        : Number.NaN;
+    typeof raw === "number" ? raw : typeof raw === "string" ? Number.parseInt(raw, 10) : Number.NaN;
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
@@ -392,28 +364,20 @@ export const YAHOO_SP100_QUOTES_JOB_ID = "yahoo-sp100-quotes";
 export const YAHOO_SP500_QUOTES_JOB_ID = "yahoo-sp500-quotes";
 export const YAHOO_DOW_QUOTES_JOB_ID = "yahoo-dow-quotes";
 export const YAHOO_SP400_QUOTES_JOB_ID = "yahoo-sp400-quotes";
-export const YAHOO_SECTOR_ENERGY_QUOTES_JOB_ID =
-  "yahoo-sector-energy-quotes";
-export const YAHOO_SECTOR_MATERIALS_QUOTES_JOB_ID =
-  "yahoo-sector-materials-quotes";
-export const YAHOO_SECTOR_INDUSTRIALS_QUOTES_JOB_ID =
-  "yahoo-sector-industrials-quotes";
+export const YAHOO_SECTOR_ENERGY_QUOTES_JOB_ID = "yahoo-sector-energy-quotes";
+export const YAHOO_SECTOR_MATERIALS_QUOTES_JOB_ID = "yahoo-sector-materials-quotes";
+export const YAHOO_SECTOR_INDUSTRIALS_QUOTES_JOB_ID = "yahoo-sector-industrials-quotes";
 export const YAHOO_SECTOR_CONSUMER_DISCRETIONARY_QUOTES_JOB_ID =
   "yahoo-sector-consumer-discretionary-quotes";
-export const YAHOO_SECTOR_CONSUMER_STAPLES_QUOTES_JOB_ID =
-  "yahoo-sector-consumer-staples-quotes";
-export const YAHOO_SECTOR_HEALTH_CARE_QUOTES_JOB_ID =
-  "yahoo-sector-health-care-quotes";
-export const YAHOO_SECTOR_FINANCIALS_QUOTES_JOB_ID =
-  "yahoo-sector-financials-quotes";
+export const YAHOO_SECTOR_CONSUMER_STAPLES_QUOTES_JOB_ID = "yahoo-sector-consumer-staples-quotes";
+export const YAHOO_SECTOR_HEALTH_CARE_QUOTES_JOB_ID = "yahoo-sector-health-care-quotes";
+export const YAHOO_SECTOR_FINANCIALS_QUOTES_JOB_ID = "yahoo-sector-financials-quotes";
 export const YAHOO_SECTOR_INFORMATION_TECHNOLOGY_QUOTES_JOB_ID =
   "yahoo-sector-information-technology-quotes";
 export const YAHOO_SECTOR_COMMUNICATION_SERVICES_QUOTES_JOB_ID =
   "yahoo-sector-communication-services-quotes";
-export const YAHOO_SECTOR_UTILITIES_QUOTES_JOB_ID =
-  "yahoo-sector-utilities-quotes";
-export const YAHOO_SECTOR_REAL_ESTATE_QUOTES_JOB_ID =
-  "yahoo-sector-real-estate-quotes";
+export const YAHOO_SECTOR_UTILITIES_QUOTES_JOB_ID = "yahoo-sector-utilities-quotes";
+export const YAHOO_SECTOR_REAL_ESTATE_QUOTES_JOB_ID = "yahoo-sector-real-estate-quotes";
 export const ALPACA_QUOTES_JOB_ID = "alpaca-quotes";
 export const ETRADE_QUOTES_JOB_ID = "etrade-quotes";
 export const PUBLIC_QUOTES_JOB_ID = "public-quotes";
@@ -481,16 +445,8 @@ function nasdaq100QuotesJob(
     elements: ["quotes"],
     universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
     parameterizedUniverse: true,
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      id,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
-    staleAfterMinutes: resolveFeedJobStaleMinutes(
-      env,
-      id,
-      FEED_JOB_DEFAULTS.staleAfterMinutes,
-    ),
+    cadenceMinutes: resolveFeedJobCadenceMinutes(env, id, FEED_JOB_DEFAULTS.cadenceMinutes),
+    staleAfterMinutes: resolveFeedJobStaleMinutes(env, id, FEED_JOB_DEFAULTS.staleAfterMinutes),
   };
 }
 
@@ -520,13 +476,9 @@ function nasdaq100QuotesJob(
  * by the index-refresh machinery (#1980) and exposed to the
  * pipeline as the nasdaq-nasdaq100-universe job (feedPipelineJobs).
  */
-export function buildFeedJobRegistry(
-  env: Record<string, string | undefined>,
-): FeedJobRegistry {
+export function buildFeedJobRegistry(env: Record<string, string | undefined>): FeedJobRegistry {
   const registry = new FeedJobRegistry();
-  registry.register(
-    nasdaq100QuotesJob(env, YAHOO_QUOTES_JOB_ID, "yahoo"),
-  );
+  registry.register(nasdaq100QuotesJob(env, YAHOO_QUOTES_JOB_ID, "yahoo"));
   registry.register({
     id: YAHOO_FUNDAMENTALS_JOB_ID,
     sourceId: "yahoo",
@@ -620,15 +572,9 @@ export function buildFeedJobRegistry(
   // `resolveFeedJobWithUniverse`) so an old caller naming `sp500`
   // pulls the S&P 500 list. The constants stay exported above for
   // lineage; no registry definition uses them.
-  registry.register(
-    nasdaq100QuotesJob(env, ALPACA_QUOTES_JOB_ID, "alpaca"),
-  );
-  registry.register(
-    nasdaq100QuotesJob(env, ETRADE_QUOTES_JOB_ID, "etrade"),
-  );
-  registry.register(
-    nasdaq100QuotesJob(env, PUBLIC_QUOTES_JOB_ID, "public"),
-  );
+  registry.register(nasdaq100QuotesJob(env, ALPACA_QUOTES_JOB_ID, "alpaca"));
+  registry.register(nasdaq100QuotesJob(env, ETRADE_QUOTES_JOB_ID, "etrade"));
+  registry.register(nasdaq100QuotesJob(env, PUBLIC_QUOTES_JOB_ID, "public"));
   // #4065 — ONE options-chains job per source that serves the
   // optionsChains capability (the three optionsChains-serving
   // sources — the #3990 taxonomy; the pure data providers
@@ -653,11 +599,7 @@ export function buildFeedJobRegistry(
       elements: ["optionsChains"],
       universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
       parameterizedUniverse: true,
-      cadenceMinutes: resolveFeedJobCadenceMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.cadenceMinutes,
-      ),
+      cadenceMinutes: resolveFeedJobCadenceMinutes(env, jobId, FEED_JOB_DEFAULTS.cadenceMinutes),
       staleAfterMinutes: resolveFeedJobStaleMinutes(
         env,
         jobId,
@@ -824,11 +766,7 @@ type StoredIndexList = Awaited<ReturnType<IndexListStore["latest"]>>;
 function symbolsOfList(list: StoredIndexList): string[] {
   return list
     ? Array.from(
-        new Set(
-          list.symbols
-            .map((m) => m.symbol.toUpperCase().trim())
-            .filter((s) => s.length > 0),
-        ),
+        new Set(list.symbols.map((m) => m.symbol.toUpperCase().trim()).filter((s) => s.length > 0)),
       )
     : [];
 }
@@ -841,15 +779,9 @@ function symbolsOfList(list: StoredIndexList): string[] {
  * membership rule (#4065) — one normalizer, so the two runs
  * can never disagree on what "the same symbols" means.
  */
-export function normalizeSymbolsInput(
-  symbols: readonly unknown[] | undefined,
-): string[] {
+export function normalizeSymbolsInput(symbols: readonly unknown[] | undefined): string[] {
   return Array.from(
-    new Set(
-      (symbols ?? [])
-        .map((s) => String(s).toUpperCase().trim())
-        .filter((s) => s.length > 0),
-    ),
+    new Set((symbols ?? []).map((s) => String(s).toUpperCase().trim()).filter((s) => s.length > 0)),
   );
 }
 
@@ -860,8 +792,7 @@ export function normalizeSymbolsInput(
  */
 function timeoutsFor(deps: FeedJobDeps): FeedJobTimeouts {
   return (
-    deps.feedJobTimeouts ??
-    resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>)
+    deps.feedJobTimeouts ?? resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>)
   );
 }
 
@@ -907,10 +838,7 @@ function timeoutsFor(deps: FeedJobDeps): FeedJobTimeouts {
  * resolved maxAgeDays when it resolved the config (env > D1 row
  * > file default), else the #1852 source-family defaults.
  */
-function maxAgeDaysFor(
-  deps: FeedJobDeps,
-  list: NonNullable<StoredIndexList>,
-): number {
+function maxAgeDaysFor(deps: FeedJobDeps, list: NonNullable<StoredIndexList>): number {
   const resolved = deps.feedJobMaxAgeDays;
   if (resolved) {
     return list.derivedFromHoldings ? resolved.holdings : resolved.wikipedia;
@@ -924,12 +852,13 @@ function maxAgeDaysFor(
  * predicate: a StaleIndexMembershipError means stale, anything
  * else rethrows.
  */
-function isFreshStoredList(
-  deps: FeedJobDeps,
-  list: NonNullable<StoredIndexList>,
-): boolean {
+function isFreshStoredList(deps: FeedJobDeps, list: NonNullable<StoredIndexList>): boolean {
   try {
-    requireFreshStored(artifactToMembership(list), maxAgeDaysFor(deps, list), deps.now?.().toISOString());
+    requireFreshStored(
+      artifactToMembership(list),
+      maxAgeDaysFor(deps, list),
+      deps.now?.().toISOString(),
+    );
     return true;
   } catch (err) {
     if (err instanceof StaleIndexMembershipError) return false;
@@ -960,9 +889,7 @@ async function resolveUniverseListWithHydration(
   // named below — it never scans silently at partial universe.
   const floor = refresh?.minMembersByIndex?.[universeIndex] ?? 0;
   const belowFloor = (candidate: StoredIndexList): boolean =>
-    floor > 0 &&
-    !!candidate &&
-    symbolsOfList(candidate).length < floor;
+    floor > 0 && !!candidate && symbolsOfList(candidate).length < floor;
   const belowFloorNote = belowFloor(list)
     ? `the stored ${universeIndex} index list is below the configured member floor (${symbolsOfList(list).length} members, floor ${floor})`
     : null;
@@ -984,9 +911,7 @@ async function resolveUniverseListWithHydration(
         store: refresh.store,
         service: refresh.service,
         indices: [universeIndex],
-        ...(refresh.minMembersByIndex
-          ? { minMembersByIndex: refresh.minMembersByIndex }
-          : {}),
+        ...(refresh.minMembersByIndex ? { minMembersByIndex: refresh.minMembersByIndex } : {}),
       }),
       timeouts.refreshMs,
       FEED_JOB_CODES.refreshTimeout,
@@ -999,9 +924,7 @@ async function resolveUniverseListWithHydration(
       list,
       refreshError: belowFloorNote
         ? `${belowFloorNote}; the index-list refresh failed: ${scrubFailureMessage(err instanceof Error ? err.message : String(err))} — refusing to scan a below-floor universe`
-        : scrubFailureMessage(
-            err instanceof Error ? err.message : String(err),
-          ),
+        : scrubFailureMessage(err instanceof Error ? err.message : String(err)),
     };
   }
   const refreshed = await deps.universeStore.latest(universeIndex);
@@ -1023,7 +946,7 @@ async function resolveUniverseListWithHydration(
 
 function quoteSymbol(quote: QuoteResult): string {
   return typeof (quote as { symbol?: unknown }).symbol === "string"
-    ? ((quote as { symbol: string }).symbol.toUpperCase())
+    ? (quote as { symbol: string }).symbol.toUpperCase()
     : "";
 }
 
@@ -1118,8 +1041,11 @@ export async function runFeedJob(
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
   // #7743 — feed jobs first-consume the one PlatformContext/catalogue.
   const platformContext = feedPlatformContextFor(def, {
-    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
-    accountId: opts.accountId, platformContext: opts.platformContext,
+    tenantId: opts.tenantId,
+    userLogin: opts.userLogin,
+    runId,
+    accountId: opts.accountId,
+    platformContext: opts.platformContext,
   });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
@@ -1188,11 +1114,15 @@ export async function runFeedJob(
         codedError: FEED_JOB_CODES.captureTimeout,
         errorMessage: `Run-record store write did not settle within ${timeouts.captureMs}ms (${FEED_JOB_CODES.captureTimeout}); the run's data was not persisted.`,
       };
-      const fallback = await storeRunArtifact(deps.datasetStore, {
-        ...storeInput,
-        quotes: [],
-        run: degradedRun,
-      }, timeouts.captureMs);
+      const fallback = await storeRunArtifact(
+        deps.datasetStore,
+        {
+          ...storeInput,
+          quotes: [],
+          run: degradedRun,
+        },
+        timeouts.captureMs,
+      );
       settledRun = degradedRun;
       artifactId = fallback.ok ? fallback.artifact.id : "";
     }
@@ -1276,8 +1206,10 @@ export async function runFeedJob(
   } else {
     // #3976: a cold store hydrates through the wired index refresh
     // before the universe is declared missing.
-    const { list, refreshError, refreshTimedOut } =
-      await resolveUniverseListWithHydration(deps, universeIndex);
+    const { list, refreshError, refreshTimedOut } = await resolveUniverseListWithHydration(
+      deps,
+      universeIndex,
+    );
     symbols = symbolsOfList(list);
     // #3535: a sharded partition pulls only its subset of the
     // universe (universe order preserved; unknown symbols ignored —
@@ -1375,10 +1307,7 @@ export async function runFeedJob(
   // candidates; the pre-flight names it up front instead of
   // letting it hide behind a fetch failure. Providers that carry
   // no isConfigured (older fakes) skip the check, never fail it.
-  if (
-    typeof deps.provider.isConfigured === "function" &&
-    !deps.provider.isConfigured()
-  ) {
+  if (typeof deps.provider.isConfigured === "function" && !deps.provider.isConfigured()) {
     return record({
       status: "failed",
       quotes: [],
@@ -1423,9 +1352,7 @@ export async function runFeedJob(
       requested: symbols.length,
       missingSymbols: symbols,
       codedError: FEED_JOB_CODES.fetchFailed,
-      errorMessage: scrubFailureMessage(
-        err instanceof Error ? err.message : String(err),
-      ),
+      errorMessage: scrubFailureMessage(err instanceof Error ? err.message : String(err)),
       universe,
     });
   }
@@ -1512,8 +1439,11 @@ export async function runFeedFundamentalsJob(
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
   const platformContext = feedPlatformContextFor(def, {
-    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
-    accountId: opts.accountId, platformContext: opts.platformContext,
+    tenantId: opts.tenantId,
+    userLogin: opts.userLogin,
+    runId,
+    accountId: opts.accountId,
+    platformContext: opts.platformContext,
   });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
@@ -1583,11 +1513,15 @@ export async function runFeedFundamentalsJob(
         codedError: FEED_JOB_CODES.captureTimeout,
         errorMessage: `Run-record store write did not settle within ${timeouts.captureMs}ms (${FEED_JOB_CODES.captureTimeout}); the run's data was not persisted.`,
       };
-      const fallback = await storeRunArtifact(deps.datasetStore, {
-        ...storeInput,
-        fundamentals: [],
-        run: degradedRun,
-      }, timeouts.captureMs);
+      const fallback = await storeRunArtifact(
+        deps.datasetStore,
+        {
+          ...storeInput,
+          fundamentals: [],
+          run: degradedRun,
+        },
+        timeouts.captureMs,
+      );
       settledRun = degradedRun;
       artifactId = fallback.ok ? fallback.artifact.id : "";
     }
@@ -1624,8 +1558,10 @@ export async function runFeedFundamentalsJob(
   const universeIndex = resolveRunUniverse(def, opts.universe);
   const universeLabel = labelForRunUniverse(registry, universeIndex);
   // #3976: same cold-store hydration as the quotes run.
-  const { list, refreshError, refreshTimedOut } =
-    await resolveUniverseListWithHydration(deps, universeIndex);
+  const { list, refreshError, refreshTimedOut } = await resolveUniverseListWithHydration(
+    deps,
+    universeIndex,
+  );
   let symbols = symbolsOfList(list);
   if (opts.symbols && list) {
     const wanted = new Set(
@@ -1750,9 +1686,7 @@ export async function runFeedFundamentalsJob(
       firstError ??=
         err instanceof FeedJobTimeoutError
           ? fetchTimeoutMessage(timeouts.fetchMs)
-          : scrubFailureMessage(
-              err instanceof Error ? err.message : String(err),
-            );
+          : scrubFailureMessage(err instanceof Error ? err.message : String(err));
     }
   }
   if (rows.length === 0) {
@@ -1816,8 +1750,11 @@ export async function runFeedTechnicalsJob(
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
   const platformContext = feedPlatformContextFor(def, {
-    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
-    accountId: opts.accountId, platformContext: opts.platformContext,
+    tenantId: opts.tenantId,
+    userLogin: opts.userLogin,
+    runId,
+    accountId: opts.accountId,
+    platformContext: opts.platformContext,
   });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
@@ -1887,11 +1824,15 @@ export async function runFeedTechnicalsJob(
         codedError: FEED_JOB_CODES.captureTimeout,
         errorMessage: `Run-record store write did not settle within ${timeouts.captureMs}ms (${FEED_JOB_CODES.captureTimeout}); the run's data was not persisted.`,
       };
-      const fallback = await storeRunArtifact(deps.datasetStore, {
-        ...storeInput,
-        bars: [],
-        run: degradedRun,
-      }, timeouts.captureMs);
+      const fallback = await storeRunArtifact(
+        deps.datasetStore,
+        {
+          ...storeInput,
+          bars: [],
+          run: degradedRun,
+        },
+        timeouts.captureMs,
+      );
       settledRun = degradedRun;
       artifactId = fallback.ok ? fallback.artifact.id : "";
     }
@@ -1930,8 +1871,10 @@ export async function runFeedTechnicalsJob(
   // #3982: same cold-store hydration as the quotes and
   // fundamentals runs (#3976) — the technicals runner resolves
   // its universe through the shared helper, never a bare read.
-  const { list, refreshError, refreshTimedOut } =
-    await resolveUniverseListWithHydration(deps, universeIndex);
+  const { list, refreshError, refreshTimedOut } = await resolveUniverseListWithHydration(
+    deps,
+    universeIndex,
+  );
   let symbols = symbolsOfList(list);
   if (opts.symbols && list) {
     const wanted = new Set(
@@ -2060,9 +2003,7 @@ export async function runFeedTechnicalsJob(
       firstError ??=
         err instanceof FeedJobTimeoutError
           ? fetchTimeoutMessage(timeouts.fetchMs)
-          : scrubFailureMessage(
-              err instanceof Error ? err.message : String(err),
-            );
+          : scrubFailureMessage(err instanceof Error ? err.message : String(err));
     }
   }
   if (rows.length === 0) {
@@ -2170,8 +2111,11 @@ export async function runFeedSentimentJob(
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
   const platformContext = feedPlatformContextFor(def, {
-    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
-    accountId: opts.accountId, platformContext: opts.platformContext,
+    tenantId: opts.tenantId,
+    userLogin: opts.userLogin,
+    runId,
+    accountId: opts.accountId,
+    platformContext: opts.platformContext,
   });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
@@ -2241,11 +2185,15 @@ export async function runFeedSentimentJob(
         codedError: FEED_JOB_CODES.captureTimeout,
         errorMessage: `Run-record store write did not settle within ${timeouts.captureMs}ms (${FEED_JOB_CODES.captureTimeout}); the run's data was not persisted.`,
       };
-      const fallback = await storeRunArtifact(deps.datasetStore, {
-        ...storeInput,
-        sentiment: [],
-        run: degradedRun,
-      }, timeouts.captureMs);
+      const fallback = await storeRunArtifact(
+        deps.datasetStore,
+        {
+          ...storeInput,
+          sentiment: [],
+          run: degradedRun,
+        },
+        timeouts.captureMs,
+      );
       settledRun = degradedRun;
       artifactId = fallback.ok ? fallback.artifact.id : "";
     }
@@ -2285,8 +2233,10 @@ export async function runFeedSentimentJob(
   // fundamentals, and technicals runs (#3976/#3982) — the
   // sentiment runner resolves its universe through the shared
   // helper, never a bare read.
-  const { list, refreshError, refreshTimedOut } =
-    await resolveUniverseListWithHydration(deps, universeIndex);
+  const { list, refreshError, refreshTimedOut } = await resolveUniverseListWithHydration(
+    deps,
+    universeIndex,
+  );
   let symbols = symbolsOfList(list);
   if (opts.symbols && list) {
     const wanted = new Set(
@@ -2374,7 +2324,12 @@ export async function runFeedSentimentJob(
   //    this PR — the PR-4 execution deadline covers them.
   const articlesBySymbol = new Map<
     string,
-    Array<{ headline: string; source: string; publishedAt: string; url?: string }>
+    Array<{
+      headline: string;
+      source: string;
+      publishedAt: string;
+      url?: string;
+    }>
   >();
   const missingSymbols: string[] = [];
   let firstError: string | null = null;
@@ -2423,9 +2378,7 @@ export async function runFeedSentimentJob(
       firstError ??=
         err instanceof FeedJobTimeoutError
           ? fetchTimeoutMessage(timeouts.fetchMs)
-          : scrubFailureMessage(
-              err instanceof Error ? err.message : String(err),
-            );
+          : scrubFailureMessage(err instanceof Error ? err.message : String(err));
     }
   }
   if (articlesBySymbol.size === 0) {
@@ -2470,10 +2423,7 @@ export async function runFeedSentimentJob(
     }
   }
   for (let i = 0; i < items.length; i += SENTIMENT_CLASSIFY_BATCH_SIZE) {
-    await classifyNewsSentiment(
-      deps.env,
-      items.slice(i, i + SENTIMENT_CLASSIFY_BATCH_SIZE),
-    );
+    await classifyNewsSentiment(deps.env, items.slice(i, i + SENTIMENT_CLASSIFY_BATCH_SIZE));
   }
 
   // 5. Aggregate per symbol over the headlines the model
@@ -2620,8 +2570,11 @@ export async function runFeedOptionsChainsJob(
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
   const platformContext = feedPlatformContextFor(def, {
-    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
-    accountId: opts.accountId, platformContext: opts.platformContext,
+    tenantId: opts.tenantId,
+    userLogin: opts.userLogin,
+    runId,
+    accountId: opts.accountId,
+    platformContext: opts.platformContext,
   });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
@@ -2752,8 +2705,10 @@ export async function runFeedOptionsChainsJob(
     }
   } else {
     // #3976: same cold-store hydration as the fundamentals run.
-    const { list, refreshError, refreshTimedOut } =
-      await resolveUniverseListWithHydration(deps, universeIndex);
+    const { list, refreshError, refreshTimedOut } = await resolveUniverseListWithHydration(
+      deps,
+      universeIndex,
+    );
     symbols = symbolsOfList(list);
     universe = {
       kind: "index",
@@ -2830,24 +2785,17 @@ export async function runFeedOptionsChainsJob(
   //    returns no expirations gets no row and is named missing;
   //    a chain fetch that fails for one expiry is named in the
   //    row's fetchErrors and the run goes partial.
-  const todayUtc = Date.UTC(
-    now().getUTCFullYear(),
-    now().getUTCMonth(),
-    now().getUTCDate(),
-  );
+  const todayUtc = Date.UTC(now().getUTCFullYear(), now().getUTCMonth(), now().getUTCDate());
   const rows: FeedOptionsChainRow[] = [];
   const missingSymbols: string[] = [];
   let firstError: string | null = null;
   for (const symbol of symbols) {
     try {
-      const expirationsEnvelope = await deps.provider.getOptionExpiryDates(
-        symbol,
-        {
-          runId,
-          tenantId: opts.tenantId ?? DEPLOYMENT_DEFAULT_TENANT_ID,
-          ...(opts.userLogin ? { userLogin: opts.userLogin } : {}),
-        },
-      );
+      const expirationsEnvelope = await deps.provider.getOptionExpiryDates(symbol, {
+        runId,
+        tenantId: opts.tenantId ?? DEPLOYMENT_DEFAULT_TENANT_ID,
+        ...(opts.userLogin ? { userLogin: opts.userLogin } : {}),
+      });
       if (expirationsEnvelope.providerId !== def.sourceId) {
         missingSymbols.push(symbol);
         firstError ??= `Provider envelope named "${expirationsEnvelope.providerId}" for a "${def.sourceId}" feed job; the result was refused, not relabelled.`;
@@ -2864,23 +2812,15 @@ export async function runFeedOptionsChainsJob(
           expirations
             .filter((expiry) => {
               const dte = Math.ceil(
-                (Date.UTC(expiry.year, expiry.month - 1, expiry.day) -
-                  todayUtc) /
+                (Date.UTC(expiry.year, expiry.month - 1, expiry.day) - todayUtc) /
                   (24 * 60 * 60 * 1000),
               );
               return dte >= minDte && dte <= maxDte;
             })
-            .map((expiry) => [
-              `${expiry.year}-${expiry.month}-${expiry.day}`,
-              expiry,
-            ]),
+            .map((expiry) => [`${expiry.year}-${expiry.month}-${expiry.day}`, expiry]),
         ).values(),
       )
-        .sort(
-          (a, b) =>
-            Date.UTC(a.year, a.month - 1, a.day) -
-            Date.UTC(b.year, b.month - 1, b.day),
-        )
+        .sort((a, b) => Date.UTC(a.year, a.month - 1, a.day) - Date.UTC(b.year, b.month - 1, b.day))
         .slice(0, maxExpirationsPerSymbol);
       const chains: BrokerOptionChain[] = [];
       const fetchErrors: string[] = [];
@@ -2943,19 +2883,13 @@ export async function runFeedOptionsChainsJob(
             }
           }
         } catch (err) {
-          fetchErrors.push(
-            scrubFailureMessage(
-              err instanceof Error ? err.message : String(err),
-            ),
-          );
+          fetchErrors.push(scrubFailureMessage(err instanceof Error ? err.message : String(err)));
         }
       }
       rows.push({ symbol, expiries: eligible, chains, fetchErrors });
     } catch (err) {
       missingSymbols.push(symbol);
-      firstError ??= scrubFailureMessage(
-        err instanceof Error ? err.message : String(err),
-      );
+      firstError ??= scrubFailureMessage(err instanceof Error ? err.message : String(err));
     }
   }
   if (rows.length === 0) {
@@ -2973,8 +2907,7 @@ export async function runFeedOptionsChainsJob(
   }
   return record({
     status:
-      missingSymbols.length > 0 ||
-      rows.some((row) => row.fetchErrors.length > 0)
+      missingSymbols.length > 0 || rows.some((row) => row.fetchErrors.length > 0)
         ? "partial"
         : "completed",
     rows,
@@ -3199,9 +3132,7 @@ export async function buildFeedStatus(
   };
   if (!usable) return base;
   const asOfMs = Date.parse(usable.asOf);
-  const ageSeconds = Number.isNaN(asOfMs)
-    ? 0
-    : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
+  const ageSeconds = Number.isNaN(asOfMs) ? 0 : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
   return {
     ...base,
     snapshot: {

@@ -38,17 +38,13 @@
  * the SAME run id from the persisted checkpoint with completed
  * stages read back from their hand-offs, never re-executed.
  */
-import type { DataProviderId } from "../../../trading";
+import type { DataProviderId } from "../../../trading/dataProviders/contract";
 import type {
   JobDefinition,
   JobNodeConfig,
   JobPipelineStores,
 } from "../../../data/jobPipelinePorts";
-import type {
-  JobPipelineControl,
-  JobStageView,
-  JobStatusView,
-} from "../core/jobPipelineEngine";
+import type { JobPipelineControl, JobStageView, JobStatusView } from "../core/jobPipelineEngine";
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
 import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP } from "@supra/tap";
 import { buildAllFeedPipelineJobDefinitions } from "@supra/tap";
@@ -96,15 +92,10 @@ export interface ChainPipelineCatalogEntry {
  */
 export const FEED_CHAIN_SHORT_ID = "feedsrc" as const;
 
-const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter(
-  (e) => e.dataset === "quotes",
-);
+const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "quotes");
 const SOURCE_JOB_COUNT = new Map<string, number>();
 for (const entry of QUOTES_FEED_ENTRIES) {
-  SOURCE_JOB_COUNT.set(
-    entry.sourceId,
-    (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
-  );
+  SOURCE_JOB_COUNT.set(entry.sourceId, (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1);
 }
 
 /**
@@ -117,14 +108,12 @@ for (const entry of QUOTES_FEED_ENTRIES) {
  * ambiguous invention), and the feed aliases suffixed with
  * "pipeline" — natural-language names, never the old id.
  */
-export const CHAIN_PIPELINE_CATALOG: readonly ChainPipelineCatalogEntry[] =
-  QUOTES_FEED_ENTRIES.map((feed) => {
+export const CHAIN_PIPELINE_CATALOG: readonly ChainPipelineCatalogEntry[] = QUOTES_FEED_ENTRIES.map(
+  (feed) => {
     const baseAliases = Array.from(
       new Set([
         ...feed.aliases,
-        ...feed.aliases
-          .filter((a) => a.endsWith(" quotes"))
-          .map((a) => a.replace(/ quotes$/, "")),
+        ...feed.aliases.filter((a) => a.endsWith(" quotes")).map((a) => a.replace(/ quotes$/, "")),
       ]),
     );
     // Issue #5430 — the feed stem is the job id minus the trailing
@@ -151,7 +140,8 @@ export const CHAIN_PIPELINE_CATALOG: readonly ChainPipelineCatalogEntry[] =
       ],
     };
     return registryEntry;
-  });
+  },
+);
 
 /**
  * Resolve a surface's name for a chain ("alpaca pipeline",
@@ -165,21 +155,15 @@ export const CHAIN_PIPELINE_CATALOG: readonly ChainPipelineCatalogEntry[] =
  * name here — every entry carries it, so it names no lineage
  * and resolution by it refuses (null), like any ambiguous name.
  */
-export function resolvePipelineChain(
-  query: string,
-): ChainPipelineCatalogEntry | null {
+export function resolvePipelineChain(query: string): ChainPipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = CHAIN_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = CHAIN_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = CHAIN_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = CHAIN_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = CHAIN_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -228,7 +212,11 @@ export function buildChainPipelineJobDefinition(
     }
     const transposed = cloneNode(stageDef.root);
     delete transposed.schedule;
-    if (node.jobId === chain.fundamentalsJobId || node.jobId === chain.technicalsJobId || node.jobId === chain.sentimentJobId) {
+    if (
+      node.jobId === chain.fundamentalsJobId ||
+      node.jobId === chain.technicalsJobId ||
+      node.jobId === chain.sentimentJobId
+    ) {
       // #3930 / #3931 / #3932 — the gap-filling jobs are parameterized:
       // the chain's universe is the input for THIS chain's
       // fundamentals / technicals / sentiment node (the standalone job
@@ -306,19 +294,14 @@ export async function ensureChainPipelineJobs(
   // #7245 — one list read, not one read per job (see the feed
   // ensure's note): the per-job getDefinition was 16,400 SELECTs
   // per Data Providers panel read. Same rows, same compare.
-  const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
+  const storedById = new Map((await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]));
   for (const raw of buildAllChainPipelineJobDefinitions(env)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
+    if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
       ensured.push(jobId);
       continue;
     }
@@ -357,10 +340,7 @@ export async function refreshChainDefinitionFromStoredStages(
   }
   const raw = buildChainPipelineJobDefinition(chain, stageDefinitions);
   const existing = await stores.definitions.getDefinition(chain.id);
-  if (
-    existing &&
-    JSON.stringify(existing.rawConfig) === JSON.stringify(raw)
-  ) {
+  if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(raw)) {
     return existing;
   }
   return control.defineJob(raw);
@@ -372,13 +352,7 @@ export async function refreshChainDefinitionFromStoredStages(
 
 /** One stage's rolled-up state inside a chain run. */
 export type PipelineChainStageStatus =
-  | "completed"
-  | "running"
-  | "failed"
-  | "stopped"
-  | "cancelled"
-  | "pending"
-  | "not-run";
+  "completed" | "running" | "failed" | "stopped" | "cancelled" | "pending" | "not-run";
 
 /** One stage of the chain roll-up. */
 export interface PipelineChainStageView {
@@ -441,16 +415,18 @@ export interface PipelineChainSurfaceView {
  * Exported so the Workflow Runs projection reads the same rule instead of
  * a second copy of it.
  */
-export function aggregateStageStatus(
-  views: JobStageView[],
-): { status: PipelineChainStageStatus; units: number; completedUnits: number; error: string | null } {
+export function aggregateStageStatus(views: JobStageView[]): {
+  status: PipelineChainStageStatus;
+  units: number;
+  completedUnits: number;
+  error: string | null;
+} {
   const units = views.flatMap((v) => v.units);
   if (units.length === 0) {
     return { status: "not-run", units: 0, completedUnits: 0, error: null };
   }
   const statuses = units.map((u) => u.status);
-  const error =
-    [...units].reverse().find((u) => u.error)?.error ?? null;
+  const error = [...units].reverse().find((u) => u.error)?.error ?? null;
   const completedUnits = statuses.filter((s) => s === "completed").length;
   let status: PipelineChainStageStatus;
   if (statuses.every((s) => s === "completed")) status = "completed";
@@ -483,45 +459,36 @@ export function buildChainSurfaceView(args: {
   nowMs: number;
 }): PipelineChainSurfaceView {
   const { entry, chain, pipeline } = args;
-  const stageViewsByPath = new Map(
-    (pipeline?.stages ?? []).map((s) => [s.nodePath, s]),
-  );
-  const stages: PipelineChainStageView[] = PIPELINE_CHAIN_STAGE_ORDER.map(
-    (stage) => {
-      const ref = chain.stages.find((s) => s.stage === stage)!;
-      const nodeViews = chain.nodes
-        .filter((n) => n.stage === stage)
-        .map((n) => stageViewsByPath.get(n.nodePath))
-        .filter((v): v is JobStageView => v !== undefined);
-      const aggregate = aggregateStageStatus(nodeViews);
-      const jobStatus = args.stagePipelines[ref.jobId] ?? null;
-      return {
-        stage,
-        jobId: ref.jobId,
-        nodePath: ref.nodePath,
-        status: aggregate.status,
-        units: aggregate.units,
-        completedUnits: aggregate.completedUnits,
-        error: aggregate.error,
-        jobState: jobStatus?.instance?.state ?? null,
-        jobLastRunStatus: jobStatus?.latestRun?.outcome ?? null,
-        jobLastRunAt:
-          jobStatus?.latestRun?.finished ??
-          jobStatus?.latestRun?.started ??
-          null,
-      };
-    },
-  );
+  const stageViewsByPath = new Map((pipeline?.stages ?? []).map((s) => [s.nodePath, s]));
+  const stages: PipelineChainStageView[] = PIPELINE_CHAIN_STAGE_ORDER.map((stage) => {
+    const ref = chain.stages.find((s) => s.stage === stage)!;
+    const nodeViews = chain.nodes
+      .filter((n) => n.stage === stage)
+      .map((n) => stageViewsByPath.get(n.nodePath))
+      .filter((v): v is JobStageView => v !== undefined);
+    const aggregate = aggregateStageStatus(nodeViews);
+    const jobStatus = args.stagePipelines[ref.jobId] ?? null;
+    return {
+      stage,
+      jobId: ref.jobId,
+      nodePath: ref.nodePath,
+      status: aggregate.status,
+      units: aggregate.units,
+      completedUnits: aggregate.completedUnits,
+      error: aggregate.error,
+      jobState: jobStatus?.instance?.state ?? null,
+      jobLastRunStatus: jobStatus?.latestRun?.outcome ?? null,
+      jobLastRunAt: jobStatus?.latestRun?.finished ?? jobStatus?.latestRun?.started ?? null,
+    };
+  });
 
   let frontier: PipelineChainStageKind | null = null;
   if (pipeline?.latestRun) {
     if (pipeline.latestRun.outcome !== "success") {
-      frontier =
-        stages.find((s) => s.status !== "completed")?.stage ?? null;
+      frontier = stages.find((s) => s.status !== "completed")?.stage ?? null;
     }
   } else if (pipeline) {
-    frontier =
-      stages.find((s) => s.jobLastRunStatus !== "success")?.stage ?? null;
+    frontier = stages.find((s) => s.jobLastRunStatus !== "success")?.stage ?? null;
   }
 
   const pipelineView = pipeline
@@ -529,8 +496,7 @@ export function buildChainSurfaceView(args: {
         state: pipeline.instance?.state ?? "idle",
         currentRunId: pipeline.instance?.currentRunId ?? null,
         lastRunStatus: pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          pipeline.latestRun?.finished ?? pipeline.latestRun?.started ?? null,
+        lastRunAt: pipeline.latestRun?.finished ?? pipeline.latestRun?.started ?? null,
         lastRunTrigger: pipeline.latestRun?.triggeredBy ?? null,
         lastRunKind: pipeline.latestRun?.kind ?? null,
         lastError: pipeline.instance?.lastError ?? null,
@@ -540,16 +506,11 @@ export function buildChainSurfaceView(args: {
   let nextScheduledRun: string | null = null;
   const schedule = pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      pipeline?.instance?.runStartedAt ??
-      pipeline?.latestRun?.started ??
-      null;
+    const anchor = pipeline?.instance?.runStartedAt ?? pipeline?.latestRun?.started ?? null;
     if (anchor) {
       const at = Date.parse(anchor);
       if (!Number.isNaN(at)) {
-        nextScheduledRun = new Date(
-          at + chain.cadenceMinutes * 60_000,
-        ).toISOString();
+        nextScheduledRun = new Date(at + chain.cadenceMinutes * 60_000).toISOString();
       }
     }
   }

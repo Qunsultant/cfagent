@@ -39,13 +39,14 @@ import {
   runFeedStage as runFeedStagePipeline,
   runResearchEvaluation,
   runResearchPipeline,
-  type PipelineDeps,
-  type ResearchDataProvider,
-  type ResearchEvaluation,
-  type ResearchReport,
-  type ResearchRunOptions,
-  type StoredIdeaRecord,
 } from "./researchPipeline";
+import type {
+  ResearchDataProvider,
+  ResearchEvaluation,
+  ResearchReport,
+  StoredIdeaRecord,
+} from "./researchTypes";
+import type { PipelineDeps, ResearchRunOptions } from "./researchPipeline";
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
 import { PlatformResearchDataProvider } from "./researchProviders";

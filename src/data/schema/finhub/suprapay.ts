@@ -47,6 +47,11 @@ export const agentCommercialAccounts = sqliteTable("agent_commercial_accounts", 
  * (src/data/migrationRunner.ts).
  */
 export const agentFreeRunAllowances = sqliteTable("agent_free_run_allowances", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   family: text("family").primaryKey(),
   runs: integer("runs").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -78,6 +83,11 @@ export const agentFreeRunCounts = sqliteTable(
  * in migration 0054 (src/data/migrationRunner.ts).
  */
 export const agentApprovedFreeQuotas = sqliteTable("agent_approved_free_quotas", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   family: text("family").primaryKey(),
   capRuns: integer("cap_runs").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -113,6 +123,11 @@ export const agentApprovedFreeQuotaCounts = sqliteTable(
  * migration 0054 (src/data/migrationRunner.ts).
  */
 export const agentApprovedFreeQuotaSettings = sqliteTable("agent_approved_free_quota_settings", {
+  // #7827 item 5: SupraSet smart-seeding provenance columns lead
+  // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+  seedHash: text("seed_hash"),
+  seedVersion: integer("seed_version"),
+  operatorModified: integer("operator_modified").default(0).notNull(),
   id: text("id").primaryKey(),
   windowKind: text("window_kind").notNull(),
   atLimitAction: text("at_limit_action").notNull(),

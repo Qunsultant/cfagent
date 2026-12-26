@@ -17,20 +17,15 @@
  * no second definition builder — it reuses the ones the other jobs use.
  */
 import type { Env } from "../../../types";
+import { agentDbBinding } from "../../../config/envBindings";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../core/jobPipelineEngine";
-import {
-  attachToInFlightRun,
-  jobRunRecorderFromD1,
-} from "./optionsWorkflowHost";
-import {
-  startManagedWorkflowInstance,
-  type ManagedWorkflowBinding,
-} from "./workflowInstanceSeam";
+import { JobRunRecorder } from "../ports/jobRunRecorder";
+import { attachToInFlightRun, jobRunRecorderFromD1 } from "./optionsWorkflowHost";
+import { startManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
 import { workflowIdForJob } from "../ports/workflowPorts";
 
 /** The D1 residency the workflow executes against, or null when unbound. */
@@ -45,8 +40,8 @@ export function researchWorkflowResidencyAvailable(env: Env | undefined | null):
   const workflow = env.JOB_PIPELINE_WORKFLOW;
   return Boolean(
     workflow &&
-      typeof (workflow as { create?: unknown }).create === "function" &&
-      env.AGENT_DB,
+    typeof (workflow as { create?: unknown }).create === "function" &&
+    agentDbBinding(env),
   );
 }
 
@@ -204,18 +199,20 @@ export async function awaitResearchJobSettlement(
   });
   const readJob =
     input.readJob ??
-    ((jobId: string) => control.getJob(jobId) as unknown as Promise<
-      {
-        instance: {
-          state: string;
-          runWorkflowInstanceId?: string | null;
-          runStartedAt?: string | null;
-        } | null;
-      } & Record<string, unknown>
-    >);
+    ((jobId: string) =>
+      control.getJob(jobId) as unknown as Promise<
+        {
+          instance: {
+            state: string;
+            runWorkflowInstanceId?: string | null;
+            runStartedAt?: string | null;
+          } | null;
+        } & Record<string, unknown>
+      >);
   const intervalMs = input.intervalMs ?? 1000;
   const timeoutMs = input.timeoutMs ?? 120_000;
-  const sleep = input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep =
+    input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = input.now ?? Date.now;
   const startedAt = now();
   let view = await readJob(input.engineJobId);

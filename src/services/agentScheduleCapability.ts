@@ -42,10 +42,7 @@ import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
 } from "../supra/supratik/core/scheduleCallbacks";
-import {
-  AGENTIC_LOOP_UNAVAILABLE_REASON,
-  type ScheduleProvenance,
-} from "../schedule";
+import { AGENTIC_LOOP_UNAVAILABLE_REASON, type ScheduleProvenance } from "../schedule";
 import {
   type AgentScheduleLoopSettings,
   createD1PendingScheduleApprovalPort,
@@ -87,9 +84,7 @@ import {
   updateUnifiedSchedule,
 } from "./unifiedScheduleManagement";
 import { resolveEnvironmentConfig } from "../config/environment";
-import {
-  DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
-} from "@supra/tik/config";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   refuseBelowFloorTiming,
@@ -99,7 +94,7 @@ import { resolveEffectiveScheduleFloor } from "./scheduleControls";
 
 /** Issue #6482 — the cron-gap estimator moved to the floor leaf (src/services/scheduleFrequencyFloor.ts); re-exported so existing import sites keep working. */
 export { estimateCronMinGapMinutes } from "./scheduleFrequencyFloor";
-import type { NLQSchedulingPort } from "../agents/nlq/types";
+import type { NLQSchedulingPort } from "../agents/schedulingPort";
 
 /* =====================================================================
  * Task registry (S0 §8 boundary, recorded in #3122's build spec)
@@ -159,17 +154,50 @@ export const AGENT_EXCLUDED_GOAL_OPERATIONS: readonly {
   operation: string;
   reason: string;
 }[] = [
-  { operation: "search.query", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "payments.draft", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "tasks.create", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "memory.remember", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "nlq.execute", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "qa.supervised_fix", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "qa.run_sweep", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "trading.screen_stocks", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "trading.screen_options", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "trading.trade_stock", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
-  { operation: "trading.trade_options", reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)" },
+  {
+    operation: "search.query",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "payments.draft",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "tasks.create",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "memory.remember",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "nlq.execute",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "qa.supervised_fix",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "qa.run_sweep",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "trading.screen_stocks",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "trading.screen_options",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "trading.trade_stock",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
+  {
+    operation: "trading.trade_options",
+    reason: "descriptor-only: fires mint a pending descriptor and execute nothing (F2)",
+  },
 ];
 
 /**
@@ -193,10 +221,7 @@ export function isAgentSchedulableCallback(callback: unknown): boolean {
 
 /** True when the NLQ path may arm the callback (F1): the reminder plus the creatable four. */
 export function isNlqScheduleCallbackAllowed(callback: unknown): boolean {
-  return (
-    callback === AGENT_SCHEDULABLE_REMINDER_CALLBACK ||
-    isAgentSchedulableCallback(callback)
-  );
+  return callback === AGENT_SCHEDULABLE_REMINDER_CALLBACK || isAgentSchedulableCallback(callback);
 }
 
 function goalOperationMatches(entry: string, operation: string): boolean {
@@ -297,7 +322,10 @@ export function classifyAgentScheduleRequest(
 ): AgentScheduleClassification {
   if (input.kind === "sdk-callback") {
     if (typeof input.callback !== "string" || !input.callback.trim()) {
-      return { schedulable: false, denialReason: "No schedule callback was named." };
+      return {
+        schedulable: false,
+        denialReason: "No schedule callback was named.",
+      };
     }
     if (!isAgentSchedulableCallback(input.callback)) {
       return {
@@ -307,7 +335,10 @@ export function classifyAgentScheduleRequest(
     }
   } else if (input.kind === "goal-operation") {
     if (typeof input.operation !== "string" || !input.operation.trim()) {
-      return { schedulable: false, denialReason: "No goal operation was named." };
+      return {
+        schedulable: false,
+        denialReason: "No goal operation was named.",
+      };
     }
     const exclusion = agentExcludedGoalOperationReason(input.operation);
     if (exclusion) {
@@ -329,10 +360,16 @@ export function classifyAgentScheduleRequest(
     // the refusal. The consequential classes below (external send /
     // spend / frequency) apply exactly as for any other schedule.
     if (typeof input.jobId !== "string" || !input.jobId.trim()) {
-      return { schedulable: false, denialReason: "A stage-schedule requires a jobId naming its workflow." };
+      return {
+        schedulable: false,
+        denialReason: "A stage-schedule requires a jobId naming its workflow.",
+      };
     }
     if (typeof input.nodePath !== "string" || !input.nodePath.trim()) {
-      return { schedulable: false, denialReason: "A stage-schedule requires a nodePath naming its stage." };
+      return {
+        schedulable: false,
+        denialReason: "A stage-schedule requires a nodePath naming its stage.",
+      };
     }
   } else {
     // Whole-workflow schedules: schedulable as today.
@@ -368,12 +405,20 @@ export function classifyAgentScheduleRequest(
   if (isExternalSend) approvalReasons.push("external send: the firing sends outside the platform");
   if (typeof input.budgetCents === "number" && input.budgetCents > 0) {
     if (config.budgetCentsThreshold === undefined) {
-      approvalReasons.push("spend: a budget is carried and no budget threshold is configured (fail-closed)");
+      approvalReasons.push(
+        "spend: a budget is carried and no budget threshold is configured (fail-closed)",
+      );
     } else if (input.budgetCents > config.budgetCentsThreshold) {
-      approvalReasons.push(`spend: budget ${input.budgetCents}c exceeds the configured threshold ${config.budgetCentsThreshold}c`);
+      approvalReasons.push(
+        `spend: budget ${input.budgetCents}c exceeds the configured threshold ${config.budgetCentsThreshold}c`,
+      );
     }
   }
-  return { schedulable: true, requiresApproval: approvalReasons.length > 0, approvalReasons };
+  return {
+    schedulable: true,
+    requiresApproval: approvalReasons.length > 0,
+    approvalReasons,
+  };
 }
 
 /* =====================================================================
@@ -381,14 +426,7 @@ export function classifyAgentScheduleRequest(
  * ===================================================================== */
 
 export type AgentScheduleAction =
-  | "create"
-  | "update"
-  | "pause"
-  | "resume"
-  | "trigger"
-  | "delete"
-  | "list"
-  | "approve";
+  "create" | "update" | "pause" | "resume" | "trigger" | "delete" | "list" | "approve";
 
 /**
  * Action → permission map. Existing permissions only — no policy change.
@@ -428,8 +466,7 @@ export interface AgentSchedulePdpInput {
 }
 
 export type AgentSchedulePdpOutcome =
-  | { enforced: true; allowed: boolean; reason?: string }
-  | { enforced: false };
+  { enforced: true; allowed: boolean; reason?: string } | { enforced: false };
 
 export interface AgentSchedulePdpDeps {
   env: Partial<Env>;
@@ -493,7 +530,8 @@ export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
   return {
     env,
     isPdpEnabled,
-    resolvePrincipalInternalUserId: (login: string) => lookupInternalUserIdByLogin(getStore(), login),
+    resolvePrincipalInternalUserId: (login: string) =>
+      lookupInternalUserIdByLogin(getStore(), login),
     authorize: async (input) => {
       const membershipStore = wiredMembershipStore(env);
       const denialStore = wiredPermissionDenialStore(env);
@@ -600,13 +638,20 @@ export type AgentSdkTiming =
 export interface AgentSdkScheduleAdapter {
   list(): Promise<AgentScheduleItem[]>;
   get(id: string): Promise<AgentScheduleItem | undefined>;
-  create(input: { timing: AgentSdkTiming; callback: string; payload?: unknown }): Promise<AgentScheduleItem>;
+  create(input: {
+    timing: AgentSdkTiming;
+    callback: string;
+    payload?: unknown;
+  }): Promise<AgentScheduleItem>;
   cancel(id: string): Promise<boolean>;
   /** Full adapters (orchestrator A2A) implement these; the NLQ port adapter does not. */
   pause?(id: string): Promise<AgentScheduleItem>;
   resume?(id: string): Promise<AgentScheduleItem>;
   trigger?(id: string): Promise<unknown>;
-  update?(id: string, input: { timing?: AgentSdkTiming; payload?: unknown }): Promise<AgentScheduleItem>;
+  update?(
+    id: string,
+    input: { timing?: AgentSdkTiming; payload?: unknown },
+  ): Promise<AgentScheduleItem>;
 }
 
 export interface AgentSdkScheduleManagement {
@@ -633,10 +678,7 @@ export interface AgentGoalScheduleAdapter {
  */
 export interface AgentWorkflowStageScheduleAdapter {
   /** Resolve the stage against the registry; null when the job has none. */
-  resolveStage(
-    jobId: string,
-    nodePath: string,
-  ): Promise<ResolvedWorkflowStage | null>;
+  resolveStage(jobId: string, nodePath: string): Promise<ResolvedWorkflowStage | null>;
   list(): Promise<UnifiedScheduleRecord[]>;
   get(id: string): Promise<UnifiedScheduleRecord | undefined>;
   create(input: {
@@ -671,9 +713,7 @@ export interface AgentWorkflowStageScheduleAdapter {
 export interface AgentScheduleExecutorDeps {
   pdp: (input: AgentSchedulePdpInput) => Promise<AgentSchedulePdpOutcome>;
   config?: AgentScheduleApprovalConfig;
-  resolveAgentScheduleLoopSettings?: (
-    login: string,
-  ) => Promise<AgentScheduleLoopSettings | null>;
+  resolveAgentScheduleLoopSettings?: (login: string) => Promise<AgentScheduleLoopSettings | null>;
   nowMs: () => number;
   nowIso: () => string;
   recordLedger: (record: JobRunRecord) => void | Promise<void>;
@@ -788,15 +828,15 @@ export type AgentScheduleActionRequest = (
 
 /** Coded refusal outcomes for an agent schedule action (issue #6482 adds below-frequency-floor). */
 export type AgentScheduleRefusalCode =
-  | "denied"
-  | "approval-required"
-  | "below-frequency-floor"
-  | "not-found"
-  | "unsupported"
-  | "error";
+  "denied" | "approval-required" | "below-frequency-floor" | "not-found" | "unsupported" | "error";
 
 export type AgentScheduleActionResult =
-  | { ok: true; scheduleId?: string; schedule?: unknown; pendingApprovalId?: string }
+  | {
+      ok: true;
+      scheduleId?: string;
+      schedule?: unknown;
+      pendingApprovalId?: string;
+    }
   | {
       ok: false;
       code: AgentScheduleRefusalCode;
@@ -804,7 +844,9 @@ export type AgentScheduleActionResult =
       pendingApprovalId?: string;
     };
 
-function ledgerSystem(kind: "sdk" | "goal" | "workflow-stage"): "orchestrator-schedule" | "scheduled-agent-goal" {
+function ledgerSystem(
+  kind: "sdk" | "goal" | "workflow-stage",
+): "orchestrator-schedule" | "scheduled-agent-goal" {
   return kind === "goal" ? "scheduled-agent-goal" : "orchestrator-schedule";
 }
 
@@ -857,7 +899,8 @@ function timingOfStageSchedule(record: UnifiedScheduleRecord): AgentSdkTiming | 
   if (def.type === "interval" && typeof def.intervalSeconds === "number") {
     return { type: "interval", intervalSeconds: def.intervalSeconds };
   }
-  if (def.type === "scheduled" && typeof def.time === "number") return { type: "scheduled", time: def.time };
+  if (def.type === "scheduled" && typeof def.time === "number")
+    return { type: "scheduled", time: def.time };
   if (def.type === "delayed" && typeof def.delayInSeconds === "number") {
     return { type: "delayed", delayInSeconds: def.delayInSeconds };
   }
@@ -865,9 +908,14 @@ function timingOfStageSchedule(record: UnifiedScheduleRecord): AgentSdkTiming | 
 }
 
 function timingOfSdkSchedule(item: AgentScheduleItem): AgentSdkTiming | undefined {
-  const s = item as AgentScheduleItem & { cron?: string; intervalSeconds?: number; time?: number };
+  const s = item as AgentScheduleItem & {
+    cron?: string;
+    intervalSeconds?: number;
+    time?: number;
+  };
   if (s.type === "cron" && s.cron) return { type: "cron", cron: s.cron };
-  if (s.type === "interval" && s.intervalSeconds) return { type: "interval", intervalSeconds: s.intervalSeconds };
+  if (s.type === "interval" && s.intervalSeconds)
+    return { type: "interval", intervalSeconds: s.intervalSeconds };
   if (s.type === "scheduled" && s.time !== undefined) return { type: "scheduled", time: s.time };
   if (s.type === "delayed" && s.delayInSeconds !== undefined) {
     return { type: "delayed", delayInSeconds: s.delayInSeconds };
@@ -927,7 +975,11 @@ export async function executeAgentScheduleAction(
     scheduleId: string | null,
     code: AgentScheduleRefusalCode = "denied",
   ): Promise<AgentScheduleActionResult> => {
-    await recordOutcome("skipped", scheduleId, `agent ${principal.agentId} (${principal.login}) denied: ${reason}`);
+    await recordOutcome(
+      "skipped",
+      scheduleId,
+      `agent ${principal.agentId} (${principal.login}) denied: ${reason}`,
+    );
     deps.audit("agent.schedule.denied", {
       action,
       kind,
@@ -946,15 +998,14 @@ export async function executeAgentScheduleAction(
   // (pause/delete/trigger/list) never refuses on frequency.
   const isArmingAction = action === "create" || action === "update" || action === "resume";
   const classify = (input: AgentScheduleClassifyInput): AgentScheduleClassification =>
-    classifyAgentScheduleRequest(input, deps.config, { arming: isArmingAction });
+    classifyAgentScheduleRequest(input, deps.config, {
+      arming: isArmingAction,
+    });
 
   try {
     const loopOrigin = request.loopOrigin;
     let requestedExecutionMode: unknown;
-    if (
-      (request.action === "create" || request.action === "update") &&
-      request.kind === "goal"
-    ) {
+    if ((request.action === "create" || request.action === "update") && request.kind === "goal") {
       requestedExecutionMode = (request.goal as Record<string, unknown>).executionMode;
     } else if (request.action === "create") {
       requestedExecutionMode = request.executionMode;
@@ -967,9 +1018,7 @@ export async function executeAgentScheduleAction(
           "unsupported",
         );
       }
-      const settings = await deps.resolveAgentScheduleLoopSettings?.(
-        principal.login,
-      );
+      const settings = await deps.resolveAgentScheduleLoopSettings?.(principal.login);
       if (!settings?.enabled) {
         return deny(
           settings
@@ -988,26 +1037,53 @@ export async function executeAgentScheduleAction(
     if (action !== "create" && action !== "list") {
       const scheduleId = (request as { scheduleId: string }).scheduleId;
       if (kind === "sdk") {
-        if (!deps.stores.sdk) return deny("No SDK schedule store is available on this channel.", scheduleId);
+        if (!deps.stores.sdk)
+          return deny("No SDK schedule store is available on this channel.", scheduleId);
         targetSdk = await deps.stores.sdk.get(scheduleId);
         if (!targetSdk) {
-          await recordOutcome("skipped", scheduleId, `agent ${principal.agentId} (${principal.login}): schedule not found`);
-          return { ok: false, code: "not-found", reason: `Schedule '${scheduleId}' was not found.` };
+          await recordOutcome(
+            "skipped",
+            scheduleId,
+            `agent ${principal.agentId} (${principal.login}): schedule not found`,
+          );
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Schedule '${scheduleId}' was not found.`,
+          };
         }
       } else if (kind === "workflow-stage") {
-        if (!deps.stores.stages) return deny("No stage schedule store is available on this channel.", scheduleId);
+        if (!deps.stores.stages)
+          return deny("No stage schedule store is available on this channel.", scheduleId);
         targetStage = await deps.stores.stages.get(scheduleId);
         if (!targetStage) {
-          await recordOutcome("skipped", scheduleId, `agent ${principal.agentId} (${principal.login}): stage-schedule not found`);
-          return { ok: false, code: "not-found", reason: `Stage-schedule '${scheduleId}' was not found.` };
+          await recordOutcome(
+            "skipped",
+            scheduleId,
+            `agent ${principal.agentId} (${principal.login}): stage-schedule not found`,
+          );
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Stage-schedule '${scheduleId}' was not found.`,
+          };
         }
       } else {
-        if (!deps.stores.goals) return deny("No goal schedule store is available on this channel.", scheduleId);
+        if (!deps.stores.goals)
+          return deny("No goal schedule store is available on this channel.", scheduleId);
         const goals = await deps.stores.goals.list();
         targetGoal = goals.find((goal) => goal.id === scheduleId);
         if (!targetGoal) {
-          await recordOutcome("skipped", scheduleId, `agent ${principal.agentId} (${principal.login}): goal not found`);
-          return { ok: false, code: "not-found", reason: `Goal '${scheduleId}' was not found.` };
+          await recordOutcome(
+            "skipped",
+            scheduleId,
+            `agent ${principal.agentId} (${principal.login}): goal not found`,
+          );
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Goal '${scheduleId}' was not found.`,
+          };
         }
       }
     }
@@ -1016,20 +1092,20 @@ export async function executeAgentScheduleAction(
     let classification: AgentScheduleClassification;
     if (request.action === "create" && request.kind === "sdk") {
       const timing = request.timing;
-      classification = classify(
-        {
-          kind: "sdk-callback",
-          callback: request.callback,
-          budgetCents: request.budgetCents,
-          intervalSeconds: timing.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing.type === "cron" ? timing.cron : undefined,
-          isExternalSend: request.isExternalSend,
-        });
+      classification = classify({
+        kind: "sdk-callback",
+        callback: request.callback,
+        budgetCents: request.budgetCents,
+        intervalSeconds: timing.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing.type === "cron" ? timing.cron : undefined,
+        isExternalSend: request.isExternalSend,
+      });
     } else if (request.action === "create" && request.kind === "workflow-stage") {
       // The stage must exist (and not be retired) before classification:
       // the classifier's external-send class is derived from the node,
       // never guessed from the request.
-      if (!deps.stores.stages) return deny("No stage schedule store is available on this channel.", null);
+      if (!deps.stores.stages)
+        return deny("No stage schedule store is available on this channel.", null);
       let stage: Awaited<ReturnType<NonNullable<typeof deps.stores.stages.resolveStage>>> | null;
       try {
         stage = await deps.stores.stages.resolveStage(request.jobId, request.nodePath);
@@ -1040,28 +1116,37 @@ export async function executeAgentScheduleAction(
         return deny(`Job '${request.jobId}' has no stage registry; nothing was scheduled.`, null);
       }
       const timing = request.timing;
-      classification = classify(
-        {
-          kind: "workflow-stage",
-          jobId: request.jobId,
-          nodePath: request.nodePath,
-          budgetCents: request.budgetCents,
-          intervalSeconds: timing.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing.type === "cron" ? timing.cron : undefined,
-          isExternalSend:
-            request.isExternalSend === true ||
-            isExternalSendStage(stage.node as unknown as JobNodeConfig),
-        });
+      classification = classify({
+        kind: "workflow-stage",
+        jobId: request.jobId,
+        nodePath: request.nodePath,
+        budgetCents: request.budgetCents,
+        intervalSeconds: timing.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing.type === "cron" ? timing.cron : undefined,
+        isExternalSend:
+          request.isExternalSend === true ||
+          isExternalSendStage(stage.node as unknown as JobNodeConfig),
+      });
     } else if (request.action === "create" && request.kind === "goal") {
-      const goal = request.goal as { operation?: unknown; budgetCents?: number };
-      classification = classify(
-        { kind: "goal-operation", operation: typeof goal.operation === "string" ? goal.operation : undefined, budgetCents: goal.budgetCents });
+      const goal = request.goal as {
+        operation?: unknown;
+        budgetCents?: number;
+      };
+      classification = classify({
+        kind: "goal-operation",
+        operation: typeof goal.operation === "string" ? goal.operation : undefined,
+        budgetCents: goal.budgetCents,
+      });
     } else if (request.action === "update" && request.kind === "workflow-stage") {
       // The REQUEST's timing is what will arm (falling back to the
       // target's); the external-send class comes from the target's
       // stage, resolved against the registry.
-      const updateReq = request as Extract<AgentScheduleActionRequest, { action: "update"; kind: "workflow-stage" }>;
-      const timing = updateReq.timing ?? (targetStage ? timingOfStageSchedule(targetStage) : undefined);
+      const updateReq = request as Extract<
+        AgentScheduleActionRequest,
+        { action: "update"; kind: "workflow-stage" }
+      >;
+      const timing =
+        updateReq.timing ?? (targetStage ? timingOfStageSchedule(targetStage) : undefined);
       let isExternalSend: boolean | undefined;
       if (targetStage && deps.stores.stages) {
         const def = targetStage.definition as Record<string, unknown>;
@@ -1075,41 +1160,47 @@ export async function executeAgentScheduleAction(
         }
       }
       const def = targetStage ? (targetStage.definition as Record<string, unknown>) : {};
-      classification = classify(
-        {
-          kind: "workflow-stage",
-          jobId: typeof def.jobId === "string" ? def.jobId : "",
-          nodePath: typeof def.nodePath === "string" ? def.nodePath : "",
-          intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing?.type === "cron" ? timing.cron : undefined,
-          isExternalSend,
-        });
+      classification = classify({
+        kind: "workflow-stage",
+        jobId: typeof def.jobId === "string" ? def.jobId : "",
+        nodePath: typeof def.nodePath === "string" ? def.nodePath : "",
+        intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing?.type === "cron" ? timing.cron : undefined,
+        isExternalSend,
+      });
     } else if (request.action === "update" && request.kind === "goal") {
-      const goal = request.goal as { operation?: unknown; budgetCents?: number };
-      classification = classify(
-        { kind: "goal-operation", operation: typeof goal.operation === "string" ? goal.operation : undefined, budgetCents: goal.budgetCents });
+      const goal = request.goal as {
+        operation?: unknown;
+        budgetCents?: number;
+      };
+      classification = classify({
+        kind: "goal-operation",
+        operation: typeof goal.operation === "string" ? goal.operation : undefined,
+        budgetCents: goal.budgetCents,
+      });
     } else if (request.action === "update" && request.kind === "sdk") {
       // The REQUEST's timing is what will arm: an update that tightens
       // the interval (or moves to a fast cron) is classified on the new
       // timing, falling back to the target's when the update keeps it.
-      const updateReq = request as Extract<AgentScheduleActionRequest, { action: "update"; kind: "sdk" }>;
+      const updateReq = request as Extract<
+        AgentScheduleActionRequest,
+        { action: "update"; kind: "sdk" }
+      >;
       const timing = updateReq.timing ?? (targetSdk ? timingOfSdkSchedule(targetSdk) : undefined);
-      classification = classify(
-        {
-          kind: "sdk-callback",
-          callback: targetSdk ? targetSdk.callback : "",
-          intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing?.type === "cron" ? timing.cron : undefined,
-        });
+      classification = classify({
+        kind: "sdk-callback",
+        callback: targetSdk ? targetSdk.callback : "",
+        intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing?.type === "cron" ? timing.cron : undefined,
+      });
     } else if (kind === "sdk" && targetSdk) {
       const timing = timingOfSdkSchedule(targetSdk);
-      classification = classify(
-        {
-          kind: "sdk-callback",
-          callback: targetSdk.callback,
-          intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing?.type === "cron" ? timing.cron : undefined,
-        });
+      classification = classify({
+        kind: "sdk-callback",
+        callback: targetSdk.callback,
+        intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing?.type === "cron" ? timing.cron : undefined,
+      });
     } else if (kind === "workflow-stage" && targetStage) {
       const timing = timingOfStageSchedule(targetStage);
       let isExternalSend: boolean | undefined;
@@ -1130,45 +1221,48 @@ export async function executeAgentScheduleAction(
         }
       }
       const def = targetStage.definition as Record<string, unknown>;
-      classification = classify(
-        {
-          kind: "workflow-stage",
-          jobId: typeof def.jobId === "string" ? def.jobId : "",
-          nodePath: typeof def.nodePath === "string" ? def.nodePath : "",
-          intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
-          cron: timing?.type === "cron" ? timing.cron : undefined,
-          isExternalSend,
-        });
+      classification = classify({
+        kind: "workflow-stage",
+        jobId: typeof def.jobId === "string" ? def.jobId : "",
+        nodePath: typeof def.nodePath === "string" ? def.nodePath : "",
+        intervalSeconds: timing?.type === "interval" ? timing.intervalSeconds : undefined,
+        cron: timing?.type === "cron" ? timing.cron : undefined,
+        isExternalSend,
+      });
     } else if (kind === "goal" && targetGoal) {
-      classification = classify(
-        {
-          kind: "goal-operation",
-          operation: typeof targetGoal.operation === "string" ? targetGoal.operation : undefined,
-          budgetCents: typeof targetGoal.budgetCents === "number" ? targetGoal.budgetCents : undefined,
-        });
+      classification = classify({
+        kind: "goal-operation",
+        operation: typeof targetGoal.operation === "string" ? targetGoal.operation : undefined,
+        budgetCents:
+          typeof targetGoal.budgetCents === "number" ? targetGoal.budgetCents : undefined,
+      });
     } else {
       // list: no classification needed (read-only).
-      classification = { schedulable: true, requiresApproval: false, approvalReasons: [] };
+      classification = {
+        schedulable: true,
+        requiresApproval: false,
+        approvalReasons: [],
+      };
     }
     if (!classification.schedulable) {
       const scheduleId =
-        action !== "create" && action !== "list" ? (request as { scheduleId: string }).scheduleId : null;
+        action !== "create" && action !== "list"
+          ? (request as { scheduleId: string }).scheduleId
+          : null;
       const code = classification.denialReason.includes(SCHEDULE_BELOW_FREQUENCY_FLOOR)
         ? "below-frequency-floor"
         : "denied";
       return deny(classification.denialReason, scheduleId, code);
     }
 
-    const requestScheduleId =
-      "scheduleId" in request ? request.scheduleId : undefined;
+    const requestScheduleId = "scheduleId" in request ? request.scheduleId : undefined;
     const loopRearmNeedsApproval =
       loopOrigin !== undefined &&
-      ((action === "create") ||
+      (action === "create" ||
         (action === "update" &&
           (requestScheduleId === loopOrigin.scheduleId ||
             requestedExecutionMode === "agentic-loop")) ||
-        (action === "resume" &&
-          requestScheduleId === loopOrigin.scheduleId));
+        (action === "resume" && requestScheduleId === loopOrigin.scheduleId));
     if (loopRearmNeedsApproval) {
       classification = {
         ...classification,
@@ -1184,13 +1278,23 @@ export async function executeAgentScheduleAction(
     const pdp = await deps.pdp({ principal, tenantId, action, nowMs });
     if (!pdp.enforced) {
       const scheduleId =
-        action !== "create" && action !== "list" ? (request as { scheduleId: string }).scheduleId : null;
-      return deny("PDP is not enabled; agent schedule actions are refused until authorization is enforced.", scheduleId);
+        action !== "create" && action !== "list"
+          ? (request as { scheduleId: string }).scheduleId
+          : null;
+      return deny(
+        "PDP is not enabled; agent schedule actions are refused until authorization is enforced.",
+        scheduleId,
+      );
     }
     if (!pdp.allowed) {
       const scheduleId =
-        action !== "create" && action !== "list" ? (request as { scheduleId: string }).scheduleId : null;
-      return deny(`PDP denied ${AGENT_SCHEDULE_ACTION_PERMISSIONS[action]}${pdp.reason ? `: ${pdp.reason}` : ""}`, scheduleId);
+        action !== "create" && action !== "list"
+          ? (request as { scheduleId: string }).scheduleId
+          : null;
+      return deny(
+        `PDP denied ${AGENT_SCHEDULE_ACTION_PERMISSIONS[action]}${pdp.reason ? `: ${pdp.reason}` : ""}`,
+        scheduleId,
+      );
     }
 
     // --- Ownership (per-login instance = tenant scope, F4).
@@ -1205,14 +1309,15 @@ export async function executeAgentScheduleAction(
               ? ownerOfGoal(targetGoal)
               : undefined;
       if (owner !== undefined && owner !== principal.login) {
-        return deny(`Schedule '${scheduleId}' belongs to '${owner}', not to '${principal.login}'.`, scheduleId);
+        return deny(
+          `Schedule '${scheduleId}' belongs to '${owner}', not to '${principal.login}'.`,
+          scheduleId,
+        );
       }
     }
 
     if (loopOrigin) {
-      const settings = await deps.resolveAgentScheduleLoopSettings?.(
-        principal.login,
-      );
+      const settings = await deps.resolveAgentScheduleLoopSettings?.(principal.login);
       if (!settings?.enabled) {
         return deny(
           settings
@@ -1246,8 +1351,7 @@ export async function executeAgentScheduleAction(
       ((AGENT_SCHEDULE_APPROVAL_GATED_ACTIONS as readonly string[]).includes(action) ||
         loopRearmNeedsApproval)
     ) {
-      const approvedPendingId =
-        (request as { approvedPendingId?: string }).approvedPendingId;
+      const approvedPendingId = (request as { approvedPendingId?: string }).approvedPendingId;
       if (approvedPendingId) {
         const pending = await deps.pendingApprovals.load();
         if (!resolvePendingScheduleApproval(pending, approvedPendingId)) {
@@ -1259,29 +1363,46 @@ export async function executeAgentScheduleAction(
         }
       } else {
         const pendingId = `pending-${crypto.randomUUID()}`;
-        const definition = action === "resume"
-          ? {
-              action: "resume",
-              kind,
-              scheduleId: (request as { scheduleId: string }).scheduleId,
-              ...(loopOrigin ? { loopOrigin } : {}),
-            }
-          :
-          request.action === "create" && request.kind === "sdk"
-            ? { callback: request.callback, timing: request.timing, payload: request.payload }
-            : request.action === "create" && request.kind === "workflow-stage"
-              ? { jobId: request.jobId, nodePath: request.nodePath, timing: request.timing, reason: request.reason }
-              : request.action === "create" && request.kind === "goal"
-                ? { goal: request.goal }
-                : request.action === "update" && request.kind === "sdk"
-                  ? { scheduleId: request.scheduleId, timing: request.timing, payload: request.payload }
-                  : request.action === "update" && request.kind === "workflow-stage"
-                    ? { scheduleId: request.scheduleId, timing: request.timing, reason: request.reason }
-                    : {
-                        scheduleId: (request as { scheduleId: string }).scheduleId,
-                        goal: (request as { goal: unknown }).goal,
-                        ...(loopOrigin ? { loopOrigin } : {}),
-                      };
+        const definition =
+          action === "resume"
+            ? {
+                action: "resume",
+                kind,
+                scheduleId: (request as { scheduleId: string }).scheduleId,
+                ...(loopOrigin ? { loopOrigin } : {}),
+              }
+            : request.action === "create" && request.kind === "sdk"
+              ? {
+                  callback: request.callback,
+                  timing: request.timing,
+                  payload: request.payload,
+                }
+              : request.action === "create" && request.kind === "workflow-stage"
+                ? {
+                    jobId: request.jobId,
+                    nodePath: request.nodePath,
+                    timing: request.timing,
+                    reason: request.reason,
+                  }
+                : request.action === "create" && request.kind === "goal"
+                  ? { goal: request.goal }
+                  : request.action === "update" && request.kind === "sdk"
+                    ? {
+                        scheduleId: request.scheduleId,
+                        timing: request.timing,
+                        payload: request.payload,
+                      }
+                    : request.action === "update" && request.kind === "workflow-stage"
+                      ? {
+                          scheduleId: request.scheduleId,
+                          timing: request.timing,
+                          reason: request.reason,
+                        }
+                      : {
+                          scheduleId: (request as { scheduleId: string }).scheduleId,
+                          goal: (request as { goal: unknown }).goal,
+                          ...(loopOrigin ? { loopOrigin } : {}),
+                        };
         await deps.pendingApprovals.insert({
           id: pendingId,
           kind,
@@ -1294,7 +1415,9 @@ export async function executeAgentScheduleAction(
         });
         await recordOutcome(
           "skipped",
-          action !== "create" && action !== "list" ? (request as { scheduleId: string }).scheduleId : null,
+          action !== "create" && action !== "list"
+            ? (request as { scheduleId: string }).scheduleId
+            : null,
           `agent ${principal.agentId} (${principal.login}): approval required — ${classification.approvalReasons.join("; ")}`,
         );
         deps.audit("agent.schedule.approval-required", {
@@ -1330,11 +1453,16 @@ export async function executeAgentScheduleAction(
             : deps.stores.goals
               ? await deps.stores.goals.list()
               : [];
-      await recordOutcome("success", null, `agent ${principal.agentId} (${principal.login}) listed ${items.length} ${kind} schedule(s)`);
+      await recordOutcome(
+        "success",
+        null,
+        `agent ${principal.agentId} (${principal.login}) listed ${items.length} ${kind} schedule(s)`,
+      );
       return { ok: true, schedule: items };
     }
     if (request.action === "create" && request.kind === "workflow-stage") {
-      if (!deps.stores.stages) return deny("No stage schedule store is available on this channel.", null);
+      if (!deps.stores.stages)
+        return deny("No stage schedule store is available on this channel.", null);
       const created = await deps.stores.stages.create({
         jobId: request.jobId,
         nodePath: request.nodePath,
@@ -1345,7 +1473,11 @@ export async function executeAgentScheduleAction(
         provenance,
       });
       const def = created.definition as Record<string, unknown>;
-      await recordOutcome("success", created.id, `agent ${principal.agentId} (${principal.login}) created stage-schedule ${created.id} (${request.jobId} ${String(def.stageId ?? request.nodePath)})`);
+      await recordOutcome(
+        "success",
+        created.id,
+        `agent ${principal.agentId} (${principal.login}) created stage-schedule ${created.id} (${request.jobId} ${String(def.stageId ?? request.nodePath)})`,
+      );
       const event = auditEventFor(action);
       if (event) {
         deps.audit(event, {
@@ -1361,7 +1493,8 @@ export async function executeAgentScheduleAction(
       return { ok: true, scheduleId: created.id, schedule: created };
     }
     if (request.action === "create" && request.kind === "sdk") {
-      if (!deps.stores.sdk) return deny("No SDK schedule store is available on this channel.", null);
+      if (!deps.stores.sdk)
+        return deny("No SDK schedule store is available on this channel.", null);
       const payload =
         request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)
           ? {
@@ -1373,18 +1506,41 @@ export async function executeAgentScheduleAction(
               executionMode: request.executionMode ?? "deterministic",
               provenance,
             };
-      const created = await deps.stores.sdk.create({ timing: request.timing, callback: request.callback, payload });
-      await recordOutcome("success", created.id, `agent ${principal.agentId} (${principal.login}) created schedule ${created.id}`);
+      const created = await deps.stores.sdk.create({
+        timing: request.timing,
+        callback: request.callback,
+        payload,
+      });
+      await recordOutcome(
+        "success",
+        created.id,
+        `agent ${principal.agentId} (${principal.login}) created schedule ${created.id}`,
+      );
       const event = auditEventFor(action);
-      if (event) deps.audit(event, { scheduleId: created.id, callback: created.callback, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+      if (event)
+        deps.audit(event, {
+          scheduleId: created.id,
+          callback: created.callback,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
       return { ok: true, scheduleId: created.id, schedule: created };
     }
     if (request.action === "create" && request.kind === "goal") {
-      if (!deps.stores.goals) return deny("No goal schedule store is available on this channel.", null);
+      if (!deps.stores.goals)
+        return deny("No goal schedule store is available on this channel.", null);
       const goal = { ...(request.goal as Record<string, unknown>), provenance };
       const created = await deps.stores.goals.add(goal, principal.login);
-      const createdId = typeof created.id === "string" ? created.id : String((request.goal as Record<string, unknown>).id ?? "");
-      await recordOutcome("success", createdId, `agent ${principal.agentId} (${principal.login}) created goal ${createdId}`);
+      const createdId =
+        typeof created.id === "string"
+          ? created.id
+          : String((request.goal as Record<string, unknown>).id ?? "");
+      await recordOutcome(
+        "success",
+        createdId,
+        `agent ${principal.agentId} (${principal.login}) created goal ${createdId}`,
+      );
       return { ok: true, scheduleId: createdId, schedule: created };
     }
     const scheduleId = (request as { scheduleId: string }).scheduleId;
@@ -1393,43 +1549,106 @@ export async function executeAgentScheduleAction(
       if (!sdk) return deny("No SDK schedule store is available on this channel.", scheduleId);
       if (request.action === "delete") {
         const cancelled = await sdk.cancel(scheduleId);
-        if (!cancelled) return { ok: false, code: "not-found", reason: `Schedule '${scheduleId}' was not found.` };
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) deleted schedule ${scheduleId}`);
-        deps.audit("schedule.cancelled", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        if (!cancelled)
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Schedule '${scheduleId}' was not found.`,
+          };
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) deleted schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.cancelled", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId };
       }
       if (request.action === "pause") {
-        if (!sdk.pause) return { ok: false, code: "unsupported", reason: "Pause is not supported on this channel." };
+        if (!sdk.pause)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Pause is not supported on this channel.",
+          };
         const paused = await sdk.pause(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) paused schedule ${scheduleId}`);
-        deps.audit("schedule.paused", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) paused schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.paused", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId, schedule: paused };
       }
       if (request.action === "resume") {
-        if (!sdk.resume) return { ok: false, code: "unsupported", reason: "Resume is not supported on this channel." };
+        if (!sdk.resume)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Resume is not supported on this channel.",
+          };
         const resumed = await sdk.resume(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) resumed schedule ${scheduleId}`);
-        deps.audit("schedule.resumed", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) resumed schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.resumed", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId, schedule: resumed };
       }
       if (request.action === "trigger") {
-        if (!sdk.trigger) return { ok: false, code: "unsupported", reason: "Trigger is not supported on this channel." };
+        if (!sdk.trigger)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Trigger is not supported on this channel.",
+          };
         await sdk.trigger(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) triggered schedule ${scheduleId}`);
-        deps.audit("schedule.triggered", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) triggered schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.triggered", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId };
       }
       // update (sdk): cancel + recreate via the adapter's update when present, else cancel + create.
       if (request.action === "update") {
-        const updateReq = request as Extract<AgentScheduleActionRequest, { action: "update"; kind: "sdk" }>;
+        const updateReq = request as Extract<
+          AgentScheduleActionRequest,
+          { action: "update"; kind: "sdk" }
+        >;
         if (sdk.update) {
           const priorPayload =
-            targetSdk?.payload && typeof targetSdk.payload === "object" && !Array.isArray(targetSdk.payload)
-              ? targetSdk.payload as Record<string, unknown>
+            targetSdk?.payload &&
+            typeof targetSdk.payload === "object" &&
+            !Array.isArray(targetSdk.payload)
+              ? (targetSdk.payload as Record<string, unknown>)
               : {};
           const suppliedPayload =
-            updateReq.payload && typeof updateReq.payload === "object" && !Array.isArray(updateReq.payload)
-              ? updateReq.payload as Record<string, unknown>
+            updateReq.payload &&
+            typeof updateReq.payload === "object" &&
+            !Array.isArray(updateReq.payload)
+              ? (updateReq.payload as Record<string, unknown>)
               : {};
           const payload = {
             ...priorPayload,
@@ -1445,20 +1664,53 @@ export async function executeAgentScheduleAction(
             timing: updateReq.timing,
             payload: Object.keys(payload).length > 0 ? payload : updateReq.payload,
           });
-          await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) updated schedule ${scheduleId}`);
-          deps.audit("schedule.updated", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+          await recordOutcome(
+            "success",
+            scheduleId,
+            `agent ${principal.agentId} (${principal.login}) updated schedule ${scheduleId}`,
+          );
+          deps.audit("schedule.updated", {
+            scheduleId,
+            agentId: principal.agentId,
+            principal: principal.login,
+            origin: "agent",
+          });
           return { ok: true, scheduleId, schedule: updated };
         }
         const timing = updateReq.timing ?? timingOfSdkSchedule(targetSdk as AgentScheduleItem);
-        if (!timing || !targetSdk) return { ok: false, code: "error", reason: "Cannot determine the schedule's current timing to update it." };
+        if (!timing || !targetSdk)
+          return {
+            ok: false,
+            code: "error",
+            reason: "Cannot determine the schedule's current timing to update it.",
+          };
         await sdk.cancel(scheduleId);
         const payload =
-          updateReq.payload && typeof updateReq.payload === "object" && !Array.isArray(updateReq.payload)
+          updateReq.payload &&
+          typeof updateReq.payload === "object" &&
+          !Array.isArray(updateReq.payload)
             ? { ...(updateReq.payload as Record<string, unknown>), provenance }
-            : { ...(targetSdk.payload as Record<string, unknown> | undefined), provenance };
-        const created = await sdk.create({ timing, callback: targetSdk.callback, payload });
-        await recordOutcome("success", created.id, `agent ${principal.agentId} (${principal.login}) updated schedule ${scheduleId} (recreated as ${created.id})`);
-        deps.audit("schedule.updated", { scheduleId, newScheduleId: created.id, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+            : {
+                ...(targetSdk.payload as Record<string, unknown> | undefined),
+                provenance,
+              };
+        const created = await sdk.create({
+          timing,
+          callback: targetSdk.callback,
+          payload,
+        });
+        await recordOutcome(
+          "success",
+          created.id,
+          `agent ${principal.agentId} (${principal.login}) updated schedule ${scheduleId} (recreated as ${created.id})`,
+        );
+        deps.audit("schedule.updated", {
+          scheduleId,
+          newScheduleId: created.id,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId: created.id, schedule: created };
       }
     } else if (kind === "workflow-stage") {
@@ -1466,36 +1718,100 @@ export async function executeAgentScheduleAction(
       if (!stages) return deny("No stage schedule store is available on this channel.", scheduleId);
       if (request.action === "delete") {
         const cancelled = await stages.cancel(scheduleId);
-        if (!cancelled) return { ok: false, code: "not-found", reason: `Stage-schedule '${scheduleId}' was not found.` };
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) deleted stage-schedule ${scheduleId}`);
-        deps.audit("schedule.cancelled", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        if (!cancelled)
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Stage-schedule '${scheduleId}' was not found.`,
+          };
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) deleted stage-schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.cancelled", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId };
       }
       if (request.action === "pause") {
-        if (!stages.pause) return { ok: false, code: "unsupported", reason: "Pause is not supported on this channel." };
+        if (!stages.pause)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Pause is not supported on this channel.",
+          };
         const paused = await stages.pause(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) paused stage-schedule ${scheduleId}`);
-        deps.audit("schedule.paused", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) paused stage-schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.paused", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId, schedule: paused };
       }
       if (request.action === "resume") {
-        if (!stages.resume) return { ok: false, code: "unsupported", reason: "Resume is not supported on this channel." };
+        if (!stages.resume)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Resume is not supported on this channel.",
+          };
         const resumed = await stages.resume(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) resumed stage-schedule ${scheduleId}`);
-        deps.audit("schedule.resumed", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) resumed stage-schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.resumed", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId, schedule: resumed };
       }
       if (request.action === "trigger") {
-        if (!stages.trigger) return { ok: false, code: "unsupported", reason: "Trigger is not supported on this channel." };
+        if (!stages.trigger)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Trigger is not supported on this channel.",
+          };
         await stages.trigger(scheduleId);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) triggered stage-schedule ${scheduleId}`);
-        deps.audit("schedule.triggered", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) triggered stage-schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.triggered", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId };
       }
       // update (workflow-stage): re-time through the management service (same record id).
       if (request.action === "update") {
-        if (!stages.update) return { ok: false, code: "unsupported", reason: "Update is not supported on this channel." };
-        const updateReq = request as Extract<AgentScheduleActionRequest, { action: "update"; kind: "workflow-stage" }>;
+        if (!stages.update)
+          return {
+            ok: false,
+            code: "unsupported",
+            reason: "Update is not supported on this channel.",
+          };
+        const updateReq = request as Extract<
+          AgentScheduleActionRequest,
+          { action: "update"; kind: "workflow-stage" }
+        >;
         const updated = await stages.update(scheduleId, {
           timing: updateReq.timing,
           reason: updateReq.reason,
@@ -1503,8 +1819,17 @@ export async function executeAgentScheduleAction(
           // for a sub-daily re-time.
           ...(updateReq.subDailyOptIn === true ? { subDailyOptIn: true } : {}),
         });
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) updated stage-schedule ${scheduleId}`);
-        deps.audit("schedule.updated", { scheduleId, agentId: principal.agentId, principal: principal.login, origin: "agent" });
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) updated stage-schedule ${scheduleId}`,
+        );
+        deps.audit("schedule.updated", {
+          scheduleId,
+          agentId: principal.agentId,
+          principal: principal.login,
+          origin: "agent",
+        });
         return { ok: true, scheduleId, schedule: updated };
       }
     } else {
@@ -1512,39 +1837,84 @@ export async function executeAgentScheduleAction(
       if (!goals) return deny("No goal schedule store is available on this channel.", scheduleId);
       if (request.action === "delete") {
         const removed = await goals.remove(scheduleId, principal.login);
-        if (!removed) return { ok: false, code: "not-found", reason: `Goal '${scheduleId}' was not found.` };
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) deleted goal ${scheduleId}`);
+        if (!removed)
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Goal '${scheduleId}' was not found.`,
+          };
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) deleted goal ${scheduleId}`,
+        );
         return { ok: true, scheduleId };
       }
       if (request.action === "pause") {
         const ok = await goals.setEnabled(scheduleId, false, principal.login);
-        if (!ok) return { ok: false, code: "not-found", reason: `Goal '${scheduleId}' was not found.` };
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) paused goal ${scheduleId}`);
+        if (!ok)
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Goal '${scheduleId}' was not found.`,
+          };
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) paused goal ${scheduleId}`,
+        );
         return { ok: true, scheduleId };
       }
       if (request.action === "resume") {
         const ok = await goals.setEnabled(scheduleId, true, principal.login);
-        if (!ok) return { ok: false, code: "not-found", reason: `Goal '${scheduleId}' was not found.` };
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) resumed goal ${scheduleId}`);
+        if (!ok)
+          return {
+            ok: false,
+            code: "not-found",
+            reason: `Goal '${scheduleId}' was not found.`,
+          };
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) resumed goal ${scheduleId}`,
+        );
         return { ok: true, scheduleId };
       }
       if (request.action === "trigger") {
         await goals.trigger(scheduleId, principal.login);
-        await recordOutcome("success", scheduleId, `agent ${principal.agentId} (${principal.login}) triggered goal ${scheduleId}`);
+        await recordOutcome(
+          "success",
+          scheduleId,
+          `agent ${principal.agentId} (${principal.login}) triggered goal ${scheduleId}`,
+        );
         return { ok: true, scheduleId };
       }
       // update (goal): remove + re-add under the same id (cancel+recreate, #273 shape).
       if (request.action === "update") {
-        const updateReq = request as Extract<AgentScheduleActionRequest, { action: "update"; kind: "goal" }>;
+        const updateReq = request as Extract<
+          AgentScheduleActionRequest,
+          { action: "update"; kind: "goal" }
+        >;
         await goals.remove(scheduleId, principal.login);
-        const goal = { ...(updateReq.goal as Record<string, unknown>), provenance };
+        const goal = {
+          ...(updateReq.goal as Record<string, unknown>),
+          provenance,
+        };
         const created = await goals.add(goal, principal.login);
         const createdId = typeof created.id === "string" ? created.id : scheduleId;
-        await recordOutcome("success", createdId, `agent ${principal.agentId} (${principal.login}) updated goal ${scheduleId}`);
+        await recordOutcome(
+          "success",
+          createdId,
+          `agent ${principal.agentId} (${principal.login}) updated goal ${scheduleId}`,
+        );
         return { ok: true, scheduleId: createdId, schedule: created };
       }
     }
-    return { ok: false, code: "error", reason: `Action '${action}' on kind '${kind}' is not implemented.` };
+    return {
+      ok: false,
+      code: "error",
+      reason: `Action '${action}' on kind '${kind}' is not implemented.`,
+    };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     try {
@@ -1598,7 +1968,9 @@ export async function createPausedAgentSdkScheduleRecord(
       type: input.timing.type,
       payload: input.payload,
       ...(input.timing.type === "cron" ? { cron: input.timing.cron } : {}),
-      ...(input.timing.type === "interval" ? { intervalSeconds: input.timing.intervalSeconds } : {}),
+      ...(input.timing.type === "interval"
+        ? { intervalSeconds: input.timing.intervalSeconds }
+        : {}),
       ...(input.timing.type === "scheduled" ? { time: input.timing.time } : {}),
       ...(input.timing.type === "delayed" ? { delayInSeconds: input.timing.delayInSeconds } : {}),
       ownerLogin: owner,
@@ -1644,7 +2016,10 @@ export function unifiedRecordToAgentSdkScheduleItem(
 ): AgentScheduleItem {
   const def = record.definition as Record<string, unknown>;
   const type =
-    def.type === "cron" || def.type === "interval" || def.type === "scheduled" || def.type === "delayed"
+    def.type === "cron" ||
+    def.type === "interval" ||
+    def.type === "scheduled" ||
+    def.type === "delayed"
       ? def.type
       : "interval";
   return {
@@ -1718,7 +2093,8 @@ export function nlqPortToScheduleAlarms(
   port: NLQSchedulingPort,
   resolveFloor?: () => Promise<number>,
 ): ScheduleAlarms {
-  const floorSeconds = async () => (await resolveFloor?.()) ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
+  const floorSeconds = async () =>
+    (await resolveFloor?.()) ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS;
   const floorTiming = (timing: ResolvedScheduleTiming): ScheduleFloorTiming =>
     timing.type === "cron"
       ? { type: "cron", cron: timing.cron }
@@ -1743,11 +2119,17 @@ export function nlqPortToScheduleAlarms(
       // arm (default idempotent: true); interval arms take no options.
       const idempotent = options?.idempotent ?? true;
       if (timing.type === "cron")
-        return port.schedule(timing.cron, callback, payload, { idempotent }).then((s) => s as unknown as ScheduleAlarmLike);
+        return port
+          .schedule(timing.cron, callback, payload, { idempotent })
+          .then((s) => s as unknown as ScheduleAlarmLike);
       if (timing.type === "interval")
-        return port.scheduleEvery(timing.intervalSeconds, callback, payload).then((s) => s as unknown as ScheduleAlarmLike);
+        return port
+          .scheduleEvery(timing.intervalSeconds, callback, payload)
+          .then((s) => s as unknown as ScheduleAlarmLike);
       return port
-        .schedule(new Date(timing.time * 1000), callback, payload, { idempotent })
+        .schedule(new Date(timing.time * 1000), callback, payload, {
+          idempotent,
+        })
         .then((s) => s as unknown as ScheduleAlarmLike);
     },
   };
@@ -1781,12 +2163,15 @@ export function nlqPortToAgentSdkAdapter(
   },
   management?: AgentSdkScheduleManagement,
 ): AgentSdkScheduleAdapter {
-  const managementDeps = management && store
-    ? { store, alarms: management.alarms, allowPausedTrigger: opts?.allowPausedTrigger }
-    : undefined;
-  const managedRecord = async (
-    operation: Promise<UnifiedOpResult>,
-  ): Promise<AgentScheduleItem> => {
+  const managementDeps =
+    management && store
+      ? {
+          store,
+          alarms: management.alarms,
+          allowPausedTrigger: opts?.allowPausedTrigger,
+        }
+      : undefined;
+  const managedRecord = async (operation: Promise<UnifiedOpResult>): Promise<AgentScheduleItem> => {
     const result = await operation;
     if (!result.ok) throw new Error(result.error);
     return unifiedRecordToAgentSdkScheduleItem(result.record);
@@ -1815,7 +2200,12 @@ export function nlqPortToAgentSdkAdapter(
       return stored.find((item) => item.id === id);
     },
     create: async ({ timing, callback, payload }) =>
-      createPausedAgentSdkScheduleRecord(store, { timing, callback, payload }, new Date().toISOString(), opts),
+      createPausedAgentSdkScheduleRecord(
+        store,
+        { timing, callback, payload },
+        new Date().toISOString(),
+        opts,
+      ),
     cancel: async (id) => {
       const cancelled = await port.cancelSchedule(id);
       if (cancelled) {
@@ -1840,18 +2230,11 @@ export function nlqPortToAgentSdkAdapter(
           resume: (id: string) =>
             managedRecord(resumeUnifiedSchedule(managementDeps, id, management.nowIso())),
           trigger: async (id: string) => {
-            const result = await triggerUnifiedSchedule(
-              managementDeps,
-              id,
-              management.runCallback,
-            );
+            const result = await triggerUnifiedSchedule(managementDeps, id, management.runCallback);
             if (!result.ok) throw new Error(result.error);
             return { scheduleId: result.scheduleId, callback: result.callback };
           },
-          update: async (
-            id: string,
-            input: { timing?: AgentSdkTiming; payload?: unknown },
-          ) => {
+          update: async (id: string, input: { timing?: AgentSdkTiming; payload?: unknown }) => {
             const timing = input.timing;
             if (timing && timing.type !== "cron" && timing.type !== "interval") {
               throw new Error("Schedule updates support cron and interval timing only.");
@@ -1864,7 +2247,10 @@ export function nlqPortToAgentSdkAdapter(
                   ...(timing
                     ? timing.type === "cron"
                       ? { scheduleType: "cron", cron: timing.cron }
-                      : { scheduleType: "interval", intervalSeconds: timing.intervalSeconds }
+                      : {
+                          scheduleType: "interval",
+                          intervalSeconds: timing.intervalSeconds,
+                        }
                     : {}),
                   ...(input.payload !== undefined ? { payload: input.payload } : {}),
                 },

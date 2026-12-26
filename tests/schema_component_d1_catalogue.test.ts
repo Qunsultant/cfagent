@@ -64,12 +64,28 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     const laterSchemaStatements = laterStatements.filter(
       (s) =>
         ["create_table", "create_index", "alter_table"].includes(classifyDdlStatement(s).kind) &&
-        // eneo_s8 rebuild staging create + rename fold into the
-        // target table's create entry; no separate catalogue entry.
-        !s.includes("agent_billing_policy__s8"),
+        // A rebuild RENAME alter is not a catalogue entry; the
+        // final table's create entry carries it (ENEO S8 #6128).
+        !/ALTER\s+TABLE\s+["`]?\w+["`]?\s+RENAME\s+TO/i.test(s),
     );
+    // A table-rebuild rename (ENEO S8 #6128:
+    // agent_billing_policy__s8 -> agent_billing_policy) supersedes
+    // the legacy table's initial create entry: the catalogue
+    // holds one create per final table, so each rename whose
+    // target was created in the initial schema subtracts one.
+    const initialTables = new Set(
+      splitSqlBreakpoints(INITIAL_SCHEMA_SQL)
+        .map((s) => s.match(/CREATE TABLE(?: IF NOT EXISTS)?\s+["`]?(\w+)["`]?/i)?.[1])
+        .filter((n) => n !== undefined),
+    );
+    const supersededCreates = laterStatements.filter((s) => {
+      const m = s.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i);
+      return m !== null && initialTables.has(m[2]);
+    }).length;
     const expectedSchemaCount =
-      splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length + laterSchemaStatements.length;
+      splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length +
+      laterSchemaStatements.length -
+      supersededCreates;
     // Issue #7353 — version 3 (the 0002 restore) enters the
     // catalogue as seed entries under its migration version.
     const restoreStatements = DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
@@ -104,12 +120,12 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
     expect(versions).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
 
     const allCodes = new Set<string>();
@@ -158,7 +174,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       if (
@@ -166,6 +182,12 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
         migration.tag === "0011_join_tables_6118" ||
         migration.tag === "20261220044000_job_enriched_datasets_7838" ||
         migration.tag === "20261224150000_eneo_s6_tenant_fk_6122" ||
+        // ENEO S8 (#6128) is a table-rebuild migration like
+        // 0006/0011: its SQL (PRAGMA, INSERT..SELECT copies,
+        // DROP + RENAME) is not assemblable from the
+        // current-schema catalogue entries, whose billing-policy
+        // create already carries the final name/shape. The
+        // equality pin below still executes its full SQL.
         migration.tag === "20261225160000_eneo_s8_json_6128" ||
         migration.version === 1
       ) {
@@ -174,8 +196,16 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes
         .map((code) => catalogue.get(code).statement.trim().replace(/;+$/, ""))
-        .join(";\n");
-      const actual = d1MigrationSql(migration.version).trim().replace(/;+$/, "");
+        .join(";\n")
+        // The catalogue create shape folds in the ENEO S6
+        // tenant FK added by the later excluded rebuild
+        // migration; the creating migration's own SQL does not
+        // carry it yet. The equality pin verifies the FK.
+        .replace(/\n, FOREIGN KEY \("tenant_id"\) REFERENCES "tenants"\("id"\)\)/g, "\n)");
+      const actual = d1MigrationSql(migration.version)
+        .trim()
+        .replace(/;+$/, "")
+        .replace(/\n, FOREIGN KEY \("tenant_id"\) REFERENCES "tenants"\("id"\)\)/g, "\n)");
       expect(actual).toBe(assembled);
       // Issue #7353 — the assembly is a real content pin, not just
       // a codes round-trip: the catalogue-assembled SQL equals the
@@ -204,19 +234,34 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     const fromCatalogue = await buildModelFromSql(
       catalogue
         .byKind("schema")
-        .filter((e) => !e.code.includes(".alter_table_drop_column_"))
+        // Create entries carry the folded current shape:
+        // ALTER-added columns are already in the create, and
+        // dropped columns already out of it, so executing the
+        // alter entries again would duplicate / fail.
+        .filter(
+          (e) =>
+            !e.code.includes(".alter_table_drop_column_") &&
+            !e.code.includes(".alter_table_add_column_"),
+        )
         .map((e) => e.statement),
     );
     const fromExternalSql = await buildModelFromSql([
       ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
-      ...GENERATED_SQL_MIGRATIONS.filter(
-        (m) =>
-          m.version > 2 &&
-          m.tag !== "0006_key_atomization_6117" &&
-          m.tag !== "0011_join_tables_6118" &&
-          m.tag !== "20261220044000_job_enriched_datasets_7838" &&
-          m.tag !== "20261224150000_eneo_s6_tenant_fk_6122",
-      ).flatMap((m) => splitSqlBreakpoints(m.sql)),
+      ...GENERATED_SQL_MIGRATIONS
+        // ENEO S6 tenant-FK rebuilds are included here: the
+        // catalogue folds their FKs into the current shapes,
+        // so the external model must execute them to compare
+        // like with like (they stay excluded from catalogue
+        // entry derivation above, where they would duplicate
+        // create codes).
+        .filter(
+          (m) =>
+            m.version > 2 &&
+            m.tag !== "0006_key_atomization_6117" &&
+            m.tag !== "0011_join_tables_6118" &&
+            m.tag !== "20261220044000_job_enriched_datasets_7838",
+        )
+        .flatMap((m) => splitSqlBreakpoints(m.sql)),
     ]);
     const diff = diffSchema(fromCatalogue, fromExternalSql);
     expect(diff.missingTables).toEqual([]);

@@ -37,9 +37,8 @@ import {
   pickExpiry,
   structuresForOutlook,
   toResearchLeg,
-  type ChainSnapshot,
-  type ResearchDataProvider,
 } from "./researchPipeline";
+import type { ChainSnapshot, ResearchDataProvider } from "./researchTypes";
 import type { ResearchConfig } from "./researchConfig";
 import { RESEARCH_CONFIG_DEFAULTS } from "./researchConfig";
 import {
@@ -49,10 +48,7 @@ import {
   type Outlook,
 } from "./researchGates";
 import type { ResearchLeg, StructureEconomics } from "./researchEconomics";
-import {
-  catalogIdsForResearchStructure,
-  researchStructureForCatalogId,
-} from "@supra/res/taxonomy";
+import { catalogIdsForResearchStructure, researchStructureForCatalogId } from "@supra/res/taxonomy";
 import {
   buildScenario,
   evaluateScenarioGrid,
@@ -63,7 +59,7 @@ import type { GoalKind } from "./goalScenarioStore";
 import type { TrackRecord } from "./researchTrackRecord";
 import type { CorrelationEstimate } from "./correlationService";
 import { defaultRegistry } from "../trading";
-import type { OptionThesis } from "../trading";
+import type { OptionThesis } from "../trading/options/strategyRequest";
 import {
   gateComposedCandidate,
   graphFromResearchLegs,
@@ -75,112 +71,23 @@ import {
   type StrategyGraph,
 } from "./strategyComposition";
 
-/* ------------------------------------------------------------------ */
-/* Shared types                                                        */
-/* ------------------------------------------------------------------ */
+export type {
+  DiscoveryCandidate,
+  DiscoveryRejected,
+  FitComponent,
+  NameDiscoveryResult,
+  NameFit,
+  StrategyDiscoveryResult,
+} from "./researchDiscoveryTypes";
+import type {
+  DiscoveryCandidate,
+  DiscoveryRejected,
+  FitComponent,
+  NameDiscoveryResult,
+  NameFit,
+  StrategyDiscoveryResult,
+} from "./researchDiscoveryTypes";
 
-export interface DiscoveryCandidate {
-  symbol: string;
-  /** Dominant economics family / pipeline structure id used for gating. */
-  structure: string;
-  /** Full identity (hybrid names live here, e.g. "Iron Condor + Call Butterfly"). */
-  label: string;
-  source: "catalog" | "composed";
-  operator?: string;
-  legs: ResearchLeg[];
-  /**
-   * #1256 remainder — nullable: the kernel candidate contract allows
-   * economics null (unpriced ⇒ Unverified, never fabricated), and the
-   * discovery contract must be able to carry such a candidate back
-   * from a kernel run instead of dropping it or inventing figures.
-   * Every consumer must handle null explicitly (absent, never zero).
-   */
-  economics: StructureEconomics | null;
-  status: IdeaStatus;
-  provenance: ChainProvenance;
-  definedRisk: boolean;
-  marginEstimate: number | null;
-  assignmentRisk: boolean;
-  gateReasons: string[];
-  limitations: string[];
-  scenario: {
-    worstPnlTotal: number;
-    meanPnlTotal: number;
-    bestPnlTotal: number;
-    withinConstraints: boolean;
-  };
-}
-
-export interface DiscoveryRejected {
-  structure: string;
-  reason: string;
-}
-
-export interface NameDiscoveryResult {
-  symbol: string;
-  outlook: Outlook;
-  provenance: ChainProvenance;
-  candidates: DiscoveryCandidate[];
-  rejected: DiscoveryRejected[];
-  /** Catalog ids admissible for the outlook that this phase cannot yet construct from a provider chain. */
-  notConstructible: string[];
-  /** Catalog ids the thesis gate does not admit for this outlook (counted, listed in full). */
-  inadmissibleCatalogIds: string[];
-  limitations: string[];
-}
-
-export type FitComponent =
-  | "liquidity"
-  | "ivFit"
-  | "termStructureFit"
-  | "earningsDistance"
-  | "correlation"
-  | "trackRecord";
-
-export interface NameFit {
-  symbol: string;
-  structure: string;
-  status: IdeaStatus;
-  provenance: ChainProvenance;
-  fitScore: number;
-  components: Record<FitComponent, number | null>;
-  missingComponents: FitComponent[];
-  /**
-   * #1256 remainder — nullable, mirroring DiscoveryCandidate: a fit
-   * whose candidate carries no economics reports economics absent,
-   * never a zero-filled summary.
-   */
-  economics: {
-    netDebit: number;
-    netCredit: number;
-    maxLoss: number;
-    maxGain: number | null;
-  } | null;
-  /**
-   * #1256 — genuine falsification evidence for this fit, built by
-   * buildFitFalsificationEvidence at discovery time from the fit's
-   * own evaluated record (gate verdict + live chain/quote session +
-   * evaluated components). Absent ⇒ the kernel's falsify stage
-   * demotes the fit to unverified (never silently qualified).
-   */
-  falsificationEvidence?: string;
-}
-
-/**
- * #1256 — build genuine falsification evidence for a strategy→name
- * fit. This is NOT a placeholder: every element names an evaluation
- * that actually ran in discoverNamesForStrategy for this symbol —
- * the structure passed gateComposedCandidate (falsificationPresent)
- * against the live quote + chain, and the fit components were
- * computed from that same session. A ranked fit has passed every
- * falsifying condition the path checks (no quote, no chain,
- * unbuildable structure, gate rejection, null economics — each lands
- * the symbol in `rejected`, never in `ranked`), so the evidence
- * records those checks as evaluated-and-not-triggered, with their
- * inputs. Two fits with different evaluated records produce
- * different strings; a fit with no evaluated record carries no
- * evidence at all (undefined), and falsify demotes it.
- */
 export function buildFitFalsificationEvidence(input: {
   symbol: string;
   structure: string;
@@ -205,13 +112,6 @@ export function buildFitFalsificationEvidence(input: {
     `fitScore ${input.fitScore}; gate reasons: ${input.gateReasons.length > 0 ? input.gateReasons.join(" ") : "none"}; ` +
     `invalidation checked and not triggered: no-quote / no-chain / unbuildable-structure / gate-rejected / null-economics (symbol ranked, not rejected).`
   );
-}
-
-export interface StrategyDiscoveryResult {
-  structure: string;
-  ranked: NameFit[];
-  rejected: Array<{ symbol: string; reason: string }>;
-  limitations: string[];
 }
 
 export interface DiscoveryDeps {
@@ -378,7 +278,7 @@ export async function discoverStrategiesForName(
     now?: number;
     /** An existing losing vertical to repair into a butterfly candidate. */
     repairPosition?: { legs: ResearchLeg[]; currentPnlPerUnit: number };
-  }
+  },
 ): Promise<NameDiscoveryResult> {
   const now = opts.now ?? Date.now();
   const symbol = opts.symbol.toUpperCase();
@@ -396,12 +296,16 @@ export async function discoverStrategiesForName(
 
   const quote = await deps.provider.getQuote(symbol);
   if (!quote) {
-    limitations.push(`No quote available for ${symbol}; discovery cannot run — nothing was estimated.`);
+    limitations.push(
+      `No quote available for ${symbol}; discovery cannot run — nothing was estimated.`,
+    );
     return base;
   }
   const chain = await deps.provider.getChain(symbol);
   if (!chain || chain.provenance === "unavailable" || chain.expiries.length === 0) {
-    limitations.push(`No option chain available for ${symbol}; discovery cannot run — nothing was estimated.`);
+    limitations.push(
+      `No option chain available for ${symbol}; discovery cannot run — nothing was estimated.`,
+    );
     return base;
   }
   const spot = quote.price;
@@ -421,11 +325,20 @@ export async function discoverStrategiesForName(
   const constructedCatalogIds = new Set<string>();
 
   // (a) Pipeline structures for the outlook — the pipeline's own builder.
-  for (const name of structuresForOutlook(opts.outlook, config.ownershipStrategiesAllowed, config.pmccEnabled)) {
+  for (const name of structuresForOutlook(
+    opts.outlook,
+    config.ownershipStrategiesAllowed,
+    config.pmccEnabled,
+  )) {
     const structure = buildStructure(name, chain, spot, config);
     if (!structure) continue;
     built.push({
-      graph: graphFromResearchLegs({ id: name, label: name, source: "catalog", legs: structure.legs }),
+      graph: graphFromResearchLegs({
+        id: name,
+        label: name,
+        source: "catalog",
+        legs: structure.legs,
+      }),
       structure: name,
       label: name,
       source: "catalog",
@@ -511,7 +424,10 @@ export async function discoverStrategiesForName(
         source: "composed",
       });
     } else {
-      base.rejected.push({ structure: "butterfly", reason: `Repair refused: ${repaired.reason}` });
+      base.rejected.push({
+        structure: "butterfly",
+        reason: `Repair refused: ${repaired.reason}`,
+      });
     }
   }
 
@@ -548,7 +464,7 @@ export async function discoverStrategiesForName(
       STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
       b.scenario.worstPnlTotal - a.scenario.worstPnlTotal ||
       b.scenario.meanPnlTotal - a.scenario.meanPnlTotal ||
-      a.structure.localeCompare(b.structure)
+      a.structure.localeCompare(b.structure),
   );
   base.provenance = provenance;
   if (provenance === "calibrated") {
@@ -596,7 +512,7 @@ export async function discoverNamesForStrategy(
     universe?: string;
     goalKind?: GoalKind;
     now?: number;
-  }
+  },
 ): Promise<StrategyDiscoveryResult> {
   const now = opts.now ?? Date.now();
   const limitations: string[] = [];
@@ -614,12 +530,18 @@ export async function discoverNamesForStrategy(
   for (const symbol of symbols) {
     const quote = await deps.provider.getQuote(symbol);
     if (!quote) {
-      rejected.push({ symbol, reason: "No quote available; not scored (nothing estimated)." });
+      rejected.push({
+        symbol,
+        reason: "No quote available; not scored (nothing estimated).",
+      });
       continue;
     }
     const chain = await deps.provider.getChain(symbol);
     if (!chain || chain.provenance === "unavailable" || chain.expiries.length === 0) {
-      rejected.push({ symbol, reason: "No option chain available; not scored (nothing estimated)." });
+      rejected.push({
+        symbol,
+        reason: "No option chain available; not scored (nothing estimated).",
+      });
       continue;
     }
     const spot = quote.price;
@@ -728,7 +650,7 @@ export async function discoverNamesForStrategy(
         return clamp01(
           0.5 * clamp01((leg.openInterest ?? 0) / (config.minOpenInterest * 4)) +
             0.3 * clamp01((leg.volume ?? 0) / (config.minOptionVolume * 4)) +
-            0.2 * clamp01(1 - spreadPct / config.maxSpreadPct)
+            0.2 * clamp01(1 - spreadPct / config.maxSpreadPct),
         );
       });
       components.liquidity = Number((perLeg.reduce((s, v) => s + v, 0) / perLeg.length).toFixed(4));
@@ -740,22 +662,25 @@ export async function discoverNamesForStrategy(
     // #926: no chain IV means ivFit stays missing (excluded from the
     // fitScore by the missing-components rule below) — never a score
     // computed from an assumed 0.4.
-    components.ivFit = atm == null
-      ? null
-      : Number(clamp01(1 - Math.abs(atm - targetIv) / targetIv).toFixed(4));
+    components.ivFit =
+      atm == null ? null : Number(clamp01(1 - Math.abs(atm - targetIv) / targetIv).toFixed(4));
 
     if (chain.expiries.length >= 2) {
       const sorted = [...chain.expiries].sort((a, b) => a.dte - b.dte);
       const nearIv = expiryAtmIv(chain, sorted[0].expiry, spot);
       const farIv = expiryAtmIv(chain, sorted[sorted.length - 1].expiry, spot);
       if (nearIv != null && farIv != null) {
-        components.termStructureFit = Number(clamp01(1 - Math.abs(farIv - nearIv) / 0.2).toFixed(4));
+        components.termStructureFit = Number(
+          clamp01(1 - Math.abs(farIv - nearIv) / 0.2).toFixed(4),
+        );
       }
     }
 
     const catalysts = await deps.provider.getCatalysts(symbol);
     if (catalysts === null) {
-      limitations.push(`${symbol}: catalyst feed unavailable — earnings-distance component absent (not estimated).`);
+      limitations.push(
+        `${symbol}: catalyst feed unavailable — earnings-distance component absent (not estimated).`,
+      );
     } else {
       const dated = catalysts
         .filter((c) => c.date && /earn/i.test(c.description))
@@ -777,7 +702,7 @@ export async function discoverNamesForStrategy(
         (idea) =>
           idea.symbol.toUpperCase() === symbol &&
           structureFamily(idea.structure) === family &&
-          idea.evaluation != null
+          idea.evaluation != null,
       );
       if (rows.length > 0) {
         const wins = rows.filter((idea) => (idea.evaluation!.pnlEstimatePerUnit ?? 0) > 0).length;
@@ -786,7 +711,7 @@ export async function discoverNamesForStrategy(
     }
 
     const missingComponents = (Object.keys(components) as FitComponent[]).filter(
-      (key) => components[key] === null
+      (key) => components[key] === null,
     );
     let weightSum = 0;
     let weighted = 0;
@@ -870,7 +795,7 @@ export type DiscoveryModeResult =
 export async function runDiscoveryMode(
   deps: DiscoveryDeps,
   config: ResearchConfig = RESEARCH_CONFIG_DEFAULTS,
-  request: DiscoveryModeRequest
+  request: DiscoveryModeRequest,
 ): Promise<DiscoveryModeResult> {
   if (request.direction === "name_to_strategies") {
     return {

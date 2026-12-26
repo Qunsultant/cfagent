@@ -77,7 +77,7 @@ import {
   resolveOptionsStageId,
   runOptionsScreenStep,
 } from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
 import {
   assertOptionsStageRebuildable,
   decodeBrokerStageInput,
@@ -196,9 +196,8 @@ function decodeComparisonRequest(
   riskProfile: RiskProfile;
   strategyFilter?: StrategyScreenFilter;
 } {
-  const comparisonRequest = (
-    request as { classInput?: { comparisonRequest?: unknown } } | null
-  )?.classInput?.comparisonRequest;
+  const comparisonRequest = (request as { classInput?: { comparisonRequest?: unknown } } | null)
+    ?.classInput?.comparisonRequest;
   if (!comparisonRequest || typeof comparisonRequest !== "object") {
     throw new OptionsStepPortsError(
       "stage_request_unrecognized",
@@ -233,7 +232,10 @@ function decodeComparisonRequest(
     );
   }
   const strategyFilter = candidate.strategyFilter;
-  if (strategyFilter !== undefined && (typeof strategyFilter !== "object" || strategyFilter === null)) {
+  if (
+    strategyFilter !== undefined &&
+    (typeof strategyFilter !== "object" || strategyFilter === null)
+  ) {
     throw new OptionsStepPortsError(
       "stage_request_unrecognized",
       `comparison run ${runId}: the stored comparisonRequest carries a strategyFilter that is not an object — the comparison cannot be rebuilt; re-dispatch the comparison`,
@@ -387,9 +389,7 @@ export function registerOptionsWorkflowSteps(
     const dataAgent = new OptionsDataAgent(
       new DynamicOptionsScreener(deps.chainSourceFor?.(userLogin, request, runId)),
     );
-    const snapshot = kernelSnapshotFromDataSnapshot(
-      await dataAgent.loadSnapshot(strategyRequest),
-    );
+    const snapshot = kernelSnapshotFromDataSnapshot(await dataAgent.loadSnapshot(strategyRequest));
     if ((snapshot.contracts ?? []).length === 0) {
       // The NLQ runner's discipline: an empty snapshot is a
       // failure, not an empty answer — a silent empty comparison

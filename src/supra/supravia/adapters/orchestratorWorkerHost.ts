@@ -13,16 +13,26 @@
  */
 export interface WorkerHostContext {
   id: { toString(): string };
-  storage: { sql: never; get: (k: string) => Promise<unknown>; put: (k: string, v: unknown) => Promise<void> };
+  storage: {
+    sql: never;
+    get: (k: string) => Promise<unknown>;
+    put: (k: string, v: unknown) => Promise<void>;
+  };
   waitUntil?: (p: Promise<unknown>) => void;
 }
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import {
-  ETradeWebhookService,
-  createLazySupraPubSuppressor,
-  fetchSlackPost,
-} from "@supra/pub";
+  PLATFORM_MCP_TOOLS,
+  executePlatformMcpTool,
+  registerPlatformMcpTools,
+} from "../../../mcps/openaimp/commands";
+import { registerMeshDoorCommands } from "../../../mcps/openaimp/meshDoorCommands";
+
+registerMeshDoorCommands(registerPlatformMcpTools);
+import { McpSystemFacade } from "../../../patterns/facade";
+import { createETradeService } from "../../../services/etrade";
+import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
+import { ETradeWebhookService, createLazySupraPubSuppressor, fetchSlackPost } from "@supra/pub";
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { Schedule } from "agents";
 import type {
@@ -31,13 +41,29 @@ import type {
   TurnContext,
   UiChatMessage,
 } from "../../../actors/actorPorts";
-import { recordMessageD1, requireMessageDb, createD1ActorSessionFromEnv } from "../../../data/d1MessageAdapter";
-import type { SkillSource, ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../../actors/thinkAdapter";
+import {
+  recordMessageD1,
+  requireMessageDb,
+  createD1ActorSessionFromEnv,
+} from "../../../data/d1MessageAdapter";
+import type {
+  SkillSource,
+  ThinkScheduledTaskContext,
+  ThinkScheduledTasks,
+} from "../../../actors/thinkAdapter";
 import { AgentChatTurnRunner, generateTextModelTurn } from "../../../actors/actorTurnRunner";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { agentDb } from "../../../config/agentDb";
-import { readTurnStepTimeoutMs, TurnStepTimeoutUnconfiguredError } from "../../../config/turnStepTimeout";
-import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../../../actors/actorPorts";
+import {
+  readTurnStepTimeoutMs,
+  TurnStepTimeoutUnconfiguredError,
+} from "../../../config/turnStepTimeout";
+import type {
+  ActorSessionPort,
+  ActorTurnHooks,
+  ActorTurnPort,
+  ActorEmailEvent,
+} from "../../../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "../../../agents/model";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
@@ -45,7 +71,10 @@ import { copilotRegistrationForSourceTab } from "../../../services/copilotChanne
 import type { JobOutcomeInput } from "../../../data/jobOutcomePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import {
-  buildOrchestratorSystemPrompt, FINAL_REPLY_CONTRACT, withFinalReplyContract, resolveShadowMaxSteps,
+  buildOrchestratorSystemPrompt,
+  FINAL_REPLY_CONTRACT,
+  withFinalReplyContract,
+  resolveShadowMaxSteps,
   type StockCopilotPromptCapability,
 } from "../../../agents/chatPrompt";
 import { resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
@@ -53,23 +82,52 @@ import { LLMJudge } from "../../../agents/judge";
 import { recordTurnEvaluation } from "../../../services/judgeScoreFeedback";
 import { rememberTurnOutcome } from "../../../services/vectorTurnMemory";
 import { runDailyMemoryConsolidation } from "../../../services/memoryConsolidation";
-import { planNLQ, executeNLQQuery, executeNLQQueryAsync, type NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort } from "../../../agents/nlq";
+import {
+  planNLQ,
+  executeNLQQuery,
+  executeNLQQueryAsync,
+  type NLQSchedulingPort,
+  type NLQSocialBriefPort,
+  type NLQStockScreenPort,
+} from "../../../agents/nlq";
 import { resolveErrorAspect, AgentErrorCode } from "../../../aspects/errorCodes";
 import { logAspectEvent } from "../../../aspects/loggingAspect";
 import { DatabaseORM } from "../../../orm";
 
-import { PaymentGatewayService, normalizeGateway, isWebhookGateway, isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "../../../services/payments";
-import { computePortfolioRisk, aggregatePortfolioRisk, resolvePositionsSnapshot, evaluatePostTradeTotals, type CandidateGreekContribution } from "../../../services/portfolioRisk";
+import {
+  PaymentGatewayService,
+  normalizeGateway,
+  isWebhookGateway,
+  isSupportedGateway,
+  SUPPORTED_GATEWAYS,
+  type SupportedGateway,
+} from "../../../services/payments";
+import {
+  computePortfolioRisk,
+  aggregatePortfolioRisk,
+  resolvePositionsSnapshot,
+  evaluatePostTradeTotals,
+  type CandidateGreekContribution,
+} from "../../../services/portfolioRisk";
 import { ETradeThinkHarness } from "../../../services/thinkHarness";
 import { assessPortfolioConcentration } from "../../../services/portfolioConcentration";
-import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../../../services/positionSizing";
+import {
+  sizeCandidateAgainstPortfolio,
+  type SizingCandidate,
+} from "../../../services/positionSizing";
 import { generateHedgeProposals } from "../../../services/hedgeProposals";
 import { ensureFrameworkQueueIndexes } from "../../../services/frameworkQueueIndexes";
 
 import { sharedCorrelationService } from "../../../services/correlationService";
 import { createScreenerDoors, type ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import { researchExecutorForLogin, type ResearchExecutor } from "../../suprares/core/researchExecutor";
-import { evaluateResearchOutcome, type ResearchExecutionPath } from "../../../services/researchTaskLedger";
+import {
+  researchExecutorForLogin,
+  type ResearchExecutor,
+} from "../../suprares/core/researchExecutor";
+import {
+  evaluateResearchOutcome,
+  type ResearchExecutionPath,
+} from "../../../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/etapiConfig";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import {
@@ -86,9 +144,17 @@ import {
   type JobListScopedModes,
 } from "../../supraflo/core/asyncJobModes";
 import type { PaymentsFlowScopedModes } from "../../../config/paymentsFlowModes";
-import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../../../trading";
+import {
+  BROKER_CATALOG,
+  brokerCopilotCapability,
+  isCopilotBroker,
+  type AccountBindingTuple,
+} from "../../../trading";
 import { maskAccountId } from "../../../config/accountBindings";
-import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
+import {
+  accountBindingAuditFields,
+  resolveValidatedExecutionAccountContext,
+} from "../../../services/accountBindings";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
 import {
@@ -101,7 +167,11 @@ import {
 import { createOrmPorts } from "../../../data/createOrmPorts";
 import { createDidAttestation, resolveAgentDidDocument } from "../../../agents/did";
 import { createMAS } from "../../../agents/mas";
-import { dispatchOrchestratorA2A, orchestratorA2AOutcome, type OrchestratorA2AOutcome } from "../../../agents/orchestrator/a2aDispatch";
+import {
+  dispatchOrchestratorA2A,
+  orchestratorA2AOutcome,
+  type OrchestratorA2AOutcome,
+} from "../../../agents/orchestrator/a2aDispatch";
 import {
   createAgentScheduleExecutorDepsForDo,
   executeAgentScheduleAction,
@@ -112,8 +182,17 @@ import {
 } from "../../../services/agentScheduleCapability";
 import { resolveAgentConfigAsync } from "../../../services/agentConfigResolver";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../../supratik/core/agentScheduleExecutor";
-import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
-import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../../../config/legacyOnStartLegs";
+import {
+  readScheduleManagedSetting,
+  resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
+  resolveEffectiveScheduleStartPaused,
+} from "../../../services/scheduleControls";
+import {
+  LEGACY_ONSTART_LEGS_ENV_VAR,
+  LEGACY_ONSTART_LEGS_SETTING_KEY,
+  resolveLegacyOnStartLegsEnabled,
+} from "../../../config/legacyOnStartLegs";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
@@ -122,13 +201,52 @@ import {
 import { handleJobStatusRoutes } from "../../../server/routes/handlers/jobStatus";
 import { handleJobDefinitionsRoutes } from "../../../server/routes/handlers/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
-import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "../../../agents/chatErrorFallback";
-import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import {
+  buildChatErrorFallback,
+  type ChatErrorFallbackDeps,
+} from "../../../agents/chatErrorFallback";
+import {
+  getScreenerExecutionContext,
+  migrateLegacyScreenSchedules,
+  removeUnownedBaselineSchedules,
+  ensureIvHistoryCollectionRecord,
+  ensureStrategyScanSchedule,
+  resolveScheduledLogin,
+  SCREENER_EXECUTION_CONTEXT_KEY,
+  LEGACY_SCHEDULE_MIGRATION_KEY,
+  STRATEGY_SCAN_CRON,
+  type ScheduleMaintenanceDeps,
+  type ScheduledAgentMaintenanceStub,
+  type ScreenerExecutionContext,
+} from "../../../agents/orchestrator/scheduleMaintenance";
 
-import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "../../../agents/orchestrator/scheduledTasksCopilot";
+import {
+  STOCK_COPILOT_SCHEDULE,
+  recordCopilotCycleFiringAttempt,
+  runStockCopilotCycleCore,
+  type CopilotCycleExecutionArgs,
+  type CopilotProbeStorage,
+  type ScheduledTasksCopilotDeps,
+} from "../../../agents/orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "../../../agents/orchestrator/skillPacks";
-import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledCallbacksDeps } from "../../../agents/orchestrator/scheduledCallbacks";
-import type { ScheduledAgentScheduleCallbackStub, ScheduledAgentWatchdogStub, ScheduleCallbackExecutionResult, ScheduledCallbackBroker, ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
+import {
+  autoRenewETradeTokens,
+  autonomousGoalScreen,
+  autonomousMarketScreen,
+  autonomousStrategyDiscovery,
+  collectIvHistory,
+  expireStaleOrderDraft,
+  runWorkflowStage,
+  sendScheduledReminder,
+  type ScheduledCallbacksDeps,
+} from "../../../agents/orchestrator/scheduledCallbacks";
+import type {
+  ScheduledAgentScheduleCallbackStub,
+  ScheduledAgentWatchdogStub,
+  ScheduleCallbackExecutionResult,
+  ScheduledCallbackBroker,
+  ScheduledCallbackOutcome,
+} from "../../supratik/core/scheduleCallbackTypes";
 import {
   enforceScheduleBinding as enforceScheduleBindingGuard,
   outcomeWithBinding as outcomeWithBindingGuard,
@@ -142,7 +260,11 @@ import {
   supersededDeclaredTaskAlarmIds,
 } from "../../../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../../../services/scheduledScreeningSteps";
-import { nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps } from "../../../agents/orchestrator/nlqPorts";
+import {
+  nlqSocialBriefPort,
+  nlqStockScreenPort,
+  type NlqPortsDeps,
+} from "../../../agents/orchestrator/nlqPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { formatTraceparent, newTraceContext } from "../../../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../../../observability/scheduledJobOutcomes";
@@ -157,24 +279,87 @@ import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec";
 import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
-import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
-import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../../supraflo/index";
+import {
+  resolvePlatformId,
+  type AttributionEnvelopeOverride,
+} from "@supra/sec/audit/attributionEnvelope";
+import {
+  submitAsyncJob,
+  recoverQueuedAsyncJobs,
+  getAsyncJob,
+  listAsyncJobs,
+  executeAsyncJob,
+  sweepStaleAsyncJobs,
+  scheduleScreenerFollowups,
+  retryAsyncJob,
+  retryFailedChainJobs,
+  ASYNC_CAPABILITY_HANDLERS,
+  type AsyncJobsDeps,
+} from "../../supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "../../supratik/core/scheduleWatchdog";
 import { createWorkerScheduledRuntime, retireAsyncJobAlarmsOnStart } from "../../supratik/index";
 import { ensureOrchestratorTables } from "../../../agents/orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../routeDispatch";
-import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "../../../agents/orchestrator/durableTurnSubmission";
-import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort } from "@supra/pub/delivery";
-import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "@supra/pub/research";
-import { runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/res/research-publish";
-import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
+import {
+  submitChatTurn,
+  awaitChatTurnSubmission,
+  type DurableTurnDeps,
+  type SubmittedTurnHandle,
+} from "../../../agents/orchestrator/durableTurnSubmission";
+import {
+  type ScreenerRunOutcome,
+  type ScreeningChannel,
+  createFollowupDeliveryPort,
+} from "@supra/pub/delivery";
+import {
+  readSettingRaw,
+  writeSetting,
+  createReportConfirmation,
+  storeResearchReportCanonicalAsync,
+  confirmationDeliveryMeta,
+  deliverStoredReportEmail,
+  deliverStoredReportWebhook,
+  persistScreenerReportCanonical,
+  persistParentScreenReportCanonical,
+  persistPipelineGenerateReportCanonical,
+  persistOptionsServeReport,
+  refreshCanonicalPdfFields,
+  sendReportEmail,
+  sendReportWebhook,
+  type ReportDispatchDeps,
+} from "@supra/pub/research";
+import {
+  runResearchAndPublish,
+  createScheduledResearchExecute,
+  sendResearchSummaryEmail,
+  type ResearchPublishDeps,
+} from "@supra/res/research-publish";
+import {
+  deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome,
+  persistWorkflowGoalScreenReport,
+  type WorkflowGoalScreenEnvelope,
+} from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../../../services/autopilotPolicy";
 import { auditReplyCompleteness } from "../../../agents/orchestrator/replyCompleteness";
-import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "../../../agents/orchestrator/chatTurnHelpers";
-import { ChatTurnContext, type PendingChatTurn } from "../../../agents/orchestrator/chatTurnContext";
-import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../../../services/platformTurnTools";
+import {
+  extractMessageText,
+  createTurnTools,
+  deriveTurn,
+  assembleGrounding,
+  type ChatTurnHelpersDeps,
+} from "../../../agents/orchestrator/chatTurnHelpers";
+import {
+  ChatTurnContext,
+  type PendingChatTurn,
+} from "../../../agents/orchestrator/chatTurnContext";
+import {
+  chatNlqTurnGate,
+  computeStockCopilotMcpActivation,
+  STOCK_COPILOT_SOURCE_TAB,
+  type ChatNlqTurnGateResult,
+} from "../../../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../httpEntry";
 import { executeResearchScheduleRun } from "@supra/res/research-schedule";
 import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
@@ -188,11 +373,25 @@ import { createAgentResearchStepDeps } from "../../supraflo/adapters/researchPip
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../../../trading";
 import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";
-import type { ResearchReport } from "../../../services/researchPipeline";
+import type { ResearchReport } from "../../../services/researchTypes";
 import { ETradeEmailTradingService } from "../../../trading";
 import { BrowserService } from "../../../services/browserAgent";
-import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
-import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../../../services/scheduledTasks";
+import {
+  countUsageEvents,
+  eraseUsageEvents,
+  pruneUsageEvents,
+  pruneUsageEventsMaintenance,
+  reconcileUsageEvents,
+  recordSupraLinAudit,
+  runShardJobReconcile,
+  type ReconcileShardJobsReport,
+  type UsageEventsDoorsDeps,
+} from "@supra/lin";
+import {
+  ScheduledTasksService,
+  type AutonomousOptionsAnalysisOptions,
+  type AutonomousStrategyDiscoveryOptions,
+} from "../../../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
 import {
@@ -203,9 +402,7 @@ import {
 } from "../../../services/scheduledReports";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { createJobPipelineControl } from "../../supraflo/core/jobPipelineControlFactory";
-import {
-  type JobPipelineControl,
-} from "../../supraflo/core/jobPipelineEngine";
+import { type JobPipelineControl } from "../../supraflo/core/jobPipelineEngine";
 import { createAsyncCapabilityStepRegistry } from "../../../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
@@ -214,41 +411,15 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 // routeRequest delegates to handleReportsRoutes at the original position.
 import { handleReportsRoutes } from "../../../server/routes/handlers/reports";
 
-
-
-
-
-
-
-
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
 import type { AuditPolicyPort } from "@supra/aud";
 import type { D1ProviderConfigAdapter } from "../../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../../data/d1ProviderCaptureAdapter";
 
-
-
-
-
-
-
-
-
-
-
 // Issue #359-08: premium routes live in src/server/routes/handlers/premium.ts;
 // routeRequest delegates to handlePremiumRoutes at the original position.
 import { handlePremiumRoutes } from "../../../server/routes/handlers/premium";
-
-
-
-
-
-
-
-
-
 
 import { handleScheduledJobOutcomeRoute } from "../../../server/routes/handlers/scheduledJobOutcome";
 import type {
@@ -284,7 +455,10 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * transcript store.
  */
 
-export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "../../supratik/core/scheduleCallbacks";
+export {
+  CREATABLE_SCHEDULE_CALLBACKS,
+  type CreatableScheduleCallback,
+} from "../../supratik/core/scheduleCallbacks";
 // Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
 // in scheduleMaintenance.ts with the other maintenance keys now; the
 // re-export keeps existing importers (incl. tests) working.
@@ -292,14 +466,19 @@ export { STRATEGY_SCAN_CRON } from "../../../agents/orchestrator/scheduleMainten
 
 type ETradeEnvironment = TradingMode;
 /** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
-export const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../config/researchTaskHeartbeat";
+export { RESEARCH_TASK_HEARTBEAT_MS };
 
 export class OrchestratorWorkerHost {
   ctx: WorkerHostContext;
   env: Env;
   portHooks?: ActorTurnHooks;
   private modelTurnOverride?: typeof generateTextModelTurn;
-  constructor(ctx: WorkerHostContext, env: Env, options?: { modelTurn?: typeof generateTextModelTurn }) {
+  constructor(
+    ctx: WorkerHostContext,
+    env: Env,
+    options?: { modelTurn?: typeof generateTextModelTurn },
+  ) {
     this.modelTurnOverride = options?.modelTurn;
     this.ctx = ctx;
     this.env = env;
@@ -316,20 +495,49 @@ export class OrchestratorWorkerHost {
   }
 
   /** #8485: SDK scheduler surface, served by the SupraTik Worker runtime over D1 — no Durable Object. */
-  async schedule(when: unknown, callback: string, payload?: unknown, options?: unknown): Promise<Schedule<unknown>> {
-    return (this.scheduledAgentSchedule() as unknown as { schedule: (...a: unknown[]) => Promise<unknown> }).schedule(when, callback, payload, options) as Promise<Schedule<unknown>>;
+  async schedule(
+    when: unknown,
+    callback: string,
+    payload?: unknown,
+    options?: unknown,
+  ): Promise<Schedule<unknown>> {
+    return (
+      this.scheduledAgentSchedule() as unknown as {
+        schedule: (...a: unknown[]) => Promise<unknown>;
+      }
+    ).schedule(when, callback, payload, options) as Promise<Schedule<unknown>>;
   }
-  async scheduleEvery(intervalSeconds: number, callback: string, payload?: unknown): Promise<Schedule<unknown>> {
-    return (this.scheduledAgentSchedule() as unknown as { scheduleEvery: (...a: unknown[]) => Promise<unknown> }).scheduleEvery(intervalSeconds, callback, payload) as Promise<Schedule<unknown>>;
+  async scheduleEvery(
+    intervalSeconds: number,
+    callback: string,
+    payload?: unknown,
+  ): Promise<Schedule<unknown>> {
+    return (
+      this.scheduledAgentSchedule() as unknown as {
+        scheduleEvery: (...a: unknown[]) => Promise<unknown>;
+      }
+    ).scheduleEvery(intervalSeconds, callback, payload) as Promise<Schedule<unknown>>;
   }
   async listSchedules(): Promise<Schedule<unknown>[]> {
-    return (this.scheduledAgentSchedule() as unknown as { listSchedules: () => Promise<unknown[]> }).listSchedules() as Promise<Schedule<unknown>[]>;
+    return (
+      this.scheduledAgentSchedule() as unknown as {
+        listSchedules: () => Promise<unknown[]>;
+      }
+    ).listSchedules() as Promise<Schedule<unknown>[]>;
   }
   async getScheduleById(id: string): Promise<Schedule<unknown> | undefined> {
-    return (this.scheduledAgentSchedule() as unknown as { getScheduleById: (id: string) => Promise<unknown> }).getScheduleById(id) as Promise<Schedule<unknown> | undefined>;
+    return (
+      this.scheduledAgentSchedule() as unknown as {
+        getScheduleById: (id: string) => Promise<unknown>;
+      }
+    ).getScheduleById(id) as Promise<Schedule<unknown> | undefined>;
   }
   async cancelSchedule(id: string): Promise<boolean> {
-    return (this.scheduledAgentSchedule() as unknown as { cancelSchedule: (id: string) => Promise<boolean> }).cancelSchedule(id);
+    return (
+      this.scheduledAgentSchedule() as unknown as {
+        cancelSchedule: (id: string) => Promise<boolean>;
+      }
+    ).cancelSchedule(id);
   }
 
   private scheduledOptionsSlots = new Set<string>();
@@ -473,7 +681,18 @@ export class OrchestratorWorkerHost {
     const epoch = this.turnEpoch;
     const session = this.getActorSession();
     const tenantId = resolveIaaaTenant(this.env);
-    const inner = new AgentChatTurnRunner({ hooks: this.actorTurnHooks(epoch), session, modelTurn: this.modelTurnOverride ?? generateTextModelTurn, isAborted: () => this.turnEpoch !== epoch, tenantId, resolveStepTimeoutMs: async () => { const store = createCommercialAdapter(this.env); if (!store) throw new TurnStepTimeoutUnconfiguredError(tenantId, "absent"); return readTurnStepTimeoutMs(store, tenantId); } });
+    const inner = new AgentChatTurnRunner({
+      hooks: this.actorTurnHooks(epoch),
+      session,
+      modelTurn: this.modelTurnOverride ?? generateTextModelTurn,
+      isAborted: () => this.turnEpoch !== epoch,
+      tenantId,
+      resolveStepTimeoutMs: async () => {
+        const store = createCommercialAdapter(this.env);
+        if (!store) throw new TurnStepTimeoutUnconfiguredError(tenantId, "absent");
+        return readTurnStepTimeoutMs(store, tenantId);
+      },
+    });
     return {
       runTurn: async (input) => {
         const result = await inner.runTurn(input);
@@ -483,7 +702,12 @@ export class OrchestratorWorkerHost {
           // aborted shape the retired runner returned (no message,
           // no onChatResponse — already gated above).
           if (result.message) await session.deleteMessages([result.message.id]);
-          return { status: "error", error: "aborted", requestId: result.requestId, continuation: false };
+          return {
+            status: "error",
+            error: "aborted",
+            requestId: result.requestId,
+            continuation: false,
+          };
         }
         return result;
       },
@@ -519,7 +743,9 @@ export class OrchestratorWorkerHost {
    * configOverride turn, which the submission queue has no
    * equivalent for.
    */
-  private runFacetTurn(input: Parameters<ActorTurnPort["runTurn"]>[0]): Promise<ChatResponseResult> {
+  private runFacetTurn(
+    input: Parameters<ActorTurnPort["runTurn"]>[0],
+  ): Promise<ChatResponseResult> {
     return this.createActorTurnRunner().runTurn(input);
   }
 
@@ -617,7 +843,8 @@ export class OrchestratorWorkerHost {
       env: this.env,
       listSchedules: () => this.listSchedules(),
       cancelSchedule: (id) => this.cancelSchedule(id),
-      schedule: (when, callback, payload, options) => this.schedule(when, callback as string, payload, options),
+      schedule: (when, callback, payload, options) =>
+        this.schedule(when, callback as string, payload, options),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
@@ -657,8 +884,19 @@ export class OrchestratorWorkerHost {
       sessionKey: () => this.sessionKey(),
       waitUntilStable: (options) => this.waitForPendingTurn(options),
       scheduledDiscoverySlots: (this.scheduledDiscoverySlots ??= new Set<string>()),
-      scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string, chainReport?: boolean) =>
-        scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, userLogin, chainReport),
+      scheduleScreenerFollowups: (
+        outcome: ScreenerRunOutcome,
+        userLogin: string,
+        chainReport?: boolean,
+      ) =>
+        scheduleScreenerFollowups(
+          undefined,
+          undefined,
+          this.asyncJobsContext(),
+          outcome,
+          userLogin,
+          chainReport,
+        ),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       serviceMembershipStore: wiredMembershipStore(this.env),
     };
@@ -720,13 +958,19 @@ export class OrchestratorWorkerHost {
     jobId?: string;
     trigger?: string;
   }): Promise<ScheduledCallbackOutcome> {
-    let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
+    let outcome: ScheduledCallbackOutcome = {
+      outcome: "skipped",
+      detail: "callback did not run",
+    };
     const userLogin = typeof payload?.userLogin === "string" ? payload.userLogin : "";
     if (!userLogin) {
       structuredLog.warn("orchestrator.unowned_scheduled_research_skipped", {
         message: "[OrchestratorAgent] Skipping unowned scheduled research run.",
       });
-      return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
+      return (outcome = {
+        outcome: "skipped",
+        detail: "unowned scheduled research run",
+      });
     }
     // The publish entry, bound once: the engine's execute leg and the
     // step deps both call it. The trigger contract carries
@@ -802,8 +1046,7 @@ export class OrchestratorWorkerHost {
         typeof dispatchedOutcome.success === "boolean"
           ? dispatchedOutcome.success
           : dispatchedOutcome.state === "completed";
-      reportId =
-        typeof dispatchedOutcome.reportId === "string" ? dispatchedOutcome.reportId : null;
+      reportId = typeof dispatchedOutcome.reportId === "string" ? dispatchedOutcome.reportId : null;
     } catch (err) {
       failureError = err instanceof Error ? err.message : String(err);
     }
@@ -892,9 +1135,7 @@ export class OrchestratorWorkerHost {
     if (this.asyncCapabilityEngineControl) return this.asyncCapabilityEngineControl;
     const d1 = agentDb(this.env);
     if (!d1) {
-      throw new Error(
-        "Orchestrator async-capability engine requires the AGENT_DB D1 binding",
-      );
+      throw new Error("Orchestrator async-capability engine requires the AGENT_DB D1 binding");
     }
     const control = createJobPipelineControl(
       {
@@ -922,9 +1163,15 @@ export class OrchestratorWorkerHost {
       // into mcp.tool executions (the ND gate's stored layer).
       // #7577 named exception: ND gate stays DO (own slice).
       readSettingRaw: async (key) => this.readSettingRaw(key),
+      executeMcpTool: (toolName, args, context) =>
+        executePlatformMcpTool(toolName, args, {
+          ...context,
+          facade: new McpSystemFacade(this.env, this.getOrm(), this.sessionKey()),
+        } as never),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
-      schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),
+      schedule: (when, callback, payload, options) =>
+        this.scheduledAgentSchedule().schedule(when, callback, payload, options),
       // Issue #6100: forward the caller's resolved envelope.
       audit: (type, agent, payload, envelope) => this.audit(type, agent, payload, envelope),
       getOrm: () => this.getOrm(),
@@ -941,11 +1188,12 @@ export class OrchestratorWorkerHost {
           return pdf ? { fileName: pdf.fileName } : null;
         },
       }),
-      followupDeliveryPort: () => createFollowupDeliveryPort({
-        env: this.env,
-        getOrm: () => this.getOrm(),
-        getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
-      }),
+      followupDeliveryPort: () =>
+        createFollowupDeliveryPort({
+          env: this.env,
+          getOrm: () => this.getOrm(),
+          getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
+        }),
       deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
       notifyStuckRun: async (info) => {
@@ -954,27 +1202,50 @@ export class OrchestratorWorkerHost {
         // renders from the outcome catalog (#2975); detection +
         // the exactly-once claim live in
         // asyncJobs.maybeAlertStuckRunning.
-        const text = renderChannelText("stuck_run_alert", "slack", {
-          jobId: info.jobId, label: info.label, ageMin: Math.round(info.ageMs / 60000),
-          thresholdMin: Math.round(info.thresholdMs / 60000), capability: info.capability,
-          ownerLogin: info.ownerLogin, startedAt: info.startedAt,
-          // Issue #3811: the stall evidence rides the alert text.
-          lastActivityAt: info.lastActivityAt ?? info.startedAt,
-          lastActivityMin: Math.round((info.heartbeatAgeMs ?? info.ageMs) / 60000),
-        }, "legacy_stuck_run_alert");
+        const text = renderChannelText(
+          "stuck_run_alert",
+          "slack",
+          {
+            jobId: info.jobId,
+            label: info.label,
+            ageMin: Math.round(info.ageMs / 60000),
+            thresholdMin: Math.round(info.thresholdMs / 60000),
+            capability: info.capability,
+            ownerLogin: info.ownerLogin,
+            startedAt: info.startedAt,
+            // Issue #3811: the stall evidence rides the alert text.
+            lastActivityAt: info.lastActivityAt ?? info.startedAt,
+            lastActivityMin: Math.round((info.heartbeatAgeMs ?? info.ageMs) / 60000),
+          },
+          "legacy_stuck_run_alert",
+        );
         const result = await createAlertingPort({ env: this.env }).reportAlert({
-          source: "sweep", code: OBS_ALERTING_STUCK_RUN,
+          source: "sweep",
+          code: OBS_ALERTING_STUCK_RUN,
           // S7 (#5086): real catalog rule; severity resolves from the catalog.
           ruleId: "rule:stuck-run",
-          title: `Stuck run: ${info.jobId}`, text, runId: info.jobId,
+          title: `Stuck run: ${info.jobId}`,
+          text,
+          runId: info.jobId,
         });
-        this.audit(result.delivered ? "async_job.stuck_alert" : "async_job.stuck_alert_failed", "orchestrator", {
-          jobId: info.jobId, capability: info.capability,
-          ownerLogin: info.ownerLogin, ageMs: info.ageMs,
-          ...(result.delivered
-            ? { slack: result.slack.ok ? "ok" : "failed", email: result.email.ok ? "ok" : "failed" }
-            : { error: result.slack.error ?? result.email.error ?? result.code }),
-        });
+        this.audit(
+          result.delivered ? "async_job.stuck_alert" : "async_job.stuck_alert_failed",
+          "orchestrator",
+          {
+            jobId: info.jobId,
+            capability: info.capability,
+            ownerLogin: info.ownerLogin,
+            ageMs: info.ageMs,
+            ...(result.delivered
+              ? {
+                  slack: result.slack.ok ? "ok" : "failed",
+                  email: result.email.ok ? "ok" : "failed",
+                }
+              : {
+                  error: result.slack.error ?? result.email.error ?? result.code,
+                }),
+          },
+        );
       },
     };
   }
@@ -1021,6 +1292,7 @@ export class OrchestratorWorkerHost {
       // trace carrier — the in-flight turn's traceparent, minted
       // lazily on the turn stash (see turnTraceparent()).
       turnTraceparent: () => this.turnTraceparent(),
+      platformMcpTools: PLATFORM_MCP_TOOLS,
     };
   }
 
@@ -1058,12 +1330,23 @@ export class OrchestratorWorkerHost {
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (getScreenerExecutionContext);
   private async getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined> {
-    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY);
+    return getScreenerExecutionContext(
+      undefined,
+      undefined,
+      this.scheduleMaintenanceContext(),
+      SCREENER_EXECUTION_CONTEXT_KEY,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (migrateLegacyScreenSchedules);
   private async migrateLegacyScreenSchedules(context: ScreenerExecutionContext): Promise<void> {
-    return migrateLegacyScreenSchedules(undefined, undefined, this.scheduleMaintenanceContext(), LEGACY_SCHEDULE_MIGRATION_KEY, context);
+    return migrateLegacyScreenSchedules(
+      undefined,
+      undefined,
+      this.scheduleMaintenanceContext(),
+      LEGACY_SCHEDULE_MIGRATION_KEY,
+      context,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (removeUnownedBaselineSchedules);
@@ -1079,8 +1362,14 @@ export class OrchestratorWorkerHost {
   async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
     void userLogin;
     if (patch === undefined) return readResearchConfigD1(this.env);
-    const result = await writeResearchConfigD1(this.env, patch as Partial<import("../../../services/researchConfig").ResearchConfig>);
-    return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
+    const result = await writeResearchConfigD1(
+      this.env,
+      patch as Partial<import("../../../services/researchConfig").ResearchConfig>,
+    );
+    return {
+      config: result.config as unknown as Record<string, unknown>,
+      errors: result.errors,
+    };
   }
 
   private getResearchExecutor(userLogin?: string): ResearchExecutor | null {
@@ -1101,8 +1390,12 @@ export class OrchestratorWorkerHost {
       enrich?: ResearchEnrichStageOutput;
       stage?: "analyze" | "generate" | "deliver";
       report?: ResearchReport;
-      publication?: { reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome };
-    }
+      publication?: {
+        reportId: string | null;
+        created: boolean;
+        artifacts: ResearchReportArtifactOutcome;
+      };
+    },
   ): Promise<{
     success: boolean;
     error?: string;
@@ -1113,7 +1406,15 @@ export class OrchestratorWorkerHost {
     taskId?: string | null;
     executionPath?: ResearchExecutionPath;
   }> {
-    return runResearchAndPublish(undefined, undefined, this.researchPublishContext(), RESEARCH_TASK_HEARTBEAT_MS, trigger, userLogin, selection);
+    return runResearchAndPublish(
+      undefined,
+      undefined,
+      this.researchPublishContext(),
+      RESEARCH_TASK_HEARTBEAT_MS,
+      trigger,
+      userLogin,
+      selection,
+    );
   }
 
   /**
@@ -1149,10 +1450,7 @@ export class OrchestratorWorkerHost {
   }
 
   /** Issue #6092 - the evaluate stage through the owning ResearchExecutor. */
-  async runResearchEvaluate(input: {
-    runId: string;
-    userLogin?: string;
-  }): Promise<unknown> {
+  async runResearchEvaluate(input: { runId: string; userLogin?: string }): Promise<unknown> {
     const agent = this.getResearchExecutor(input.userLogin);
     if (!agent) {
       throw new Error("research_stage_unavailable: research identity required.");
@@ -1161,20 +1459,51 @@ export class OrchestratorWorkerHost {
   }
   // Issue #992: extracted to ./orchestrator/researchPublish.ts (deliverResearchReport);
   private async deliverResearchReport(
-    agent: { getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>; refreshIdeaQuotes(r: unknown, u?: string): Promise<Array<{ symbol: string; status: string; detail: string }>>; getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }> },
+    agent: {
+      getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
+      refreshIdeaQuotes(
+        r: unknown,
+        u?: string,
+      ): Promise<Array<{ symbol: string; status: string; detail: string }>>;
+      getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }>;
+    },
     report: {
       runId: string;
       trigger: string;
       createdAt: string;
       summary: string;
-      ideas: Array<{ rank: number; symbol: string; outlook: string; structure: string; score: number; thesis: string }>;
+      ideas: Array<{
+        rank: number;
+        symbol: string;
+        outlook: string;
+        structure: string;
+        score: number;
+        thesis: string;
+      }>;
       watchlist: Array<{ symbol: string }>;
       rejected: Array<unknown>;
       userLogin?: string;
     },
-    opts: { reportId: string | null; pdfKey: string | null; trigger: string; userLogin: string }
-  ): Promise<{ emailed: boolean; slack: boolean; webhook: boolean; held: boolean }> {
-    return deliverResearchReport(undefined, undefined, this.researchPublishContext(), agent, report, opts);
+    opts: {
+      reportId: string | null;
+      pdfKey: string | null;
+      trigger: string;
+      userLogin: string;
+    },
+  ): Promise<{
+    emailed: boolean;
+    slack: boolean;
+    webhook: boolean;
+    held: boolean;
+  }> {
+    return deliverResearchReport(
+      undefined,
+      undefined,
+      this.researchPublishContext(),
+      agent,
+      report,
+      opts,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/researchPublish.ts (sendResearchSummaryEmail);
@@ -1183,21 +1512,46 @@ export class OrchestratorWorkerHost {
     summary: string,
     ideaCount: number,
     reportId: string | null,
-    userLogin: string
+    userLogin: string,
   ): Promise<boolean> {
-    return sendResearchSummaryEmail(undefined, undefined, this.researchPublishContext(), recipient, summary, ideaCount, reportId, userLogin);
+    return sendResearchSummaryEmail(
+      undefined,
+      undefined,
+      this.researchPublishContext(),
+      recipient,
+      summary,
+      ideaCount,
+      reportId,
+      userLogin,
+    );
   }
 
   /** Issue #1676 — thin wrapper; execution in SupraLin core (#7790). */
   async reconcileShardJobProjection(tenantId: string): Promise<ReconcileShardJobsReport> {
-    return runShardJobReconcile(undefined, undefined, { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) }, tenantId, Date.now());
+    return runShardJobReconcile(
+      undefined,
+      undefined,
+      { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) },
+      tenantId,
+      Date.now(),
+    );
   }
 
-  private usageEventsCtx(): UsageEventsDoorsDeps { return { env: this.env, sessionKey: () => this.sessionKey() }; }
-  async reconcileUsageEventsProjection(args?: { limit?: number }) { return reconcileUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
-  async pruneUsageEvents(args?: { nowMs?: number }) { return pruneUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
-  async eraseUsageEventsData(userLogin: string) { return eraseUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
-  async countUsageEventsData(userLogin: string) { return countUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
+  private usageEventsCtx(): UsageEventsDoorsDeps {
+    return { env: this.env, sessionKey: () => this.sessionKey() };
+  }
+  async reconcileUsageEventsProjection(args?: { limit?: number }) {
+    return reconcileUsageEvents(undefined, undefined, this.usageEventsCtx(), args);
+  }
+  async pruneUsageEvents(args?: { nowMs?: number }) {
+    return pruneUsageEvents(undefined, undefined, this.usageEventsCtx(), args);
+  }
+  async eraseUsageEventsData(userLogin: string) {
+    return eraseUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin);
+  }
+  async countUsageEventsData(userLogin: string) {
+    return countUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin);
+  }
   /**
    * Issue #2223 (slice 1): A2A door, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the orchestrator-family names to
@@ -1299,17 +1653,27 @@ export class OrchestratorWorkerHost {
     const data = await dispatchOrchestratorA2A(this.env, body, {
       sessionId,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
-      agentScheduleExecute: (request) => executeAgentScheduleAction(agentScheduleCapability, request),
+      agentScheduleExecute: (request) =>
+        executeAgentScheduleAction(agentScheduleCapability, request),
       nlqExecute: async (query: string) => {
         const plan = await planNLQ(this.env, query);
-        return executeNLQQueryAsync(this.getOrm(), sessionId, plan, this.env, undefined, undefined, {
-          schedulingPort: this.nlqSchedulingPort(),
-          // Issue #3122 — NLQ schedule actions route through the agent
-          // schedule capability (PDP, classification, approval, ledger).
-          agentScheduleCapability,
-          stockScreenPort: this.nlqStockScreenPort(),
-          socialBriefPort: this.nlqSocialBriefPort() ?? undefined,
-        });
+        return executeNLQQueryAsync(
+          this.getOrm(),
+          sessionId,
+          plan,
+          this.env,
+          undefined,
+          undefined,
+          {
+            schedulingPort: this.nlqSchedulingPort(),
+            // Issue #3122 — NLQ schedule actions route through the agent
+            // schedule capability (PDP, classification, approval, ledger).
+            agentScheduleCapability,
+            stockScreenPort: this.nlqStockScreenPort(),
+            socialBriefPort: this.nlqSocialBriefPort() ?? undefined,
+            etradeServiceFactory: createETradeService,
+          },
+        );
       },
     });
     return orchestratorA2AOutcome(data);
@@ -1327,8 +1691,7 @@ export class OrchestratorWorkerHost {
     // pending approvals still read this host's sql (known
     // limitation — see the build log); the ledger is D1 either way.
     const alarms = makeScheduleAlarmsPort(this.scheduledAgentSchedule(), {
-      resolveFloor: async () =>
-        (await resolveEffectiveScheduleFloor(this.env)).seconds,
+      resolveFloor: async () => (await resolveEffectiveScheduleFloor(this.env)).seconds,
     });
     return createOrchestratorAgentScheduleExecutorDeps({
       env: this.env,
@@ -1351,9 +1714,7 @@ export class OrchestratorWorkerHost {
    * `/api/copilot-channels/config` door). An unbound AGENT_DB fails
    * closed with the D1-unavailable issue, never a DO read.
    */
-  async getAgentScheduleLoopSettings(
-    login: string,
-  ): Promise<AgentScheduleLoopSettingsResolution> {
+  async getAgentScheduleLoopSettings(login: string): Promise<AgentScheduleLoopSettingsResolution> {
     try {
       const adapter = createD1AgentScheduleLoopSettingsAdapter({
         d1: agentDb(this.env),
@@ -1415,13 +1776,8 @@ export class OrchestratorWorkerHost {
    */
   private async runLegacyOnStartLegs(): Promise<void> {
     const enabled = resolveLegacyOnStartLegsEnabled({
-      managed: await readScheduleManagedSetting(
-        this.env,
-        LEGACY_ONSTART_LEGS_SETTING_KEY,
-      ),
-      env: (this.env as unknown as Record<string, unknown>)[
-        LEGACY_ONSTART_LEGS_ENV_VAR
-      ],
+      managed: await readScheduleManagedSetting(this.env, LEGACY_ONSTART_LEGS_SETTING_KEY),
+      env: (this.env as unknown as Record<string, unknown>)[LEGACY_ONSTART_LEGS_ENV_VAR],
     });
     if (!enabled) return;
     try {
@@ -1452,7 +1808,9 @@ export class OrchestratorWorkerHost {
             scheduleEvery: (intervalSeconds, callback, payload) =>
               this.scheduleEvery(intervalSeconds, callback as string, payload),
           },
-          { resolveFloor: async () => (await resolveEffectiveScheduleFloor(this.env)).seconds },
+          {
+            resolveFloor: async () => (await resolveEffectiveScheduleFloor(this.env)).seconds,
+          },
         ),
       });
       structuredLog.info("orchestrator.legacy_system_schedule_alarms_retired", {
@@ -1470,7 +1828,6 @@ export class OrchestratorWorkerHost {
     // not carried over (no data migration).
   }
 
-
   /**
    * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution stays in sweepStaleLedgerTasksUnrecorded below.
    */
@@ -1481,7 +1838,13 @@ export class OrchestratorWorkerHost {
    * on ScheduledAgent. The unrecorded sweep stays below — the execute
    * entry point runs it on this host, where its stores live.
    */
-  async sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
+  async sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{
+    userLogin: string | null;
+    researchSwept: number;
+    screenerSwept: number;
+    researchPruned: number;
+    screenerPruned: number;
+  }> {
     return this.scheduledAgentCallbacks().sweepStaleLedgerTasks(payload);
   }
 
@@ -1497,7 +1860,12 @@ export class OrchestratorWorkerHost {
   // Issue #3121 #4238 — record-only adoption of the armed IV history
   // collection alarm into the unified store (never arms or cancels).
   async ensureIvHistoryCollectionRecord(context: ScreenerExecutionContext): Promise<void> {
-    return ensureIvHistoryCollectionRecord(undefined, undefined, this.scheduleMaintenanceContext(), context);
+    return ensureIvHistoryCollectionRecord(
+      undefined,
+      undefined,
+      this.scheduleMaintenanceContext(),
+      context,
+    );
   }
 
   /**
@@ -1609,7 +1977,10 @@ export class OrchestratorWorkerHost {
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #3788 recording note lives on the
   // ScheduledAgent method now.
-  async autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async autoRenewETradeTokens(
+    payload?: { userLogin?: string; env?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().autoRenewETradeTokens(payload, schedule);
   }
 
@@ -1638,14 +2009,17 @@ export class OrchestratorWorkerHost {
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #3310 recording note lives on the
   // ScheduledAgent method now.
-  async runWorkflowStage(payload?: {
-    jobId?: string;
-    nodePath?: string;
-    stageId?: string;
-    scheduleId?: string;
-    trigger?: "manual" | "scheduled";
-    userLogin?: string;
-  }, schedule?: { id?: unknown }): Promise<void> {
+  async runWorkflowStage(
+    payload?: {
+      jobId?: string;
+      nodePath?: string;
+      stageId?: string;
+      scheduleId?: string;
+      trigger?: "manual" | "scheduled";
+      userLogin?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().runWorkflowStage(payload, schedule);
   }
 
@@ -1688,18 +2062,24 @@ export class OrchestratorWorkerHost {
 
   /** Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: see outcomeWithBinding above. */
   private async enforceScheduleBinding(
-    payload: {
-      brokerId?: unknown;
-      mode?: unknown;
-      accountType?: unknown;
-      accountId?: unknown;
-      userLogin?: unknown;
-      environment?: unknown;
-    } | undefined,
+    payload:
+      | {
+          brokerId?: unknown;
+          mode?: unknown;
+          accountType?: unknown;
+          accountId?: unknown;
+          userLogin?: unknown;
+          environment?: unknown;
+        }
+      | undefined,
     /** The firing callback — selects the callback's asset-class default for a blank accountType. */
     callback?: string,
   ): Promise<
-    | { ok: true; tuple: AccountBindingTuple; modeSource?: ScheduledCallbackBroker["modeSource"] }
+    | {
+        ok: true;
+        tuple: AccountBindingTuple;
+        modeSource?: ScheduledCallbackBroker["modeSource"];
+      }
     | {
         ok: false;
         code: string;
@@ -1725,32 +2105,35 @@ export class OrchestratorWorkerHost {
   // on ScheduledAgent. The #2964 firing-shape note and the #5100/#6301
   // guard notes live on the ScheduledAgent method and the guard module
   // now.
-  async autonomousMarketScreen(payload?: {
-    sector?: string;
-    universe?: string;
-    maxItems?: number;
-    broadcast?: boolean;
-    trigger?: JobRunTrigger;
-    userLogin?: string;
-    environment?: ETradeEnvironment;
-    emailTo?: string;
-    slackChannel?: string;
-    webhookUrl?: string;
-    pushToSlack?: boolean;
-    filters?: import("../../../types").StockScreenerFilter;
-    provider?: import("../../../trading").StockScreenProvider;
-    stageChain?: import("../../../types").StageChainConfig;
-    /** Issue #2373 (slice C): schedule kind + submission
-     *  authorization, forwarded to the scheduled callback. */
-    scheduleKind?: "one_off" | "recurring";
-    authorizedAtSubmission?: boolean;
-    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
-     *  creation; the fire-time guard re-validates it. */
-    brokerId?: string;
-    mode?: "live" | "paper";
-    accountType?: string;
-    accountId?: string;
-  }, schedule?: { id?: unknown }): Promise<void> {
+  async autonomousMarketScreen(
+    payload?: {
+      sector?: string;
+      universe?: string;
+      maxItems?: number;
+      broadcast?: boolean;
+      trigger?: JobRunTrigger;
+      userLogin?: string;
+      environment?: ETradeEnvironment;
+      emailTo?: string;
+      slackChannel?: string;
+      webhookUrl?: string;
+      pushToSlack?: boolean;
+      filters?: import("../../../types").StockScreenerFilter;
+      provider?: import("../../../trading").StockScreenProvider;
+      stageChain?: import("../../../types").StageChainConfig;
+      /** Issue #2373 (slice C): schedule kind + submission
+       *  authorization, forwarded to the scheduled callback. */
+      scheduleKind?: "one_off" | "recurring";
+      authorizedAtSubmission?: boolean;
+      /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+       *  creation; the fire-time guard re-validates it. */
+      brokerId?: string;
+      mode?: "live" | "paper";
+      accountType?: string;
+      accountId?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().autonomousMarketScreen(payload, schedule);
   }
 
@@ -1759,29 +2142,32 @@ export class OrchestratorWorkerHost {
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #2964 recording note lives on the
   // ScheduledAgent method now.
-  async autonomousGoalScreen(payload?: {
-    goalKind?: string;
-    direction?: string;
-    scenarioId?: string;
-    symbols?: string[];
-    assetClasses?: ("stocks" | "options")[];
-    trigger?: "manual" | "scheduled";
-    userLogin?: string;
-    environment?: ETradeEnvironment;
-    emailTo?: string;
-    slackChannel?: string;
-    pushToSlack?: boolean;
-    /** Issue #2373 (slice C): schedule kind + submission
-     *  authorization, forwarded to the scheduled callback. */
-    scheduleKind?: "one_off" | "recurring";
-    authorizedAtSubmission?: boolean;
-    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
-     *  creation; the fire-time guard re-validates it. */
-    brokerId?: string;
-    mode?: "live" | "paper";
-    accountType?: string;
-    accountId?: string;
-  }, schedule?: { id?: unknown }): Promise<void> {
+  async autonomousGoalScreen(
+    payload?: {
+      goalKind?: string;
+      direction?: string;
+      scenarioId?: string;
+      symbols?: string[];
+      assetClasses?: ("stocks" | "options")[];
+      trigger?: "manual" | "scheduled";
+      userLogin?: string;
+      environment?: ETradeEnvironment;
+      emailTo?: string;
+      slackChannel?: string;
+      pushToSlack?: boolean;
+      /** Issue #2373 (slice C): schedule kind + submission
+       *  authorization, forwarded to the scheduled callback. */
+      scheduleKind?: "one_off" | "recurring";
+      authorizedAtSubmission?: boolean;
+      /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+       *  creation; the fire-time guard re-validates it. */
+      brokerId?: string;
+      mode?: "live" | "paper";
+      accountType?: string;
+      accountId?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().autonomousGoalScreen(payload, schedule);
   }
 
@@ -1795,7 +2181,10 @@ export class OrchestratorWorkerHost {
    * on ScheduledAgent. The inline execution (service + orchestrator-run
    * record + broadcast) now runs through `executeScheduleCallback`.
    */
-  async autonomousOptionsAnalysis(payload?: AutonomousOptionsAnalysisOptions, schedule?: { id?: unknown }): Promise<void> {
+  async autonomousOptionsAnalysis(
+    payload?: AutonomousOptionsAnalysisOptions,
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().autonomousOptionsAnalysis(payload, schedule);
   }
 
@@ -1803,7 +2192,10 @@ export class OrchestratorWorkerHost {
   // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
-  async autonomousStrategyDiscovery(payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
+  async autonomousStrategyDiscovery(
+    payload?: AutonomousStrategyDiscoveryOptions,
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().autonomousStrategyDiscovery(payload, schedule);
   }
 
@@ -1811,7 +2203,14 @@ export class OrchestratorWorkerHost {
   // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
-  async collectIvHistory(payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async collectIvHistory(
+    payload?: {
+      symbols?: string[];
+      environment?: TradingMode;
+      userLogin?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().collectIvHistory(payload, schedule);
   }
 
@@ -1829,7 +2228,10 @@ export class OrchestratorWorkerHost {
   // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
-  async expireStaleOrderDraft(payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async expireStaleOrderDraft(
+    payload: { orderId: string; userLogin?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     await this.scheduledAgentCallbacks().expireStaleOrderDraft(payload, schedule);
   }
 
@@ -1841,7 +2243,10 @@ export class OrchestratorWorkerHost {
   // the run against schedule.id (manual triggers resolve via the payload's
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
-  async sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async sendScheduledReminder(
+    payload: { reminderId: string; message: string; userLogin?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
     // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
@@ -1898,18 +2303,23 @@ export class OrchestratorWorkerHost {
       if (!ledgerStore) {
         throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
       }
-      await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(this.env), resolvePlatformId((this.env as unknown as Record<string, string | undefined>)["PLATFORM_ID"]), Date.now());
+      await ledgerStore.foldJobOutcome(
+        input,
+        resolveIaaaTenant(this.env),
+        resolvePlatformId(
+          (this.env as unknown as Record<string, string | undefined>)["PLATFORM_ID"],
+        ),
+        Date.now(),
+      );
     } catch (err) {
       structuredLog.warn("orchestrator.feed_job_outcome_record_failed", {
-        message:
-          "Feed job outcome record failed; the feed run stands on its own records.",
+        message: "Feed job outcome record failed; the feed run stands on its own records.",
         runId: input.id,
         kind: input.kind,
         error: err instanceof Error ? err.message : String(err),
       });
     }
   }
-
 
   // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (submitAsyncJob);
   private async submitAsyncJob(
@@ -1964,7 +2374,9 @@ export class OrchestratorWorkerHost {
   // run. The sweep-result object maps to an outcome through
   // staleAsyncJobSweepOutcome (counts in detail); the wrapper's
   // schedule is the normalized record id, never the SDK alarm id.
-  async sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
+  async sweepStaleAsyncJobs(
+    payload?: unknown,
+  ): Promise<{ examined: number; alerted: number; reaped: number }> {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
     // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
@@ -1993,7 +2405,9 @@ export class OrchestratorWorkerHost {
   }
 
   // Consolidation C3 (#1277): extracted to ../supra/supraflo/core/asyncJobs.ts (retryAsyncJob);
-  private async retryAsyncJob(jobId: string): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
+  private async retryAsyncJob(
+    jobId: string,
+  ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return retryAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }
 
@@ -2016,8 +2430,24 @@ export class OrchestratorWorkerHost {
    * stays sync and fire-and-forgets, registering the settled
    * promise on waitUntil — a failed write never fails execution. */
   /** #7790: one-line delegation; route deps bind this name. */
-  private recordAudit(type: string, agent: string, payload: Record<string, unknown>, envelope?: AttributionEnvelopeOverride) {
-    return recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, type, agent, payload, envelope);
+  private recordAudit(
+    type: string,
+    agent: string,
+    payload: Record<string, unknown>,
+    envelope?: AttributionEnvelopeOverride,
+  ) {
+    return recordSupraLinAudit(
+      this.env,
+      {
+        sessionId: this.sessionKey(),
+        traceparent: this.turnTraceparent(),
+        principalId: this.pendingTurn?.userLogin ?? null,
+      },
+      type,
+      agent,
+      payload,
+      envelope,
+    );
   }
 
   private audit(
@@ -2026,9 +2456,7 @@ export class OrchestratorWorkerHost {
     payload: Record<string, unknown>,
     envelope?: AttributionEnvelopeOverride,
   ) {
-    const settled = this.recordAudit(type, agent, payload, envelope).catch(
-      () => undefined,
-    );
+    const settled = this.recordAudit(type, agent, payload, envelope).catch(() => undefined);
     this.ctx.waitUntil?.(settled);
   }
 
@@ -2048,11 +2476,22 @@ export class OrchestratorWorkerHost {
 
   // #7577: deterministic settings logic lives in SupraSet; delegate only.
   private readSettingRawD1(key: string, login?: string): Promise<string | null> {
-    return readActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, login);
+    return readActingLoginSetting(
+      this.env,
+      async () => (await this.getScreenerExecutionContext())?.userLogin,
+      key,
+      login,
+    );
   }
 
   private writeSettingD1(key: string, value: string, login?: string): Promise<void> {
-    return writeActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, value, login);
+    return writeActingLoginSetting(
+      this.env,
+      async () => (await this.getScreenerExecutionContext())?.userLogin,
+      key,
+      value,
+      login,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
@@ -2066,17 +2505,32 @@ export class OrchestratorWorkerHost {
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
     reportId?: string | null,
-    createdBy?: string | null
+    createdBy?: string | null,
   ): Promise<string> {
-    return createReportConfirmation(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
+    return createReportConfirmation(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      REPORT_CONFIRMATION_TTL_MS,
+      kind,
+      payloadJson,
+      reportId,
+      createdBy,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (storeResearchReportCanonicalAsync);
   private async storeResearchReportCanonicalAsync(
     bodyJson: string,
-    meta: { title: string; summary: string; userLogin?: string }
+    meta: { title: string; summary: string; userLogin?: string },
   ): Promise<{ reportId: string; generationId: string } | null> {
-    return storeResearchReportCanonicalAsync(undefined, undefined, this.reportDispatchContext(), bodyJson, meta);
+    return storeResearchReportCanonicalAsync(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      bodyJson,
+      meta,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (confirmationDeliveryMeta);
@@ -2088,17 +2542,38 @@ export class OrchestratorWorkerHost {
   private async deliverStoredReportEmail(
     reportId: string,
     recipient: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<"sent" | "missing" | "failed"> {
-    return deliverStoredReportEmail(undefined, undefined, this.reportDispatchContext(), reportId, recipient, userLogin);
+    return deliverStoredReportEmail(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      reportId,
+      recipient,
+      userLogin,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (deliverStoredReportWebhook);
   private async deliverStoredReportWebhook(
     reportId: string,
-    userLogin: string
-  ): Promise<{ outcome: "sent" | "missing" | "failed"; result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean } }> {
-    return deliverStoredReportWebhook(undefined, undefined, this.reportDispatchContext(), reportId, userLogin);
+    userLogin: string,
+  ): Promise<{
+    outcome: "sent" | "missing" | "failed";
+    result?: {
+      success: boolean;
+      status?: number;
+      error?: string;
+      notConfigured?: boolean;
+    };
+  }> {
+    return deliverStoredReportWebhook(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      reportId,
+      userLogin,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (persistScreenerReportCanonical);
@@ -2128,7 +2603,12 @@ export class OrchestratorWorkerHost {
     /** Issue #2773: Pareto evaluation (additive). */
     pareto?: unknown;
   }): Promise<void> {
-    return persistScreenerReportCanonical(undefined, undefined, this.reportDispatchContext(), result);
+    return persistScreenerReportCanonical(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      result,
+    );
   }
 
   /**
@@ -2164,10 +2644,21 @@ export class OrchestratorWorkerHost {
   }
 
   /** #2869: door over the one recorder's PDF refresh (update-only, monotonic, owner re-checked). */
-  async refreshCanonicalPdfFields(input: Parameters<typeof refreshCanonicalPdfFields>[3]) { return refreshCanonicalPdfFields(undefined, undefined, this.reportDispatchContext(), input); }
+  async refreshCanonicalPdfFields(input: Parameters<typeof refreshCanonicalPdfFields>[3]) {
+    return refreshCanonicalPdfFields(undefined, undefined, this.reportDispatchContext(), input);
+  }
 
   /** #2910 (G3): door — owner rides on the input; id or null, never delivers. */
-  async recordWorkflowParentScreenReport(input: Parameters<typeof persistParentScreenReportCanonical>[3]): Promise<{ reportId: string } | null> { return persistParentScreenReportCanonical(undefined, undefined, this.reportDispatchContext(), input); }
+  async recordWorkflowParentScreenReport(
+    input: Parameters<typeof persistParentScreenReportCanonical>[3],
+  ): Promise<{ reportId: string } | null> {
+    return persistParentScreenReportCanonical(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      input,
+    );
+  }
 
   /** #3940 (#3550 precondition (a)): door — the J generate
    *  stage's tenant-aware canonical leg stores its canonical
@@ -2178,7 +2669,12 @@ export class OrchestratorWorkerHost {
   async recordPipelineGenerateReport(
     input: ScheduledReportInput,
   ): Promise<CanonicalStoreResult | null> {
-    return persistPipelineGenerateReportCanonical(undefined, undefined, this.reportDispatchContext(), input);
+    return persistPipelineGenerateReportCanonical(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      input,
+    );
   }
 
   /** #5170: door — write the serve-record summary row for the engine options chain. */
@@ -2206,7 +2702,9 @@ export class OrchestratorWorkerHost {
     // A caller-supplied deterministic deliveryId lets a
     // retried deliver step converge in the outcome sink
     // instead of forking a second tracked record.
-    await scheduleScreenerFollowups(undefined, undefined, 
+    await scheduleScreenerFollowups(
+      undefined,
+      undefined,
       this.asyncJobsContext(),
       deliveryId ? { ...outcome, deliveryId } : outcome,
       userLogin,
@@ -2291,9 +2789,18 @@ export class OrchestratorWorkerHost {
     title: string,
     fileName: string,
     attachmentBase64: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<boolean> {
-    return sendReportEmail(undefined, undefined, this.reportDispatchContext(), recipient, title, fileName, attachmentBase64, userLogin);
+    return sendReportEmail(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      recipient,
+      title,
+      fileName,
+      attachmentBase64,
+      userLogin,
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportWebhook);
@@ -2301,12 +2808,29 @@ export class OrchestratorWorkerHost {
     title: string,
     query: string,
     sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
-    userLogin: string
-  ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
-    return sendReportWebhook(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
+    userLogin: string,
+  ): Promise<{
+    success: boolean;
+    status?: number;
+    error?: string;
+    notConfigured?: boolean;
+  }> {
+    return sendReportWebhook(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      title,
+      query,
+      sheets,
+      userLogin,
+    );
   }
 
-  private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
+  private recordMessage(
+    role: "user" | "assistant" | "system",
+    content: string,
+    agent: AgentName | "orchestrator",
+  ) {
     // #7977: message log lives in D1 mas_messages (same row shape);
     // fire-and-forget so a failed write never fails execution, and
     // unbound AGENT_DB fails closed inside requireMessageDb.
@@ -2351,7 +2875,9 @@ export class OrchestratorWorkerHost {
       assembleGrounding: (userText) => this.assembleGrounding(userText),
       readSettingRawD1: (key, login) => this.readSettingRawD1(key, login),
       getTools: () => this.getTools(),
-      ensureTables: () => { this.ensureTables(); },
+      ensureTables: () => {
+        this.ensureTables();
+      },
       submittedTurnRoutes: this.submittedTurnRoutes,
     }));
   }
@@ -2422,7 +2948,11 @@ export class OrchestratorWorkerHost {
           return rows.map((m) => `- ${m.key}: "${m.value}"`).join("\n");
         },
       },
-      { label: "final-reply-contract", description: "Standing final-reply completeness contract (#5899).", resolve: async () => FINAL_REPLY_CONTRACT },
+      {
+        label: "final-reply-contract",
+        description: "Standing final-reply completeness contract (#5899).",
+        resolve: async () => FINAL_REPLY_CONTRACT,
+      },
     ];
   }
 
@@ -2438,7 +2968,9 @@ export class OrchestratorWorkerHost {
   }
 
   // Issue #992: extracted to ./orchestrator/chatTurnHelpers.ts (assembleGrounding);
-  private async assembleGrounding(userText: string): Promise<{ memoryContext: string; vectorContext: string }> {
+  private async assembleGrounding(
+    userText: string,
+  ): Promise<{ memoryContext: string; vectorContext: string }> {
     return assembleGrounding(undefined, undefined, this.chatTurnHelpersContext(), userText);
   }
 
@@ -2534,17 +3066,34 @@ export class OrchestratorWorkerHost {
   private async saveSubmissions(rows: Record<string, any>): Promise<void> {
     await this.ctx.storage.put("workerHost:submissions", rows);
   }
-  private async submitMessages(messages: unknown[], options?: Record<string, unknown>): Promise<{ submissionId: string; metadata?: Record<string, unknown> }> {
+  private async submitMessages(
+    messages: unknown[],
+    options?: Record<string, unknown>,
+  ): Promise<{ submissionId: string; metadata?: Record<string, unknown> }> {
     const rows = await this.loadSubmissions();
     const idempotencyKey = options?.idempotencyKey as string | undefined;
     if (idempotencyKey) {
       const existing = Object.values(rows).find((r: any) => r.idempotencyKey === idempotencyKey);
-      if (existing) return { submissionId: existing.submissionId, metadata: existing.metadata };
+      if (existing)
+        return {
+          submissionId: existing.submissionId,
+          metadata: existing.metadata,
+        };
     }
     const submissionId = crypto.randomUUID();
-    rows[submissionId] = { submissionId, idempotencyKey, status: "pending", messages, metadata: options?.metadata, createdAt: Date.now() };
+    rows[submissionId] = {
+      submissionId,
+      idempotencyKey,
+      status: "pending",
+      messages,
+      metadata: options?.metadata,
+      createdAt: Date.now(),
+    };
     await this.saveSubmissions(rows);
-    return { submissionId, metadata: options?.metadata as Record<string, unknown> | undefined };
+    return {
+      submissionId,
+      metadata: options?.metadata as Record<string, unknown> | undefined,
+    };
   }
   private async driveSubmission(submissionId: string): Promise<void> {
     const rows = await this.loadSubmissions();
@@ -2572,7 +3121,8 @@ export class OrchestratorWorkerHost {
   private async waitForSubmission(submissionId: string): Promise<any> {
     for (;;) {
       const rows = await this.loadSubmissions();
-      const pending = Object.values(rows).filter((r: any) => r.status === "pending")
+      const pending = Object.values(rows)
+        .filter((r: any) => r.status === "pending")
         .sort((a: any, b: any) => a.createdAt - b.createdAt);
       if (pending.length === 0) break;
       await this.driveSubmission(pending[0].submissionId);
@@ -2599,18 +3149,32 @@ export class OrchestratorWorkerHost {
    * residual cf_ai_chat_agent_messages by id into the port session,
    * then drop the table; no-op when absent. */
   async liftLegacyChatMessages(): Promise<void> {
-    const sql = this.ctx.storage.sql as unknown as { exec: (q: string, ...a: unknown[]) => Iterable<Record<string, unknown>> };
-    const tables = Array.from(sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cf_ai_chat_agent_messages'"));
+    const sql = this.ctx.storage.sql as unknown as {
+      exec: (q: string, ...a: unknown[]) => Iterable<Record<string, unknown>>;
+    };
+    const tables = Array.from(
+      sql.exec(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cf_ai_chat_agent_messages'",
+      ),
+    );
     if (tables.length === 0) return;
-    const rows = Array.from(sql.exec("SELECT id, message FROM cf_ai_chat_agent_messages ORDER BY created_at, id"));
+    const rows = Array.from(
+      sql.exec("SELECT id, message FROM cf_ai_chat_agent_messages ORDER BY created_at, id"),
+    );
     const messages = rows.map((r) => JSON.parse(String(r.message)));
     if (messages.length > 0) await this.addPortMessages(messages);
     sql.exec("DROP TABLE cf_ai_chat_agent_messages");
   }
   /** #8485: Think-signature hook names, delegated to the port hooks. */
-  async beforeTurn(ctx: TurnContext): Promise<TurnConfig | void> { return this.portBeforeTurn(ctx); }
-  async onChatResponse(result: ChatResponseResult): Promise<void> { return this.portOnChatResponse(result); }
-  onChatError(error: unknown): string { return this.portOnChatError(error); }
+  async beforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
+    return this.portBeforeTurn(ctx);
+  }
+  async onChatResponse(result: ChatResponseResult): Promise<void> {
+    return this.portOnChatResponse(result);
+  }
+  onChatError(error: unknown): string {
+    return this.portOnChatError(error);
+  }
   /** #8485: Think's internal reconcile name, served directly by the Worker host. */
   async internal_reconcileScheduledTasks(): Promise<void> {
     await this.reconcileScheduledTasks();
@@ -2672,10 +3236,11 @@ export class OrchestratorWorkerHost {
               // Issue #6722 — the paused-trigger switch, resolved here
               // so a paused record can be triggered through chat/NLQ
               // when the switch is on (default OFF keeps the 409).
-              allowPausedTrigger:
-                (await resolveEffectiveSchedulePausedTriggerEnabled(this.env)).enabled,
-              alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), async () =>
-                (await resolveEffectiveScheduleFloor(this.env)).seconds,
+              allowPausedTrigger: (await resolveEffectiveSchedulePausedTriggerEnabled(this.env))
+                .enabled,
+              alarms: nlqPortToScheduleAlarms(
+                this.nlqSchedulingPort(),
+                async () => (await resolveEffectiveScheduleFloor(this.env)).seconds,
               ),
             },
           ),
@@ -2695,9 +3260,17 @@ export class OrchestratorWorkerHost {
   private async buildChatErrorFallback(
     streamErr: unknown,
     userText: string,
-    userLogin: string
+    userLogin: string,
   ): Promise<string> {
-    return buildChatErrorFallback(undefined, undefined, await this.chatErrorFallbackContext(), this.sessionKey(), streamErr, userText, userLogin);
+    return buildChatErrorFallback(
+      undefined,
+      undefined,
+      await this.chatErrorFallbackContext(),
+      this.sessionKey(),
+      streamErr,
+      userText,
+      userLogin,
+    );
   }
 
   async onRequest(request: Request): Promise<Response> {
@@ -2715,9 +3288,10 @@ export class OrchestratorWorkerHost {
       const previous = await this.getScreenerExecutionContext();
       const context: ScreenerExecutionContext = {
         userLogin,
-        environment: rawEnvironment === "paper" || rawEnvironment === "live"
-          ? rawEnvironment
-          : previous?.environment,
+        environment:
+          rawEnvironment === "paper" || rawEnvironment === "live"
+            ? rawEnvironment
+            : previous?.environment,
       };
       await storage.put(SCREENER_EXECUTION_CONTEXT_KEY, context);
       try {
@@ -2745,8 +3319,7 @@ export class OrchestratorWorkerHost {
       // reconcileCopilotScheduledTasks): the reconcile never fails
       // the request.
       const contextChanged =
-        previous?.userLogin !== context.userLogin ||
-        previous?.environment !== context.environment;
+        previous?.userLogin !== context.userLogin || previous?.environment !== context.environment;
       if (contextChanged) {
         await this.reconcileCopilotScheduledTasks();
       }
@@ -2775,10 +3348,12 @@ export class OrchestratorWorkerHost {
     }
 
     if (/(?:^|\/api)\/jobs$/.test(path) && request.method === "GET") {
-      const jobs = (await this.listAsyncJobs(Number(url.searchParams.get("limit")) || 50)).map((job) => {
-        const { result: _result, ...summary } = job;
-        return summary;
-      });
+      const jobs = (await this.listAsyncJobs(Number(url.searchParams.get("limit")) || 50)).map(
+        (job) => {
+          const { result: _result, ...summary } = job;
+          return summary;
+        },
+      );
       // #1724: JOB_LIST_ENVELOPE over the list envelope only (run =
       // `?envelope=`, session/user = scoped carriers, env = Worker
       // var, builtin = REST legacy "nocount"). List rows stay
@@ -2789,9 +3364,9 @@ export class OrchestratorWorkerHost {
         levelsForJobListEnvelope(
           this.scopedJobListModes,
           url.searchParams.get("envelope"),
-          (this.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH]
+          (this.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH],
         ),
-        "nocount"
+        "nocount",
       );
       if (resolvedEnvelope.invalid) {
         structuredLog.error("orchestrator.jobs_list_envelope_invalid", {
@@ -2815,20 +3390,34 @@ export class OrchestratorWorkerHost {
     // Issue #4366 — the definition catalogue and the define half of the
     // UX flow. The schedule half is the existing POST /api/schedules with
     // the runPipelineJobSchedule callback.
-    const definitionsRoute = await handleJobDefinitionsRoutes(undefined, undefined, {
-      defineJobFromSpec: (specId, jobId, params, overrides) =>
-        definePipelineJobFromSpecViaDoor(
-          this.env,
-          request.headers.get("x-user-login"),
-          specId,
-          jobId,
-          params,
-          overrides,
-        ),
-    }, request, url, path);
+    const definitionsRoute = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
+        defineJobFromSpec: (specId, jobId, params, overrides) =>
+          definePipelineJobFromSpecViaDoor(
+            this.env,
+            request.headers.get("x-user-login"),
+            specId,
+            jobId,
+            params,
+            overrides,
+          ),
+      },
+      request,
+      url,
+      path,
+    );
     if (definitionsRoute) return definitionsRoute;
 
-    const statusRoute = await handleJobStatusRoutes(undefined, undefined, jobStatusRouteContext(this.env, request), request, url, path);
+    const statusRoute = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      jobStatusRouteContext(this.env, request),
+      request,
+      url,
+      path,
+    );
     if (statusRoute) return statusRoute;
 
     const jobMatch = path.match(/(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})$/i);
@@ -2858,14 +3447,20 @@ export class OrchestratorWorkerHost {
       }
     }
 
-    const jobRetryMatch = path.match(/(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})\/retry$/i);
+    const jobRetryMatch = path.match(
+      /(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})\/retry$/i,
+    );
     if (jobRetryMatch && request.method === "POST") {
       try {
         const retried = await this.retryAsyncJob(decodeURIComponent(jobRetryMatch[1]));
         return Response.json({ success: true, ...retried });
       } catch (err: any) {
         const message = err?.message || "Retry failed.";
-        const status = /not found/i.test(message) ? 404 : /already retried|Only a failed/i.test(message) ? 409 : 500;
+        const status = /not found/i.test(message)
+          ? 404
+          : /already retried|Only a failed/i.test(message)
+            ? 409
+            : 500;
         return Response.json({ success: false, error: message }, { status });
       }
     }
@@ -2874,8 +3469,18 @@ export class OrchestratorWorkerHost {
       return this.logChatActivity(request);
     }
 
-    if (path.endsWith("/scheduled-job-outcome") && request.method === "POST") // #2037: dispatch-failure records land here (background-gated in handler).
-      return handleScheduledJobOutcomeRoute(undefined, undefined, { audit: (type, agent, payload) => this.audit(type, agent as "orchestrator", payload), getOrm: () => this.getOrm(), env: this.env as unknown as Record<string, unknown> }, request);
+    if (path.endsWith("/scheduled-job-outcome") && request.method === "POST")
+      // #2037: dispatch-failure records land here (background-gated in handler).
+      return handleScheduledJobOutcomeRoute(
+        undefined,
+        undefined,
+        {
+          audit: (type, agent, payload) => this.audit(type, agent as "orchestrator", payload),
+          getOrm: () => this.getOrm(),
+          env: this.env as unknown as Record<string, unknown>,
+        },
+        request,
+      );
 
     // Issue #2457: cross-tenant admin queue actions run synchronously
     // through routeRequest, before the queue decision below. The
@@ -2899,7 +3504,10 @@ export class OrchestratorWorkerHost {
     // Issue #2501: same trap for the service-user provision route:
     // "admin" is not an immediate prefix, so a provision POST would
     // queue as an async job and return 202. Same pattern as above.
-    if (/(?:^|\/api)\/admin\/service-user\/provision(?:\/|$)/.test(path) && request.method === "POST") {
+    if (
+      /(?:^|\/api)\/admin\/service-user\/provision(?:\/|$)/.test(path) &&
+      request.method === "POST"
+    ) {
       return this.routeRequest(request);
     }
 
@@ -2942,9 +3550,13 @@ export class OrchestratorWorkerHost {
     // DO entry queued every panel Load / create / PUT as an
     // `http.request` async job behind a 10-minute poll, and the load
     // hung with no result at all (live 2026-11-29).
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
+    const isImmediateEndpoint =
+      /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(
+        path,
+      );
     const isJobsEndpoint = /(?:^|\/api)\/jobs(?:\/|$)/.test(path);
-    const isApiRequest = path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
+    const isApiRequest =
+      path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
     // #1724: HTTP_DELIVERY_MODE over the queue decision (run =
     // `x-delivery-mode` header, session/user = scoped carriers, env =
     // Worker var, builtin = the per-prefix legacy: immediate → sync,
@@ -2959,9 +3571,9 @@ export class OrchestratorWorkerHost {
       levelsForHttpDelivery(
         this.scopedHttpDeliveryModes,
         request.headers.get("x-delivery-mode"),
-        (this.env as unknown as Record<string, unknown> | undefined)?.[HTTP_DELIVERY_MODE_SWITCH]
+        (this.env as unknown as Record<string, unknown> | undefined)?.[HTTP_DELIVERY_MODE_SWITCH],
       ),
-      deliveryLegacy
+      deliveryLegacy,
     );
     if (resolvedDelivery.invalid) {
       structuredLog.error("orchestrator.http_delivery_mode_invalid", {
@@ -3002,7 +3614,9 @@ export class OrchestratorWorkerHost {
       ? await this.stripFeedDispatchInternalHeaders(request)
       : request;
     // #2037: the three job paths get the DO dispatch wrap; the rest keep today's path.
-    return observeDoRouteDispatch(path, request.method, request.headers, this.env, () => this.routeRequest(directRequest));
+    return observeDoRouteDispatch(path, request.method, request.headers, this.env, () =>
+      this.routeRequest(directRequest),
+    );
   }
 
   // Issue #992: extracted to ./orchestrator/httpEntry.ts (logChatActivity);
@@ -3016,7 +3630,14 @@ export class OrchestratorWorkerHost {
     url: URL,
     extraPayload: Record<string, unknown> = {},
   ): Promise<Response> {
-    return enqueueHttpRequest(undefined, undefined, this.httpEntryContext(), request, url, extraPayload);
+    return enqueueHttpRequest(
+      undefined,
+      undefined,
+      this.httpEntryContext(),
+      request,
+      url,
+      extraPayload,
+    );
   }
 
   private isFeedDispatchRequest(path: string, method: string): boolean {
@@ -3036,7 +3657,10 @@ export class OrchestratorWorkerHost {
     ) {
       return request;
     }
-    const bodyText = await request.clone().text().catch(() => "");
+    const bodyText = await request
+      .clone()
+      .text()
+      .catch(() => "");
     const headers = new Headers(request.headers);
     headers.delete("x-feed-dispatch-start-only");
     headers.delete("x-feed-dispatch-id");
@@ -3050,7 +3674,10 @@ export class OrchestratorWorkerHost {
   }
 
   private async startFeedDispatchBeforeEnqueue(request: Request, url: URL): Promise<Response> {
-    const bodyText = await request.clone().text().catch(() => "");
+    const bodyText = await request
+      .clone()
+      .text()
+      .catch(() => "");
     const headers = new Headers(request.headers);
     headers.delete("x-feed-dispatch-id");
     headers.delete("x-feed-residency");
@@ -3063,14 +3690,15 @@ export class OrchestratorWorkerHost {
     });
     const started = await this.routeRequest(startRequest);
     if (started.status !== 202) return started;
-    const body = (await started.clone().json().catch(() => null)) as {
+    const body = (await started
+      .clone()
+      .json()
+      .catch(() => null)) as {
       dispatchId?: unknown;
       residency?: unknown;
     } | null;
-    const dispatchId =
-      typeof body?.dispatchId === "string" ? body.dispatchId.trim() : "";
-    const residency =
-      typeof body?.residency === "string" ? body.residency.trim() : "";
+    const dispatchId = typeof body?.dispatchId === "string" ? body.dispatchId.trim() : "";
+    const residency = typeof body?.residency === "string" ? body.residency.trim() : "";
     if (!dispatchId) return started;
     return this.enqueueHttpRequest(request, url, {
       feedDispatchId: dispatchId,

@@ -12,7 +12,8 @@ assignees: []
 ## SupraHub title fields
 Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 SupraHub capability:
-Product:
+Product: SupraHub
+<!-- Product is SupraHub. cfagent is the repository name only — never Product: cfagent. -->
 Feature:
 Verb:
 

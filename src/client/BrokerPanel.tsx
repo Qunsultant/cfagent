@@ -1,6 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { platformApiClient } from "./v2/apiClient";
-import { Badge, Button, Card, CardHeader, EmptyState, Flex, Notice, Spinner, Stack, Table } from "./components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Flex,
+  Notice,
+  Spinner,
+  Stack,
+  Table,
+} from "./components/ui";
 import type { BrokerAccount, BrokerPosition, BrokerStatus } from "../types";
 import {
   BROKER_CATALOG,
@@ -10,7 +21,7 @@ import {
   type BrokerId,
   type TradingEnvironment,
 } from "../trading/client";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "@supra/flo/client";
 import { BrokerSurfaceGate } from "./BrokerSurfaceGate";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { CancelAllControl } from "./CancelAllControl";
@@ -136,8 +147,16 @@ function fmtMoney(value: number | undefined): string {
 }
 
 const ORDER_HISTORY_COLUMNS = [
-  { key: "symbol", header: "Symbol", render: (row: OrderHistoryPayload["orders"][number]) => row.symbol ?? "-" },
-  { key: "side", header: "Side", render: (row: OrderHistoryPayload["orders"][number]) => row.orderAction ?? "-" },
+  {
+    key: "symbol",
+    header: "Symbol",
+    render: (row: OrderHistoryPayload["orders"][number]) => row.symbol ?? "-",
+  },
+  {
+    key: "side",
+    header: "Side",
+    render: (row: OrderHistoryPayload["orders"][number]) => row.orderAction ?? "-",
+  },
   {
     key: "qty",
     header: "Qty",
@@ -156,7 +175,11 @@ const ORDER_HISTORY_COLUMNS = [
     align: "right" as const,
     render: (row: OrderHistoryPayload["orders"][number]) => fmtMoney(row.avgFillPrice),
   },
-  { key: "type", header: "Type", render: (row: OrderHistoryPayload["orders"][number]) => row.orderType },
+  {
+    key: "type",
+    header: "Type",
+    render: (row: OrderHistoryPayload["orders"][number]) => row.orderType,
+  },
   {
     key: "status",
     header: "Status",
@@ -165,11 +188,19 @@ const ORDER_HISTORY_COLUMNS = [
     render: (row: OrderHistoryPayload["orders"][number]) =>
       row.status === "UNKNOWN" && row.rawStatus ? `UNKNOWN (${row.rawStatus})` : row.status,
   },
-  { key: "placed", header: "Placed", render: (row: OrderHistoryPayload["orders"][number]) => fmtWhen(row.placedTime) },
+  {
+    key: "placed",
+    header: "Placed",
+    render: (row: OrderHistoryPayload["orders"][number]) => fmtWhen(row.placedTime),
+  },
 ];
 
 const ACTIVITY_COLUMNS = [
-  { key: "when", header: "Date", render: (row: ActivityPayload["activities"][number]) => fmtWhen(row.activityDate) },
+  {
+    key: "when",
+    header: "Date",
+    render: (row: ActivityPayload["activities"][number]) => fmtWhen(row.activityDate),
+  },
   {
     key: "type",
     header: "Type",
@@ -180,7 +211,11 @@ const ACTIVITY_COLUMNS = [
       return row.activityType;
     },
   },
-  { key: "symbol", header: "Symbol", render: (row: ActivityPayload["activities"][number]) => row.symbol ?? "-" },
+  {
+    key: "symbol",
+    header: "Symbol",
+    render: (row: ActivityPayload["activities"][number]) => row.symbol ?? "-",
+  },
   {
     key: "qty",
     header: "Qty",
@@ -202,7 +237,11 @@ const ACTIVITY_COLUMNS = [
 ];
 
 const ALERTS_COLUMNS = [
-  { key: "subject", header: "Subject", render: (row: AlertsPayload["alerts"][number]) => row.subject },
+  {
+    key: "subject",
+    header: "Subject",
+    render: (row: AlertsPayload["alerts"][number]) => row.subject,
+  },
   { key: "status", header: "Status", render: (row: AlertsPayload["alerts"][number]) => row.status },
   {
     key: "created",
@@ -220,7 +259,12 @@ const ACCOUNT_COLUMNS = [
 const POSITION_COLUMNS = [
   { key: "symbol", header: "Symbol", render: (p: BrokerPosition) => p.symbol },
   { key: "description", header: "Description", render: (p: BrokerPosition) => p.description },
-  { key: "quantity", header: "Qty", align: "right" as const, render: (p: BrokerPosition) => String(p.quantity) },
+  {
+    key: "quantity",
+    header: "Qty",
+    align: "right" as const,
+    render: (p: BrokerPosition) => String(p.quantity),
+  },
   {
     key: "costBasis",
     header: "Cost basis",
@@ -232,7 +276,8 @@ const POSITION_COLUMNS = [
 function readFailure(body: unknown): { code: string | null; message: string } {
   const record = (body ?? {}) as Record<string, unknown>;
   const code = typeof record.code === "string" ? record.code : null;
-  const message = typeof record.message === "string" ? record.message : "The broker read did not succeed.";
+  const message =
+    typeof record.message === "string" ? record.message : "The broker read did not succeed.";
   return { code, message };
 }
 
@@ -270,7 +315,10 @@ function useBrokerRead<T>(path: string, nonce = 0): ReadState<T> {
 function ReadFailure({ code, message }: { code: string | null; message: string }) {
   const disabled = code === "FEATURE_DISABLED";
   return (
-    <Notice tone={disabled ? "neutral" : "danger"} title={disabled ? "Broker panels are disabled" : "Broker read failed"}>
+    <Notice
+      tone={disabled ? "neutral" : "danger"}
+      title={disabled ? "Broker panels are disabled" : "Broker read failed"}
+    >
       <span data-broker-code={code ?? "unavailable"}>{message}</span>
       {code && <span> ({code})</span>}
     </Notice>
@@ -300,7 +348,10 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
   const status = useBrokerRead<StatusPayload>("/broker/status");
   // Issue #3359: the broker's own history reads. `status=all` because a
   // reconciliation view needs closed orders as much as open ones.
-  const orderHistory = useBrokerRead<OrderHistoryPayload>("/broker/orders/history?status=all", orderHistoryNonce);
+  const orderHistory = useBrokerRead<OrderHistoryPayload>(
+    "/broker/orders/history?status=all",
+    orderHistoryNonce,
+  );
   const activity = useBrokerRead<ActivityPayload>("/broker/activities");
   // Issue #3434: the account's own saved lists — a real broker read, so the
   // surface is data rather than a catalogued refusal.
@@ -319,28 +370,33 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
    * broker from the selection; a refusal keeps the row visible and reports the
    * broker's own words rather than a generic failure.
    */
-  const cancelOrder = useCallback(async (orderId: string) => {
-    setCancelBusy(orderId);
-    setCancelMessage(null);
-    try {
-      const { data, error, response } = await platformApiClient.POST("/api/broker/order/cancel", {
-        body: { orderId },
-      });
-      const body = ((response.ok ? data : error) ?? {}) as { message?: unknown; error?: unknown };
-      const message =
-        typeof body.message === "string"
-          ? body.message
-          : typeof body.error === "string"
-            ? body.error
-            : null;
-      setCancelMessage(message ?? (response.ok ? "Cancel requested." : "The broker did not cancel that order."));
-      if (response.ok) setOrderHistoryNonce((n) => n + 1);
-    } catch {
-      setCancelMessage(`${label} could not be reached. The order may still be open.`);
-    } finally {
-      setCancelBusy(null);
-    }
-  }, [label]);
+  const cancelOrder = useCallback(
+    async (orderId: string) => {
+      setCancelBusy(orderId);
+      setCancelMessage(null);
+      try {
+        const { data, error, response } = await platformApiClient.POST("/api/broker/order/cancel", {
+          body: { orderId },
+        });
+        const body = ((response.ok ? data : error) ?? {}) as { message?: unknown; error?: unknown };
+        const message =
+          typeof body.message === "string"
+            ? body.message
+            : typeof body.error === "string"
+              ? body.error
+              : null;
+        setCancelMessage(
+          message ?? (response.ok ? "Cancel requested." : "The broker did not cancel that order."),
+        );
+        if (response.ok) setOrderHistoryNonce((n) => n + 1);
+      } catch {
+        setCancelMessage(`${label} could not be reached. The order may still be open.`);
+      } finally {
+        setCancelBusy(null);
+      }
+    },
+    [label],
+  );
 
   const environment =
     accounts.state === "ready"
@@ -362,11 +418,18 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
   const configured = status.state === "ready" ? status.data.status?.configured === true : null;
 
   return (
-    <Stack gap="3" data-broker={brokerId} data-broker-panel={brokerId} data-active-env={activeEnv ?? ""}>
+    <Stack
+      gap="3"
+      data-broker={brokerId}
+      data-broker-panel={brokerId}
+      data-active-env={activeEnv ?? ""}
+    >
       {/* Issue #3351: sign-in comes first on a broker panel — whose account is
           connected is the question every number below depends on. The key-pair
           card is Alpaca's own; another broker signs in its own way. */}
-      {brokerId === "alpaca" && <AlpacaSignInCard activeEnv={activeEnv} collapsedWhenConfigured={true} />}
+      {brokerId === "alpaca" && (
+        <AlpacaSignInCard activeEnv={activeEnv} collapsedWhenConfigured={true} />
+      )}
 
       <Card>
         <Flex align="center" gap="2">
@@ -382,7 +445,9 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
             </Badge>
           )}
         </Flex>
-        {status.state === "loading" && <Spinner size="sm" label={`Loading ${label} connection status`} />}
+        {status.state === "loading" && (
+          <Spinner size="sm" label={`Loading ${label} connection status`} />
+        )}
         {status.state === "error" && <ReadFailure code={status.code} message={status.message} />}
         {status.state === "ready" && (
           <Stack gap="2">
@@ -397,8 +462,9 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
                   {guidance.kind === "api_key_pair"
                     ? "Sign in above with your own key pair to trade your own "
                     : "Sign in with your own account to trade your own "}
-                  {label} account, or configure {guidanceEnvNames.join(", ")} for {tradingType ?? vocabularyDefaults().mode} trading.
-                  The server verifies credentials before storing them and never shows the secret again.
+                  {label} account, or configure {guidanceEnvNames.join(", ")} for{" "}
+                  {tradingType ?? vocabularyDefaults().mode} trading. The server verifies
+                  credentials before storing them and never shows the secret again.
                 </span>
               </Notice>
             )}
@@ -417,15 +483,25 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
         </Flex>
 
         <BrokerSurfaceGate broker={brokerId} surface="accounts">
-          {accounts.state === "loading" && <Spinner size="sm" label={`Loading ${label} accounts`} />}
-          {accounts.state === "error" && <ReadFailure code={accounts.code} message={accounts.message} />}
+          {accounts.state === "loading" && (
+            <Spinner size="sm" label={`Loading ${label} accounts`} />
+          )}
+          {accounts.state === "error" && (
+            <ReadFailure code={accounts.code} message={accounts.message} />
+          )}
           {accounts.state === "ready" && (
             <Table
               caption={`${label} accounts`}
               columns={ACCOUNT_COLUMNS}
               rows={accounts.data.result ?? []}
               rowKey={(row) => row.accountId}
-              empty={<EmptyState title={`No ${label} accounts`} description="The broker returned no accounts for this login." framed />}
+              empty={
+                <EmptyState
+                  title={`No ${label} accounts`}
+                  description="The broker returned no accounts for this login."
+                  framed
+                />
+              }
             />
           )}
         </BrokerSurfaceGate>
@@ -433,15 +509,25 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
 
       <Card id="section-positions" className="ui-anchor">
         <BrokerSurfaceGate broker={brokerId} surface="positions">
-          {positions.state === "loading" && <Spinner size="sm" label={`Loading ${label} positions`} />}
-          {positions.state === "error" && <ReadFailure code={positions.code} message={positions.message} />}
+          {positions.state === "loading" && (
+            <Spinner size="sm" label={`Loading ${label} positions`} />
+          )}
+          {positions.state === "error" && (
+            <ReadFailure code={positions.code} message={positions.message} />
+          )}
           {positions.state === "ready" && (
             <Table
               caption={`${label} positions`}
               columns={POSITION_COLUMNS}
               rows={positions.data.result?.positions ?? []}
               rowKey={(row) => row.symbol}
-              empty={<EmptyState title={`No ${label} positions`} description="The broker reported no open positions." framed />}
+              empty={
+                <EmptyState
+                  title={`No ${label} positions`}
+                  description="The broker reported no open positions."
+                  framed
+                />
+              }
             />
           )}
         </BrokerSurfaceGate>
@@ -469,7 +555,9 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
           )}
         </Flex>
         <BrokerSurfaceGate broker={brokerId} surface="orderHistory">
-          {orderHistory.state === "loading" && <Spinner size="sm" label={`Loading ${label} order history`} />}
+          {orderHistory.state === "loading" && (
+            <Spinner size="sm" label={`Loading ${label} order history`} />
+          )}
           {orderHistory.state === "error" && (
             <ReadFailure code={orderHistory.code} message={orderHistory.message} />
           )}
@@ -521,8 +609,12 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
           <CardHeader title="Account activity" />
         </Flex>
         <BrokerSurfaceGate broker={brokerId} surface="activity">
-          {activity.state === "loading" && <Spinner size="sm" label={`Loading ${label} account activity`} />}
-          {activity.state === "error" && <ReadFailure code={activity.code} message={activity.message} />}
+          {activity.state === "loading" && (
+            <Spinner size="sm" label={`Loading ${label} account activity`} />
+          )}
+          {activity.state === "error" && (
+            <ReadFailure code={activity.code} message={activity.message} />
+          )}
           {activity.state === "ready" && (
             <Table
               caption={`${label} account activity`}
@@ -574,8 +666,12 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
           <CardHeader title="Watchlists" />
         </Flex>
         <BrokerSurfaceGate broker={brokerId} surface="watchlists">
-          {watchlists.state === "loading" && <Spinner size="sm" label={`Loading ${label} watchlists`} />}
-          {watchlists.state === "error" && <ReadFailure code={watchlists.code} message={watchlists.message} />}
+          {watchlists.state === "loading" && (
+            <Spinner size="sm" label={`Loading ${label} watchlists`} />
+          )}
+          {watchlists.state === "error" && (
+            <ReadFailure code={watchlists.code} message={watchlists.message} />
+          )}
           {watchlists.state === "ready" && (
             <Table
               caption={`${label} watchlists`}
@@ -584,7 +680,9 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
                 {
                   key: "symbols",
                   header: "Symbols",
-                  render: (row) => <span>{row.symbols.length > 0 ? row.symbols.join(", ") : "None"}</span>,
+                  render: (row) => (
+                    <span>{row.symbols.length > 0 ? row.symbols.join(", ") : "None"}</span>
+                  ),
                 },
               ]}
               rows={watchlists.data.watchlists ?? []}

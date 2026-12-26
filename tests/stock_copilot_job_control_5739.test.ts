@@ -29,7 +29,7 @@ import {
   type PipelineJobOperation,
 } from "../src/agents/orchestrator/meshDoors";
 import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 
 interface Call {
@@ -52,12 +52,12 @@ function recordedEnv(result?: Record<string, unknown>) {
     state: "running",
     ...result,
   };
-  const record = (method: string) => async (...args: unknown[]) => {
-    calls.push({ method, args });
-    return method === "pausePipelineJob" || method === "cancelPipelineJob"
-      ? instance
-      : dispatch;
-  };
+  const record =
+    (method: string) =>
+    async (...args: unknown[]) => {
+      calls.push({ method, args });
+      return method === "pausePipelineJob" || method === "cancelPipelineJob" ? instance : dispatch;
+    };
   const env = {
     // #6796 pin update (§7): the control plane is the Worker-side
     // dispatcher now — the recording fake is installed through the
@@ -80,20 +80,17 @@ const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {
-    const tool = McpToolFactory.getTool("stock_copilot_job_control");
+    const tool = getPlatformMcpTool("stock_copilot_job_control");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("stock_copilot_job_control");
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["jobId", "operation"]);
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).properties.operation.enum).toEqual([
-      ...PIPELINE_JOB_OPERATIONS,
+    expect((zodSchemaToJsonSchema(tool!.zodSchema) as any as any).required).toEqual([
+      "jobId",
+      "operation",
     ]);
-    expect([...PIPELINE_JOB_OPERATIONS]).toEqual([
-      "start",
-      "pause",
-      "resume",
-      "cancel",
-      "retry",
-    ]);
+    expect(
+      (zodSchemaToJsonSchema(tool!.zodSchema) as any as any).properties.operation.enum,
+    ).toEqual([...PIPELINE_JOB_OPERATIONS]);
+    expect([...PIPELINE_JOB_OPERATIONS]).toEqual(["start", "pause", "resume", "cancel", "retry"]);
   });
 });
 
@@ -116,12 +113,7 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
   for (const operation of PIPELINE_JOB_OPERATIONS) {
     it(`${operation} → ${expected[operation]}`, async () => {
       const { env, calls } = recordedEnv();
-      const result = await controlPipelineJobViaDoor(
-        env as never,
-        "alice",
-        JOB,
-        operation,
-      );
+      const result = await controlPipelineJobViaDoor(env as never, "alice", JOB, operation);
       expect(calls.map((c) => c.method)).toEqual([expected[operation]]);
       expect(result.jobId).toBe(JOB);
       expect(result.operation).toBe(operation);
@@ -144,17 +136,17 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
 describe("5739-P04 control is never anonymous", () => {
   it("refuses a missing identity before the door is touched", async () => {
     const { env, calls } = recordedEnv();
-    await expect(
-      controlPipelineJobViaDoor(env as never, undefined, JOB, "start"),
-    ).rejects.toThrow(/acting identity/i);
+    await expect(controlPipelineJobViaDoor(env as never, undefined, JOB, "start")).rejects.toThrow(
+      /acting identity/i,
+    );
     expect(calls).toEqual([]);
   });
 
   it("refuses the retired synthetic identity", async () => {
     const { env, calls } = recordedEnv();
-    await expect(
-      controlPipelineJobViaDoor(env as never, "default", JOB, "cancel"),
-    ).rejects.toThrow(/identity/i);
+    await expect(controlPipelineJobViaDoor(env as never, "default", JOB, "cancel")).rejects.toThrow(
+      /identity/i,
+    );
     expect(calls).toEqual([]);
   });
 });
@@ -165,9 +157,9 @@ describe("5739-P05 an absent binding is a named failure", () => {
     // to be absent any more — the dispatcher builds from env, and
     // without the AGENT_DB binding the module refuses by name
     // (job_stores_unavailable) before dispatching.
-    await expect(
-      controlPipelineJobViaDoor({} as never, "alice", JOB, "pause"),
-    ).rejects.toThrow(/AGENT_DB \(D1 AgentDB\) binding is not configured/);
+    await expect(controlPipelineJobViaDoor({} as never, "alice", JOB, "pause")).rejects.toThrow(
+      /AGENT_DB \(D1 AgentDB\) binding is not configured/,
+    );
   });
 });
 
@@ -176,16 +168,13 @@ describe("5739-P06 the command executes through the door", () => {
     const { env, calls } = recordedEnv();
     const audited: unknown[] = [];
     const command = new StockCopilotJobControlCommand();
-    const result = await command.execute(
-      { jobId: JOB, operation: "resume" },
-      {
-        env: env as never,
-        actingLogin: () => "alice",
-        audit: (type: string, _cat: string, payload: unknown) => {
-          audited.push({ type, payload });
-        },
-      } as never,
-    );
+    const result = await command.execute({ jobId: JOB, operation: "resume" }, {
+      env: env as never,
+      actingLogin: () => "alice",
+      audit: (type: string, _cat: string, payload: unknown) => {
+        audited.push({ type, payload });
+      },
+    } as never);
     expect(calls.map((c) => c.method)).toEqual(["resumePipelineJob"]);
     expect(result).toMatchObject({ jobId: JOB, operation: "resume", state: "running" });
     expect(audited).toHaveLength(1);

@@ -51,10 +51,7 @@
  * resolver's fail-visible posture), never silently applied.
  */
 
-import {
-  CAPABILITY_CHANNELS,
-  type CapabilityChannelId,
-} from "../actors/capabilityManifest";
+import { CAPABILITY_CHANNELS, type CapabilityChannelId } from "../actors/capabilityManifest";
 import {
   registerAgentConfigEntry,
   resolveAgentConfigAsync,
@@ -62,18 +59,16 @@ import {
 } from "./agentConfigResolver";
 import type { Env } from "../types";
 
-/** The copilot registrations (ids pin against the client registry). */
-export const COPILOT_REGISTRATION_IDS = ["general", "options", "stock", "biz"] as const;
-export type CopilotRegistrationId = (typeof COPILOT_REGISTRATION_IDS)[number];
-
-export function isCopilotRegistrationId(
-  value: unknown,
-): value is CopilotRegistrationId {
-  return (
-    typeof value === "string" &&
-    (COPILOT_REGISTRATION_IDS as readonly string[]).includes(value)
-  );
-}
+export {
+  COPILOT_REGISTRATION_IDS,
+  isCopilotRegistrationId,
+  type CopilotRegistrationId,
+} from "./copilotRegistration";
+import {
+  COPILOT_REGISTRATION_IDS,
+  isCopilotRegistrationId,
+  type CopilotRegistrationId,
+} from "./copilotRegistration";
 
 /**
  * Each registration's context carrier — the sourceTab value its
@@ -81,10 +76,7 @@ export function isCopilotRegistrationId(
  * the #3738 suite pins the pair, as the #3720/#3721 suites pin
  * theirs).
  */
-export const COPILOT_REGISTRATION_SOURCE_TABS: Record<
-  CopilotRegistrationId,
-  string
-> = {
+export const COPILOT_REGISTRATION_SOURCE_TABS: Record<CopilotRegistrationId, string> = {
   general: "Chat & Agents",
   options: "Broker · Auto Options Research",
   stock: "Stock Copilot",
@@ -113,9 +105,7 @@ export const COPILOT_CHANNELS_ENV = "COPILOT_CHANNELS";
 export const COPILOT_CHANNEL_DISABLED = "COPILOT_CHANNEL_DISABLED";
 
 /** The per-login stored-settings key for one registration's channel decisions. */
-export function copilotChannelsSettingKey(
-  registrationId: CopilotRegistrationId,
-): string {
+export function copilotChannelsSettingKey(registrationId: CopilotRegistrationId): string {
   return `copilot_channels:${registrationId}`;
 }
 
@@ -152,10 +142,34 @@ export const COPILOT_CHANNEL_DEFAULTS: Record<
   CopilotRegistrationId,
   Record<CapabilityChannelId, boolean>
 > = {
-  general: { chat: true, webhooks: false, email: false, slack: false, voice: false },
-  options: { chat: true, webhooks: false, email: false, slack: false, voice: false },
-  stock: { chat: true, webhooks: false, email: false, slack: false, voice: true },
-  biz: { chat: true, webhooks: false, email: false, slack: false, voice: false },
+  general: {
+    chat: true,
+    webhooks: false,
+    email: false,
+    slack: false,
+    voice: false,
+  },
+  options: {
+    chat: true,
+    webhooks: false,
+    email: false,
+    slack: false,
+    voice: false,
+  },
+  stock: {
+    chat: true,
+    webhooks: false,
+    email: false,
+    slack: false,
+    voice: true,
+  },
+  biz: {
+    chat: true,
+    webhooks: false,
+    email: false,
+    slack: false,
+    voice: false,
+  },
 };
 
 function parseSwitchValue(token: string): boolean | null {
@@ -174,9 +188,7 @@ function isChannelId(value: string): value is CapabilityChannelId {
  * registration's settings key. Unknown channels and unparseable
  * values decide nothing and are reported as issues.
  */
-export function parseStoredCopilotChannelEntries(
-  raw: string | null | undefined,
-): {
+export function parseStoredCopilotChannelEntries(raw: string | null | undefined): {
   decisions: Partial<Record<CapabilityChannelId, boolean>>;
   issues: string[];
 } {
@@ -206,9 +218,10 @@ export function parseStoredCopilotChannelEntries(
  * `${registration}:${channel}`. Malformed entries decide nothing
  * and are reported as issues.
  */
-export function parseEnvCopilotChannelEntries(
-  raw: string | null | undefined,
-): { decisions: Map<string, boolean>; issues: string[] } {
+export function parseEnvCopilotChannelEntries(raw: string | null | undefined): {
+  decisions: Map<string, boolean>;
+  issues: string[];
+} {
   const decisions = new Map<string, boolean>();
   const issues: string[] = [];
   if (typeof raw !== "string") return { decisions, issues };
@@ -220,7 +233,13 @@ export function parseEnvCopilotChannelEntries(
     const value = eq > 0 ? parseSwitchValue(trimmed.slice(eq + 1)) : null;
     const sep = lhs.indexOf(":");
     const registration = sep > 0 ? lhs.slice(0, sep).trim().toLowerCase() : "";
-    const channel = sep > 0 ? lhs.slice(sep + 1).trim().toLowerCase() : "";
+    const channel =
+      sep > 0
+        ? lhs
+            .slice(sep + 1)
+            .trim()
+            .toLowerCase()
+        : "";
     if (!isCopilotRegistrationId(registration) || !isChannelId(channel) || value === null) {
       issues.push(
         `${COPILOT_CHANNELS_ENV}: malformed entry "${trimmed}" (expected "<registration>:<channel>=on|off")`,
@@ -266,10 +285,7 @@ for (const channel of CAPABILITY_CHANNELS) {
       const { decisions, issues } = parseStoredCopilotChannelEntries(raw);
       const decision = decisions[channel];
       return {
-        parse:
-          decision !== undefined
-            ? { kind: "decision", value: decision }
-            : { kind: "absent" },
+        parse: decision !== undefined ? { kind: "decision", value: decision } : { kind: "absent" },
         issues,
       };
     },
@@ -280,10 +296,7 @@ for (const channel of CAPABILITY_CHANNELS) {
       );
       const decision = decisions.get(`${identity.registrationId}:${channel}`);
       return {
-        parse:
-          decision !== undefined
-            ? { kind: "decision", value: decision }
-            : { kind: "absent" },
+        parse: decision !== undefined ? { kind: "decision", value: decision } : { kind: "absent" },
         issues,
       };
     },
@@ -330,7 +343,10 @@ export async function resolveCopilotChannel(deps: {
   const resolved = await resolveAgentConfigAsync(
     `channel:${channel}`,
     { registrationId },
-    { readSettingRawAsync: async (key) => (await deps.readSettingRaw?.(key)) ?? null, env: deps.env },
+    {
+      readSettingRawAsync: async (key) => (await deps.readSettingRaw?.(key)) ?? null,
+      env: deps.env,
+    },
   );
   return {
     registrationId,

@@ -39,25 +39,16 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env } from "../types";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { JobPipelineError } from "../supra/supraflo/core/jobPipelineConfig";
-import {
-  readTenantBrokerSelection,
-  type TenantBrokerSelectionRead,
-} from "./providerConnections";
-import {
-  defaultBrokerId,
-  defaultTradingMode,
-} from "../trading";
+import { readTenantBrokerSelection, type TenantBrokerSelectionRead } from "./providerConnections";
+import { defaultBrokerId, defaultTradingMode } from "../trading";
 import {
   optionsScreenJobId,
   optionsStageStorageFromArtifacts,
 } from "../workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import type {
-  BrokerStageInput,
-  UniverseDepsStageInput,
-} from "../workflows/optionsStepPorts";
+import type { BrokerStageInput, UniverseDepsStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -101,8 +92,7 @@ export function goalLegDispatchRoute(input: {
   if (!input.goalRunId) {
     return {
       route: "sync",
-      reason:
-        "no composing goal run id is known, so the seam would refuse the leg by name",
+      reason: "no composing goal run id is known, so the seam would refuse the leg by name",
     };
   }
   const workflow = input.env.JOB_PIPELINE_WORKFLOW;
@@ -272,8 +262,7 @@ export async function runGoalLegViaHost(args: {
     args.seams?.stores && args.seams?.runRecorder
       ? { stores: args.seams.stores, runRecorder: args.seams.runRecorder }
       : optionsWorkflowRunDepsFromEnv(args.env);
-  const readRun =
-    args.seams?.readRun ?? ((id: string) => readOptionsWorkflowRun(deps, id));
+  const readRun = args.seams?.readRun ?? ((id: string) => readOptionsWorkflowRun(deps, id));
   const reused = await readReusedGoalLegResult({ deps, runId: args.runId, readRun });
   if (reused !== undefined) return reused;
   const started = await startGoalOptionsLegWorkflow(

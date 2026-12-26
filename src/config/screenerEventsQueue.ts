@@ -5,6 +5,8 @@
  */
 import type { Env } from "../types";
 
-export function screenerEventsQueue(env: Env): Queue<unknown> | null {
-  return env.SCREENER_EVENTS ?? null;
+export function screenerEventsQueue(
+  env: Pick<Env, "SCREENER_EVENTS"> | Record<string, unknown>,
+): Queue<unknown> | null {
+  return (env as Pick<Env, "SCREENER_EVENTS">).SCREENER_EVENTS ?? null;
 }

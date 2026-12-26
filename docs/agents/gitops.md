@@ -1,5 +1,13 @@
 # GitHub Engineering and Delivery Policy for Agents
 
+> Delivery model: how work moves from product need to live proof
+> (product-first vertical slices, WIP limits, queue-only merge
+> sequencing, census deletion, no foundation-only completion,
+> build-versus-adopt) is defined once in
+> [`docs/supra/supraops.md`](../supra/supraops.md) "Delivery model".
+> This document owns GitHub mechanics only and points there rather
+> than restating the model.
+
 Use this document as a repository policy, for example `docs/engineering/github-agent-policy.md`, and reference it from `AGENTS.md`.
 
 This policy supports parallel issue work on separate branches. Each PR follows its own checks, merge requirements, and post-merge verification. Explicit dependencies and production activations may require ordering; unrelated work does not wait for another PR’s merge or post-merge checks.
@@ -118,7 +126,7 @@ The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — 
 
 Task issues also carry a Full-stack coverage section (issue #4914): an architecture-first mapping table (one row per layer — 15-factors, full-stack areas, platforms enabled), a domain declaration, and a multi-dimensional enablement checklist, with one sub-issue per full-stack area; the tables live in `.github/ISSUE_TEMPLATE/task.md`.
 
-Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The issue body MUST mirror the same four fields as literal lines (`SupraHub capability:`, `Product:`, `Feature:`, `Verb:`). Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. A title/body mismatch, an unregistered capability, or an unregistered product/feature is a review finding fixed before merge.
+Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The issue body MUST mirror the same four fields as literal lines (`SupraHub capability:`, `Product:`, `Feature:`, `Verb:`). Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The product is SupraHub; cfagent is the repository name only and MUST never appear as the Product value — Policy Gate check (x) rejects it in PR title/body. A title/body mismatch, an unregistered capability, or an unregistered product/feature is a review finding fixed before merge.
 
 Every issue MUST also name its use-case and user-journey and list all SupraStack capabilities built/optimized/retired for that use-case and user-journey, each capability with its own Build/Optimize/Retire verb. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends; every change MUST be defined and implemented once and only once and reused without duplication.
 
@@ -468,7 +476,7 @@ All development on this issue must follow:
 
 ### Title and type conventions (issues #1873, #7017)
 
-Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate code does not parse issue titles except for the PR docs-scope guard (§10 check (e)).
+Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The product is SupraHub; cfagent is the repository name only and MUST never appear as the Product value — Policy Gate check (x) rejects it in PR title/body. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate check (x) rejects Product: cfagent in PR title/body; cfagent is the repository name only, the product is SupraHub.
 
 | Type selection | Labels | Meaning |
 |---|---|---|
@@ -1015,7 +1023,7 @@ A failed required deployment remains blocking; an intentional, documented approv
 
 ## 11. Merge policy and parallel execution
 
-Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/domains/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`machinery-reference.md`](../architecture/domains/cicd/machinery-reference.md) — this section states the rules, the machinery reference documents the machinery that implements them.
 
 ### Before merge
 
@@ -1104,14 +1112,14 @@ When the same change lands on `main` through another PR first (parallel lanes, �
 
 1. **Verify the landed change actually covers your PR's scope** — run the verification guardrail:
    ```bash
-   python3 scripts/ci/verify_pr_closure.py <branch>
+   PYTHONPATH=scripts/ci python3 -m pr_closure <branch>
    # or: scripts/ci/verify-superseded.sh <branch>
    ```
    Do not assume equivalence from the title or issue association alone.
-2. **Diff-before-close enforcement (§24)**: If `verify_pr_closure.py` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
+2. **Diff-before-close enforcement (§24)**: If `pr_closure` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
    - Rebase the branch onto latest `origin/main` to preserve and merge the remaining delta, or
    - Carve out the unique changes into a distinct follow-up issue and branch before closing.
-3. Only close your PR as superseded once `verify_pr_closure.py` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
+3. Only close your PR as superseded once `pr_closure` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
 4. Reconcile the issue from the landed PR (completion report, checklist state).
 5. **Make the retirement automatic — declare `Supersedes #<old PR>` (#8112).**
    The successor PR body carries a structured declaration line,
@@ -1124,7 +1132,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    - At successor open/reopen/edit, the `label-superseded` job labels each
      declared old PR `superseded`. The label is a claim, not proof.
    - On successor merge, the `close-superseded` job runs successor-proof
-     verification (`scripts/ci/verify_pr_closure.py --successor-proof`):
+     verification (`PYTHONPATH=scripts/ci python3 -m pr_closure --successor-proof`):
      both PRs must reference the same issue (closing/refs keyword or title
      `(#N)`; bare `#N` mentions do not count), the successor must be
      merged (with a named `successor_merge_commit`; merged without one
@@ -1149,7 +1157,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      #8067/#8073/#8069 simulation failure), and a file that only
      reached main later was not absorbed by this successor. Security/money paths need
      equivalence approved by someone other than the proposer for
-     `deleted`/`obsolete` (claim comment author = approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
+     `deleted`/`obsolete` (claim comment author = approver ≠ proposer). Classifier clauses (`scripts/ci/pr_closure/classify*.py`, CAIO
      mapping): import-only delta judged by symbol — `obsolete-import`
      (added-import symbols absent/unused in the merge tree) or
      `import-rewire` (imported there from any specifier);
@@ -1174,7 +1182,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
      (or `Supersedes #<old> jointly with #<other>`), and the bundle
-     (`superseded_proof_bundle.sh <old> <a>,<b> <out>`) proves absorption
+     (`PYTHONPATH=scripts/ci python3 -m pr_closure bundle <old> <a>,<b> <out>`) proves absorption
      as the **union** over every successor's merge tree — per file, and
      per old-delta hunk for `successor-evolved`. Fail closed: **any**
      joint successor unmerged or without a merge commit, any declared
@@ -1195,8 +1203,8 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    - Rejected work (delta intentionally discarded, e.g. owner order;
      no successor, no absorption) closes via a structured
      `Closure-Disposition: rejected reason=<why>` comment authored by
-     a repo MEMBER/OWNER other than the PR author, verified by
-     `verify_pr_closure.py --closure-disposition` in the watchdog.
+     a repo MEMBER/OWNER/COLLABORATOR other than the PR author, verified by
+     `python3 -m pr_closure --closure-disposition` in the watchdog.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.
    - Manual superseded closure also works: label the old PR `superseded`
@@ -1223,7 +1231,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    hand. A superseded PR's branch is deleted by the `close-superseded` job
    after proof PASS (or by the watchdog after its own proof PASS).
    Fork PRs are the exception: the base repository cannot delete a fork's branch.
-7. **Run the guardrail against a freshly fetched base.** `verify_pr_closure.py`
+7. **Run the guardrail against a freshly fetched base.** `pr_closure`
    compares the branch against `origin/main`. A stale local `origin/main`
    reports the superseding PR's own files as "unmerged" and refuses the close
    with a message that reads like real work loss. `git fetch origin main` before
@@ -1932,7 +1940,8 @@ SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supr
 
 Legacy batch #8142 (2026-12-23): Policy Gate AOP (m1/m2) counts net-new raw throws/console.logs across src/ on a --no-renames diff, so a pure rename/cutover of live code to its canonical home does not fail as new code; any net excess still fails named.
 
-Merge queue only (#8523): no merge windows. Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
+Merge process (queue only, no merge windows) is owned by SupraOps:
+[`docs/supra/supraops.md`](../supra/supraops.md). Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
 
 ## Derived zero-DO invariant (#8477)
 
@@ -1956,21 +1965,32 @@ in `src/**` at any path for net-new `*_DOOR_OPERATIONS`/
 `*_OPERATIONS` hand arrays, `scope: 'mcp:'` operation entries with
 inputSchema/handler, and fake `*_GENERATED_DEFINITIONS` projections.
 Removal passes; renaming a hand registry outside `doors/` does not.
-Exemption is proven only: `@generated`/DO NOT EDIT header for
-generated, exact `definition`/`definitions` name or `definition/`
-directory declaring identity/operations/data/ui/test markers, or
-`defineDoor`/`defineOperation` in the same file. The derived
+Exemption is proven only (#8716, owner exact bypass 2026-12-26):
+a generated header naming its generator, exact
+`definition`/`definitions` name or `definition/` directory declaring
+identity/operations/data/ui/testInvariants as structured keys, or a
+conforming `defineDoor`/`defineOperation` declaration (every
+required key, no retired spelling; spread of an in-file const
+resolves). A defineDoor mention or comment, one conforming call
+beside a hand registry, retired scope/inputSchema/outputSchema/
+handler entries, `*_OPERATIONS.push` expansion, and fake
+`*_GENERATED_DEFINITIONS` `.map` projections all fail. The derived
 manual-surface census never increases. Check (q): `Generation:
 behavior`/`not-applicable` on `src/supra/**` capability code names a
-residue issue and why generation does not cover it, else it fails.
+residue issue and why generation does not cover it, and
+`Generation: generated` names its generated-test or generator
+evidence in the same line, else it fails. Check (w) residency
+(#8716/#8117): derived outside-`src/supra/<capability>/` census per
+family (allowlist `config/residency.json`, trusted-base read) never
+increases per family or total, and a capability-code PR shrinks the
+total strictly down until zero.
 Author the surface once in the capability definition
-(`docs/architecture/standards/application-integration-standard.md`,
+(`docs/architecture/solution/suprahub-solution.md`,
 mapping in `docs/architecture/standards/index.md`) and generate it
 through the one CTO pipeline (#8116); drift proof is #8646. Residue
 not duplicated here: check (v) `registerTool` ratchet (#8333,
 derived census outside `registerDoors.ts`, only shrinks),
-check (p) CEO #8450,
-residency COO #8716. Existing manual surfaces retire only by
+check (p) CEO #8450. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
 
@@ -1980,3 +2000,5 @@ Light access-declaration modules (`operationAccess.ts`,
 only, import nothing heavy, and exist so SupraSec derives static
 scopes from the capability definition without loading its barrel
 (#8741).
+
+CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.

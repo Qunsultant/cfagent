@@ -21,6 +21,7 @@
 
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
+- [`../architecture/domains/cicd/machinery-reference.md`](../architecture/domains/cicd/machinery-reference.md) — CI/CD machinery reference (single home, #8758); target architecture [`workflow-script-architecture.md`](../architecture/domains/cicd/workflow-script-architecture.md).
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
 - [`docs/supra/supraone.md`](../supra/supraone.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../supra/supraone.md), communication cadence in [`../communication/`](../supra/supraone.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
@@ -33,7 +34,7 @@
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
 - [`skills.md`](skills.md) — skills.
-- [`suprahub-development-process.md`](suprahub-development-process.md) — the one SupraHub development sequence, linking every governing document (owner direction 2026-12-26, #8757).
+- [`suprahub-development-process.md`](../architecture/solution/suprahub-solution.md) — the one single full-stack full-generation baseline standard (owner direction 2026-12-26, #8773; moved from docs/agents/, originally #8757).
 
 ## Classification of former docs/agents documents (#7724)
 

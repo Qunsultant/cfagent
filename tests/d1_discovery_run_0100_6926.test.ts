@@ -104,7 +104,7 @@ function makeStore() {
 describe("externalized discovery runs schema on D1 (#6926)", () => {
   it("carries mas_discovery_runs table + index", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     const ddl = externalTableSql("mas_discovery_runs");
     expect(ddl).toContain("mas_discovery_runs");
@@ -120,7 +120,7 @@ describe("externalized discovery runs schema on D1 (#6926)", () => {
     const db = createD1DiscoveryRunDb(mock as never);
     const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_discovery_runs'")

@@ -19,6 +19,11 @@ import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
 import { projectedReportHit } from "../../../services/runLedgerReads";
 import { createBlobStore, type BlobStoreEnv } from "../../../services/blobStoreR2Adapter";
 import { r2KeyForStorageKey } from "@supra/doc/storage";
+import {
+  resolveStockReportFormatStatus,
+  type StockReportFormatStatus,
+} from "@supra/doc/client";
+import { readOptionsRuns } from "./optionsRunHistory";
 import { getScreenerConfig } from "../../../trading";
 
 /**
@@ -39,6 +44,15 @@ export interface D1ScreenRun {
   xlsxError?: string;
   /** Issue #1346 — the CSV key (not rendered by the Equity Hub; the report.csv route reads it). */
   csvKey?: string;
+  csvStatus?: StockReportFormatStatus;
+  csvError?: string;
+  /** Issue #8033 — which InvHub screen kind produced this run. */
+  kind?: RunHistoryKind;
+  /** Options run fields preserved for existing consumers. */
+  symbols?: string[];
+  thesis?: string;
+  summary?: string;
+  withTrades?: number;
   trigger?: "manual" | "scheduled";
   universe?: string;
   sector: string;
@@ -70,6 +84,71 @@ export interface D1ScreenRun {
     source: string;
   }>;
   error?: string;
+}
+
+/** Issue #8033 — the InvHub screen kinds sharing this collation. */
+export type RunHistoryKind = "stock" | "options" | "goal";
+
+/** Canonical ledger sources per kind (SupraRec rows). */
+export const RUN_HISTORY_SOURCES: Record<RunHistoryKind, string[]> = {
+  stock: ["screener"],
+  goal: ["goal_screen"],
+  options: ["options_scanner", "options_strategy"],
+};
+
+/**
+ * Issue #8033 — honest artifact status through the ONE SupraDoc
+ * status vocabulary (`resolveStockReportFormatStatus`, consumed
+ * via @supra/doc/client; SupraDoc owns the vocabulary — no
+ * SupraRes copy). "generated" only with a stored key: a recorded
+ * "generated" without a key is the #7146 named failure ("failed"
+ * + ARTIFACT_KEY_MISSING at the mapper), never generated/missing.
+ */
+function honestStatus(
+  key: string | undefined,
+  recorded: unknown,
+  success: boolean,
+): StockReportFormatStatus {
+  if (key) return "generated";
+  if (recorded === "generated") return "failed";
+  return resolveStockReportFormatStatus({
+    key: null,
+    status: typeof recorded === "string" ? recorded : null,
+    runFailed: !success,
+  });
+}
+
+/**
+ * PDF/XLSX on D1ScreenRun keep the run-result vocabulary
+ * (generated/failed/skipped): the shared resolver's
+ * missing/never-attempted read as skipped on a successful run
+ * (preserving the stock parent/standalone defaults), failed
+ * otherwise. Same mapping runSummaries applies.
+ */
+function honestRunStatus(
+  key: string | undefined,
+  recorded: unknown,
+  success: boolean,
+): D1ScreenRun["pdfStatus"] {
+  const resolved = honestStatus(key, recorded, success);
+  return resolved === "missing" || resolved === "never-attempted"
+    ? success
+      ? "skipped"
+      : "failed"
+    : resolved;
+}
+
+/** Named error for a recorded "generated" with no stored key (#7146). */
+function artifactKeyMissingError(
+  format: "pdf" | "xlsx" | "csv",
+  key: string | undefined,
+  recorded: unknown,
+  recordedError: unknown,
+): string | undefined {
+  if (typeof recordedError === "string" && recordedError) return recordedError;
+  return !key && recorded === "generated"
+    ? `ARTIFACT_KEY_MISSING: the ${format} artifact has no stored artifact key.`
+    : undefined;
 }
 
 /**
@@ -129,32 +208,14 @@ function screenRunFromParentReportRow(
   const csvKey = typeof b.csvKey === "string" && b.csvKey ? b.csvKey : undefined;
   const trigger = b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
   const success = b.success === true;
-  // #7146 artifact honesty: "generated" only with a stored key.
-  // A recorded "generated" with no key reads as a named failure.
-  const honestStatus = (key: string | undefined, recorded: unknown): D1ScreenRun["pdfStatus"] =>
-    key
-      ? "generated"
-      : recorded === "generated"
-        ? "failed"
-        : recorded === "failed" || recorded === "skipped"
-          ? recorded
-          : success
-            ? "skipped"
-            : "failed";
-  const pdfStatus = honestStatus(pdfKey, b.pdfStatus);
-  const xlsxStatus = honestStatus(xlsxKey, b.xlsxStatus);
-  const pdfError =
-    typeof b.pdfError === "string" && b.pdfError
-      ? b.pdfError
-      : pdfStatus === "failed" && b.pdfStatus === "generated"
-        ? "ARTIFACT_KEY_MISSING: the pdf artifact has no stored artifact key."
-        : undefined;
-  const xlsxError =
-    typeof b.xlsxError === "string" && b.xlsxError
-      ? b.xlsxError
-      : xlsxStatus === "failed" && b.xlsxStatus === "generated"
-        ? "ARTIFACT_KEY_MISSING: the xlsx artifact has no stored artifact key."
-        : undefined;
+  // #7146/#8033 artifact honesty via the SupraDoc vocabulary:
+  // "generated" only with a stored key, for every kind/format.
+  const pdfStatus = honestRunStatus(pdfKey, b.pdfStatus, success);
+  const xlsxStatus = honestRunStatus(xlsxKey, b.xlsxStatus, success);
+  const csvStatus = honestStatus(csvKey, b.csvStatus, success);
+  const pdfError = artifactKeyMissingError("pdf", pdfKey, b.pdfStatus, b.pdfError);
+  const xlsxError = artifactKeyMissingError("xlsx", xlsxKey, b.xlsxStatus, b.xlsxError);
+  const csvError = artifactKeyMissingError("csv", csvKey, b.csvStatus, b.csvError);
   return {
     timestamp,
     ...(pdfKey
@@ -169,6 +230,8 @@ function screenRunFromParentReportRow(
     xlsxStatus,
     ...(xlsxError ? { xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
+    csvStatus,
+    ...(csvError ? { csvError } : {}),
     ...(trigger ? { trigger } : {}),
     ...(universe ? { universe } : {}),
     sector: "ALL",
@@ -272,18 +335,26 @@ function screenRunFromReportRow(
         source: typeof s.source === "string" ? s.source : "",
       }))
     : undefined;
+  const pdfError = artifactKeyMissingError("pdf", pdfKey, parsed.pdfStatus, parsed.pdfError);
+  const xlsxError = artifactKeyMissingError("xlsx", xlsxKey, parsed.xlsxStatus, parsed.xlsxError);
+  const csvRecorded = (parsed as unknown as Record<string, unknown>).csvStatus;
+  const csvError = artifactKeyMissingError(
+    "csv", csvKey, csvRecorded, (parsed as unknown as Record<string, unknown>).csvError,
+  );
   return {
     timestamp: parsed.timestamp,
     ...(pdfKey ? { pdfKey } : {}),
     ...(pdfKey
       ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
       : {}),
-    pdfStatus: pdfKey ? "generated" : (parsed.pdfStatus ?? (success ? "skipped" : "failed")),
-    ...(parsed.pdfError ? { pdfError: parsed.pdfError } : {}),
+    pdfStatus: honestRunStatus(pdfKey, parsed.pdfStatus, success),
+    ...(pdfError ? { pdfError } : {}),
     ...(xlsxKey ? { xlsxKey } : {}),
-    xlsxStatus: xlsxKey ? "generated" : (parsed.xlsxStatus ?? (success ? "skipped" : "failed")),
-    ...(parsed.xlsxError ? { xlsxError: parsed.xlsxError } : {}),
+    xlsxStatus: honestRunStatus(xlsxKey, parsed.xlsxStatus, success),
+    ...(xlsxError ? { xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
+    csvStatus: honestStatus(csvKey, csvRecorded, success),
+    ...(csvError ? { csvError } : {}),
     ...(trigger ? { trigger } : {}),
     ...(typeof parsed.universe === "string" && parsed.universe
       ? { universe: parsed.universe }
@@ -310,6 +381,21 @@ export async function latestScreenerRunsFromD1(
   userLogin: string,
   limit?: number,
 ): Promise<D1ScreenRun[]> {
+  return latestRunHistoryFromD1(env, userLogin, "stock", limit);
+}
+
+/**
+ * Issue #8033 — latest/history for any InvHub screen kind from
+ * the canonical D1 ledger, through the one collation. Options
+ * reads its two canonical sources; goal reads goal_screen
+ * parents/standalone rows; stock is unchanged.
+ */
+export async function latestRunHistoryFromD1(
+  env: Record<string, any>,
+  userLogin: string,
+  kind: RunHistoryKind,
+  limit?: number,
+): Promise<D1ScreenRun[]> {
   const adapter = createAuditReportAdapter(env as unknown as { AGENT_DB?: unknown });
   if (!adapter) {
     throw new BusinessError("Screener run ledger unavailable: AGENT_DB is not bound");
@@ -325,15 +411,17 @@ export async function latestScreenerRunsFromD1(
   // fewer than 20 runs. Bodies resolve from R2 where they are
   // pointers (see screenerRowBody); a row whose body cannot
   // be resolved or parsed is skipped, never a fabricated run.
-  const rows = await adapter.listReports(tenantId, {
-    userLogin,
-    limit: 40,
-    source: "screener",
-  });
+  const rowSets = await Promise.all(
+    RUN_HISTORY_SOURCES[kind].map((source) =>
+      adapter.listReports(tenantId, { userLogin, limit: 40, source }),
+    ),
+  );
+  const rows = rowSets.flat().sort((a, b) => b.createdAtMs - a.createdAtMs);
   const resolved = await Promise.all(
     rows.map(async (row) => ({ row, body: await screenerRowBody(env, row) })),
   );
-  return collateScreenerRuns(
+  return collateRunHistory(
+    kind,
     resolved,
     (parentBody) => childOpportunitiesForParent(env, adapter, tenantId, parentBody),
     effectiveLimit,
@@ -356,6 +444,18 @@ export interface ResolvedScreenerRow {
 export async function collateScreenerRuns(
   resolved: ResolvedScreenerRow[],
   fetchChildOpportunities: (parentBody: string) => Promise<D1ScreenRun["opportunities"]>,
+  limit: number,
+): Promise<D1ScreenRun[]> {
+  return collateRunHistory("stock", resolved, fetchChildOpportunities, limit);
+}
+
+/** Issue #8033 — the one collation, generalized by run kind. */
+export async function collateRunHistory(
+  kind: RunHistoryKind,
+  resolved: ResolvedScreenerRow[],
+  fetchChildOpportunities: (
+    parentBody: string,
+  ) => Promise<D1ScreenRun["opportunities"]>,
   limit: number,
 ): Promise<D1ScreenRun[]> {
   // Partition: parent collation rows are runs; per-shard result rows
@@ -384,11 +484,12 @@ export async function collateScreenerRuns(
       }
       continue;
     }
-    if (screenerRunResultFromReportBody(item.body)) standalone.push(item);
+    if (standaloneRunFromRow(kind, item.row, item.body)) standalone.push(item);
   }
   const runs: Array<{ run: D1ScreenRun; atMs: number }> = [];
   for (const parent of parents) {
     const opportunities = await fetchChildOpportunities(parent.body);
+    parent.run.kind = kind;
     parent.run.opportunities = opportunities;
     if (opportunities.length > parent.run.matchedCount) {
       parent.run.matchedCount = opportunities.length;
@@ -398,12 +499,128 @@ export async function collateScreenerRuns(
   for (const item of standalone) {
     // A result row referenced by a parent is a shard, not a run.
     if (childIds.has(item.row.reportId)) continue;
-    const run = screenRunFromReportRow(item.row, item.body);
+    const run = standaloneRunFromRow(kind, item.row, item.body);
     if (run) runs.push({ run, atMs: item.row.createdAtMs });
   }
   // Newest first, within the configured Equity Hub history window.
   runs.sort((a, b) => b.atMs - a.atMs);
   return runs.slice(0, limit).map((entry) => entry.run);
+}
+
+/**
+ * Issue #8033 — standalone (non-parent) canonical row per kind.
+ * Stock reuses the screener result mapper; goal reads body.result
+ * (hits are the opportunities); options reads scanner
+ * opportunities or strategy ranked/bestTrade rows. Unreadable or
+ * foreign bodies return null — skipped, never fabricated.
+ */
+function standaloneRunFromRow(
+  kind: RunHistoryKind,
+  row: ResolvedScreenerRow["row"],
+  body: string,
+): D1ScreenRun | null {
+  if (kind === "stock") {
+    const run = screenRunFromReportRow(row, body);
+    return run ? { ...run, kind } : null;
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const value = JSON.parse(body) as unknown;
+    if (!value || typeof value !== "object") return null;
+    parsed = value as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  const artifact = (success: boolean, src: Record<string, unknown>) => {
+    const pdfKey = str(src.pdfKey);
+    const xlsxKey = str(src.xlsxKey);
+    const csvKey = str(src.csvKey);
+    const pdfError = artifactKeyMissingError("pdf", pdfKey, src.pdfStatus, src.pdfError);
+    const xlsxError = artifactKeyMissingError("xlsx", xlsxKey, src.xlsxStatus, src.xlsxError);
+    const csvError = artifactKeyMissingError("csv", csvKey, src.csvStatus, src.csvError);
+    return {
+      ...(pdfKey ? { pdfKey } : {}),
+      pdfStatus: honestRunStatus(pdfKey, src.pdfStatus, success),
+      ...(pdfError ? { pdfError } : {}),
+      ...(xlsxKey ? { xlsxKey } : {}),
+      xlsxStatus: honestRunStatus(xlsxKey, src.xlsxStatus, success),
+      ...(xlsxError ? { xlsxError } : {}),
+      ...(csvKey ? { csvKey } : {}),
+      csvStatus: honestStatus(csvKey, src.csvStatus, success),
+      ...(csvError ? { csvError } : {}),
+    };
+  };
+  const toOpp = (o: Record<string, unknown>, fallbackSymbol?: string) => ({
+    symbol: str(o.symbol) ?? fallbackSymbol ?? "",
+    companyName: str(o.companyName) ?? str(o.name) ?? str(o.symbol) ?? fallbackSymbol ?? "",
+    signal: str(o.signal) ?? str(o.strategy) ?? "",
+    momentumScore: num(o.momentumScore ?? o.score),
+    lastPrice: num(o.lastPrice),
+    changePercent: num(o.changePercent),
+  });
+  if (kind === "goal") {
+    const result = parsed.result;
+    if (!result || typeof result !== "object") {
+      // A goal shard row carrying a screener result is a standalone run.
+      const run = screenRunFromReportRow(row, body);
+      return run ? { ...run, kind } : null;
+    }
+    const r = result as Record<string, unknown>;
+    const counts = (r.counts ?? {}) as Record<string, unknown>;
+    const hits = Array.isArray(r.hits) ? (r.hits as Array<Record<string, unknown>>) : [];
+    const success = r.status === "complete" || r.status === "partial";
+    return {
+      kind,
+      timestamp: str(r.completedAt) ?? new Date(row.createdAtMs).toISOString(),
+      ...artifact(success, { ...parsed, ...r }),
+      sector: "ALL",
+      success,
+      totalScanned: num(counts.stocksScanned) + num(counts.optionsUnderlyingsScanned),
+      matchedCount: num(counts.hits) || hits.length,
+      opportunities: hits.map((h) => toOpp(h)),
+      ...(str(r.error) ? { error: str(r.error) } : {}),
+    };
+  }
+  // options
+  const ranked = Array.isArray(parsed.ranked)
+    ? (parsed.ranked as Array<Record<string, unknown>>)
+    : [];
+  const opps = Array.isArray(parsed.opportunities)
+    ? (parsed.opportunities as Array<Record<string, unknown>>)
+    : ranked;
+  const best = parsed.bestTrade && typeof parsed.bestTrade === "object"
+    ? [parsed.bestTrade as Record<string, unknown>]
+    : [];
+  const opportunities = (opps.length > 0 ? opps : best).map((o) =>
+    toOpp(o, str(parsed.symbol)),
+  );
+  if (!str(parsed.timestamp) && opportunities.length === 0 && parsed.success === undefined) {
+    return null;
+  }
+  const success = parsed.success === true;
+  const symbols = Array.isArray(parsed.symbols) ? parsed.symbols : [];
+  return {
+    kind,
+    timestamp: str(parsed.timestamp) ?? new Date(row.createdAtMs).toISOString(),
+    ...artifact(success, parsed),
+    ...(str(parsed.reportUrl) ? { reportUrl: str(parsed.reportUrl) } : {}),
+    sector: str(parsed.sector) ?? "ALL",
+    success,
+    ...(Array.isArray(parsed.symbols)
+      ? { symbols: parsed.symbols.filter((x): x is string => typeof x === "string") }
+      : str(parsed.symbol)
+        ? { symbols: [str(parsed.symbol)!] }
+        : {}),
+    ...(str(parsed.thesis) ? { thesis: str(parsed.thesis) } : {}),
+    ...(str(parsed.summary) ? { summary: str(parsed.summary) } : {}),
+    withTrades: num(parsed.withTrades) || opportunities.length,
+    totalScanned: num(parsed.totalScanned) || symbols.length || (str(parsed.symbol) ? 1 : 0),
+    matchedCount: num(parsed.withTrades) || opportunities.length,
+    opportunities,
+    ...(str(parsed.error) ? { error: str(parsed.error) } : {}),
+  };
 }
 
 /**
@@ -424,4 +641,69 @@ export async function reportBlobFromR2(
   const fileName =
     obj.customMetadata?.fileName || `${key.split(":").pop() || "report"}.${fallbackExt}`;
   return { bytes: obj.bytes, fileName };
+}
+
+/**
+ * Issue #8033 — options latest/history: canonical collated runs
+ * first; legacy DO-storage rows (options:last_runs, pre-canonical
+ * autonomous runs) absorbed only when their timestamp is not
+ * already canonical, with honest artifact status. One read
+ * surface, no duplicate runs. Retiring the legacy writer cache
+ * is a named follow-on, not claimed here.
+ */
+export async function latestOptionsRunHistory(
+  env: Record<string, any>,
+  userLogin: string,
+  legacyStorage: unknown,
+  limit?: number,
+): Promise<D1ScreenRun[]> {
+  let canonical: D1ScreenRun[] = [];
+  try {
+    canonical = await latestRunHistoryFromD1(env, userLogin, "options", limit);
+  } catch (err) {
+    // Ledger unbound: legacy rows still answer.
+    if (!/AGENT_DB is not bound/.test(err instanceof Error ? err.message : String(err))) throw err;
+  }
+  const seen = new Set(canonical.map((r) => r.timestamp));
+  const legacy = (await readOptionsRuns(legacyStorage))
+    .filter((r) => !seen.has(r.timestamp))
+    .map((r): D1ScreenRun => ({
+      kind: "options",
+      timestamp: r.timestamp,
+      pdfStatus: honestRunStatus(r.pdfKey ?? undefined, undefined, r.success),
+      ...(r.pdfKey ? { pdfKey: r.pdfKey } : {}),
+      xlsxStatus: honestRunStatus(r.xlsxKey ?? undefined, undefined, r.success),
+      ...(r.xlsxKey ? { xlsxKey: r.xlsxKey } : {}),
+      csvStatus: honestStatus(r.csvKey ?? undefined, undefined, r.success),
+      ...(r.csvKey ? { csvKey: r.csvKey } : {}),
+      ...(r.reportUrl ? { reportUrl: r.reportUrl } : {}),
+      sector: "ALL",
+      symbols: r.symbols ?? [],
+      thesis: r.thesis,
+      summary: r.summary,
+      withTrades: r.withTrades,
+      success: r.success,
+      totalScanned: r.symbols?.length ?? 0,
+      matchedCount: r.withTrades ?? 0,
+      opportunities: (Array.isArray(r.opportunities) ? r.opportunities : []).map((o) => {
+        const rec = (o ?? {}) as Record<string, unknown>;
+        return {
+          symbol: typeof rec.symbol === "string" ? rec.symbol : "",
+          companyName: typeof rec.companyName === "string" ? rec.companyName : "",
+          signal:
+            typeof rec.signal === "string"
+              ? rec.signal
+              : typeof rec.strategy === "string"
+                ? rec.strategy
+                : "",
+          momentumScore: typeof rec.momentumScore === "number" ? rec.momentumScore : 0,
+          lastPrice: typeof rec.lastPrice === "number" ? rec.lastPrice : 0,
+          changePercent: typeof rec.changePercent === "number" ? rec.changePercent : 0,
+        };
+      }),
+      ...(r.error ? { error: r.error } : {}),
+    }));
+  return [...canonical, ...legacy]
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+    .slice(0, limit ?? 20);
 }

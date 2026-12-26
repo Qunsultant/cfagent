@@ -1,3 +1,4 @@
+// Generated mirrored suite (check r): retired flat tests/eneo_s8_shrink_6128.test.ts title-preserved; census derived at run time.
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,6 +24,13 @@ const BASELINE = new Set([
   "config_json",
   "constraints_json",
   "cost_detail_json",
+  // Relocated, not new: critic_verdict_json pre-existed as a DO
+  // alter (src/data/ddl/do/do_legacy_compat.sql) and entered
+  // migration SQL with the #7530 DO-exit column move
+  // (20261223040147), after this baseline was derived. It
+  // eliminates with the stock_copilot_activity JSON family
+  // (entries_json/exits_json above), not by hiding it here.
+  "critic_verdict_json",
   "criteria_json",
   "definition_json",
   "delegation_json",

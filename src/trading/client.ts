@@ -24,7 +24,7 @@ export * from "./accountBindings";
 export * from "./dataProviders/contract";
 export * from "./screeningDescriptors";
 export * from "./indexMembershipConfig";
-export * from "./setupCatalog";
+export * from "../supra/suprares/seeds/setups"; // #7955 setups derive from SupraRes pattern seeds
 export * from "./options/strategies/directionTags";
 export * from "./options/flows/types";
 export * from "./options/flows/flowDisplay";
@@ -34,7 +34,10 @@ export {
   strategyDiscoveryScheduleCriteriaSchema,
 } from "./screeningSchemas";
 export { contractKey, toLeg } from "./options/strategies/legs";
-export { NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT, reviseCandidate } from "./options/strategyEngine";
+export {
+  NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT,
+  reviseCandidate,
+} from "./options/strategyEngine";
 
 export type {
   ExpectedIvDirection,
@@ -55,10 +58,7 @@ export type {
   ScanTargetSource,
   ScanTypeRollup,
 } from "./options/opportunityScanner";
-export type {
-  StrategyProfile,
-  StrategyProfileSpec,
-} from "./options/strategyProfile";
+export type { StrategyProfile, StrategyProfileSpec } from "./options/strategyProfile";
 export type { UnifiedOptionsRequest } from "./options/unifiedOptionsService";
 export type { TradeAssetClass } from "./interfaces";
 export type {
@@ -70,8 +70,4 @@ export type {
   DiscoveryTargetDerivation,
   StoredDiscoveryRun,
 } from "../data/discoveryRunPorts";
-export type {
-  ScanRunDiff,
-  ScanRunSummary,
-  StoredScanRun,
-} from "../data/scanRunPorts";
+export type { ScanRunDiff, ScanRunSummary, StoredScanRun } from "../data/scanRunPorts";

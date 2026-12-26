@@ -3,7 +3,7 @@
  * catalog: the patterns-tab read model + select/apply mapping.
  *
  * Source of truth: the existing setup catalog
- * (src/trading/setupCatalog.ts, issue #435) filtered to stock
+ * (src/supra/suprares/seeds/setups.ts, #7955; issue #435) filtered to stock
  * families ONLY. Options families (defined_risk_spread, pmcc)
  * are never listed here, and nothing is seeded: the tab lists
  * exactly what the catalog holds. Read-only in v1 — no

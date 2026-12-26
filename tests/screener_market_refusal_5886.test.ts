@@ -22,18 +22,14 @@
  * drives the generic steps.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import {
   createBuiltinStepRegistry,
   GOAL_SCREEN_ON_MARKET_CHAIN,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import {
-  createFeedStepRegistry,
-  FEED_PULL_STEP,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { createFeedStepRegistry, FEED_PULL_STEP, type FeedStepDeps } from "@supra/tap";
 import {
   registerEnrichStep,
   ENRICH_APPLY_STEP,
@@ -77,7 +73,10 @@ function stepCtx(kind: string, params: Record<string, unknown>): JobStepContext 
 
 describe("market refusal of a goalScreen param (#5886)", () => {
   it.each([
-    ["feed.pull", () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP)],
+    [
+      "feed.pull",
+      () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP),
+    ],
     [
       "enrich.apply",
       () => {
@@ -110,7 +109,10 @@ describe("market refusal of a goalScreen param (#5886)", () => {
   });
 
   it.each([
-    ["feed.pull", () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP)],
+    [
+      "feed.pull",
+      () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP),
+    ],
     [
       "enrich.apply",
       () => {
@@ -135,16 +137,19 @@ describe("market refusal of a goalScreen param (#5886)", () => {
         return registry.resolve(GENERATE_APPLY_STEP);
       },
     ],
-  ])("%s without a goalScreen param does not raise the refusal (control)", async (_name, resolveStep) => {
-    const handler = resolveStep();
-    let message = "";
-    try {
-      await handler(stepCtx("feed", { userLogin: "tenant-1" }));
-    } catch (err) {
-      message = err instanceof Error ? err.message : String(err);
-    }
-    expect(message).not.toContain(GOAL_SCREEN_ON_MARKET_CHAIN);
-  });
+  ])(
+    "%s without a goalScreen param does not raise the refusal (control)",
+    async (_name, resolveStep) => {
+      const handler = resolveStep();
+      let message = "";
+      try {
+        await handler(stepCtx("feed", { userLogin: "tenant-1" }));
+      } catch (err) {
+        message = err instanceof Error ? err.message : String(err);
+      }
+      expect(message).not.toContain(GOAL_SCREEN_ON_MARKET_CHAIN);
+    },
+  );
 
   it("the spec-route binder refuses goalScreen on the screener spec", () => {
     expect(() =>

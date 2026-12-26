@@ -12,6 +12,7 @@ export * from "./providers";
 export * from "./tastytradeConfig";
 export * from "./ibkrConfig";
 export * from "./feedJobs";
+export * from "./universes";
 
 /** #7827 seed set registration: generated SupraReg index entry. */
 export const SEED_SET = {

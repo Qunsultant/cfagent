@@ -14,7 +14,9 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
+const storedPair = vi.hoisted(() => ({
+  record: null as null | { keyId: string; secretKey: string },
+}));
 vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/trading/alpaca/credentialStore")>();
   return { ...actual, getAlpacaCredentials: async () => storedPair.record };
@@ -26,7 +28,7 @@ import { ETradeService } from "../src/services/etrade";
 import { MarketDataResearchService } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { DynamicMarketScreener } from "../src/trading/screener";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
@@ -63,14 +65,11 @@ type FetchHandler = (call: FetchCall) => Response | Promise<Response>;
 
 function installFetch(handler: FetchHandler): FetchCall[] {
   const calls: FetchCall[] = [];
-  vi.stubGlobal(
-    "fetch",
-    async (url: string, init: any) => {
-      const call = { url, init };
-      calls.push(call);
-      return handler(call);
-    },
-  );
+  vi.stubGlobal("fetch", async (url: string, init: any) => {
+    const call = { url, init };
+    calls.push(call);
+    return handler(call);
+  });
   return calls;
 }
 
@@ -97,7 +96,9 @@ const ALPACA_ORDER_OK = {
 function quoteFetchStub(price = 342.37): FetchHandler {
   return async (call) => {
     if (String(call.url).includes("/quotes/latest")) {
-      return jsonResponse({ quote: { bp: price - 0.05, ap: price + 0.05, bs: 100, as: 120, t: "2026-11-08T15:30:00Z" } });
+      return jsonResponse({
+        quote: { bp: price - 0.05, ap: price + 0.05, bs: 100, as: 120, t: "2026-11-08T15:30:00Z" },
+      });
     }
     return jsonResponse({}, 404);
   };
@@ -125,13 +126,15 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
     expect(quote.lastPrice).toBeGreaterThan(0);
     expect(quote.quoteStatus).not.toBe("REALTIME");
 
-    await expect(etrade.previewOrder({
+    await expect(
+      etrade.previewOrder({
         sessionId: "trader_session_001",
         symbol: "AAPL",
         orderAction: "BUY",
         quantity: 10,
         orderType: "LIMIT",
-      })).rejects.toThrow(/no limit price was supplied|ask.*limit|provide a limit price/i);
+      }),
+    ).rejects.toThrow(/no limit price was supplied|ask.*limit|provide a limit price/i);
     expect(await orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
   });
 
@@ -167,20 +170,17 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
 
   it("the MCP preview command refuses a no-limit LIMIT draft and persists nothing", async () => {
     const ctx = mcpContext(orm, ETRADE_ENV);
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = getPlatformMcpTool("etrade_preview_order");
     expect(cmd).toBeDefined();
     await expect(
-      cmd!.execute(
-        { symbol: "AAPL", orderAction: "BUY", quantity: 10, orderType: "LIMIT" },
-        ctx,
-      ),
+      cmd!.execute({ symbol: "AAPL", orderAction: "BUY", quantity: 10, orderType: "LIMIT" }, ctx),
     ).rejects.toThrow(/no limit price was supplied|provide a limit price/i);
     expect(await orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
   });
 
   it("the MCP preview command returns priceSource on a created draft", async () => {
     const ctx = mcpContext(orm, ETRADE_ENV);
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = getPlatformMcpTool("etrade_preview_order");
     const preview = await cmd!.execute(
       { symbol: "AAPL", orderAction: "BUY", quantity: 10, orderType: "MARKET" },
       ctx,
@@ -255,7 +255,15 @@ describe("guardrail (1): Alpaca preview honours provenance (#3782a/b)", () => {
       limitPrice: 2.5,
       strategyNetDebit: 2.5,
       optionLegs: [
-        { underlyingSymbol: "AAPL", securityType: "OPTN", side: "BUY", quantity: 1, optionType: "CALL", strike: 350, expirationDate: "2026-12-18" },
+        {
+          underlyingSymbol: "AAPL",
+          securityType: "OPTN",
+          side: "BUY",
+          quantity: 1,
+          optionType: "CALL",
+          strike: 350,
+          expirationDate: "2026-12-18",
+        },
       ],
     });
     expect(draft.status).toBe("previewed");
@@ -321,7 +329,12 @@ describe("guardrail (1): placeOrder refuses an unprovenanced limit price (#3782c
   it("a market order without a limit price is unaffected by the guard", async () => {
     installFetch(async () => jsonResponse({ ...ALPACA_ORDER_OK, type: "market" }));
     const service = new MarketDataResearchService(PAPER_ENV);
-    const result = await service.placeAlpacaOrder({ symbol: "AAPL", qty: 10, side: "buy", type: "market" });
+    const result = await service.placeAlpacaOrder({
+      symbol: "AAPL",
+      qty: 10,
+      side: "buy",
+      type: "market",
+    });
     expect(result.success).toBe(true);
   });
 
@@ -375,7 +388,11 @@ describe("guardrail (1): placeOrder refuses an unprovenanced limit price (#3782c
       orderType: "LIMIT",
       limitPrice: 350.0,
       userLogin: "boss",
-      priceSource: { kind: "market-data", provider: "Stock Copilot exit bars", timestamp: "2026-11-08T15:30:00Z" },
+      priceSource: {
+        kind: "market-data",
+        provider: "Stock Copilot exit bars",
+        timestamp: "2026-11-08T15:30:00Z",
+      },
     } as any);
     expect(res.success).toBe(true);
   });
@@ -393,7 +410,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_get_quote is a registered tool returning a live Alpaca quote with provenance", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_get_quote");
+    const cmd = getPlatformMcpTool("alpaca_get_quote");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
     const quote = await cmd!.execute({ symbol: "AAPL" }, mcpContext(orm, PAPER_ENV));
@@ -405,17 +422,17 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
   });
 
   it("alpaca_get_quote fails loud when Alpaca is unconfigured — no substitute quote", async () => {
-    const cmd = McpToolFactory.getTool("alpaca_get_quote");
+    const cmd = getPlatformMcpTool("alpaca_get_quote");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
-    await expect(
-      cmd!.execute({ symbol: "AAPL" }, mcpContext(orm, {} as Env)),
-    ).rejects.toThrow(/live.*unavailable|unavailable/i);
+    await expect(cmd!.execute({ symbol: "AAPL" }, mcpContext(orm, {} as Env))).rejects.toThrow(
+      /live.*unavailable|unavailable/i,
+    );
   });
 
   it("alpaca_preview_order is a registered tool creating a draft with a provenanced price", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
@@ -426,12 +443,15 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
     expect(draft.orderId).toMatch(/^alp_ord_/);
     expect(draft.broker).toBe("alpaca");
     expect(draft.estimatedPrice).toBe(342.37);
-    expect(draft.priceSource).toMatchObject({ kind: "live-quote", provider: expect.stringContaining("Alpaca") });
+    expect(draft.priceSource).toMatchObject({
+      kind: "live-quote",
+      provider: expect.stringContaining("Alpaca"),
+    });
   });
 
   it("alpaca_preview_order with a user limit uses it, and refuses nothing when the quote is live", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
       { symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT", limitPrice: 300.0 },
@@ -443,16 +463,19 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_preview_order fails loud when no live Alpaca quote is available", async () => {
     installFetch(async () => jsonResponse({ message: "unauthorized" }, 401));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = getPlatformMcpTool("alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     await expect(
-      cmd!.execute({ symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT" }, mcpContext(orm, PAPER_ENV)),
+      cmd!.execute(
+        { symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT" },
+        mcpContext(orm, PAPER_ENV),
+      ),
     ).rejects.toThrow(/live.*unavailable|unavailable/i);
   });
 
   it("both new tools are registered, permission-scoped, catalogued, and in the tool registry", () => {
-    expect(McpToolFactory.getTool("alpaca_get_quote")).toBeDefined();
-    expect(McpToolFactory.getTool("alpaca_preview_order")).toBeDefined();
+    expect(getPlatformMcpTool("alpaca_get_quote")).toBeDefined();
+    expect(getPlatformMcpTool("alpaca_preview_order")).toBeDefined();
     expect(MCP_TOOL_SCOPES["alpaca_get_quote"]).toBe("mcp:read");
     expect(MCP_TOOL_SCOPES["alpaca_preview_order"]).toBe("mcp:trade");
     const catalogNames = buildMcpCatalog().tools.map((t) => t.name);

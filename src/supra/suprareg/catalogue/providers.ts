@@ -1,43 +1,34 @@
 /**
- * Issue #7743 — catalogue: provider picker. Issue #8016: the one
- * provider definition. Capability tokens are drawn from
- * ./capabilities.ts; a provider that may serve a stock-screen run
- * declares the `stockScreen` capability, and the stock-screen provider
- * list (src/shared/stockScreenProviders.ts) derives from that
- * declaration — never a hand-narrowed list beside the catalogue.
- * Dataset-serving providers (the job vocabulary provider axis) are
- * the providers named by the provider x dataset matrix in
- * ./vocabulary.ts.
+ * #7827 item 1 — provider picker DERIVED from the one provider
+ * definition list (SupraTap seeds). Capability tokens are drawn
+ * from ./capabilities.ts; a provider that may serve a stock-screen
+ * run declares the `stockScreen` capability on its definition.
  */
-import { picker } from "./types";
+import { picker, type PickerEntry } from "./types";
 import { providerCapabilities } from "./capabilities";
+import {
+  PROVIDER_DEFINITIONS,
+  type ProviderDefinitionId,
+  type StockScreenProviderId,
+} from "@supra/tap/seed-definitions";
 
-export const PROVIDERS = [
-  picker("provider", "alpaca", "Alpaca", "Quotes and options chains; paper precedence.", "quotes+optionsChains+historicalBars+news+stockScreen", 1),
-  picker("provider", "etrade", "E*TRADE", "Quotes and options chains.", "quotes+optionsChains+stockScreen", 2),
-  picker("provider", "public", "Public.com", "Registered provider descriptor.", "quotes+optionsChains+historicalBars+stockScreen", 3, "registered"),
-  picker("provider", "tastytrade", "tastytrade", "Broker data provider.", "quotes", 4, "registered"),
-  picker("provider", "ibkr", "IBKR", "Broker data provider via MCP.", "quotes", 5, "registered"),
-  picker("provider", "yahoo", "Yahoo Finance", "Quotes, bars, fundamentals, news; no trading.", "quotes+historicalBars+fundamentals+news+stockScreen", 6),
-  picker("provider", "nasdaq", "Nasdaq Listings", "Listings and screen universe; no trading.", "screenUniverse+listings", 7),
-  picker("provider", "ishares", "iShares", "ETF holdings and universes; no trading.", "holdings+screenUniverse", 8),
-  picker("provider", "wikipedia", "Wikipedia", "Reference/index constituents; no trading.", "reference", 9, "registered"),
-] as const;
+export type { StockScreenProviderId };
 
-export type ProviderSlug = (typeof PROVIDERS)[number]["id"];
+export const PROVIDERS: readonly PickerEntry[] = PROVIDER_DEFINITIONS.map((d) =>
+  picker(
+    "provider",
+    d.id,
+    d.shortName ?? d.displayName,
+    d.description,
+    d.capability,
+    d.precedence,
+    d.lifecycleState === "registered" ? "registered" : "configured",
+  ),
+);
 
-/** Ids of providers declaring the stockScreen capability (type-level derivation). */
-export type StockScreenProviderId = {
-  [P in (typeof PROVIDERS)[number] as P["capability"] extends `${string}stockScreen${string}`
-    ? P["id"]
-    : never]: P["id"];
-}[keyof {
-  [P in (typeof PROVIDERS)[number] as P["capability"] extends `${string}stockScreen${string}`
-    ? P["id"]
-    : never]: P["id"];
-}];
+export type ProviderSlug = ProviderDefinitionId;
 
-/** Providers declaring the stockScreen capability, in catalogue precedence order. */
-export const STOCK_SCREEN_PROVIDER_IDS: readonly StockScreenProviderId[] = PROVIDERS
-  .filter((provider) => providerCapabilities(provider).includes("stockScreen"))
-  .map((provider) => provider.id as StockScreenProviderId);
+/** Providers declaring the stockScreen capability, in precedence order. */
+export const STOCK_SCREEN_PROVIDER_IDS: readonly StockScreenProviderId[] = PROVIDERS.filter(
+  (provider) => providerCapabilities(provider).includes("stockScreen"),
+).map((provider) => provider.id as StockScreenProviderId);

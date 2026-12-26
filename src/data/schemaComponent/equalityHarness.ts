@@ -139,8 +139,7 @@ function columnList(raw: string): string[] {
     .filter((item) => item !== "");
 }
 
-const CREATE_TABLE_HEAD =
-  /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)["`]?\s*\(/i;
+const CREATE_TABLE_HEAD = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)["`]?\s*\(/i;
 const CREATE_INDEX_HEAD =
   /CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)["`]?\s+ON\s+["`]?([\w]+)["`]?\s*\(([^)]*)\)/i;
 const ALTER_ADD_COLUMN =
@@ -180,10 +179,7 @@ function parseCreateTable(sql: string, model: SchemaModel): void {
     );
   }
   const table = head[1];
-  if (
-    model.tables[table] &&
-    /^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b/i.test(sql)
-  ) {
+  if (model.tables[table] && /^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b/i.test(sql)) {
     return;
   }
   const openParen = sql.indexOf("(", head.index ?? 0);
@@ -228,9 +224,7 @@ function parseCreateTable(sql: string, model: SchemaModel): void {
       };
       continue;
     }
-    const constraintMatch = item.match(
-      /^CONSTRAINT\s+["`]?([\w]+)["`]?\s+(.*)$/i,
-    );
+    const constraintMatch = item.match(/^CONSTRAINT\s+["`]?([\w]+)["`]?\s+(.*)$/i);
     if (constraintMatch) {
       const [, name, rest] = constraintMatch;
       const restUpper = rest.toUpperCase();
@@ -275,7 +269,23 @@ function parseCreateIndex(sql: string, model: SchemaModel): void {
   };
 }
 
+const ALTER_DROP_COLUMN = /ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+DROP\s+(?:COLUMN\s+)?["`]?(\w+)["`]?/i;
+
 function parseAlterTable(sql: string, model: SchemaModel): void {
+  const drop = sql.match(ALTER_DROP_COLUMN);
+  if (drop) {
+    const [, table, column] = drop;
+    const existing = model.tables[table];
+    if (existing) {
+      existing.columns = existing.columns.filter((c) => c.name !== column);
+      for (const [name, constraint] of Object.entries(existing.constraints)) {
+        if (constraint.columns.includes(column)) {
+          delete existing.constraints[name];
+        }
+      }
+    }
+    return;
+  }
   const match = sql.match(ALTER_ADD_COLUMN);
   if (!match) {
     // Unmodeled table-alter forms (e.g. RENAME) are ignored cleanly.
@@ -388,10 +398,7 @@ export function emptyDiff(): SchemaDiff {
   };
 }
 
-export function diffSchema(
-  actual: SchemaModel,
-  expected: SchemaModel,
-): SchemaDiff {
+export function diffSchema(actual: SchemaModel, expected: SchemaModel): SchemaDiff {
   const diff = emptyDiff();
   const actualTables = Object.keys(actual.tables).sort();
   const expectedTables = Object.keys(expected.tables).sort();
@@ -400,12 +407,8 @@ export function diffSchema(
 
   for (const table of expectedTables) {
     if (!actual.tables[table]) continue;
-    const actualCols = new Map(
-      actual.tables[table].columns.map((c) => [c.name, c]),
-    );
-    const expectedCols = new Map(
-      expected.tables[table].columns.map((c) => [c.name, c]),
-    );
+    const actualCols = new Map(actual.tables[table].columns.map((c) => [c.name, c]));
+    const expectedCols = new Map(expected.tables[table].columns.map((c) => [c.name, c]));
     for (const [name, col] of expectedCols) {
       const found = actualCols.get(name);
       if (!found) {
@@ -458,20 +461,20 @@ export function diffSchema(
   }
 
   // Deterministic order for the report and the tests.
-  diff.missingColumns.sort((x, y) =>
-    x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
+  diff.missingColumns.sort(
+    (x, y) => x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
   );
-  diff.extraColumns.sort((x, y) =>
-    x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
+  diff.extraColumns.sort(
+    (x, y) => x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
   );
-  diff.changedColumns.sort((x, y) =>
-    x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
+  diff.changedColumns.sort(
+    (x, y) => x.table.localeCompare(y.table) || x.column.localeCompare(y.column),
   );
-  diff.missingConstraints.sort((x, y) =>
-    x.table.localeCompare(y.table) || x.constraint.localeCompare(y.constraint),
+  diff.missingConstraints.sort(
+    (x, y) => x.table.localeCompare(y.table) || x.constraint.localeCompare(y.constraint),
   );
-  diff.extraConstraints.sort((x, y) =>
-    x.table.localeCompare(y.table) || x.constraint.localeCompare(y.constraint),
+  diff.extraConstraints.sort(
+    (x, y) => x.table.localeCompare(y.table) || x.constraint.localeCompare(y.constraint),
   );
   return diff;
 }
@@ -524,21 +527,13 @@ export function formatDiffReport(diff: SchemaDiff): string {
     ),
     listSection("missing indexes", diff.missingIndexes),
     listSection("extra indexes", diff.extraIndexes),
-    listSection(
-      "changed indexes",
-      diff.changedIndexes,
-      (c) => `${c.name} on ${c.actual.table}`,
-    ),
+    listSection("changed indexes", diff.changedIndexes, (c) => `${c.name} on ${c.actual.table}`),
     listSection(
       "missing constraints",
       diff.missingConstraints,
       (c) => `${c.table}.${c.constraint}`,
     ),
-    listSection(
-      "extra constraints",
-      diff.extraConstraints,
-      (c) => `${c.table}.${c.constraint}`,
-    ),
+    listSection("extra constraints", diff.extraConstraints, (c) => `${c.table}.${c.constraint}`),
   ];
   return `schema diff:\n  ${lines.join("\n  ")}`;
 }
@@ -561,8 +556,7 @@ export async function runEqualityCheck(
   executor?: SqlExecutor,
 ): Promise<EqualityCheckResult> {
   const instance = new InMemorySchemaInstance();
-  const sqlExecutor: SqlExecutor =
-    executor ?? { exec: (sql: string) => instance.exec(sql) };
+  const sqlExecutor: SqlExecutor = executor ?? { exec: (sql: string) => instance.exec(sql) };
   await executeCatalogue(catalogue, sqlExecutor);
   const actual = await instance.introspect();
   const diff = diffSchema(actual, expected);

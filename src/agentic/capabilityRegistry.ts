@@ -430,7 +430,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     provenance: "per-run key",
     owner: "options screener",
     status: "shipped",
-    verification: "tests/options_latest_runs.test.ts",
+    verification: "tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts",
   },
   {
     id: "serve-report-pdf",

@@ -184,7 +184,8 @@ describe("S6-P04 U-08 corrected", () => {
     expect(panel).toContain("#2777");
     expect(panel).toContain("#3163");
     const runs = source("src/supra/supraflo/core/workflowRuns.ts");
-    expect(runs).toContain("schedule_id?: string | null");
+    const rows = source("src/supra/supraflo/ports/workflowRunRows.ts");
+    expect(rows).toContain("schedule_id?: string | null");
     expect(runs).toContain("#3810");
   });
 });

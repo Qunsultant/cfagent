@@ -79,6 +79,54 @@ export const SHARED_MAS_TABLES = [
 
 export type SharedMasTable = (typeof SHARED_MAS_TABLES)[number];
 
+/**
+ * #7827 cluster A: run one best-effort ensure statement on the DO
+ * SqlStorage seam. The seam is synchronous (exec returns an
+ * iterable; a failure throws and the caller's catch retries on the
+ * next start). A D1-shaped handle can still reach this seam (the
+ * #7530 one-store composition passes the AGENT_DB fake as
+ * ctx.storage.sql in tests, and any async exec behaves the same):
+ * its exec returns a Promise, so a failure (cf_agents_jobs absent
+ * on D1, duplicate column on a migration-owned table) escapes the
+ * caller's synchronous catch as an unhandled rejection. Swallow
+ * only that async rejection — the ensure is best-effort and
+ * retried on the next ensure — while a synchronous throw keeps
+ * propagating exactly as before.
+ */
+export function execEnsureBestEffort(sql: SqlStorage, statement: string): void {
+  const result: unknown = sql.exec(statement);
+  if (
+    result !== null &&
+    typeof result === "object" &&
+    typeof (result as { catch?: unknown }).catch === "function"
+  ) {
+    void (result as Promise<unknown>).catch(() => {});
+  }
+}
+
+/**
+ * Column names of `table`, or null when they cannot be read
+ * synchronously (async D1-shaped exec — see execEnsureBestEffort).
+ * Null means "unknown, do not ALTER": on a D1 handle the schema is
+ * migration-owned and already carries the columns, and guessing
+ * "missing" from an unread PRAGMA is what produced the duplicate
+ * column rejections. The PRAGMA's own async rejection is swallowed
+ * the same way.
+ */
+function tableColumnNamesOrNull(sql: SqlStorage, table: string): Set<string> | null {
+  const result: unknown = sql.exec(`PRAGMA table_info(${table})`);
+  if (
+    result !== null &&
+    typeof result === "object" &&
+    typeof (result as { catch?: unknown }).catch === "function"
+  ) {
+    void (result as Promise<unknown>).catch(() => {});
+    return null;
+  }
+  const info = Array.from(result as Iterable<{ name: string }>);
+  return new Set(info.map((c) => c.name));
+}
+
 // Issue #792 determination (RSI-Data C9): mas_events is the
 // session-scoped audit/observability log — single insert owner
 // OrchestratorAgent.recordAudit (#270) — and deliberately NOT the
@@ -109,7 +157,7 @@ export const SHARED_TABLE_DDL: Readonly<Record<SharedMasTable, string>> = {
 
 /** Create one shared table (IF NOT EXISTS) from the canonical DDL. */
 export function ensureSharedTable(sql: SqlStorage, table: SharedMasTable): void {
-  sql.exec(SHARED_TABLE_DDL[table]);
+  execEnsureBestEffort(sql, SHARED_TABLE_DDL[table]);
 }
 
 /**
@@ -120,7 +168,7 @@ export function ensureSharedTable(sql: SqlStorage, table: SharedMasTable): void 
  * reached here through ormIndexSql — no DDL literal in this module.
  */
 export function ensurePromotionsIndex(sql: SqlStorage): void {
-  sql.exec(ormIndexSql("idx_promotions_candidate"));
+  execEnsureBestEffort(sql, ormIndexSql("idx_promotions_candidate"));
 }
 
 /**
@@ -131,13 +179,13 @@ export function ensurePromotionsIndex(sql: SqlStorage): void {
  * that already has the columns is untouched.
  */
 export function ensureAuditChainColumns(sql: SqlStorage): void {
-  const info = Array.from(sql.exec(`PRAGMA table_info(mas_events)`)) as Array<{ name: string }>;
-  const names = new Set(info.map((c) => c.name));
+  const names = tableColumnNamesOrNull(sql, "mas_events");
+  if (names === null) return;
   if (!names.has("previous_event_hash")) {
-    sql.exec(ormAuditChainAlterSql("previous_event_hash"));
+    execEnsureBestEffort(sql, ormAuditChainAlterSql("previous_event_hash"));
   }
   if (!names.has("event_hash")) {
-    sql.exec(ormAuditChainAlterSql("event_hash"));
+    execEnsureBestEffort(sql, ormAuditChainAlterSql("event_hash"));
   }
 }
 
@@ -155,11 +203,11 @@ export function ensureAuditChainColumns(sql: SqlStorage): void {
  * for statement text) — this helper only executes them.
  */
 export function ensureAttributionEnvelopeColumns(sql: SqlStorage): void {
-  const info = Array.from(sql.exec(`PRAGMA table_info(mas_events)`)) as Array<{ name: string }>;
-  const names = new Set(info.map((c) => c.name));
+  const names = tableColumnNamesOrNull(sql, "mas_events");
+  if (names === null) return;
   for (const column of ["platform_id", "tenant_id", "principal_id", "correlation_id", "trace_id"]) {
     if (!names.has(column)) {
-      sql.exec(ormAuditChainAlterSql(column));
+      execEnsureBestEffort(sql, ormAuditChainAlterSql(column));
     }
   }
 }
@@ -180,14 +228,11 @@ export function ensureAttributionEnvelopeColumns(sql: SqlStorage): void {
  * for statement text) — this helper only executes them.
  */
 export function ensureTransactionTenantColumn(sql: SqlStorage): void {
-  const info = Array.from(sql.exec(`PRAGMA table_info(mas_transactions)`)) as Array<{
-    name: string;
-  }>;
-  const names = new Set(info.map((c) => c.name));
-  if (!names.has("tenant_id")) {
-    sql.exec(ormTransactionTenantAlterSql());
+  const names = tableColumnNamesOrNull(sql, "mas_transactions");
+  if (names !== null && !names.has("tenant_id")) {
+    execEnsureBestEffort(sql, ormTransactionTenantAlterSql());
   }
-  sql.exec(ormIndexSql("idx_mas_transactions_tenant_id"));
+  execEnsureBestEffort(sql, ormIndexSql("idx_mas_transactions_tenant_id"));
 }
 
 /** Create every shared table, in SHARED_MAS_TABLES order. */

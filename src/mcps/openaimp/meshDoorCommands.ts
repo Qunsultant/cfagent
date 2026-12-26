@@ -96,19 +96,18 @@ import {
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
 } from "../../agents/orchestrator/meshDoors";
-// #8306 slice D: scheduled-goal doors live in SupraTik (direct door
-// consumption; no new command registration, CPO #7793 — this
-// existing command file only repoints its import). Direct door
-// file, not the @supra/tik barrel: the barrel chain reaches
-// commands.ts, which registers these command classes at module
-// evaluation — a barrel import here is a cycle that leaves the
-// classes undefined (options-doors direct-import precedent).
+// #8306 slice D: scheduled-goal doors live in SupraTik, consumed
+// through the @supra/tik barrel (capability-barrel-only). The
+// former direct-door import closed the scheduled-goal cycle:
+// the door runtime executes platform tools, so registration
+// roots compose these commands instead of commands.ts importing
+// them at module evaluation.
 import {
   listScheduledGoalsViaDoor,
   triggerScheduledGoalViaDoor,
   type ScheduledGoalsDoorResult,
   type ScheduledGoalTriggerDoorResult,
-} from "../../supra/supratik/doors/scheduledGoalsDoor";
+} from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings
@@ -258,8 +257,16 @@ export class GetPaymentBudgetCommand implements IMcpToolCommand<{
   readonly description =
     "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
-    operation: z.string().optional().describe("The budget-guarded operation name (defaults to 'paid_options_screener')."),
-    amountCents: z.number().int().positive().optional().describe("The proposed spend, in cents (defaults to 5)."),
+    operation: z
+      .string()
+      .optional()
+      .describe("The budget-guarded operation name (defaults to 'paid_options_screener')."),
+    amountCents: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe("The proposed spend, in cents (defaults to 5)."),
   });
 
   async execute(
@@ -296,7 +303,13 @@ export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
   readonly description =
     "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
-    limit: z.number().int().positive().max(50).optional().describe("Recent payments to include (default 10)"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .max(50)
+      .optional()
+      .describe("Recent payments to include (default 10)"),
   });
 
   async execute(
@@ -339,12 +352,19 @@ export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
 /* stock_copilot_remediate_gaps                                       */
 /* ------------------------------------------------------------------ */
 
-export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipelineChainSource?: string }> {
+export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{
+  pipelineChainSource?: string;
+}> {
   readonly name = "stock_copilot_remediate_gaps";
   readonly description =
     "Autonomously remediate diagnosed platform gaps: kicks off or resumes stalled 5-stage pipeline chains (Feed -> Enrich -> Analyze -> Generate -> Deliver), clears execution bottlenecks, confirms Cloudflare Workers/DO runtime invariant (zero Kafka/RabbitMQ), and verifies payment tool allowance.";
   readonly zodSchema = z.object({
-    pipelineChainSource: z.string().optional().describe("The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'."),
+    pipelineChainSource: z
+      .string()
+      .optional()
+      .describe(
+        "The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'.",
+      ),
   });
 
   async execute(
@@ -372,3 +392,23 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipel
   }
 }
 
+/**
+ * Register the mesh-door commands into the platform estate at
+ * their historical positions. Called by the composition roots
+ * (MCP index, chat contexts) — commands.ts cannot import this
+ * module without closing the scheduled-goal door cycle.
+ */
+export function registerMeshDoorCommands(
+  register: (tools: readonly IMcpToolCommand[], afterToolName?: string) => void,
+): void {
+  register([new ListScheduledGoalsCommand(), new TriggerScheduledGoalCommand()], "web_search");
+  register(
+    [
+      new CheckPaymentBudgetCommand(),
+      new GetPaymentBudgetCommand(),
+      new GetPaymentsOverviewCommand(),
+      new StockCopilotRemediateGapsCommand(),
+    ],
+    "manage_pipeline_chain",
+  );
+}

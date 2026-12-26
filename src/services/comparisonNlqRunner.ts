@@ -33,10 +33,30 @@
  *   ledgerPersisted false. Anything else stays on the sync
  *   dispatch below, unchanged.
  */
-import { DynamicOptionsScreener, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, type RiskProfile, type StrategyRequest, type StrategyScreenFilter } from "../trading";
-import { mintComparisonRunId, type ComparisonLedgerSink } from "./recommendationKernel";
-import { buildComparisonQuestion, comparisonEmptySnapshotError, kernelSnapshotFromDataSnapshot, runProductionComparison, type ProductionComparisonDeps, type ProductionComparisonResult } from "./comparisonRunner";
-import { resolveComparisonHostDispatch, runComparisonViaHost, type ComparisonHostSeams } from "./comparisonHostDispatch";
+import {
+  DynamicOptionsScreener,
+  OptionsDataAgent,
+  RecommendationAgent,
+  StrategyRiskAgent,
+  type RiskProfile,
+  type StrategyRequest,
+  type StrategyScreenFilter,
+} from "../trading";
+import { mintComparisonRunId } from "./comparisonRunId";
+import type { ComparisonLedgerSink } from "./recommendationKernel";
+import {
+  buildComparisonQuestion,
+  comparisonEmptySnapshotError,
+  kernelSnapshotFromDataSnapshot,
+  runProductionComparison,
+  type ProductionComparisonDeps,
+  type ProductionComparisonResult,
+} from "./comparisonRunner";
+import {
+  resolveComparisonHostDispatch,
+  runComparisonViaHost,
+  type ComparisonHostSeams,
+} from "./comparisonHostDispatch";
 import { runComparisonViaEngine, type OptionsEngineStores } from "../workflows/optionsScreenEngine";
 import type { Env } from "../types";
 
@@ -79,7 +99,8 @@ export function createComparisonRunner(deps: {
         return {
           ok: false,
           ledgerPersisted: false,
-          error: "Three-way comparison is unavailable in this context: no environment is configured for LLM generation, so the llm and hybrid arms cannot run.",
+          error:
+            "Three-way comparison is unavailable in this context: no environment is configured for LLM generation, so the llm and hybrid arms cannot run.",
         };
       }
       // Issue #4896: the host dispatch, gated — when the leg's
@@ -143,8 +164,10 @@ export function createComparisonRunner(deps: {
         question,
         riskProfile: input.riskProfile ?? "balanced",
         strategyFilter: input.strategyFilter,
-        buildFn: (contracts, request) => riskAgent.buildStrategies(contracts, request as StrategyRequest),
-        rankFn: (candidates, request, profile) => recommender.rank(candidates, request as unknown as StrategyRequest, profile),
+        buildFn: (contracts, request) =>
+          riskAgent.buildStrategies(contracts, request as StrategyRequest),
+        rankFn: (candidates, request, profile) =>
+          recommender.rank(candidates, request as unknown as StrategyRequest, profile),
         screenFn: (candidates, filter) => riskAgent.screenStrategies(candidates, filter),
         env: deps.env,
         ledgerSql: deps.ledgerSql ?? null,

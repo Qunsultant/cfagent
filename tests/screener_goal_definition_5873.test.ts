@@ -18,7 +18,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
@@ -32,10 +32,7 @@ import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
-import type {
-  MarketDataResearchHistoricalBar,
-  MarketDataResearchQuote,
-} from "../src/types";
+import type { MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 
 // The run clock: today at midnight UTC (never a fixed calendar date).
 const T0 = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
@@ -98,7 +95,10 @@ function marketCommand(over: Partial<WorkflowJobCommand> = {}): WorkflowJobComma
     userLogin: "owner",
     role: "parent",
     shards: [
-      { shardId: "s0", symbols: [listing("AAPL"), listing("MSFT"), listing("NVDA"), listing("AMZN")] },
+      {
+        shardId: "s0",
+        symbols: [listing("AAPL"), listing("MSFT"), listing("NVDA"), listing("AMZN")],
+      },
     ],
     provider: "yahoo",
     deliver: true,
@@ -142,11 +142,13 @@ interface Harness {
   optionsLegCalls: unknown[];
 }
 
-async function makeHarness(opts: {
-  quotaCharge?: ScreenerStepDeps["goalQuotaCharge"];
-  stockLeg?: ScreenerStepDeps["goalStockLeg"];
-  optionsLeg?: ScreenerStepDeps["goalOptionsLeg"];
-} = {}): Promise<Harness> {
+async function makeHarness(
+  opts: {
+    quotaCharge?: ScreenerStepDeps["goalQuotaCharge"];
+    stockLeg?: ScreenerStepDeps["goalStockLeg"];
+    optionsLeg?: ScreenerStepDeps["goalOptionsLeg"];
+  } = {},
+): Promise<Harness> {
   const stores = createInMemoryJobPipelineStores();
   const runStore = new InMemoryJobRunRecordStore();
   const messaging = new InMemoryMessagingAdapter();
@@ -273,9 +275,7 @@ describe("goal definition builder (#5873)", () => {
     // legacy single `step` stays screener.goal for old stored
     // definitions.
     expect(spec.stages.find((s) => s.kind === "analyze")?.step).toBe("screener.goal");
-    expect(spec.stages.find((s) => s.kind === "analyze")?.steps).toEqual(
-      GOAL_COMPOSITION_STEPS,
-    );
+    expect(spec.stages.find((s) => s.kind === "analyze")?.steps).toEqual(GOAL_COMPOSITION_STEPS);
 
     const raw = buildScreenerJobDefinition(goalCommand()) as any;
     expect(raw.name).toBe("Goal screen — goal-5873");
@@ -309,15 +309,9 @@ describe("goal definition builder (#5873)", () => {
     expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("feed")!.universe).toBeUndefined();
     expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-quotes");
-    expect(paramsByKind.get("analyze")!.enrichJobId).toBe(
-      "yahoo-quotes-enrich",
-    );
-    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-quotes-enrich-analyze",
-    );
-    expect(paramsByKind.get("analyze")!.generateJobId).toBe(
-      "yahoo-quotes-enrich-analyze-generate",
-    );
+    expect(paramsByKind.get("analyze")!.enrichJobId).toBe("yahoo-quotes-enrich");
+    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
+    expect(paramsByKind.get("analyze")!.generateJobId).toBe("yahoo-quotes-enrich-analyze-generate");
     expect(paramsByKind.get("analyze")!.stockLegAnalyzeParams).toEqual({
       ruleSets: ["screen", "factors"],
       inputMode: "handOff",
@@ -345,9 +339,7 @@ describe("goal definition builder (#5873)", () => {
     expect(paramsByKind.get("feed")!.universe).toBe("nasdaq100");
     expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.stockLegUniverse).toBe("nasdaq100");
-    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-quotes-enrich-analyze",
-    );
+    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
   });
 
   it("a market command builds the flipped market spec: ten generic nodes, analyze node is analyze.apply", () => {
@@ -367,7 +359,18 @@ describe("goal definition builder (#5873)", () => {
     // Issue #5827 (slice 6): the analyze node is now the
     // generic analyze.apply — the bespoke analyze.screener
     // no longer rides the market definition.
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
+    expect(kinds).toEqual([
+      "feed",
+      "store",
+      "enrich",
+      "store",
+      "analyze",
+      "store",
+      "generate",
+      "store",
+      "deliver",
+      "store",
+    ]);
     expect(stepsByKind.get("analyze")).toBe(ANALYZE_APPLY_STEP);
   });
 });

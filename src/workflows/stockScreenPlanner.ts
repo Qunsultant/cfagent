@@ -54,7 +54,7 @@ import type { StockScreenProvider, UniverseId } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import type { StockScreenRunSpec } from "./stockScreenRunSpec";
+import { type StockScreenRunSpec } from "./stockScreenSpecTypes";
 import type { YahooDataMode } from "@supra/tap";
 
 /**
@@ -195,5 +195,42 @@ export function planFromSpec(
       ...(spec.provider ? { provider: spec.provider as StockScreenProvider } : {}),
     },
     timestamp ?? new Date().toISOString(),
+  );
+}
+
+/**
+ * Planner coordinates for a goal stock-leg spec: sector
+ * precedence (filter sector, else ALL), universe ALL, trigger
+ * as given. The plan's provider is the caller's provider —
+ * the engine command's provider (plannerPort passes
+ * `input.provider`) or the spec's own when one is stamped —
+ * never a default: issue #4431 (S5/N3) removed the planner
+ * default, so a goal leg with no provider anywhere refuses
+ * with FAILURE_NO_SCREENING_PROVIDER instead of screening
+ * another provider's data. The plan's provider is still not
+ * the leg's actual provider (goal-owned; see module header)
+ * unless the caller passes the goal's own provider.
+ */
+export function planGoalStockLeg(
+  spec: StockScreenRunSpec,
+  trigger: JobRunTrigger,
+  timestamp: string,
+  provider?: StockScreenProvider,
+): StockScreenPlan {
+  if (spec.source !== "goal") {
+    throw new Error('planGoalStockLeg requires a source "goal" spec.');
+  }
+  return planStockScreenRun(
+    {
+      trigger,
+      filters: spec.filters as { sector?: string },
+      universe: spec.universe as "ALL",
+      ...(provider !== undefined
+        ? { provider }
+        : spec.provider !== undefined
+          ? { provider: spec.provider }
+          : {}),
+    },
+    timestamp,
   );
 }

@@ -50,10 +50,22 @@ import {
 } from "../../../agents/orchestrator/nlqPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { resolveShadowMaxSteps } from "../../../agents/chatPrompt";
-import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "../../../agents/chatErrorFallback";
+import {
+  buildChatErrorFallback,
+  type ChatErrorFallbackDeps,
+} from "../../../agents/chatErrorFallback";
 import type { McpChatNlqRouteDeps } from "./mcpChatNlq";
 import type { MemoryResetRouteDeps } from "./memoryReset";
 import { recordSupraLinAudit } from "@supra/lin";
+import {
+  PLATFORM_MCP_TOOLS,
+  executePlatformMcpTool,
+  registerPlatformMcpTools,
+} from "../../../mcps/openaimp/commands";
+import { registerMeshDoorCommands } from "../../../mcps/openaimp/meshDoorCommands";
+
+registerMeshDoorCommands(registerPlatformMcpTools);
+import { McpSystemFacade } from "../../../patterns/facade";
 import { createSocialBriefStoreFromEnv, createLazySupraPubSuppressor } from "@supra/pub";
 import { createFollowupDeliveryPort } from "@supra/pub/delivery";
 import { readActingLoginSetting } from "@supra/set";
@@ -165,7 +177,8 @@ export function createWorkerChatContext(
   const scheduleStub = () =>
     (runtime ??= createWorkerScheduledRuntime(env)) as unknown as ScheduledAgentScheduleStub;
   const callbacksStub = () =>
-    (runtime ??= createWorkerScheduledRuntime(env)) as unknown as ScheduledAgentScheduleCallbackStub;
+    (runtime ??=
+      createWorkerScheduledRuntime(env)) as unknown as ScheduledAgentScheduleCallbackStub;
 
   let chat: ChatTurnContext | undefined;
   const audit: McpChatNlqRouteDeps["audit"] = (type, agent, payload) => {
@@ -203,9 +216,26 @@ export function createWorkerChatContext(
     getOrm,
     reportConfirmationStore: createReportConfirmationAdapter(env),
     sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
-      sendReportEmail(undefined, undefined, reportDispatchContext(), recipient, title, fileName, attachmentBase64, userLogin),
+      sendReportEmail(
+        undefined,
+        undefined,
+        reportDispatchContext(),
+        recipient,
+        title,
+        fileName,
+        attachmentBase64,
+        userLogin,
+      ),
     sendReportWebhook: (title, query, sheets, userLogin) =>
-      sendReportWebhook(undefined, undefined, reportDispatchContext(), title, query, sheets, userLogin),
+      sendReportWebhook(
+        undefined,
+        undefined,
+        reportDispatchContext(),
+        title,
+        query,
+        sheets,
+        userLogin,
+      ),
   });
   const readSettingRawWorker = (key: string) =>
     readSettingRaw(undefined, undefined, reportDispatchContext(), key);
@@ -234,7 +264,9 @@ export function createWorkerChatContext(
     forLogin: string,
   ): Promise<AgentScheduleLoopSettingsResolution> => {
     try {
-      const adapter = createD1AgentScheduleLoopSettingsAdapter({ d1: agentDb(env) });
+      const adapter = createD1AgentScheduleLoopSettingsAdapter({
+        d1: agentDb(env),
+      });
       const resolution = await resolveAgentConfigAsync(
         AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
         { className: "ScheduledAgent" },
@@ -302,6 +334,11 @@ export function createWorkerChatContext(
         { env },
       ),
       readSettingRaw: async (key) => readSettingRawWorker(key),
+      executeMcpTool: (toolName, args, context) =>
+        executePlatformMcpTool(toolName, args, {
+          ...context,
+          facade: new McpSystemFacade(env, getOrm(), sessionKey),
+        } as never),
       // DDL is pre-deploy; no DO table ensure in the Worker.
       ensureTables: () => undefined as never,
       sessionKey: () => sessionKey,
@@ -327,11 +364,15 @@ export function createWorkerChatContext(
       nlqStockScreenPort: stockScreenPort,
       followupReportPort: () => ({
         getStockPdf: async (userLogin: string, key: string) => {
-          const pdf = await createScreenerDoors(env as never, { userLogin }).getPdfByKey(key);
+          const pdf = await createScreenerDoors(env as never, {
+            userLogin,
+          }).getPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
         getOptionsPdf: async (userLogin: string, key: string) => {
-          const pdf = await createScreenerDoors(env as never, { userLogin }).getOptionsPdfByKey(key);
+          const pdf = await createScreenerDoors(env as never, {
+            userLogin,
+          }).getOptionsPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
       }),
@@ -344,25 +385,48 @@ export function createWorkerChatContext(
       deliverySuppressor: createLazySupraPubSuppressor(env),
       serviceMembershipStore: wiredMembershipStore(env),
       notifyStuckRun: async (info) => {
-        const text = renderChannelText("stuck_run_alert", "slack", {
-          jobId: info.jobId, label: info.label, ageMin: Math.round(info.ageMs / 60000),
-          thresholdMin: Math.round(info.thresholdMs / 60000), capability: info.capability,
-          ownerLogin: info.ownerLogin, startedAt: info.startedAt,
-          lastActivityAt: info.lastActivityAt ?? info.startedAt,
-          lastActivityMin: Math.round((info.heartbeatAgeMs ?? info.ageMs) / 60000),
-        }, "legacy_stuck_run_alert");
+        const text = renderChannelText(
+          "stuck_run_alert",
+          "slack",
+          {
+            jobId: info.jobId,
+            label: info.label,
+            ageMin: Math.round(info.ageMs / 60000),
+            thresholdMin: Math.round(info.thresholdMs / 60000),
+            capability: info.capability,
+            ownerLogin: info.ownerLogin,
+            startedAt: info.startedAt,
+            lastActivityAt: info.lastActivityAt ?? info.startedAt,
+            lastActivityMin: Math.round((info.heartbeatAgeMs ?? info.ageMs) / 60000),
+          },
+          "legacy_stuck_run_alert",
+        );
         const result = await createAlertingPort({ env }).reportAlert({
-          source: "sweep", code: OBS_ALERTING_STUCK_RUN,
+          source: "sweep",
+          code: OBS_ALERTING_STUCK_RUN,
           ruleId: "rule:stuck-run",
-          title: `Stuck run: ${info.jobId}`, text, runId: info.jobId,
+          title: `Stuck run: ${info.jobId}`,
+          text,
+          runId: info.jobId,
         });
-        audit(result.delivered ? "async_job.stuck_alert" : "async_job.stuck_alert_failed", "orchestrator", {
-          jobId: info.jobId, capability: info.capability,
-          ownerLogin: info.ownerLogin, ageMs: info.ageMs,
-          ...(result.delivered
-            ? { slack: result.slack.ok ? "ok" : "failed", email: result.email.ok ? "ok" : "failed" }
-            : { error: result.slack.error ?? result.email.error ?? result.code }),
-        });
+        audit(
+          result.delivered ? "async_job.stuck_alert" : "async_job.stuck_alert_failed",
+          "orchestrator",
+          {
+            jobId: info.jobId,
+            capability: info.capability,
+            ownerLogin: info.ownerLogin,
+            ageMs: info.ageMs,
+            ...(result.delivered
+              ? {
+                  slack: result.slack.ok ? "ok" : "failed",
+                  email: result.email.ok ? "ok" : "failed",
+                }
+              : {
+                  error: result.slack.error ?? result.email.error ?? result.code,
+                }),
+          },
+        );
       },
     };
   };
@@ -386,6 +450,7 @@ export function createWorkerChatContext(
     agentScheduleExecute: async (request) =>
       executeAgentScheduleAction(await agentScheduleExecutorDeps(), request),
     turnTraceparent: () => chat?.turnTraceparent(),
+    platformMcpTools: PLATFORM_MCP_TOOLS,
   };
 
   chat = new ChatTurnContext({
@@ -402,7 +467,9 @@ export function createWorkerChatContext(
     readSettingRawD1,
     getTools: () => createTurnTools(undefined, undefined, chatHelpersDeps, crypto.randomUUID()),
     ...(options.model !== undefined
-      ? { getModel: () => options.model as ReturnType<NonNullable<ChatTurnContextDeps["getModel"]>> }
+      ? {
+          getModel: () => options.model as ReturnType<NonNullable<ChatTurnContextDeps["getModel"]>>,
+        }
       : {}),
   });
   const chatContext = chat;
@@ -485,8 +552,9 @@ export function createWorkerChatContext(
           {
             startPaused: (await resolveEffectiveScheduleStartPaused(env)).paused,
             allowPausedTrigger: (await resolveEffectiveSchedulePausedTriggerEnabled(env)).enabled,
-            alarms: nlqPortToScheduleAlarms(schedulingPort(), async () =>
-              (await resolveEffectiveScheduleFloor(env)).seconds,
+            alarms: nlqPortToScheduleAlarms(
+              schedulingPort(),
+              async () => (await resolveEffectiveScheduleFloor(env)).seconds,
             ),
           },
         ),
@@ -578,11 +646,17 @@ export function createWorkerChatContext(
           return;
         }
         if (body.type !== "chat" || typeof body.text !== "string" || !body.text.trim()) {
-          send({ type: "error", error: "Expected {type:\"chat\", text} with non-empty text." });
+          send({
+            type: "error",
+            error: 'Expected {type:"chat", text} with non-empty text.',
+          });
           return;
         }
         if (busy) {
-          send({ type: "error", error: "A chat turn is already in flight on this connection." });
+          send({
+            type: "error",
+            error: "A chat turn is already in flight on this connection.",
+          });
           return;
         }
         busy = true;
@@ -593,14 +667,12 @@ export function createWorkerChatContext(
             role: m.role,
             content: extractMessageText(m),
           }));
-          const sourceTab =
-            typeof body.sourceTab === "string" ? body.sourceTab : undefined;
+          const sourceTab = typeof body.sourceTab === "string" ? body.sourceTab : undefined;
           const { result, route } = await runAgenticChatTurn({
             userText: body.text.trim(),
             recentTurns,
             userLogin: login,
-            isAutoOptionsResearchRequest:
-              sourceTab === "Broker · Auto Options Research",
+            isAutoOptionsResearchRequest: sourceTab === "Broker · Auto Options Research",
             sourceTab,
             userMessageId: typeof body.id === "string" && body.id ? body.id : undefined,
           });

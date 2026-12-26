@@ -46,7 +46,8 @@ import {
   type DataProviderId,
 } from "../../../../trading";
 import { createETradeDataProviderFromEnv } from "../../adapters/brokers/etrade/etradeDataProvider";
-import { resolveProviderDataset } from "../../../../config/vocabulary";
+import { createETradeService } from "../../../../services/etrade";
+import { resolveProviderDataset } from "@supra/flo/vocabulary";
 import {
   AlpacaMarketDataProvider,
   YahooFinanceProvider,
@@ -121,7 +122,10 @@ const FEED_PROVIDER_BUILDERS: Partial<
     }),
   etrade: (deps, capture) =>
     deps.userLogin
-      ? createETradeDataProviderFromEnv(deps.env, deps.userLogin, { capture })
+      ? createETradeDataProviderFromEnv(deps.env, deps.userLogin, {
+          capture,
+          etradeServiceFactory: createETradeService,
+        })
       : undefined,
   public: (deps, capture) =>
     deps.userLogin

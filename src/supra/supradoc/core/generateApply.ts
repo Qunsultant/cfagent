@@ -89,10 +89,7 @@
  * formats, so at least one renderable format must be requested
  * alongside them (json, the stored form, is the usual choice).
  */
-import {
-  GENERATE_APPLY_STEP,
-  generateNotConfigured,
-} from "./generateJobs";
+import { GENERATE_APPLY_STEP, generateNotConfigured } from "./generateJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call
@@ -128,10 +125,17 @@ import {
 } from "../../supraflo/core/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import { scrubFailureMessage } from "../../../trading";
-import { type ScreenerPdfOptions } from "../index";
+import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import { RESEARCH_CSV_COLUMNS, RESEARCH_IDEA_COLUMNS, RESEARCH_SYMBOL_EVALUATION_COLUMNS, researchIdeaRows, researchReportFileName, researchSymbolEvaluationRows } from "../../../trading";
+import {
+  RESEARCH_CSV_COLUMNS,
+  RESEARCH_IDEA_COLUMNS,
+  RESEARCH_SYMBOL_EVALUATION_COLUMNS,
+  researchIdeaRows,
+  researchReportFileName,
+  researchSymbolEvaluationRows,
+} from "../../../trading";
 import { generateResearchReportXlsx } from "../index";
 import { generateReport } from "./engine";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
@@ -235,7 +239,10 @@ function researchTabularError(format: "csv" | "xlsx", value: unknown): Error {
 function researchCsvTable(report: unknown): TabularTable {
   if (!isResearchReport(report)) throw researchTabularError("csv", report);
   const empty = Object.fromEntries(
-    [...RESEARCH_IDEA_COLUMNS, ...RESEARCH_SYMBOL_EVALUATION_COLUMNS].map((column) => [column, null]),
+    [...RESEARCH_IDEA_COLUMNS, ...RESEARCH_SYMBOL_EVALUATION_COLUMNS].map((column) => [
+      column,
+      null,
+    ]),
   ) as Record<string, string | number | boolean | null>;
   const records: Array<Record<string, string | number | boolean | null>> = [
     ...researchIdeaRows(report as never).map((row) => ({ ...empty, record_type: "idea", ...row })),
@@ -247,9 +254,7 @@ function researchCsvTable(report: unknown): TabularTable {
   ];
   return {
     headers: [...RESEARCH_CSV_COLUMNS],
-    rows: records.map((row) =>
-      RESEARCH_CSV_COLUMNS.map((column) => row[column] ?? null),
-    ),
+    rows: records.map((row) => RESEARCH_CSV_COLUMNS.map((column) => row[column] ?? null)),
     sheetName: "Ideas",
   };
 }
@@ -261,9 +266,7 @@ function researchCsvTable(report: unknown): TabularTable {
  * (the seven-tab workbook — see the note above). A hand-off that is
  * not a ResearchReport fails each tabular leg by name with the reason.
  */
-function researchContentWithTabular(
-  base: SupraDocContentRenderer,
-): SupraDocContentRenderer {
+function researchContentWithTabular(base: SupraDocContentRenderer): SupraDocContentRenderer {
   return async (artifact, request) => {
     const content = await base(artifact, request);
     const result = request.result ?? artifact;
@@ -311,9 +314,7 @@ function supraDocRegistriesWithResearchTabular() {
  * no code at all (never invented per-format, never a fabricated
  * body).
  */
-function toGeneratedFormatRecord(
-  outcome: SupraDocFormatOutcome,
-): GeneratedFormatRecord {
+function toGeneratedFormatRecord(outcome: SupraDocFormatOutcome): GeneratedFormatRecord {
   const contentType =
     outcome.contentType ??
     GENERATE_FORMAT_CONTENT_TYPES[outcome.format as GenerateFormat] ??
@@ -522,9 +523,7 @@ async function runGenerateJobStep(
     const symbols = unitPartitionSymbols(ctx, shards, inputSymbols) ?? undefined;
     if (symbols) {
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      effectiveRows = inputArtifact.rows.filter((r) =>
-        wanted.has(r.symbol.toUpperCase()),
-      );
+      effectiveRows = inputArtifact.rows.filter((r) => wanted.has(r.symbol.toUpperCase()));
       partitioned = true;
     }
   }
@@ -559,19 +558,14 @@ async function runGenerateJobStep(
   // or failed for a wired seam that returned no row follows the
   // legacy runCanonicalLeg's order: the seam first, the owner
   // second, the store's answer third.
-  const seamWired =
-    deps.writer?.storeReport !== undefined || deps.writer?.env !== undefined;
+  const seamWired = deps.writer?.storeReport !== undefined || deps.writer?.env !== undefined;
   const writerDeps: SupraDocWriterDeps = deps.writer ?? {};
 
   // Chat/ux render after the write (they need the canonical id), so
   // the first pass renders the rest. A run requesting only chat/ux
   // has nothing to write the row from — refused by name.
-  const renderFormats = requestedFormats.filter(
-    (f) => !SERVE_FORMATS.includes(f),
-  );
-  const serveFormats = requestedFormats.filter((f) =>
-    SERVE_FORMATS.includes(f),
-  );
+  const renderFormats = requestedFormats.filter((f) => !SERVE_FORMATS.includes(f));
+  const serveFormats = requestedFormats.filter((f) => SERVE_FORMATS.includes(f));
   if (renderFormats.length === 0) {
     throw new SupraDocError(
       SUPRADOC_FORMATS_REQUIRED,
@@ -594,8 +588,7 @@ async function runGenerateJobStep(
       config: {
         finishedAtIso: finishedAt,
         partitioned,
-        ...(ctx.params.pdfOptions &&
-        typeof ctx.params.pdfOptions === "object"
+        ...(ctx.params.pdfOptions && typeof ctx.params.pdfOptions === "object"
           ? { pdfOptions: ctx.params.pdfOptions as ScreenerPdfOptions }
           : {}),
         ...(ctx.params.filters && typeof ctx.params.filters === "object"
@@ -618,9 +611,7 @@ async function runGenerateJobStep(
     // the first unit's blob.
     const outcomes = ctx.shardKey
       ? result.outcomes.map((o) =>
-          o.status === "generated" && o.key
-            ? { ...o, key: `${o.key}:${ctx.shardKey}` }
-            : o,
+          o.status === "generated" && o.key ? { ...o, key: `${o.key}:${ctx.shardKey}` } : o,
         )
       : result.outcomes;
     const written = await writeSupraDocReport(writerDeps, {
@@ -640,9 +631,7 @@ async function runGenerateJobStep(
         },
         { registries, journal: deps.journal, verifyServe: deps.verifyServe },
       );
-      serveReceived += serveResult.outcomes.filter(
-        (o) => o.status === "generated",
-      ).length;
+      serveReceived += serveResult.outcomes.filter((o) => o.status === "generated").length;
     }
     // The canonical leg for this report: the writer's row IS the
     // leg (one row per generation id, deduped across kinds). A null
@@ -682,9 +671,7 @@ async function runGenerateJobStep(
         inputArtifact,
         rows: effectiveRows,
         partitioned,
-        ...(baseRequest.config?.criteria
-          ? { criteria: baseRequest.config.criteria }
-          : {}),
+        ...(baseRequest.config?.criteria ? { criteria: baseRequest.config.criteria } : {}),
       });
       deliveryPayload = buildScreenerDeliveryPayload({
         document,
@@ -727,9 +714,7 @@ async function runGenerateJobStep(
     canonicalStored: generatedReports.filter(
       (r) => r.canonical.status === "stored" || r.canonical.status === "deduped",
     ).length,
-    canonicalNotWired: generatedReports.filter(
-      (r) => r.canonical.status === "not_wired",
-    ).length,
+    canonicalNotWired: generatedReports.filter((r) => r.canonical.status === "not_wired").length,
   };
   const artifact = await generatedStore.store({
     jobId: def.id,
@@ -789,9 +774,7 @@ async function runGenerateJobStep(
   const formatsGenerated = [
     ...new Set(
       generatedReports.flatMap((r) =>
-        r.formats
-          .filter((f) => f.status === "generated")
-          .map((f) => f.format),
+        r.formats.filter((f) => f.status === "generated").map((f) => f.format),
       ),
     ),
   ];
@@ -844,9 +827,7 @@ async function runGenerateJobStep(
   };
 }
 
-export function supraDocGenerateStepHandler(
-  deps: SupraDocGenerateStepDeps,
-): JobStepHandler {
+export function supraDocGenerateStepHandler(deps: SupraDocGenerateStepDeps): JobStepHandler {
   return async (ctx: JobStepContext): Promise<JobStepResult> => {
     // Issue #5886 (6d): the market chain refuses a goalScreen param
     // by name — a goal run belongs on the goalScreen definition.
@@ -854,9 +835,7 @@ export function supraDocGenerateStepHandler(
 
     const rawType = ctx.params.type;
     const typeFromParams =
-      typeof rawType === "string" && rawType.length > 0
-        ? assertSupraDocType(rawType)
-        : undefined;
+      typeof rawType === "string" && rawType.length > 0 ? assertSupraDocType(rawType) : undefined;
 
     // The generate-job definition, when the step names one. The
     // registry IS the one buildGenerateJobRegistry builds (the host
@@ -902,9 +881,7 @@ export function supraDocGenerateStepHandler(
         `step "${GENERATE_APPLY_STEP}" params.formats must be a list of format names.`,
       );
     }
-    const requested: SupraDocFormat[] = (rawFormats ?? []).map((f) =>
-      assertSupraDocFormat(f),
-    );
+    const requested: SupraDocFormat[] = (rawFormats ?? []).map((f) => assertSupraDocFormat(f));
     if (requested.length === 0) {
       throw new SupraDocError(
         SUPRADOC_FORMATS_REQUIRED,
@@ -921,8 +898,7 @@ export function supraDocGenerateStepHandler(
     const partitioned = false;
 
     const generationId = `${type}:${ctx.trigger}:${ctx.now}`;
-    const userLogin =
-      typeof ctx.params.userLogin === "string" ? ctx.params.userLogin : "";
+    const userLogin = typeof ctx.params.userLogin === "string" ? ctx.params.userLogin : "";
     const baseRequest: SupraDocGenerateRequest = {
       type,
       formats: requested,
@@ -931,8 +907,7 @@ export function supraDocGenerateStepHandler(
       config: {
         finishedAtIso: ctx.now,
         partitioned,
-        ...(ctx.params.pdfOptions &&
-        typeof ctx.params.pdfOptions === "object"
+        ...(ctx.params.pdfOptions && typeof ctx.params.pdfOptions === "object"
           ? { pdfOptions: ctx.params.pdfOptions as ScreenerPdfOptions }
           : {}),
         ...(ctx.params.filters && typeof ctx.params.filters === "object"
@@ -995,12 +970,8 @@ export function supraDocGenerateStepHandler(
     }
 
     const byFormat = new Map(outcomes.map((o) => [o.format, o]));
-    const received = requested.filter(
-      (f) => byFormat.get(f)?.status === "generated",
-    ).length;
-    const failed = requested.filter(
-      (f) => byFormat.get(f)?.status === "failed",
-    ).length;
+    const received = requested.filter((f) => byFormat.get(f)?.status === "generated").length;
+    const failed = requested.filter((f) => byFormat.get(f)?.status === "failed").length;
     if (received === 0) {
       const reasons = requested
         .map((f) => `${f}: ${byFormat.get(f)?.error ?? "no detail"}`)
@@ -1031,9 +1002,7 @@ export function supraDocGenerateStepHandler(
         received,
         failed,
         formats: fullMatrix,
-        ...(written.canonical?.reportId
-          ? { reportId: written.canonical.reportId }
-          : {}),
+        ...(written.canonical?.reportId ? { reportId: written.canonical.reportId } : {}),
         // The canonical row's created flag rides the output so the
         // publish leg can build the publication shape without
         // re-reading the row.
@@ -1049,10 +1018,8 @@ export function supraDocGenerateStepHandler(
         failed,
       },
       refs: {
-        ...(written.canonical?.reportId
-          ? { reportId: written.canonical.reportId }
-          : {}),
-        ...((generated("pdf")?.key || generated("csv")?.key || generated("xlsx")?.key)
+        ...(written.canonical?.reportId ? { reportId: written.canonical.reportId } : {}),
+        ...(generated("pdf")?.key || generated("csv")?.key || generated("xlsx")?.key
           ? {
               formatKeys: {
                 ...(generated("pdf")?.key ? { pdf: generated("pdf")!.key } : {}),

@@ -22,13 +22,16 @@
  * canonical leg itself stays in generate, #6762).
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "@supra/pub/jobs";
-import { STORE_APPLY_STEP, registerStoreStep } from "../src/supra/supraflo/adapters/storePipelineJobs";
+import {
+  STORE_APPLY_STEP,
+  registerStoreStep,
+} from "../src/supra/supraflo/adapters/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
   SCREENER_NODE_KINDS,
@@ -58,9 +61,7 @@ function marketCommand(over: Partial<WorkflowJobCommand> = {}): WorkflowJobComma
     trigger: "manual",
     userLogin: "owner",
     role: "parent",
-    shards: [
-      { shardId: "s0", symbols: [listing("AAPL"), listing("MSFT")] },
-    ],
+    shards: [{ shardId: "s0", symbols: [listing("AAPL"), listing("MSFT")] }],
     provider: "yahoo",
     deliver: false,
     ...over,
@@ -120,9 +121,7 @@ describe("screener spec store stages (#6833)", () => {
       DELIVER_APPLY_STEP,
       STORE_APPLY_STEP,
     ]);
-    const storeOfs = spec.stages
-      .filter((s) => s.kind === "store")
-      .map((s) => s.params?.storeOf);
+    const storeOfs = spec.stages.filter((s) => s.kind === "store").map((s) => s.params?.storeOf);
     expect(storeOfs).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
   });
 
@@ -140,9 +139,7 @@ describe("screener spec store stages (#6833)", () => {
     expect(stores[0].params.feedJobId).toBe("yahoo-quotes");
     expect(stores[1].params.enrichJobId).toBe("yahoo-quotes-enrich");
     expect(stores[2].params.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
-    expect(stores[3].params.generateJobId).toBe(
-      "yahoo-quotes-enrich-analyze-generate",
-    );
+    expect(stores[3].params.generateJobId).toBe("yahoo-quotes-enrich-analyze-generate");
     // No goal param rides any market node.
     for (const node of nodes) expect(node.params).not.toHaveProperty("goalScreen");
   });
@@ -151,9 +148,7 @@ describe("screener spec store stages (#6833)", () => {
     const spec = jobDefinitionSpec("screener");
     expect([...SCREENER_NODE_KINDS]).toEqual(spec.stages.map((s) => s.kind));
     for (const stage of spec.stages) {
-      expect(SCREENER_NODE_STEPS[stage.kind as keyof typeof SCREENER_NODE_STEPS]).toBe(
-        stage.step,
-      );
+      expect(SCREENER_NODE_STEPS[stage.kind as keyof typeof SCREENER_NODE_STEPS]).toBe(stage.step);
     }
   });
 });

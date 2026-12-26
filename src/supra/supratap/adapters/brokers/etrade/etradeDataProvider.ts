@@ -11,12 +11,12 @@
  * precedence 2, src/supra/supratap/seeds/providers.ts), never values.
  * Deterministic only; nothing built for agents or Durable Objects.
  */
-import { ETradeService } from "../../../../../services/etrade";
-import type {
-  Env,
-  ETradeOptionChain,
-  ETradeQuote,
-} from "../../../../../types";
+import {
+  requireETradeServiceFactory,
+  type ETradeServiceFactory,
+  type ETradeServicePort,
+} from "../../../../../services/etradeServicePort";
+import type { Env, ETradeOptionChain, ETradeQuote } from "../../../../../types";
 import type { QuoteTrace } from "./quoteTrace";
 import type {
   DataProvider,
@@ -42,12 +42,8 @@ export { FeedCaptureUnwiredError } from "../../adapterEnvelope";
  * data-provider contract and are deliberately absent.
  */
 export type ETradeDataSurface = Pick<
-  ETradeService,
-  | "getQuoteAsync"
-  | "getOptionChains"
-  | "getStatus"
-  | "fetchQuotesRemote"
-  | "getOptionExpireDates"
+  ETradeServicePort,
+  "getQuoteAsync" | "getOptionChains" | "getStatus" | "fetchQuotesRemote" | "getOptionExpireDates"
 >;
 
 /**
@@ -76,6 +72,12 @@ export interface ETradeDataProviderOptions {
    * direct fetchQuotesRemote(symbols) call does.
    */
   trace?: QuoteTrace;
+  /**
+   * The injected E*TRADE service factory, bound by composition
+   * roots that import the concrete service. Required by
+   * createETradeDataProviderFromEnv — absent fails closed by name.
+   */
+  etradeServiceFactory?: ETradeServiceFactory;
 }
 
 /**
@@ -92,7 +94,7 @@ export interface ETradeDataProviderOptions {
 type ETradeRawChainSurface = {
   getOptionChains(
     params: OptionsChainRequest & { includeRawResponse?: boolean },
-    requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget
+    requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<ETradeOptionChain | null>;
 };
 
@@ -125,12 +127,11 @@ type ETradeRawChainSurface = {
  */
 export function createETradeDataProvider(
   service: ETradeDataSurface,
-  options?: ETradeDataProviderOptions
+  options?: ETradeDataProviderOptions,
 ): DataProvider {
   const capture = options?.capture;
   const outcomeRecorder =
-    options?.outcomeRecorder ??
-    (capture ? outcomeRecorderForDeps(capture) : undefined);
+    options?.outcomeRecorder ?? (capture ? outcomeRecorderForDeps(capture) : undefined);
   return {
     id: "etrade",
     name: "E*TRADE",
@@ -154,7 +155,7 @@ export function createETradeDataProvider(
         () =>
           capture
             ? service.getQuoteAsync(symbol, { includeRawResponse: true })
-            : service.getQuoteAsync(symbol)
+            : service.getQuoteAsync(symbol),
       );
       if (!capture) {
         return tag("etrade", "quotes", result);
@@ -183,14 +184,14 @@ export function createETradeDataProvider(
           rawKind,
           normalizedResult: normalized,
           retentionClass: capture.retentionClass,
-        }
+        },
       );
       return tag("etrade", "quotes", normalized);
     },
     getOptionsChain: async (
       request: OptionsChainRequest,
       runContext?: DataRunContext,
-      requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget
+      requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget,
     ) => {
       const params = {
         symbol: request.symbol,
@@ -206,7 +207,9 @@ export function createETradeDataProvider(
         return tag(
           "etrade",
           "optionsChains",
-          await (requestBudget ? service.getOptionChains(params, requestBudget) : service.getOptionChains(params))
+          await (requestBudget
+            ? service.getOptionChains(params, requestBudget)
+            : service.getOptionChains(params)),
         );
       }
       const ctx = resolveRunContext(runContext);
@@ -222,18 +225,21 @@ export function createETradeDataProvider(
         },
         () =>
           capture
-            ? (requestBudget
-                ? (service as ETradeDataSurface & ETradeRawChainSurface).getOptionChains({
+            ? requestBudget
+              ? (service as ETradeDataSurface & ETradeRawChainSurface).getOptionChains(
+                  {
                     ...params,
                     includeRawResponse: true,
-                  }, requestBudget)
-                : (service as ETradeDataSurface & ETradeRawChainSurface).getOptionChains({
-                    ...params,
-                    includeRawResponse: true,
-                  }))
+                  },
+                  requestBudget,
+                )
+              : (service as ETradeDataSurface & ETradeRawChainSurface).getOptionChains({
+                  ...params,
+                  includeRawResponse: true,
+                })
             : requestBudget
               ? service.getOptionChains(params, requestBudget)
-              : service.getOptionChains(params)
+              : service.getOptionChains(params),
       );
       if (!capture) {
         return tag("etrade", "optionsChains", chain);
@@ -279,11 +285,7 @@ export function createETradeDataProvider(
     },
     getQuotesBatch: async (symbols: string[], runContext?: DataRunContext) => {
       if (!capture && !outcomeRecorder) {
-        return tag(
-          "etrade",
-          "quotes",
-          await service.fetchQuotesRemote(symbols, options?.trace)
-        );
+        return tag("etrade", "quotes", await service.fetchQuotesRemote(symbols, options?.trace));
       }
       // E2 (issue #1157): the client's onWireResponse hook delivers
       // each sub-batch's parsed wire payload as the batch completes;
@@ -310,7 +312,7 @@ export function createETradeDataProvider(
             ? service.fetchQuotesRemote(symbols, options?.trace, (batchSymbols, payload) => {
                 wireBatches.push({ symbols: batchSymbols, payload });
               })
-            : service.fetchQuotesRemote(symbols, options?.trace)
+            : service.fetchQuotesRemote(symbols, options?.trace),
       );
       if (!capture) {
         return tag("etrade", "quotes", quotes);
@@ -357,7 +359,7 @@ export function createETradeDataProvider(
     getOptionExpiryDates: async (
       symbol: string,
       runContext?: DataRunContext,
-      requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget
+      requestBudget?: import("../../../../../trading/interfaces").OptionRequestBudget,
     ) => {
       if (!capture && !outcomeRecorder) {
         return tag(
@@ -365,7 +367,7 @@ export function createETradeDataProvider(
           "optionsChains",
           await (requestBudget
             ? service.getOptionExpireDates(symbol, undefined, requestBudget)
-            : service.getOptionExpireDates(symbol))
+            : service.getOptionExpireDates(symbol)),
         );
       }
       const ctx = resolveRunContext(runContext);
@@ -379,9 +381,10 @@ export function createETradeDataProvider(
           tenantId: ctx.tenantId,
           userLogin: ctx.userLogin,
         },
-        () => requestBudget
-          ? service.getOptionExpireDates(symbol, undefined, requestBudget)
-          : service.getOptionExpireDates(symbol)
+        () =>
+          requestBudget
+            ? service.getOptionExpireDates(symbol, undefined, requestBudget)
+            : service.getOptionExpireDates(symbol),
       );
       if (!capture) {
         return tag("etrade", "optionsChains", dates);
@@ -409,7 +412,7 @@ export function createETradeDataProvider(
             : {}),
           normalizedResult: dates,
           retentionClass: capture.retentionClass,
-        }
+        },
       );
       return tag("etrade", "optionsChains", dates);
     },
@@ -426,12 +429,13 @@ export function createETradeDataProvider(
 export function createETradeDataProviderFromEnv(
   env: Env,
   userLogin: string,
-  options?: ETradeDataProviderOptions
+  options?: ETradeDataProviderOptions,
 ): DataProvider {
-  return createETradeDataProvider(
-    new ETradeService(env, undefined, userLogin),
-    options
+  const factory = requireETradeServiceFactory(
+    options?.etradeServiceFactory,
+    "createETradeDataProviderFromEnv",
   );
+  return createETradeDataProvider(factory(env, undefined, userLogin), options);
 }
 
 /**
@@ -446,10 +450,14 @@ export function createETradeDataProviderFromEnv(
 export async function verifyETradeDataProvider(
   env: Env,
   userLogin: string,
-  options?: { outcomeRecorder?: FetchOutcomeRecorder }
+  options?: {
+    outcomeRecorder?: FetchOutcomeRecorder;
+    etradeServiceFactory?: ETradeServiceFactory;
+  },
 ): Promise<{ ok: boolean; summary: string }> {
   const adapter = createETradeDataProviderFromEnv(env, userLogin, {
     outcomeRecorder: options?.outcomeRecorder,
+    etradeServiceFactory: options?.etradeServiceFactory,
   });
   if (!adapter.isConfigured(env)) {
     return {
@@ -463,7 +471,10 @@ export async function verifyETradeDataProvider(
     const failures = report.checks
       .flatMap((c) => c.failures.map((f) => `${c.capability}: ${f}`))
       .join("; ");
-    return { ok: false, summary: `E*TRADE adapter conformance failed — ${failures}` };
+    return {
+      ok: false,
+      summary: `E*TRADE adapter conformance failed — ${failures}`,
+    };
   }
   return {
     ok: true,

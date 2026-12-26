@@ -171,6 +171,12 @@ Intent: one ledger, one registry, one config via SupraRec / SupraReg / SupraSet.
 
 ### The one-way building way (suprahub-SW-5)
 
+Delivery model: product-first vertical slices, WIP limits, queue-only
+merge sequencing, census deletion, no foundation-only completion, and
+build-versus-adopt are defined once in
+[`supraops.md`](supraops.md) "Delivery model"; this catalogue names
+the ways and points there.
+
 
 Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity. Qualified name: Agentic DevOps — One-Way Building: the one way of building the system, enforced. Family: Agentic DevOps (§6).
 
@@ -512,7 +518,7 @@ deployed, and cron trigger state is declared configuration.
 (12) §15 close-out as in Evidence above. First application:
 `tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
 (owner direction, #7838).
-Composition design: [`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
+Composition design: [`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
 
 
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |

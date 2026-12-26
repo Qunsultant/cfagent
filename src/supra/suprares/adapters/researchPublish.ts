@@ -15,9 +15,16 @@ import {
   type ResearchExecutionPath,
 } from "../../../services/researchTaskLedger";
 import type { ResearchExecutor } from "../core/researchExecutor";
-import { deliverResearchReport, type ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";export { deliverResearchReport };
-export type { ResearchDeliverDeps, ResearchDeliveryOutcome } from "../../suprapub/adapters/researchDelivery";
-import type { ResearchReport } from "../../../services/researchPipeline";
+import {
+  deliverResearchReport,
+  type ResearchDeliveryOutcome,
+} from "../../suprapub/adapters/researchDelivery";
+export { deliverResearchReport };
+export type {
+  ResearchDeliverDeps,
+  ResearchDeliveryOutcome,
+} from "../../suprapub/adapters/researchDelivery";
+import type { ResearchReport } from "../../../services/researchTypes";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../../../trading";
 import { resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
@@ -62,7 +69,12 @@ export interface ResearchPublishDeps {
   getOrm: () => DatabaseORM;
   getResearchExecutor: (userLogin?: string) => ResearchExecutor | null;
   getReportDispatchHitl: () => Promise<boolean>;
-  createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
+  createReportConfirmation: (
+    kind: "email" | "webhook",
+    payloadJson: string,
+    reportId?: string | null,
+    createdBy?: string | null,
+  ) => string | Promise<string>;
 }
 
 /**
@@ -91,10 +103,9 @@ async function runSupraDocResearchGenerate(
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<ResearchPublication> {
   const { GenerateJobRegistry } = await import("@supra/doc");
-  const { JobStepRegistry, directStepContextFields } = await import("../../supraflo/core/jobPipelineSteps");
-  const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
-    "@supra/doc"
-  );
+  const { JobStepRegistry, directStepContextFields } =
+    await import("../../supraflo/core/jobPipelineSteps");
+  const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import("@supra/doc");
   const registry = new JobStepRegistry();
   registerSupraDocGenerateStep(registry, {
     registry: new GenerateJobRegistry(),
@@ -158,7 +169,11 @@ export async function runResearchAndPublish(
     /** Generate/deliver input: the report analyze returned. */
     report?: ResearchReport;
     /** Deliver input: the generation result. */
-    publication?: { reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome };
+    publication?: {
+      reportId: string | null;
+      created: boolean;
+      artifacts: ResearchReportArtifactOutcome;
+    };
   },
 ): Promise<{
   success: boolean;
@@ -271,7 +286,10 @@ export async function runResearchAndPublish(
           // unbound, use the platform's documented broker default and the
           // shared TEST/paper trade-environment default; never deployment PROD.
           const brokerId = await resolveTenantBroker(deps.env);
-          const environment = await resolveSharedTradingEnvironmentAsync(deps.readSettingRaw, deps.env);
+          const environment = await resolveSharedTradingEnvironmentAsync(
+            deps.readSettingRaw,
+            deps.env,
+          );
           return {
             brokerId,
             mode: tradingTypeFor(brokerId, environment),
@@ -346,7 +364,13 @@ export async function runResearchAndPublish(
       };
     }
     let report = legReport ?? (await agent.getLatest());
-    if (child.status !== "completed" || !report || report.runId === previousRunId || report.trigger !== trigger || report.userLogin !== login) {
+    if (
+      child.status !== "completed" ||
+      !report ||
+      report.runId === previousRunId ||
+      report.trigger !== trigger ||
+      report.userLogin !== login
+    ) {
       // Issue #6250 — no direct-pipeline fallback after a failed turn:
       // the agent turn is the ONE dispatch path when no feed is present
       // (OODA runs on j-stack and nowhere else). An incomplete turn
@@ -418,23 +442,19 @@ export async function runResearchAndPublish(
       // #336: full delivery through the #308 seams (Slack, email, webhook),
       // delivering the canonical stored copy. Best-effort; never fails the run.
       try {
-        delivery = await deliverResearchReport(execution, universal, deps,
-          agent,
-          report,
-          {
-            reportId: publication.reportId,
-            pdfKey,
-            trigger,
-            userLogin: login,
-          }
-        );
+        delivery = await deliverResearchReport(execution, universal, deps, agent, report, {
+          reportId: publication.reportId,
+          pdfKey,
+          trigger,
+          userLogin: login,
+        });
       } catch (err) {
         structuredLog.warn("researchPublish.research_delivery_failed", {
           message: "[OrchestratorAgent] Research delivery failed:",
           error: err instanceof Error ? err.message : String(err),
         });
       }
-    }    // Issue #577: complete the task with the path actually taken and a
+    } // Issue #577: complete the task with the path actually taken and a
     // deterministic evaluation of the outcome (never a model grading
     // itself). Best-effort — the published result stands either way.
     if (taskId) {
@@ -452,7 +472,7 @@ export async function runResearchAndPublish(
             watchlist: report.watchlist.length,
             rejected: report.rejected.length,
           },
-          new Date().toISOString()
+          new Date().toISOString(),
         );
         await agent.completeResearchTask(taskId, {
           path: executionPath,
@@ -481,13 +501,16 @@ export async function runResearchAndPublish(
       // without env the row would reach D1 only via the sweep.
       // Metering is advisory, so the call is awaited but the row
       // is written regardless of whether the D1 post succeeds.
-      await recordUsageEvent({
-        userLogin: login,
-        runId: report.runId,
-        category: "research_run",
-        detail: { trigger, ideas: report.ideas.length, taskId },
-        tenantId,
-      }, deps.env);
+      await recordUsageEvent(
+        {
+          userLogin: login,
+          runId: report.runId,
+          category: "research_run",
+          detail: { trigger, ideas: report.ideas.length, taskId },
+          tenantId,
+        },
+        deps.env,
+      );
     } catch {
       // Metering is advisory; the published result stands either way.
     }
@@ -522,15 +545,13 @@ export async function runResearchAndPublish(
 export function createScheduledResearchExecute<R>(
   publish: PublishEntry<R>,
   userLogin: string,
-): (
-  runCtx?: {
-    runId: string;
-    engineJobId: string;
-    feed?: ResearchFeedStageOutput;
-    enrich?: ResearchEnrichStageOutput;
-    deferPublication?: boolean;
-  },
-) => Promise<R> {
+): (runCtx?: {
+  runId: string;
+  engineJobId: string;
+  feed?: ResearchFeedStageOutput;
+  enrich?: ResearchEnrichStageOutput;
+  deferPublication?: boolean;
+}) => Promise<R> {
   return (runCtx) =>
     runCtx
       ? runWithResearchRunId(runCtx.runId, () =>
@@ -568,7 +589,7 @@ export async function sendResearchSummaryEmail(
       recipient,
       `Options research report — ${ideaCount} qualified idea(s)`,
       `<p>${summary.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p><p>Full report${reportId ? ` (id ${reportId})` : ""} is available in the dashboard Reports tab. Research only; no trades were placed.</p>`,
-      `${summary}\n\nFull report${reportId ? ` (id ${reportId})` : ""} is available in the dashboard Reports tab.\nResearch only; no trades were placed.`
+      `${summary}\n\nFull report${reportId ? ` (id ${reportId})` : ""} is available in the dashboard Reports tab.\nResearch only; no trades were placed.`,
     );
   } catch {
     return false;

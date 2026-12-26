@@ -21,7 +21,7 @@
  * The settings-map half of pipelinePolicy does NOT resolve here —
  * S3 wires that; this slice's global default is the env knob.
  */
-import { DEFAULT_SHARD_TIMEOUT_MS } from "../ports/workflowPorts";
+import { DEFAULT_SHARD_TIMEOUT_MS } from "../ports/workflowConstants";
 import type { JobNodeConfig } from "../../../data/jobPipelinePorts";
 
 /**
@@ -85,7 +85,11 @@ export function resolveStageTimeoutMsForNode(
 ): number {
   let resolved: number;
   if (node.timeoutMs !== undefined) {
-    if (typeof node.timeoutMs !== "number" || !Number.isFinite(node.timeoutMs) || node.timeoutMs <= 0) {
+    if (
+      typeof node.timeoutMs !== "number" ||
+      !Number.isFinite(node.timeoutMs) ||
+      node.timeoutMs <= 0
+    ) {
       const shown =
         typeof node.timeoutMs === "string" ? `"${node.timeoutMs}"` : String(node.timeoutMs);
       throw new Error(

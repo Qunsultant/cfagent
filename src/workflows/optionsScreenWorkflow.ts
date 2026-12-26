@@ -20,7 +20,10 @@
  * never calls an engine directly.
  */
 import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
-import { assertBlockConforms, type BlockDefinition } from "../supra/supraflo/core/blocks/blockContract";
+import {
+  assertBlockConforms,
+  type BlockDefinition,
+} from "../supra/supraflo/core/blocks/blockContract";
 
 import { OPTIONS_BLOCKS } from "./blocks/optionsBlocks";
 import { stageIdempotencyKey, type StageMessage } from "../supra/supraflo/core/stageMessage";
@@ -30,7 +33,7 @@ import {
   publishStageBoundaryMessage,
   type StageQueueSend,
 } from "../supra/supraflo/adapters/stageQueueTransport";
-import type { OptionsStageStorage } from "./optionsScreenPorts";
+import type { OptionsStageStorage } from "./optionsScreenPortTypes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -74,17 +77,36 @@ export interface OptionsScreenWorkflowDeps {
 }
 
 export type OptionsStageStatus =
-  | "completed"
-  | "partial"
-  | "no_contracts"
-  | "skipped-claimed"
-  | "failed";
+  "completed" | "partial" | "no_contracts" | "skipped-claimed" | "failed";
 
 export interface OptionsStageRecord {
   stageId: string;
   status: OptionsStageStatus;
   artifactKeys?: string[];
   reason?: string;
+}
+
+/** Late-bound engine-run scope for deferred stage storage (#4400). */
+export interface DeferredStageStorageScope {
+  engineRunId?: string;
+}
+
+/** The step deps one options screen stage executes with. */
+export interface OptionsScreenStepDeps {
+  runId: string;
+  userLogin?: string;
+  request: unknown;
+  workflow: OptionsScreenWorkflowDeps;
+  /** The stage records + published messages, in pipeline order. */
+  stageRecords: OptionsStageRecord[];
+  published: StageMessage[];
+  /**
+   * Issue #4400 — the deferred stage-storage scope the closure
+   * registration binds per step invocation (the step context's
+   * engine run id). Absent, steps execute with the storage their
+   * ports closed over, exactly as before.
+   */
+  stageStorageScope?: DeferredStageStorageScope;
 }
 
 export interface OptionsScreenWorkflowOutcome {
@@ -184,7 +206,9 @@ export async function runOptionsStageOnce(
   deps: OptionsScreenWorkflowDeps,
   block: BlockDefinition,
 ): Promise<OptionsStageRunResult> {
-  const warn = deps.warn ?? ((message: string) => structuredLog.warn("optionsScreenWorkflow.log", { message }));
+  const warn =
+    deps.warn ??
+    ((message: string) => structuredLog.warn("optionsScreenWorkflow.log", { message }));
   const stageId = input.stageId;
   const key = stageIdempotencyKey(input.runId, stageId, "options");
   if (await deps.claims.has(key)) {
@@ -238,7 +262,9 @@ export async function runOptionsStageOnce(
     // their artifacts are the record; the skip is warned, never
     // silent, and never fails the run (the scanner leg's pinned
     // unscoped-run discipline).
-    warn(`[options-workflow] ${stageId}: publish skipped (no authenticated identity; the run's stage messages are not published)`);
+    warn(
+      `[options-workflow] ${stageId}: publish skipped (no authenticated identity; the run's stage messages are not published)`,
+    );
   } else {
     const message = buildStageBoundaryMessage({
       runId: input.runId,
@@ -247,7 +273,10 @@ export async function runOptionsStageOnce(
       stageId,
       artifactKeys: nextArtifactKeys,
     });
-    const result = await publishStageBoundaryMessage({ queue: deps.queue ?? null, message });
+    const result = await publishStageBoundaryMessage({
+      queue: deps.queue ?? null,
+      message,
+    });
     if (result.published) {
       publishedMessage = result.message;
     } else {
@@ -275,7 +304,10 @@ export async function runOptionsScreenWorkflow(
     if (!port) {
       throw new Error(`options workflow: no port for stage ${stageId}`);
     }
-    assertBlockConforms(port as unknown as Record<string, unknown>, blocks.get(`options-${stageId}`)!);
+    assertBlockConforms(
+      port as unknown as Record<string, unknown>,
+      blocks.get(`options-${stageId}`)!,
+    );
   }
 
   const stages: OptionsStageRecord[] = [];

@@ -21,7 +21,8 @@
  */
 
 import type { DatabaseORM } from "../orm";
-import type { ETradeService } from "./etrade";
+import { screenerEventsQueue } from "../config/screenerEventsQueue";
+import type { ETradeServicePort } from "./etradeServicePort";
 import type { Env, ShardChainContext } from "../types";
 import type { TradingMode } from "../config/modeSwitch";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -30,7 +31,7 @@ import { isBrokerId } from "./tenantProviders";
 import { TradingPlatformRegistry, platformChainSource } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -47,10 +48,7 @@ import {
   shardProvenanceIds,
 } from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
-import {
-  buildDataProviderPorts,
-  type DataProviderPorts,
-} from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts, type DataProviderPorts } from "../data/buildDataProviderPorts";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import { withRetry, type WithRetryOptions } from "./resilience";
 import {
@@ -64,10 +62,7 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../workflows/strategyScreenPorts";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromEnv,
   runStrategyScreenViaEngine,
@@ -102,7 +97,7 @@ export interface ShardExecutorDeps {
   orm: DatabaseORM;
   /** Durable Object storage: the blob seam + capture deps. */
   storage: any;
-  createETradeService: (userLogin: string, environment?: TradingMode) => ETradeService;
+  createETradeService: (userLogin: string, environment?: TradingMode) => ETradeServicePort;
   /**
    * Issue #4417: records one failed attempt of this shard (the async job row
    * owns the durable history). Absent in unit callers — history is optional.
@@ -118,9 +113,7 @@ export interface ShardExecutorDeps {
    * (asyncJobs) always binds the resolver, so production never
    * takes the fallback.
    */
-  resolveChainSource?: (
-    chain: ShardChainContext
-  ) => Promise<OptionChainSource>;
+  resolveChainSource?: (chain: ShardChainContext) => Promise<OptionChainSource>;
   sessionId: string;
   /**
    * Issue #6558: the async-job execution deadline's abort signal,
@@ -189,16 +182,13 @@ async function chainRows(deps: ShardExecutorDeps, chainId: string): Promise<Shar
  * the registry lookup (production leaves it unset).
  */
 export async function resolveShardChainSource(
-  deps: Pick<
-    ShardExecutorDeps,
-    "env" | "orm" | "createETradeService"
-  > & {
+  deps: Pick<ShardExecutorDeps, "env" | "orm" | "createETradeService"> & {
     getChainSourceForBroker?: (
       broker: string,
-      args: { env: unknown; userLogin: string; environment?: TradingMode }
+      args: { env: unknown; userLogin: string; environment?: TradingMode },
     ) => OptionChainSource | null;
   },
-  chain: ShardChainContext
+  chain: ShardChainContext,
 ): Promise<OptionChainSource> {
   const broker =
     chain.brokerId ??
@@ -209,9 +199,7 @@ export async function resolveShardChainSource(
       // static import here would bind unifiedOptionsService to the
       // real reader instead of a test's vi.mock of it.
       const { readTenantBrokerSelection } = await import("./providerConnections");
-      const read = await readTenantBrokerSelection(
-        deps.env as unknown as import("../types").Env
-      );
+      const read = await readTenantBrokerSelection(deps.env as unknown as import("../types").Env);
       if (read.status !== "ok") throw new Error(read.error);
       return read.brokerId;
     })());
@@ -220,7 +208,7 @@ export async function resolveShardChainSource(
   }
   if (!isBrokerId(broker)) {
     throw new Error(
-      `provider_unsupported: broker "${broker}" is not a registered broker; no other broker's data is used in its place.`
+      `provider_unsupported: broker "${broker}" is not a registered broker; no other broker's data is used in its place.`,
     );
   }
   const chainSource = deps.getChainSourceForBroker
@@ -235,12 +223,12 @@ export async function resolveShardChainSource(
           deps.env as never,
           deps.orm,
           chain.userLogin,
-          chain.environment
-        )
+          chain.environment,
+        ),
       );
   if (chainSource) return chainSource;
   throw new Error(
-    `provider_unsupported: broker "${broker}" does not provide an options chain source (no getOptionChains/getOptionExpireDates); no other broker's data is used in its place.`
+    `provider_unsupported: broker "${broker}" does not provide an options chain source (no getOptionChains/getOptionExpireDates); no other broker's data is used in its place.`,
   );
 }
 
@@ -249,10 +237,10 @@ async function siblingResult(
   deps: ShardExecutorDeps,
   chainId: string,
   stage: string,
-  shardKey: string
+  shardKey: string,
 ): Promise<any | null> {
   const rows = (await chainRows(deps, chainId)).filter(
-    (r) => r.stage === stage && r.shardKey === shardKey && r.status === "completed"
+    (r) => r.stage === stage && r.shardKey === shardKey && r.status === "completed",
   );
   if (rows.length === 0) return null;
   rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -286,30 +274,35 @@ async function symbolsForUniverse(chain: ShardChainContext, listings: any[]): Pr
  * enabled, which route resolution would reject), and existing-test
  * edits are out of scope for this slice.
  */
-async function feedNasdaq(deps: ShardExecutorDeps, chain: ShardChainContext): Promise<{ listings: unknown }> {
+async function feedNasdaq(
+  deps: ShardExecutorDeps,
+  chain: ShardChainContext,
+): Promise<{ listings: unknown }> {
   const policy = resolvePipelinePolicy(deps.env).retry[SHARD_RETRY_BUCKET.feed];
   if (deps.fetchListings) {
     const { createNasdaqDataProvider } = await import("../trading");
     const ports = await shardPorts(deps);
     await ports.config.bootstrapDataProviders();
     const adapter = createNasdaqDataProvider(deps.fetchListings as never, {
-      capture: { blobStorage: deps.storage as any, env: deps.env as any, capturePort: ports.captures },
+      capture: {
+        blobStorage: deps.storage as any,
+        env: deps.env as any,
+        capturePort: ports.captures,
+      },
     });
     const listings = await withRetry(
       () =>
-        adapter
-          .getScreenUniverse!({ runId: chain.chainId, userLogin: chain.userLogin })
-          .then((r) => r.result),
+        adapter.getScreenUniverse!({
+          runId: chain.chainId,
+          userLogin: chain.userLogin,
+        }).then((r) => r.result),
       policy,
-      retryWithHistory(deps, { label: "shard.feed.nasdaq" })
+      retryWithHistory(deps, { label: "shard.feed.nasdaq" }),
     );
     return { listings };
   }
-  const {
-    nasdaqUniverseRouteBundle,
-    nasdaqUniverseProviderFromRoute,
-    bindNasdaqUniverseDeps,
-  } = await import("../trading");
+  const { nasdaqUniverseRouteBundle, nasdaqUniverseProviderFromRoute, bindNasdaqUniverseDeps } =
+    await import("../trading");
   const bundlePorts = await shardPorts(deps);
   const bundle = await nasdaqUniverseRouteBundle({
     storage: deps.storage as any,
@@ -319,19 +312,19 @@ async function feedNasdaq(deps: ShardExecutorDeps, chain: ShardChainContext): Pr
     configPort: bundlePorts.config,
     capturePort: bundlePorts.captures,
   });
-  const provider = nasdaqUniverseProviderFromRoute(
-    bundle.registry,
-    bundle.configs,
-    bundle.routes
-  );
+  const provider = nasdaqUniverseProviderFromRoute(bundle.registry, bundle.configs, bundle.routes);
   const bound = bindNasdaqUniverseDeps(provider, bundle.runContext);
-  const listings = await withRetry(() => bound.fetchListings(), policy, retryWithHistory(deps, { label: "shard.feed.nasdaq" }));
+  const listings = await withRetry(
+    () => bound.fetchListings(),
+    policy,
+    retryWithHistory(deps, { label: "shard.feed.nasdaq" }),
+  );
   return { listings };
 }
 
 async function feedEtrade(
   deps: ShardExecutorDeps,
-  chain: ShardChainContext
+  chain: ShardChainContext,
 ): Promise<{ quotes: unknown }> {
   const nasdaq = await siblingResult(deps, chain.chainId, "feed", "nasdaq");
   if (!nasdaq?.listings) {
@@ -354,14 +347,18 @@ async function feedEtrade(
   const ports = await shardBootstrap(deps);
   const service = deps.createETradeService(chain.userLogin, chain.environment);
   const adapter = createETradeDataProvider(service as any, {
-    capture: { blobStorage: deps.storage, env: deps.env, capturePort: ports.captures } as any,
+    capture: {
+      blobStorage: deps.storage,
+      env: deps.env,
+      capturePort: ports.captures,
+    } as any,
   });
   const registry = new DataProviderRegistry();
   registry.register(adapter);
   const provider = etradeQuoteProviderFromRoute(
     registry,
     await ports.config.listProviderConfigs(),
-    await ports.config.listCapabilityRoutes()
+    await ports.config.listCapabilityRoutes(),
   );
   const quoteDeps = bindEtradeQuoteDeps(provider, {
     runId: chain.chainId,
@@ -372,13 +369,17 @@ async function feedEtrade(
     throw new Error("Feed shard etrade blocked: the bound E*TRADE deps expose no quote fetcher.");
   }
   const fetchQuotes = quoteDeps.fetchQuotes;
-  const quotes = await withRetry(() => fetchQuotes(symbols), policy, retryWithHistory(deps, { label: "shard.feed.etrade" }));
+  const quotes = await withRetry(
+    () => fetchQuotes(symbols),
+    policy,
+    retryWithHistory(deps, { label: "shard.feed.etrade" }),
+  );
   return { quotes };
 }
 
 async function feedYahoo(
   deps: ShardExecutorDeps,
-  chain: ShardChainContext
+  chain: ShardChainContext,
 ): Promise<{ technicals: unknown }> {
   const nasdaq = await siblingResult(deps, chain.chainId, "feed", "nasdaq");
   if (!nasdaq?.listings) {
@@ -386,11 +387,8 @@ async function feedYahoo(
   }
   const symbols = await symbolsForUniverse(chain, nasdaq.listings);
   const { YahooFinanceProvider } = await import("./marketDataResearch");
-  const {
-    createYahooDataProvider,
-    bindYahooHistoryDeps,
-    fetchPlatformTechnicalsBatch,
-  } = await import("../trading");
+  const { createYahooDataProvider, bindYahooHistoryDeps, fetchPlatformTechnicalsBatch } =
+    await import("../trading");
   // Issue #2144 (owner ruling): the Yahoo shard fills COLUMNS only.
   // It no longer fetches quotes for E*TRADE-missed symbols and no
   // longer returns gapFillQuotes — E*TRADE-missed symbols go missing
@@ -403,11 +401,19 @@ async function feedYahoo(
   let historyDeps;
   try {
     const ports = await shardBootstrap(deps);
-    const historyAdapter = createYahooDataProvider(new YahooFinanceProvider(deps.env as any), deps.env as any, {
-      capture: { blobStorage: deps.storage as any, env: deps.env as any, capturePort: ports.captures },
-      // Issue #1745: shard Yahoo history runs behind the yahoo breaker.
-      breaker: defaultBreakerRegistry().breakerFor("yahoo"),
-    });
+    const historyAdapter = createYahooDataProvider(
+      new YahooFinanceProvider(deps.env as any),
+      deps.env as any,
+      {
+        capture: {
+          blobStorage: deps.storage as any,
+          env: deps.env as any,
+          capturePort: ports.captures,
+        },
+        // Issue #1745: shard Yahoo history runs behind the yahoo breaker.
+        breaker: defaultBreakerRegistry().breakerFor("yahoo"),
+      },
+    );
     historyDeps = bindYahooHistoryDeps(historyAdapter, {
       runId: chain.chainId,
       userLogin: chain.userLogin,
@@ -429,9 +435,7 @@ async function feedYahoo(
     const { createFeedDatasetAdapter } = await import("@supra/tap");
     const feedJobs = await import("@supra/tap");
     const { withPersistedBarsFirst } = await import("../trading");
-    const datasetStore = createFeedDatasetAdapter(
-      deps.env as { AGENT_DB?: unknown },
-    );
+    const datasetStore = createFeedDatasetAdapter(deps.env as { AGENT_DB?: unknown });
     if (datasetStore) {
       const envStrings: Record<string, string | undefined> = {};
       for (const [key, value] of Object.entries(deps.env)) {
@@ -441,9 +445,7 @@ async function feedYahoo(
         .buildFeedJobRegistry(envStrings)
         .get(feedJobs.YAHOO_TECHNICALS_JOB_ID);
       const persisted = await feedJobs.readPersistedTechnicalsBars(datasetStore, {
-        ...(technicalsDef
-          ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }
-          : {}),
+        ...(technicalsDef ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 } : {}),
         nowMs: Date.now(),
       });
       if (persisted && !persisted.stale) {
@@ -455,13 +457,16 @@ async function feedYahoo(
   }
   const technicalsMap = await fetchPlatformTechnicalsBatch(historyDeps, symbols);
   return {
-    technicals: [...technicalsMap.entries()].map(([symbol, t]) => ({ ...t, symbol })),
+    technicals: [...technicalsMap.entries()].map(([symbol, t]) => ({
+      ...t,
+      symbol,
+    })),
   };
 }
 
 async function generateAssemble(
   deps: ShardExecutorDeps,
-  chain: ShardChainContext
+  chain: ShardChainContext,
 ): Promise<Record<string, unknown>> {
   if (chain.screenType === "options") return generateAssembleOptions(deps, chain);
   // Completeness gate, enforced at execution too (not only at
@@ -482,7 +487,7 @@ async function generateAssemble(
   // below), never rows.
   const quotes = etradeQuotes;
   const technicalsMap = new Map(
-    (((yahoo?.technicals ?? []) as any[]) || []).map((t: any) => [t.symbol, t])
+    (((yahoo?.technicals ?? []) as any[]) || []).map((t: any) => [t.symbol, t]),
   );
   const {
     DynamicMarketScreener,
@@ -497,14 +502,14 @@ async function generateAssemble(
   const screenResult = screenUniverse(
     screener,
     { quotes, provider: "etrade" } as any,
-    { sector: "ALL" } as any
+    { sector: "ALL" } as any,
   );
   const allStocks = attachTechnicals(
     attachFactorGrades(buildAllStocks(quotes, screenResult.stocks)),
-    technicalsMap as any
+    technicalsMap as any,
   );
   const opportunities = selectStandouts(screenResult.stocks, chain.maxItems ?? 5).map((s) =>
-    toOpportunityStock(s)
+    toOpportunityStock(s),
   );
   return {
     opportunities,
@@ -575,10 +580,7 @@ export interface ShardHostDispatch {
  * The chain, broker, and environment are fixed for the chain, so a
  * chain never mixes dispatches mid-flight.
  */
-export function resolveShardHostDispatch(
-  env: Env,
-  chain: ShardChainContext,
-): ShardHostDispatch {
+export function resolveShardHostDispatch(env: Env, chain: ShardChainContext): ShardHostDispatch {
   const broker = shardBrokerStageInput(chain, env);
   return { decision: shardDispatchRoute({ broker, env }), broker };
 }
@@ -589,10 +591,7 @@ export function resolveShardHostDispatch(
  * executor did, so a chain executes under the broker it was submitted
  * with.
  */
-export function shardBrokerStageInput(
-  chain: ShardChainContext,
-  env: Env,
-): BrokerStageInput | null {
+export function shardBrokerStageInput(chain: ShardChainContext, env: Env): BrokerStageInput | null {
   const brokerId = chain.brokerId;
   if (!brokerId) return null;
   if (chain.mode === "live" || chain.mode === "paper") {
@@ -652,7 +651,9 @@ export function buildShardScanRequest(
           // being dropped here (the per-symbol runner previously ignored it).
           ...(request.minDte !== undefined ? { minDte: request.minDte } : {}),
           ...(request.maxDte !== undefined ? { maxDte: request.maxDte } : {}),
-          allowedStrategies: request.allowedStrategies?.length ? request.allowedStrategies as any : ["all"],
+          allowedStrategies: request.allowedStrategies?.length
+            ? (request.allowedStrategies as any)
+            : ["all"],
           // Issue #2091: the chain's scheduled scope rides into the
           // per-symbol template; manual chains omit it (thesis default).
           ...(request.evaluateAllStrategies === true ? { evaluateAllStrategies: true } : {}),
@@ -665,9 +666,7 @@ export function buildShardScanRequest(
         options: {
           riskProfile: request.riskProfile,
           maxSymbols: 1,
-          eventCalendarBySymbol: eventCalendar
-            ? { [symbol]: eventCalendar as any }
-            : undefined,
+          eventCalendarBySymbol: eventCalendar ? { [symbol]: eventCalendar as any } : undefined,
           now: new Date(chain.timestamp),
         },
       },
@@ -743,9 +742,7 @@ export async function runShardScanViaHost(args: {
     );
   }
   if (view.state !== "completed") {
-    throw new Error(
-      `Options shard scan run ${args.runId} ended ${view.state} without a result`,
-    );
+    throw new Error(`Options shard scan run ${args.runId} ended ${view.state} without a result`);
   }
   const result = view.shapeReport as OpportunityScanResult | undefined;
   if (!result) {
@@ -760,7 +757,7 @@ async function executeOptionsSymbol(
   deps: ShardExecutorDeps,
   chain: ShardChainContext,
   symbol: string,
-  inputs: Record<string, unknown> = {}
+  inputs: Record<string, unknown> = {},
 ): Promise<unknown> {
   const request = chain.options;
   if (!request) throw new Error("Options shard is missing its scan request.");
@@ -772,112 +769,129 @@ async function executeOptionsSymbol(
     ? await deps.resolveChainSource(chain)
     : deps.createETradeService(chain.userLogin, chain.environment).client;
   const service = { client: engineClient };
-  const eventCalendar = inputs.eventCalendar ?? await (await import("./eventCalendar")).getSymbolEventCalendar(symbol);
+  const eventCalendar =
+    inputs.eventCalendar ??
+    (await (await import("./eventCalendar")).getSymbolEventCalendar(symbol));
   const policy = resolvePipelinePolicy(deps.env).retry[SHARD_RETRY_BUCKET.feed];
   // Issue #4855: the host dispatch resolves once per shard, outside
   // the retry loop — the chain, broker, and environment are fixed
   // for the chain, so a retry never re-derives the decision.
   const hostEnv = deps.env as unknown as Env;
   const hostDispatch = resolveShardHostDispatch(hostEnv, chain);
-  return withRetry(async () => {
-    // Issue #3186 step 3e - the per-symbol shard scan goes through
-    // the one scanner pipeline instead of the direct
-    // scanOpportunitiesRetired4068 call (same engine, staged). The template,
-    // scan options (incl. the chain-timestamp `now` override for
-    // deterministic provenance) and the skipped-verdict retry
-    // contract are unchanged; the shard result is read from the
-    // shapeReport artifact. No requestRecord: the chain options ARE
-    // the request - the assembled result's snapshot comes from the
-    // scanner's own snapshot, exactly as the direct call produced
-    // it. No scanRunStore: per-symbol shard results are stored as
-    // chain rows and the ASSEMBLED result is recorded by
-    // generateAssembleOptions - the direct path never saved
-    // per-symbol rows to mas_opportunity_scans either.
-    // Issue #4420: the inner run's identity has one home
-    // (shardScanRunId), so the Workflow Runs read derives the same id
-    // from the shard payload instead of re-spelling the format.
-    // Issue #4855: the host branch dispatches the same request
-    // through the strategy workflow host; the sync branch below is
-    // the unchanged #3186 dispatch. Both return the shapeReport,
-    // and the skipped-verdict check below applies to either.
-    const shardRunId = shardScanRunId(chain.chainId, symbol);
-    const scanRequest = buildShardScanRequest(chain, request, symbol, eventCalendar, shardRunId);
-    let result: OpportunityScanResult;
-    if (hostDispatch.decision.route === "host" && hostDispatch.broker) {
-      result = await runShardScanViaHost({
-        env: hostEnv,
-        request: scanRequest,
-        runId: shardRunId,
-        symbol,
-        userLogin: chain.userLogin,
-        trigger: chain.trigger ?? "scheduled",
-        broker: hostDispatch.broker,
-        ...(deps.hostSeams ? { seams: deps.hostSeams } : {}),
-      });
-    } else {
-      const shardStorage = memoryStageStorage();
-      // Issue #4271: a shard is a strategy screen — it defines the
-      // strategy job (strategy-screen:<runId>), not the options job.
-      const shardOutcome = await runStrategyScreenViaEngine(
-        {
+  return withRetry(
+    async () => {
+      // Issue #3186 step 3e - the per-symbol shard scan goes through
+      // the one scanner pipeline instead of the direct
+      // scanOpportunitiesRetired4068 call (same engine, staged). The template,
+      // scan options (incl. the chain-timestamp `now` override for
+      // deterministic provenance) and the skipped-verdict retry
+      // contract are unchanged; the shard result is read from the
+      // shapeReport artifact. No requestRecord: the chain options ARE
+      // the request - the assembled result's snapshot comes from the
+      // scanner's own snapshot, exactly as the direct call produced
+      // it. No scanRunStore: per-symbol shard results are stored as
+      // chain rows and the ASSEMBLED result is recorded by
+      // generateAssembleOptions - the direct path never saved
+      // per-symbol rows to mas_opportunity_scans either.
+      // Issue #4420: the inner run's identity has one home
+      // (shardScanRunId), so the Workflow Runs read derives the same id
+      // from the shard payload instead of re-spelling the format.
+      // Issue #4855: the host branch dispatches the same request
+      // through the strategy workflow host; the sync branch below is
+      // the unchanged #3186 dispatch. Both return the shapeReport,
+      // and the skipped-verdict check below applies to either.
+      const shardRunId = shardScanRunId(chain.chainId, symbol);
+      const scanRequest = buildShardScanRequest(chain, request, symbol, eventCalendar, shardRunId);
+      let result: OpportunityScanResult;
+      if (hostDispatch.decision.route === "host" && hostDispatch.broker) {
+        result = await runShardScanViaHost({
+          env: hostEnv,
+          request: scanRequest,
           runId: shardRunId,
+          symbol,
           userLogin: chain.userLogin,
           trigger: chain.trigger ?? "scheduled",
-          request: scanRequest,
-        },
-        {
-          stages: createScannerScreenPorts({
-            agents: {
-              data: new OptionsDataAgent(new DynamicOptionsScreener(service.client)),
-              risk: new StrategyRiskAgent(),
-              recommender: new RecommendationAgent(),
-            },
-            storage: shardStorage,
-          }),
-          claims: memoryStageClaims(),
-          queue: (deps.env.SCREENER_EVENTS as unknown as StageQueueSend | null) ?? null,
-          // The run and stage state is shared through D1.
-          engineStores: optionsEngineStoresFromEnv(deps.env),
-        },
-      );
-      if (shardOutcome.outcome !== "completed") {
-        throw new Error(`Options shard scan failed at ${shardOutcome.failedStage}: ${shardOutcome.reason}`);
+          broker: hostDispatch.broker,
+          ...(deps.hostSeams ? { seams: deps.hostSeams } : {}),
+        });
+      } else {
+        const shardStorage = memoryStageStorage();
+        // Issue #4271: a shard is a strategy screen — it defines the
+        // strategy job (strategy-screen:<runId>), not the options job.
+        const shardOutcome = await runStrategyScreenViaEngine(
+          {
+            runId: shardRunId,
+            userLogin: chain.userLogin,
+            trigger: chain.trigger ?? "scheduled",
+            request: scanRequest,
+          },
+          {
+            stages: createScannerScreenPorts({
+              agents: {
+                data: new OptionsDataAgent(new DynamicOptionsScreener(service.client)),
+                risk: new StrategyRiskAgent(),
+                recommender: new RecommendationAgent(),
+              },
+              storage: shardStorage,
+            }),
+            claims: memoryStageClaims(),
+            queue: (screenerEventsQueue(deps.env) as unknown as StageQueueSend | null) ?? null,
+            // The run and stage state is shared through D1.
+            engineStores: optionsEngineStoresFromEnv(deps.env),
+          },
+        );
+        if (shardOutcome.outcome !== "completed") {
+          throw new Error(
+            `Options shard scan failed at ${shardOutcome.failedStage}: ${shardOutcome.reason}`,
+          );
+        }
+        const stored = await shardStorage.get<OpportunityScanResult>(
+          optionsArtifactKey(shardRunId, "shapeReport"),
+        );
+        if (!stored) {
+          throw new Error(
+            `Options shard scan completed without a report artifact for ${symbol}; refusing to assemble from nothing.`,
+          );
+        }
+        result = stored;
       }
-      const stored = await shardStorage.get<OpportunityScanResult>(
-        optionsArtifactKey(shardRunId, "shapeReport"),
-      );
-      if (!stored) {
-        throw new Error(`Options shard scan completed without a report artifact for ${symbol}; refusing to assemble from nothing.`);
+      // The scanner converts chain-fetch exceptions into skipped rows.
+      // Re-throw those here so the shard's acquisition retry bucket can
+      // retry this one underlying independently.
+      if (result.matrix[0]?.verdict === "skipped") {
+        throw new Error(result.matrix[0].skipReason || `Option chain unavailable for ${symbol}`);
       }
-      result = stored;
-    }
-    // The scanner converts chain-fetch exceptions into skipped rows.
-    // Re-throw those here so the shard's acquisition retry bucket can
-    // retry this one underlying independently.
-    if (result.matrix[0]?.verdict === "skipped") {
-      throw new Error(result.matrix[0].skipReason || `Option chain unavailable for ${symbol}`);
-    }
-    return result;
-  }, policy, retryWithHistory(deps, { label: `shard.feed.options.${symbol}` }));
+      return result;
+    },
+    policy,
+    retryWithHistory(deps, { label: `shard.feed.options.${symbol}` }),
+  );
 }
 
 async function generateAssembleOptions(
   deps: ShardExecutorDeps,
-  chain: ShardChainContext
+  chain: ShardChainContext,
 ): Promise<Record<string, unknown>> {
-  const symbols = [...new Set((chain.options?.symbols ?? []).map((s) => s.trim().toUpperCase()).filter(Boolean))];
+  const symbols = [
+    ...new Set((chain.options?.symbols ?? []).map((s) => s.trim().toUpperCase()).filter(Boolean)),
+  ];
   const rows = await chainRows(deps, chain.chainId);
   const results: any[] = [];
   const failed: Array<{ symbol: string; reason: string }> = [];
   for (const symbol of symbols) {
-    const attempts = rows.filter((row) => row.stage === "feed" && row.shardKey === symbol)
+    const attempts = rows
+      .filter((row) => row.stage === "feed" && row.shardKey === symbol)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const latest = attempts[attempts.length - 1];
     const completed = [...attempts].reverse().find((row) => row.status === "completed");
     if (completed?.result && (latest?.status === "completed" || latest?.status === "failed")) {
       results.push(completed.result);
     } else {
-      failed.push({ symbol, reason: latest?.error || `Option chain shard ended with status ${latest?.status ?? "missing"}` });
+      failed.push({
+        symbol,
+        reason:
+          latest?.error || `Option chain shard ended with status ${latest?.status ?? "missing"}`,
+      });
     }
   }
   // The collation helper needs a successful shard as the source of the
@@ -886,14 +900,22 @@ async function generateAssembleOptions(
   if (results.length === 0) {
     const topFailure = failed[0];
     throw new Error(
-      `Options chain shards produced no evaluable symbols.${topFailure ? ` ${topFailure.symbol}: ${topFailure.reason}` : ""}`
+      `Options chain shards produced no evaluable symbols.${topFailure ? ` ${topFailure.symbol}: ${topFailure.reason}` : ""}`,
     );
   }
   const { collateOpportunityScanShards } = await import("../trading");
-  const assembled = collateOpportunityScanShards(symbols, results, failed, new Date(chain.timestamp), chain.options?.candidateLimit);
+  const assembled = collateOpportunityScanShards(
+    symbols,
+    results,
+    failed,
+    new Date(chain.timestamp),
+    chain.options?.candidateLimit,
+  );
   if (assembled.coverage.evaluated === 0) {
     const top = assembled.partial?.topSkipReason;
-    throw new Error(`Options chain shards produced no evaluable symbols.${top ? ` Top skip reason: ${top}` : ""}`);
+    throw new Error(
+      `Options chain shards produced no evaluable symbols.${top ? ` Top skip reason: ${top}` : ""}`,
+    );
   }
   const { recordOptionsRun } = await import("../agents/optionsRuns");
   await recordOptionsRun(deps.storage, {
@@ -911,32 +933,35 @@ async function generateAssembleOptions(
 
 async function generatePdf(
   deps: ShardExecutorDeps,
-  chain: ShardChainContext
-): Promise<{ format: string; key: string; fileName: string } | { format: string; status: "failed"; error: string }> {
+  chain: ShardChainContext,
+): Promise<
+  | { format: string; key: string; fileName: string }
+  | { format: string; status: "failed"; error: string }
+> {
   const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
-  if (!dataset) throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
+  if (!dataset)
+    throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
   const { runReportPipeline } = await import("@supra/doc");
   const { screenerPdfFileName, optionsPdfFileName } = await import("@supra/doc");
   // PDF generation is owned by the pipeline's ONE dispatch
   // (#680/#914, in-process since #6935 S1): this shard
   // delegates to runReportPipeline, it never calls the
   // generator directly.
-  const out = await runReportPipeline(
-    deps.env as { REPORTS_BUCKET?: unknown },
-    {
-      type: chain.screenType === "options" ? "options" : "screener",
-      trigger: chain.trigger ?? "scheduled",
-      result: dataset,
-      userLogin: chain.userLogin,
-      title: chain.screenType === "options"
+  const out = await runReportPipeline(deps.env as { REPORTS_BUCKET?: unknown }, {
+    type: chain.screenType === "options" ? "options" : "screener",
+    trigger: chain.trigger ?? "scheduled",
+    result: dataset,
+    userLogin: chain.userLogin,
+    title:
+      chain.screenType === "options"
         ? `Options scanner — ${chain.options?.thesis ?? "bullish"} (${chain.timestamp.slice(0, 10)})`
         : `Market screen — ${chain.universe}`,
-      summary: chain.screenType === "options"
+    summary:
+      chain.screenType === "options"
         ? `Evaluated ${(dataset.coverage as any)?.evaluated ?? dataset.scanned ?? 0} of ${(dataset.coverage as any)?.considered ?? dataset.scanned ?? 0} underlyings; ${dataset.withTrades ?? 0} actionable setups.`
         : `Scanned ${dataset.totalScanned} symbols, ${dataset.matchedCount} matched.`,
-      timestamp: chain.timestamp,
-    }
-  );
+    timestamp: chain.timestamp,
+  });
   if (out.pdfStatus !== "generated" || !out.pdfKey) {
     // Issue #2621 P0 (options only): a renderer failure is a
     // per-format failed outcome, not a chain failure — the shard
@@ -952,15 +977,21 @@ async function generatePdf(
   return {
     format: "pdf",
     key: out.pdfKey,
-    fileName: chain.screenType === "options" ? optionsPdfFileName(dataset as any) : screenerPdfFileName(dataset),
+    fileName:
+      chain.screenType === "options"
+        ? optionsPdfFileName(dataset as any)
+        : screenerPdfFileName(dataset),
   };
 }
 
 async function storeFormat(
   deps: ShardExecutorDeps,
   chain: ShardChainContext,
-  inputs: Record<string, unknown>
-): Promise<{ format: string; key: string; reportId: string } | { format: string; key: string; status: "failed"; error: string }> {
+  inputs: Record<string, unknown>,
+): Promise<
+  | { format: string; key: string; reportId: string }
+  | { format: string; key: string; status: "failed"; error: string }
+> {
   const format = String(inputs.format ?? "");
   const key = String(inputs.key ?? "");
   const fileName = String(inputs.fileName ?? "");
@@ -979,7 +1010,12 @@ async function storeFormat(
     // mas_reports row points at missing bytes. Stock chains keep
     // the existing throw.
     if (chain.screenType === "options") {
-      return { format, key, status: "failed", error: `Store shard ${format} blocked: blob ${key} is not readable.` };
+      return {
+        format,
+        key,
+        status: "failed",
+        error: `Store shard ${format} blocked: blob ${key} is not readable.`,
+      };
     }
     throw new Error(`Store shard ${format} blocked: blob ${key} is not readable.`);
   }
@@ -992,35 +1028,43 @@ async function storeFormat(
   const provenance = shardProvenanceIds(formatRows);
   const retriedShards = formatRows.filter((row) => row.retryOf).length;
   const shardAttempts = formatRows.reduce((total, row) => total + row.attempts, 0);
-  const row = await deps.orm.storeCanonicalReport({
-    runId: `${chain.screenType === "options" ? "options" : "screener"}:${chain.chainId}`,
-    generationId: `${chain.screenType === "options" ? "options" : "screener"}:${chain.chainId}:${format}`,
-    title: chain.screenType === "options"
-      ? `Options scanner — ${chain.options?.thesis ?? "bullish"} (${format})`
-      : `Market screen — ${chain.universe} (${format})`,
-    source: chain.screenType === "options" ? "options_scanner" : "screener",
-    summary: chain.screenType === "options"
-      ? `Sharded options screen: ${chain.options?.thesis ?? "bullish"}, ${format} report, ${provenance.length} shards.`
-      : `Sharded screen: ${chain.universe}, ${format} report, ${provenance.length} shards.`,
-    body: {
-      format,
-      key,
-      fileName,
-      universe: chain.universe,
-      thesis: chain.options?.thesis,
-      chainId: chain.chainId,
-      shardIds: provenance,
-      trigger: chain.trigger ?? "scheduled",
-      retriedShards,
-      shardAttempts,
+  const row = await deps.orm.storeCanonicalReport(
+    {
+      runId: `${chain.screenType === "options" ? "options" : "screener"}:${chain.chainId}`,
+      generationId: `${chain.screenType === "options" ? "options" : "screener"}:${chain.chainId}:${format}`,
+      title:
+        chain.screenType === "options"
+          ? `Options scanner — ${chain.options?.thesis ?? "bullish"} (${format})`
+          : `Market screen — ${chain.universe} (${format})`,
+      source: chain.screenType === "options" ? "options_scanner" : "screener",
+      summary:
+        chain.screenType === "options"
+          ? `Sharded options screen: ${chain.options?.thesis ?? "bullish"}, ${format} report, ${provenance.length} shards.`
+          : `Sharded screen: ${chain.universe}, ${format} report, ${provenance.length} shards.`,
+      body: {
+        format,
+        key,
+        fileName,
+        universe: chain.universe,
+        thesis: chain.options?.thesis,
+        chainId: chain.chainId,
+        shardIds: provenance,
+        trigger: chain.trigger ?? "scheduled",
+        retriedShards,
+        shardAttempts,
+      },
+      createdAt: chain.timestamp,
+      userLogin: chain.userLogin,
     },
-    createdAt: chain.timestamp,
-    userLogin: chain.userLogin,
-  },
-  // Issue #1169 S4-1: thread deps.env so the seam indexes this
-  // screener/options_scanner row at write time.
-  deps.env);
-  return { format, key, reportId: row?.reportId ?? `screener:${chain.chainId}:${format}` };
+    // Issue #1169 S4-1: thread deps.env so the seam indexes this
+    // screener/options_scanner row at write time.
+    deps.env,
+  );
+  return {
+    format,
+    key,
+    reportId: row?.reportId ?? `screener:${chain.chainId}:${format}`,
+  };
 }
 
 /**
@@ -1036,7 +1080,7 @@ async function storeFormat(
  */
 export async function executeShardJob(
   deps: ShardExecutorDeps,
-  payload: ShardPayload
+  payload: ShardPayload,
 ): Promise<unknown> {
   const { shard, chain } = payload;
   if (shard.stage === "feed" && chain.screenType === "options") {
@@ -1062,9 +1106,14 @@ export async function executeShardJob(
       throw new Error(`Generate shard ${format} blocked: assemble shard has no completed result.`);
     }
     const policy = resolvePipelinePolicy(deps.env).retry[SHARD_RETRY_BUCKET.generate];
-    const prefix = chain.screenType === "options"
-      ? (format === "xlsx" ? "options:xlsx:" : "options:csv:")
-      : (format === "xlsx" ? "screener:xlsx:" : "screener:csv:");
+    const prefix =
+      chain.screenType === "options"
+        ? format === "xlsx"
+          ? "options:xlsx:"
+          : "options:csv:"
+        : format === "xlsx"
+          ? "screener:xlsx:"
+          : "screener:csv:";
     const { putReportPdf } = await import("@supra/doc/storage");
     // Issue #2869 slice 3: the tabular leg runs through the
     // tabular-aware stage consumer (src/workflows/
@@ -1088,7 +1137,8 @@ export async function executeShardJob(
     // per-run key. The mas_reports row is the store shard's
     // job. Content type follows the goal-screen pattern
     // (explicit per format), not persistRun's PDF default.
-    const { consumeTabularGenerate } = await import("../supra/supraflo/adapters/stageTabularConsumer");
+    const { consumeTabularGenerate } =
+      await import("../supra/supraflo/adapters/stageTabularConsumer");
     let outcome: Awaited<ReturnType<typeof consumeTabularGenerate>>;
     try {
       outcome = await consumeTabularGenerate({
@@ -1106,9 +1156,16 @@ export async function executeShardJob(
               // (#2621), not a second stock path.
               if (fmt === "xlsx") {
                 if (chain.screenType === "options") {
-                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
+                  const {
+                    generateOptionsXlsx,
+                    optionsXlsxFileName,
+                    adaptOpportunityScanToOptionScreenResult,
+                  } = await import("@supra/doc");
                   const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
-                  return { fileName: optionsXlsxFileName(adapted), bytes: generateOptionsXlsx(adapted) };
+                  return {
+                    fileName: optionsXlsxFileName(adapted),
+                    bytes: generateOptionsXlsx(adapted),
+                  };
                 }
                 const { generateStockTabularBytes } = await import("@supra/doc");
                 return generateStockTabularBytes("xlsx", ds as never);
@@ -1117,7 +1174,10 @@ export async function executeShardJob(
                 const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
                 const { adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                 const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
-                return { fileName: optionsCsvFileName(adapted), bytes: new TextEncoder().encode(generateOptionsCsv(adapted)) };
+                return {
+                  fileName: optionsCsvFileName(adapted),
+                  bytes: new TextEncoder().encode(generateOptionsCsv(adapted)),
+                };
               }
               const { generateStockTabularBytes } = await import("@supra/doc");
               return generateStockTabularBytes("csv", ds as never);
@@ -1137,7 +1197,11 @@ export async function executeShardJob(
       });
     } catch (err) {
       if (chain.screenType === "options") {
-        return { format, status: "failed", error: err instanceof Error ? err.message : String(err) };
+        return {
+          format,
+          status: "failed",
+          error: err instanceof Error ? err.message : String(err),
+        };
       }
       throw err;
     }

@@ -107,12 +107,16 @@ export function kernelSnapshotFromDataSnapshot(s: OptionsDataSnapshot): KernelSn
     rejections: s.rejections,
     validationError: s.validationError,
     quotes: Object.fromEntries(
-      s.contracts.map((c) => [c.symbol, {
-        bid: c.bid, ask: c.ask,
-        iv: c.impliedVolatility ?? null,
-        volume: c.volume ?? null,
-        openInterest: c.openInterest ?? null,
-      }]),
+      s.contracts.map((c) => [
+        c.symbol,
+        {
+          bid: c.bid,
+          ask: c.ask,
+          iv: c.impliedVolatility ?? null,
+          volume: c.volume ?? null,
+          openInterest: c.openInterest ?? null,
+        },
+      ]),
     ),
   };
 }
@@ -133,7 +137,8 @@ export function buildComparisonPrompt(question: string, snapshot: KernelSnapshot
   const allContracts = snapshot.contracts ?? [];
   const contracts = allContracts.slice(0, COMPARISON_PROMPT_CONTRACT_CAP);
   const lines = contracts.map(
-    (c) => `${c.symbol} | ${c.optionType} | strike ${c.strikePrice} | exp ${c.expirationDate} | bid ${c.bid} | ask ${c.ask}`,
+    (c) =>
+      `${c.symbol} | ${c.optionType} | strike ${c.strikePrice} | exp ${c.expirationDate} | bid ${c.bid} | ask ${c.ask}`,
   );
   const capNote =
     allContracts.length > COMPARISON_PROMPT_CONTRACT_CAP
@@ -143,7 +148,7 @@ export function buildComparisonPrompt(question: string, snapshot: KernelSnapshot
   return [
     `Answer this question using only the contracts below${capNote}:`,
     defusedQuestion,
-    "Return JSON shaped like {\"answer\":\"direct answer\",\"contractSymbols\":[\"exact symbol\"]}.",
+    'Return JSON shaped like {"answer":"direct answer","contractSymbols":["exact symbol"]}.',
     "Contracts:",
     COMPARISON_KERNEL_BEGIN,
     ...lines,
@@ -162,12 +167,15 @@ export interface MappedGeneration {
  * the snapshot contract; symbols absent from the snapshot are dropped
  * and counted, never invented. Unparseable input yields zero details.
  */
-export function mapGeneratedDetailsToResponse(parsed: unknown, snapshot: KernelSnapshot): MappedGeneration {
+export function mapGeneratedDetailsToResponse(
+  parsed: unknown,
+  snapshot: KernelSnapshot,
+): MappedGeneration {
   const bySymbol = new Map((snapshot.contracts ?? []).map((c) => [c.symbol, c]));
   const obj = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
   const answer = typeof obj.answer === "string" ? obj.answer : "";
   const cited = Array.isArray(obj.contractSymbols)
-    ? (obj.contractSymbols.filter((s): s is string => typeof s === "string"))
+    ? obj.contractSymbols.filter((s): s is string => typeof s === "string")
     : [];
   const details: NonNullable<LlmGeneratorResponse["contractDetails"]> = [];
   const seen = new Set<string>();
@@ -207,7 +215,13 @@ export async function generateLlmIdeaDetails(
   env: any,
   snapshot: KernelSnapshot,
   question: string,
-): Promise<LlmGeneratorResponse & { citedCount: number; droppedCount: number; model: string }> {
+): Promise<
+  LlmGeneratorResponse & {
+    citedCount: number;
+    droppedCount: number;
+    model: string;
+  }
+> {
   const model = resolveAiModelName(env);
   // #1741: idea generation routes through the gateway port.
   const gateway = requireGatewayPorts(env);
@@ -219,7 +233,12 @@ export async function generateLlmIdeaDetails(
     caller: "comparison-ideas",
   });
   const mapped = mapGeneratedDetailsToResponse(extractAndRepairJson(text), snapshot);
-  return { ...mapped.response, citedCount: mapped.citedCount, droppedCount: mapped.droppedCount, model };
+  return {
+    ...mapped.response,
+    citedCount: mapped.citedCount,
+    droppedCount: mapped.droppedCount,
+    model,
+  };
 }
 
 /** Carrier for pre-generated candidates (generation happens once, upstream). */
@@ -245,7 +264,10 @@ export async function listComparisonOutcomes(
   env?: { AGENT_DB?: unknown } | null,
 ): Promise<ComparisonOutcomeRow[]> {
   const db = resolveAgentDbBinding(env);
-  if (!db) throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)" });
+  if (!db)
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "comparison ledger requires the D1 AGENT_DB binding (#7530)",
+    });
   return new D1ComparisonLedgerStore(db).listOutcomes(runId);
 }
 
@@ -255,7 +277,10 @@ export interface ProductionComparisonDeps {
   question: string;
   riskProfile: RiskProfile;
   strategyFilter?: StrategyScreenFilter;
-  buildFn: (contracts: ScreenedOptionContractItem[], request: unknown) => EngineBuildResult | Promise<EngineBuildResult>;
+  buildFn: (
+    contracts: ScreenedOptionContractItem[],
+    request: unknown,
+  ) => EngineBuildResult | Promise<EngineBuildResult>;
   rankFn: (
     candidates: StrategyCandidate[],
     request: { maxPlannedLoss: number; minRewardRisk: number },
@@ -264,11 +289,18 @@ export interface ProductionComparisonDeps {
   screenFn: (
     candidates: StrategyCandidate[],
     filter?: StrategyScreenFilter,
-  ) => { matched: StrategyCandidate[]; rejected: Array<{ id: string; reason: string }> };
+  ) => {
+    matched: StrategyCandidate[];
+    rejected: Array<{ id: string; reason: string }>;
+  };
   env: any;
   ledgerSql?: ComparisonLedgerSink | null;
   runId?: string;
-  generateDetailsFn?: (env: any, snapshot: KernelSnapshot, question: string) => Promise<LlmGeneratorResponse>;
+  generateDetailsFn?: (
+    env: any,
+    snapshot: KernelSnapshot,
+    question: string,
+  ) => Promise<LlmGeneratorResponse>;
   rankWithLlmFn?: (
     env: any,
     request: StrategyRequest,
@@ -278,17 +310,8 @@ export interface ProductionComparisonDeps {
   ) => Promise<{ model: string; ranked: Array<{ candidateId: string }> }>;
 }
 
-export interface ProductionComparisonResult {
-  artifact: ComparisonArtifact;
-  generationNotes: {
-    model: string | null;
-    citedCount: number;
-    droppedCount: number;
-    llmGenerated: number;
-    llmBuilderLimitations: string[];
-    skippedReason: string | null;
-  };
-}
+export type { ProductionComparisonResult } from "./comparisonTypes";
+import type { ProductionComparisonResult } from "./comparisonTypes";
 
 /**
  * Issue #4896 — the empty-snapshot failure, in one place: the
@@ -301,7 +324,9 @@ export function comparisonEmptySnapshotError(symbol: string): Error {
   return new Error(`Comparison snapshot for ${symbol} has no screened contracts.`);
 }
 
-export async function runProductionComparison(deps: ProductionComparisonDeps): Promise<ProductionComparisonResult> {
+export async function runProductionComparison(
+  deps: ProductionComparisonDeps,
+): Promise<ProductionComparisonResult> {
   const generateDetailsFn = deps.generateDetailsFn ?? generateLlmIdeaDetails;
   const rankWithLlmFn = deps.rankWithLlmFn ?? rankCandidatesWithLlm;
   const snapshotContracts = deps.snapshot.contracts ?? [];
@@ -324,20 +349,34 @@ export async function runProductionComparison(deps: ProductionComparisonDeps): P
       generateFn: async () => generated,
       model: model ?? undefined,
     });
-    llmCandidates = await llmBuilder.build({ snapshot: deps.snapshot, request: deps.request });
+    llmCandidates = await llmBuilder.build({
+      snapshot: deps.snapshot,
+      request: deps.request,
+    });
     llmBuilderLimitations = [...(llmBuilder.limitations ?? [])];
     llmOrder = llmCandidates.map((c) => c.id);
 
-    const quantPre = await new ViewStructureBuilder({ buildFn: deps.buildFn }).build({
+    const quantPre = await new ViewStructureBuilder({
+      buildFn: deps.buildFn,
+    }).build({
       snapshot: deps.snapshot,
       request: deps.request,
     });
     const engineCandidates = quantPre.map((c) => c.source).filter(isWrappedEngineCandidate);
-    const llmRank = await rankWithLlmFn(deps.env, deps.request, deps.riskProfile, snapshotContracts, engineCandidates);
+    const llmRank = await rankWithLlmFn(
+      deps.env,
+      deps.request,
+      deps.riskProfile,
+      snapshotContracts,
+      engineCandidates,
+    );
     hybridOrder = llmRank.ranked.map((r) => r.candidateId);
   }
 
-  const gateHandlers = createPanelGateHandlers({ screenFn: deps.screenFn, strategyFilter: deps.strategyFilter });
+  const gateHandlers = createPanelGateHandlers({
+    screenFn: deps.screenFn,
+    strategyFilter: deps.strategyFilter,
+  });
   const quantBuilder = () => new ViewStructureBuilder({ buildFn: deps.buildFn });
   const artifact = await runComparison({
     snapshot: deps.snapshot,
@@ -346,7 +385,9 @@ export async function runProductionComparison(deps: ProductionComparisonDeps): P
     arms: {
       llm: {
         builders: [new FixedCandidateBuilder(llmCandidates)],
-        rankingPolicy: new LlmRankPolicy({ orderFn: (ids) => llmOrder.filter((id) => ids.includes(id)) }),
+        rankingPolicy: new LlmRankPolicy({
+          orderFn: (ids) => llmOrder.filter((id) => ids.includes(id)),
+        }),
       },
       quant: {
         builders: [quantBuilder()],
@@ -354,7 +395,9 @@ export async function runProductionComparison(deps: ProductionComparisonDeps): P
       },
       hybrid: {
         builders: [quantBuilder()],
-        rankingPolicy: new LlmRankPolicy({ orderFn: (ids) => hybridOrder.filter((id) => ids.includes(id)) }),
+        rankingPolicy: new LlmRankPolicy({
+          orderFn: (ids) => hybridOrder.filter((id) => ids.includes(id)),
+        }),
       },
     },
     ledgerSql: deps.ledgerSql ?? undefined,

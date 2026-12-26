@@ -6,7 +6,7 @@ import {
   MarketDataResearchService,
 } from "../src/services/marketDataResearch";
 import { AGENT_DIDS } from "../src/agents/did";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_RESOURCES, MCP_PROMPTS, readMCPResource } from "../src/mcps/openaimp/index";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
@@ -42,7 +42,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
     // data-provider Yahoo/Alpaca suites).
     vi.stubGlobal("fetch", async () => {
       throw new Error(
-        "network disabled in market_data_research tests (#411): providers must use their deterministic fallback"
+        "network disabled in market_data_research tests (#411): providers must use their deterministic fallback",
       );
     });
     yfProvider = new YahooFinanceProvider();
@@ -114,11 +114,15 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
       await expect(researchService.generateResearchReport("NVDA")).rejects.toThrow(/unavailable/i);
     });
 
-    it("offline comparison rejects — no profile comparison (#923)", async () => {
-      await expect(researchService.compareStocks(["NVDA", "AMD", "MSFT"])).rejects.toThrow(
-        /unavailable/i,
-      );
-    }, TEST_TIMEOUTS.marketDataResearchReportMs);
+    it(
+      "offline comparison rejects — no profile comparison (#923)",
+      async () => {
+        await expect(researchService.compareStocks(["NVDA", "AMD", "MSFT"])).rejects.toThrow(
+          /unavailable/i,
+        );
+      },
+      TEST_TIMEOUTS.marketDataResearchReportMs,
+    );
 
     it("inspects live health status of market data providers", async () => {
       const statuses = await researchService.getProviderStatuses();
@@ -143,45 +147,65 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("market_data_get_quote tool rejects offline — no fallback quote (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_get_quote", {
-          symbol: "TSLA",
-          provider: "hybrid",
-        }, getContext()),
+        executePlatformMcpTool(
+          "market_data_get_quote",
+          {
+            symbol: "TSLA",
+            provider: "hybrid",
+          },
+          getContext(),
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
     it("foss_get_quote alias tool rejects offline — same as canonical (#1906)", async () => {
       await expect(
-        McpToolFactory.executeTool("foss_get_quote", {
-          symbol: "TSLA",
-          provider: "hybrid",
-        }, getContext()),
+        executePlatformMcpTool(
+          "foss_get_quote",
+          {
+            symbol: "TSLA",
+            provider: "hybrid",
+          },
+          getContext(),
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
     it("market_data_company_fundamentals tool rejects offline — no profile fundamentals (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_company_fundamentals", {
-          symbol: "AAPL",
-        }, getContext()),
+        executePlatformMcpTool(
+          "market_data_company_fundamentals",
+          {
+            symbol: "AAPL",
+          },
+          getContext(),
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
     it("market_data_historical_bars tool rejects offline — no synthetic bars (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_historical_bars", {
-          symbol: "AMZN",
-          period: "1mo",
-          timeframe: "1d",
-        }, getContext()),
+        executePlatformMcpTool(
+          "market_data_historical_bars",
+          {
+            symbol: "AMZN",
+            period: "1mo",
+            timeframe: "1d",
+          },
+          getContext(),
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
     it("market_data_research tool rejects offline — no non-live report (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_research", {
-          symbol: "PLTR",
-        }, getContext()),
+        executePlatformMcpTool(
+          "market_data_research",
+          {
+            symbol: "PLTR",
+          },
+          getContext(),
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
@@ -192,13 +216,17 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
       };
 
       await expect(
-        McpToolFactory.executeTool("alpaca_snapshot", {
-          symbol: "BTC/USD",
-        }, ctx),
+        executePlatformMcpTool(
+          "alpaca_snapshot",
+          {
+            symbol: "BTC/USD",
+          },
+          ctx,
+        ),
       ).rejects.toThrow(/unavailable/i);
     });
 
-    it("executes alpaca_account tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_account tool via PLATFORM_MCP_TOOLS with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -207,12 +235,14 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_account", {}, ctx);
+      const result = await executePlatformMcpTool("alpaca_account", {}, ctx);
       expect(result).toBeDefined();
-      expect(audits.some((a) => a.type === "alpaca.account.query" && a.domain === "trading")).toBe(true);
+      expect(audits.some((a) => a.type === "alpaca.account.query" && a.domain === "trading")).toBe(
+        true,
+      );
     });
 
-    it("executes alpaca_positions tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_positions tool via PLATFORM_MCP_TOOLS with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -221,12 +251,14 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_positions", {}, ctx);
+      const result = await executePlatformMcpTool("alpaca_positions", {}, ctx);
       expect(result).toBeDefined();
-      expect(audits.some((a) => a.type === "alpaca.positions.query" && a.domain === "trading")).toBe(true);
+      expect(
+        audits.some((a) => a.type === "alpaca.positions.query" && a.domain === "trading"),
+      ).toBe(true);
     });
 
-    it("executes alpaca_orders tool via McpToolFactory with status filter and audit tracing", async () => {
+    it("executes alpaca_orders tool via PLATFORM_MCP_TOOLS with status filter and audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -235,12 +267,14 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_orders", { status: "all" }, ctx);
+      const result = await executePlatformMcpTool("alpaca_orders", { status: "all" }, ctx);
       expect(result).toBeDefined();
-      expect(audits.some((a) => a.type === "alpaca.orders.query" && a.payload.status === "all")).toBe(true);
+      expect(
+        audits.some((a) => a.type === "alpaca.orders.query" && a.payload.status === "all"),
+      ).toBe(true);
     });
 
-    it("executes alpaca_place_order tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_place_order tool via PLATFORM_MCP_TOOLS with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -249,16 +283,22 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_place_order", {
-        symbol: "NVDA",
-        qty: 1,
-        side: "buy",
-        type: "limit",
-        limit_price: 120.5,
-      }, ctx);
+      const result = await executePlatformMcpTool(
+        "alpaca_place_order",
+        {
+          symbol: "NVDA",
+          qty: 1,
+          side: "buy",
+          type: "limit",
+          limit_price: 120.5,
+        },
+        ctx,
+      );
 
       expect(result).toBeDefined();
-      expect(audits.some((a) => a.type === "alpaca.order.place" && a.payload.symbol === "NVDA")).toBe(true);
+      expect(
+        audits.some((a) => a.type === "alpaca.order.place" && a.payload.symbol === "NVDA"),
+      ).toBe(true);
     });
 
     it("supports both ALPACA_API_KEY and ALPACA_API_KEY_ID environment variable configurations", () => {
@@ -299,9 +339,9 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
     });
 
     it("market-data quote resource rejects offline — no fallback quote (#923)", async () => {
-      await expect(readMCPResource("market-data://market/quote/NVDA", { orm, sessionId })).rejects.toThrow(
-        /unavailable/i,
-      );
+      await expect(
+        readMCPResource("market-data://market/quote/NVDA", { orm, sessionId }),
+      ).rejects.toThrow(/unavailable/i);
     });
 
     it("reads market-data providers status resource", async () => {
@@ -334,7 +374,10 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
   // =========================================================================
   describe("NLQ Agentic Research & Quoting Integration", () => {
     it("plans NLQ query for equity research (research NVDA)", async () => {
-      const plan = await planNLQ(mockEnv, "Perform market-data equity research on NVDA using yfinance and Alpaca");
+      const plan = await planNLQ(
+        mockEnv,
+        "Perform market-data equity research on NVDA using yfinance and Alpaca",
+      );
       expect(plan.domain).toBe("research");
       expect(plan.researchData?.action).toBe("report");
       expect(plan.researchData?.symbol).toBe("NVDA");

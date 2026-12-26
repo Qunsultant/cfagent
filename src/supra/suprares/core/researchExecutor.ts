@@ -49,11 +49,13 @@ import {
   runFeedStage as runFeedStagePipeline,
   runEnrichStage as runEnrichStagePipeline,
   runResearchEvaluation,
-  type TriggerSource,
-  type ResearchReport,
-  type ResearchEvaluation,
-  type StoredIdeaRecord,
 } from "../../../services/researchPipeline";
+import type {
+  TriggerSource,
+  ResearchReport,
+  ResearchEvaluation,
+  StoredIdeaRecord,
+} from "../../../services/researchTypes";
 import { PlatformResearchDataProvider } from "../../../services/researchProviders";
 import type { TradingPlatformId } from "../../../trading";
 import {
@@ -841,7 +843,7 @@ export class ResearchExecutor {
 
   /**
    * Issue #2167: generate + store the research run's workbook and CSV —
-   * the research twin of ScreenerAgent.generateAndStoreStrategyReport.
+   * the research twin of the retired screener DO report generator.
    *
    * Keys mirror the PDF's `report:pdf:research:<id>` family, so one run's
    * artifacts sit together in storage. Each format has its own failure
@@ -857,7 +859,7 @@ export class ResearchExecutor {
    * the agent's generate/store surface retires (#7153).
    */
   async generateAndStoreResearchArtifacts(
-    report: import("../../../services/researchPipeline").ResearchReport,
+    report: import("../../../services/researchTypes").ResearchReport,
   ): Promise<import("../../../trading").ResearchWorkbookOutcome> {
     const { withRetry } = await import("../../../services/resilience");
     const { resolvePipelinePolicy } = await import("@supra/set");

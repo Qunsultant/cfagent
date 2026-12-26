@@ -16,7 +16,8 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
+import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   BROKER_TOOL_TO_GENERIC_CAPABILITY,
@@ -30,7 +31,14 @@ import type { StockCopilotPromptCapability } from "../src/agents/prompts/stockCo
 describe("neutral broker tools (issue 6509)", () => {
   it("P01: every neutral tool exists and is permissioned", () => {
     for (const name of Object.values(NEUTRAL_BROKER_TOOL_NAMES)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      // Positions/accounts are SupraExe declared-door operations;
+      // the rest are platform MCP commands. Either surface counts,
+      // exactly once, and every neutral tool carries a scope.
+      const surfaces = [
+        getPlatformMcpTool(name),
+        TRADING_OPERATIONS.find((op) => op.name === name),
+      ].filter(Boolean);
+      expect(surfaces, name).toHaveLength(1);
       expect(MCP_TOOL_SCOPES[name], name).toBeTruthy();
     }
   });
@@ -61,13 +69,14 @@ describe("neutral broker tools (issue 6509)", () => {
   });
 
   it("P04: the chat prompt has no broker branch for generic tools", () => {
-    const source = fs.readFileSync(
-      path.resolve(__dirname, "../src/agents/chatPrompt.ts"),
-      "utf8",
-    );
+    const source = fs.readFileSync(path.resolve(__dirname, "../src/agents/chatPrompt.ts"), "utf8");
     expect(source).not.toMatch(/isEtrade|isPublic/);
-    expect(source).not.toMatch(/tool_openaimp_etrade_(get_quote|preview_order|orders|cancel_order)/);
-    expect(source).not.toMatch(/tool_openaimp_alpaca_(get_quote|preview_order|orders|cancel_bracket_ladder)/);
+    expect(source).not.toMatch(
+      /tool_openaimp_etrade_(get_quote|preview_order|orders|cancel_order)/,
+    );
+    expect(source).not.toMatch(
+      /tool_openaimp_alpaca_(get_quote|preview_order|orders|cancel_bracket_ladder)/,
+    );
   });
 
   it("P05: steering names neutral tools and the broker's own execution tool", () => {
@@ -104,7 +113,9 @@ describe("neutral broker tools (issue 6509)", () => {
       for (const match of text.matchAll(/readonly name = "([^"]+)"/g)) names.add(match[1]);
     }
     const generic = [...names].filter((name) =>
-      /^(etrade|alpaca|public)_(get_quote|get_positions|positions|account|preview_order|orders|cancel.*)$/.test(name),
+      /^(etrade|alpaca|public)_(get_quote|get_positions|positions|account|preview_order|orders|cancel.*)$/.test(
+        name,
+      ),
     );
     const unclassified = generic.filter((name) => !(name in BROKER_TOOL_TO_GENERIC_CAPABILITY));
     expect(unclassified).toEqual([]);

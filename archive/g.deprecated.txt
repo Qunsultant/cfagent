@@ -1,0 +1,58 @@
+Superseded-by: archive/g.deprecated.txt (#8698 root residuals; stray terminal dump archived from repo root, content transcoded UTF-16 to UTF-8, zero callers)
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90mC:/Users/spr9s/cfagent/.worktrees/3086-catalog-page[39m
+
+ [31m❯[39m tests/nav_config_data_2977.test.ts [2m([22m[2m9 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 22[2mms[22m[39m
+   [31m❯[39m nav-config.json shape (issue #2977) [2m(8)[22m
+     [32m✓[39m routes: ids are sorted ascending and unique[32m 2[2mms[22m[39m
+     [32m✓[39m routes: navOrders are exactly 0..30 across the 31 nav entries[32m 1[2mms[22m[39m
+     [32m✓[39m routes: categories, badge types, nav groups, and icons are valid[32m 3[2mms[22m[39m
+     [32m✓[39m subMenus: 11 groups, every sub-item has id and label[32m 3[2mms[22m[39m
+     [32m✓[39m hostedIds: 12 ids, all of them routes[32m 1[2mms[22m[39m
+[31m     [31m×[31m deepLinks: 33 overrides, every tab target is a route[39m[32m 8[2mms[22m[39m
+     [32m✓[39m deepLinkSurfaces: 14 surfaces, unique, pages resolve, values non-empty[32m 2[2mms[22m[39m
+     [32m✓[39m platformAdminSections: one section, 10 items, unique ids[32m 1[2mms[22m[39m
+   [32m✓[39m nav-config.json loaders (issue #2977) [2m(1)[22m
+     [32m✓[39m loaders re-export the data file unchanged[32m 1[2mms[22m[39m
+ [32m✓[39m tests/workflow_catalog_panel_3074.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 151[2mms[22m[39m
+ [32m✓[39m tests/left_nav_bar.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[32m 232[2mms[22m[39m
+node : 
+At line:1 char:202
++ ... t -First 4; node node_modules\vitest\vitest.mjs run tests/nav_config_ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/nav_config_data_2977.test.ts[2m > [22mnav-config.json shape (issue #2977)[2m > 
+[22mdeepLinks: 33 overrides, every tab target is a route
+[31m[1mAssertionError[22m: expected [ [ 'goal-screen', …(1) ], …(33) ] to have a length of 33 but got 34[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 33[39m
+[31m+ 34[39m
+
+[36m [2m❯[22m tests/nav_config_data_2977.test.ts:[2m81:21[22m[39m
+    [90m 79|[39m     const ids = new Set((navData.routes as { id: string }[]).map((r) =…
+    [90m 80|[39m     const entries = Object.entries(navData.deepLinks as Record<string,…
+    [90m 81|[39m     expect(entries).toHaveLength(33);
+    [90m   |[39m                     [31m^[39m
+    [90m 82|[39m     for (const [, link] of entries) {
+    [90m 83|[39m       if (link.tab) expect(ids.has(link.tab)).toBe(true);
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m35 passed[39m[22m[90m (36)[39m
+[2m   Start at [22m 05:41:20
+[2m   Duration [22m 7.89s[2m (import 46%, transform 33%, environment 16%, tests 4%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 3.01s[39m[2m · 33% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

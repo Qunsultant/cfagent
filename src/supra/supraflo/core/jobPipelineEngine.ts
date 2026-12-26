@@ -96,13 +96,11 @@ import type {
   JobRunRecordStore,
   JobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { createJobPipelineStageCheckpointStore } from "../../../data/jobPipelineStageCheckpoint";
 import { buildJobRunRecord, isMissingIdLiteral } from "./jobRunRecords";
-import { recordLedgerRun } from "../../../services/unifiedLedger";
+export { jobRunRecorderFromStore, type JobRunRecorder } from "../ports/jobRunRecorder";
+import { jobRunRecorderFromStore, type JobRunRecorder } from "../ports/jobRunRecorder";
 import {
   JobPipelineError,
   assertExecutionModeSupported,
@@ -122,13 +120,18 @@ import {
   asyncCapabilityStepName,
   isAsyncCapability,
   type AsyncCapability,
-} from "../../../services/asyncCapabilitySteps";
+} from "../../../services/asyncCapabilityVocabulary";
 import type { JobStageEventRecord, JobStageEventStore } from "../../../data/jobStageEventPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { publishJobStatus, publishStageAction } from "./jobPipelineEvents";
-import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "../../../services/executionTreeIds";
+import {
+  newRunId,
+  runIdBody,
+  stageIdBody,
+  stepExecutionId,
+} from "../../../services/executionTreeIds";
 import type { MessagePublisher, StageName } from "../../../messaging/messagingPorts";
 import {
   RETRY_BUCKET_NAMES,
@@ -137,11 +140,7 @@ import {
   type PipelinePolicy,
 } from "@supra/set";
 import { computeBackoffDelayMs } from "../../../services/resilience";
-import {
-  FeedJobTimeoutError,
-  resolveFeedJobTimeouts,
-  withFeedDeadline,
-} from "@supra/tap";
+import { FeedJobTimeoutError, resolveFeedJobTimeouts, withFeedDeadline } from "@supra/tap";
 import { resolveStageTimeoutMsForNode } from "./stageTimeouts";
 import { FEED_JOB_CODES } from "@supra/tap";
 
@@ -197,12 +196,7 @@ import {
   type StageRunnerStageId,
   type StageUnitCheckpoint,
 } from "../ports/stageRunnerPorts";
-import {
-  fanoutCapExceeded,
-  planNext,
-  planRun,
-  planStageFanout,
-} from "./stageRunnerPlan";
+import { fanoutCapExceeded, planNext, planRun, planStageFanout } from "./stageRunnerPlan";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
@@ -210,31 +204,6 @@ import {
   type StrategyPipelineStage,
 } from "./stageRuntimeIds";
 import type { PipelineStage } from "../../../types";
-
-/**
- * The async seam the engine consumes run records through. The
- * platform store (JobRunRecordStore) is synchronous because DO
- * SQLite is synchronous; this seam wraps it (and the D1 adapter)
- * without inventing a second store or record shape.
- */
-export interface JobRunRecorder {
-  recordRun(record: JobRunRecord): Promise<void>;
-  listRuns(jobId: string, limit?: number): Promise<JobRunRecord[]>;
-  latestRun(jobId: string): Promise<JobRunRecord | undefined>;
-}
-
-/** Wrap the platform's synchronous run-record store in the async seam. */
-export function jobRunRecorderFromStore(store: JobRunRecordStore): JobRunRecorder {
-  return {
-    recordRun: async (record) => {
-      // Issue #3121 Phase 2 (#3123): the seam records through the
-      // one ledger entry (which re-validates the built row).
-      recordLedgerRun(store, record);
-    },
-    listRuns: async (jobId, limit) => store.listByJob(jobId, limit),
-    latestRun: async (jobId) => store.latestByJob(jobId),
-  };
-}
 
 /**
  * Issue #4767 — the Run-now trigger (Q4 ruling 2026-11-18): a
@@ -402,9 +371,7 @@ export interface JobDurableSleepRequest {
 }
 
 /** The host's durable sleep. Absent ⇒ the step refuses by name. */
-export type JobDurableSleepHandler = (
-  request: JobDurableSleepRequest,
-) => Promise<void>;
+export type JobDurableSleepHandler = (request: JobDurableSleepRequest) => Promise<void>;
 
 /** One wait request: what to wait for, where, and under what bound. */
 export interface JobEventWaitRequest {
@@ -424,14 +391,10 @@ export interface JobEventWaitRequest {
 }
 
 /** A wait's result. A timeout is an OUTCOME, never an error. */
-export type JobEventWaitOutcome =
-  | { outcome: "event"; payload: unknown }
-  | { outcome: "timeout" };
+export type JobEventWaitOutcome = { outcome: "event"; payload: unknown } | { outcome: "timeout" };
 
 /** The host's wait channel. Absent ⇒ a wait stage refuses by name. */
-export type JobEventWaitHandler = (
-  request: JobEventWaitRequest,
-) => Promise<JobEventWaitOutcome>;
+export type JobEventWaitHandler = (request: JobEventWaitRequest) => Promise<JobEventWaitOutcome>;
 
 /** One delivery: the event, its payload, and the durable host to reach. */
 export interface JobEventSendRequest {
@@ -688,7 +651,7 @@ export interface JobPipelineDeps {
 
 export interface JobDispatchResult {
   jobId: string;
-  runId: string;  /** For sync delivery: the terminal (or paused) state. For async: the state at dispatch. */
+  runId: string; /** For sync delivery: the terminal (or paused) state. For async: the state at dispatch. */
   state: JobRunState;
   /** Async delivery only: resolves with the run's outcome when it settles. */
   completion?: Promise<JobRunOutcome>;
@@ -1222,10 +1185,7 @@ export type VocabularyStage = StageName | OptionsPipelineStage | StrategyPipelin
  * options-shaped definition, and the twin behaves identically
  * under either name.
  */
-export function vocabularyStageNodePath(
-  definition: JobDefinition,
-  stage: VocabularyStage,
-): string {
+export function vocabularyStageNodePath(definition: JobDefinition, stage: VocabularyStage): string {
   const matches: string[] = [];
   const walk = (node: JobNodeConfig, path: string): void => {
     if (
@@ -1333,17 +1293,13 @@ export function projectStageViews(
       .map((unit) => unit.endedAt)
       .filter((at): at is string => typeof at === "string")
       .sort();
-    const allTerminal = view.units.every((unit) =>
-      TERMINAL_STAGE_UNIT_STATUSES.has(unit.status),
-    );
+    const allTerminal = view.units.every((unit) => TERMINAL_STAGE_UNIT_STATUSES.has(unit.status));
     const startedAt = starts[0] ?? null;
     const endedAt = allTerminal ? (ends[ends.length - 1] ?? null) : null;
     view.startedAt = startedAt;
     view.endedAt = endedAt;
     view.durationMs =
-      startedAt && endedAt
-        ? Math.max(0, Date.parse(endedAt) - Date.parse(startedAt))
-        : null;
+      startedAt && endedAt ? Math.max(0, Date.parse(endedAt) - Date.parse(startedAt)) : null;
     // Issue #6028 — the stage's result references, in unit order. Null
     // when no unit produced one; the join never invents a summary.
     const refs = view.units
@@ -1385,17 +1341,9 @@ export function stageTerminalRows(input: {
       (unit) => unit.status === "failed" || unit.status === "timed_out",
     );
     const stopped = stage.units.some((unit) => unit.status === "stopped");
-    const allTerminal = stage.units.every((unit) =>
-      TERMINAL_STAGE_UNIT_STATUSES.has(unit.status),
-    );
+    const allTerminal = stage.units.every((unit) => TERMINAL_STAGE_UNIT_STATUSES.has(unit.status));
     const stageStatus =
-      failed.length > 0
-        ? "failed"
-        : stopped
-          ? "stopped"
-          : allTerminal
-            ? "completed"
-            : "running";
+      failed.length > 0 ? "failed" : stopped ? "stopped" : allTerminal ? "completed" : "running";
     const errors = failed
       .map((unit) => unit.error)
       .filter((error): error is string => typeof error === "string" && error.length > 0);
@@ -1445,8 +1393,7 @@ export async function readStagesFromPipelineStores(
     checkpointRunId: instance?.stageCheckpoint?.runId ?? null,
     // Issue #4767 — as in getJobStages: the checkpoint's kind
     // when it carries one, else the instance's recorded kind.
-    checkpointKind:
-      instance?.stageCheckpoint?.kind ?? instance?.runKind ?? null,
+    checkpointKind: instance?.stageCheckpoint?.kind ?? instance?.runKind ?? null,
   };
 }
 
@@ -1510,13 +1457,9 @@ export class JobPipelineControl {
       // instance to idle: the row is the run's state, and the
       // definition being new to THIS store says nothing about
       // whether a run is live on the shared instances store.
-      const instance = await this.deps.stores.instances.getInstance(
-        resolved.jobId,
-      );
+      const instance = await this.deps.stores.instances.getInstance(resolved.jobId);
       if (!instance) {
-        await this.deps.stores.instances.saveInstance(
-          this.freshInstance(resolved.jobId),
-        );
+        await this.deps.stores.instances.saveInstance(this.freshInstance(resolved.jobId));
       }
     }
     return definition;
@@ -1598,7 +1541,17 @@ export class JobPipelineControl {
    */
   async runJob(
     jobId: string,
-    opts?: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; runInputs?: JobRunInputs },
+    opts?: {
+      trigger?: JobRunTrigger;
+      kind?: JobRunKind;
+      originRunId?: string | null;
+      scopePath?: string;
+      scheduleId?: string;
+      asyncJobId?: string;
+      workflowInstanceId?: string;
+      provenance?: JobRunProvenance | null;
+      runInputs?: JobRunInputs;
+    },
   ): Promise<JobDispatchResult> {
     const definition = await this.requireDefinition(jobId);
     return this.dispatchResolved(definition, opts ?? {});
@@ -1792,9 +1745,7 @@ export class JobPipelineControl {
       originRunId: runId,
       // Issue #4171 — a replay dispatched as a workflow instance
       // stamps that instance as the new run's executor.
-      ...(opts?.workflowInstanceId
-        ? { workflowInstanceId: opts.workflowInstanceId }
-        : {}),
+      ...(opts?.workflowInstanceId ? { workflowInstanceId: opts.workflowInstanceId } : {}),
     });
   }
 
@@ -1850,7 +1801,19 @@ export class JobPipelineControl {
    */
   private async dispatchResolved(
     definition: JobDefinition,
-    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean; runInputs?: JobRunInputs },
+    opts: {
+      trigger?: JobRunTrigger;
+      kind?: JobRunKind;
+      originRunId?: string | null;
+      scopePath?: string;
+      scheduleId?: string;
+      asyncJobId?: string;
+      workflowInstanceId?: string;
+      provenance?: JobRunProvenance | null;
+      input?: unknown;
+      stageOnly?: boolean;
+      runInputs?: JobRunInputs;
+    },
   ): Promise<JobDispatchResult> {
     const jobId = definition.jobId;
     let runId: string;
@@ -1966,16 +1929,25 @@ export class JobPipelineControl {
    */
   private async dispatchPerRun(
     definition: JobDefinition,
-    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean; runInputs?: JobRunInputs },
+    opts: {
+      trigger?: JobRunTrigger;
+      kind?: JobRunKind;
+      originRunId?: string | null;
+      scopePath?: string;
+      scheduleId?: string;
+      asyncJobId?: string;
+      workflowInstanceId?: string;
+      provenance?: JobRunProvenance | null;
+      input?: unknown;
+      stageOnly?: boolean;
+      runInputs?: JobRunInputs;
+    },
   ): Promise<{ runId: string; completion: Promise<JobRunOutcome> }> {
     const jobId = definition.jobId;
     const runId = this.newRunId();
     const runKey = opts.asyncJobId ?? runId;
     const live = await this.deps.stores.instances.getInstance(jobId, runKey);
-    if (
-      live &&
-      (live.state === "queued" || live.state === "running" || live.state === "paused")
-    ) {
+    if (live && (live.state === "queued" || live.state === "running" || live.state === "paused")) {
       if (
         opts.workflowInstanceId &&
         live.runWorkflowInstanceId === opts.workflowInstanceId &&
@@ -2080,10 +2052,7 @@ export class JobPipelineControl {
         `resume_pre_retention_run: run "${instance.currentRunId}" of job "${jobId}" predates the definition-version stamp; its exact configuration was not retained, so it cannot be resumed under it. Retry the job to start a new run on the current definition.`,
       );
     }
-    const pinned = await this.deps.stores.definitions.getDefinitionVersion(
-      jobId,
-      stamped,
-    );
+    const pinned = await this.deps.stores.definitions.getDefinitionVersion(jobId, stamped);
     if (!pinned) {
       throw new JobPipelineError(
         "resume_definition_version_unresolved",
@@ -2127,8 +2096,7 @@ export class JobPipelineControl {
       // ... and the async job id that dispatched it (#4357 join key).
       // #7523 — the chain identity joins the ledger here (plain
       // column, no FK); the instance FK column stays null below.
-      asyncJobId:
-        instance.stageCheckpoint?.chainId ?? instance.runAsyncJobId ?? null,
+      asyncJobId: instance.stageCheckpoint?.chainId ?? instance.runAsyncJobId ?? null,
       // ... but NOT the workflow instance id: a resume is a new
       // executor, and the dispatching workflow instance settled
       // with the paused outcome — the stamp clears (#4454). A
@@ -2258,10 +2226,7 @@ export class JobPipelineControl {
    * (#5958 retires the hand-built compensation into them); asking the
    * platform to compensate now would claim work that does not exist.
    */
-  private async terminateDurableRun(
-    jobId: string,
-    instance: JobInstanceRecord,
-  ): Promise<boolean> {
+  private async terminateDurableRun(jobId: string, instance: JobInstanceRecord): Promise<boolean> {
     const workflowInstanceId = instance.runWorkflowInstanceId;
     const terminate = this.deps.terminateRun;
     if (!workflowInstanceId || !terminate) return false;
@@ -2291,7 +2256,12 @@ export class JobPipelineControl {
             units: instance.stageCheckpoint.units.map((unit) =>
               unit.status === "completed" || unit.status === "cancelled"
                 ? unit
-                : { ...unit, status: "cancelled" as const, endedAt: this.iso(), updatedAt: this.iso() },
+                : {
+                    ...unit,
+                    status: "cancelled" as const,
+                    endedAt: this.iso(),
+                    updatedAt: this.iso(),
+                  },
             ),
           }
         : null,
@@ -2417,9 +2387,7 @@ export class JobPipelineControl {
       runId,
       invocation: this.deps.invocation ?? "sync",
       stages: [stage],
-      units: shardKeys
-        .filter((key): key is string => key !== null)
-        .map((unitId) => ({ unitId })),
+      units: shardKeys.filter((key): key is string => key !== null).map((unitId) => ({ unitId })),
     });
     const firstUnit = plan.units[0]?.unitId ?? null;
     const firstItem = mode.pacing === "online" ? 0 : null;
@@ -2576,9 +2544,7 @@ export class JobPipelineControl {
       originRunId,
       // Issue #4171 — a retry dispatched as a workflow instance
       // stamps that instance as the new run's executor.
-      ...(opts?.workflowInstanceId
-        ? { workflowInstanceId: opts.workflowInstanceId }
-        : {}),
+      ...(opts?.workflowInstanceId ? { workflowInstanceId: opts.workflowInstanceId } : {}),
     });
   }
 
@@ -2796,10 +2762,7 @@ export class JobPipelineControl {
     const downstream = node.children ?? [];
     if (downstream.length > 0) {
       const stages = downstream
-        .map(
-          (child, index) =>
-            `${jobStageId(childPath(nodePath, index))} (${child.kind})`,
-        )
+        .map((child, index) => `${jobStageId(childPath(nodePath, index))} (${child.kind})`)
         .join(", ");
       throw new JobPipelineError(
         "replay_stage_composite",
@@ -2817,9 +2780,7 @@ export class JobPipelineControl {
       scopePath: nodePath,
       input,
       stageOnly: true,
-      ...(opts?.workflowInstanceId
-        ? { workflowInstanceId: opts.workflowInstanceId }
-        : {}),
+      ...(opts?.workflowInstanceId ? { workflowInstanceId: opts.workflowInstanceId } : {}),
     });
   }
 
@@ -2893,8 +2854,7 @@ export class JobPipelineControl {
       // Issue #4767 — the checkpoint's kind when it carries one,
       // else the instance's recorded kind (a legacy checkpoint
       // predates the field); null when neither names one.
-      checkpointKind:
-        instance?.stageCheckpoint?.kind ?? instance?.runKind ?? null,
+      checkpointKind: instance?.stageCheckpoint?.kind ?? instance?.runKind ?? null,
     };
   }
 
@@ -3013,7 +2973,11 @@ export class JobPipelineControl {
   }
 
   private assertStageNotLive(instance: JobInstanceRecord, action: string): void {
-    if (instance.state === "running" || instance.state === "queued" || instance.state === "paused") {
+    if (
+      instance.state === "running" ||
+      instance.state === "queued" ||
+      instance.state === "paused"
+    ) {
       throw new JobPipelineError(
         "stage_action_conflict",
         `Cannot ${action} a stage of job "${instance.jobId}" while its run is ${instance.state}; the live run owns its stages — stop or cancel it first.`,
@@ -3073,10 +3037,7 @@ export class JobPipelineControl {
    * stage-addressing operation, so a stage action never feeds a stage a
    * different input than the run did.
    */
-  private stageHandoffKey(
-    definition: JobDefinition,
-    nodePath: string,
-  ): string {
+  private stageHandoffKey(definition: JobDefinition, nodePath: string): string {
     const segments = pathSegments(nodePath);
     const index = segments[segments.length - 1];
     const parent = parentPath(nodePath);
@@ -3132,13 +3093,7 @@ export class JobPipelineControl {
       action: "run",
       at: this.iso(),
     });
-    return this.executeStageAction(
-      definition,
-      instance,
-      nodePath,
-      false,
-      opts?.workflowInstanceId,
-    );
+    return this.executeStageAction(definition, instance, nodePath, false, opts?.workflowInstanceId);
   }
 
   /**
@@ -3169,17 +3124,18 @@ export class JobPipelineControl {
         `Stage "${stageId}" of job "${jobId}" is recorded running in run ${instance.currentRunId}; a re-run of an in-flight stage converges on the live execution, never a second one.`,
       );
     }
-    if (!entries.some((e) => e.status === "completed" || e.status === "failed" || e.status === "timed_out")) {
+    if (
+      !entries.some(
+        (e) => e.status === "completed" || e.status === "failed" || e.status === "timed_out",
+      )
+    ) {
       throw new JobPipelineError(
         "stage_not_rerunnable",
         `Stage "${stageId}" of job "${jobId}" has no completed or failed units in run ${instance.currentRunId} — run starts a stage that has not run, resume continues a stopped one.`,
       );
     }
     await this.stageInput(definition, instance.currentRunId!, nodePath);
-    const checkpoints = createJobPipelineStageCheckpointStore(
-      this.deps.stores.instances,
-      jobId,
-    );
+    const checkpoints = createJobPipelineStageCheckpointStore(this.deps.stores.instances, jobId);
     const ledger = await checkpoints.read(instance.currentRunId!);
     if (ledger) {
       await checkpoints.write({
@@ -3197,13 +3153,7 @@ export class JobPipelineControl {
       at: this.iso(),
     });
     const fresh = await this.requireInstance(jobId);
-    return this.executeStageAction(
-      definition,
-      fresh,
-      nodePath,
-      true,
-      opts?.workflowInstanceId,
-    );
+    return this.executeStageAction(definition, fresh, nodePath, true, opts?.workflowInstanceId);
   }
 
   /**
@@ -3248,10 +3198,7 @@ export class JobPipelineControl {
     }
     if (entries.some((e) => e.status === "stopped")) return instance;
     if (entries.some((e) => e.status === "running" || e.status === "queued")) {
-      const checkpoints = createJobPipelineStageCheckpointStore(
-        this.deps.stores.instances,
-        jobId,
-      );
+      const checkpoints = createJobPipelineStageCheckpointStore(this.deps.stores.instances, jobId);
       const ledger = await checkpoints.read(instance.currentRunId!);
       if (ledger) {
         await checkpoints.write({
@@ -3326,9 +3273,7 @@ export class JobPipelineControl {
       at: this.iso(),
     });
     return this.resumeJob(jobId, {
-      ...(opts?.workflowInstanceId
-        ? { workflowInstanceId: opts.workflowInstanceId }
-        : {}),
+      ...(opts?.workflowInstanceId ? { workflowInstanceId: opts.workflowInstanceId } : {}),
     });
   }
 
@@ -3372,10 +3317,7 @@ export class JobPipelineControl {
         `Stage "${stageId}" of job "${jobId}" has not run in run ${instance.currentRunId}; there is nothing to cancel.`,
       );
     }
-    const checkpoints = createJobPipelineStageCheckpointStore(
-      this.deps.stores.instances,
-      jobId,
-    );
+    const checkpoints = createJobPipelineStageCheckpointStore(this.deps.stores.instances, jobId);
     const ledger = await checkpoints.read(instance.currentRunId!);
     if (ledger) {
       await checkpoints.write({
@@ -3397,10 +3339,7 @@ export class JobPipelineControl {
     const fresh = await this.requireInstance(jobId);
     // Cancelling the stage a stopped run is stopped at settles
     // the run: it can never resume past a cancelled stage.
-    if (
-      fresh.state === "paused" &&
-      entries.some((e) => e.status === "stopped")
-    ) {
+    if (fresh.state === "paused" && entries.some((e) => e.status === "stopped")) {
       const settled: JobInstanceRecord = {
         ...fresh,
         state: "cancelled",
@@ -3462,10 +3401,7 @@ export class JobPipelineControl {
       return updated;
     }
     if (entries.length > 0) {
-      const checkpoints = createJobPipelineStageCheckpointStore(
-        this.deps.stores.instances,
-        jobId,
-      );
+      const checkpoints = createJobPipelineStageCheckpointStore(this.deps.stores.instances, jobId);
       const ledger = await checkpoints.read(instance.currentRunId!);
       if (ledger) {
         await checkpoints.write({
@@ -3488,10 +3424,7 @@ export class JobPipelineControl {
     const fresh = await this.requireInstance(jobId);
     // Retiring the stage a stopped run is stopped at settles
     // the run: it can never resume past a retired stage.
-    if (
-      fresh.state === "paused" &&
-      entries.some((e) => e.status === "stopped")
-    ) {
+    if (fresh.state === "paused" && entries.some((e) => e.status === "stopped")) {
       const settled: JobInstanceRecord = {
         ...fresh,
         state: "cancelled",
@@ -3992,8 +3925,7 @@ export class JobPipelineControl {
       operation: definition?.root.kind ?? "job",
       started: instance.runStartedAt,
       finished: this.iso(),
-      outcome:
-        outcome === "completed" ? "success" : outcome === "failed" ? "failure" : "skipped",
+      outcome: outcome === "completed" ? "success" : outcome === "failed" ? "failure" : "skipped",
       triggeredBy: normalizeJobRunTrigger(instance.runTrigger),
       // Issue #4767 — the terminal record stamps the run's kind
       // and origin link from the instance (a first dispatch reads
@@ -4113,9 +4045,7 @@ export class JobPipelineControl {
     // kind to the current execution's kind and fills a legacy
     // trigger from the run (the guard in executeRun already
     // proved a present trigger matches the run's).
-    const stored = opts.resuming
-      ? await checkpoints.read(opts.runId)
-      : null;
+    const stored = opts.resuming ? await checkpoints.read(opts.runId) : null;
     const ledger: StageRunnerCheckpoint = stored
       ? {
           ...stored,
@@ -4243,14 +4173,9 @@ export class JobPipelineControl {
     // no trigger (stored before #4767) is legacy, not a
     // mismatch — it is restamped from the run in setup.
     if (opts.resuming) {
-      const guardInstance = await this.requireRunInstance(
-        jobId,
-        opts.runInstanceKey,
-      );
+      const guardInstance = await this.requireRunInstance(jobId, opts.runInstanceKey);
       if (guardInstance.stageCheckpoint?.trigger !== undefined) {
-        const storedTrigger = normalizeJobRunTrigger(
-          guardInstance.stageCheckpoint.trigger,
-        );
+        const storedTrigger = normalizeJobRunTrigger(guardInstance.stageCheckpoint.trigger);
         if (storedTrigger !== opts.trigger) {
           throw new JobPipelineError(
             "job_checkpoint_trigger_mismatch",
@@ -4260,129 +4185,130 @@ export class JobPipelineControl {
       }
     }
     const setupRun = async (): Promise<void> => {
-    // #7523 — the instance stamps (job_id, run_definition_version)
-    // as a composite FK. A definition resolved from the file
-    // overlay (emptied/drifted D1) may have no version row in the
-    // primary store, so the first instance write FK-failed. Ensure
-    // the executed definition's version row exists through the
-    // one definition store before stamping; the D1 pointer never
-    // moves backwards, so this cannot revert a newer definition.
-    if (
-      !(await this.deps.stores.definitions.getDefinitionVersion(
-        jobId,
-        definition.version,
-      ))
-    ) {
-      await this.deps.stores.definitions.saveDefinition(definition);
-    }
-    instance = await this.requireRunInstance(jobId, opts.runInstanceKey);
-    instance = {
-      ...instance,
-      state: "queued",
-      desiredState: "none",
-      currentRunId: opts.runId,
-      runStartedAt: opts.resuming ? (instance.runStartedAt ?? startedAt) : startedAt,
-      runTrigger: opts.trigger,
-      // Issue #4767 — the run kind and origin link, stamped on
-      // the instance so the terminal record (and any settle path)
-      // stamps the run they settle.
-      runKind: opts.kind,
-      runOriginId: opts.originRunId,
-      // Issue #5887 — the definition version this run executes, captured
-      // from the definition the engine just resolved. Settle reads the
-      // instance, never the current pointer: a reconfigure during the run
-      // must not change what the run records it used.
-      runDefinitionVersion: definition.version,
-      // Issue #6557 — the payload provenance rides the instance from
-      // dispatch to settle. A resume keeps the run's own provenance: the
-      // firing payload is still the fact of the run it fired, and a
-      // resume never re-fires anything.
-      runProvenance: opts.resuming ? instance.runProvenance ?? null : opts.provenance ?? null,
-      runScheduleId: opts.scheduleId,
-      // Issue #4357 — the join key: the async job that dispatched
-      // this run, persisted on the instance so the terminal record
-      // (and any settle path) stamps it.
-      // #7523 — never stamp this FK column: it references the
-      // frozen agent_async_jobs projection, which has no writer
-      // (#7505's ledger is mas_async_jobs), so ANY non-null value
-      // fails the instance insert under FK enforcement. The
-      // dispatch identity lives on the checkpoint chainId and the
-      // ledger's plain async_job_id column.
-      runAsyncJobId: null,
-      // Issue #4454 — the replay proof: the workflow instance
-      // that dispatched this run, persisted on the instance so
-      // a replayed flow can prove it dispatched the run it
-      // resumes. Null for a non-workflow dispatch; a resume
-      // clears it (a new executor).
-      runWorkflowInstanceId: opts.workflowInstanceId,
-      // Issue #4767 (Q6) — the checkpoint carries the run's
-      // trigger and kind. A fresh run stamps both; a resumed run
-      // restamps the kind to the current execution's kind (a
-      // resume IS a resume now) and fills a legacy trigger from
-      // the run — the trigger itself never changes across a
-      // resume (the guard above proved it).
-      stageCheckpoint: opts.resuming
-        ? instance.stageCheckpoint
-          ? {
-              ...instance.stageCheckpoint,
-              trigger: instance.stageCheckpoint.trigger ?? opts.trigger,
+      // #7523 — the instance stamps (job_id, run_definition_version)
+      // as a composite FK. A definition resolved from the file
+      // overlay (emptied/drifted D1) may have no version row in the
+      // primary store, so the first instance write FK-failed. Ensure
+      // the executed definition's version row exists through the
+      // one definition store before stamping; the D1 pointer never
+      // moves backwards, so this cannot revert a newer definition.
+      if (!(await this.deps.stores.definitions.getDefinitionVersion(jobId, definition.version))) {
+        await this.deps.stores.definitions.saveDefinition(definition);
+      }
+      instance = await this.requireRunInstance(jobId, opts.runInstanceKey);
+      instance = {
+        ...instance,
+        state: "queued",
+        desiredState: "none",
+        currentRunId: opts.runId,
+        runStartedAt: opts.resuming ? (instance.runStartedAt ?? startedAt) : startedAt,
+        runTrigger: opts.trigger,
+        // Issue #4767 — the run kind and origin link, stamped on
+        // the instance so the terminal record (and any settle path)
+        // stamps the run they settle.
+        runKind: opts.kind,
+        runOriginId: opts.originRunId,
+        // Issue #5887 — the definition version this run executes, captured
+        // from the definition the engine just resolved. Settle reads the
+        // instance, never the current pointer: a reconfigure during the run
+        // must not change what the run records it used.
+        runDefinitionVersion: definition.version,
+        // Issue #6557 — the payload provenance rides the instance from
+        // dispatch to settle. A resume keeps the run's own provenance: the
+        // firing payload is still the fact of the run it fired, and a
+        // resume never re-fires anything.
+        runProvenance: opts.resuming ? (instance.runProvenance ?? null) : (opts.provenance ?? null),
+        runScheduleId: opts.scheduleId,
+        // Issue #4357 — the join key: the async job that dispatched
+        // this run, persisted on the instance so the terminal record
+        // (and any settle path) stamps it.
+        // #7523 — never stamp this FK column: it references the
+        // frozen agent_async_jobs projection, which has no writer
+        // (#7505's ledger is mas_async_jobs), so ANY non-null value
+        // fails the instance insert under FK enforcement. The
+        // dispatch identity lives on the checkpoint chainId and the
+        // ledger's plain async_job_id column.
+        runAsyncJobId: null,
+        // Issue #4454 — the replay proof: the workflow instance
+        // that dispatched this run, persisted on the instance so
+        // a replayed flow can prove it dispatched the run it
+        // resumes. Null for a non-workflow dispatch; a resume
+        // clears it (a new executor).
+        runWorkflowInstanceId: opts.workflowInstanceId,
+        // Issue #4767 (Q6) — the checkpoint carries the run's
+        // trigger and kind. A fresh run stamps both; a resumed run
+        // restamps the kind to the current execution's kind (a
+        // resume IS a resume now) and fills a legacy trigger from
+        // the run — the trigger itself never changes across a
+        // resume (the guard above proved it).
+        stageCheckpoint: opts.resuming
+          ? instance.stageCheckpoint
+            ? {
+                ...instance.stageCheckpoint,
+                trigger: instance.stageCheckpoint.trigger ?? opts.trigger,
+                kind: opts.kind,
+              }
+            : { runId: opts.runId, trigger: opts.trigger, kind: opts.kind, units: [] }
+          : {
+              runId: opts.runId,
+              trigger: opts.trigger,
               kind: opts.kind,
-            }
-          : { runId: opts.runId, trigger: opts.trigger, kind: opts.kind, units: [] }
-        : {
-            runId: opts.runId,
-            trigger: opts.trigger,
-            kind: opts.kind,
-            units: [],
-            // #7523 — the chain identity rides the checkpoint, not
-            // the run_async_job_id FK column. The dispatch identity
-            // is runInputs.chainId when supplied, else the dispatch's
-            // asyncJobId (the #4357 join key); without this seed the
-            // terminal record and resume path read null.
-            ...((opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined)
-              ? { chainId: opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined }
-              : {}),
-          },
-      stageDesired: opts.resuming ? instance.stageDesired : null,
-      lastError: null,
-    };
-    await this.setInstance(instance);
-    await publishJobStatus(publisher, { jobId, runId: opts.runId, state: "queued", at: this.iso() });
-    instance = { ...instance, state: "running" };
-    await this.setInstance(instance);
-    await publishJobStatus(publisher, { jobId, runId: opts.runId, state: "running", at: this.iso() });
+              units: [],
+              // #7523 — the chain identity rides the checkpoint, not
+              // the run_async_job_id FK column. The dispatch identity
+              // is runInputs.chainId when supplied, else the dispatch's
+              // asyncJobId (the #4357 join key); without this seed the
+              // terminal record and resume path read null.
+              ...((opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined)
+                ? { chainId: opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined }
+                : {}),
+            },
+        stageDesired: opts.resuming ? instance.stageDesired : null,
+        lastError: null,
+      };
+      await this.setInstance(instance);
+      await publishJobStatus(publisher, {
+        jobId,
+        runId: opts.runId,
+        state: "queued",
+        at: this.iso(),
+      });
+      instance = { ...instance, state: "running" };
+      await this.setInstance(instance);
+      await publishJobStatus(publisher, {
+        jobId,
+        runId: opts.runId,
+        state: "running",
+        at: this.iso(),
+      });
 
-    ctx = await this.buildContext(definition, {
-      runId: opts.runId,
-      trigger: opts.trigger,
-      kind: opts.kind,
-      scopePath: opts.scopePath,
-      resuming: opts.resuming,
-      instance,
-      forceStage: null,
-      runDeadlineMs,
-      // Issue #6555 — the stage checkpoint binds to this run's
-      // own instance row in run-per-row mode.
-      runKey: opts.runInstanceKey,
-      // Issue #7146 — the run's inputs ride into the context.
-      runInputs: opts.runInputs,
-    });
-    if (!opts.resuming) await this.persistLedger(ctx);
-    // Issue #6678 — the execution budget the legs compose
-    // against: the same resolved bound the race below enforces,
-    // stamped on the real clock so attempt timings and the
-    // retry gate share one budget instead of each leg silently
-    // spending against its own bound.
-    ctx.executionBudgetMs = runDeadlineMs;
-    ctx.runStartedAtMs = runStartedAtMs;
+      ctx = await this.buildContext(definition, {
+        runId: opts.runId,
+        trigger: opts.trigger,
+        kind: opts.kind,
+        scopePath: opts.scopePath,
+        resuming: opts.resuming,
+        instance,
+        forceStage: null,
+        runDeadlineMs,
+        // Issue #6555 — the stage checkpoint binds to this run's
+        // own instance row in run-per-row mode.
+        runKey: opts.runInstanceKey,
+        // Issue #7146 — the run's inputs ride into the context.
+        runInputs: opts.runInputs,
+      });
+      if (!opts.resuming) await this.persistLedger(ctx);
+      // Issue #6678 — the execution budget the legs compose
+      // against: the same resolved bound the race below enforces,
+      // stamped on the real clock so attempt timings and the
+      // retry gate share one budget instead of each leg silently
+      // spending against its own bound.
+      ctx.executionBudgetMs = runDeadlineMs;
+      ctx.runStartedAtMs = runStartedAtMs;
     };
     try {
       if (runDeadlineMs !== undefined) {
-        await withFeedDeadline(
-          setupRun(),
-          remainingDeadlineMs(),
-          FEED_JOB_CODES.deadlineExceeded,
-        );
+        await withFeedDeadline(setupRun(), remainingDeadlineMs(), FEED_JOB_CODES.deadlineExceeded);
       } else {
         await setupRun();
       }
@@ -4392,9 +4318,7 @@ export class JobPipelineControl {
       // refuses a composite by name, so this detach is the backstop that
       // keeps "one stage" true even for a definition that grew children
       // after the past run.
-      const scopeNode = opts.stageOnly
-        ? { ...scoped, children: undefined }
-        : scoped;
+      const scopeNode = opts.stageOnly ? { ...scoped, children: undefined } : scoped;
       // #3992 PR-4: a feed job's whole execution tree is bounded
       // by the resolved feed execution deadline. Issue #3992 —
       // the race now covers setup (above) plus this await, with
@@ -4407,18 +4331,9 @@ export class JobPipelineControl {
       // run's own stores — never through this run's terminal
       // path — so the settled outcome cannot flip. Non-feed jobs
       // execute exactly as before.
-      const execution = this.execNode(
-        ctx,
-        scopeNode,
-        opts.scopePath,
-        opts.input ?? null,
-      );
+      const execution = this.execNode(ctx, scopeNode, opts.scopePath, opts.input ?? null);
       if (runDeadlineMs !== undefined) {
-        await withFeedDeadline(
-          execution,
-          remainingDeadlineMs(),
-          FEED_JOB_CODES.deadlineExceeded,
-        );
+        await withFeedDeadline(execution, remainingDeadlineMs(), FEED_JOB_CODES.deadlineExceeded);
       } else {
         await execution;
       }
@@ -4459,7 +4374,12 @@ export class JobPipelineControl {
       const settledCtx = ctx as RunContext | undefined;
       if (error instanceof RunStopped && error.reason === "paused") {
         // The boundary that stopped already persisted the checkpoint + paused state.
-        return { jobId, runId: opts.runId, state: "paused", artifactKeys: [...(settledCtx?.artifactKeys ?? [])] };
+        return {
+          jobId,
+          runId: opts.runId,
+          state: "paused",
+          artifactKeys: [...(settledCtx?.artifactKeys ?? [])],
+        };
       }
       if (error instanceof RunStopped && error.reason === "cancelled") {
         // Surface the cancellation per stage: every outstanding
@@ -4468,15 +4388,31 @@ export class JobPipelineControl {
         // units stay "retired" — the sweep below never
         // overwrites them; only the run's other outstanding
         // units are recorded cancelled.
-        if (error instanceof StageRetired && !settledCtx?.notes.includes(`stage retired: ${error.stageId}`)) {
+        if (
+          error instanceof StageRetired &&
+          !settledCtx?.notes.includes(`stage retired: ${error.stageId}`)
+        ) {
           settledCtx?.notes.push(`stage retired: ${error.stageId}`);
         }
-        if (error instanceof StageCancelled && !settledCtx?.notes.includes(`stage cancelled: ${error.stageId}`)) {
+        if (
+          error instanceof StageCancelled &&
+          !settledCtx?.notes.includes(`stage cancelled: ${error.stageId}`)
+        ) {
           settledCtx?.notes.push(`stage cancelled: ${error.stageId}`);
         }
         for (const unit of settledCtx?.ledger.units ?? []) {
-          if (unit.status !== "completed" && unit.status !== "cancelled" && unit.status !== "skipped" && unit.status !== "retired") {
-            this.setEntry(settledCtx!, { ...unit, status: "cancelled", endedAt: this.iso(), updatedAt: this.iso() });
+          if (
+            unit.status !== "completed" &&
+            unit.status !== "cancelled" &&
+            unit.status !== "skipped" &&
+            unit.status !== "retired"
+          ) {
+            this.setEntry(settledCtx!, {
+              ...unit,
+              status: "cancelled",
+              endedAt: this.iso(),
+              updatedAt: this.iso(),
+            });
           }
         }
         if (settledCtx) await this.persistLedger(settledCtx);
@@ -4584,20 +4520,12 @@ export class JobPipelineControl {
     return node;
   }
 
-  private async readArtifact(
-    ctx: RunContext,
-    key: string,
-    inMemory: boolean,
-  ): Promise<unknown> {
+  private async readArtifact(ctx: RunContext, key: string, inMemory: boolean): Promise<unknown> {
     if (inMemory) return ctx.memory.has(key) ? ctx.memory.get(key) : null;
     return this.deps.stores.artifacts.getArtifact(ctx.runId, key);
   }
 
-  private async artifactExists(
-    ctx: RunContext,
-    key: string,
-    inMemory: boolean,
-  ): Promise<boolean> {
+  private async artifactExists(ctx: RunContext, key: string, inMemory: boolean): Promise<boolean> {
     if (inMemory) return ctx.memory.has(key);
     const keys = await this.deps.stores.artifacts.listArtifactKeys(ctx.runId);
     return keys.includes(key);
@@ -4909,15 +4837,18 @@ export class JobPipelineControl {
     const cancelStageId =
       instance.desiredState === "cancel"
         ? cursorStageId
-        : [cursorStageId, ...activeStageIds].find(
-            (s) => instance.stageDesired?.[s] === "cancel",
-          );
+        : [cursorStageId, ...activeStageIds].find((s) => instance.stageDesired?.[s] === "cancel");
     if (cancelStageId) {
       for (const active of ctx.activeUnits.values()) {
         if (active.stageId !== cancelStageId) continue;
         const prior = this.entryFor(ctx.ledger, active.stageId, active.unitId);
         if (prior) {
-          this.setEntry(ctx, { ...prior, status: "cancelled", endedAt: this.iso(), updatedAt: this.iso() });
+          this.setEntry(ctx, {
+            ...prior,
+            status: "cancelled",
+            endedAt: this.iso(),
+            updatedAt: this.iso(),
+          });
         }
       }
       await this.persistLedger(ctx);
@@ -4948,7 +4879,12 @@ export class JobPipelineControl {
         if (active.stageId !== retireStageId) continue;
         const prior = this.entryFor(ctx.ledger, active.stageId, active.unitId);
         if (prior) {
-          this.setEntry(ctx, { ...prior, status: "retired", endedAt: this.iso(), updatedAt: this.iso() });
+          this.setEntry(ctx, {
+            ...prior,
+            status: "retired",
+            endedAt: this.iso(),
+            updatedAt: this.iso(),
+          });
         }
       }
       await this.persistLedger(ctx);
@@ -4977,9 +4913,7 @@ export class JobPipelineControl {
     // never failed, and a resume continues each from its
     // recorded position or its persisted step hand-offs.
     const active =
-      cursor.unitId != null
-        ? ctx.activeUnits.get(`${cursorStageId}::${cursor.unitId}`)
-        : undefined;
+      cursor.unitId != null ? ctx.activeUnits.get(`${cursorStageId}::${cursor.unitId}`) : undefined;
     if (active) {
       const prior = this.entryFor(ctx.ledger, active.stageId, active.unitId);
       if (prior) {
@@ -5085,9 +5019,7 @@ export class JobPipelineControl {
     const base = stepConfig.params ?? {};
     const runParams = ctx.runParams ?? {};
     const kindKey =
-      node.kind === "store" && typeof base.storeOf === "string"
-        ? base.storeOf
-        : node.kind;
+      node.kind === "store" && typeof base.storeOf === "string" ? base.storeOf : node.kind;
     const stageParams = ctx.runStageParams?.[kindKey] ?? {};
     if (Object.keys(runParams).length === 0 && Object.keys(stageParams).length === 0) {
       return base;
@@ -5134,9 +5066,7 @@ export class JobPipelineControl {
         runId: ctx.runId,
         invocation: this.deps.invocation ?? "sync",
         stages: [stage],
-        units: shardKeys
-          .filter((k): k is string => k !== null)
-          .map((unitId) => ({ unitId })),
+        units: shardKeys.filter((k): k is string => k !== null).map((unitId) => ({ unitId })),
       });
 
       await this.honorStageControl(ctx, plan, path);
@@ -5240,9 +5170,7 @@ export class JobPipelineControl {
       let stampedStageOutput = false;
       for (const entry of ctx.ledger.units) {
         if (entry.stage !== stageId || entry.status !== "completed") continue;
-        const artifactIds = [
-          ...new Set([...(entry.refs?.artifactIds ?? []), stageOutputKey]),
-        ];
+        const artifactIds = [...new Set([...(entry.refs?.artifactIds ?? []), stageOutputKey])];
         this.setEntry(ctx, {
           ...entry,
           ...(entry.outputRef ? {} : { outputRef: stageOutputKey }),
@@ -5390,9 +5318,7 @@ export class JobPipelineControl {
           updatedAt: this.iso(),
           // Issue #3954 — the first sign of life; the stuck sweep reads it.
           heartbeatAt: this.iso(),
-          ...(resume.stepIndex > 0 || resume.itemIndex > 0
-            ? { progress: { ...resume } }
-            : {}),
+          ...(resume.stepIndex > 0 || resume.itemIndex > 0 ? { progress: { ...resume } } : {}),
         });
         await this.persistLedger(ctx);
         // Issue #4360 — the start is published the moment it happens,
@@ -5466,9 +5392,7 @@ export class JobPipelineControl {
             ...(executed.refs ?? {}),
             ...(unitOutputKey
               ? {
-                  artifactIds: [
-                    ...new Set([...(executed.refs?.artifactIds ?? []), unitOutputKey]),
-                  ],
+                  artifactIds: [...new Set([...(executed.refs?.artifactIds ?? []), unitOutputKey])],
                 }
               : {}),
           };
@@ -5507,8 +5431,7 @@ export class JobPipelineControl {
               : "failed";
           if (error instanceof RunStopped) throw error;
           const message = error instanceof Error ? error.message : String(error);
-          const attemptNow =
-            this.entryFor(ctx.ledger, stageId, unit.unitId)?.attempt ?? tries;
+          const attemptNow = this.entryFor(ctx.ledger, stageId, unit.unitId)?.attempt ?? tries;
           if (error instanceof JobPipelineError && error.code === "job_stage_timed_out") {
             const timedOut = this.entryFor(ctx.ledger, stageId, unit.unitId);
             this.setEntry(ctx, {
@@ -5556,9 +5479,7 @@ export class JobPipelineControl {
           // replaces the stage's budget for this retry decision: the step's
           // economics decide how often it is attempted. Absent ⇒ exactly the
           // stage budget as before.
-          const stepOverride = (node.steps ?? [])[
-            ctx.lastStepIndex ?? -1
-          ]?.retry;
+          const stepOverride = (node.steps ?? [])[ctx.lastStepIndex ?? -1]?.retry;
           const attemptBudget =
             stepOverride?.bucket && isRetryBucketName(stepOverride.bucket)
               ? this.policy.retry[stepOverride.bucket]
@@ -5570,8 +5491,7 @@ export class JobPipelineControl {
           // engine attempts == 1 per platform attempt. The residency
           // selector is the host's invocation kind — no second switch.
           // Non-workflow residencies keep engine retry unchanged.
-          const platformOwnsRetry =
-            (this.deps.invocation ?? "sync") === "workflow-shard";
+          const platformOwnsRetry = (this.deps.invocation ?? "sync") === "workflow-shard";
           if (retryable && platformOwnsRetry) {
             // The leg's coded error settles by name below; record it
             // so a whole-run deadline that fires later still names
@@ -5598,10 +5518,7 @@ export class JobPipelineControl {
               Date.now() - ctx.runStartedAtMs + backoffMs >= ctx.executionBudgetMs
             ) {
               ctx.budgetExhausted = true;
-              throw new FeedJobTimeoutError(
-                FEED_JOB_CODES.deadlineExceeded,
-                ctx.executionBudgetMs,
-              );
+              throw new FeedJobTimeoutError(FEED_JOB_CODES.deadlineExceeded, ctx.executionBudgetMs);
             }
             await this.sleep(backoffMs);
             // Issue #4544 — a forced re-run restarts at step 0
@@ -5642,10 +5559,7 @@ export class JobPipelineControl {
                   nodePath: path,
                   stageId,
                   unitId: unit.unitId,
-                  code:
-                    error instanceof JobPipelineError
-                      ? error.code
-                      : "job_step_failed",
+                  code: error instanceof JobPipelineError ? error.code : "job_step_failed",
                   message,
                   at: this.iso(),
                 });
@@ -5673,8 +5587,7 @@ export class JobPipelineControl {
             // Issue #6763 — the coded error/refusal name rides the
             // entry: the engine's coded error when it carries one,
             // else the step-failure code the failure was wrapped in.
-            errorCode:
-              error instanceof JobPipelineError ? error.code : "job_step_failed",
+            errorCode: error instanceof JobPipelineError ? error.code : "job_step_failed",
             ...(failed?.inputRef ? { inputRef: failed.inputRef } : {}),
             ...(failed?.startedAt ? { startedAt: failed.startedAt } : {}),
             endedAt: this.iso(),
@@ -5837,12 +5750,7 @@ export class JobPipelineControl {
     params: Record<string, unknown>,
   ): Promise<{ outcome: "slept"; durationMs: number }> {
     const raw = params.durationMs;
-    if (
-      raw === undefined ||
-      typeof raw !== "number" ||
-      !Number.isFinite(raw) ||
-      raw <= 0
-    ) {
+    if (raw === undefined || typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) {
       throw new JobPipelineError(
         "job_config_invalid",
         `Step "${WAIT_SLEEP_STEP}" of node "${path || "root"}" has an invalid "durationMs" (${String(raw)}); it must be a positive number of milliseconds.`,
@@ -6050,8 +5958,7 @@ export class JobPipelineControl {
         // Issue #6551 — a wait with no declared bound runs under the
         // configured default, never the platform's 24h maximum: an unbounded
         // wait is a live instance, and the cost direction forbids that shape.
-        timeoutMs:
-          typeof rawTimeout === "number" ? rawTimeout : this.policy.waitDefaultTimeoutMs,
+        timeoutMs: typeof rawTimeout === "number" ? rawTimeout : this.policy.waitDefaultTimeoutMs,
       });
     } catch (error) {
       if (error instanceof JobPipelineError) throw error;
@@ -6184,10 +6091,7 @@ export class JobPipelineControl {
         (stepConfig as { retry?: { bucket?: string } }).retry?.bucket ??
         (eff as { retryBucket?: string }).retryBucket ??
         "report";
-      const resolvedStepConfig = resolveStepExecutionConfig(
-        stepBucket as never,
-        this.policy,
-      );
+      const resolvedStepConfig = resolveStepExecutionConfig(stepBucket as never, this.policy);
       // Issue #6681 — bound composition: when a whole-run execution
       // budget applies, the per-attempt step timeout is derived
       // against the remaining budget so the platform's attempts fit
@@ -6203,10 +6107,7 @@ export class JobPipelineControl {
               ...resolvedStepConfig,
               timeout: Math.min(
                 resolvedStepConfig.timeout,
-                Math.max(
-                  1,
-                  Math.floor(remainingBudgetMs / resolvedStepConfig.retries.limit),
-                ),
+                Math.max(1, Math.floor(remainingBudgetMs / resolvedStepConfig.retries.limit)),
               ),
             }
           : resolvedStepConfig;
@@ -6430,9 +6331,7 @@ export class JobPipelineControl {
  * existing importers keep working.
  */
 export function chainRunSettledObservers(
-  ...observers: Array<
-    ((info: JobRunSettledInfo) => Promise<void> | void) | undefined | null
-  >
+  ...observers: Array<((info: JobRunSettledInfo) => Promise<void> | void) | undefined | null>
 ): (info: JobRunSettledInfo) => Promise<void> {
   return async (info: JobRunSettledInfo): Promise<void> => {
     for (const observer of observers) {

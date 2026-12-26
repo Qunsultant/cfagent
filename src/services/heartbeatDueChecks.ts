@@ -1,3 +1,15 @@
+export {
+  RENEWAL_DISPATCH_CRON,
+  TOKEN_RENEWAL_RECORD_ID,
+  RETENTION_DISPATCH_CRON,
+  RETENTION_RECORD_ID,
+} from "./scheduleRecordIds";
+import {
+  RENEWAL_DISPATCH_CRON,
+  TOKEN_RENEWAL_RECORD_ID,
+  RETENTION_DISPATCH_CRON,
+  RETENTION_RECORD_ID,
+} from "./scheduleRecordIds";
 /**
  * Issue #6503 — the token-renewal and retention duties' identity
  * seam: their ledger jobIds and unified-store record ids, named
@@ -22,21 +34,17 @@
  * run's `jobId` IS its cron expression — the same value the
  * renewal entry point records, so the last-run read joins to it).
  */
-export const RENEWAL_DISPATCH_CRON = "0 3 * * *";
 
 /**
  * Issue #3121 #4239 — the unified-store record id of the token-renewal duty, named once here beside its ledger job id: the
  * record is stored under this id, so the id lives with the
  * duty's identity, not with the management module.
  */
-export const TOKEN_RENEWAL_RECORD_ID = "token-renewal";
 
 /** The ledger jobId of the retention dispatch (same S1 rule). */
-export const RETENTION_DISPATCH_CRON = "0 4 * * *";
 
 /**
  * Issue #3121 #4240 — the unified-store record id of the retention duty, named once here beside its ledger job id: the
  * record is stored under this id, so the id lives with the
  * duty's identity, not with the management module.
  */
-export const RETENTION_RECORD_ID = "retention";

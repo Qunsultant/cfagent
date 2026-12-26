@@ -1,18 +1,14 @@
 /**
  * Issue #5097 (Slice F0 of #5094): Configurable broker / asset-type / account-type
- * registry, extending the #3855 registry-driven broker list (`BROKER_CATALOG`).
+ * registry, extending the #3855 registry-driven broker list (derived
+ * from src/supra/supratap/seeds/providers.ts, #7952).
  *
  * Allows adding, editing, enabling, or disabling a broker, asset type, or account
  * type at runtime (through UX and API) without code changes or redeploys.
  */
 import { ACCOUNT_TYPES } from "./accountBindings";
-import {
-  BROKER_CATALOG,
-  brokerPresentation,
-  type BrokerCredentialKind,
-  type BrokerOperation,
-  type TradingType,
-} from "../trading/client";
+import type { BrokerCredentialKind, BrokerOperation, TradingType } from "../trading/client";
+import { BROKER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 
 export interface BrokerRegistryEntry {
   readonly id: string;
@@ -83,57 +79,76 @@ function defaultAccountTypesMapForAssets(
 }
 
 /**
- * Seeds the default registry from `BROKER_CATALOG` (#3855) plus an optional
- * hosted MCP broker entry and `ACCOUNT_TYPES`.
+ * #7952 — the default registry DERIVED from the one broker
+ * definition list (src/supra/supratap/seeds/providers.ts):
+ * execution brokers from their execution block, registered-only
+ * brokers (IBKR) from their registryOnly block — visible in the
+ * picker, no orderPlace capability, never selectable for
+ * execution. An optional hosted MCP broker entry appends only
+ * when it is not already a defined broker.
  */
-export function buildDefaultRegistryWithHosted(hosted?: {
+export function buildDefaultBrokerRegistry(hosted?: {
   readonly serverId: string;
   readonly label: string;
   readonly icon: string;
 }): BrokerAssetAccountRegistry {
-  const catalogEntries: BrokerRegistryEntry[] = Object.values(BROKER_CATALOG).map((def) => {
-    const pres = brokerPresentation(def.id);
-    const modes: TradingType[] = def.paperMode ? ["paper", "live"] : ["live"];
-    const assetTypes = def.assetClasses.map((c) => (c === "equity" ? "stock" : c));
+  const definedEntries: BrokerRegistryEntry[] = BROKER_DEFINITIONS.map((d) => {
+    if (d.execution) {
+      const assetTypes = d.execution.assetClasses.map((c) => (c === "equity" ? "stock" : c));
+      return {
+        id: d.id,
+        label: d.displayName,
+        icon: d.execution.presentation.icon || "🏦",
+        enabled: true,
+        credentialKind: d.execution.credentialKind,
+        modes: d.execution.paperMode ? ["paper", "live"] : ["live"],
+        assetTypes,
+        accountTypesByAsset: defaultAccountTypesMapForAssets(assetTypes),
+        capabilities: { ...d.execution.supports },
+        builtIn: true,
+      };
+    }
+    const registryOnly = d.registryOnly!;
     return {
-      id: def.id,
-      label: def.label,
-      icon: pres.icon || "🏦",
+      id: d.id,
+      label: registryOnly.label,
+      icon: registryOnly.icon,
       enabled: true,
-      credentialKind: def.credentialKind,
-      modes,
-      assetTypes,
-      accountTypesByAsset: defaultAccountTypesMapForAssets(assetTypes),
-      capabilities: { ...def.supports },
+      credentialKind: registryOnly.credentialKind,
+      modes: [...registryOnly.modes],
+      assetTypes: [...registryOnly.assetTypes],
+      accountTypesByAsset: defaultAccountTypesMapForAssets(registryOnly.assetTypes),
+      capabilities: { ...registryOnly.capabilities },
       builtIn: true,
     };
   });
 
-  const hostedEntries: BrokerRegistryEntry[] = hosted
-    ? [
-        {
-          id: hosted.serverId,
-          label: hosted.label,
-          icon: hosted.icon,
-          enabled: true,
-          credentialKind: "oauth2_refresh_token",
-          modes: ["live"],
-          assetTypes: ["stock", "options", "forex"],
-          accountTypesByAsset: defaultAccountTypesMapForAssets(["stock", "options", "forex"]),
-          capabilities: {
-            quote: true,
-            accounts: true,
-            positions: true,
-            orderHistory: true,
-            accountActivity: true,
+  const hostedEntries: BrokerRegistryEntry[] =
+    hosted && !definedEntries.some((entry) => entry.id === hosted.serverId)
+      ? [
+          {
+            id: hosted.serverId,
+            label: hosted.label,
+            icon: hosted.icon,
+            enabled: true,
+            credentialKind: "oauth2_refresh_token",
+            modes: ["live"],
+            assetTypes: ["stock", "options", "forex"],
+            accountTypesByAsset: defaultAccountTypesMapForAssets(["stock", "options", "forex"]),
+            capabilities: {
+              quote: true,
+              accounts: true,
+              positions: true,
+              orderHistory: true,
+              accountActivity: true,
+            },
+            builtIn: true,
           },
-          builtIn: true,
-        },
-      ]
-    : [];
+        ]
+      : [];
 
   return {
-    brokers: [...catalogEntries, ...hostedEntries],
+    brokers: [...definedEntries, ...hostedEntries],
     assetTypes: [...DEFAULT_ASSET_TYPES],
     accountTypes: [...ACCOUNT_TYPES],
     updatedAt: "2026-11-20T00:00:00.000Z",
@@ -141,15 +156,25 @@ export function buildDefaultRegistryWithHosted(hosted?: {
   };
 }
 
+/** Back-compat name; same derived default registry. */
+export const buildDefaultRegistryWithHosted = buildDefaultBrokerRegistry;
+
 function normToken(raw: unknown): string {
-  return typeof raw === "string" ? raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") : "";
+  return typeof raw === "string"
+    ? raw
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "")
+    : "";
 }
 
 export function applyBrokerRegistryPatch(
   current: BrokerAssetAccountRegistry,
   patch: BrokerAssetAccountRegistryPatch,
   updatedBy = "user",
-): { readonly ok: true; readonly registry: BrokerAssetAccountRegistry } | { readonly ok: false; readonly error: string } {
+):
+  | { readonly ok: true; readonly registry: BrokerAssetAccountRegistry }
+  | { readonly ok: false; readonly error: string } {
   let brokers = [...current.brokers];
   let assetTypes = [...current.assetTypes];
   let accountTypes = [...current.accountTypes];
@@ -187,14 +212,17 @@ export function applyBrokerRegistryPatch(
     const id = normToken(raw.id);
     if (!id) return { ok: false, error: "Broker id is required." };
     const existing = brokers.find((b) => b.id === id);
-    const label = (typeof raw.label === "string" && raw.label.trim()) || existing?.label || id.toUpperCase();
+    const label =
+      (typeof raw.label === "string" && raw.label.trim()) || existing?.label || id.toUpperCase();
     const icon = (typeof raw.icon === "string" && raw.icon.trim()) || existing?.icon || "🏦";
     const enabled = typeof raw.enabled === "boolean" ? raw.enabled : (existing?.enabled ?? true);
     const credentialKind: BrokerCredentialKind =
       raw.credentialKind ?? existing?.credentialKind ?? "api_key_pair";
     const modes: readonly TradingType[] =
       Array.isArray(raw.modes) && raw.modes.length > 0
-        ? (raw.modes.filter((m): m is TradingType => m === "paper" || m === "live") as TradingType[])
+        ? (raw.modes.filter(
+            (m): m is TradingType => m === "paper" || m === "live",
+          ) as TradingType[])
         : (existing?.modes ?? ["paper", "live"]);
     if (modes.length === 0) {
       return { ok: false, error: "Broker must support at least one trading mode (paper or live)." };

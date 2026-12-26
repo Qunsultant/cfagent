@@ -13,9 +13,10 @@
  */
 
 import type { Env, InboundEmailPayload, EmailTradingResult, ETradeOrderDraft } from "../../types";
+import { appBaseUrl } from "../../config/envBindings";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { DatabaseORM, requireOrm } from "../../orm";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService, createETradeService } from "../../services/etrade";
 import { executeNaturalLanguageQuery, planNLQ } from "../../agents/nlq";
 import { AGENT_DIDS } from "../../agents/did";
 import {
@@ -24,10 +25,7 @@ import {
   type ChannelNlqDeps,
   type ChannelPrincipal,
 } from "../channels/intake";
-import {
-  approvePreviewedOrder,
-  cancelPreviewedOrder,
-} from "../channels/approval";
+import { approvePreviewedOrder, cancelPreviewedOrder } from "../channels/approval";
 import {
   extractApprovalTokenFromText,
   issueApprovalLink,
@@ -47,13 +45,17 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;",
-  })[character] || character);
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character] || character,
+  );
 }
 
 /**
@@ -67,7 +69,10 @@ function brandEmailFooter(): { name: string; origin: string } {
   const separator = " • ";
   const index = footer.indexOf(separator);
   if (index === -1) return { name: footer, origin: "agent.openaimp.com" };
-  return { name: footer.slice(0, index), origin: footer.slice(index + separator.length) };
+  return {
+    name: footer.slice(0, index),
+    origin: footer.slice(index + separator.length),
+  };
 }
 
 export class ETradeEmailTradingService {
@@ -85,7 +90,7 @@ export class ETradeEmailTradingService {
     private orm?: DatabaseORM,
     private sessionId: string = "email_agent_session",
     private principal?: ChannelPrincipal | null,
-    private nlqDeps?: ChannelNlqDeps
+    private nlqDeps?: ChannelNlqDeps,
   ) {}
 
   /** The login trading/NLQ work runs under: the principal's, never a fallback. */
@@ -97,8 +102,15 @@ export class ETradeEmailTradingService {
    * Issue #1262 Phase 4: email NLQ already carried untrustedContent
    * (#767/#862); it now also threads the full web-chat deps.
    */
-  private nlqOptions(): { untrustedContent: true } & ChannelNlqDeps {
-    return { ...this.nlqDeps, untrustedContent: true };
+  private nlqOptions(): Parameters<typeof executeNaturalLanguageQuery>[6] {
+    // ChannelNlqDeps carries the erased port shapes (queryPorts
+    // leaf); the composition root binds the concrete stores, so
+    // the cast at the executor boundary is the one narrowing.
+    return {
+      ...this.nlqDeps,
+      untrustedContent: true,
+      etradeServiceFactory: createETradeService,
+    } as Parameters<typeof executeNaturalLanguageQuery>[6];
   }
 
   /**
@@ -137,7 +149,7 @@ export class ETradeEmailTradingService {
         responseText: respText,
         responseHtml: this.renderEmailContainer(
           "Trading Request Refused",
-          `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`
+          `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`,
         ),
         proposerDid: AGENT_DIDS.TRADING,
         timestamp,
@@ -154,13 +166,24 @@ export class ETradeEmailTradingService {
       : new ETradeService(this.env, undefined, this.identityLogin());
 
     // 1. Detect Approval Action: "APPROVE <orderId>" or "APPROVE"
-    const approveMatch = combinedContent.match(/\b(APPROVE|CONFIRM|EXECUTE)\b(?:\s+(ord_[a-zA-Z0-9_-]+))?/i);
+    const approveMatch = combinedContent.match(
+      /\b(APPROVE|CONFIRM|EXECUTE)\b(?:\s+(ord_[a-zA-Z0-9_-]+))?/i,
+    );
     if (approveMatch) {
-      return this.handleEmailApproval(from, to, approveMatch[2], tradingService, timestamp, combinedContent);
+      return this.handleEmailApproval(
+        from,
+        to,
+        approveMatch[2],
+        tradingService,
+        timestamp,
+        combinedContent,
+      );
     }
 
     // 2. Detect Rejection Action: "REJECT <orderId>" or "CANCEL <orderId>"
-    const rejectMatch = combinedContent.match(/\b(REJECT|CANCEL|DECLINE)\b(?:\s+(ord_[a-zA-Z0-9_-]+))?/i);
+    const rejectMatch = combinedContent.match(
+      /\b(REJECT|CANCEL|DECLINE)\b(?:\s+(ord_[a-zA-Z0-9_-]+))?/i,
+    );
     if (rejectMatch) {
       return this.handleEmailRejection(from, to, rejectMatch[2], tradingService, timestamp);
     }
@@ -209,7 +232,12 @@ export class ETradeEmailTradingService {
       timestamp,
     });
     if (outcome.kind === "tier_refused") {
-      return { success: false, orderId: verified.claims.orderId, status: "refused", message: outcome.reason };
+      return {
+        success: false,
+        orderId: verified.claims.orderId,
+        status: "refused",
+        message: outcome.reason,
+      };
     }
     if (outcome.kind === "not_found") {
       return {
@@ -262,7 +290,7 @@ export class ETradeEmailTradingService {
     specifiedOrderId: string | undefined,
     tradingService: ETradeService,
     timestamp: string,
-    combinedContent: string
+    combinedContent: string,
   ): Promise<EmailTradingResult> {
     const approvalPrincipal = this.principal;
     const refusalResult = (
@@ -270,7 +298,7 @@ export class ETradeEmailTradingService {
       respText: string,
       orderId: string | undefined,
       orderStatus: string,
-      authorizerDid?: string
+      authorizerDid?: string,
     ): EmailTradingResult => ({
       success: false,
       actionType: "approval",
@@ -280,7 +308,7 @@ export class ETradeEmailTradingService {
       responseText: respText,
       responseHtml: this.renderEmailContainer(
         "Order Approval Refused",
-        `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`
+        `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`,
       ),
       orderId,
       orderStatus,
@@ -300,7 +328,7 @@ export class ETradeEmailTradingService {
         respText,
         specifiedOrderId,
         "refused",
-        approvalPrincipal.authorizerDid
+        approvalPrincipal.authorizerDid,
       );
     }
 
@@ -321,7 +349,7 @@ export class ETradeEmailTradingService {
         orderId,
         login: approvalPrincipal.userLogin,
         address: from,
-        baseUrl: this.env.APP_BASE_URL || "https://agent.openaimp.com",
+        baseUrl: appBaseUrl(this.env),
       });
       return issued?.url ?? null;
     };
@@ -332,7 +360,13 @@ export class ETradeEmailTradingService {
       // and a fresh link when one can be issued for the target draft.
       const targetId =
         specifiedOrderId ??
-        (await this.orm?.trades?.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 }))?.[0]?.id;
+        (
+          await this.orm?.trades?.findMany({
+            where: { status: "previewed" },
+            orderBy: "created_at DESC",
+            limit: 1,
+          })
+        )?.[0]?.id;
       const freshLink = await freshLinkFor(targetId);
       const respText =
         `Approval refused: a bare APPROVE reply no longer executes an order. ` +
@@ -346,18 +380,22 @@ export class ETradeEmailTradingService {
         respText,
         specifiedOrderId,
         "refused",
-        approvalPrincipal?.authorizerDid
+        approvalPrincipal?.authorizerDid,
       );
     }
 
-    const verified = await verifyApprovalLinkForPrincipal(this.env, token, approvalPrincipal ?? undefined);
+    const verified = await verifyApprovalLinkForPrincipal(
+      this.env,
+      token,
+      approvalPrincipal ?? undefined,
+    );
     if (!verified.ok) {
       return refusalResult(
         "⚠️ E*TRADE Order Approval Refused: Invalid Approval Link",
         `Approval refused: ${verified.error} Request a fresh preview email to get a new signed approval link.`,
         specifiedOrderId,
         "refused",
-        approvalPrincipal?.authorizerDid
+        approvalPrincipal?.authorizerDid,
       );
     }
     if (specifiedOrderId && specifiedOrderId !== verified.claims.orderId) {
@@ -366,7 +404,7 @@ export class ETradeEmailTradingService {
         `Approval refused: the signed link is for order ${verified.claims.orderId}, not ${specifiedOrderId}.`,
         specifiedOrderId,
         "refused",
-        approvalPrincipal?.authorizerDid
+        approvalPrincipal?.authorizerDid,
       );
     }
 
@@ -394,7 +432,7 @@ export class ETradeEmailTradingService {
         outcome.reason,
         specifiedOrderId,
         "refused",
-        approvalPrincipal?.authorizerDid
+        approvalPrincipal?.authorizerDid,
       );
     }
     if (outcome.kind === "not_found" || outcome.kind === "not_previewed") {
@@ -408,7 +446,7 @@ export class ETradeEmailTradingService {
           <p style="color: ${SERVER_PALETTE.textSecondary}; margin-bottom: 0;">${respText}</p>
         </div>
         <p style="color: ${SERVER_PALETTE.textMuted}; font-size: 13px;">To draft a new trade, email commands like: <code>Buy 10 NVDA limit 125.00</code>.</p>
-        `
+        `,
       );
       return {
         success: false,
@@ -448,7 +486,7 @@ export class ETradeEmailTradingService {
         <p style="color: ${SERVER_PALETTE.textSecondary}; margin-bottom: 0;"><strong>Authorizer DID:</strong> <code>${authorizerDid}</code></p>
       </div>
       <p style="color: ${SERVER_PALETTE.textMuted}; font-size: 13px;">This trade was authorized via Autonomous Email Desk and stamped with Cryptographic Agent DID proof.</p>
-      `
+      `,
     );
 
     return {
@@ -475,7 +513,7 @@ export class ETradeEmailTradingService {
     to: string,
     specifiedOrderId: string | undefined,
     tradingService: ETradeService,
-    timestamp: string
+    timestamp: string,
   ): Promise<EmailTradingResult> {
     // Issue #1262 Phase 3: cancellation runs through the shared
     // engine (preview-tier gate + previewed-only update). The
@@ -500,7 +538,7 @@ export class ETradeEmailTradingService {
         responseText: respText,
         responseHtml: this.renderEmailContainer(
           "Order Cancellation Refused",
-          `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`
+          `<p style="color: ${SERVER_PALETTE.textSecondary};">${respText}</p>`,
         ),
         orderId: specifiedOrderId,
         orderStatus: "refused",
@@ -510,10 +548,13 @@ export class ETradeEmailTradingService {
       };
     }
 
-    const targetTrade = cancelOutcome.kind === "cancelled" || cancelOutcome.kind === "not_previewed"
-      ? cancelOutcome.trade ?? null
-      : null;
-    const orderDesc = targetTrade ? `${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}` : "Draft order";
+    const targetTrade =
+      cancelOutcome.kind === "cancelled" || cancelOutcome.kind === "not_previewed"
+        ? (cancelOutcome.trade ?? null)
+        : null;
+    const orderDesc = targetTrade
+      ? `${targetTrade.action} ${targetTrade.quantity} ${targetTrade.symbol}`
+      : "Draft order";
     const respSub = `❌ E*TRADE Order Cancelled: ${orderDesc}`;
     const respText = `Your order draft (${targetTrade?.id || specifiedOrderId || "N/A"}) has been safely cancelled. No funds or equities were moved.`;
     const respHtml = this.renderEmailContainer(
@@ -524,7 +565,7 @@ export class ETradeEmailTradingService {
         <p style="color: ${SERVER_PALETTE.textSecondary}; margin-bottom: 4px;"><strong>Order:</strong> ${orderDesc}</p>
         <p style="color: ${SERVER_PALETTE.textSecondary}; margin-bottom: 0;">Status: <strong>CANCELLED</strong>. No live capital moved.</p>
       </div>
-      `
+      `,
     );
 
     return {
@@ -552,7 +593,7 @@ export class ETradeEmailTradingService {
     subject: string,
     body: string,
     tradingService: ETradeService,
-    timestamp: string
+    timestamp: string,
   ): Promise<EmailTradingResult> {
     const prompt = (subject.trim() + " " + body.trim()).trim();
 
@@ -566,7 +607,9 @@ export class ETradeEmailTradingService {
       // inside executeNaturalLanguageQuery; the paid fast-paths are
       // regex-determined, so the peek and the execution plan agree.
       if (this.principal) {
-        const peek = await planNLQ(this.env, prompt, { untrustedContent: true });
+        const peek = await planNLQ(this.env, prompt, {
+          untrustedContent: true,
+        });
         const refusal = channelPlanRefusal(peek, this.principal);
         if (refusal) {
           return {
@@ -578,7 +621,7 @@ export class ETradeEmailTradingService {
             responseText: refusal,
             responseHtml: this.renderEmailContainer(
               "Trading Request Refused",
-              `<p style="color: ${SERVER_PALETTE.textSecondary};">${refusal}</p>`
+              `<p style="color: ${SERVER_PALETTE.textSecondary};">${refusal}</p>`,
             ),
             proposerDid: AGENT_DIDS.TRADING,
             authorizerDid: this.principal.authorizerDid,
@@ -647,7 +690,7 @@ export class ETradeEmailTradingService {
           <div style="background: ${SERVER_PALETTE.accentAlpha10}; border: 1px solid ${SERVER_PALETTE.sky600}; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
             <p style="color: ${SERVER_PALETTE.accent}; margin: 0; font-size: 13px;">💡 <strong>Quick Trade Prompt:</strong> Reply to this email with <code>Preview Buy 10 ${q.symbol} limit ${lastPriceStr.replace("$", "") || "100"}</code> to draft an order ticket.</p>
           </div>
-          `
+          `,
         );
 
         return {
@@ -667,13 +710,24 @@ export class ETradeEmailTradingService {
       if (domain === "trading" && action === "screen") {
         const stocks = nlqRes.rows || [];
         const respSub = `🔍 E*TRADE Screener: ${stocks.length} Stocks Matched`;
-        let textRows = stocks.length > 0
-          ? stocks.slice(0, 8).map((s: any) => `• ${s.symbol} (${s.exchange || "N/A"}): ${s.price} (${s.change}) | Market cap: ${s.marketCap || "N/A"}`).join("\n")
-          : "No equities matched the requested screener criteria. Try broadening your filter.";
+        let textRows =
+          stocks.length > 0
+            ? stocks
+                .slice(0, 8)
+                .map(
+                  (s: any) =>
+                    `• ${s.symbol} (${s.exchange || "N/A"}): ${s.price} (${s.change}) | Market cap: ${s.marketCap || "N/A"}`,
+                )
+                .join("\n")
+            : "No equities matched the requested screener criteria. Try broadening your filter.";
         const respText = `${nlqRes.summary}\n\n${textRows}\n\nReply with "Quote <SYMBOL>" for deep details or "Buy <QTY> <SYMBOL>" to preview an order.`;
 
-        let htmlRows = stocks.length > 0
-          ? stocks.slice(0, 10).map((s: any) => `
+        let htmlRows =
+          stocks.length > 0
+            ? stocks
+                .slice(0, 10)
+                .map(
+                  (s: any) => `
           <tr style="border-bottom: 1px solid ${SERVER_PALETTE.slate700};">
             <td style="padding: 8px; font-weight: bold; color: ${SERVER_PALETTE.accent};">${s.symbol}</td>
             <td style="padding: 8px; color: ${SERVER_PALETTE.textSecondary};">${s.exchange || "N/A"}</td>
@@ -681,8 +735,10 @@ export class ETradeEmailTradingService {
             <td style="padding: 8px; text-align: right; color: ${(s.change || "").includes("-") ? SERVER_PALETTE.sentimentVeryBearish : SERVER_PALETTE.green500};">${s.change}</td>
             <td style="padding: 8px; text-align: right; color: ${SERVER_PALETTE.slate100};">${s.marketCap || "N/A"}</td>
           </tr>
-        `).join("")
-          : `<tr><td colspan="5" style="padding: 16px; text-align: center; color: ${SERVER_PALETTE.textMuted};">No equities matched the requested screener criteria.</td></tr>`;
+        `,
+                )
+                .join("")
+            : `<tr><td colspan="5" style="padding: 16px; text-align: center; color: ${SERVER_PALETTE.textMuted};">No equities matched the requested screener criteria.</td></tr>`;
 
         const respHtml = this.renderEmailContainer(
           `Market Screener Results (${stocks.length} Equities)`,
@@ -702,7 +758,7 @@ export class ETradeEmailTradingService {
               ${htmlRows}
             </tbody>
           </table>
-          `
+          `,
         );
 
         return {
@@ -735,14 +791,15 @@ export class ETradeEmailTradingService {
         // whose reply or click may execute. Without a link (preview
         // tier, or no link secret configured), the preview still
         // renders, but email approval is unavailable.
-        const approvalLink = this.principal?.tier === "trade"
-          ? await issueApprovalLink(this.env, {
-              orderId,
-              login: this.principal.userLogin,
-              address: from,
-              baseUrl: this.env.APP_BASE_URL || "https://agent.openaimp.com",
-            })
-          : null;
+        const approvalLink =
+          this.principal?.tier === "trade"
+            ? await issueApprovalLink(this.env, {
+                orderId,
+                login: this.principal.userLogin,
+                address: from,
+                baseUrl: appBaseUrl(this.env),
+              })
+            : null;
         const authorizeText = approvalLink
           ? `To AUTHORIZE this trade, click the signed approval link:\n${approvalLink.url}\n(or reply to this email quoting it — the link travels with the quote). A bare APPROVE reply no longer executes.`
           : `To AUTHORIZE this trade, approve from the Trading Hub link below (email approval links are issued only to trade-tier senders).`;
@@ -795,22 +852,28 @@ export class ETradeEmailTradingService {
             </a>
           </div>
 
-          ${approvalLink ? `
+          ${
+            approvalLink
+              ? `
           <div style="text-align: center; margin-bottom: 24px;">
             <a href="${approvalLink.url}" style="background: ${SERVER_PALETTE.green500}; color: ${SERVER_PALETTE.onGradient}; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: bold; font-size: 15px; display: inline-block;">
               ✓ Approve via Signed Email Link
             </a>
             <p style="color: ${SERVER_PALETTE.textMuted}; font-size: 12px; margin: 8px 0 0 0; word-break: break-all;">${approvalLink.url}</p>
-          </div>` : ``}
+          </div>`
+              : ``
+          }
 
           <div style="background: ${SERVER_PALETTE.card}; border-radius: 6px; padding: 12px; border: 1px solid ${SERVER_PALETTE.slate800};">
             <p style="color: ${SERVER_PALETTE.textMuted}; font-size: 13px; margin: 0 0 6px 0;"><strong>Or Authorize Directly via Email:</strong></p>
-            ${approvalLink
-              ? `<p style="color: ${SERVER_PALETTE.textSecondary}; font-family: monospace; font-size: 14px; margin: 0 0 4px 0;">Click the signed approval link above, or reply quoting this email — a bare APPROVE reply no longer executes.</p>`
-              : `<p style="color: ${SERVER_PALETTE.textSecondary}; font-family: monospace; font-size: 14px; margin: 0 0 4px 0;">Email approval links are issued only to trade-tier senders; approve from the Trading Hub above.</p>`}
+            ${
+              approvalLink
+                ? `<p style="color: ${SERVER_PALETTE.textSecondary}; font-family: monospace; font-size: 14px; margin: 0 0 4px 0;">Click the signed approval link above, or reply quoting this email — a bare APPROVE reply no longer executes.</p>`
+                : `<p style="color: ${SERVER_PALETTE.textSecondary}; font-family: monospace; font-size: 14px; margin: 0 0 4px 0;">Email approval links are issued only to trade-tier senders; approve from the Trading Hub above.</p>`
+            }
             <p style="color: ${SERVER_PALETTE.textSecondary}; font-family: monospace; font-size: 14px; margin: 0;">Reply <code>CANCEL ${orderId}</code> to discard.</p>
           </div>
-          `
+          `,
         );
 
         return {
@@ -839,7 +902,7 @@ export class ETradeEmailTradingService {
           <div style="background: ${SERVER_PALETTE.accentAlpha10}; border: 1px solid ${SERVER_PALETTE.sky600}; border-radius: 8px; padding: 12px;">
             <p style="color: ${SERVER_PALETTE.accent}; margin: 0; font-size: 13px;">🛡️ Account data reconciled against live E*TRADE REST API feeds.</p>
           </div>
-          `
+          `,
         );
 
         return {
@@ -856,18 +919,43 @@ export class ETradeEmailTradingService {
       }
 
       // Case E: Options Research & Strategy Screener
-      if (domain === "trading" && ["options_screen", "options_strategies", "options_best_trade", "options_opportunities"].includes(action)) {
+      if (
+        domain === "trading" &&
+        [
+          "options_screen",
+          "options_strategies",
+          "options_best_trade",
+          "options_opportunities",
+        ].includes(action)
+      ) {
         const rows: Array<Record<string, unknown>> = nlqRes.rows || [];
         const topResults = rows.slice(0, 5);
-        const htmlCards = topResults.map((row, index) => {
-          const label = String(row.label || row.strategy || row.contractSymbol || row.symbol || `Option ${index + 1}`);
-          const score = row.score ?? row.compositeScore;
-          const details = Object.entries(row)
-            .filter(([k]) => !["label", "strategy", "contractSymbol", "symbol", "score", "compositeScore"].includes(k))
-            .slice(0, 4)
-            .map(([k, v]) => `<strong>${k}:</strong> ${String(v)}`)
-            .join(" &nbsp;|&nbsp; ");
-          return `
+        const htmlCards = topResults
+          .map((row, index) => {
+            const label = String(
+              row.label ||
+                row.strategy ||
+                row.contractSymbol ||
+                row.symbol ||
+                `Option ${index + 1}`,
+            );
+            const score = row.score ?? row.compositeScore;
+            const details = Object.entries(row)
+              .filter(
+                ([k]) =>
+                  ![
+                    "label",
+                    "strategy",
+                    "contractSymbol",
+                    "symbol",
+                    "score",
+                    "compositeScore",
+                  ].includes(k),
+              )
+              .slice(0, 4)
+              .map(([k, v]) => `<strong>${k}:</strong> ${String(v)}`)
+              .join(" &nbsp;|&nbsp; ");
+            return `
             <div style="background: ${SERVER_PALETTE.slate800}; border-radius: 8px; padding: 14px; margin-bottom: 12px; border: 1px solid ${SERVER_PALETTE.slate700};">
               <div style="display: flex; justify-content: space-between; align-items: baseline;">
                 <h4 style="color: ${SERVER_PALETTE.accent}; margin: 0 0 6px 0;">${escapeHtml(label)}</h4>
@@ -876,7 +964,8 @@ export class ETradeEmailTradingService {
               ${details ? `<p style="color: ${SERVER_PALETTE.textMuted}; font-size: 13px; margin: 0;">${details}</p>` : ""}
             </div>
           `;
-        }).join("");
+          })
+          .join("");
 
         const respSub = `📊 E*TRADE Options Research: ${nlqRes.summary || "Strategy Screener"}`;
         const respText = `${nlqRes.summary || "Options research completed."}\n\n${topResults.map((r, i) => `${i + 1}. ${r.label || r.strategy || r.symbol || "Option"}`).join("\n")}\n\nResearch only — no orders were placed.`;
@@ -886,7 +975,7 @@ export class ETradeEmailTradingService {
           <p style="color: ${SERVER_PALETTE.textSecondary}; font-size: 15px; margin-top: 0;">${escapeHtml(nlqRes.summary || "Options strategy evaluation completed.")}</p>
           ${htmlCards || `<p style="color: ${SERVER_PALETTE.textMuted};">No matching option candidates found.</p>`}
           <p style="color: ${SERVER_PALETTE.slate500}; font-size: 12px; margin-top: 16px;">🛡️ Multi-Agent Options Engine • E*TRADE Dynamic API Feed • Research Only</p>
-          `
+          `,
         );
 
         return {
@@ -905,7 +994,10 @@ export class ETradeEmailTradingService {
       // Default AI Answer
       const respSub = `🤖 E*TRADE Trading Assistant: ${subject || "Market Research"}`;
       const respText = nlqRes.summary || "Your trading research request was processed.";
-      const respHtml = this.renderEmailContainer("E*TRADE Trading Assistant", `<p style="color: ${SERVER_PALETTE.textSecondary}; font-size: 14px;">${respText}</p>`);
+      const respHtml = this.renderEmailContainer(
+        "E*TRADE Trading Assistant",
+        `<p style="color: ${SERVER_PALETTE.textSecondary}; font-size: 14px;">${respText}</p>`,
+      );
 
       return {
         success: true,
@@ -921,7 +1013,10 @@ export class ETradeEmailTradingService {
     } catch (err: any) {
       const respSub = `⚠️ Error Processing Trading Request`;
       const respText = `An error occurred while processing your request: ${err.message || String(err)}`;
-      const respHtml = this.renderEmailContainer("Processing Error", `<p style="color: ${SERVER_PALETTE.sentimentVeryBearish};">${respText}</p>`);
+      const respHtml = this.renderEmailContainer(
+        "Processing Error",
+        `<p style="color: ${SERVER_PALETTE.sentimentVeryBearish};">${respText}</p>`,
+      );
 
       return {
         success: false,
@@ -947,7 +1042,7 @@ export class ETradeEmailTradingService {
     text: string,
     attachment?:
       | { fileName: string; contentType: string; contentBase64: string }
-      | Array<{ fileName: string; contentType: string; contentBase64: string }>
+      | Array<{ fileName: string; contentType: string; contentBase64: string }>,
   ): Promise<boolean> {
     if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(to) || /[\r\n]/.test(subject)) {
       throw new Error("Invalid outbound email recipient or subject.");
@@ -955,11 +1050,8 @@ export class ETradeEmailTradingService {
     // Issue #1191 (#1173 R3): one attachment or many — deliveries
     // attach text + PDF + XLSX. Single-attachment callers (the
     // historical shape) are unaffected.
-    const attachments = attachment === undefined
-      ? []
-      : Array.isArray(attachment)
-        ? attachment
-        : [attachment];
+    const attachments =
+      attachment === undefined ? [] : Array.isArray(attachment) ? attachment : [attachment];
     // Issue #1778 (Adapter S4, program #1717): outbound sends go
     // through the one EmailSender port; the Cloudflare EMAIL
     // implementation lives in supra/suprapub/adapters/cloudflareEmailSender.ts.
@@ -1033,10 +1125,28 @@ export const INBOUND_EMAIL_SESSION_KEY = "inbound-email";
 /**
  * Cloudflare Worker email handler helper for exported email(message, env, ctx) handler
  */
+/** The inbound-email dispatch ports, injected by the entrypoint
+ * composition root (which already binds the trading-integrations
+ * handler + audit factory) so this module stays off the route
+ * graph. Absent ports fail closed by name below. */
+export interface InboundEmailDispatchDeps {
+  handleTradingIntegrationsRoutes?: (
+    execution: undefined,
+    universal: undefined,
+    deps: never,
+    request: Request,
+    url: URL,
+    path: string,
+    sessionId: string,
+  ) => Promise<Response | null>;
+  createWorkerAuditFn?: (env: Env, sessionKey: string) => unknown;
+}
+
 export async function handleCloudflareEmailMessage(
   message: any,
   env: Env,
-  ctx?: any
+  ctx?: any,
+  dispatchDeps?: InboundEmailDispatchDeps,
 ): Promise<EmailTradingResult> {
   const from = message.from;
   const to = message.to;
@@ -1064,7 +1174,8 @@ export async function handleCloudflareEmailMessage(
       html = parsed.html || "";
       if (!authenticationResults) {
         const authHeader = (parsed.headers || []).find(
-          (h: any) => typeof h?.key === "string" && h.key.toLowerCase() === "authentication-results"
+          (h: any) =>
+            typeof h?.key === "string" && h.key.toLowerCase() === "authentication-results",
         );
         if (authHeader && typeof authHeader.value === "string") {
           authenticationResults = authHeader.value;
@@ -1089,7 +1200,7 @@ export async function handleCloudflareEmailMessage(
   // email against an ORM-less local service.
   if (!resolveAgentDbBinding(env)) {
     throw new Error(
-      "Inbound email trading requires the AGENT_DB D1 binding for the trade ledger ORM; refusing to process the email without it (issue #815)."
+      "Inbound email trading requires the AGENT_DB D1 binding for the trade ledger ORM; refusing to process the email without it (issue #815).",
     );
   }
   // Issue #1185: no identity header is asserted (Issue #1262
@@ -1100,17 +1211,20 @@ export async function handleCloudflareEmailMessage(
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
     throw new Error(
-      "Inbound email trading requires a configured service identity (SERVICE_USER_LOGIN); refusing to process the email without it (issue #1185)."
+      "Inbound email trading requires a configured service identity (SERVICE_USER_LOGIN); refusing to process the email without it (issue #1185).",
     );
   }
-  // Dynamic imports: tradingIntegrations imports the trading
-  // barrel (this module) — a static import closes a cycle (the
-  // Slack-ingress precedent).
-  const [{ handleTradingIntegrationsRoutes }, { createWorkerAuditFn }] =
-    await Promise.all([
-      import("../../server/routes/handlers/tradingIntegrations"),
-      import("../../server/routes/workerApiDispatch"),
-    ]);
+  // The dispatch ports are injected by the entrypoint: the
+  // trading-integrations handler imports the trading barrel (this
+  // module), so importing it here would close a cycle. Fail
+  // closed by name when the composition root did not bind them.
+  const handleTradingIntegrationsRoutes = dispatchDeps?.handleTradingIntegrationsRoutes;
+  const createWorkerAuditFn = dispatchDeps?.createWorkerAuditFn;
+  if (!handleTradingIntegrationsRoutes || !createWorkerAuditFn) {
+    throw new Error(
+      "Inbound email trading requires the injected trading-integrations dispatch ports (handleTradingIntegrationsRoutes + createWorkerAuditFn); refusing to process the email without them.",
+    );
+  }
   const targetUrl = new URL("/trading/email/inbound", "https://agent.internal");
   const response =
     (await handleTradingIntegrationsRoutes(
@@ -1124,17 +1238,23 @@ export async function handleCloudflareEmailMessage(
       new Request(targetUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to, subject, text, html, authenticationResults }),
+        body: JSON.stringify({
+          from,
+          to,
+          subject,
+          text,
+          html,
+          authenticationResults,
+        }),
       }),
       targetUrl,
       "/trading/email/inbound",
       INBOUND_EMAIL_SESSION_KEY,
-    )) ??
-    Response.json({ error: "Inbound email handler unavailable" }, { status: 500 });
+    )) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(
-      `Inbound email handler rejected the email (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`
+      `Inbound email handler rejected the email (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`,
     );
   }
   const result = (await response.json()) as EmailTradingResult;
@@ -1146,8 +1266,8 @@ export async function handleCloudflareEmailMessage(
     try {
       await message.reply(
         new Response(
-          `From: ${to}\r\nTo: ${from}\r\nSubject: ${result.responseSubject}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${result.responseHtml}`
-        ).body
+          `From: ${to}\r\nTo: ${from}\r\nSubject: ${result.responseSubject}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${result.responseHtml}`,
+        ).body,
       );
     } catch (e) {
       structuredLog.warn("emailAgent.message_reply_failed", {
@@ -1157,7 +1277,12 @@ export async function handleCloudflareEmailMessage(
     }
   } else {
     const sender = new ETradeEmailTradingService(env);
-    await sender.sendOutboundEmail(from, result.responseSubject, result.responseHtml, result.responseText);
+    await sender.sendOutboundEmail(
+      from,
+      result.responseSubject,
+      result.responseHtml,
+      result.responseText,
+    );
   }
 
   return result;

@@ -37,7 +37,7 @@ const BODY = [
   "Out of scope: none",
   "Reuse class: enhancement",
   "Dependencies: none",
-  "Generation: generated — family=supratik/flat-manual-generated; retires tests/flat_manual.test.ts; no new manual pin/census",
+  "Generation: generated — tests/supra/supratik/component/qa-generated-tools.property.small.i2.test.ts family=supratik/flat-manual-generated; retires tests/flat_manual.test.ts; no new manual pin/census",
   "Decision documentation: none — fixture body, no decision made",
   "ADD.md conformance: fixture",
 ].join("\n");

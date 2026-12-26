@@ -1,14 +1,4 @@
-/**
- * Generated mirrored contract (#8741): cases generated from
- * SUPRAPUB_DOOR_DEFINITIONS — every SupraPub operation is the
- * one CFO/CTO definition (defineDoor schema/permission/service,
- * frozen, retired spellings absent), SupraSec static scopes
- * derive from the same access declaration, and the derived
- * projection/catalogue/metadata cannot drift. Retires flat
- * tests/suprapub_door_registry_7647.test.ts title-preserved
- * (archived path-mirrored).
- */
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync as existsSync7827 } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   SUPRAPUB_DOOR_DEFINITIONS,
@@ -20,6 +10,18 @@ import {
 } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRAPUB_OPERATION_ACCESS } from "../../../../src/supra/suprapub/core/operationAccess";
 import { resolveToolScope } from "../../../../src/supra/suprasec/core/authz/mcpPermissionPorts";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
+/**
+ * Generated mirrored contract (#8741): cases generated from
+ * SUPRAPUB_DOOR_DEFINITIONS — every SupraPub operation is the
+ * one CFO/CTO definition (defineDoor schema/permission/service,
+ * frozen, retired spellings absent), SupraSec static scopes
+ * derive from the same access declaration, and the derived
+ * projection/catalogue/metadata cannot drift. Retires flat
+ * tests/suprapub_door_registry_7647.test.ts title-preserved
+ * (archived path-mirrored).
+ */
 
 describe("suprapub one definition (#8741)", () => {
   it.each(SUPRAPUB_DOOR_DEFINITIONS.map((d) => [d.mcpName, d] as const))(
@@ -158,5 +160,13 @@ describe("suprapub one definition (#8741)", () => {
     };
     expect(output.channel).toBe("social");
     expect(output.platforms).toHaveLength(5);
+  });
+});
+
+describe("suprapub seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "suprapub");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

@@ -11,7 +11,7 @@
  * - Honest status reporting: returns `delivered`, `not_configured`, `disabled`, or `failed` per channel.
  */
 
-import { vocabularyDefaults } from "../../../config/vocabulary";
+import { vocabularyDefaults } from "@supra/flo/vocabulary";
 import { createDeliverChannelSenders } from "./deliverJobs";
 import { getStoredEmailDestination, resolveEmailDestination } from "./userEmailDestination";
 import { channelDisabledError, resolveTenantChannelGate } from "../core/tenantChannelGate";
@@ -24,11 +24,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export type OrderNotificationStatus =
-  | "delivered"
-  | "deduped"
-  | "not_configured"
-  | "disabled"
-  | "failed";
+  "delivered" | "deduped" | "not_configured" | "disabled" | "failed";
 
 const MAX_ORDER_NOTIFICATION_DEDUP_KEYS = 2_000;
 const deliveredOrderNotificationKeys = new Set<string>();
@@ -148,7 +144,9 @@ export function formatOrderNotificationPayload(input: OrderExecutionNotification
     `• Origin: ${input.origin}`,
     ...(input.userLogin?.trim() ? [`• User: ${input.userLogin.trim()}`] : []),
     ...(input.triggerSource ? [`• Trigger: ${input.triggerSource}`] : []),
-    ...(input.scheduleId || input.taskId ? [`• Schedule / Task: ${input.scheduleId ?? input.taskId}`] : []),
+    ...(input.scheduleId || input.taskId
+      ? [`• Schedule / Task: ${input.scheduleId ?? input.taskId}`]
+      : []),
     ...(input.runId ? [`• Run ID: ${input.runId}`] : []),
     ...(input.traceId ? [`• Trace ID: ${input.traceId}`] : []),
     ...(input.strategy ? [`• Strategy: ${input.strategy}`] : []),
@@ -329,4 +327,3 @@ export async function notifyOrderExecution(
     email: emailReceipt,
   };
 }
-

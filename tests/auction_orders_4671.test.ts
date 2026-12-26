@@ -17,12 +17,13 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { auctionOrderMnemonic, advancedOrderType, validateAdvancedOrder } from "../src/trading/advancedOrders";
-import { AUCTION_TIME_IN_FORCE, TIME_IN_FORCE_VALUES } from "../src/trading/timeInForce";
 import {
-  ALL_TIME_IN_FORCE,
-  orderCapabilitiesFor,
-} from "../src/config/orderCapabilities";
+  auctionOrderMnemonic,
+  advancedOrderType,
+  validateAdvancedOrder,
+} from "../src/trading/advancedOrders";
+import { AUCTION_TIME_IN_FORCE, TIME_IN_FORCE_VALUES } from "../src/trading/timeInForce";
+import { ALL_TIME_IN_FORCE, orderCapabilitiesFor } from "../src/config/orderCapabilities";
 import { buildOrderPreviewBody } from "../src/client/trading/orderPreviewBody";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import {
@@ -31,7 +32,7 @@ import {
   etradeAuctionPriceType,
 } from "../src/trading/etrade/platform";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
@@ -54,23 +55,20 @@ type FetchCall = { url: string; init: any };
 
 function installAlpacaFetch(): FetchCall[] {
   const calls: FetchCall[] = [];
-  vi.stubGlobal(
-    "fetch",
-    async (url: string, init: any) => {
-      calls.push({ url, init });
-      const body = JSON.parse(String(init?.body ?? "{}"));
-      return Response.json({
-        id: `alpaca-order-${calls.length}`,
-        client_order_id: "alp_ord_4671",
-        symbol: body.symbol ?? "AAPL",
-        qty: String(body.qty ?? 1),
-        side: body.side ?? "buy",
-        type: body.type ?? "market",
-        time_in_force: body.time_in_force ?? "day",
-        status: "accepted",
-      });
-    },
-  );
+  vi.stubGlobal("fetch", async (url: string, init: any) => {
+    calls.push({ url, init });
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    return Response.json({
+      id: `alpaca-order-${calls.length}`,
+      client_order_id: "alp_ord_4671",
+      symbol: body.symbol ?? "AAPL",
+      qty: String(body.qty ?? 1),
+      side: body.side ?? "buy",
+      type: body.type ?? "market",
+      time_in_force: body.time_in_force ?? "day",
+      status: "accepted",
+    });
+  });
   return calls;
 }
 
@@ -115,13 +113,16 @@ describe("#4671 — one vocabulary across the ticket, the wire and the registry"
   });
 
   it("the ticket's list and the wire's list are the same values in the same order", () => {
-    expect(ALL_TIME_IN_FORCE.map((value) => value.toLowerCase())).toEqual([...TIME_IN_FORCE_VALUES]);
+    expect(ALL_TIME_IN_FORCE.map((value) => value.toLowerCase())).toEqual([
+      ...TIME_IN_FORCE_VALUES,
+    ]);
     expect(TIME_IN_FORCE_VALUES).toEqual(expect.arrayContaining([...AUCTION_TIME_IN_FORCE]));
   });
 
   it("the MCP place-order schema offers the auction values (one enum, not a copy)", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_order")!;
-    const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any) as any).properties.time_in_force.enum as string[];
+    const tool = getPlatformMcpTool("alpaca_place_order")!;
+    const enumValues = (zodSchemaToJsonSchema(tool.zodSchema) as any as any).properties
+      .time_in_force.enum as string[];
     for (const value of TIME_IN_FORCE_VALUES) expect(enumValues).toContain(value);
   });
 });
@@ -149,7 +150,9 @@ describe("#4671 — the capability matrix offers auction values only where suppo
     expect(live.supported).toBe(true);
     expect(live.timeInForce).toContain("CLS");
     expect(live.timeInForce).not.toContain("OPG");
-    expect(orderCapabilitiesFor({ brokerId: "public", mode: "paper", assetClass: "equity" }).supported).toBe(false);
+    expect(
+      orderCapabilitiesFor({ brokerId: "public", mode: "paper", assetClass: "equity" }).supported,
+    ).toBe(false);
   });
 
   it("the ticket body carries OPG for every broker that documents an auction", () => {
@@ -201,7 +204,10 @@ describe("#4671 — the registry decides the refusal, per broker", () => {
           const verdict = validateAdvancedOrder({
             type,
             broker,
-            params: { time_in_force: timeInForce, ...(type === "limit" ? { limit_price: 100 } : {}) },
+            params: {
+              time_in_force: timeInForce,
+              ...(type === "limit" ? { limit_price: 100 } : {}),
+            },
           });
           expect(verdict.ok, `${broker} ${type}+${timeInForce}`).toBe(true);
         }
@@ -221,7 +227,9 @@ describe("#4671 — the registry decides the refusal, per broker", () => {
   });
 
   it("refuses the pairs E*TRADE cannot express, naming the reason", () => {
-    expect(auctionOrderRefusal("STOP", "opg", false)).toMatch(/no auction price type for a STOP order/);
+    expect(auctionOrderRefusal("STOP", "opg", false)).toMatch(
+      /no auction price type for a STOP order/,
+    );
     expect(auctionOrderRefusal("MARKET", "opg", true)).toMatch(/equity orders/);
     expect(auctionOrderRefusal("MARKET", "opg", false)).toBeNull();
     expect(auctionOrderRefusal("MARKET", "day", false)).toBeNull();
@@ -229,7 +237,9 @@ describe("#4671 — the registry decides the refusal, per broker", () => {
 
   it("leaves the ordinary session terms alone on both brokers", () => {
     for (const broker of ["alpaca", "etrade"] as const) {
-      expect(validateAdvancedOrder({ type: "market", broker, params: { time_in_force: "day" } }).ok).toBe(true);
+      expect(
+        validateAdvancedOrder({ type: "market", broker, params: { time_in_force: "day" } }).ok,
+      ).toBe(true);
     }
   });
 });
@@ -244,20 +254,38 @@ describe("#4671 — Alpaca is sent the auction term on the wire", () => {
 
   it("sends time_in_force=opg for a MOO and =cls for a MOC", async () => {
     const calls = installAlpacaFetch();
-    const moo = await platform().placeOrderRemote({ ...base, orderType: "MARKET", timeInForce: "opg" });
+    const moo = await platform().placeOrderRemote({
+      ...base,
+      orderType: "MARKET",
+      timeInForce: "opg",
+    });
     expect(moo.success).toBe(true);
     expect(bodyOf(calls[0])).toMatchObject({ type: "market", time_in_force: "opg" });
 
-    const moc = await platform().placeOrderRemote({ ...base, orderType: "MARKET", timeInForce: "cls" });
+    const moc = await platform().placeOrderRemote({
+      ...base,
+      orderType: "MARKET",
+      timeInForce: "cls",
+    });
     expect(moc.success).toBe(true);
     expect(bodyOf(calls[1])).toMatchObject({ type: "market", time_in_force: "cls" });
   });
 
   it("carries the limit price for a LOO / LOC", async () => {
     const calls = installAlpacaFetch();
-    const loo = await platform().placeOrderRemote({ ...base, orderType: "LIMIT", limitPrice: 100, timeInForce: "opg", priceSource: { kind: "user" } });
+    const loo = await platform().placeOrderRemote({
+      ...base,
+      orderType: "LIMIT",
+      limitPrice: 100,
+      timeInForce: "opg",
+      priceSource: { kind: "user" },
+    });
     expect(loo.success).toBe(true);
-    expect(bodyOf(calls[0])).toMatchObject({ type: "limit", limit_price: 100, time_in_force: "opg" });
+    expect(bodyOf(calls[0])).toMatchObject({
+      type: "limit",
+      limit_price: 100,
+      time_in_force: "opg",
+    });
   });
 });
 
@@ -272,13 +300,18 @@ describe("#4957 — E*TRADE carries the auction as its documented PRICE TYPE", (
       vi.fn(async (url: string, init?: any) => {
         calls.push({ url, init });
         if (String(url).includes("/orders/place")) {
-          return new Response(JSON.stringify({ PlaceOrderResponse: { OrderIds: [{ orderId: 780001 }] } }), {
-            status: 200,
-          });
+          return new Response(
+            JSON.stringify({ PlaceOrderResponse: { OrderIds: [{ orderId: 780001 }] } }),
+            {
+              status: 200,
+            },
+          );
         }
         if (String(url).includes("/accounts/list")) {
           return new Response(
-            JSON.stringify({ AccountListResponse: { Accounts: { Account: [{ accountIdKey: "acct_4671" }] } } }),
+            JSON.stringify({
+              AccountListResponse: { Accounts: { Account: [{ accountIdKey: "acct_4671" }] } },
+            }),
             { status: 200 },
           );
         }
@@ -307,12 +340,20 @@ describe("#4957 — E*TRADE carries the auction as its documented PRICE TYPE", (
 
   it("a MOO places as priceType MARKET_ON_OPEN and a MOC as MARKET_ON_CLOSE", async () => {
     const calls = installPlaceFetch();
-    const moo = await platform().placeOrderRemote({ ...base, orderType: "MARKET", timeInForce: "opg" });
+    const moo = await platform().placeOrderRemote({
+      ...base,
+      orderType: "MARKET",
+      timeInForce: "opg",
+    });
     expect(moo.success).toBe(true);
     expect(placedOrder(calls[0]).priceType).toBe("MARKET_ON_OPEN");
     expect(placedOrder(calls[0]).limitPrice).toBeUndefined();
 
-    const moc = await platform().placeOrderRemote({ ...base, orderType: "MARKET", timeInForce: "cls" });
+    const moc = await platform().placeOrderRemote({
+      ...base,
+      orderType: "MARKET",
+      timeInForce: "cls",
+    });
     expect(moc.success).toBe(true);
     expect(placedOrder(calls[1]).priceType).toBe("MARKET_ON_CLOSE");
   });
@@ -344,7 +385,12 @@ describe("#4957 — E*TRADE carries the auction as its documented PRICE TYPE", (
 
   it("a STOP in an auction is refused by name and contacts nobody", async () => {
     const calls = installPlaceFetch();
-    const res = await platform().placeOrderRemote({ ...base, orderType: "STOP", stopPrice: 95, timeInForce: "opg" });
+    const res = await platform().placeOrderRemote({
+      ...base,
+      orderType: "STOP",
+      stopPrice: 95,
+      timeInForce: "opg",
+    });
     expect(res.success).toBe(false);
     expect(String(res.message)).toMatch(/no auction price type for a STOP order/);
     expect(calls).toHaveLength(0);
@@ -352,7 +398,11 @@ describe("#4957 — E*TRADE carries the auction as its documented PRICE TYPE", (
 
   it("an ordinary order is untouched: no auction key, no price type rewriting", async () => {
     const calls = installPlaceFetch();
-    const res = await platform().placeOrderRemote({ ...base, orderType: "MARKET", timeInForce: "day" });
+    const res = await platform().placeOrderRemote({
+      ...base,
+      orderType: "MARKET",
+      timeInForce: "day",
+    });
     expect(res.success).toBe(true);
     expect(placedOrder(calls[0]).priceType).toBe("MARKET");
   });

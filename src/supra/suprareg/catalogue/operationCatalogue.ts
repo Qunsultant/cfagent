@@ -38,7 +38,7 @@
  * route src/mcps/v2/server.ts uses).
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
-import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
+import { SUPRALIN_OPERATION_DECLARATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import { SUPRARSI_BROWSER_OPERATIONS } from "../../suprarsi/doors/browserToolMcpTools";
 import {
@@ -48,7 +48,7 @@ import {
   deriveSupraSecMcpToolName,
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
-import { SUPRASET_DOOR_OPERATIONS } from "@supra/set";
+import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
@@ -57,11 +57,7 @@ import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotM
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS } from "../../supraexe/doors/tradingMcpTools";
 import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
-import {
-  defineOperation,
-  type OperationDeclaration,
-  type OperationScope,
-} from "./operations";
+import { defineOperation, type OperationDeclaration, type OperationScope } from "./operations";
 
 export type { OperationDeclaration } from "./operations";
 export {
@@ -165,7 +161,7 @@ const screenerOperations = (): OperationDeclaration[] =>
       description: op.summary,
       inputSchema: op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
       outputSchema: op.responseSchema,
-      source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
+      source: "suprares/core/screenerOperations.ts:SCREENER_OPERATIONS",
     }),
   );
 
@@ -304,8 +300,8 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ),
   ...secOperations(),
   ...screenerOperations(),
-  ...SUPRASET_DOOR_OPERATIONS,
-  ...SUPRALIN_DOOR_OPERATIONS,
+  ...SUPRASET_OPERATION_DECLARATIONS,
+  ...SUPRALIN_OPERATION_DECLARATIONS,
   ...docOperations(),
   ...socOperations(),
   ...optionsCopilotOperations(),

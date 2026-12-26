@@ -102,17 +102,14 @@ import {
   type NasdaqUniverseDeps,
   type TradingType,
 } from "../trading";
-import type { OptionsScreenStepDeps } from "./optionsScreenEngine";
-import {
-  createOptionsScreenPorts,
-  type OptionsDeliverFn,
-  type OptionsShapeReportFn,
-  type OptionsStageStorage,
-} from "./optionsScreenPorts";
-import {
-  memoryStageClaims,
-  type OptionsScreenWorkflowDeps,
-} from "./optionsScreenWorkflow";
+import type { OptionsScreenStepDeps } from "./optionsScreenWorkflow";
+import { createOptionsScreenPorts } from "./optionsScreenPorts";
+import type {
+  OptionsDeliverFn,
+  OptionsShapeReportFn,
+  OptionsStageStorage,
+} from "./optionsScreenPortTypes";
+import { memoryStageClaims, type OptionsScreenWorkflowDeps } from "./optionsScreenWorkflow";
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
@@ -126,7 +123,7 @@ import { createGoalOptionsLegDelivery } from "./goalOptionsLeg";
 // which breaks the client bundle this module is reachable from
 // (#4066). The factory crosses the seam as an injected value from
 // the server-only caller (the resolving steps, #4450).
-import type { ManualOptionsResidencyInput } from "./manualOptionsResidency";
+import type { ManualOptionsResidencyInput } from "./optionsScreenPortTypes";
 import {
   createManualOptionsRecordBuilder,
   type ManualOptionsScreenCtx,
@@ -176,9 +173,7 @@ export function decodeOptionsRequestShape(
   request: unknown,
   runId: string,
 ): OptionsDecodedRequestShape {
-  const classInput = (
-    request as { classInput?: Record<string, unknown> } | null
-  )?.classInput;
+  const classInput = (request as { classInput?: Record<string, unknown> } | null)?.classInput;
   if (!classInput || typeof classInput !== "object") {
     throw new OptionsStepPortsError(
       "stage_request_unrecognized",
@@ -307,9 +302,8 @@ export function decodeUniverseDepsStageInput(
   request: unknown,
   runId: string,
 ): UniverseDepsStageInput | undefined {
-  const classInput = (
-    request as { classInput?: Record<string, unknown> } | null | undefined
-  )?.classInput;
+  const classInput = (request as { classInput?: Record<string, unknown> } | null | undefined)
+    ?.classInput;
   const value = classInput?.[UNIVERSE_DEPS_STAGE_INPUT_KEY];
   if (value === undefined) return undefined;
   return validateUniverseDepsStageInput(value, runId);
@@ -377,10 +371,7 @@ export interface BrokerStageInput {
  * environment token in the mode's place all refuse rather than
  * resolve to something the caller did not name.
  */
-export function validateBrokerStageInput(
-  value: unknown,
-  runId: string,
-): BrokerStageInput {
+export function validateBrokerStageInput(value: unknown, runId: string): BrokerStageInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new OptionsStepPortsError(
       "stage_request_unrecognized",
@@ -416,9 +407,8 @@ export function decodeBrokerStageInput(
   request: unknown,
   runId: string,
 ): BrokerStageInput | undefined {
-  const classInput = (
-    request as { classInput?: Record<string, unknown> } | null | undefined
-  )?.classInput;
+  const classInput = (request as { classInput?: Record<string, unknown> } | null | undefined)
+    ?.classInput;
   const value = classInput?.[BROKER_STAGE_INPUT_KEY];
   if (value === undefined) return undefined;
   return validateBrokerStageInput(value, runId);
@@ -429,10 +419,7 @@ export function decodeBrokerStageInput(
  * request. The caller's request is never mutated (the goal seam's
  * goalRunId stamp has the same copy semantics).
  */
-export function stampBrokerStageInput(
-  request: unknown,
-  broker: BrokerStageInput,
-): unknown {
+export function stampBrokerStageInput(request: unknown, broker: BrokerStageInput): unknown {
   const req = (
     request && typeof request === "object" && !Array.isArray(request) ? request : {}
   ) as Record<string, unknown>;
@@ -496,9 +483,8 @@ export interface RebuildOptionsStepDepsInput {
  * contribution to the wrong run (or none).
  */
 function goalRunIdFromGoalRequest(request: unknown, runId: string): string {
-  const goalRunId = (
-    request as { classInput?: { goalPlan?: { goalRunId?: unknown } } } | null
-  )?.classInput?.goalPlan?.goalRunId;
+  const goalRunId = (request as { classInput?: { goalPlan?: { goalRunId?: unknown } } } | null)
+    ?.classInput?.goalPlan?.goalRunId;
   if (typeof goalRunId !== "string" || goalRunId.length === 0) {
     throw new OptionsStepPortsError(
       "stage_port_unavailable",
@@ -514,18 +500,14 @@ function goalRunIdFromGoalRequest(request: unknown, runId: string): string {
  * not from a per-dispatch holder); the claims are fresh in-memory;
  * the queue is null unless supplied.
  */
-export function rebuildOptionsStepDeps(
-  input: RebuildOptionsStepDepsInput,
-): OptionsScreenStepDeps {
+export function rebuildOptionsStepDeps(input: RebuildOptionsStepDepsInput): OptionsScreenStepDeps {
   const { shape, storage } = input;
   // The manual leg's canonical leg, built once and shared by the
   // persist stage and the shapeReport re-record (one transport for
   // the row, #4060) — only for the manual shape, only when an env
   // is bound. A pure closure over env; building it performs no I/O.
   const manualCanonicalLeg =
-    shape === "manual" && input.env
-      ? createManualOptionsCanonicalLeg(input.env)
-      : undefined;
+    shape === "manual" && input.env ? createManualOptionsCanonicalLeg(input.env) : undefined;
   const stages =
     shape === "panel"
       ? createStrategyScreenPorts({
@@ -564,60 +546,62 @@ export function rebuildOptionsStepDeps(
               }),
             })
           : createOptionsScreenPorts({
-            // The manual leg's screener, constructed with the
-            // resolved universe deps when the run carries a
-            // universe stage input (#4473), as the goal shape
-            // above; without the input, discovery-mode screens
-            // fail at the screen stage with the #1378 error.
-            screener: new DynamicOptionsScreener(
-              input.chainSource,
-              undefined,
-              input.universeDeps,
-            ),
-            storage,
-            ...(input.env
-              ? {
-                  canonicalLeg: manualCanonicalLeg,
-                  // The record builder reads only ctx.env (the tenant
-                  // provider context); the rest of the ctx (getOrm /
-                  // getScreenerDoors) is never touched by the builder.
-                  record: createManualOptionsRecordBuilder({
-                    env: input.env,
-                  } as ManualOptionsScreenCtx),
-                }
-              : {}),
-            // #4450: the manual route's shapeReport/deliver rebuild
-            // in the residency from env + the stored request
-            // envelope + the stage storage, through the factory the
-            // caller injected — the guard no longer refuses them.
-            // No factory ⇒ the stages refuse at invocation with
-            // stage_port_unavailable (the control path, whose inline
-            // guard refuses them first), so the other six stages'
-            // ports still build.
-            ...(input.manualDeliveryFactory
-              ? input.manualDeliveryFactory({
-                  ...(input.env ? { env: input.env } : {}),
-                  storage,
-                  request: (
-                    input.request as { classInput?: { request?: unknown } } | null
-                  )?.classInput?.request,
-                  ...(manualCanonicalLeg ? { canonicalLeg: manualCanonicalLeg } : {}),
-                })
-              : {
-                  shapeReport: async () => {
-                    throw new OptionsStepPortsError(
-                      "stage_port_unavailable",
-                      `options run ${input.runId}: stage shapeReport of a manual-shape run needs the residency delivery builders, and this rebuild carries no delivery factory — dispatch through the manual route, or rebuild through the workflow host`,
-                    );
-                  },
-                  deliver: async () => {
-                    throw new OptionsStepPortsError(
-                      "stage_port_unavailable",
-                      `options run ${input.runId}: stage deliver of a manual-shape run needs the residency delivery builders, and this rebuild carries no delivery factory — dispatch through the manual route, or rebuild through the workflow host`,
-                    );
-                  },
-                }),
-          });
+              // The manual leg's screener, constructed with the
+              // resolved universe deps when the run carries a
+              // universe stage input (#4473), as the goal shape
+              // above; without the input, discovery-mode screens
+              // fail at the screen stage with the #1378 error.
+              screener: new DynamicOptionsScreener(
+                input.chainSource,
+                undefined,
+                input.universeDeps,
+              ),
+              storage,
+              ...(input.env
+                ? {
+                    canonicalLeg: manualCanonicalLeg,
+                    // The record builder reads only ctx.env (the tenant
+                    // provider context); the rest of the ctx (getOrm /
+                    // getScreenerDoors) is never touched by the builder.
+                    record: createManualOptionsRecordBuilder({
+                      env: input.env,
+                    } as ManualOptionsScreenCtx),
+                  }
+                : {}),
+              // #4450: the manual route's shapeReport/deliver rebuild
+              // in the residency from env + the stored request
+              // envelope + the stage storage, through the factory the
+              // caller injected — the guard no longer refuses them.
+              // No factory ⇒ the stages refuse at invocation with
+              // stage_port_unavailable (the control path, whose inline
+              // guard refuses them first), so the other six stages'
+              // ports still build.
+              ...(input.manualDeliveryFactory
+                ? input.manualDeliveryFactory({
+                    ...(input.env ? { env: input.env } : {}),
+                    storage,
+                    request: (
+                      input.request as {
+                        classInput?: { request?: unknown };
+                      } | null
+                    )?.classInput?.request,
+                    ...(manualCanonicalLeg ? { canonicalLeg: manualCanonicalLeg } : {}),
+                  })
+                : {
+                    shapeReport: async () => {
+                      throw new OptionsStepPortsError(
+                        "stage_port_unavailable",
+                        `options run ${input.runId}: stage shapeReport of a manual-shape run needs the residency delivery builders, and this rebuild carries no delivery factory — dispatch through the manual route, or rebuild through the workflow host`,
+                      );
+                    },
+                    deliver: async () => {
+                      throw new OptionsStepPortsError(
+                        "stage_port_unavailable",
+                        `options run ${input.runId}: stage deliver of a manual-shape run needs the residency delivery builders, and this rebuild carries no delivery factory — dispatch through the manual route, or rebuild through the workflow host`,
+                      );
+                    },
+                  }),
+            });
   return {
     runId: input.runId,
     ...(input.userLogin ? { userLogin: input.userLogin } : {}),

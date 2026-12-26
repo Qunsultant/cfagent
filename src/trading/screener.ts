@@ -7,7 +7,13 @@
  * - Local filtering only against fields supplied by the listing feed.
  */
 
-import type { StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeQuote, StockScreenGatherSummary } from "../types";
+import type {
+  StockScreenerFilter,
+  StockScreenResult,
+  ScreenedStockItem,
+  ETradeQuote,
+  StockScreenGatherSummary,
+} from "../types";
 import type { IMarketScreener } from "./interfaces";
 import { type NasdaqStockListing } from "@supra/tap";
 import { acquireUniverse, type NasdaqUniverseSeam } from "./screenerPipeline";
@@ -15,33 +21,69 @@ import { SECTOR_GICS_NAME, type SectorId } from "../supra/suprareg/catalogue/sec
 
 import {
   CURATED_STOCK_UNIVERSE,
-  YFINANCE_MARKET_UNIVERSE,
   getCuratedStockListings,
   getCuratedStockUniverse,
   setCuratedStockUniverse,
   getCuratedStockBySymbol,
   type CuratedStockSecurity,
-  type YFinanceSecurityDefinition,
 } from "../config/curatedStockUniverse";
 
-export type { CuratedStockSecurity, YFinanceSecurityDefinition };
-export { CURATED_STOCK_UNIVERSE, YFINANCE_MARKET_UNIVERSE, getCuratedStockListings, getCuratedStockUniverse, setCuratedStockUniverse, getCuratedStockBySymbol };
+export type { CuratedStockSecurity };
+export {
+  CURATED_STOCK_UNIVERSE,
+  getCuratedStockListings,
+  getCuratedStockUniverse,
+  setCuratedStockUniverse,
+  getCuratedStockBySymbol,
+};
 
 export function inferSectorFromCompanyName(name: string): string | undefined {
   if (!name) return undefined;
   const lower = name.toLowerCase();
-  if (/\b(semiconductor|semiconductors|micro|chips?|wafer|devices?)\b/i.test(lower)) return "Semiconductors";
-  if (/\b(technology|software|systems|cloud|data|cyber|network|computing|digital|platform|intelligence|ai)\b/i.test(lower)) return "Technology";
-  if (/\b(bank|bancorp|financial|capital|insurance|wealth|trust|holdings?|investment|credit)\b/i.test(lower)) return "Financial";
-  if (/\b(pharma|therapeutics|medical|health|care|biosciences?|biotech|clinical|hospital)\b/i.test(lower)) return "Healthcare";
-  if (/\b(energy|petroleum|oil|gas|pipeline|refining|drilling|solar|clean energy)\b/i.test(lower)) return "Energy";
-  if (/\b(retail|automotive|motors|motors?|apparel|entertainment|leisure|travel|hotel|restaurant)\b/i.test(lower)) return "Consumer Discretionary";
-  if (/\b(telecom|communications?|media|wireless|broadcasting)\b/i.test(lower)) return "Communication Services";
+  if (/\b(semiconductor|semiconductors|micro|chips?|wafer|devices?)\b/i.test(lower))
+    return "Semiconductors";
+  if (
+    /\b(technology|software|systems|cloud|data|cyber|network|computing|digital|platform|intelligence|ai)\b/i.test(
+      lower,
+    )
+  )
+    return "Technology";
+  if (
+    /\b(bank|bancorp|financial|capital|insurance|wealth|trust|holdings?|investment|credit)\b/i.test(
+      lower,
+    )
+  )
+    return "Financial";
+  if (
+    /\b(pharma|therapeutics|medical|health|care|biosciences?|biotech|clinical|hospital)\b/i.test(
+      lower,
+    )
+  )
+    return "Healthcare";
+  if (/\b(energy|petroleum|oil|gas|pipeline|refining|drilling|solar|clean energy)\b/i.test(lower))
+    return "Energy";
+  if (
+    /\b(retail|automotive|motors|motors?|apparel|entertainment|leisure|travel|hotel|restaurant)\b/i.test(
+      lower,
+    )
+  )
+    return "Consumer Discretionary";
+  if (/\b(telecom|communications?|media|wireless|broadcasting)\b/i.test(lower))
+    return "Communication Services";
   return undefined;
 }
 
-export function resolveStockSector(symbol: string, companyName?: string, rawSector?: string): string | undefined {
-  if (rawSector && rawSector.toLowerCase() !== "equities" && rawSector.toLowerCase() !== "unknown" && rawSector.trim() !== "") {
+export function resolveStockSector(
+  symbol: string,
+  companyName?: string,
+  rawSector?: string,
+): string | undefined {
+  if (
+    rawSector &&
+    rawSector.toLowerCase() !== "equities" &&
+    rawSector.toLowerCase() !== "unknown" &&
+    rawSector.trim() !== ""
+  ) {
     return rawSector;
   }
   const cleanSym = (symbol || "").trim().toUpperCase();
@@ -58,9 +100,14 @@ export function calculateDynamicRsi(
   high52?: number,
   low52?: number,
   changePercent: number = 0,
-  explicitRsi?: number
+  explicitRsi?: number,
 ): number | undefined {
-  if (explicitRsi !== undefined && Number.isFinite(explicitRsi) && explicitRsi >= 0 && explicitRsi <= 100) {
+  if (
+    explicitRsi !== undefined &&
+    Number.isFinite(explicitRsi) &&
+    explicitRsi >= 0 &&
+    explicitRsi <= 100
+  ) {
     return explicitRsi;
   }
   return undefined;
@@ -147,10 +194,16 @@ export class DynamicMarketScreener implements IMarketScreener {
    */
   private evaluateUniverse(
     universe: ScreenedStockItem[],
-    filter: StockScreenerFilter = {}
+    filter: StockScreenerFilter = {},
   ): StockScreenResult {
     const summaryParts: string[] = [];
-    const rejections: { symbol: string; reason: string; changePercent?: number; price?: number; rsi?: number }[] = [];
+    const rejections: {
+      symbol: string;
+      reason: string;
+      changePercent?: number;
+      price?: number;
+      rsi?: number;
+    }[] = [];
     let passedStocks: ScreenedStockItem[] = [];
 
     if (filter.search && filter.search.trim()) {
@@ -169,7 +222,7 @@ export class DynamicMarketScreener implements IMarketScreener {
     if (filter.maxPrice !== undefined) summaryParts.push(`Max price: $${filter.maxPrice}`);
     if (filter.minMarketCap !== undefined && filter.minMarketCap > 0) {
       summaryParts.push(
-        `Min Cap: >= $${filter.minMarketCap >= 1e9 ? (filter.minMarketCap / 1e12).toFixed(1) + "T" : filter.minMarketCap + "B"}`
+        `Min Cap: >= $${filter.minMarketCap >= 1e9 ? (filter.minMarketCap / 1e12).toFixed(1) + "T" : filter.minMarketCap + "B"}`,
       );
     }
     if (filter.maxPeRatio !== undefined && filter.maxPeRatio > 0) {
@@ -258,7 +311,10 @@ export class DynamicMarketScreener implements IMarketScreener {
       // 1. Search term check
       if (filter.search && filter.search.trim()) {
         const q = filter.search.trim().toLowerCase();
-        if (!stock.symbol.toLowerCase().includes(q) && !stock.companyName.toLowerCase().includes(q)) {
+        if (
+          !stock.symbol.toLowerCase().includes(q) &&
+          !stock.companyName.toLowerCase().includes(q)
+        ) {
           rejections.push({
             symbol: stock.symbol,
             reason: `Search mismatch for "${filter.search.trim()}"`,
@@ -318,38 +374,45 @@ export class DynamicMarketScreener implements IMarketScreener {
         // so resolve a sector-* id to its GICS name first. A legacy name
         // passes through unchanged.
         const rawSector = filter.sector.toLowerCase().trim();
-        const sec =
-          SECTOR_GICS_NAME[rawSector as SectorId]?.toLowerCase().trim() ?? rawSector;
+        const sec = SECTOR_GICS_NAME[rawSector as SectorId]?.toLowerCase().trim() ?? rawSector;
         const effectiveSector = resolveStockSector(stock.symbol, stock.companyName, stock.sector);
         stock.sector = effectiveSector;
         // Issue #950: no sector data means no sector verdict — pass, never reject.
         if (effectiveSector) {
-        const itemSec = effectiveSector.toLowerCase().trim();
-        const sectorMatches =
-          (sec === "semiconductors")
-            ? (itemSec === "semiconductors")
-            : (sec === "tech" || sec === "technology")
-            ? (itemSec === "technology" || itemSec === "semiconductors" || itemSec.includes("tech"))
-            : (sec === "financial" || sec === "financials" || sec === "finance" || sec === "financial services")
-            ? (itemSec === "financial" || itemSec === "financials" || itemSec === "financial services" || itemSec.includes("finan"))
-            : (sec === "consumer discretionary" || sec === "consumer")
-            ? (itemSec === "consumer discretionary" || itemSec.includes("consumer"))
-            : (sec === "communication services" || sec === "communication")
-            ? (itemSec === "communication services" || itemSec.includes("communication"))
-            : (sec === "healthcare" || sec === "health")
-            ? (itemSec === "healthcare" || itemSec.includes("health"))
-            : (sec === "energy")
-            ? (itemSec === "energy" || itemSec.includes("energy"))
-            : (itemSec === sec || itemSec.includes(sec) || sec.includes(itemSec));
-        if (!sectorMatches) {
-          rejections.push({
-            symbol: stock.symbol,
-            reason: `Sector "${stock.sector}" does not match requested "${filter.sector}"`,
-            price: stock.price,
-            changePercent: stock.changePercent,
-          });
-          continue;
-        }
+          const itemSec = effectiveSector.toLowerCase().trim();
+          const sectorMatches =
+            sec === "semiconductors"
+              ? itemSec === "semiconductors"
+              : sec === "tech" || sec === "technology"
+                ? itemSec === "technology" ||
+                  itemSec === "semiconductors" ||
+                  itemSec.includes("tech")
+                : sec === "financial" ||
+                    sec === "financials" ||
+                    sec === "finance" ||
+                    sec === "financial services"
+                  ? itemSec === "financial" ||
+                    itemSec === "financials" ||
+                    itemSec === "financial services" ||
+                    itemSec.includes("finan")
+                  : sec === "consumer discretionary" || sec === "consumer"
+                    ? itemSec === "consumer discretionary" || itemSec.includes("consumer")
+                    : sec === "communication services" || sec === "communication"
+                      ? itemSec === "communication services" || itemSec.includes("communication")
+                      : sec === "healthcare" || sec === "health"
+                        ? itemSec === "healthcare" || itemSec.includes("health")
+                        : sec === "energy"
+                          ? itemSec === "energy" || itemSec.includes("energy")
+                          : itemSec === sec || itemSec.includes(sec) || sec.includes(itemSec);
+          if (!sectorMatches) {
+            rejections.push({
+              symbol: stock.symbol,
+              reason: `Sector "${stock.sector}" does not match requested "${filter.sector}"`,
+              price: stock.price,
+              changePercent: stock.changePercent,
+            });
+            continue;
+          }
         }
       }
 
@@ -357,7 +420,8 @@ export class DynamicMarketScreener implements IMarketScreener {
       if (filter.minMarketCap !== undefined && filter.minMarketCap > 0) {
         const cap = stock.marketCap || 0;
         const normalizedCap = cap < 1e8 ? cap * 1e9 : cap;
-        const filterCap = filter.minMarketCap < 1e8 ? filter.minMarketCap * 1e9 : filter.minMarketCap;
+        const filterCap =
+          filter.minMarketCap < 1e8 ? filter.minMarketCap * 1e9 : filter.minMarketCap;
         if (normalizedCap < filterCap) {
           rejections.push({
             symbol: stock.symbol,
@@ -383,7 +447,10 @@ export class DynamicMarketScreener implements IMarketScreener {
       }
 
       // 5. Min RSI
-      if (filter.minRsi !== undefined && (effectiveRsi === undefined || effectiveRsi < filter.minRsi)) {
+      if (
+        filter.minRsi !== undefined &&
+        (effectiveRsi === undefined || effectiveRsi < filter.minRsi)
+      ) {
         rejections.push({
           symbol: stock.symbol,
           reason: `RSI-14 (${effectiveRsi?.toFixed(1) ?? "N/A"}) below minimum ${filter.minRsi}`,
@@ -395,7 +462,10 @@ export class DynamicMarketScreener implements IMarketScreener {
       }
 
       // 6. Max RSI
-      if (filter.maxRsi !== undefined && (effectiveRsi === undefined || effectiveRsi > filter.maxRsi)) {
+      if (
+        filter.maxRsi !== undefined &&
+        (effectiveRsi === undefined || effectiveRsi > filter.maxRsi)
+      ) {
         rejections.push({
           symbol: stock.symbol,
           reason: `RSI-14 (${effectiveRsi?.toFixed(1) ?? "N/A"}) exceeds maximum ${filter.maxRsi}`,
@@ -406,7 +476,9 @@ export class DynamicMarketScreener implements IMarketScreener {
         continue;
       }
 
-      const isMovers = filter.gainersLosers === "movers" || (Boolean(filter.gainersOnly) && Boolean(filter.losersOnly));
+      const isMovers =
+        filter.gainersLosers === "movers" ||
+        (Boolean(filter.gainersOnly) && Boolean(filter.losersOnly));
 
       // 7. Gainers Only: STRICT POSITIVE DAILY CHANGE REQUIRED
       if (!isMovers && (filter.gainersOnly || filter.gainersLosers === "gainers")) {
@@ -437,7 +509,11 @@ export class DynamicMarketScreener implements IMarketScreener {
       }
 
       // 9. Min Volume
-      if (filter.minVolume !== undefined && filter.minVolume > 0 && stock.volume < filter.minVolume) {
+      if (
+        filter.minVolume !== undefined &&
+        filter.minVolume > 0 &&
+        stock.volume < filter.minVolume
+      ) {
         rejections.push({
           symbol: stock.symbol,
           reason: `Volume (${stock.volume.toLocaleString()}) below minimum ${filter.minVolume.toLocaleString()}`,
@@ -469,9 +545,10 @@ export class DynamicMarketScreener implements IMarketScreener {
           continue;
         }
       } else if (filter.momentum === "high_relative_volume") {
-        const relativeVolume = stock.averageVolume && stock.averageVolume > 0
-          ? stock.volume / stock.averageVolume
-          : undefined;
+        const relativeVolume =
+          stock.averageVolume && stock.averageVolume > 0
+            ? stock.volume / stock.averageVolume
+            : undefined;
         if (relativeVolume === undefined || relativeVolume < 1.5) {
           rejections.push({
             symbol: stock.symbol,
@@ -493,7 +570,10 @@ export class DynamicMarketScreener implements IMarketScreener {
             changePercent: stock.changePercent,
           });
           continue;
-        } else if (filter.rsiFilter === "overbought" && (effectiveRsi === undefined || effectiveRsi <= 70)) {
+        } else if (
+          filter.rsiFilter === "overbought" &&
+          (effectiveRsi === undefined || effectiveRsi <= 70)
+        ) {
           rejections.push({
             symbol: stock.symbol,
             reason: `RSI (${effectiveRsi?.toFixed(1) ?? "N/A"}) not overbought (> 70)`,
@@ -501,7 +581,10 @@ export class DynamicMarketScreener implements IMarketScreener {
             changePercent: stock.changePercent,
           });
           continue;
-        } else if (filter.rsiFilter === "neutral" && (effectiveRsi === undefined || effectiveRsi < 35 || effectiveRsi > 70)) {
+        } else if (
+          filter.rsiFilter === "neutral" &&
+          (effectiveRsi === undefined || effectiveRsi < 35 || effectiveRsi > 70)
+        ) {
           rejections.push({
             symbol: stock.symbol,
             reason: `RSI (${effectiveRsi?.toFixed(1) ?? "N/A"}) not in neutral range [35, 70]`,
@@ -520,7 +603,8 @@ export class DynamicMarketScreener implements IMarketScreener {
       // gate with no band data fail-closes (unavailable, never zero).
       // evaluateUniverse itself sees no bar history — it gates on the
       // attached values, it never fabricates them.
-      const percentBGatingActive = filter.maxPercentB !== undefined || filter.minPercentB !== undefined;
+      const percentBGatingActive =
+        filter.maxPercentB !== undefined || filter.minPercentB !== undefined;
       if (percentBGatingActive) {
         const percentB = stock.percentB;
         if (percentB === undefined || !Number.isFinite(percentB)) {
@@ -558,13 +642,17 @@ export class DynamicMarketScreener implements IMarketScreener {
         const bandwidthMin = stock.bollingerBandwidthMin;
         const barsUsed = stock.bollingerBarsUsed;
         if (
-          bandwidth === undefined || !Number.isFinite(bandwidth) ||
-          bandwidthMin === undefined || !Number.isFinite(bandwidthMin) ||
-          barsUsed === undefined || !Number.isFinite(barsUsed)
+          bandwidth === undefined ||
+          !Number.isFinite(bandwidth) ||
+          bandwidthMin === undefined ||
+          !Number.isFinite(bandwidthMin) ||
+          barsUsed === undefined ||
+          !Number.isFinite(barsUsed)
         ) {
           rejections.push({
             symbol: stock.symbol,
-            reason: "Bollinger squeeze data unavailable — squeeze gate requested but no band data attached",
+            reason:
+              "Bollinger squeeze data unavailable — squeeze gate requested but no band data attached",
             price: stock.price,
             changePercent: stock.changePercent,
           });
@@ -712,8 +800,7 @@ export class DynamicMarketScreener implements IMarketScreener {
         if (biasScore === undefined) {
           rejections.push({
             symbol: stock.symbol,
-            reason:
-              "Composite bias unavailable — bias gate requested but no bias data attached",
+            reason: "Composite bias unavailable — bias gate requested but no bias data attached",
             price: stock.price,
             changePercent: stock.changePercent,
           });
@@ -739,7 +826,8 @@ export class DynamicMarketScreener implements IMarketScreener {
         if (deathCross === undefined) {
           rejections.push({
             symbol: stock.symbol,
-            reason: "Death-cross data unavailable — death-cross gate requested but no SMA data attached",
+            reason:
+              "Death-cross data unavailable — death-cross gate requested but no SMA data attached",
             price: stock.price,
             changePercent: stock.changePercent,
           });
@@ -766,7 +854,8 @@ export class DynamicMarketScreener implements IMarketScreener {
         if (triggered === undefined || vwapConfirmed === undefined) {
           rejections.push({
             symbol: stock.symbol,
-            reason: "ORB data unavailable — ORB gate requested but no intraday breakout data attached",
+            reason:
+              "ORB data unavailable — ORB gate requested but no intraday breakout data attached",
             price: stock.price,
             changePercent: stock.changePercent,
           });
@@ -791,7 +880,8 @@ export class DynamicMarketScreener implements IMarketScreener {
       // must reach the threshold, defaulting to the doc bound 2.0%
       // when only requirePreMarketMomentumGap is set. Bounds are
       // inclusive. A requested gate with no gap data fail-closes.
-      const gapGatingActive = filter.requirePreMarketMomentumGap || filter.minAbsGapPct !== undefined;
+      const gapGatingActive =
+        filter.requirePreMarketMomentumGap || filter.minAbsGapPct !== undefined;
       if (gapGatingActive) {
         const gap = stock.gapPercent;
         if (gap === undefined || !Number.isFinite(gap)) {
@@ -823,27 +913,36 @@ export class DynamicMarketScreener implements IMarketScreener {
         rsi14: effectiveRsi,
         rsi: effectiveRsi,
         changePeriod: stock.changePeriod || "1D (Regular Trading Day)",
-        previousClose: stock.previousClose || Number(((stock.lastPrice || stock.price) - stock.change).toFixed(2)),
+        previousClose:
+          stock.previousClose ||
+          Number(((stock.lastPrice || stock.price) - stock.change).toFixed(2)),
         rsiLookback: "14-Period Daily RSI",
         macdIndicatorVersion: "MACD (12, 26, 9 EMA)",
         validationStatus: "PASS_CONFIRMED",
-        signal: effectiveRsi !== undefined && effectiveRsi > 70
-          ? "OVERBOUGHT"
-          : effectiveRsi !== undefined && effectiveRsi < 35
-          ? "OVERSOLD_BOUNCE"
-          : stock.changePercent > 0.5
-          ? "BULLISH_MOMENTUM"
-          : "RANGE_BOUND",
+        signal:
+          effectiveRsi !== undefined && effectiveRsi > 70
+            ? "OVERBOUGHT"
+            : effectiveRsi !== undefined && effectiveRsi < 35
+              ? "OVERSOLD_BOUNCE"
+              : stock.changePercent > 0.5
+                ? "BULLISH_MOMENTUM"
+                : "RANGE_BOUND",
       });
     }
 
-    const isMovers = filter.gainersLosers === "movers" || (Boolean(filter.gainersOnly) && Boolean(filter.losersOnly));
+    const isMovers =
+      filter.gainersLosers === "movers" ||
+      (Boolean(filter.gainersOnly) && Boolean(filter.losersOnly));
     let moversData: { gainers: ScreenedStockItem[]; losers: ScreenedStockItem[] } | undefined;
 
     // Sorting
     if (isMovers) {
-      const gainers = passedStocks.filter((s) => s.changePercent > 0).sort((a, b) => b.changePercent - a.changePercent);
-      const losers = passedStocks.filter((s) => s.changePercent < 0).sort((a, b) => a.changePercent - b.changePercent);
+      const gainers = passedStocks
+        .filter((s) => s.changePercent > 0)
+        .sort((a, b) => b.changePercent - a.changePercent);
+      const losers = passedStocks
+        .filter((s) => s.changePercent < 0)
+        .sort((a, b) => a.changePercent - b.changePercent);
       moversData = { gainers: [...gainers], losers: [...losers] };
 
       passedStocks.sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent));
@@ -868,9 +967,10 @@ export class DynamicMarketScreener implements IMarketScreener {
       }
     }
 
-    const finalStocks = filter.limit !== undefined && filter.limit > 0
-      ? passedStocks.slice(0, filter.limit)
-      : passedStocks;
+    const finalStocks =
+      filter.limit !== undefined && filter.limit > 0
+        ? passedStocks.slice(0, filter.limit)
+        : passedStocks;
 
     return {
       totalScanned: universe.length,
@@ -895,7 +995,11 @@ export class DynamicMarketScreener implements IMarketScreener {
   /**
    * Evaluates screener filters against real quotes provided directly (e.g. from E*TRADE REST API)
    */
-  screenWithQuotes(quotes: ETradeQuote[], filter: StockScreenerFilter = {}, cacheResult = true): StockScreenResult {
+  screenWithQuotes(
+    quotes: ETradeQuote[],
+    filter: StockScreenerFilter = {},
+    cacheResult = true,
+  ): StockScreenResult {
     const universe = quotes.map((q) => {
       const rsi14 = calculateDynamicRsi(
         q.symbol,
@@ -903,7 +1007,7 @@ export class DynamicMarketScreener implements IMarketScreener {
         q.week52High,
         q.week52Low,
         q.changePercent,
-        q.rsi
+        q.rsi,
       );
       return {
         ...q,
@@ -914,8 +1018,21 @@ export class DynamicMarketScreener implements IMarketScreener {
         // data field) survives as data; snapshot quotes carry none and
         // keep the honest unavailable label, exactly as before.
         macdSignal: q.macdSignal || "MACD unavailable from listing feed",
-        signal: (rsi14 !== undefined && rsi14 > 70 ? "OVERBOUGHT" : rsi14 !== undefined && rsi14 < 35 ? "OVERSOLD_BOUNCE" : q.changePercent > 0.5 ? "BULLISH_MOMENTUM" : "RANGE_BOUND") as any,
-        technicalSignal: rsi14 === undefined ? "Daily quote momentum; RSI unavailable" : rsi14 < 35 ? "Oversold" : rsi14 > 70 ? "Overbought" : "RSI neutral",
+        signal: (rsi14 !== undefined && rsi14 > 70
+          ? "OVERBOUGHT"
+          : rsi14 !== undefined && rsi14 < 35
+            ? "OVERSOLD_BOUNCE"
+            : q.changePercent > 0.5
+              ? "BULLISH_MOMENTUM"
+              : "RANGE_BOUND") as any,
+        technicalSignal:
+          rsi14 === undefined
+            ? "Daily quote momentum; RSI unavailable"
+            : rsi14 < 35
+              ? "Oversold"
+              : rsi14 > 70
+                ? "Overbought"
+                : "RSI neutral",
         momentumScore: Math.round(50 + q.changePercent * 5),
         highlightReason: `${q.companyName} ${q.source || "market listing"}`,
       } as ScreenedStockItem;
@@ -941,7 +1058,7 @@ export class DynamicMarketScreener implements IMarketScreener {
 
   async screenLive(
     filter: StockScreenerFilter = {},
-    seam?: NasdaqUniverseSeam
+    seam?: NasdaqUniverseSeam,
   ): Promise<StockScreenResult> {
     // Unsupported-filter guard (manual-path-specific: the listing feed
     // cannot provide technical data). Behavior preserved.
@@ -952,11 +1069,19 @@ export class DynamicMarketScreener implements IMarketScreener {
       (filter.rsiFilter !== undefined && filter.rsiFilter !== "any") ||
       (filter.momentum !== undefined && filter.momentum !== "any");
 
-    if (filter.sector && !["all", "any"].includes(filter.sector.toLowerCase()) && hasTechnicalIndicators) {
+    if (
+      filter.sector &&
+      !["all", "any"].includes(filter.sector.toLowerCase()) &&
+      hasTechnicalIndicators
+    ) {
       unsupported.push("sector");
     }
     if (hasTechnicalIndicators) {
-      if (filter.minRsi !== undefined || filter.maxRsi !== undefined || (filter.rsiFilter && filter.rsiFilter !== "any")) {
+      if (
+        filter.minRsi !== undefined ||
+        filter.maxRsi !== undefined ||
+        (filter.rsiFilter && filter.rsiFilter !== "any")
+      ) {
         unsupported.push("RSI");
       }
       if (filter.momentum && filter.momentum !== "any") {
@@ -1155,8 +1280,14 @@ export class DynamicMarketScreener implements IMarketScreener {
               universeSymbols: quotes.map((quote) => quote.symbol),
               totalEvaluated: quotes.length,
               rejectedCount:
-                enriched.ledger.rejectedCount + excludedRejections.length + missingRejections.length,
-              rejections: [...enriched.ledger.rejections, ...excludedRejections, ...missingRejections],
+                enriched.ledger.rejectedCount +
+                excludedRejections.length +
+                missingRejections.length,
+              rejections: [
+                ...enriched.ledger.rejections,
+                ...excludedRejections,
+                ...missingRejections,
+              ],
             }
           : undefined,
         discovery: toDiscovery(),
@@ -1211,6 +1342,8 @@ export class DynamicMarketScreener implements IMarketScreener {
         source: "E*TRADE Market Data Feed",
       };
     }
-    throw new Error(`Quote data unavailable for '${cleanSym}'. No live or cached quote available from E*TRADE feed.`);
+    throw new Error(
+      `Quote data unavailable for '${cleanSym}'. No live or cached quote available from E*TRADE feed.`,
+    );
   }
 }

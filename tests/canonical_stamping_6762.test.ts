@@ -26,7 +26,7 @@
  *    fallback, symbol singular fallback.
  */
 import { describe, expect, it } from "vitest";
-import { resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { resolveJobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { canonicalJson, sha256Hex } from "../src/data/providerCapturePorts";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildRunDetail } from "../src/services/runDetails";
@@ -188,16 +188,24 @@ describe("6762-P03 binder + carrier defaultsApplied", () => {
       version: 1,
       stages: [{ kind: "feed", step: "custom.feed" }],
       parameters: [
-        { name: "source", label: "Source", type: "select", required: true, options: ["alpaca", "moomoo"] },
-        { name: "maxItems", label: "Max items", type: "number", default: { setting: "custom.maxItems" } },
+        {
+          name: "source",
+          label: "Source",
+          type: "select",
+          required: true,
+          options: ["alpaca", "moomoo"],
+        },
+        {
+          name: "maxItems",
+          label: "Max items",
+          type: "number",
+          default: { setting: "custom.maxItems" },
+        },
         { name: "deliver", label: "Deliver", type: "boolean", default: false },
       ],
     });
-    const bound = bindJobDefinitionParams(
-      spec,
-      { source: "alpaca" },
-      "owner",
-      (key) => (key === "custom.maxItems" ? 25 : undefined),
+    const bound = bindJobDefinitionParams(spec, { source: "alpaca" }, "owner", (key) =>
+      key === "custom.maxItems" ? 25 : undefined,
     );
     expect(bound.defaultsApplied).toEqual([
       { field: "maxItems", value: 25 },
@@ -212,11 +220,7 @@ describe("6762-P03 binder + carrier defaultsApplied", () => {
   });
 
   it("the run-input carrier surfaces defaultsApplied on the ephemeral definition", () => {
-    const def = buildFeedRunInputDefinition(
-      "yahoo-quotes",
-      { symbols: ["aapl"] },
-      "owner",
-    );
+    const def = buildFeedRunInputDefinition("yahoo-quotes", { symbols: ["aapl"] }, "owner");
     expect(def).not.toBeNull();
     expect(Array.isArray(def!.defaultsApplied)).toBe(true);
     // The carrier's bound params stay the run parameters; the
@@ -247,7 +251,10 @@ describe("6762-P04 feed lineage threading", () => {
     expect(linkage.freshness).toBe("2026-11-29T14:00:00.000Z");
     const outcome = shardOutcomeFromStageOutputs(
       "TECH",
-      { payload: { totalScanned: 2, opportunities: [] }, canonical: { "screener-report": "stored" } },
+      {
+        payload: { totalScanned: 2, opportunities: [] },
+        canonical: { "screener-report": "stored" },
+      },
       [],
       2,
       linkage,

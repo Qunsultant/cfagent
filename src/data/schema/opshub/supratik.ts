@@ -52,6 +52,11 @@ export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", 
 export const unifiedSchedules = sqliteTable(
   "unified_schedules",
   {
+    // #7827 item 5: SupraSet smart-seeding provenance columns lead
+    // (migration 20261225235900_supraset_seed_provenance_7827), one table.
+    seedHash: text("seed_hash"),
+    seedVersion: integer("seed_version"),
+    operatorModified: integer("operator_modified").default(0).notNull(),
     id: text("id").primaryKey(),
     kind: text("kind").notNull(),
     state: text("state").notNull(),

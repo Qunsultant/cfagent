@@ -15,14 +15,14 @@ resolved inside a SupraFlo file.
 
 ## Solution (slice status)
 
-| Slice | Issue | State |
-|---|---|---|
-| Foundation home + resolver move + doors | #7627 (sub-issue of #7313) | This PR |
-| Reference-implementation matrix | #7313 (CAIO) | Open, CAIO-owned |
-| Settings-key registration into SupraReg | #7628 follow-on | After CIO #7625 merges |
-| SupraPub webhook config through SupraSet | #7579 slice 2 | After PR #7623 merges |
-| Remaining config families converge | #6899 | Open programme |
-| `pub` deliver-job family | #7885 (under #7579) | This slice: values in `core/pubDeliverJobSettings.ts`, family on the one contract, existing door |
+| Slice                                    | Issue                      | State                                                                                            |
+| ---------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------ |
+| Foundation home + resolver move + doors  | #7627 (sub-issue of #7313) | This PR                                                                                          |
+| Reference-implementation matrix          | #7313 (CAIO)               | Open, CAIO-owned                                                                                 |
+| Settings-key registration into SupraReg  | #7628 follow-on            | After CIO #7625 merges                                                                           |
+| SupraPub webhook config through SupraSet | #7579 slice 2              | After PR #7623 merges                                                                            |
+| Remaining config families converge       | #6899                      | Open programme                                                                                   |
+| `pub` deliver-job family                 | #7885 (under #7579)        | This slice: values in `core/pubDeliverJobSettings.ts`, family on the one contract, existing door |
 
 ## Shape
 
@@ -52,8 +52,8 @@ boundary mirroring `@supra/pub`, pin
   (`agent_mcp_settings`); no second store, no data migration.
 - `doors/settingsDoor.ts` — the one read/write implementation
   behind `GET/POST /api/v2/set/settings/{family}` and the MCP
-  `set_settings_read`/`set_settings_write` tools, registered in
-  `src/supra/supravia/doorCatalogue.ts` (`SUPRASET_DOOR_ENTRY`).
+  `set_settings_read`/`set_settings_write` tools, declared in
+  `doors/operations.ts` (`SUPRASET_DOOR_ENTRY` derived, #7829).
 
 Resolution precedence is unchanged for every value:
 settings > env > recorded default. The Pipeline/Quota panels and
@@ -75,3 +75,12 @@ gate) per caller scope. Sequence with B1 #7885 deliver-job keys:
 union into the one `pub` family entry on rebase.
 
 Research DO exit (#8468): consumption/import-path only for this capability — SupraRes executor successor, semantics unchanged.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 7 file(s) under `src/supra/supraset/`
+(adapters/d1SettingsStore.ts, client.ts, doorCatalogue.ts, index.ts, mcp/settingsTools.ts, ports/settingsStore.ts, seeds/index.ts). Seed definitions live in `src/supra/supraset/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

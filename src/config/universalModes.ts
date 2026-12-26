@@ -155,10 +155,7 @@ import {
   type MarketDataSnapshotMode,
   type ResolvedMarketDataSwitch,
 } from "./marketDataModes";
-import {
-  levelsForSwitch,
-  type ScopeLevels,
-} from "./modeSwitch";
+import { levelsForSwitch, type ScopeLevels } from "./modeSwitch";
 import {
   NLQ_MODE_SWITCH,
   levelsForNlq,
@@ -247,7 +244,7 @@ import {
   type ResolvedScreenerNdGateForHost,
 } from "./screenerModes";
 import type { UniversalEnvContext } from "./environment";
-import type { CopilotRegistrationId } from "../services/copilotChannels";
+import type { CopilotRegistrationId } from "../services/copilotRegistration";
 
 /** The env record a boundary resolves modes from (the Worker env). */
 export type UniversalModesEnv = Record<string, unknown> | undefined;
@@ -459,7 +456,10 @@ function buildApiIngressSection(
 
 function buildAsyncJobSection(
   env: UniversalModesEnv,
-  scoped?: { httpDelivery?: HttpDeliveryScopedModes; jobList?: JobListScopedModes },
+  scoped?: {
+    httpDelivery?: HttpDeliveryScopedModes;
+    jobList?: JobListScopedModes;
+  },
 ): UniversalAsyncJobModes {
   return {
     // Section defaults "sync" / "count": the HTTP defaults; the tests
@@ -579,7 +579,12 @@ function buildMarketDataSection(
       "rest",
     ),
     research: resolveMarketDataResearchMode(
-      levelsForMarketDataSwitch(scoped, "research", undefined, env?.[MARKET_DATA_RESEARCH_MODE_SWITCH]),
+      levelsForMarketDataSwitch(
+        scoped,
+        "research",
+        undefined,
+        env?.[MARKET_DATA_RESEARCH_MODE_SWITCH],
+      ),
       "rest",
     ),
     bars: resolveMarketDataBarsMode(
@@ -587,7 +592,12 @@ function buildMarketDataSection(
       "rest",
     ),
     snapshot: resolveMarketDataSnapshotMode(
-      levelsForMarketDataSwitch(scoped, "snapshot", undefined, env?.[MARKET_DATA_SNAPSHOT_MODE_SWITCH]),
+      levelsForMarketDataSwitch(
+        scoped,
+        "snapshot",
+        undefined,
+        env?.[MARKET_DATA_SNAPSHOT_MODE_SWITCH],
+      ),
       "rest",
     ),
     alpacaReads: resolveAlpacaReadsMode(
@@ -601,10 +611,7 @@ function buildMarketDataSection(
   };
 }
 
-function buildNlqSection(
-  env: UniversalModesEnv,
-  scoped?: NlqScopedModes,
-): UniversalNlqModes {
+function buildNlqSection(env: UniversalModesEnv, scoped?: NlqScopedModes): UniversalNlqModes {
   return {
     mode: resolveNlqMode(levelsForNlq(scoped, undefined, env?.[NLQ_MODE_SWITCH])),
   };
@@ -669,7 +676,12 @@ function buildOtelSection(env: UniversalModesEnv): UniversalOtelModes {
   // The OTEL_SDK_DISABLED forcing, as the composition root applies it:
   // the switch may resolve ON while the effective master is OFF.
   const masterEnabled = otelSdkDisabled(env?.["OTEL_SDK_DISABLED"]) ? false : master.enabled;
-  return { master: { ...master, enabled: masterEnabled }, destinations, exporters, domains };
+  return {
+    master: { ...master, enabled: masterEnabled },
+    destinations,
+    exporters,
+    domains,
+  };
 }
 
 function buildPaymentsFlowSection(
@@ -694,10 +706,7 @@ function buildPrivacySection(
   };
 }
 
-function buildQuoteSection(
-  env: UniversalModesEnv,
-  scoped?: QuoteScopedModes,
-): UniversalQuoteModes {
+function buildQuoteSection(env: UniversalModesEnv, scoped?: QuoteScopedModes): UniversalQuoteModes {
   // Section defaults: the first-documented / test-legacy value per
   // switch (expiry "honour", the rest the natural first value).
   return {

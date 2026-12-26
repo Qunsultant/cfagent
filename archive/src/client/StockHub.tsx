@@ -1,11 +1,29 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { deepLinkHrefForNavNode } from "./deepLinks";
-import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
+import {
+  Skeleton,
+  Button,
+  Select,
+  TextInput,
+  Badge,
+  Card,
+  CardHeader,
+  Notice,
+  Checkbox,
+  FieldShell,
+  Flex,
+  Grid,
+  PageSection,
+  Stack,
+  Tabs,
+  TabPanel,
+} from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 import {
@@ -141,7 +159,8 @@ export function providerFellBackNotice(state: TenantProvidersState): string | nu
   );
 }
 
-export type StockHubTab = "stocks" | "new-screen" | "run-screen" | "research" | "patterns" | "opportunity-hunt" | "presets";
+export type StockHubTab =
+  "stocks" | "new-screen" | "run-screen" | "research" | "patterns" | "opportunity-hunt" | "presets";
 
 export const STOCK_HUB_TABS: readonly StockHubTab[] = [
   "stocks",
@@ -173,7 +192,6 @@ interface StockHubProps {
   initialTab?: StockHubTab;
   onTabChange?: (tab: StockHubTab) => void;
 }
-
 
 // Issue #212: a persisted autonomous screener run.
 // Issue #253: allStocks carries the full scanned set (not just standouts).
@@ -274,15 +292,19 @@ export function StockHub({
   // Tabbed browsing via the shared hook (S2, #2027): canonical param is
   // `view`; `screenerTab` (and `tab`) stay as read-only legacy aliases so
   // existing bookmarks and hash links keep resolving.
-  const { activeTab: hubTab, unknownView, visitedTabs, handleTabChange } =
-    useUrlSyncedTabs<StockHubTab>({
-      param: "view",
-      aliases: ["screenerTab", "tab"],
-      isValid: isValidStockHubTab,
-      registryTab: "stock-hub",
-      initialTab: initialTab ?? null,
-      onTabChange,
-    });
+  const {
+    activeTab: hubTab,
+    unknownView,
+    visitedTabs,
+    handleTabChange,
+  } = useUrlSyncedTabs<StockHubTab>({
+    param: "view",
+    aliases: ["screenerTab", "tab"],
+    isValid: isValidStockHubTab,
+    registryTab: "stock-hub",
+    initialTab: initialTab ?? null,
+    onTabChange,
+  });
 
   // Stock Hub serves stocks only; every tab here screens stocks.
   const assetClass: ScreeningAssetClass = "stocks";
@@ -358,7 +380,9 @@ export function StockHub({
     presetId?: string;
     presetName?: string;
   } | null>(null);
-  const [captureScheduleType, setCaptureScheduleType] = useState<"interval" | "cron" | "delayed" | "scheduled">("interval");
+  const [captureScheduleType, setCaptureScheduleType] = useState<
+    "interval" | "cron" | "delayed" | "scheduled"
+  >("interval");
   const [captureIntervalSeconds, setCaptureIntervalSeconds] = useState(3600);
   const [captureCron, setCaptureCron] = useState(() =>
     etToUtcCron({ hour: 9, minute: 30, daysOfWeek: "1-5" }),
@@ -402,7 +426,9 @@ export function StockHub({
   // (The request body, not just the filter: it also carries universe and
   // minScore, and exchange as a plain string — hence Record, not
   // StockScreenerFilter. The panel reads only its seven managed keys.)
-  const [lastSentStockFilters, setLastSentStockFilters] = useState<Record<string, unknown> | null>(null);
+  const [lastSentStockFilters, setLastSentStockFilters] = useState<Record<string, unknown> | null>(
+    null,
+  );
   // Issue #261: manual run result for the unified ScreenerResultsView.
   // Issue #6683: the default is the vocabulary default (nasdaq100), not
   // TECH — TECH is a sector, not a universe (#5515).
@@ -472,7 +498,8 @@ export function StockHub({
       .then((res) => (res.ok ? res.json() : { confirmations: [] }))
       .then((data: unknown) => {
         const list = (data as { confirmations?: unknown } | null)?.confirmations;
-        if (!cancelled) setRunConfirmations(Array.isArray(list) ? (list as RunDetailConfirmation[]) : []);
+        if (!cancelled)
+          setRunConfirmations(Array.isArray(list) ? (list as RunDetailConfirmation[]) : []);
       })
       .catch(() => {
         if (!cancelled) setRunConfirmations([]);
@@ -582,7 +609,11 @@ export function StockHub({
   // blocks the run with the coded NO_SCREENING_PROVIDER_FOR_TENANT
   // message (rendered below).
   useEffect(() => {
-    if (providerId !== "" && providers.length > 0 && !providers.some((provider) => provider.id === providerId)) {
+    if (
+      providerId !== "" &&
+      providers.length > 0 &&
+      !providers.some((provider) => provider.id === providerId)
+    ) {
       setProviderId("");
     }
   }, [providers, providerId]);
@@ -626,24 +657,32 @@ export function StockHub({
     // field is an explicit symbols run input (the feed fetches exactly
     // these); a single token stays the substring search it always was.
     ...(() => {
-      const tokens = symbolSearch.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean);
-      const isTickerList =
-        tokens.length > 1 && tokens.every((t) => /^[A-Z0-9./-]{1,16}$/i.test(t));
+      const tokens = symbolSearch
+        .split(/[\s,]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const isTickerList = tokens.length > 1 && tokens.every((t) => /^[A-Z0-9./-]{1,16}$/i.test(t));
       if (isTickerList) return { symbols: tokens.map((t) => t.toUpperCase()) };
       return providerSupportsFilter(activeProvider, assetClass, "search")
         ? { search: symbolSearch.trim() || undefined }
         : {};
     })(),
-    ...(providerSupportsFilter(activeProvider, assetClass, "limit") ? { limit: numberFilter(stockLimit) } : {}),
+    ...(providerSupportsFilter(activeProvider, assetClass, "limit")
+      ? { limit: numberFilter(stockLimit) }
+      : {}),
     ...(providerSupportsFilter(activeProvider, assetClass, "exchange") ? { exchange } : {}),
-    ...(providerSupportsFilter(activeProvider, assetClass, "price-range") ? {
-      minPrice: numberFilter(minPrice),
-      maxPrice: numberFilter(maxPrice),
-    } : {}),
-    ...(providerSupportsFilter(activeProvider, assetClass, "trend") ? {
-      gainersOnly: trend === "gainers" || undefined,
-      losersOnly: trend === "losers" || undefined,
-    } : {}),
+    ...(providerSupportsFilter(activeProvider, assetClass, "price-range")
+      ? {
+          minPrice: numberFilter(minPrice),
+          maxPrice: numberFilter(maxPrice),
+        }
+      : {}),
+    ...(providerSupportsFilter(activeProvider, assetClass, "trend")
+      ? {
+          gainersOnly: trend === "gainers" || undefined,
+          losersOnly: trend === "losers" || undefined,
+        }
+      : {}),
     // Issue #1496 (#940-B): enabled panel criteria only; a toggled-off
     // criterion is absent, never sent as a null/zero the engine would
     // misread. All seven fields genuinely filter on the manual path
@@ -691,9 +730,7 @@ export function StockHub({
       sector,
       maxItems: typeof merged.limit === "number" ? merged.limit : undefined,
       filters: captureFilters,
-      ...(appliedPreset
-        ? { presetId: appliedPreset.id, presetName: appliedPreset.name }
-        : {}),
+      ...(appliedPreset ? { presetId: appliedPreset.id, presetName: appliedPreset.name } : {}),
     });
     setScheduleCaptureOpen(true);
   };
@@ -729,15 +766,26 @@ export function StockHub({
     }
     setCaptureSubmitting(true);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
-        headers: {
-          "Content-Type": "application/json",
-          "x-environment": activeEnv,
-          ...(userLogin ? { "x-user-login": userLogin } : {}),
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/v2/tik/api_tik_schedule_create",
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "x-environment": activeEnv,
+            ...(userLogin ? { "x-user-login": userLogin } : {}),
+          },
+          body: {
+            operation: built.requestBody.callback ?? built.requestBody.operation,
+            cron: built.requestBody.cron,
+            provenance: built.requestBody,
+          } as never,
         },
-        body: { operation: built.requestBody.callback ?? built.requestBody.operation, cron: built.requestBody.cron, provenance: built.requestBody } as never,
-      });
-      if (response.ok && ((data as unknown as { success?: boolean })?.success || (data as unknown as { data?: { id?: string } })?.data?.id)) {
+      );
+      if (
+        response.ok &&
+        ((data as unknown as { success?: boolean })?.success ||
+          (data as unknown as { data?: { id?: string } })?.data?.id)
+      ) {
         setScheduleCaptureOpen(false);
         setCapturedScreen(null);
         setCaptureSuccess(
@@ -814,7 +862,9 @@ export function StockHub({
           version: appliedPattern.version,
         };
         if (appliedPattern.unmappedGuardrails.length > 0) {
-          requestBody.patternQualifications = patternQualificationLines(appliedPattern.unmappedGuardrails);
+          requestBody.patternQualifications = patternQualificationLines(
+            appliedPattern.unmappedGuardrails,
+          );
         }
       }
 
@@ -884,7 +934,9 @@ export function StockHub({
       if (isPaymentStarted(data)) {
         setPaymentStarted({ runRequestId: data.runRequestId, workflowId: data.workflowId });
         setShardedResults([]);
-        setSummary(`Payment started — run request ${data.runRequestId}. Complete the payment to start the run.`);
+        setSummary(
+          `Payment started — run request ${data.runRequestId}. Complete the payment to start the run.`,
+        );
         return;
       }
       if (!response.ok) {
@@ -892,12 +944,14 @@ export function StockHub({
         // Issue #2373 (S1b): the gate said payment is needed and
         // no checkout contact was supplied — show the email
         // prompt (retryPaid) instead of the bare 400 text.
-        if (isCheckoutEmailRequiredError(response.status, data.error, data.code)) setRetryPaid(true);
+        if (isCheckoutEmailRequiredError(response.status, data.error, data.code))
+          setRetryPaid(true);
         // Issue #4430 (S1a): a broker-gate 409 offers the switch to
         // the workflow-backed variant instead of the generic 409 text.
         // mapScreenErrorFromBody reads `error` or `message`, so the
         // coded reason survives whichever field the body carries.
-        if (isBrokerUnavailableError(response.status, data.error, data.code)) setOfferSwitchToYahoo(true);
+        if (isBrokerUnavailableError(response.status, data.error, data.code))
+          setOfferSwitchToYahoo(true);
         // Issue #3246: a 402 surfaces the upgrade offer (with the
         // run request id when the body carries one) instead of the
         // bare fixed string; every other error keeps the string.
@@ -937,7 +991,7 @@ export function StockHub({
             opportunities: (u.opportunities ?? []).map(mapRow),
             allStocks: (u.stocks ?? []).map(mapRow),
             discoveryMessage: u.discoveryMessage,
-          }))
+          })),
         );
         setManualResult(null);
         setSummary(`${shards.length} universes screened in parallel`);
@@ -964,7 +1018,10 @@ export function StockHub({
         allStocks: stockResults.map(mapRow),
         discoveryMessage: data.discoveryMessage,
       });
-      setSummary(data.filterSummary || `${data.totalScanned ?? 0} scanned · ${data.matchedCount ?? stockResults.length} matched`);
+      setSummary(
+        data.filterSummary ||
+          `${data.totalScanned ?? 0} scanned · ${data.matchedCount ?? stockResults.length} matched`,
+      );
       onStocksLoaded?.(stockResults);
       void loadAuto();
     } catch (cause) {
@@ -989,9 +1046,13 @@ export function StockHub({
     try {
       const res = await checkPayment(paymentStarted.runRequestId);
       if (res.paid && res.delivered) {
-        setPaymentCheck("Payment verified — the run is starting. Results will appear in Stocks history and your delivery targets.");
+        setPaymentCheck(
+          "Payment verified — the run is starting. Results will appear in Stocks history and your delivery targets.",
+        );
       } else if (res.paid && !res.delivered) {
-        setPaymentCheck("Payment verified, but the run could not be woken yet. Tap Check payment status again to retry.");
+        setPaymentCheck(
+          "Payment verified, but the run could not be woken yet. Tap Check payment status again to retry.",
+        );
       } else {
         setPaymentCheck(
           `Not paid yet (checkout state: ${res.state ?? "unknown"}).${res.paymentUrl ? " Use the payment link below, then check again." : " Complete the payment for this request, then check again."}`,
@@ -1075,394 +1136,546 @@ export function StockHub({
           defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
         />
       )}
-      {unknownView === null && (<>
-
-      {/* Tabbed Browsing Panels — reference multi-tab state retention:
+      {unknownView === null && (
+        <>
+          {/* Tabbed Browsing Panels — reference multi-tab state retention:
           Panels mount on first visit and stay preserved in the DOM with role="tabpanel",
           id, and aria-labelledby linking back to their corresponding tab button. */}
 
-      {/* 1. Stocks Screener Panel */}
-      {visitedTabs.has("stocks") && (
-        <TabPanel idBase="cap" tabId="stocks" active={hubTab === "stocks"} retain>
-          <Stack gap="3">
-          {/* Issue #1328: morning digest above the runs panel — one briefing
+          {/* 1. Stocks Screener Panel */}
+          {visitedTabs.has("stocks") && (
+            <TabPanel idBase="cap" tabId="stocks" active={hubTab === "stocks"} retain>
+              <Stack gap="3">
+                {/* Issue #1328: morning digest above the runs panel — one briefing
               of last night's runs, linking each entry to its run detail
               (child 3) and held items to the pending-review queue (child 1).
               Issue #2438: the detail card's back-to-digest control scrolls
               back here. */}
-          <div id="morning-digest">
-            <MorningDigest
-              runs={autoRuns}
-              onSelectRun={(timestamp) => {
-                setSelectedAutoTs(timestamp);
-                if (typeof document !== "undefined") {
-                  document.getElementById("selected-run-detail")?.scrollIntoView?.({ block: "start" });
-                }
-              }}
-              onViewQueue={() => navigateToTab("reports")}
-            />
-          </div>
-          {/* Issue #212: autonomous screener panel — retained run history. */}
-          <Card>
-            <CardHeader
-              title="Autonomous screen"
-              subtitle={`${autoHistoryLimit === null ? "" : `Retained history shows up to ${autoHistoryLimit} runs. `}Newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds.`}
-            />
-            {autoLoading ? (
-              <Stack role="status" aria-label="Loading latest autonomous run" gap="2">
-                <p className="ui-meta">Loading latest autonomous run…</p>
-                <Skeleton lines={3} />
-              </Stack>
-            ) : autoError ? (
-              <Stack gap="2">
-                <Notice tone="danger" density="compact" onDismiss={() => setAutoError(null)}>
-                  {autoError}
-                </Notice>
-                <Button variant="secondary" size="sm" onClick={() => void retryAuto()}>
-                  Retry
-                </Button>
-              </Stack>
-            ) : autoRuns.length === 0 ? (
-              <p className="ui-meta">
-                No screener runs recorded yet. Runs appear here when a manual or scheduled screen completes.
-              </p>
-            ) : (
-              <Stack gap="3">
-                {/* Issue #2075: what the counts mean — scanned is symbols
+                <div id="morning-digest">
+                  <MorningDigest
+                    runs={autoRuns}
+                    onSelectRun={(timestamp) => {
+                      setSelectedAutoTs(timestamp);
+                      if (typeof document !== "undefined") {
+                        document
+                          .getElementById("selected-run-detail")
+                          ?.scrollIntoView?.({ block: "start" });
+                      }
+                    }}
+                    onViewQueue={() => navigateToTab("reports")}
+                  />
+                </div>
+                {/* Issue #212: autonomous screener panel — retained run history. */}
+                <Card>
+                  <CardHeader
+                    title="Autonomous screen"
+                    subtitle={`${autoHistoryLimit === null ? "" : `Retained history shows up to ${autoHistoryLimit} runs. `}Newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds.`}
+                  />
+                  {autoLoading ? (
+                    <Stack role="status" aria-label="Loading latest autonomous run" gap="2">
+                      <p className="ui-meta">Loading latest autonomous run…</p>
+                      <Skeleton lines={3} />
+                    </Stack>
+                  ) : autoError ? (
+                    <Stack gap="2">
+                      <Notice tone="danger" density="compact" onDismiss={() => setAutoError(null)}>
+                        {autoError}
+                      </Notice>
+                      <Button variant="secondary" size="sm" onClick={() => void retryAuto()}>
+                        Retry
+                      </Button>
+                    </Stack>
+                  ) : autoRuns.length === 0 ? (
+                    <p className="ui-meta">
+                      No screener runs recorded yet. Runs appear here when a manual or scheduled
+                      screen completes.
+                    </p>
+                  ) : (
+                    <Stack gap="3">
+                      {/* Issue #2075: what the counts mean — scanned is symbols
                     evaluated, matched is passed the screen's filters,
                     standout is flagged opportunities. */}
-                <p className="ui-meta">
-                  Scanned = symbols evaluated · Matched = passed the screen's filters · Standout = flagged opportunities
-                </p>
-                {/* Issue #125: per-run history — every retained run is
+                      <p className="ui-meta">
+                        Scanned = symbols evaluated · Matched = passed the screen's filters ·
+                        Standout = flagged opportunities
+                      </p>
+                      {/* Issue #125: per-run history — every retained run is
                     selectable (newest first), across universes. Selecting a
                     run swaps the results view + PDF + exports below to that
                     run. Issue #2438: this compact list IS the history —
                     the #830 grouped universe cards duplicated it and are
                     gone. */}
-                <Stack aria-label="Screener run history" gap="2">
-                  {autoRuns.map((run) => {
-                    const status = screenRunStatus(run);
-                    const isSelected = selectedAutoRun?.timestamp === run.timestamp;
-                    const oppCount = run.opportunities?.length ?? 0;
-                    return (
-                      <Card key={run.timestamp} padding="sm">
-                        <Button
-                          type="button"
-                          variant={isSelected ? "primary" : "secondary"}
-                          size="sm"
-                          aria-pressed={isSelected}
-                          onClick={() => setSelectedAutoTs(run.timestamp)}
-                        >
-                          <Flex justify="between" align="center" gap="2" wrap>
-                            <Stack gap="1">
-                              <strong>
-                                {new Date(run.timestamp).toLocaleString()} ·{" "}
-                                {(run.universe || "nasdaq100").toUpperCase()}
-                              </strong>
-                              <span className="ui-meta">
-                                {run.sector && run.sector !== "ALL" ? `${run.sector} sector · ` : ""}
-                                {run.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
-                                {run.totalScanned ?? 0} scanned · {run.matchedCount ?? 0} matched · {oppCount} standout
-                              </span>
-                            </Stack>
-                            <Flex align="center" gap="2">
-                              <Badge tone={status === "success" ? "success" : status === "partial" ? "warning" : "danger"}>
-                                {SCREEN_RUN_STATUS_LABELS[status]}
-                              </Badge>
-                              <span>{isSelected ? "Viewing" : "View"}</span>
-                            </Flex>
-                          </Flex>
-                        </Button>
-                      </Card>
-                    );
-                  })}
-                </Stack>
-                {/* Issue #2438: ONE detail card with a single heading
+                      <Stack aria-label="Screener run history" gap="2">
+                        {autoRuns.map((run) => {
+                          const status = screenRunStatus(run);
+                          const isSelected = selectedAutoRun?.timestamp === run.timestamp;
+                          const oppCount = run.opportunities?.length ?? 0;
+                          return (
+                            <Card key={run.timestamp} padding="sm">
+                              <Button
+                                type="button"
+                                variant={isSelected ? "primary" : "secondary"}
+                                size="sm"
+                                aria-pressed={isSelected}
+                                onClick={() => setSelectedAutoTs(run.timestamp)}
+                              >
+                                <Flex justify="between" align="center" gap="2" wrap>
+                                  <Stack gap="1">
+                                    <strong>
+                                      {new Date(run.timestamp).toLocaleString()} ·{" "}
+                                      {(
+                                        run.universe || vocabularyDefaults().universe
+                                      ).toUpperCase()}
+                                    </strong>
+                                    <span className="ui-meta">
+                                      {run.sector && run.sector !== "ALL"
+                                        ? `${run.sector} sector · `
+                                        : ""}
+                                      {run.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
+                                      {run.totalScanned ?? 0} scanned · {run.matchedCount ?? 0}{" "}
+                                      matched · {oppCount} standout
+                                    </span>
+                                  </Stack>
+                                  <Flex align="center" gap="2">
+                                    <Badge
+                                      tone={
+                                        status === "success"
+                                          ? "success"
+                                          : status === "partial"
+                                            ? "warning"
+                                            : "danger"
+                                      }
+                                    >
+                                      {SCREEN_RUN_STATUS_LABELS[status]}
+                                    </Badge>
+                                    <span>{isSelected ? "Viewing" : "View"}</span>
+                                  </Flex>
+                                </Flex>
+                              </Button>
+                            </Card>
+                          );
+                        })}
+                      </Stack>
+                      {/* Issue #2438: ONE detail card with a single heading
                     hierarchy — outcome Badge, trigger, counts, tables,
                     artifacts, delivery — instead of two competing
                     cards. RunDetailView renders bare (artifacts +
                     delivery only); this card carries the heading and
                     the outcome row. */}
-                {selectedAutoRun && (
-                  <div id="selected-run-detail" aria-label="Selected job run data">
-                    <Card>
-                      <Stack gap="3">
-                        <CardHeader title="Run detail" />
-                        <Flex align="center" gap="2" wrap>
-                        <Badge
-                          tone={
-                            screenRunStatus(selectedAutoRun) === "success"
-                              ? "success"
-                              : screenRunStatus(selectedAutoRun) === "partial"
-                              ? "warning"
-                              : "danger"
-                          }
-                        >
-                          {SCREEN_RUN_STATUS_LABELS[screenRunStatus(selectedAutoRun)]}
-                        </Badge>
-                        <span>
-                          {selectedAutoRun.matchedCount} matched of {selectedAutoRun.totalScanned} scanned
-                        </span>
-                        <span className="ui-meta">
-                          {(selectedAutoRun.universe || "nasdaq100").toUpperCase()}
-                          {selectedAutoRun.sector && selectedAutoRun.sector !== "ALL" ? ` · ${selectedAutoRun.sector}` : ""}
-                          {" · "}
-                          {selectedAutoRun.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
-                          {new Date(selectedAutoRun.timestamp).toLocaleString()}
-                        </span>
-                        </Flex>
-                        <ScreenerResultsView
-                          result={{ ...selectedAutoRun, trigger: selectedAutoRun.trigger ?? "scheduled" }}
-                        />
-                        <RunDetailView
-                          run={selectedAutoRun}
-                          confirmations={runConfirmations}
-                          confirmationsLoading={runConfirmationsLoading}
-                          chrome="bare"
-                          replayRunId={`screener:${selectedAutoRun.timestamp}`}
-                        />
+                      {selectedAutoRun && (
+                        <div id="selected-run-detail" aria-label="Selected job run data">
+                          <Card>
+                            <Stack gap="3">
+                              <CardHeader title="Run detail" />
+                              <Flex align="center" gap="2" wrap>
+                                <Badge
+                                  tone={
+                                    screenRunStatus(selectedAutoRun) === "success"
+                                      ? "success"
+                                      : screenRunStatus(selectedAutoRun) === "partial"
+                                        ? "warning"
+                                        : "danger"
+                                  }
+                                >
+                                  {SCREEN_RUN_STATUS_LABELS[screenRunStatus(selectedAutoRun)]}
+                                </Badge>
+                                <span>
+                                  {selectedAutoRun.matchedCount} matched of{" "}
+                                  {selectedAutoRun.totalScanned} scanned
+                                </span>
+                                <span className="ui-meta">
+                                  {(
+                                    selectedAutoRun.universe || vocabularyDefaults().universe
+                                  ).toUpperCase()}
+                                  {selectedAutoRun.sector && selectedAutoRun.sector !== "ALL"
+                                    ? ` · ${selectedAutoRun.sector}`
+                                    : ""}
+                                  {" · "}
+                                  {selectedAutoRun.trigger === "manual"
+                                    ? "Manual"
+                                    : "Scheduled"} ·{" "}
+                                  {new Date(selectedAutoRun.timestamp).toLocaleString()}
+                                </span>
+                              </Flex>
+                              <ScreenerResultsView
+                                result={{
+                                  ...selectedAutoRun,
+                                  trigger: selectedAutoRun.trigger ?? "scheduled",
+                                }}
+                              />
+                              <RunDetailView
+                                run={selectedAutoRun}
+                                confirmations={runConfirmations}
+                                confirmationsLoading={runConfirmationsLoading}
+                                chrome="bare"
+                                replayRunId={`screener:${selectedAutoRun.timestamp}`}
+                              />
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  if (typeof document !== "undefined") {
+                                    document
+                                      .getElementById("morning-digest")
+                                      ?.scrollIntoView?.({ block: "start" });
+                                  }
+                                }}
+                              >
+                                Back to digest
+                              </Button>
+                            </Stack>
+                          </Card>
+                        </div>
+                      )}
+                    </Stack>
+                  )}
+                </Card>
+                {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-hub&view=new-screen). */}
+                <Stack gap="2">
+                  <Card>
+                    <CardHeader
+                      title="Run a new screen"
+                      subtitle="Execute a manual stock screen with custom filters, presets, and delivery targets."
+                      meta={
                         <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => handleTabChange("new-screen")}
+                        >
+                          Run a new screen &rarr;
+                        </Button>
+                      }
+                    />
+                  </Card>
+                  {/* Issue #2723: Provider connectivity consolidated into Platform Admin -> Data Providers. */}
+                  <Card id="provider-dashboard">
+                    <CardHeader
+                      title="Provider connectivity & health"
+                      subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Data Hub."
+                      meta={
+                        <Button
+                          href={deepLinkHrefForNavNode("data-hub", "data-providers")}
                           variant="secondary"
                           size="sm"
-                          onClick={() => {
-                            if (typeof document !== "undefined") {
-                              document.getElementById("morning-digest")?.scrollIntoView?.({ block: "start" });
-                            }
-                          }}
                         >
-                          Back to digest
+                          View Data Providers &rarr;
                         </Button>
-                      </Stack>
-                    </Card>
-                  </div>
-                )}
+                      }
+                    />
+                  </Card>
+                </Stack>
               </Stack>
-            )}
-          </Card>
-          {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-hub&view=new-screen). */}
-          <Stack gap="2">
-            <Card>
-              <CardHeader
+            </TabPanel>
+          )}
+
+          {/* 1b. Run a New Screen Panel (Issue #2746) */}
+          {(visitedTabs.has("new-screen") || visitedTabs.has("run-screen")) && (
+            <TabPanel
+              idBase="cap"
+              tabId="new-screen"
+              active={hubTab === "new-screen" || hubTab === "run-screen"}
+              retain
+            >
+              <PageSection
                 title="Run a new screen"
-                subtitle="Execute a manual stock screen with custom filters, presets, and delivery targets."
-                meta={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleTabChange("new-screen")}
-                  >
-                    Run a new screen &rarr;
-                  </Button>
-                }
-              />
-            </Card>
-            {/* Issue #2723: Provider connectivity consolidated into Platform Admin -> Data Providers. */}
-            <Card id="provider-dashboard">
-              <CardHeader
-                title="Provider connectivity & health"
-                subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Data Hub."
-                meta={
-                  <Button href={deepLinkHrefForNavNode("data-hub", "data-providers")} variant="secondary" size="sm">
-                    View Data Providers &rarr;
-                  </Button>
-                }
-              />
-            </Card>
-          </Stack>
-          </Stack>
-        </TabPanel>
-      )}
+                description="Choose a universe, refine the criteria, then run it once or schedule it."
+              >
+                <Stack gap="4">
+                  <p className="ui-footnote">
+                    Provider health: see the{" "}
+                    <a href={deepLinkHrefForNavNode("data-hub", "data-providers")}>
+                      provider dashboard
+                    </a>{" "}
+                    in Data Hub.
+                  </p>
+                  {appliedPattern && (
+                    <Notice
+                      tone={appliedPattern.unmappedGuardrails.length > 0 ? "warning" : "success"}
+                      density="compact"
+                    >
+                      Pattern {appliedPattern.patternId} (v{appliedPattern.version}) applied — the
+                      criteria below carry its filter.
+                      {appliedPattern.unmappedGuardrails.length > 0 && (
+                        <>
+                          {" "}
+                          Qualified run: this pattern's guardrails below are NOT enforced by this
+                          screen and will be recorded as a run qualification, never silently
+                          dropped:
+                          <ul>
+                            {patternQualificationLines(appliedPattern.unmappedGuardrails).map(
+                              (line) => (
+                                <li key={line}>{line}</li>
+                              ),
+                            )}
+                          </ul>
+                        </>
+                      )}
+                    </Notice>
+                  )}
+                  {noScreeningProvider && (
+                    <Notice tone="warning" density="compact">
+                      {noScreeningProviderMessage(tenantProvidersState.dataProviderId)}
+                    </Notice>
+                  )}
+                  {fellBackNotice !== null && (
+                    <Notice tone="warning" density="compact">
+                      {fellBackNotice}
+                    </Notice>
+                  )}
+                  <form onSubmit={(event) => void runScreen(event)}>
+                    <Stack gap="4">
+                      <Card>
+                        <CardHeader
+                          title="Universe & filters"
+                          subtitle="Choose the market universe, provider, and screening limits."
+                        />
+                        <Grid autoFit minColumnWidth="sm" gap="2">
+                          <Select
+                            label="Data provider / API"
+                            value={providerId}
+                            onChange={(event) => setProviderId(event.target.value)}
+                          >
+                            {providers.map((provider) => (
+                              <option key={provider.id} value={provider.id}>
+                                {provider.label}
+                              </option>
+                            ))}
+                          </Select>
 
-      {/* 1b. Run a New Screen Panel (Issue #2746) */}
-      {(visitedTabs.has("new-screen") || visitedTabs.has("run-screen")) && (
-        <TabPanel
-          idBase="cap"
-          tabId="new-screen"
-          active={hubTab === "new-screen" || hubTab === "run-screen"}
-          retain
-        >
-          <PageSection
-          title="Run a new screen"
-            description="Choose a universe, refine the criteria, then run it once or schedule it."
-          >
-          <Stack gap="4">
-            <p className="ui-footnote">
-              Provider health: see the <a href={deepLinkHrefForNavNode("data-hub", "data-providers")}>provider dashboard</a> in Data Hub.
-            </p>
-            {appliedPattern && (
-              <Notice tone={appliedPattern.unmappedGuardrails.length > 0 ? "warning" : "success"} density="compact">
-                Pattern {appliedPattern.patternId} (v{appliedPattern.version}) applied — the criteria below carry its filter.
-                {appliedPattern.unmappedGuardrails.length > 0 && (
-                  <>
-                    {" "}Qualified run: this pattern's guardrails below are NOT enforced by this screen and will be recorded
-                    as a run qualification, never silently dropped:
-                    <ul>
-                      {patternQualificationLines(appliedPattern.unmappedGuardrails).map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </Notice>
-            )}
-            {noScreeningProvider && (
-              <Notice tone="warning" density="compact">
-                {noScreeningProviderMessage(tenantProvidersState.dataProviderId)}
-              </Notice>
-            )}
-            {fellBackNotice !== null && (
-              <Notice tone="warning" density="compact">
-                {fellBackNotice}
-              </Notice>
-            )}
-            <form onSubmit={(event) => void runScreen(event)}>
-              <Stack gap="4">
-              <Card>
-                <CardHeader
-                  title="Universe & filters"
-                  subtitle="Choose the market universe, provider, and screening limits."
-                />
-              <Grid autoFit minColumnWidth="sm" gap="2">
-              <Select label="Data provider / API" value={providerId} onChange={(event) => setProviderId(event.target.value)}>
-                {providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
-              </Select>
-
-              <TextInput label="Ticker or company search"
-                value={symbolSearch}
-                onChange={(event) => setSymbolSearch(event.target.value)}
-                placeholder="Optional; e.g. NVDA, AAPL"
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "search")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "search") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`}
-              />
-              <Select label="Exchange" value={exchange} onChange={(event) => setExchange(event.target.value)}
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "exchange")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "exchange") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`}>
-                <option value="ALL">All U.S. listings</option>
-                <option value="NASDAQ">Nasdaq</option>
-                <option value="NYSE">NYSE</option>
-                <option value="AMEX">AMEX</option>
-              </Select>
-              <TextInput label="Min price" type="number" min="0" step="0.01" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "price-range")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "price-range") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`} />
-              <TextInput label="Max price" type="number" min="0" step="0.01" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "price-range")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "price-range") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`} />
-              <Select label="Universe" value={universe} onChange={(event) => setUniverse(event.target.value)} title="Index/ETF universe to screen">
-                {/* Issue #6683: the options come from the whole-set vocabulary
+                          <TextInput
+                            label="Ticker or company search"
+                            value={symbolSearch}
+                            onChange={(event) => setSymbolSearch(event.target.value)}
+                            placeholder="Optional; e.g. NVDA, AAPL"
+                            disabled={!providerSupportsFilter(activeProvider, assetClass, "search")}
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "search")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          />
+                          <Select
+                            label="Exchange"
+                            value={exchange}
+                            onChange={(event) => setExchange(event.target.value)}
+                            disabled={
+                              !providerSupportsFilter(activeProvider, assetClass, "exchange")
+                            }
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "exchange")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          >
+                            <option value="ALL">All U.S. listings</option>
+                            <option value="NASDAQ">Nasdaq</option>
+                            <option value="NYSE">NYSE</option>
+                            <option value="AMEX">AMEX</option>
+                          </Select>
+                          <TextInput
+                            label="Min price"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={minPrice}
+                            onChange={(event) => setMinPrice(event.target.value)}
+                            disabled={
+                              !providerSupportsFilter(activeProvider, assetClass, "price-range")
+                            }
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "price-range")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          />
+                          <TextInput
+                            label="Max price"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={maxPrice}
+                            onChange={(event) => setMaxPrice(event.target.value)}
+                            disabled={
+                              !providerSupportsFilter(activeProvider, assetClass, "price-range")
+                            }
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "price-range")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          />
+                          <Select
+                            label="Universe"
+                            value={universe}
+                            onChange={(event) => setUniverse(event.target.value)}
+                            title="Index/ETF universe to screen"
+                          >
+                            {/* Issue #6683: the options come from the whole-set vocabulary
                     (#5515) via the standard picker (#5965) — TECH is a sector,
                     not a universe, so it is never offered. A stored TECH value
                     stays visible as a legacy row, never silently blanked. */}
-                {withLegacyValue(universeOptions("screener"), universe).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-              <Select label="Sector" value={sector} onChange={(event) => setSector(event.target.value)} title="Industry sector filter">
-                {/* Issue #6683: the sectors come from the whole-set vocabulary
+                            {withLegacyValue(universeOptions("screener"), universe).map(
+                              (option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ),
+                            )}
+                          </Select>
+                          <Select
+                            label="Sector"
+                            value={sector}
+                            onChange={(event) => setSector(event.target.value)}
+                            title="Industry sector filter"
+                          >
+                            {/* Issue #6683: the sectors come from the whole-set vocabulary
                     (#5515) via the standard picker (#5965) — the 11 GICS
                     sector-* ids. "ALL" is the wildcard, not a registry value,
                     so it stays an explicit option and is not passed to the
                     picker (which would otherwise list it as a legacy row). */}
-                <option value="ALL">All Sectors</option>
-                {axisOptions("sector", sector === "ALL" ? undefined : sector).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-              <TextInput label="Min Score (0–100)"
-                type="number"
-                min="0"
-                max="100"
-                value={minScore}
-                onChange={(event) => setMinScore(event.target.value)}
-                placeholder="Optional; e.g. 50"
-              />
-              <Select label="Daily trend" value={trend} onChange={(event) => setTrend(event.target.value)}
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "trend")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "trend") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`}>
-                <option value="all">All</option>
-                <option value="gainers">Gainers</option>
-                <option value="losers">Losers</option>
-              </Select>
-              <TextInput label="Max results" type="number" min="1" value={stockLimit} onChange={(event) => setStockLimit(event.target.value)}
-                disabled={!providerSupportsFilter(activeProvider, assetClass, "limit")}
-                hint={providerSupportsFilter(activeProvider, assetClass, "limit") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`} />
-              </Grid>
-              </Card>
-              <Grid autoFit minColumnWidth="lg" gap="2">
-                <ScreenerPresetManager
-                  assetClass="stocks"
-                  userLogin={userLogin}
-                  currentFilter={stockCriteriaToFilter(stockCriteria)}
-                  onApplyPreset={handlePresetApply}
-                  onApplyPresetIdentity={handlePresetIdentity}
-                />
-                <StockCriteriaPanel
-                  criteria={stockCriteria}
-                  onChange={handleCriteriaChange}
-                  lastSentFilters={lastSentStockFilters}
-                />
-              </Grid>
-              <Card>
-                <CardHeader
-                  title="Delivery & report"
-                  subtitle="Optional destinations and a PDF report for this run."
-                />
-                <Grid autoFit minColumnWidth="lg" gap="2">
-                <Stack gap="2">
-                  <FieldShell id="stock-delivery-slack-push" label="Slack push">
-                    <Checkbox id="stock-delivery-slack-push" checked={deliveryPushToSlack} onChange={(event) => setDeliveryPushToSlack(event.target.checked)} />
-                  </FieldShell>
-                  {deliveryPushToSlack && (
-                    <TextInput label="Slack channel"
-                      value={deliverySlackChannel}
-                      onChange={(event) => setDeliverySlackChannel(event.target.value)}
-                      placeholder="Optional; e.g. #trading-desk (blank = the configured channel)"
-                    />
-                  )}
-                </Stack>
-                <Stack gap="2">
-                  <TextInput label="Email recipients"
-                    type="email"
-                    value={deliveryEmailTo}
-                    onChange={(event) => setDeliveryEmailTo(event.target.value)}
-                    placeholder="Optional; e.g. trader@firm.com"
-                  />
-                  <TextInput label="Webhook URL"
-                    type="url"
-                    value={deliveryWebhookUrl}
-                    onChange={(event) => setDeliveryWebhookUrl(event.target.value)}
-                    placeholder="Optional; https://…"
-                  />
-                  <FieldShell id="stock-delivery-pdf" label="PDF report" hint="Attach the run's generated PDF report to deliveries">
-                    <Checkbox id="stock-delivery-pdf" checked={deliveryGeneratePdf} onChange={(event) => setDeliveryGeneratePdf(event.target.checked)} />
-                  </FieldShell>
-                </Stack>
-                </Grid>
-              </Card>
-              {monetization === "on" && freeRunsRemaining !== null && (
-                <span className="ui-meta">{freeRunsRemaining} free runs remaining this month</span>
-              )}
-              {retryPaid && (
-                <TextInput label="Checkout email"
-                  type="email"
-                  value={checkoutEmail}
-                  onChange={(event) => setCheckoutEmail(event.target.value)}
-                  placeholder="Payment contact email"
-                  hint="Needed only when the run needs payment — a covered run starts without it."
-                />
-              )}
-              <Flex gap="2">
-                <Button type="submit" variant="primary" disabled={loading || !endpoint} loading={loading}>{"Run stock screen"}</Button>
-              </Flex>
-              </Stack>
-            </form>
+                            <option value="ALL">All Sectors</option>
+                            {axisOptions("sector", sector === "ALL" ? undefined : sector).map(
+                              (option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ),
+                            )}
+                          </Select>
+                          <TextInput
+                            label="Min Score (0–100)"
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={minScore}
+                            onChange={(event) => setMinScore(event.target.value)}
+                            placeholder="Optional; e.g. 50"
+                          />
+                          <Select
+                            label="Daily trend"
+                            value={trend}
+                            onChange={(event) => setTrend(event.target.value)}
+                            disabled={!providerSupportsFilter(activeProvider, assetClass, "trend")}
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "trend")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          >
+                            <option value="all">All</option>
+                            <option value="gainers">Gainers</option>
+                            <option value="losers">Losers</option>
+                          </Select>
+                          <TextInput
+                            label="Max results"
+                            type="number"
+                            min="1"
+                            value={stockLimit}
+                            onChange={(event) => setStockLimit(event.target.value)}
+                            disabled={!providerSupportsFilter(activeProvider, assetClass, "limit")}
+                            hint={
+                              providerSupportsFilter(activeProvider, assetClass, "limit")
+                                ? undefined
+                                : `Not supported by ${activeProvider?.label ?? "this provider"}`
+                            }
+                          />
+                        </Grid>
+                      </Card>
+                      <Grid autoFit minColumnWidth="lg" gap="2">
+                        <ScreenerPresetManager
+                          assetClass="stocks"
+                          userLogin={userLogin}
+                          currentFilter={stockCriteriaToFilter(stockCriteria)}
+                          onApplyPreset={handlePresetApply}
+                          onApplyPresetIdentity={handlePresetIdentity}
+                        />
+                        <StockCriteriaPanel
+                          criteria={stockCriteria}
+                          onChange={handleCriteriaChange}
+                          lastSentFilters={lastSentStockFilters}
+                        />
+                      </Grid>
+                      <Card>
+                        <CardHeader
+                          title="Delivery & report"
+                          subtitle="Optional destinations and a PDF report for this run."
+                        />
+                        <Grid autoFit minColumnWidth="lg" gap="2">
+                          <Stack gap="2">
+                            <FieldShell id="stock-delivery-slack-push" label="Slack push">
+                              <Checkbox
+                                id="stock-delivery-slack-push"
+                                checked={deliveryPushToSlack}
+                                onChange={(event) => setDeliveryPushToSlack(event.target.checked)}
+                              />
+                            </FieldShell>
+                            {deliveryPushToSlack && (
+                              <TextInput
+                                label="Slack channel"
+                                value={deliverySlackChannel}
+                                onChange={(event) => setDeliverySlackChannel(event.target.value)}
+                                placeholder="Optional; e.g. #trading-desk (blank = the configured channel)"
+                              />
+                            )}
+                          </Stack>
+                          <Stack gap="2">
+                            <TextInput
+                              label="Email recipients"
+                              type="email"
+                              value={deliveryEmailTo}
+                              onChange={(event) => setDeliveryEmailTo(event.target.value)}
+                              placeholder="Optional; e.g. trader@firm.com"
+                            />
+                            <TextInput
+                              label="Webhook URL"
+                              type="url"
+                              value={deliveryWebhookUrl}
+                              onChange={(event) => setDeliveryWebhookUrl(event.target.value)}
+                              placeholder="Optional; https://…"
+                            />
+                            <FieldShell
+                              id="stock-delivery-pdf"
+                              label="PDF report"
+                              hint="Attach the run's generated PDF report to deliveries"
+                            >
+                              <Checkbox
+                                id="stock-delivery-pdf"
+                                checked={deliveryGeneratePdf}
+                                onChange={(event) => setDeliveryGeneratePdf(event.target.checked)}
+                              />
+                            </FieldShell>
+                          </Stack>
+                        </Grid>
+                      </Card>
+                      {monetization === "on" && freeRunsRemaining !== null && (
+                        <span className="ui-meta">
+                          {freeRunsRemaining} free runs remaining this month
+                        </span>
+                      )}
+                      {retryPaid && (
+                        <TextInput
+                          label="Checkout email"
+                          type="email"
+                          value={checkoutEmail}
+                          onChange={(event) => setCheckoutEmail(event.target.value)}
+                          placeholder="Payment contact email"
+                          hint="Needed only when the run needs payment — a covered run starts without it."
+                        />
+                      )}
+                      <Flex gap="2">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          disabled={loading || !endpoint}
+                          loading={loading}
+                        >
+                          {"Run stock screen"}
+                        </Button>
+                      </Flex>
+                    </Stack>
+                  </form>
 
-            {/* Issue #4432 (S4c): "Schedule this screen" — the hub →
+                  {/* Issue #4432 (S4c): "Schedule this screen" — the hub →
                 schedule bridge. Mirrors the StrategyDiscoveryPanel
                 "schedule this view" capture (S8): the cadence is chosen
                 in the confirm strip, the screen is snapshotted when the
@@ -1470,258 +1683,294 @@ export function StockHub({
                 payload-builder module. A scheduled screen needs one
                 specific universe, so the button is disabled while the
                 form is on All — the builder refuses ALL loudly too. */}
-            {!scheduleCaptureOpen ? (
-              <Flex gap="2" align="center" wrap>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={openScheduleCapture}
-                  disabled={universe === "ALL"}
-                  title="Create a durable schedule that re-runs this screen's criteria"
-                >
-                  🗓 Schedule this screen
-                </Button>
-                <span className="ui-meta">
-                  {universe === "ALL"
-                    ? "Pick a specific universe to schedule — scheduled screens cannot run over All."
-                    : "Re-runs the criteria above on a schedule; results land in Schedules."}
-                </span>
-              </Flex>
-            ) : capturedScreen ? (
-              <div role="group" aria-label="Confirm scheduled screen">
-                <p className="ui-meta">
-                  Schedule THIS screen: <strong>{capturedScreen.universe}</strong> ·{" "}
-                  {capturedScreen.sector === "ALL" ? "all sectors" : capturedScreen.sector} ·{" "}
-                  max {capturedScreen.maxItems ?? "universe default"} ·{" "}
-                  {capturedScreen.presetName ? (
-                    <>preset <strong>{capturedScreen.presetName}</strong></>
-                  ) : (
-                    "custom thresholds"
-                  )} · {Object.keys(capturedScreen.filters).length} criteria ·{" "}
-                  {activeProvider?.label ?? "provider"}
-                </p>
-                <Flex gap="2" wrap>
-                  <Select label="Cadence"
-                    value={captureScheduleType}
-                    onChange={(event) => setCaptureScheduleType(event.target.value as typeof captureScheduleType)}
-                    aria-label="Schedule cadence type"
-                  >
-                    <option value="interval">Interval</option>
-                    <option value="cron">Cron (UTC)</option>
-                    <option value="delayed">Delayed (once)</option>
-                    <option value="scheduled">One-shot date</option>
-                  </Select>
-                  {captureScheduleType === "interval" && (
-                    <TextInput label="Every (seconds)"
-                      type="number"
-                      min={60}
-                      step={60}
-                      value={captureIntervalSeconds}
-                      onChange={(event) => setCaptureIntervalSeconds(Number(event.target.value))}
-                      aria-label="Interval seconds"
-                    />
+                  {!scheduleCaptureOpen ? (
+                    <Flex gap="2" align="center" wrap>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={openScheduleCapture}
+                        disabled={universe === "ALL"}
+                        title="Create a durable schedule that re-runs this screen's criteria"
+                      >
+                        🗓 Schedule this screen
+                      </Button>
+                      <span className="ui-meta">
+                        {universe === "ALL"
+                          ? "Pick a specific universe to schedule — scheduled screens cannot run over All."
+                          : "Re-runs the criteria above on a schedule; results land in Schedules."}
+                      </span>
+                    </Flex>
+                  ) : capturedScreen ? (
+                    <div role="group" aria-label="Confirm scheduled screen">
+                      <p className="ui-meta">
+                        Schedule THIS screen: <strong>{capturedScreen.universe}</strong> ·{" "}
+                        {capturedScreen.sector === "ALL" ? "all sectors" : capturedScreen.sector} ·{" "}
+                        max {capturedScreen.maxItems ?? "universe default"} ·{" "}
+                        {capturedScreen.presetName ? (
+                          <>
+                            preset <strong>{capturedScreen.presetName}</strong>
+                          </>
+                        ) : (
+                          "custom thresholds"
+                        )}{" "}
+                        · {Object.keys(capturedScreen.filters).length} criteria ·{" "}
+                        {activeProvider?.label ?? "provider"}
+                      </p>
+                      <Flex gap="2" wrap>
+                        <Select
+                          label="Cadence"
+                          value={captureScheduleType}
+                          onChange={(event) =>
+                            setCaptureScheduleType(event.target.value as typeof captureScheduleType)
+                          }
+                          aria-label="Schedule cadence type"
+                        >
+                          <option value="interval">Interval</option>
+                          <option value="cron">Cron (UTC)</option>
+                          <option value="delayed">Delayed (once)</option>
+                          <option value="scheduled">One-shot date</option>
+                        </Select>
+                        {captureScheduleType === "interval" && (
+                          <TextInput
+                            label="Every (seconds)"
+                            type="number"
+                            min={60}
+                            step={60}
+                            value={captureIntervalSeconds}
+                            onChange={(event) =>
+                              setCaptureIntervalSeconds(Number(event.target.value))
+                            }
+                            aria-label="Interval seconds"
+                          />
+                        )}
+                        {captureScheduleType === "cron" && (
+                          <TextInput
+                            label="Cron (UTC)"
+                            type="text"
+                            value={captureCron}
+                            onChange={(event) => setCaptureCron(event.target.value)}
+                            aria-label="Cron expression"
+                          />
+                        )}
+                        {captureScheduleType === "delayed" && (
+                          <TextInput
+                            label="Delay (seconds)"
+                            type="number"
+                            min={1}
+                            step={60}
+                            value={captureDelaySeconds}
+                            onChange={(event) => setCaptureDelaySeconds(Number(event.target.value))}
+                            aria-label="Delay seconds"
+                          />
+                        )}
+                        {captureScheduleType === "scheduled" && (
+                          <TextInput
+                            label="Run at"
+                            type="datetime-local"
+                            value={captureDate}
+                            onChange={(event) => setCaptureDate(event.target.value)}
+                            aria-label="One-shot date and time"
+                          />
+                        )}
+                      </Flex>
+                      {captureError && (
+                        <Notice
+                          tone="danger"
+                          density="compact"
+                          onDismiss={() => setCaptureError("")}
+                        >
+                          {captureError}
+                        </Notice>
+                      )}
+                      <Flex gap="2">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          onClick={() => void handleCreateScreenSchedule()}
+                          disabled={captureSubmitting}
+                          loading={captureSubmitting}
+                        >
+                          Create schedule
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setScheduleCaptureOpen(false);
+                            setCapturedScreen(null);
+                            setCaptureError("");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </Flex>
+                    </div>
+                  ) : null}
+                  {captureSuccess && (
+                    <Notice
+                      tone="success"
+                      density="compact"
+                      onDismiss={() => setCaptureSuccess("")}
+                    >
+                      {captureSuccess}
+                      <Button variant="secondary" onClick={() => navigateToTab("schedules")}>
+                        View in Schedules
+                      </Button>
+                    </Notice>
                   )}
-                  {captureScheduleType === "cron" && (
-                    <TextInput label="Cron (UTC)"
-                      type="text"
-                      value={captureCron}
-                      onChange={(event) => setCaptureCron(event.target.value)}
-                      aria-label="Cron expression"
-                    />
-                  )}
-                  {captureScheduleType === "delayed" && (
-                    <TextInput label="Delay (seconds)"
-                      type="number"
-                      min={1}
-                      step={60}
-                      value={captureDelaySeconds}
-                      onChange={(event) => setCaptureDelaySeconds(Number(event.target.value))}
-                      aria-label="Delay seconds"
-                    />
-                  )}
-                  {captureScheduleType === "scheduled" && (
-                    <TextInput label="Run at"
-                      type="datetime-local"
-                      value={captureDate}
-                      onChange={(event) => setCaptureDate(event.target.value)}
-                      aria-label="One-shot date and time"
-                    />
-                  )}
-                </Flex>
-                {captureError && (
-                  <Notice tone="danger" density="compact" onDismiss={() => setCaptureError("")}>
-                    {captureError}
-                  </Notice>
-                )}
-                <Flex gap="2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => void handleCreateScreenSchedule()}
-                    disabled={captureSubmitting}
-                    loading={captureSubmitting}
-                  >
-                    Create schedule
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      setScheduleCaptureOpen(false);
-                      setCapturedScreen(null);
-                      setCaptureError("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </Flex>
-              </div>
-            ) : null}
-            {captureSuccess && (
-              <Notice tone="success" density="compact" onDismiss={() => setCaptureSuccess("")}>
-                {captureSuccess}
-                <Button variant="secondary" onClick={() => navigateToTab("schedules")}>View in Schedules</Button>
-              </Notice>
-            )}
 
-            {paymentStarted && (
-              <Notice tone="info" density="compact" onDismiss={() => setPaymentStarted(null)}>
-                Payment started — run request {paymentStarted.runRequestId}. Complete the payment to start the run.
-                <Button loading={checkingPayment} onClick={() => void handleCheckPayment()}>Check payment status</Button>
-                {paymentCheck && <p>{paymentCheck}</p>}
-                {paymentLink && (
-                  <p>
-                    <a href={paymentLink} target="_blank" rel="noreferrer">
-                      Complete payment
-                    </a>
-                  </p>
-                )}
-                {paymentChallenge && (
-                  <p>
-                    Pay {paymentChallenge.amountUSD ?? "?"} USDC on {paymentChallenge.network ?? "the configured network"}
-                    {paymentChallenge.recipient ? ` to ${paymentChallenge.recipient}` : ""}.
-                  </p>
-                )}
-              </Notice>
-            )}
-            {error && !offer402 && (
-              <Notice tone="danger" density="compact" onDismiss={() => setError("")}>
-                {error}
-              </Notice>
-            )}
-            {error && offer402 && (
-              <UpgradeOffer
-                trigger="manual_402"
-                family="stock"
-                runRequestId={offer402.runRequestId}
-                fallback={error}
+                  {paymentStarted && (
+                    <Notice tone="info" density="compact" onDismiss={() => setPaymentStarted(null)}>
+                      Payment started — run request {paymentStarted.runRequestId}. Complete the
+                      payment to start the run.
+                      <Button loading={checkingPayment} onClick={() => void handleCheckPayment()}>
+                        Check payment status
+                      </Button>
+                      {paymentCheck && <p>{paymentCheck}</p>}
+                      {paymentLink && (
+                        <p>
+                          <a href={paymentLink} target="_blank" rel="noreferrer">
+                            Complete payment
+                          </a>
+                        </p>
+                      )}
+                      {paymentChallenge && (
+                        <p>
+                          Pay {paymentChallenge.amountUSD ?? "?"} USDC on{" "}
+                          {paymentChallenge.network ?? "the configured network"}
+                          {paymentChallenge.recipient ? ` to ${paymentChallenge.recipient}` : ""}.
+                        </p>
+                      )}
+                    </Notice>
+                  )}
+                  {error && !offer402 && (
+                    <Notice tone="danger" density="compact" onDismiss={() => setError("")}>
+                      {error}
+                    </Notice>
+                  )}
+                  {error && offer402 && (
+                    <UpgradeOffer
+                      trigger="manual_402"
+                      family="stock"
+                      runRequestId={offer402.runRequestId}
+                      fallback={error}
+                    />
+                  )}
+                  {retryPaid && (
+                    <Button onClick={() => void retryPaidScreen()} disabled={loading}>
+                      Start payment workflow
+                    </Button>
+                  )}
+                  {offerSwitchToYahoo && (
+                    <Button onClick={() => switchToYahoo()} disabled={loading}>
+                      Switch to Yahoo Finance
+                    </Button>
+                  )}
+                  {manualResult && <ScreenerResultsView result={manualResult} />}
+                  {shardedResults.length > 0 &&
+                    shardedResults.map((r) => (
+                      <Stack key={r.universe} gap="2">
+                        <CardHeader title={<>🌐 {r.universe}</>} />
+                        <ScreenerResultsView result={r} />
+                      </Stack>
+                    ))}
+                  {!manualResult && summary && (
+                    <Flex gap="2" justify="between" align="center" wrap>
+                      <span className="ui-meta">{summary}</span>
+                      <span className="ui-meta">
+                        {activeProvider?.label} · {activeEnv}
+                      </span>
+                    </Flex>
+                  )}
+                </Stack>
+              </PageSection>
+            </TabPanel>
+          )}
+
+          {/* 3. Market Research Panel */}
+          {visitedTabs.has("research") && (
+            <TabPanel idBase="cap" tabId="research" active={hubTab === "research"} retain>
+              <MarketDataResearchHub
+                user={user}
+                onSendPrompt={onSendPrompt}
+                onTradeSymbol={() => navigateToTab("order")}
               />
-            )}
-            {retryPaid && (
-              <Button onClick={() => void retryPaidScreen()} disabled={loading}>Start payment workflow</Button>
-            )}
-            {offerSwitchToYahoo && (
-              <Button onClick={() => switchToYahoo()} disabled={loading}>Switch to Yahoo Finance</Button>
-            )}
-            {manualResult && <ScreenerResultsView result={manualResult} />}
-            {shardedResults.length > 0 && shardedResults.map((r) => (
-              <Stack key={r.universe} gap="2">
-                <CardHeader title={<>🌐 {r.universe}</>} />
-                <ScreenerResultsView result={r} />
-              </Stack>
-            ))}
-            {!manualResult && summary && <Flex gap="2" justify="between" align="center" wrap><span className="ui-meta">{summary}</span><span className="ui-meta">{activeProvider?.label} · {activeEnv}</span></Flex>}
+            </TabPanel>
+          )}
 
-          </Stack>
-          </PageSection>
-        </TabPanel>
+          {/* 4. Patterns Panel (Issue #2954: moved here from ScreenersHub). */}
+          {visitedTabs.has("patterns") && (
+            <TabPanel idBase="cap" tabId="patterns" active={hubTab === "patterns"} retain>
+              <PatternsPanel
+                onApplyPattern={(filter, patternId, pattern) => {
+                  // Issue #2954 (moved here from ScreenersHub) + #2909 (G2):
+                  // Apply fully determines the New Screen panel — the
+                  // pattern rides as URL params the StockHub decodes into
+                  // its criteria. Unknown ids fall back to the bare tab
+                  // switch, never an invented pattern.
+                  // Issue #6604 (P0): the panel now hands over the pattern
+                  // it rendered from the D1 catalog; the code read model
+                  // stays only as the fallback for an id the panel did
+                  // not pass (it never re-resolves a catalog id from code).
+                  const resolved = pattern ?? stockPatternById(patternId);
+                  if (resolved) {
+                    navigateToTab("stock-hub", "new-screen", buildAppliedPatternParams(resolved));
+                  } else {
+                    handleTabChange("new-screen");
+                  }
+                }}
+              />
+            </TabPanel>
+          )}
+
+          {/* 5. Opportunity Hunt Panel (Issue 6273). */}
+          {visitedTabs.has("opportunity-hunt") && (
+            <TabPanel
+              idBase="cap"
+              tabId="opportunity-hunt"
+              active={hubTab === "opportunity-hunt"}
+              retain
+            >
+              <OpportunityHuntPanel />
+            </TabPanel>
+          )}
+
+          {/* 5. Presets Panel (Issue #2954: moved here from ScreenersHub). */}
+          {visitedTabs.has("presets") && (
+            <TabPanel idBase="cap" tabId="presets" active={hubTab === "presets"} retain>
+              <PresetsPanel
+                userLogin={userLogin}
+                // Issue #2886 (S2): the Presets tab saves the LIVE criteria
+                // (same expression as the new-screen form) — the
+                // literal {} here used to save every Presets-tab preset as
+                // an empty filter, which then loaded as "(0 criteria)".
+                currentFilter={stockCriteriaToFilter(stockCriteria)}
+                // Issue #2860 (audit F3): the presets tab Apply
+                // was navigate-only — the criteria the panel
+                // passes up were dropped and New Screen opened
+                // with whatever draft was there. Apply through
+                // handleCriteriaChange first (sets the criteria
+                // and clears any applied pattern), then navigate
+                // — the same order PresetsPanel already uses
+                // internally (apply, then navigate).
+                onApplyPreset={(criteria) => {
+                  handlePresetApply(criteria);
+                  handleTabChange("new-screen");
+                }}
+                onApplyPresetIdentity={handlePresetIdentity}
+                onNavigateNewScreen={() => handleTabChange("new-screen")}
+              />
+            </TabPanel>
+          )}
+
+          <p className="ui-footnote">
+            Provider adapters declare the instrument classes and screening endpoint they support.
+            Add a broker, market-data API, or MCP connector by registering its capabilities and
+            mapping its response to the common result table; unsupported instrument classes are not
+            silently routed to an unrelated feed.
+          </p>
+        </>
       )}
-
-      {/* 3. Market Research Panel */}
-      {visitedTabs.has("research") && (
-        <TabPanel idBase="cap" tabId="research" active={hubTab === "research"} retain>
-          <MarketDataResearchHub
-            user={user}
-            onSendPrompt={onSendPrompt}
-            onTradeSymbol={() => navigateToTab("order")}
-          />
-        </TabPanel>
-      )}
-
-      {/* 4. Patterns Panel (Issue #2954: moved here from ScreenersHub). */}
-      {visitedTabs.has("patterns") && (
-        <TabPanel idBase="cap" tabId="patterns" active={hubTab === "patterns"} retain>
-          <PatternsPanel
-            onApplyPattern={(filter, patternId, pattern) => {
-              // Issue #2954 (moved here from ScreenersHub) + #2909 (G2):
-              // Apply fully determines the New Screen panel — the
-              // pattern rides as URL params the StockHub decodes into
-              // its criteria. Unknown ids fall back to the bare tab
-              // switch, never an invented pattern.
-              // Issue #6604 (P0): the panel now hands over the pattern
-              // it rendered from the D1 catalog; the code read model
-              // stays only as the fallback for an id the panel did
-              // not pass (it never re-resolves a catalog id from code).
-              const resolved = pattern ?? stockPatternById(patternId);
-              if (resolved) {
-                navigateToTab(
-                  "stock-hub",
-                  "new-screen",
-                  buildAppliedPatternParams(resolved),
-                );
-              } else {
-                handleTabChange("new-screen");
-              }
-            }}
-          />
-        </TabPanel>
-      )}
-
-      {/* 5. Opportunity Hunt Panel (Issue 6273). */}
-      {visitedTabs.has("opportunity-hunt") && (
-        <TabPanel
-          idBase="cap"
-          tabId="opportunity-hunt"
-          active={hubTab === "opportunity-hunt"}
-          retain
-        >
-          <OpportunityHuntPanel />
-        </TabPanel>
-      )}
-
-      {/* 5. Presets Panel (Issue #2954: moved here from ScreenersHub). */}
-      {visitedTabs.has("presets") && (
-        <TabPanel idBase="cap" tabId="presets" active={hubTab === "presets"} retain>
-          <PresetsPanel
-            userLogin={userLogin}
-            // Issue #2886 (S2): the Presets tab saves the LIVE criteria
-            // (same expression as the new-screen form) — the
-            // literal {} here used to save every Presets-tab preset as
-            // an empty filter, which then loaded as "(0 criteria)".
-            currentFilter={stockCriteriaToFilter(stockCriteria)}
-            // Issue #2860 (audit F3): the presets tab Apply
-            // was navigate-only — the criteria the panel
-            // passes up were dropped and New Screen opened
-            // with whatever draft was there. Apply through
-            // handleCriteriaChange first (sets the criteria
-            // and clears any applied pattern), then navigate
-            // — the same order PresetsPanel already uses
-            // internally (apply, then navigate).
-            onApplyPreset={(criteria) => {
-              handlePresetApply(criteria);
-              handleTabChange("new-screen");
-            }}
-            onApplyPresetIdentity={handlePresetIdentity}
-            onNavigateNewScreen={() => handleTabChange("new-screen")}
-          />
-        </TabPanel>
-      )}
-
-
-      <p className="ui-footnote">
-        Provider adapters declare the instrument classes and screening endpoint they support. Add a broker, market-data API, or MCP connector by registering its capabilities and mapping its response to the common result table; unsupported instrument classes are not silently routed to an unrelated feed.
-      </p>
-      </>)}
     </PageSection>
   );
 }

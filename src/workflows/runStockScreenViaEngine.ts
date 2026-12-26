@@ -70,13 +70,10 @@ import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { readJobHistory } from "../data/createShardJobPorts";
 import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import { buildStockScreenWorkflowCommand } from "./screenExecutionBroker";
-import {
-  assertScreenModeGate as assertNdGate,
-  workflowTenantId,
-} from "./screenerWorkflowRoutes";
-import type { StockScreenRunSpec } from "./stockScreenRunSpec";
+import { assertScreenModeGate as assertNdGate, workflowTenantId } from "./screenerWorkflowRoutes";
+import { type StockScreenRunSpec } from "./stockScreenSpecTypes";
 import type { BrokerId } from "../trading";
-import { workflowTriggerForSpec } from "./stockScreenRunSpec";
+import { workflowTriggerForSpec } from "./stockScreenSpecTypes";
 import { resolveStockScreenAwaitDeadlineMs } from "../supra/supraflo/core/stageTimeouts";
 import {
   assertWorkflowJobCommand,
@@ -94,13 +91,31 @@ import { projectedReportHit } from "../services/runLedgerReads";
 import { createD1QuotaPort } from "@supra/sec";
 import { createD1McpStore } from "../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota, UserRequestQuotaUnavailableError } from "@supra/sec/throttle/userRequestQuota";
+import {
+  checkAndChargeUserRequestQuotaAsync,
+  resolveUserRequestQuota,
+  UserRequestQuotaUnavailableError,
+} from "@supra/sec/throttle/userRequestQuota";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";
 import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  aggregateShardResults,
+  type EngineScreenCommandOverrides,
+  type EngineScreenRunOutcome,
+  type RunStockScreenViaEngine,
+  type RunStockScreenViaEngineInput,
+} from "./stockScreenEnginePort";
+export {
+  aggregateShardResults,
+  type EngineScreenCommandOverrides,
+  type EngineScreenRunOutcome,
+  type RunStockScreenViaEngine,
+  type RunStockScreenViaEngineInput,
+} from "./stockScreenEnginePort";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -119,7 +134,12 @@ export interface ScreenEngineAgentGates {
   isScreenRunning: (
     universe: string,
     userLogin?: string,
-  ) => Promise<{ running: boolean; startedAt: number | null; runId: string | null; status: "running" | "idle" }>; // ScreenerDoors order: universe first
+  ) => Promise<{
+    running: boolean;
+    startedAt: number | null;
+    runId: string | null;
+    status: "running" | "idle";
+  }>; // ScreenerDoors order: universe first
   chargeScreenQuota: (input: {
     userLogin: string;
     tenantId?: string;
@@ -128,104 +148,8 @@ export interface ScreenEngineAgentGates {
   getHistory: () => Promise<ScreenerRunResult[]>;
 }
 
-/** Command fields a site overrides beyond the spec (defined fields only; absent stays absent). */
-export interface EngineScreenCommandOverrides {
-  jobId?: string;
-  shards?: WorkflowShard[];
-  sector?: string;
-  maxItems?: number;
-  maxSymbols?: number;
-  provider?: string;
-  broker?: BrokerId;
-  mode?: "live" | "paper";
-  modeSource?: "pin" | "selection" | "inference";
-  deliver?: boolean;
-}
-
-export interface RunStockScreenViaEngineInput {
-  env: Env;
-  spec: StockScreenRunSpec;
-  userLogin: string;
-  /** Optional: the broker route passes its requested env; market-data passes none. */
-  environment?: TradingMode;
-  /** Optional: the broker route passes its flag; market-data passes none. */
-  portfolioContext?: boolean;
-  commandOverrides?: EngineScreenCommandOverrides;
-  /** Issue #3922: forwarded to the ND backstop so the gate resolves through the stored layer. */
-  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
-  /** Injectable for tests; defaults to createWorkflowPorts(env). Explicit null = unavailable (coded failure). */
-  workflowPort?: WorkflowPort | null;
-  /** Injectable for tests; defaults to readJobHistory(env, ...). */
-  readWorkflowJobHistory?: (tenantId: string, jobId: string) => Promise<ShardJobRow[] | null>;
-  /**
-   * Injectable for tests; defaults to the D1 quota charge
-   * (chargeScreenQuotaFromD1). The seam's quota port — the same
-   * injection shape as workflowPort / readWorkflowJobHistory:
-   * production always charges through the D1 ledger (the pin in
-   * tests/stockscr_runtime_invariants_7131.test.ts keeps the D1
-   * charge helper the only production charge path); tests substitute
-   * a stub so the seam is testable without AGENT_DB bound.
-   */
-  chargeScreenQuota?: (input: { userLogin: string; tenantId?: string; runId: string }) => Promise<void> | void;
-  /**
-   * Injectable for tests; defaults to the D1 canonical report rows
-   * (readScreenerRunHistoryFromD1). Same injection shape as
-   * readWorkflowJobHistory: production reads the D1 ledger, tests
-   * substitute the canned bodies.
-   */
-  readScreenerRunHistory?: (tenantId: string, userLogin: string) => Promise<ScreenerRunResult[]>;
-  sleep?: (ms: number) => Promise<void>;
-  nowMs?: () => number;
-  /** Injectable bound; defaults to the workflow's per-shard deadline (see the module note). */
-  awaitDeadlineMs?: number;
-  pollIntervalMs?: number;
-}
-
-export interface EngineScreenRunOutcome {
-  /** One result per command shard, in shard order. */
-  results: ScreenerRunResult[];
-  /** The parent collation when one projected; null on deadline/terminal-without-projection. */
-  collation: WorkflowCollation | null;
-  jobId: string;
-  workflowId: string;
-}
-
 /** The duplicate-suppression marker the collation carries for a suppressed scheduled run. */
 const DUPLICATE_MARKER = "Duplicate scheduled delivery suppressed";
-
-/**
- * Aggregate per-shard results into the one result an ALL caller
- * consumes (the REST ALL branches keep the per-shard array; A2A
- * run_screen returns one result). Success iff at least one shard
- * succeeded (the route ALL rule); counts sum; rows concatenate in
- * shard order; the first shard error rides the aggregate.
- */
-export function aggregateShardResults(
-  results: ScreenerRunResult[],
-  universe: string,
-): ScreenerRunResult {
-  const first = results[0];
-  const success = results.some((r) => r.success);
-  const firstError = results.find((r) => !r.success)?.error;
-  return {
-    ...first,
-    timestamp: results.reduce((max, r) => (r.timestamp > max ? r.timestamp : max), results[0]?.timestamp ?? new Date().toISOString()),
-    universe: universe as ScreenerRunResult["universe"],
-    sector:
-      results.length === 1
-        ? (results[0].sector ?? "")
-        : results.every((r) => r.sector === results[0].sector)
-          ? (results[0].sector ?? "")
-          : "ALL",
-    success,
-    totalScanned: results.reduce((n, r) => n + r.totalScanned, 0),
-    matchedCount: results.reduce((n, r) => n + r.matchedCount, 0),
-    opportunities: results.flatMap((r) => r.opportunities),
-    allStocks: results.flatMap((r) => r.allStocks),
-    discoveryMessage: results.find((r) => r.discoveryMessage)?.discoveryMessage ?? "",
-    ...(!success && firstError ? { error: firstError } : {}),
-  };
-}
 
 /**
  * The collation out of a chain's projection rows: the parent row
@@ -238,7 +162,10 @@ export function aggregateShardResults(
  * Exported for the goal A2A seam (#4279), which awaits a goal
  * parent's collation the same way.
  */
-export function collationFromRows(rows: ShardJobRow[] | null, jobId: string): WorkflowCollation | null {
+export function collationFromRows(
+  rows: ShardJobRow[] | null,
+  jobId: string,
+): WorkflowCollation | null {
   const parent = rows?.find((r) => r.jobKey === jobId);
   if (!parent) return null;
   try {
@@ -351,8 +278,7 @@ function assembleResults(args: {
     const matched = perShard.get(shard.shardId);
     if (matched) return matched;
     const outcome = collation?.shards.find((s) => s.shardId === shard.shardId);
-    const shardError =
-      outcome?.error ?? collation?.error ?? detailFor(`leg:${shard.shardId}`);
+    const shardError = outcome?.error ?? collation?.error ?? detailFor(`leg:${shard.shardId}`);
     // Duplicate suppression: the collation carries the feed
     // stage's dup message as the shard error. Synthesize the
     // feed stage's dup result (skippedDuplicate, no invented
@@ -407,11 +333,7 @@ function assembleResults(args: {
  * unbound AGENT_DB fails closed with UserRequestQuotaUnavailableError
  * (the gate's unavailable mapping — never an uncounted run).
  */
-async function chargeScreenQuotaFromD1(
-  env: Env,
-  userLogin: string,
-  runId: string,
-): Promise<void> {
+async function chargeScreenQuotaFromD1(env: Env, userLogin: string, runId: string): Promise<void> {
   const d1 = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
   if (!d1) {
     throw new UserRequestQuotaUnavailableError(
@@ -493,8 +415,6 @@ async function readScreenerRunHistoryFromD1(
     return [];
   }
 }
-
-export type RunStockScreenViaEngine = typeof runStockScreenViaEngine;
 
 /**
  * Run one market screen through the engine: gates -> start ->
@@ -590,11 +510,17 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
   // through the D1 quota port by default (chargeScreenQuotaFromD1 —
   // the only production charge path); tests inject a stub through
   // input.chargeScreenQuota, the seam's port.
-  const charge = input.chargeScreenQuota ?? ((args: { userLogin: string; tenantId?: string; runId: string }) =>
-    chargeScreenQuotaFromD1(env, args.userLogin, args.runId));
+  const charge =
+    input.chargeScreenQuota ??
+    ((args: { userLogin: string; tenantId?: string; runId: string }) =>
+      chargeScreenQuotaFromD1(env, args.userLogin, args.runId));
   for (const shard of shards) {
     try {
-      await charge({ userLogin, tenantId: userLogin, runId: `${command.jobId}:${shard.shardId}` });
+      await charge({
+        userLogin,
+        tenantId: userLogin,
+        runId: `${command.jobId}:${shard.shardId}`,
+      });
     } catch (err) {
       structuredLog.warn("runStockScreenViaEngine.quota_refused", {
         message: `[engine-screen] Quota refused job ${command.jobId} shard ${shard.shardId} — no workflow was started.`,
@@ -675,15 +601,23 @@ export async function runStockScreenViaEngine(
   // (source "screener"), never the agent's HISTORY cache; tests inject
   // canned bodies through input.readScreenerRunHistory.
   const readRunHistory =
-    input.readScreenerRunHistory ?? ((t: string, u: string) => readScreenerRunHistoryFromD1(env, t, u));
+    input.readScreenerRunHistory ??
+    ((t: string, u: string) => readScreenerRunHistoryFromD1(env, t, u));
   const sleep =
     input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const pollIntervalMs = input.pollIntervalMs ?? resolveChatAwaitPollMs(env);
-  const deadline = nowMs() + (input.awaitDeadlineMs ?? resolveStockScreenAwaitDeadlineMs(env as unknown as Record<string, unknown>));
+  const deadline =
+    nowMs() +
+    (input.awaitDeadlineMs ??
+      resolveStockScreenAwaitDeadlineMs(env as unknown as Record<string, unknown>));
   // A terminal instance whose collation has not projected yet
   // gets a few extra polls — projection lag is not a failure.
   let terminalPolls = 0;
-  const assemble = async (collation: WorkflowCollation | null, rows: ShardJobRow[] | null, terminalNote: string) => {
+  const assemble = async (
+    collation: WorkflowCollation | null,
+    rows: ShardJobRow[] | null,
+    terminalNote: string,
+  ) => {
     // Issue #7131 — the read-back is the D1 canonical report rows
     // (source "screener"), never the agent's HISTORY cache. The
     // helper never throws; an empty history fails each unmatched
@@ -716,7 +650,9 @@ export async function runStockScreenViaEngine(
     const status = await ports.status(handle.workflowId).catch(() => null);
     const terminal =
       status !== null &&
-      (status.status === "complete" || status.status === "errored" || status.status === "terminated");
+      (status.status === "complete" ||
+        status.status === "errored" ||
+        status.status === "terminated");
     if (terminal) {
       terminalPolls += 1;
       if (terminalPolls >= 3) {

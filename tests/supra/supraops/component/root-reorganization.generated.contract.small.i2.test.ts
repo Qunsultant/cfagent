@@ -107,6 +107,13 @@ describe("root folders/files layout (#8698)", () => {
       "config/size-limit.json",
       "config/spectral.yaml",
       "config/syncpackrc.json",
+      "config/eslint.config.mjs",
+      "config/playwright.config.ts",
+      "config/drizzle.sechub.config.ts",
+      "config/workflows/deploy.yml",
+      "config/workflows/policy-gate.yml",
+      "archive/g.deprecated.txt",
+      "archive/pr-body.deprecated.md",
     ]) {
       expect(existsSync(home), home).toBe(true);
     }
@@ -130,6 +137,12 @@ describe("root folders/files layout (#8698)", () => {
       ".size-limit.json",
       ".spectral.yaml",
       ".syncpackrc.json",
+      "eslint.config.mjs",
+      "playwright.config.ts",
+      "drizzle.sechub.config.ts",
+      "tmp",
+      "g.txt",
+      "pr-body.md",
     ]) {
       expect(existsSync(gone), gone).toBe(false);
     }
@@ -170,5 +183,36 @@ describe("platform tools introduction (Pulumi, Backstage, OPA)", () => {
     expect(stack).toMatch(/\| Backstage \|.*\| Decided \|/);
     expect(stack).toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Decided \|/);
     expect(stack).not.toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Proposed \|/);
+  });
+});
+
+describe("Gitleaks configuration and allowlists", () => {
+  // Titles/assertions preserved from retired flat
+  // tests/gitleaks_config.test.ts (#8708 generated equivalence);
+  // config path derived from the root-layout residual registry.
+  const layout = JSON.parse(readFileSync("config/root-layout.json", "utf8"));
+  const residual = layout.residualRootFiles.find(
+    (r: { path: string }) => r.path === ".gitleaks.toml",
+  );
+  it("maintains .gitleaks.toml extending default rules with required allowlists", () => {
+    expect(residual?.home).toBe("config/gitleaks.toml");
+    expect(existsSync(".gitleaks.toml")).toBe(true);
+    const content = readFileSync(".gitleaks.toml", "utf8");
+    expect(content).toContain("[extend]");
+    expect(content).toContain("useDefault = true");
+    expect(content).toContain("[allowlist]");
+    expect(content).toContain("tests/.*");
+    expect(content).toContain("docs/.*");
+    expect(content).toContain("commits = [");
+  });
+  it("maintains .gitleaksignore with historical suppression fingerprints", () => {
+    expect(existsSync(".gitleaksignore")).toBe(true);
+    const lines = readFileSync(".gitleaksignore", "utf8")
+      .split("\n")
+      .filter((l) => l.trim() && !l.startsWith("#"));
+    expect(lines.length).toBeGreaterThanOrEqual(20);
+    for (const line of lines) {
+      expect(line.trim()).toMatch(/^[a-f0-9]{40}:.+:.+:\d+$/);
+    }
   });
 });

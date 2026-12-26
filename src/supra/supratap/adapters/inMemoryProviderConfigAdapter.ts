@@ -12,8 +12,8 @@
  * from the transaction aspect's batch leg.
  */
 import type { DataProviderCapability, DataProviderId } from "../../../trading";
+import type { ProviderDefinitionId } from "../seeds/providers";
 import {
-  DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
   mergeCapabilityRouteInput,
   mergeProviderConfigInput,
@@ -25,16 +25,17 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
 export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
-  private providers = new Map<DataProviderId, ProviderConfigRecord>();
+  private providers = new Map<string, ProviderConfigRecord>();
   private routes = new Map<DataProviderCapability, CapabilityRouteRecord>();
 
-  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: string): Promise<ProviderConfigRecord | null> {
     const record = this.providers.get(id);
     return record ? clone(record) : null;
   }
@@ -57,7 +58,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async setProviderLifecycleState(
-    id: DataProviderId,
+    id: string,
     state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
@@ -69,10 +70,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async setProviderEnabled(
-    id: DataProviderId,
-    enabled: boolean,
-  ): Promise<ProviderConfigRecord | null> {
+  async setProviderEnabled(id: string, enabled: boolean): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
     if (!existing) return null;
     return this.upsertProviderConfig({
@@ -82,7 +80,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
     });
   }
 
-  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: string): Promise<ProviderConfigRecord | null> {
     const existing = this.providers.get(id);
     if (!existing) return null;
     const updated: ProviderConfigRecord = {
@@ -119,7 +117,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
   }
 
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId,
+    providerId: string,
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     let deleted = 0;
     let gapFillCleared = 0;

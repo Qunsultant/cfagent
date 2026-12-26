@@ -9,12 +9,27 @@
  */
 
 import type { Env } from "../types";
+import { didAttestationKey } from "../config/envBindings";
 import { requireOrm, type DatabaseORM } from "../orm";
 import type { IMcpSystemFacade, IAuditPublisher } from "./interfaces";
 import { AuditEventPublisher, D1AuditObserver } from "./observer";
-import { PaymentGatewayService, type CreateCheckoutParams, type CheckoutResult, type RefundParams, type RefundResult, type GatewayStatus, type SupportedGateway } from "../services/payments";
-import { createDidAttestation, getUserDid, type DidAttestationProof, AGENT_DIDS } from "../agents/did";
+import {
+  PaymentGatewayService,
+  type CreateCheckoutParams,
+  type CheckoutResult,
+  type RefundParams,
+  type RefundResult,
+  type GatewayStatus,
+  type SupportedGateway,
+} from "../services/payments";
+import {
+  createDidAttestation,
+  getUserDid,
+  type DidAttestationProof,
+  AGENT_DIDS,
+} from "../agents/did";
 import { planNLQ, executeNLQQueryAsync } from "../agents/nlq";
+import { createETradeService } from "../services/etrade";
 
 export class McpSystemFacade implements IMcpSystemFacade {
   public readonly auditPublisher: IAuditPublisher;
@@ -23,7 +38,7 @@ export class McpSystemFacade implements IMcpSystemFacade {
   constructor(
     public readonly env: Env,
     public readonly orm: DatabaseORM | undefined,
-    public readonly sessionId: string
+    public readonly sessionId: string,
   ) {
     const publisher = new AuditEventPublisher(sessionId);
     // #6102: audit rows land in D1 now (the observer resolves the
@@ -40,7 +55,17 @@ export class McpSystemFacade implements IMcpSystemFacade {
   async executeNlq(query: string): Promise<any> {
     const orm = requireOrm(this.orm, "McpSystemFacade.executeNlq");
     const plan = await planNLQ(this.env, query);
-    const result = await executeNLQQueryAsync(orm, this.sessionId, plan, this.env, this.sessionId);
+    const result = await executeNLQQueryAsync(
+      orm,
+      this.sessionId,
+      plan,
+      this.env,
+      this.sessionId,
+      undefined,
+      {
+        etradeServiceFactory: createETradeService,
+      },
+    );
     this.publishAudit("nlq.executed", "nlq", {
       query,
       domain: result.domain,
@@ -72,15 +97,18 @@ export class McpSystemFacade implements IMcpSystemFacade {
     proposerDid?: string;
   }): Promise<DidAttestationProof> {
     const authorizerDid = getUserDid(this.sessionId);
-    return createDidAttestation({
-      draftId: params.draftId,
-      action: params.action,
-      amount: params.amount,
-      currency: params.currency,
-      customer: params.customer,
-      gateway: params.gateway,
-      proposerDid: params.proposerDid || AGENT_DIDS.PAYMENTS,
-      authorizerDid,
-    }, this.env.DID_ATTESTATION_KEY);
+    return createDidAttestation(
+      {
+        draftId: params.draftId,
+        action: params.action,
+        amount: params.amount,
+        currency: params.currency,
+        customer: params.customer,
+        gateway: params.gateway,
+        proposerDid: params.proposerDid || AGENT_DIDS.PAYMENTS,
+        authorizerDid,
+      },
+      didAttestationKey(this.env),
+    );
   }
 }

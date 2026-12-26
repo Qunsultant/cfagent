@@ -37,3 +37,5 @@ export * from "./core/renderers/screenerReportTemplate";
 export * from "./core/renderers/pdfText";
 export * from "./core/renderers/pdfDrawing";
 export * from "./client/index";
+/** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
+export { SEED_AREAS as SUPRADOC_SEED_AREAS } from "./seeds/index";

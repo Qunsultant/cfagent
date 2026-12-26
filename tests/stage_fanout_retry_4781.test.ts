@@ -43,18 +43,18 @@ import {
   type StageRunnerPlan,
   type StageRunnerStage,
 } from "../src/supra/supraflo/ports/stageRunnerPorts";
-import { fanoutCapExceeded, planRun, planStageFanout } from "../src/supra/supraflo/core/stageRunnerPlan";
-import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/supra/supraflo/ports/workflowPorts";
 import {
-  DEFAULT_PIPELINE_POLICY,
-  RETRY_BUCKET_NAMES,
-  isRetryBucketName,
-} from "@supra/set";
+  fanoutCapExceeded,
+  planRun,
+  planStageFanout,
+} from "../src/supra/supraflo/core/stageRunnerPlan";
+import { DEFAULT_MAX_PARALLEL_SHARDS } from "../src/supra/supraflo/ports/workflowPorts";
+import { DEFAULT_PIPELINE_POLICY, RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import type { JobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import type { JobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -64,7 +64,10 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+import {
+  createBuiltinStepRegistry,
+  type JobStepContext,
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
 
@@ -123,7 +126,7 @@ describe("fan-out and bucket defaults (#4781 S2, Decision 2)", () => {
     );
   });
 
-  it("absent, the table applies for chain stages and \"report\" for job stages", () => {
+  it('absent, the table applies for chain stages and "report" for job stages', () => {
     expect(STAGE_RETRY_BUCKET.feed).toBe("acquisition");
     expect(stageRetryBucket(runnerStage({}))).toBe("acquisition");
     expect(JOB_STAGE_DEFAULT_RETRY_BUCKET).toBe("report");
@@ -342,9 +345,9 @@ describe("define-time overrides (#4781 S2, Decision 4)", () => {
   });
 
   it("an unknown stage is refused by name", () => {
-    expect(() =>
-      bindStageOverrides(TEST_SPEC, { stageMaxParallel: { nosuch: 2 } }),
-    ).toThrow(/has no stage "nosuch"/);
+    expect(() => bindStageOverrides(TEST_SPEC, { stageMaxParallel: { nosuch: 2 } })).toThrow(
+      /has no stage "nosuch"/,
+    );
     expect(() =>
       bindStageOverrides(TEST_SPEC, { stageRetryBuckets: { nosuch: "report" } }),
     ).toThrow(/has no stage "nosuch"/);
@@ -376,7 +379,10 @@ describe("define route (#4781 S2, Decision 4)", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobId: "test-job", ...body }),
     });
-    const result = await handleJobDefinitionsRoutes(undefined, undefined, {
+    const result = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
         defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
           seen.push({
             stageMaxParallel: overrides.stageMaxParallel,
@@ -385,7 +391,11 @@ describe("define route (#4781 S2, Decision 4)", () => {
           });
           return { jobId, name: "Test", version: 1, stages: 6 };
         },
-      }, request, new URL(request.url), "/api/job-definitions/screener/define");
+      },
+      request,
+      new URL(request.url),
+      "/api/job-definitions/screener/define",
+    );
     expect(result).not.toBeNull();
     return result!;
   }
@@ -451,10 +461,7 @@ describe("define route (#4781 S2, Decision 4)", () => {
 
   it("an invalid checkpoint interval refuses with 400", async () => {
     const seen: Array<Record<string, unknown> | undefined> = [];
-    const response = await define(
-      { stageProcessing: { feed: { checkpointEverySteps: 0 } } },
-      seen,
-    );
+    const response = await define({ stageProcessing: { feed: { checkpointEverySteps: 0 } } }, seen);
     expect(response.status).toBe(400);
     expect(seen).toEqual([]);
     const body = (await response.json()) as { error?: string };
@@ -464,10 +471,7 @@ describe("define route (#4781 S2, Decision 4)", () => {
 
   it("shard keys reach the define call (#6755)", async () => {
     const seen: Array<Record<string, unknown> | undefined> = [];
-    const response = await define(
-      { stageProcessing: { feed: { shards: ["a", "b"] } } },
-      seen,
-    );
+    const response = await define({ stageProcessing: { feed: { shards: ["a", "b"] } } }, seen);
     expect(response.status).toBe(200);
     expect(seen).toEqual([{ stageProcessing: { feed: { shards: ["a", "b"] } } }]);
   });
@@ -487,7 +491,14 @@ describe("define route (#4781 S2, Decision 4)", () => {
       method: "GET",
       headers: { Accept: "application/json" },
     });
-    const result = await handleJobDefinitionsRoutes(undefined, undefined, {}, request, new URL(request.url), "/api/job-definitions");
+    const result = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {},
+      request,
+      new URL(request.url),
+      "/api/job-definitions",
+    );
     expect(result).not.toBeNull();
     expect(result!.status).toBe(200);
     const body = (await result!.json()) as { retryBuckets?: string[] };
@@ -630,7 +641,7 @@ describe("engine: node maxParallel flows to the stage (#4781 S2)", () => {
 });
 
 describe("engine: node retryBucket flows to the stage (#4781 S2)", () => {
-  it("a job stage retries under the \"report\" budget by default", async () => {
+  it('a job stage retries under the "report" budget by default', async () => {
     const h = makeHarness();
     h.setFlakyFailures(2);
     await h.control.defineJob({

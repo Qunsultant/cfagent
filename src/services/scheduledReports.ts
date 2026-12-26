@@ -115,6 +115,8 @@ export { reportBodyR2Key } from "@supra/doc/publish";
 import { createReportBodyStore } from "@supra/doc/storage";
 import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
 import { createStructuredLogger } from "../observability/structuredLogger";
+export type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
+import type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
 import { canonicalJson, sha256HexSync } from "../data/providerCapturePorts";
@@ -187,38 +189,6 @@ export const NOT_APPLICABLE = "not-applicable";
  * instead of leaving the field unknown.
  */
 export const RUN_RECORD_ENGINE_VERSION = "j-stack-1";
-
-/** Issue #6762 — one default a resolver applied, as recorded on the run. */
-export interface AppliedDefault {
-  field: string;
-  value: unknown;
-}
-
-/**
- * Issue #6762 — the resolved run context: every value
- * dispatch resolved (command, binders, broker context, feed
- * lineage), carried to the store seam so the canonical body
- * records it instead of dropping it. Sections merge over
- * whatever the writer already stamped; the seam fills any
- * remaining run-detail field with NOT_APPLICABLE.
- */
-export interface ResolvedRunContext {
-  /** Request fields as resolved (symbols, universe, thesis, …). */
-  input?: Record<string, unknown>;
-  /** Defaults resolvers applied on this run's behalf. */
-  defaultsApplied?: AppliedDefault[];
-  /** The provenance tuple (executionMode … workflowType). */
-  provenance?: Record<string, unknown>;
-  /** Feed/capture lineage joined into the body. */
-  lineage?: {
-    connector?: string;
-    connectorVersion?: string;
-    snapshotId?: string;
-    freshness?: string;
-    captureIds?: string[];
-    engineVersion?: string;
-  };
-}
 
 /** Request fields buildRunDetail renders; every one stamps. */
 const RUN_RECORD_INPUT_FIELDS = [

@@ -45,10 +45,10 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
       "src/supra/suprareg/seeding/fileDefinitions.ts",
       "src/supra/suprareg/api/catalogRoutes.ts",
       "src/supra/suprareg/usage/index.ts",
+      "src/supra/suprareg/seeding/index.ts", // own sub-barrel (@supra/reg/seeding), like index.ts above
       "src/supra/suprares/taxonomy/index.ts",
       "archive/src/client/catalog/index.deprecated.ts",
       "archive/src/server/routes/handlers/catalog.deprecated.ts",
-      "src/supra/supratap/ports/providerConfigPorts.ts", // #7654/#8042 capability-route registry re-export (not catalog)
       "src/data/seedRowStores.ts", // #7654 spine seed-row store (not catalog)
     ],
   ],
@@ -75,7 +75,6 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
  * slice 3's merge.
  */
 const STOCK_REMAINDER = [
-  "src/trading/setupCatalog.ts",
   "src/workflows/stockPatternCatalog.ts",
   "src/client/PatternsPanel.tsx", // SetupCatalogPanel successor surface
   "/api/trading/setup-catalog",
@@ -105,7 +104,7 @@ describe("options catalog census (#7543)", () => {
     expect(options.map((d) => d.id)).not.toContain("short_put");
   });
 
-  it("every deprecated file exists in place", () => {
+  it("every deprecated file exists archived (#7955)", () => {
     for (const file of DEPRECATED_FILES) {
       expect(existsSync(file), file).toBe(true);
     }
@@ -152,9 +151,8 @@ describe("options catalog census (#7543)", () => {
     expect(readFileSync("src/supra/supravia/routeDispatch.ts", "utf8")).not.toContain(
       "handleCatalogRoutes",
     );
-    expect(readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8")).not.toContain(
-      '"handleCatalogRoutes"',
-    );
+    // #7827 item 6: doorCatalogue archived; catalogue derives from dispatch.
+    expect(existsSync("src/supra/supravia/doorCatalogue.ts")).toBe(false);
     expect(readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8")).not.toContain(
       'endsWith("/trading/options/catalog")',
     );
@@ -172,13 +170,12 @@ describe("options catalog census (#7543)", () => {
 
   it("stock remainder is exactly the enumerated slice-3 list", () => {
     expect(STOCK_REMAINDER).toEqual([
-      "src/trading/setupCatalog.ts",
       "src/workflows/stockPatternCatalog.ts",
       "src/client/PatternsPanel.tsx",
       "/api/trading/setup-catalog",
       "rsi_reversal",
     ]);
-    expect(existsSync("src/trading/setupCatalog.ts")).toBe(true);
+    expect(existsSync("src/trading/setupCatalog.ts")).toBe(false); // #7955 deleted, suprares/seeds/setups derives
     expect(existsSync("src/workflows/stockPatternCatalog.ts")).toBe(true);
   });
 });

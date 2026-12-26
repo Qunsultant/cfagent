@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { BrokerAccountRecordLike } from "../src/trading/accountBindings";
@@ -11,28 +11,64 @@ import type { Env } from "../src/types";
 // so no live broker credentials are needed. The tool must validate a
 // `set` against exactly these — never against a model-supplied id.
 const ENUMERATED_ACCOUNTS: BrokerAccountRecordLike[] = [
-  { accountId: "PA-123", accountKey: "PA-123", accountDesc: "Alpaca Stock", accountName: "Alpaca Stock", accountType: "stock", broker: "alpaca" },
-  { accountId: "PA-456", accountKey: "PA-456", accountDesc: "Alpaca Options", accountName: "Alpaca Options", accountType: "margin", broker: "alpaca" },
-  { accountId: "PA-777", accountKey: "PA-777", accountDesc: "Shared Name", accountName: "Shared Name", accountType: "stock", broker: "alpaca" },
-  { accountId: "PA-778", accountKey: "PA-778", accountDesc: "Shared Name", accountName: "Shared Name", accountType: "stock", broker: "alpaca" },
+  {
+    accountId: "PA-123",
+    accountKey: "PA-123",
+    accountDesc: "Alpaca Stock",
+    accountName: "Alpaca Stock",
+    accountType: "stock",
+    broker: "alpaca",
+  },
+  {
+    accountId: "PA-456",
+    accountKey: "PA-456",
+    accountDesc: "Alpaca Options",
+    accountName: "Alpaca Options",
+    accountType: "margin",
+    broker: "alpaca",
+  },
+  {
+    accountId: "PA-777",
+    accountKey: "PA-777",
+    accountDesc: "Shared Name",
+    accountName: "Shared Name",
+    accountType: "stock",
+    broker: "alpaca",
+  },
+  {
+    accountId: "PA-778",
+    accountKey: "PA-778",
+    accountDesc: "Shared Name",
+    accountName: "Shared Name",
+    accountType: "stock",
+    broker: "alpaca",
+  },
 ];
 
 describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding tool", () => {
-  it("registers broker_account_binding in McpToolFactory and exposes its tool definition", () => {
-    const cmd = McpToolFactory.getTool("broker_account_binding");
+  it("registers broker_account_binding in PLATFORM_MCP_TOOLS and exposes its tool definition", () => {
+    const cmd = getPlatformMcpTool("broker_account_binding");
     expect(cmd).toBeDefined();
     expect(cmd?.description).toContain("account binding");
 
-    const defs = McpToolFactory.getToolDefinitions();
+    const defs = platformMcpToolDefinitions();
     const bindingTool = defs.find((t) => t.name === "broker_account_binding");
     expect(bindingTool).toBeDefined();
     expect(bindingTool?.description).toContain("account binding");
   });
 
   it("exposes every action in the model-visible schema (issue #5101: one zod schema)", () => {
-    const cmd = McpToolFactory.getTool("broker_account_binding")!;
+    const cmd = getPlatformMcpTool("broker_account_binding")!;
     expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties.action.enum).toEqual(
-      expect.arrayContaining(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"]),
+      expect.arrayContaining([
+        "list",
+        "get",
+        "set",
+        "clear",
+        "validate",
+        "registry_get",
+        "registry_update",
+      ]),
     );
   });
 
@@ -102,7 +138,13 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
 
     // Clear Alpaca options autopilot binding.
     const cleared = (await cmd.execute(
-      { action: "clear", broker: "alpaca", mode: "paper", accountType: "options", scope: "autopilot" },
+      {
+        action: "clear",
+        broker: "alpaca",
+        mode: "paper",
+        accountType: "options",
+        scope: "autopilot",
+      },
       ctx,
     )) as any;
     expect(cleared).toEqual({ ok: true, action: "clear", removed: true });
@@ -116,7 +158,14 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const unknownId = (await cmd.execute(
-      { action: "set", broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "NOPE-999" },
+      {
+        action: "set",
+        broker: "alpaca",
+        mode: "paper",
+        accountType: "stock",
+        scope: "tenant",
+        accountId: "NOPE-999",
+      },
       ctx,
     )) as any;
     expect(unknownId.ok).toBe(false);
@@ -124,14 +173,28 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     expect(JSON.stringify(unknownId)).not.toContain("NOPE-999");
 
     const unknownLabel = (await cmd.execute(
-      { action: "set", broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountName: "No Such Account" },
+      {
+        action: "set",
+        broker: "alpaca",
+        mode: "paper",
+        accountType: "stock",
+        scope: "tenant",
+        accountName: "No Such Account",
+      },
       ctx,
     )) as any;
     expect(unknownLabel.ok).toBe(false);
     expect(unknownLabel.code).toBe("FAILURE_ACCOUNT_UNKNOWN");
 
     const ambiguous = (await cmd.execute(
-      { action: "set", broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountName: "Shared Name" },
+      {
+        action: "set",
+        broker: "alpaca",
+        mode: "paper",
+        accountType: "stock",
+        scope: "tenant",
+        accountName: "Shared Name",
+      },
       ctx,
     )) as any;
     expect(ambiguous.ok).toBe(false);
@@ -148,7 +211,14 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const res = (await cmd.execute(
-      { action: "set", broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-123" },
+      {
+        action: "set",
+        broker: "alpaca",
+        mode: "paper",
+        accountType: "stock",
+        scope: "tenant",
+        accountId: "PA-123",
+      },
       ctx,
     )) as any;
     expect(res.ok).toBe(false);
@@ -163,7 +233,14 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const res = (await cmd.execute(
-      { action: "set", broker: "ibkr", mode: "live", accountType: "forex", scope: "autopilot", accountId: "U888-FX" },
+      {
+        action: "set",
+        broker: "ibkr",
+        mode: "live",
+        accountType: "forex",
+        scope: "autopilot",
+        accountId: "U888-FX",
+      },
       ctx,
     )) as any;
     expect(res.ok).toBe(false);

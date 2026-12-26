@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { listJobDefinitionSpecs } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { listJobDefinitionSpecs } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
@@ -141,13 +141,17 @@ describe("job-definition seeds (#7146)", () => {
     );
     for (const { definition } of buildJobDefinitionSeedRows()) {
       const json = JSON.stringify(definition);
-      insertDef.run(definition.jobId, definition.name, json, definition.version, definition.updatedAt);
+      insertDef.run(
+        definition.jobId,
+        definition.name,
+        json,
+        definition.version,
+        definition.updatedAt,
+      );
       insertVer.run(definition.jobId, definition.version, json, definition.updatedAt);
     }
     const defCount = (
-      sqlite
-        .prepare("SELECT COUNT(*) AS n FROM job_pipeline_definitions")
-        .get() as { n: number }
+      sqlite.prepare("SELECT COUNT(*) AS n FROM job_pipeline_definitions").get() as { n: number }
     ).n;
     expect(defCount).toBe(jobDefinitionSeedJobIds().length);
     // A run write against the seeded parents now succeeds: the
@@ -155,18 +159,11 @@ describe("job-definition seeds (#7146)", () => {
     sqlite
       .prepare("INSERT INTO job_pipeline_instances (job_id, run_definition_version) VALUES (?, ?)")
       .run("screener", 1);
-    sqlite
-      .prepare("INSERT INTO job_run_records (job_id) VALUES (?)")
-      .run("screener");
-    sqlite
-      .prepare("INSERT INTO job_run_records (job_id) VALUES (?)")
-      .run("sweep-stale-async-jobs");
+    sqlite.prepare("INSERT INTO job_run_records (job_id) VALUES (?)").run("screener");
+    sqlite.prepare("INSERT INTO job_run_records (job_id) VALUES (?)").run("sweep-stale-async-jobs");
     expect(
-      (
-        sqlite
-          .prepare("SELECT COUNT(*) AS n FROM job_pipeline_definitions")
-          .get() as { n: number }
-      ).n,
+      (sqlite.prepare("SELECT COUNT(*) AS n FROM job_pipeline_definitions").get() as { n: number })
+        .n,
     ).toBe(defCount);
   });
 });

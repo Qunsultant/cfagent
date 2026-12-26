@@ -22,7 +22,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import {
+  getPlatformMcpTool,
+  PLATFORM_MCP_TOOLS,
+  executePlatformMcpTool,
+} from "../src/mcps/openaimp/commands";
 import {
   BIZCOPILOT_TENANT_TOOL_ACTIONS,
   ManageTenantsCommand,
@@ -39,7 +43,11 @@ import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { BIZCOPILOT_TENANTS_PAGE_URL } from "../src/services/bizCopilotTenants";
-import type { CommercialStore, TenantSettingsRecord, CommercialAccountRecord } from "../src/data/commercialPorts";
+import type {
+  CommercialStore,
+  TenantSettingsRecord,
+  CommercialAccountRecord,
+} from "../src/data/commercialPorts";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
 import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -50,7 +58,10 @@ import type { Env } from "../src/types";
 const OPERATOR = "op@example.com";
 const NON_OPERATOR = "mallory@example.com";
 
-function settingsRow(tenantId: string, overrides: Partial<TenantSettingsRecord> = {}): TenantSettingsRecord {
+function settingsRow(
+  tenantId: string,
+  overrides: Partial<TenantSettingsRecord> = {},
+): TenantSettingsRecord {
   return {
     tenantId,
     adsEnabled: true,
@@ -85,8 +96,7 @@ function makeWorld() {
   const accounts = new Map<string, CommercialAccountRecord>();
   const commercial = {
     getAccount: async (userId: string) => accounts.get(userId) ?? null,
-    getTenantAdsEnabled: async (tenantId: string) =>
-      settings.get(tenantId)?.adsEnabled ?? true,
+    getTenantAdsEnabled: async (tenantId: string) => settings.get(tenantId)?.adsEnabled ?? true,
     setTenantAdsEnabled: async (tenantId: string, adsEnabled: boolean) => {
       const row = settings.get(tenantId) ?? settingsRow(tenantId);
       row.adsEnabled = adsEnabled;
@@ -95,9 +105,15 @@ function makeWorld() {
     },
     getTenantAutoRefresh: async (tenantId: string) => {
       const row = settings.get(tenantId);
-      return { enabled: row?.autoRefreshEnabled ?? false, intervalS: row?.autoRefreshIntervalS ?? 15 };
+      return {
+        enabled: row?.autoRefreshEnabled ?? false,
+        intervalS: row?.autoRefreshIntervalS ?? 15,
+      };
     },
-    setTenantAutoRefresh: async (tenantId: string, autoRefresh: { enabled: boolean; intervalS: number }) => {
+    setTenantAutoRefresh: async (
+      tenantId: string,
+      autoRefresh: { enabled: boolean; intervalS: number },
+    ) => {
       const row = settings.get(tenantId) ?? settingsRow(tenantId);
       row.autoRefreshEnabled = autoRefresh.enabled;
       row.autoRefreshIntervalS = autoRefresh.intervalS;
@@ -157,11 +173,13 @@ function makeWorld() {
       return [...ids].sort();
     },
     listTenantMembers: async (tenantId: string) =>
-      [...accounts.values()].filter((a) => a.tenantId === tenantId).map((a) => a.id).sort(),
+      [...accounts.values()]
+        .filter((a) => a.tenantId === tenantId)
+        .map((a) => a.id)
+        .sort(),
   };
   const operators: Pick<StoreOperators, "listOperators"> = {
-    listOperators: async () =>
-      [{ login: OPERATOR }] as unknown as StoreOperatorEntry[],
+    listOperators: async () => [{ login: OPERATOR }] as unknown as StoreOperatorEntry[],
   };
   return {
     settings,
@@ -207,11 +225,11 @@ async function runTool(
 
 describe("registration (#4741)", () => {
   it("registers manage_tenants in the factory, exactly once", () => {
-    const command = McpToolFactory.getTool("manage_tenants");
+    const command = getPlatformMcpTool("manage_tenants");
     expect(command).toBeDefined();
     expect(command).toBeInstanceOf(ManageTenantsCommand);
     expect(command!.name).toBe("manage_tenants");
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names.filter((n) => n === "manage_tenants")).toHaveLength(1);
   });
 
@@ -234,10 +252,15 @@ describe("registration (#4741)", () => {
   });
 
   it("carries the six-action enum in the schema", () => {
-    const command = McpToolFactory.getTool("manage_tenants")!;
+    const command = getPlatformMcpTool("manage_tenants")!;
     expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["action"]);
     expect(
-      ((zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<string, { enum?: string[] }>)["action"]?.enum,
+      (
+        (zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<
+          string,
+          { enum?: string[] }
+        >
+      )["action"]?.enum,
     ).toEqual([...BIZCOPILOT_TENANT_TOOL_ACTIONS]);
     expect(BIZCOPILOT_TENANT_TOOL_ACTIONS).toEqual([
       "list",
@@ -258,7 +281,13 @@ describe("schema validation (#4741)", () => {
 
   it("asks for the tenant id instead of calling without it (no fall-through denial)", async () => {
     const world = makeWorld();
-    for (const action of ["create", "detail", "settings-read", "settings-update", "membership-write-refused"]) {
+    for (const action of [
+      "create",
+      "detail",
+      "settings-read",
+      "settings-update",
+      "membership-write-refused",
+    ]) {
       await expect(runTool({ action }, OPERATOR, world)).rejects.toThrow(
         `tenantId is required for action '${action}'`,
       );
@@ -314,7 +343,9 @@ describe("executor reuse — all six activities via the tool (#4741)", () => {
     const world = makeWorld();
     world.settings.set("acme", settingsRow("acme"));
     world.accounts.set("alice@example.com", accountRow("alice@example.com", "acme"));
-    const detail = parseOutcome(await runTool({ action: "detail", tenantId: "acme" }, OPERATOR, world));
+    const detail = parseOutcome(
+      await runTool({ action: "detail", tenantId: "acme" }, OPERATOR, world),
+    );
     expect(detail["action"]).toBe("detail");
     expect(detail["pageUrl"]).toBe(BIZCOPILOT_TENANTS_PAGE_URL);
     const settings = parseOutcome(
@@ -328,7 +359,11 @@ describe("executor reuse — all six activities via the tool (#4741)", () => {
     const world = makeWorld();
     world.settings.set("acme", settingsRow("acme"));
     const adsOff = parseOutcome(
-      await runTool({ action: "settings-update", tenantId: "acme", adsEnabled: false }, OPERATOR, world),
+      await runTool(
+        { action: "settings-update", tenantId: "acme", adsEnabled: false },
+        OPERATOR,
+        world,
+      ),
     );
     expect(adsOff["action"]).toBe("settings-update");
     expect(world.settings.get("acme")?.adsEnabled).toBe(false);
@@ -386,7 +421,7 @@ describe("permission coverage (#4741)", () => {
     const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mockEnv = { AI: {}, ORCHESTRATOR_AGENT: {}, AGENT_SESSIONS: {} } as unknown as Env;
     await expect(
-      McpToolFactory.executeTool(
+      executePlatformMcpTool(
         "manage_tenants",
         { action: "list" },
         {
@@ -404,7 +439,10 @@ describe("permission coverage (#4741)", () => {
 
   it("the production port allows a session principal today (recorded defaults — the route gate is the enforcement)", async () => {
     const port = createProductionMcpPermissionPort();
-    const decision = await port.authorize({ kind: "session", login: NON_OPERATOR }, "manage_tenants");
+    const decision = await port.authorize(
+      { kind: "session", login: NON_OPERATOR },
+      "manage_tenants",
+    );
     expect(decision).toMatchObject({ allowed: true, scope: "mcp:admin" });
   });
 

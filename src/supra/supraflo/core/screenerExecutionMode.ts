@@ -14,7 +14,7 @@
  */
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
 import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
-import { jobDefinitionSpec } from "./jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 
 export const SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR = "SCREENER_DEFAULT_EXECUTION_MODE";
 
@@ -27,9 +27,7 @@ export const SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR = "SCREENER_DEFAULT_EXECUTI
  */
 let cachedDefault: JobExecutionMode | undefined;
 export function screenerDefaultExecutionMode(): JobExecutionMode {
-  cachedDefault ??= resolveExecutionMode(
-    jobDefinitionSpec("screener").executionMode ?? {},
-  );
+  cachedDefault ??= resolveExecutionMode(jobDefinitionSpec("screener").executionMode ?? {});
   return cachedDefault;
 }
 

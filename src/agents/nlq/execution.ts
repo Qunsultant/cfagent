@@ -15,7 +15,10 @@ import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "../../servic
 import { getApprovedPremiumPrice } from "../../data/createPriceCataloguePorts";
 import { describeX402PaymentPath } from "../../services/x402PaymentPath";
 import { BrowserService } from "../../services/browserAgent";
-import { ETradeService } from "../../services/etrade";
+import {
+  requireETradeServiceFactory,
+  type ETradeServiceFactory,
+} from "../../services/etradeServicePort";
 import { maskAccountId } from "../../config/accountBindings";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import {
@@ -411,6 +414,7 @@ async function executeNLQQueryCore(
   plan: NLQPlan,
   env?: Env,
   userDid?: string,
+  deps?: NLQExecutionDeps,
 ): Promise<NLQQueryResult> {
   const executedAt = new Date().toISOString();
 
@@ -492,14 +496,20 @@ async function executeNLQQueryCore(
         ? nlqPaidActionRefusal(
             plan,
             "Paid Options Screener",
-            { priceUSD: null, resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource },
+            {
+              priceUSD: null,
+              resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource,
+            },
             executedAt,
             env?.X402_NETWORK,
           )
         : nlqPaidActionRefusal(
             plan,
             "Paid Market Research",
-            { priceUSD: null, resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource },
+            {
+              priceUSD: null,
+              resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource,
+            },
             executedAt,
             env?.X402_NETWORK,
           );
@@ -559,7 +569,10 @@ async function executeNLQQueryCore(
 
     if (action === "micropayments_list") {
       const allTx = orm.transactions
-        ? await orm.transactions.findMany({ limit: plan.limit || 25, orderBy: "created_at DESC" })
+        ? await orm.transactions.findMany({
+            limit: plan.limit || 25,
+            orderBy: "created_at DESC",
+          })
         : [];
       const micropayments = allTx.filter((t) => t.gateway === "x402" || t.gateway === "mpp");
       return {
@@ -630,7 +643,9 @@ async function executeNLQQueryCore(
       updatedAt: now,
     });
 
-    const allCategories = await orm.categories.findMany({ orderBy: "sort_order ASC" });
+    const allCategories = await orm.categories.findMany({
+      orderBy: "sort_order ASC",
+    });
 
     return {
       plan,
@@ -670,7 +685,10 @@ async function executeNLQQueryCore(
         executedAt,
       };
     }
-    const data = await orm.getTableData(table, { search: plan.terms, limit: plan.limit });
+    const data = await orm.getTableData(table, {
+      search: plan.terms,
+      limit: plan.limit,
+    });
     return {
       plan,
       domain: "table_data",
@@ -684,7 +702,11 @@ async function executeNLQQueryCore(
 
   // 4. Trading Domain (E*TRADE stock screening, quotes, order previews, positions)
   if (plan.domain === "trading") {
-    const etrade = new ETradeService(orm, env, sessionId);
+    const etrade = requireETradeServiceFactory(deps?.etradeServiceFactory, "executeNLQQuery")(
+      orm,
+      env,
+      sessionId,
+    );
     const action = plan.tradingData?.action || "screen";
 
     if (action === "capabilities") {
@@ -1391,10 +1413,11 @@ export async function executeNLQQuery(
   plan: NLQPlan,
   env?: Env,
   userDid?: string,
+  deps?: NLQExecutionDeps,
 ): Promise<NLQQueryResult> {
   const startedAt = Date.now();
   try {
-    const result = await executeNLQQueryCore(orm, sessionId, plan, env, userDid);
+    const result = await executeNLQQueryCore(orm, sessionId, plan, env, userDid, deps);
     // Sync entry point: the D1 write must never block or fail the
     // caller — fire-and-forget (the helper never throws).
     void auditNlqExecution(env, sessionId, plan, result, Date.now() - startedAt);
@@ -1461,7 +1484,12 @@ async function executeSchedulingAction(
   env?: Env,
 ): Promise<NLQQueryResult> {
   const action = plan.scheduleData?.action || "list";
-  const base = { plan, domain: "scheduling", targetTable: "cf_agent_schedules", executedAt };
+  const base = {
+    plan,
+    domain: "scheduling",
+    targetTable: "cf_agent_schedules",
+    executedAt,
+  };
   // The NLQ agent acts for the authenticated login.
   const principal = { login: userLogin, agentId: "nlq" };
   const tenant = tenantId ?? "primary";
@@ -1613,7 +1641,9 @@ async function executeSchedulingAction(
   }
 
   // action === "create"
-  const sd: NonNullable<NLQPlan["scheduleData"]> = plan.scheduleData ?? { action: "create" };
+  const sd: NonNullable<NLQPlan["scheduleData"]> = plan.scheduleData ?? {
+    action: "create",
+  };
   const callback = sd.callback || "sendScheduledReminder";
   const description = sd.description || "Scheduled task";
   // Issue #3122 (F1): the allow-list is enforced here as well as in the
@@ -1832,7 +1862,9 @@ async function executeSchedulingAction(
     } else if (timing.type === "interval") {
       created = await port.scheduleEvery(timing.intervalSeconds, callback, payload);
     } else if (timing.type === "cron") {
-      created = await port.schedule(timing.cron, callback, payload, { idempotent: true });
+      created = await port.schedule(timing.cron, callback, payload, {
+        idempotent: true,
+      });
     } else if (timing.type === "scheduled") {
       created = await port.schedule(new Date(timing.time * 1000), callback, payload);
     } else {
@@ -2083,12 +2115,19 @@ async function executeNlqBindingAction(input: {
   );
   if (!enumRes.ok) return errorResult(`Account switch: ${enumRes.error}`);
   if (accountName) {
-    const labelRes = resolveAccountByLabel({ accountName, availableAccounts: enumRes.accounts });
+    const labelRes = resolveAccountByLabel({
+      accountName,
+      availableAccounts: enumRes.accounts,
+    });
     if (!labelRes.ok) {
       return {
         ...errorResult(labelRes.error),
         ...(labelRes.candidateNames
-          ? { rows: labelRes.candidateNames.map((name) => ({ accountName: name })) }
+          ? {
+              rows: labelRes.candidateNames.map((name) => ({
+                accountName: name,
+              })),
+            }
           : {}),
       };
     }
@@ -2176,7 +2215,13 @@ async function executeNLQQueryAsyncCore(
         executedAt,
       };
     }
-    const etrade = new ETradeService(orm, env, login, undefined, deps?.storage);
+    const etrade = requireETradeServiceFactory(deps?.etradeServiceFactory, "executeNLQQueryAsync")(
+      orm,
+      env,
+      login,
+      undefined,
+      deps?.storage,
+    );
     const action = plan.tradingData?.action || "screen";
 
     if (action === "capabilities") {
@@ -2733,8 +2778,11 @@ async function executeNLQQueryAsyncCore(
           discoveryRunner: deps?.discoveryRunner,
           fitDiscoveryRunner: deps?.fitDiscoveryRunner,
           pipelineQueue:
-            (env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } })
-              .SCREENER_EVENTS ?? null,
+            (
+              env as {
+                SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> };
+              }
+            ).SCREENER_EVENTS ?? null,
           // #1257 comparison surfacing: the runner is built from the
           // session's E*TRADE client + environment + orm ledger sink.
           // The runner itself refuses without env, and reports
@@ -2967,7 +3015,9 @@ async function executeNLQQueryAsyncCore(
 
     if (action === "options_flow") {
       const sym = plan.tradingData?.symbol;
-      const flows = await getDynamicLiveFlowItems(env, { tickers: sym ? [sym] : undefined });
+      const flows = await getDynamicLiveFlowItems(env, {
+        tickers: sym ? [sym] : undefined,
+      });
       const filtered = flows.filter((f) => {
         if (plan.tradingData?.filters?.bullishOnly && f.sentiment !== "bullish") return false;
         if (plan.tradingData?.filters?.bearishOnly && f.sentiment !== "bearish") return false;
@@ -3311,7 +3361,9 @@ async function executeNLQQueryAsyncCore(
       createdAt: now,
       updatedAt: now,
     });
-    const allCategories = await mp.categories.findMany({ orderBy: "sort_order ASC" });
+    const allCategories = await mp.categories.findMany({
+      orderBy: "sort_order ASC",
+    });
     return {
       plan,
       domain: "category_mutation",
@@ -3374,7 +3426,12 @@ export async function executeNaturalLanguageQuery(
   query: string,
   env: Env,
   userLoginOrOptions?:
-    string | { context?: string; validateWithLLM?: boolean; untrustedContent?: boolean },
+    | string
+    | {
+        context?: string;
+        validateWithLLM?: boolean;
+        untrustedContent?: boolean;
+      },
   userDid?: string,
   options?: {
     context?: string;
@@ -3389,6 +3446,7 @@ export async function executeNaturalLanguageQuery(
     discoveryRunner?: NLQExecutionDeps["discoveryRunner"];
     fitDiscoveryRunner?: NLQExecutionDeps["fitDiscoveryRunner"];
     storage?: NLQExecutionDeps["storage"];
+    etradeServiceFactory?: ETradeServiceFactory;
     /** #6558: the async-job execution deadline's abort signal, when
      *  NLQ runs as a job leg (the executor binds it). The runners
      *  do not consume it yet — follow-up work; this field is the
@@ -3428,7 +3486,8 @@ export async function executeNaturalLanguageQuery(
       resolvedOptions?.stockScreenPort ||
       resolvedOptions?.socialBriefPort ||
       resolvedOptions?.discoveryRunner ||
-      resolvedOptions?.fitDiscoveryRunner
+      resolvedOptions?.fitDiscoveryRunner ||
+      resolvedOptions?.etradeServiceFactory
       ? {
           scanRunStore: resolvedOptions?.scanRunStore,
           profileStore: resolvedOptions?.profileStore,
@@ -3440,6 +3499,7 @@ export async function executeNaturalLanguageQuery(
           discoveryRunner: resolvedOptions?.discoveryRunner,
           fitDiscoveryRunner: resolvedOptions?.fitDiscoveryRunner,
           storage: resolvedOptions?.storage,
+          etradeServiceFactory: resolvedOptions?.etradeServiceFactory,
         }
       : undefined,
   );

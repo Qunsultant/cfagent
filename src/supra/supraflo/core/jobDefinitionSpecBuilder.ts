@@ -8,8 +8,8 @@
  * Nothing is defaulted here — a spec that failed validation never reaches
  * this function.
  */
-import type { JobDefinitionSpec, JobStageSpec } from "./jobDefinitionCatalog";
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { JobDefinitionSpec, JobStageSpec } from "../seeds/jobDefinitionSpecTypes";
+import type { JobExecutionMode } from "./jobExecutionMode";
 import type { StageRetryBucket } from "../ports/stageRunnerPorts";
 
 /** Issue #4466 — per-stage overrides the flow collects, keyed by stage kind. */
@@ -40,27 +40,49 @@ export interface RawJobConfig {
   schedule?: { enabled: boolean; cron?: string; interval?: string };
 }
 
-function withParams(node: Record<string, unknown>, params: Record<string, unknown>): Record<string, unknown> {
+function withParams(
+  node: Record<string, unknown>,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
   const steps = Array.isArray(node.steps) ? (node.steps as Array<Record<string, unknown>>) : [];
   return {
     ...node,
     steps: steps.map((step) => ({
       ...step,
-      params: { ...params, ...(step.params as Record<string, unknown> | undefined) },
+      params: {
+        ...params,
+        ...(step.params as Record<string, unknown> | undefined),
+      },
     })),
     ...(Array.isArray(node.children)
-      ? { children: (node.children as Array<Record<string, unknown>>).map((child) => withParams(child, params)) }
+      ? {
+          children: (node.children as Array<Record<string, unknown>>).map((child) =>
+            withParams(child, params),
+          ),
+        }
       : {}),
   };
 }
 
-function nodeFromStage(stage: JobStageSpec, perStage: JobDefinitionPerStage): Record<string, unknown> {
+function nodeFromStage(
+  stage: JobStageSpec,
+  perStage: JobDefinitionPerStage,
+): Record<string, unknown> {
   const children = stage.children?.length
     ? stage.children.map((child) => nodeFromStage(child, perStage))
     : undefined;
-  const stageParams = { ...(stage.params ?? {}), ...(perStage.params?.[stage.kind] ?? {}) };
-  const mode = { ...(stage.executionMode ?? {}), ...(perStage.modes?.[stage.kind] ?? {}) };
-  const schedule = { ...(stage.schedule ?? {}), ...(perStage.schedules?.[stage.kind] ?? {}) };
+  const stageParams = {
+    ...(stage.params ?? {}),
+    ...(perStage.params?.[stage.kind] ?? {}),
+  };
+  const mode = {
+    ...(stage.executionMode ?? {}),
+    ...(perStage.modes?.[stage.kind] ?? {}),
+  };
+  const schedule = {
+    ...(stage.schedule ?? {}),
+    ...(perStage.schedules?.[stage.kind] ?? {}),
+  };
   const timeoutMs = perStage.timeouts?.[stage.kind];
   const maxParallel = perStage.maxParallel?.[stage.kind];
   const retryBucket = perStage.retryBuckets?.[stage.kind];
@@ -112,15 +134,16 @@ export function buildJobConfigFromSpec(
   // default sits under any mode the root node already carries from a
   // stage-level override.
   const nodeMode = root.executionMode as Record<string, string> | undefined;
-  const rootExecutionMode = { ...(spec.executionMode ?? {}), ...(nodeMode ?? {}) };
+  const rootExecutionMode = {
+    ...(spec.executionMode ?? {}),
+    ...(nodeMode ?? {}),
+  };
   return {
     jobId,
     name: `${spec.name} (${jobId})`,
     root: {
       ...root,
-      ...(Object.keys(rootExecutionMode).length > 0
-        ? { executionMode: rootExecutionMode }
-        : {}),
+      ...(Object.keys(rootExecutionMode).length > 0 ? { executionMode: rootExecutionMode } : {}),
     },
     ...(schedule
       ? {

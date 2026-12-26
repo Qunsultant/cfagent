@@ -36,7 +36,7 @@
  *   silently dropped.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { FEED_PULL_STEP } from "@supra/tap";
 import { ENRICH_APPLY_STEP } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { ANALYZE_APPLY_STEP } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
@@ -68,7 +68,10 @@ function marketCommand(over: Partial<WorkflowJobCommand> = {}): WorkflowJobComma
     userLogin: "owner",
     role: "parent",
     shards: [
-      { shardId: "s0", symbols: [listing("AAPL"), listing("MSFT"), listing("NVDA"), listing("AMZN")] },
+      {
+        shardId: "s0",
+        symbols: [listing("AAPL"), listing("MSFT"), listing("NVDA"), listing("AMZN")],
+      },
     ],
     provider: "yahoo",
     deliver: false,
@@ -118,7 +121,18 @@ describe("generic definition builder (#5884)", () => {
     const spec = jobDefinitionSpec("screener");
     expect(spec.version).toBe(4);
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand()));
-    expect(nodes.map((n) => n.kind)).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
+    expect(nodes.map((n) => n.kind)).toEqual([
+      "feed",
+      "store",
+      "enrich",
+      "store",
+      "analyze",
+      "store",
+      "generate",
+      "store",
+      "deliver",
+      "store",
+    ]);
     expect(nodes.map((n) => n.step)).toEqual([
       FEED_PULL_STEP,
       STORE_APPLY_STEP,
@@ -143,9 +157,7 @@ describe("generic definition builder (#5884)", () => {
   });
 
   it("injects the per-command family job ids (default provider alpaca)", () => {
-    const nodes = nodesOf(
-      buildScreenerJobDefinition(marketCommand({ provider: undefined })),
-    );
+    const nodes = nodesOf(buildScreenerJobDefinition(marketCommand({ provider: undefined })));
     const byKind = new Map(nodes.map((n) => [n.kind, n.params]));
     expect(byKind.get("feed")).toEqual(expect.objectContaining({ feedJobId: "alpaca-quotes" }));
     // Issue #5827 (slice 6): the enrich node carries the
@@ -184,7 +196,9 @@ describe("generic definition builder (#5884)", () => {
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand({ provider })));
     const byKind = new Map(nodes.map((n) => [n.kind, n.params]));
     expect(byKind.get("feed")).toEqual(expect.objectContaining({ feedJobId }));
-    expect(byKind.get("enrich")).toEqual(expect.objectContaining({ enrichJobId: `${feedJobId}-enrich` }));
+    expect(byKind.get("enrich")).toEqual(
+      expect.objectContaining({ enrichJobId: `${feedJobId}-enrich` }),
+    );
     expect(byKind.get("analyze")).toEqual(
       expect.objectContaining({ analyzeJobId: `${feedJobId}-enrich-analyze` }),
     );
@@ -194,9 +208,9 @@ describe("generic definition builder (#5884)", () => {
   });
 
   it("refuses an unknown provider by name, never a guessed job id", () => {
-    expect(() =>
-      buildScreenerJobDefinition(marketCommand({ provider: "nasdaq" })),
-    ).toThrow(/SCREENER_FEED_JOB_UNKNOWN.*nasdaq-quotes/);
+    expect(() => buildScreenerJobDefinition(marketCommand({ provider: "nasdaq" }))).toThrow(
+      /SCREENER_FEED_JOB_UNKNOWN.*nasdaq-quotes/,
+    );
   });
 
   it("carries the command shard ids as processing.shards on every node", () => {
@@ -271,9 +285,7 @@ describe("generic definition builder (#5884)", () => {
       "screener.serve",
       "screener.deliver",
     ]);
-    expect(nodes.find((n) => n.kind === "analyze")?.steps).toEqual(
-      GOAL_COMPOSITION_STEPS,
-    );
+    expect(nodes.find((n) => n.kind === "analyze")?.steps).toEqual(GOAL_COMPOSITION_STEPS);
     // Issue #6073 — the goal path is no longer byte-identical to
     // 3b: the family job ids ride the goal definition now (the
     // stock leg runs the generic chain), with the leg kit on the
@@ -284,19 +296,11 @@ describe("generic definition builder (#5884)", () => {
     const paramsByKind = new Map(nodes.map((n) => [n.kind, n.params]));
     expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("feed")!.universe).toBeUndefined();
-    expect(paramsByKind.get("enrich")!.enrichJobId).toBe(
-      "yahoo-quotes-enrich",
-    );
+    expect(paramsByKind.get("enrich")!.enrichJobId).toBe("yahoo-quotes-enrich");
     expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-quotes");
-    expect(paramsByKind.get("analyze")!.enrichJobId).toBe(
-      "yahoo-quotes-enrich",
-    );
-    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-quotes-enrich-analyze",
-    );
-    expect(paramsByKind.get("analyze")!.generateJobId).toBe(
-      "yahoo-quotes-enrich-analyze-generate",
-    );
+    expect(paramsByKind.get("analyze")!.enrichJobId).toBe("yahoo-quotes-enrich");
+    expect(paramsByKind.get("analyze")!.analyzeJobId).toBe("yahoo-quotes-enrich-analyze");
+    expect(paramsByKind.get("analyze")!.generateJobId).toBe("yahoo-quotes-enrich-analyze-generate");
     expect(paramsByKind.get("analyze")!.stockLegAnalyzeParams).toEqual({
       ruleSets: ["screen", "factors"],
       inputMode: "handOff",

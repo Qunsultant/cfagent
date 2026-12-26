@@ -16,7 +16,7 @@
  * and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunAnalyzeJobCommand,
   GetAnalyzeJobStatusCommand,
@@ -25,21 +25,18 @@ import {
 } from "../src/mcps/openaimp/analyzeJobCommands";
 import { MeshDoorError } from "@supra/via/door-identity";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
@@ -142,17 +139,23 @@ async function makeStub() {
       nowMs: Date.now(),
     });
   };
-  const runOutcome = async (dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }, jobId: string) => {
+  const runOutcome = async (
+    dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> },
+    jobId: string,
+  ) => {
     const outcome = await dispatch.completion!;
     return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
   };
   return {
     stub: {
-      runPipelineJob: async (jobId: string) => runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
+      runPipelineJob: async (jobId: string) =>
+        runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
       pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-      resumePipelineJob: async (jobId: string) => runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
+      resumePipelineJob: async (jobId: string) =>
+        runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
       cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-      retryPipelineJob: async (jobId: string) => runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
+      retryPipelineJob: async (jobId: string) =>
+        runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
       getFeedJobSurfaceStatus: async () => {
         throw new Error("not exercised by this suite");
       },
@@ -195,11 +198,16 @@ async function makeContext(withIdentity = true) {
 
 describe("analyze-job copilot tools (#3537)", () => {
   it("the catalog carries the four analyze-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_analyze_job", "get_analyze_job_status", "list_analyze_jobs", "manage_analyze_job"]) {
+    for (const name of [
+      "run_analyze_job",
+      "get_analyze_job_status",
+      "list_analyze_jobs",
+      "manage_analyze_job",
+    ]) {
       expect(names).toContain(name);
     }
   });
@@ -209,7 +217,10 @@ describe("analyze-job copilot tools (#3537)", () => {
     // The chain runs first (feed copy → enriched copy are the inputs).
     await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
-    const result = (await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context)) as any;
+    const result = (await new RunAnalyzeJobCommand().execute(
+      { source: "yahoo analyze" },
+      context,
+    )) as any;
     expect(result.jobId).toBe(ANALYZE_ID);
     expect(result.state).toBe("completed");
     expect(result.status.analyze.snapshot.rowsPersisted).toBe(2);
@@ -219,7 +230,10 @@ describe("analyze-job copilot tools (#3537)", () => {
 
   it("run_analyze_job with no persisted enriched copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunAnalyzeJobCommand().execute({ source: "analyze alpaca" }, context)) as any;
+    const result = (await new RunAnalyzeJobCommand().execute(
+      { source: "analyze alpaca" },
+      context,
+    )) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("ANALYZE_INPUT_MISSING");
     expect(result.status.analyze.state).toBe("ready"); // the failed run IS recorded
@@ -231,7 +245,10 @@ describe("analyze-job copilot tools (#3537)", () => {
     await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
     await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context);
-    const status = (await new GetAnalyzeJobStatusCommand().execute({ source: ANALYZE_ID }, context)) as any;
+    const status = (await new GetAnalyzeJobStatusCommand().execute(
+      { source: ANALYZE_ID },
+      context,
+    )) as any;
     expect(status.jobId).toBe(ANALYZE_ID);
     expect(status.analyze.snapshot.inputRunId).toBeTruthy();
     const list = (await new ListAnalyzeJobsCommand().execute({}, context)) as any;

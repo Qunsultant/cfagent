@@ -16,35 +16,17 @@
  * deliberately broken chain as partial with the break named.
  */
 import { describe, expect, it } from "vitest";
-import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../src/agents/orchestrator/nlqPorts";
+import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import {
-  MESH_TRACE_HOP_KINDS,
-  type MeshTraceHop,
-} from "../src/data/meshTracePorts";
-import {
-  assembleMeshTrace,
-  traceIdOfTraceparent,
-} from "../src/observability/meshTrace";
-import {
-  formatTraceparent,
-  newTraceContext,
-} from "../src/observability/observabilityPorts";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+import { MESH_TRACE_HOP_KINDS, type MeshTraceHop } from "../src/data/meshTracePorts";
+import { assembleMeshTrace, traceIdOfTraceparent } from "../src/observability/meshTrace";
+import { formatTraceparent, newTraceContext } from "../src/observability/observabilityPorts";
+import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
-import type {
-  WorkflowJobCommand,
-  WorkflowPort,
-} from "../src/supra/supraflo/ports/workflowPorts";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 
@@ -69,8 +51,22 @@ function fullResult(universe: string) {
       { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
     ],
     allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        sector: "Technology",
+        lastPrice: 190,
+        changePercent: 2.1,
+        source: "etrade",
+      },
+      {
+        symbol: "AMD",
+        companyName: "AMD",
+        sector: "Technology",
+        lastPrice: 160,
+        changePercent: 1.2,
+        source: "etrade",
+      },
     ],
     discoveryMessage: `Discovered listings for ${universe}`,
     filterSummary: "minPrice >= 10",
@@ -126,7 +122,9 @@ function makeHarness(): Harness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -152,7 +150,9 @@ function makeHarness(): Harness {
     cancelSchedule: async () => true,
     listSchedules: async () => [],
     getScreenerDoors: () => {
-      throw new Error("direct ScreenerAgent path must not be used when the workflow port is available");
+      throw new Error(
+        "direct ScreenerAgent path must not be used when the workflow port is available",
+      );
     },
     getSocialBriefStore: () => null,
     // Phase 3 (#6550): monetization is ON via
@@ -162,8 +162,7 @@ function makeHarness(): Harness {
     env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
@@ -254,7 +253,14 @@ describe("issue #2428 — trace assembly honesty", () => {
   it("reports a deliberately broken chain as partial with the breaks named", () => {
     const hops: MeshTraceHop[] = [
       base,
-      { ...base, spanId: "c".repeat(16), kind: "workflow-start", operation: "screener.start", timestampMs: 2_000, jobId: "screener:chat:TECH:x:1" },
+      {
+        ...base,
+        spanId: "c".repeat(16),
+        kind: "workflow-start",
+        operation: "screener.start",
+        timestampMs: 2_000,
+        jobId: "screener:chat:TECH:x:1",
+      },
     ];
     const assembly = assembleMeshTrace(base.traceId, hops, []);
     expect(assembly.complete).toBe(false);
@@ -287,18 +293,12 @@ describe("issue #2428 — A2A trace propagation", () => {
   it("the edge continues the caller's traceparent, records the a2a hop with S16 attribution, and hands the trace to the agent", async () => {
     const { handleA2A } = await import("../src/a2a/index");
     const { meshTraceStoreForEnv } = await import("../src/data/createMeshTracePorts");
-    const seen: unknown[] = [];
+    // #8143: payments is a Worker dispatch surface (PaymentsAgent DO
+    // retired) — no PAYMENTS_AGENT binding is consulted; the edge
+    // hands attribution + traceparent to handlePaymentsA2A, whose
+    // trace threading into the process request is pinned below.
     const env = {
       A2A_TOKEN_PAYMENTS: "per-agent-secret",
-      PAYMENTS_AGENT: {
-        idFromName: (name: string) => ({ name }),
-        get: () => ({
-          handleA2A: async (body: unknown, origin: string, attribution: unknown, traceparent?: string) => {
-            seen.push({ body, origin, attribution, traceparent });
-            return { text: "ok", data: { ok: true } };
-          },
-        }),
-      },
     } as never;
     const trace = newTraceContext();
     const traceparent = formatTraceparent(trace);
@@ -310,21 +310,27 @@ describe("issue #2428 — A2A trace propagation", () => {
           traceparent,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks/send", params: { operation: "payments.budget_check" } }),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tasks/send",
+          params: { operation: "payments.budget_check" },
+        }),
       }),
       env,
     );
     expect(res.status).toBe(200);
-    expect(seen).toHaveLength(1);
-    const call = seen[0] as { attribution: { caller: string }; traceparent?: string };
-    expect(call.traceparent).toBe(traceparent);
-    expect(call.attribution.caller).toBe("a2a-credential:payments");
+    const payload = (await res.json()) as {
+      result: { artifacts: Array<{ parts: Array<{ kind: string; text?: string }> }> };
+    };
+    expect(payload.result.artifacts[0].parts[0].text).toBeTruthy();
 
     const hops = await meshTraceStoreForEnv(env as never).hopsFor(trace.traceId);
     const a2aHop = hops.find((hop) => hop.kind === "a2a");
     expect(a2aHop).toBeDefined();
     expect(a2aHop?.caller).toBe("a2a-credential:payments");
     expect(a2aHop?.agent).toBe("payments");
+    expect(a2aHop?.parentSpanId).toBe(trace.spanId);
   });
 
   it("the payments dispatch threads the trace id into the process request beside the caller", async () => {
@@ -351,7 +357,11 @@ describe("issue #2428 — A2A trace propagation", () => {
             return { id: "pay_1" };
           },
         } as never,
-        attribution: { surface: "payments", caller: "a2a-credential:payments", credential: "per-agent" } as never,
+        attribution: {
+          surface: "payments",
+          caller: "a2a-credential:payments",
+          credential: "per-agent",
+        } as never,
         traceparent: formatTraceparent(trace),
       },
     );
@@ -382,9 +392,34 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
       ...partial,
     });
     await traceStore.record(hop({}));
-    await traceStore.record(hop({ spanId: "f".repeat(16), kind: "workflow-start", operation: "screener.start", timestampMs: 2_000, jobId, caller: LOGIN }));
-    await traceStore.record(hop({ spanId: "1".repeat(16), kind: "workflow-step", operation: "execute-screen", timestampMs: 3_000, jobId }));
-    await traceStore.record(hop({ spanId: "2".repeat(16), kind: "projection", operation: "project-shard", timestampMs: 4_000, jobId }));
+    await traceStore.record(
+      hop({
+        spanId: "f".repeat(16),
+        kind: "workflow-start",
+        operation: "screener.start",
+        timestampMs: 2_000,
+        jobId,
+        caller: LOGIN,
+      }),
+    );
+    await traceStore.record(
+      hop({
+        spanId: "1".repeat(16),
+        kind: "workflow-step",
+        operation: "execute-screen",
+        timestampMs: 3_000,
+        jobId,
+      }),
+    );
+    await traceStore.record(
+      hop({
+        spanId: "2".repeat(16),
+        kind: "projection",
+        operation: "project-shard",
+        timestampMs: 4_000,
+        jobId,
+      }),
+    );
 
     const result = await traceForMcp({} as never, trace.traceId, {
       tenantId: "tenant-1",
@@ -393,7 +428,12 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
     });
     expect(result.traceId).toBe(trace.traceId);
     expect(result.complete).toBe(true);
-    expect(result.hops.map((h) => h.kind)).toEqual(["turn", "workflow-start", "workflow-step", "projection"]);
+    expect(result.hops.map((h) => h.kind)).toEqual([
+      "turn",
+      "workflow-start",
+      "workflow-step",
+      "projection",
+    ]);
     expect(result.jobIds).toContain(jobId);
   });
 
@@ -419,9 +459,9 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
   });
 
   it("is registered in the catalog with exactly one read scope", async () => {
-    const { McpToolFactory } = await import("../src/mcps/openaimp/commands");
+    const { PLATFORM_MCP_TOOLS } = await import("../src/mcps/openaimp/commands");
     const { MCP_TOOL_SCOPES } = await import("@supra/sec/authz/mcpPermissionPorts");
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names).toContain("agentdb.trace.get");
     expect(MCP_TOOL_SCOPES["agentdb.trace.get"]).toBe("mcp:read");
   });
@@ -450,9 +490,7 @@ describe("issue #2428 — registry spine + migration pins", () => {
   });
 
   it("externalized schema migrations include agent_mesh_trace_hops in strict ascending order", async () => {
-    const { DRIZZLE_MIGRATIONS } = await import(
-      "../src/data/migrationRunner"
-    );
+    const { DRIZZLE_MIGRATIONS } = await import("../src/data/migrationRunner");
     const { externalTableSql } = await import("../src/data/externalDdl");
     expect(externalTableSql("agent_mesh_trace_hops")).toContain("agent_mesh_trace_hops");
     expect(externalTableSql("agent_mesh_eval_results")).toContain("agent_mesh_eval_results");

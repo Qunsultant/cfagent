@@ -219,7 +219,7 @@ Pair deterministic tests with versioned AI evaluations. Do not use a model’s a
 ### Framework, product, capability — and generated census over hand pins
 
 Owner discussion 2026-12-22, recorded here so lanes refer to one text.
-Related: SupraOps automation (issue 8109, `docs/agents/supraops/`),
+Related: SupraOps automation (issue 8109, `docs/supra/supraops.md`),
 framework door middleware (issue 8167), registry/pin retirement
 (issue 8168). This section wins its domain; `gitops.md` wins
 GitHub-delivery conflicts.

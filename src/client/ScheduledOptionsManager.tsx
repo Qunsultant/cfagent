@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Button, Card, CardHeader, Flex, Notice, Stack } from "./components/ui";
 import { subscribeOptionsLatest, refreshOptionsLatest } from "./optionsLatestShared";
 import { apiFetch as fetch } from "./apiFetch";
+import { defaultUniverseId } from "../config/defaultUniverse";
 import {
   cancelSchedule,
   createSchedule,
@@ -149,7 +150,9 @@ export function ScheduledOptionsManager({
   // ticked). Results stay in the dialog until it closes.
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [quickCreateSubmitting, setQuickCreateSubmitting] = useState(false);
-  const [quickCreateResults, setQuickCreateResults] = useState<QuickCreateResultItem[] | null>(null);
+  const [quickCreateResults, setQuickCreateResults] = useState<QuickCreateResultItem[] | null>(
+    null,
+  );
   // Destructive actions confirm in one dialog that names the schedule
   // (Details and Edit are non-destructive, so they are separate dialogs).
   const [deleteTarget, setDeleteTarget] = useState<ScheduledTaskItem | null>(null);
@@ -161,7 +164,7 @@ export function ScheduledOptionsManager({
   const [jobType, setJobType] = useState<CreatableJob>("optionsAnalysis");
   const [targetSymbols, setTargetSymbols] = useState("");
   const [maxItems, setMaxItems] = useState(100);
-  const [targetUniverse, setTargetUniverse] = useState("NASDAQ100");
+  const [targetUniverse, setTargetUniverse] = useState<string>(defaultUniverseId());
   const [sector, setSector] = useState("Technology");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -173,7 +176,7 @@ export function ScheduledOptionsManager({
   const [scheduleType, setScheduleType] = useState<ScheduleMode>("interval");
   const [intervalSeconds, setIntervalSeconds] = useState(3600);
   const [cronExpression, setCronExpression] = useState(() =>
-    etToUtcCron({ hour: 9, minute: 30, daysOfWeek: "1-5" })
+    etToUtcCron({ hour: 9, minute: 30, daysOfWeek: "1-5" }),
   );
   const [delaySeconds, setDelaySeconds] = useState(1800);
   const [scheduledDate, setScheduledDate] = useState("");
@@ -182,8 +185,12 @@ export function ScheduledOptionsManager({
   // resets it, the edit form hydrates it from the schedule's
   // current cadence.
   const [subDailyOptIn, setSubDailyOptIn] = useState(false);
-  const [thesis, setThesis] = useState<"bullish" | "bearish" | "neutral" | "directional">("bullish");
-  const [riskProfile, setRiskProfile] = useState<"conservative" | "balanced" | "aggressive">("balanced");
+  const [thesis, setThesis] = useState<"bullish" | "bearish" | "neutral" | "directional">(
+    "bullish",
+  );
+  const [riskProfile, setRiskProfile] = useState<"conservative" | "balanced" | "aggressive">(
+    "balanced",
+  );
   // Issue #5189: the schedule's run target. Empty = the tenant's context.
   const [brokerId, setBrokerId] = useState<string>("");
   const [mode, setMode] = useState<"" | "paper" | "live">("");
@@ -199,7 +206,8 @@ export function ScheduledOptionsManager({
   // Profile-derived discovery form state (issue #533): the input
   // model switch, the symbol source (symbols XOR watchlist name),
   // and the Strategy Profile picker.
-  const [discoveryInputModel, setDiscoveryInputModel] = useState<DiscoveryInputModel>("saved-request");
+  const [discoveryInputModel, setDiscoveryInputModel] =
+    useState<DiscoveryInputModel>("saved-request");
   const [derivedSource, setDerivedSource] = useState<"symbols" | "watchlist">("symbols");
   const [derivedSymbolsText, setDerivedSymbolsText] = useState("");
   const [derivedWatchlistName, setDerivedWatchlistName] = useState("");
@@ -218,7 +226,9 @@ export function ScheduledOptionsManager({
   // editor, plus whether the schedule being edited was armed with
   // per-symbol constraints the shared editor cannot represent
   // verbatim (surfaced in the form when true).
-  const [noViewDraft, setNoViewDraft] = useState<NoViewConstraintsDraft>(blankNoViewConstraintsDraft());
+  const [noViewDraft, setNoViewDraft] = useState<NoViewConstraintsDraft>(
+    blankNoViewConstraintsDraft(),
+  );
   const [noViewDivergent, setNoViewDivergent] = useState(false);
 
   const updateNoViewDraft = (patch: Partial<NoViewConstraintsDraft>) =>
@@ -246,7 +256,7 @@ export function ScheduledOptionsManager({
       "x-environment": activeEnv,
       "x-user-login": userLogin,
     }),
-    [activeEnv, userLogin]
+    [activeEnv, userLogin],
   );
 
   // Fetch Schedules (issue #3121 Phase 2, #3123 — the one client module).
@@ -255,11 +265,15 @@ export function ScheduledOptionsManager({
     setError(null);
     try {
       const rawList = await listSchedules(authHeaders());
-      const items = rawList.filter((s: any) =>
-          s && typeof s === "object" && typeof s.id === "string" &&
-          (s.callback === "autonomousMarketScreen" || s.callback === "autonomousOptionsAnalysis" ||
-            s.callback === "autonomousStrategyDiscovery")
-        );
+      const items = rawList.filter(
+        (s: any) =>
+          s &&
+          typeof s === "object" &&
+          typeof s.id === "string" &&
+          (s.callback === "autonomousMarketScreen" ||
+            s.callback === "autonomousOptionsAnalysis" ||
+            s.callback === "autonomousStrategyDiscovery"),
+      );
       // Boundary cast (same precedent as SchedulesPanel, #3123): the
       // list item's `type` is optional — a paused/legacy row may carry
       // no timing type — while ScheduledTaskItem requires one of the
@@ -328,7 +342,6 @@ export function ScheduledOptionsManager({
     };
   }, [userLogin]);
 
-
   // Issue #4329 S2 (#4331): the page's Edit control carries a request; honor it
   // once the schedule it names is loaded. A ref stops the effect re-firing.
   const lastEditNonce = useRef<number | null>(null);
@@ -366,7 +379,7 @@ export function ScheduledOptionsManager({
   const openCreateModal = () => {
     setEditingScheduleId(null);
     setJobType("optionsAnalysis");
-    setTargetUniverse("NASDAQ100");
+    setTargetUniverse(defaultUniverseId());
     setTargetSymbols("");
     setMaxItems(100);
     setSector("Technology");
@@ -422,7 +435,9 @@ export function ScheduledOptionsManager({
       if (created > 0) {
         // Issue #6482 — quick-created schedules land paused; only an
         // explicit resume starts them.
-        setSuccessMsg(`✓ Quick create: ${created} of ${results.length} schedules created paused. Resume them under Schedules to start them.`);
+        setSuccessMsg(
+          `✓ Quick create: ${created} of ${results.length} schedules created paused. Resume them under Schedules to start them.`,
+        );
         fetchSchedules();
       }
       if (failed.length > 0) {
@@ -450,7 +465,7 @@ export function ScheduledOptionsManager({
         // sets were armed per-symbol).
         setDiscoveryInputModel("no-view");
         const { draft, shared } = noViewDraftFromConstraintSets(
-          Array.isArray(payload.constraintSets) ? payload.constraintSets : []
+          Array.isArray(payload.constraintSets) ? payload.constraintSets : [],
         );
         setNoViewDraft(draft);
         setNoViewDivergent(!shared);
@@ -464,7 +479,8 @@ export function ScheduledOptionsManager({
           ? payload.symbols.filter((s: any) => typeof s === "string")
           : [];
         setDerivedSymbolsText(syms.join(", "));
-        const watchlistName = typeof payload.watchlistName === "string" ? payload.watchlistName : "";
+        const watchlistName =
+          typeof payload.watchlistName === "string" ? payload.watchlistName : "";
         setDerivedWatchlistName(watchlistName);
         setDerivedSource(watchlistName ? "watchlist" : "symbols");
         setDerivedProfileId(typeof payload.profileId === "string" ? payload.profileId : "");
@@ -473,7 +489,7 @@ export function ScheduledOptionsManager({
         setDiscoveryInputModel("saved-request");
         const saved = Array.isArray(payload.requests) ? payload.requests : [];
         setDiscoveryRequests(
-          saved.length > 0 ? saved.map(discoveryDraftFromRequest) : [blankDiscoveryRequestDraft()]
+          saved.length > 0 ? saved.map(discoveryDraftFromRequest) : [blankDiscoveryRequestDraft()],
         );
       }
       // Issue #2438 (conflicting-state rule): hydrate delivery from the
@@ -483,7 +499,9 @@ export function ScheduledOptionsManager({
       // condition the save path uses to keep the channel — which keeps
       // the edit round-trip exact without inventing a stored flag.
       setSlackChannel(typeof payload.slackChannel === "string" ? payload.slackChannel : "");
-      setPushToSlack(typeof payload.slackChannel === "string" && payload.slackChannel.trim() !== "");
+      setPushToSlack(
+        typeof payload.slackChannel === "string" && payload.slackChannel.trim() !== "",
+      );
       setEmailTo(typeof payload.emailTo === "string" ? payload.emailTo : "");
       setWebhookUrl(typeof payload.webhookUrl === "string" ? payload.webhookUrl : "");
     } else {
@@ -494,7 +512,9 @@ export function ScheduledOptionsManager({
       setTargetUniverse(
         typeof payload.universe === "string"
           ? payload.universe
-          : item.callback === "autonomousMarketScreen" ? "NASDAQ100" : ""
+          : item.callback === "autonomousMarketScreen"
+            ? defaultUniverseId()
+            : "",
       );
       setSector(typeof payload.sector === "string" ? payload.sector : "Technology");
       setPresetId(typeof payload.presetId === "string" ? payload.presetId : "");
@@ -516,7 +536,9 @@ export function ScheduledOptionsManager({
       if (payload.filters) {
         setMinPrice(payload.filters.minPrice != null ? String(payload.filters.minPrice) : "");
         setMaxPrice(payload.filters.maxPrice != null ? String(payload.filters.maxPrice) : "");
-        setMinMarketCap(payload.filters.minMarketCap != null ? String(payload.filters.minMarketCap) : "");
+        setMinMarketCap(
+          payload.filters.minMarketCap != null ? String(payload.filters.minMarketCap) : "",
+        );
         // Issue #959: the canonical filter fields are maxPeRatio and
         // momentum. The pre-#959 form sent filters.maxPe / filters.trend,
         // which are NOT StockScreenerFilter fields and were silently
@@ -524,7 +546,13 @@ export function ScheduledOptionsManager({
         // for stored schedules (same meaning, renamed field); the
         // legacy trend values never had engine semantics, so only the
         // canonical momentum hydrates.
-        setMaxPe(payload.filters.maxPeRatio != null ? String(payload.filters.maxPeRatio) : payload.filters.maxPe != null ? String(payload.filters.maxPe) : "");
+        setMaxPe(
+          payload.filters.maxPeRatio != null
+            ? String(payload.filters.maxPeRatio)
+            : payload.filters.maxPe != null
+              ? String(payload.filters.maxPe)
+              : "",
+        );
         setTrendFilter(payload.filters.momentum || "");
       } else {
         setMinPrice("");
@@ -535,7 +563,9 @@ export function ScheduledOptionsManager({
       }
     }
     setScheduleType(
-      item.type === "cron" || item.type === "delayed" || item.type === "scheduled" ? item.type : "interval"
+      item.type === "cron" || item.type === "delayed" || item.type === "scheduled"
+        ? item.type
+        : "interval",
     );
     if (item.intervalSeconds) setIntervalSeconds(item.intervalSeconds);
     if (item.cron) setCronExpression(item.cron);
@@ -546,7 +576,11 @@ export function ScheduledOptionsManager({
     setSubDailyOptIn(
       cadenceNeedsOptIn(
         item.type,
-        item.type === "interval" ? item.intervalSeconds : item.type === "cron" ? item.cron : undefined,
+        item.type === "interval"
+          ? item.intervalSeconds
+          : item.type === "cron"
+            ? item.cron
+            : undefined,
       ),
     );
     setModalOpen(true);
@@ -623,9 +657,9 @@ export function ScheduledOptionsManager({
         setSuccessMsg(
           editingScheduleId
             ? `✓ Schedule updated successfully!${result.warning ? ` ${result.warning}` : ""}`
-            // Issue #6482 — a new schedule is created paused; only an
-            // explicit resume starts it.
-            : `✓ Schedule created paused! Resume it under Schedules to start it. (ID: ${result.scheduleId || "paused"})`
+            : // Issue #6482 — a new schedule is created paused; only an
+              // explicit resume starts it.
+              `✓ Schedule created paused! Resume it under Schedules to start it. (ID: ${result.scheduleId || "paused"})`,
         );
         setEditingScheduleId(null);
         setModalOpen(false);
@@ -691,15 +725,19 @@ export function ScheduledOptionsManager({
         const label = systemJobFor(item.callback)?.label || "Autonomous Options Intelligence";
         if (item.callback === "autonomousOptionsAnalysis") {
           if (data.data) setLiveResult(data.data);
-          setSuccessMsg(`✓ ${label} executed! Found ${data.data?.withTrades ?? 0} actionable setups.`);
+          setSuccessMsg(
+            `✓ ${label} executed! Found ${data.data?.withTrades ?? 0} actionable setups.`,
+          );
         } else if (item.callback === "autonomousStrategyDiscovery") {
           const d = data.data;
           if (d && typeof d === "object") {
             const failedNote =
               (d.failedCount ?? 0) > 0
-                ? ` ${d.failedCount} failed${Array.isArray(d.failures) && d.failures.length > 0
-                    ? `: ${d.failures.map((f: any) => `${f.symbol} (${f.error})`).join("; ")}`
-                    : ""}.`
+                ? ` ${d.failedCount} failed${
+                    Array.isArray(d.failures) && d.failures.length > 0
+                      ? `: ${d.failures.map((f: any) => `${f.symbol} (${f.error})`).join("; ")}`
+                      : ""
+                  }.`
                 : "";
             // The unit the run counted: saved views, or constraint
             // sets for a no-view schedule (issue #534) — a no-view
@@ -707,16 +745,20 @@ export function ScheduledOptionsManager({
             const unitLabel =
               payloadOf(item).inputModel === "no-view" ? "constraint sets" : "saved views";
             setSuccessMsg(
-              `✓ ${label} executed! ${d.completedCount ?? 0} of ${d.requestCount ?? 0} ${unitLabel} produced results.${failedNote}`
+              `✓ ${label} executed! ${d.completedCount ?? 0} of ${d.requestCount ?? 0} ${unitLabel} produced results.${failedNote}`,
             );
           } else {
             setSuccessMsg(`✓ ${label} executed.${data.message ? ` ${data.message}` : ""}`);
           }
-        } else if (item.callback === "collectIvHistory" && data.data && typeof data.data === "object") {
+        } else if (
+          item.callback === "collectIvHistory" &&
+          data.data &&
+          typeof data.data === "object"
+        ) {
           const d = data.data;
           setSuccessMsg(
             `✓ ${label} executed for ${d.date || "today"}: ${d.recorded ?? 0} recorded, ` +
-              `${d.alreadyRecorded ?? 0} already recorded, ${d.failed ?? 0} failed.`
+              `${d.alreadyRecorded ?? 0} already recorded, ${d.failed ?? 0} failed.`,
           );
         } else {
           setSuccessMsg(`✓ ${label} executed.${data.message ? ` ${data.message}` : ""}`);
@@ -791,7 +833,9 @@ export function ScheduledOptionsManager({
 
       if (data.success) {
         setLiveResult(data.data);
-        setSuccessMsg(`✓ Autonomous options analysis executed! Found ${data.data?.withTrades ?? 0} actionable setups.`);
+        setSuccessMsg(
+          `✓ Autonomous options analysis executed! Found ${data.data?.withTrades ?? 0} actionable setups.`,
+        );
       } else {
         setError(data.error || "Execution failed");
       }
@@ -851,9 +895,8 @@ export function ScheduledOptionsManager({
     groupFilter === "stocks"
       ? s.callback === "autonomousMarketScreen"
       : groupFilter === "options"
-        ? s.callback === "autonomousOptionsAnalysis" ||
-          s.callback === "autonomousStrategyDiscovery"
-        : true
+        ? s.callback === "autonomousOptionsAnalysis" || s.callback === "autonomousStrategyDiscovery"
+        : true,
   );
 
   const selectedDerivedProfile = profiles.find((p) => p.id === derivedProfileId);
@@ -899,71 +942,77 @@ export function ScheduledOptionsManager({
       >
         <p>
           <strong>{deleteTarget ? scheduleTitle(deleteTarget, profiles) : "This schedule"}</strong>{" "}
-          (<code>{deleteTarget?.id}</code>) stops firing and its definition is removed from
-          the schedule store. This cannot be undone.
+          (<code>{deleteTarget?.id}</code>) stops firing and its definition is removed from the
+          schedule store. This cannot be undone.
         </p>
       </ConfirmModal>
       {/* Issue #7320 S2 — the creation hero lives on the create view only;
           the list view hides it (its buttons open the create modals, which
           stay mounted for the row Edit flow). */}
-      {showCreateHero && (<>
-      {/* Top Hero Banner — Card + Flex (Wave 2 W2-1, #7294): the
+      {showCreateHero && (
+        <>
+          {/* Top Hero Banner — Card + Flex (Wave 2 W2-1, #7294): the
           bespoke sched-hero-banner / sched-hero-actions / sched-hero-info
           shell is the Card chrome + the Flex row; the copy is ui-meta. */}
-      <Card>
-        <Flex gap="4" align="center" justify="between" wrap>
-          <Stack gap="1">
-            <CardHeader
-              title={
-                <>
-                  <span aria-hidden="true">⏰</span> Autonomous Options Screening &amp; Schedulers
-                </>
-              }
-            />
-            <p className="ui-meta">
-              <strong>Persistent Background Timers</strong> (<code className="ui-mono">schedule</code> /{" "}
-              <code className="ui-mono">scheduleEvery</code>) run inside the autonomous orchestration runtime — each
-              registered job fires on its own schedule, whether or not your browser tab is open.
-              Results are broadcast to connected app clients, and notifications are sent only to the
-              channels configured on that job (Slack, email, webhook); a channel the job does not
-              configure receives nothing.
-            </p>
-          </Stack>
+          <Card>
+            <Flex gap="4" align="center" justify="between" wrap>
+              <Stack gap="1">
+                <CardHeader
+                  title={
+                    <>
+                      <span aria-hidden="true">⏰</span> Autonomous Options Screening &amp;
+                      Schedulers
+                    </>
+                  }
+                />
+                <p className="ui-meta">
+                  <strong>Persistent Background Timers</strong> (
+                  <code className="ui-mono">schedule</code> /{" "}
+                  <code className="ui-mono">scheduleEvery</code>) run inside the autonomous
+                  orchestration runtime — each registered job fires on its own schedule, whether or
+                  not your browser tab is open. Results are broadcast to connected app clients, and
+                  notifications are sent only to the channels configured on that job (Slack, email,
+                  webhook); a channel the job does not configure receives nothing.
+                </p>
+              </Stack>
 
-          <Flex gap="2" align="center" wrap>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => handleTriggerNow()}
-              disabled={triggeringKey !== null}
-              title="Trigger the options intelligence scan immediately, on demand"
-             loading={triggeringKey === "hero"}>
-              {"Trigger Now"}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={openCreateModal}
-              title="Register a new durable schedule"
-            >
-              <span aria-hidden="true">+</span> New Schedule
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={openQuickCreateModal}
-              title="Create schedules for each job with defaults, in one action"
-            >
-              Quick create
-            </Button>
-          </Flex>
-        </Flex>
-      </Card>
+              <Flex gap="2" align="center" wrap>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => handleTriggerNow()}
+                  disabled={triggeringKey !== null}
+                  title="Trigger the options intelligence scan immediately, on demand"
+                  loading={triggeringKey === "hero"}
+                >
+                  {"Trigger Now"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={openCreateModal}
+                  title="Register a new durable schedule"
+                >
+                  <span aria-hidden="true">+</span> New Schedule
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={openQuickCreateModal}
+                  title="Create schedules for each job with defaults, in one action"
+                >
+                  Quick create
+                </Button>
+              </Flex>
+            </Flex>
+          </Card>
 
-      <Notice tone="info" variant="box" density="compact" icon="🛡️">
-        <strong>Page-independent execution guarantee:</strong> timers live in server-side distributed state, so closing this browser never stops a scheduled job.
-      </Notice>
-      </>)}
+          <Notice tone="info" variant="box" density="compact" icon="🛡️">
+            <strong>Page-independent execution guarantee:</strong> timers live in server-side
+            distributed state, so closing this browser never stops a scheduled job.
+          </Notice>
+        </>
+      )}
 
       {error && (
         <Notice tone="danger" title="Schedule action failed" onDismiss={() => setError(null)}>

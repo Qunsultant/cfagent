@@ -1,8 +1,7 @@
-/** Issue #7743 — catalogue: reportFormat picker. */
+/** #7954 — reportFormat picker DERIVED from SupraReg seed definitions. */
+import { REPORT_FORMAT_DEFINITIONS } from "../seeds/pickers";
 import { picker, type PickerEntry } from "./types";
 
-export const REPORT_FORMATS: readonly PickerEntry[] = [
-  picker("reportFormat", "pdf", "PDF", "Report format pdf.", "report", 1),
-  picker("reportFormat", "xlsx", "XLSX", "Report format xlsx.", "report", 2),
-  picker("reportFormat", "csv", "CSV", "Report format csv.", "report", 3),
-];
+export const REPORT_FORMATS: readonly PickerEntry[] = REPORT_FORMAT_DEFINITIONS.map((d, i) =>
+  picker("reportFormat", d.id, d.shortName, d.description, d.capability, i + 1),
+);

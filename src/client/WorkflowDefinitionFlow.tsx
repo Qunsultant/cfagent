@@ -17,8 +17,18 @@
  * armed. ui/ primitives only, tokens only.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, CardHeader, Modal, Notice, Select, Stack, TextInput } from "./components/ui";
-import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../supra/supraflo/core/jobDefinitionScheduling";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Modal,
+  Notice,
+  Select,
+  Stack,
+  TextInput,
+} from "./components/ui";
+import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "@supra/flo/client";
 import { platformApiClient } from "./v2/apiClient";
 
 interface DefinitionParameter {
@@ -122,7 +132,9 @@ export function WorkflowDefinitionFlow() {
   const [stageShardKeys, setStageShardKeys] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [scheduled, setScheduled] = useState<{ jobId: string; intervalSeconds: number } | null>(null);
+  const [scheduled, setScheduled] = useState<{ jobId: string; intervalSeconds: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +211,8 @@ export function WorkflowDefinitionFlow() {
       for (const [kind, value] of Object.entries(stageRetryBuckets)) {
         if (value.trim()) retryBucketValues[kind] = value;
       }
-      const processingValues: Record<string, { checkpointEverySteps?: number; shards?: string[] }> = {};
+      const processingValues: Record<string, { checkpointEverySteps?: number; shards?: string[] }> =
+        {};
       for (const [kind, value] of Object.entries(stageProcessing)) {
         if (value.trim()) processingValues[kind] = { checkpointEverySteps: Number(value) };
       }
@@ -221,19 +234,41 @@ export function WorkflowDefinitionFlow() {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({ jobId, params: paramValues, stageModes, stageParams, stageSchedules, stageTimeouts: timeoutValues, stageMaxParallel: maxParallelValues, stageRetryBuckets: retryBucketValues, stageProcessing: processingValues }),
+        body: JSON.stringify({
+          jobId,
+          params: paramValues,
+          stageModes,
+          stageParams,
+          stageSchedules,
+          stageTimeouts: timeoutValues,
+          stageMaxParallel: maxParallelValues,
+          stageRetryBuckets: retryBucketValues,
+          stageProcessing: processingValues,
+        }),
       });
       const definedBody = (await defined.json().catch(() => ({}))) as { error?: string };
       if (!defined.ok) {
         throw new Error(definedBody.error || `Defining the job failed (${defined.status}).`);
       }
-      const { error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
+      const { error, response } = await platformApiClient.POST(
+        "/api/v2/tik/api_tik_schedule_create",
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: {
+            operation: JOB_DEFINITION_SCHEDULE_CALLBACK,
+            cron: "",
+            provenance: {
+              scheduleType: "interval",
+              intervalSeconds,
+              callback: JOB_DEFINITION_SCHEDULE_CALLBACK,
+              payload: { jobId },
+            },
+          } as never,
         },
-        body: { operation: JOB_DEFINITION_SCHEDULE_CALLBACK, cron: "", provenance: { scheduleType: "interval", intervalSeconds, callback: JOB_DEFINITION_SCHEDULE_CALLBACK, payload: { jobId } } } as never,
-      });
+      );
       if (!response.ok) {
         throw new Error(
           (error as { error?: string } | undefined)?.error ||
@@ -257,15 +292,15 @@ export function WorkflowDefinitionFlow() {
         />
         <Notice tone="warning" density="compact" title="Stage cadences">
           A stage cadence is a separate schedule for that stage. Until the host re-declares its
-          scheduled tasks (the dynamic-declaration follow-up), a stage cadence on a newly defined job
-          takes effect at the host&apos;s next declaration; the job&apos;s own cadence is armed
+          scheduled tasks (the dynamic-declaration follow-up), a stage cadence on a newly defined
+          job takes effect at the host&apos;s next declaration; the job&apos;s own cadence is armed
           immediately.
         </Notice>
         <Notice tone="info" density="compact">
           Every definition is validated before it is defined: a spec with an unknown stage, a
           missing step or an invalid mode, timeout, fan-out cap, retry bucket, or checkpoint
-          interval refuses by name, a required parameter with no value refuses by name, and
-          nothing is scheduled.
+          interval refuses by name, a required parameter with no value refuses by name, and nothing
+          is scheduled.
         </Notice>
         {loadError && (
           <Notice tone="warning" density="compact" title="Definitions unavailable">
@@ -275,10 +310,7 @@ export function WorkflowDefinitionFlow() {
         {(definitions ?? []).map((spec) => (
           <Card key={spec.id} padding="sm">
             <Stack gap="2">
-              <CardHeader
-                title={spec.name}
-                subtitle={`${spec.id} · v${spec.version}`}
-              />
+              <CardHeader title={spec.name} subtitle={`${spec.id} · v${spec.version}`} />
               <div>
                 {spec.stages.map((stage) => (
                   <Badge key={`${spec.id}-${stage.kind}`} tone="neutral" size="sm">
@@ -320,7 +352,10 @@ export function WorkflowDefinitionFlow() {
                     aria-label={param.label}
                     value={paramValues[param.name] ?? ""}
                     onChange={(event) =>
-                      setParamValues((current) => ({ ...current, [param.name]: event.target.value }))
+                      setParamValues((current) => ({
+                        ...current,
+                        [param.name]: event.target.value,
+                      }))
                     }
                   >
                     <option value="">Select…</option>
@@ -335,7 +370,10 @@ export function WorkflowDefinitionFlow() {
                     aria-label={param.label}
                     value={paramValues[param.name] ?? ""}
                     onChange={(event) =>
-                      setParamValues((current) => ({ ...current, [param.name]: event.target.value }))
+                      setParamValues((current) => ({
+                        ...current,
+                        [param.name]: event.target.value,
+                      }))
                     }
                   />
                 )}

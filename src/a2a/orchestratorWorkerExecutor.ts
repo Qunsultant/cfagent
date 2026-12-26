@@ -30,7 +30,10 @@
  * implementations — dispatchOrchestratorA2A serves the operations,
  * exactly as it did behind the DO door.
  */
-import { SHARED_ORCHESTRATOR_INSTANCE, getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import {
+  SHARED_ORCHESTRATOR_INSTANCE,
+  getServiceUserLogin,
+} from "@supra/sec/identity/serviceIdentity";
 import { recordSupraLinAudit } from "@supra/lin";
 import { createSocialBriefStoreFromEnv } from "@supra/pub";
 import {
@@ -51,6 +54,7 @@ import {
   type OrchestratorA2AOutcome,
 } from "../agents/orchestrator/a2aDispatch";
 import { planNLQ, executeNLQQueryAsync } from "../agents/nlq";
+import { createETradeService } from "../services/etrade";
 import {
   nlqSocialBriefPort,
   nlqStockScreenPort,
@@ -120,11 +124,7 @@ export async function handleOrchestratorA2A(
     };
   }
   const sessionId = SHARED_ORCHESTRATOR_INSTANCE;
-  const audit = (
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>,
-  ): void => {
+  const audit = (type: string, agent: string, payload: Record<string, unknown>): void => {
     void recordSupraLinAudit(
       env,
       { sessionId, principalId: serviceLogin },
@@ -138,8 +138,7 @@ export async function handleOrchestratorA2A(
   // schedule use only, never for operations that never touch
   // scheduling. One runtime per dispatch; durable state is D1.
   let runtime: ReturnType<typeof createWorkerScheduledRuntime> | undefined;
-  const lazyStub = <T,>(): T =>
-    (runtime ??= createWorkerScheduledRuntime(env)) as unknown as T;
+  const lazyStub = <T>(): T => (runtime ??= createWorkerScheduledRuntime(env)) as unknown as T;
   const scheduleStub = () => lazyStub<ScheduledAgentScheduleStub>();
   const callbacksStub = () => lazyStub<ScheduledAgentScheduleCallbackStub>();
 
@@ -153,8 +152,7 @@ export async function handleOrchestratorA2A(
       cancelSchedule: (id) => schedule.cancelSchedule(id),
       listSchedules: () => schedule.listSchedules(),
       getSocialBriefStore: () => createSocialBriefStoreFromEnv(env),
-      getScreenerDoors: (userLogin?: string) =>
-        createScreenerDoors(env as never, { userLogin }),
+      getScreenerDoors: (userLogin?: string) => createScreenerDoors(env as never, { userLogin }),
       env,
     };
   };
@@ -163,22 +161,19 @@ export async function handleOrchestratorA2A(
   // D1 schedule store (fail-closed when AGENT_DB is unbound), and
   // operations that never touch scheduling must not fail with it.
   let agentScheduleCapabilityPromise:
-    | ReturnType<typeof createOrchestratorAgentScheduleExecutorDeps>
-    | undefined;
+    ReturnType<typeof createOrchestratorAgentScheduleExecutorDeps> | undefined;
   const agentScheduleCapability = () =>
-    (agentScheduleCapabilityPromise ??=
-      createOrchestratorAgentScheduleExecutorDeps({
-        env,
-        audit: (type, payload) => audit(type, "orchestrator", payload),
-        schedulingPort: nlqSchedulingPort(undefined, undefined, nlqPortsContext()),
-        alarms: makeScheduleAlarmsPort(scheduleStub(), {
-          resolveFloor: async () =>
-            (await resolveEffectiveScheduleFloor(env)).seconds,
-        }),
-        runCallback: makeRunScheduleCallback(callbacksStub()),
-        resolveAgentScheduleLoopSettings: async (login) =>
-          (await getAgentScheduleLoopSettings(env, login)).settings,
-      }));
+    (agentScheduleCapabilityPromise ??= createOrchestratorAgentScheduleExecutorDeps({
+      env,
+      audit: (type, payload) => audit(type, "orchestrator", payload),
+      schedulingPort: nlqSchedulingPort(undefined, undefined, nlqPortsContext()),
+      alarms: makeScheduleAlarmsPort(scheduleStub(), {
+        resolveFloor: async () => (await resolveEffectiveScheduleFloor(env)).seconds,
+      }),
+      runCallback: makeRunScheduleCallback(callbacksStub()),
+      resolveAgentScheduleLoopSettings: async (login) =>
+        (await getAgentScheduleLoopSettings(env, login)).settings,
+    }));
 
   const data = await dispatchOrchestratorA2A(env, body, {
     sessionId,
@@ -198,8 +193,8 @@ export async function handleOrchestratorA2A(
           schedulingPort: nlqSchedulingPort(undefined, undefined, nlqPortsContext()),
           agentScheduleCapability: await agentScheduleCapability(),
           stockScreenPort: nlqStockScreenPort(undefined, undefined, nlqPortsContext()),
-          socialBriefPort:
-            nlqSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
+          socialBriefPort: nlqSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
+          etradeServiceFactory: createETradeService,
         },
       );
     },

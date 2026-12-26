@@ -51,6 +51,7 @@
 import type { SqlStorage } from "../orm";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type { DataProviderCapability, DataProviderId } from "../trading";
+import type { ProviderDefinitionId } from "../supra/supratap/seeds/providers";
 import {
   DEFAULT_CAPABILITY_ROUTES,
   DEFAULT_PROVIDER_SEEDS,
@@ -70,9 +71,7 @@ import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecat
 
 export function ensureProviderConfigTable(sql: SqlStorage): void {
   sql.exec(doTableSql("mas_data_providers"));
-  sql.exec(
-    doIndexSql("idx_mas_data_providers_precedence")
-  );
+  sql.exec(doIndexSql("idx_mas_data_providers_precedence"));
 }
 
 function parseConfig(text: unknown): Record<string, unknown> {
@@ -108,15 +107,11 @@ function recordFromRow(r: any): ProviderConfigRecord {
  */
 export function upsertProviderConfig(
   sql: SqlStorage,
-  input: ProviderConfigInput
+  input: ProviderConfigInput,
 ): ProviderConfigRecord {
   ensureProviderConfigTable(sql);
   const existing = getProviderConfig(sql, input.id);
-  const record = mergeProviderConfigInput(
-    input,
-    existing,
-    new Date().toISOString()
-  );
+  const record = mergeProviderConfigInput(input, existing, new Date().toISOString());
   if (existing) {
     sql.exec(
       `UPDATE ${PROVIDER_CONFIG_TABLE}
@@ -130,7 +125,7 @@ export function upsertProviderConfig(
       record.credentialRef,
       JSON.stringify(record.config),
       record.updatedAt,
-      record.id
+      record.id,
     );
   } else {
     sql.exec(
@@ -145,7 +140,7 @@ export function upsertProviderConfig(
       record.credentialRef,
       JSON.stringify(record.config),
       record.createdAt,
-      record.updatedAt
+      record.updatedAt,
     );
   }
   return getProviderConfig(sql, input.id) ?? record;
@@ -153,11 +148,11 @@ export function upsertProviderConfig(
 
 export function getProviderConfig(
   sql: SqlStorage,
-  id: DataProviderId
+  id: ProviderDefinitionId,
 ): ProviderConfigRecord | null {
   ensureProviderConfigTable(sql);
   const rows = Array.from(
-    sql.exec(`SELECT * FROM ${PROVIDER_CONFIG_TABLE} WHERE id = ?`, id)
+    sql.exec(`SELECT * FROM ${PROVIDER_CONFIG_TABLE} WHERE id = ?`, id),
   ) as any[];
   return rows.length > 0 ? recordFromRow(rows[0]) : null;
 }
@@ -166,17 +161,15 @@ export function getProviderConfig(
 export function listProviderConfigs(sql: SqlStorage): ProviderConfigRecord[] {
   ensureProviderConfigTable(sql);
   const rows = Array.from(
-    sql.exec(
-      `SELECT * FROM ${PROVIDER_CONFIG_TABLE} ORDER BY precedence ASC, id ASC`
-    )
+    sql.exec(`SELECT * FROM ${PROVIDER_CONFIG_TABLE} ORDER BY precedence ASC, id ASC`),
   ) as any[];
   return rows.map(recordFromRow);
 }
 
 export function setProviderLifecycleState(
   sql: SqlStorage,
-  id: DataProviderId,
-  state: ProviderLifecycleState
+  id: ProviderDefinitionId,
+  state: ProviderLifecycleState,
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
   if (!existing) return null;
@@ -189,8 +182,8 @@ export function setProviderLifecycleState(
 
 export function setProviderEnabled(
   sql: SqlStorage,
-  id: DataProviderId,
-  enabled: boolean
+  id: ProviderDefinitionId,
+  enabled: boolean,
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
   if (!existing) return null;
@@ -211,14 +204,14 @@ export function setProviderEnabled(
  */
 export function clearProviderCredentialRef(
   sql: SqlStorage,
-  id: DataProviderId
+  id: ProviderDefinitionId,
 ): ProviderConfigRecord | null {
   const existing = getProviderConfig(sql, id);
   if (!existing) return null;
   sql.exec(
     `UPDATE ${PROVIDER_CONFIG_TABLE} SET credential_ref = NULL, updated_at = ? WHERE id = ?`,
     new Date().toISOString(),
-    id
+    id,
   );
   return getProviderConfig(sql, id);
 }
@@ -228,9 +221,7 @@ export function ensureProviderRoutingTable(sql: SqlStorage): void {
   // Pre-E5 tables lack min_tier: add it in place (the scan-run
   // store's ensure-column idiom). The column DEFAULT backfills
   // existing rows to freemium — the tier they always effectively had.
-  const columns = Array.from(
-    sql.exec(`PRAGMA table_info(${PROVIDER_ROUTING_TABLE})`)
-  ) as any[];
+  const columns = Array.from(sql.exec(`PRAGMA table_info(${PROVIDER_ROUTING_TABLE})`)) as any[];
   if (!columns.some((c) => c.name === "min_tier")) {
     sql.exec(remainderAlterSql("mas_data_provider_routes", "min_tier"));
   }
@@ -250,15 +241,11 @@ function routeFromRow(r: any): CapabilityRouteRecord {
 /** Insert or replace the route for a capability; returns the record as stored. */
 export function upsertCapabilityRoute(
   sql: SqlStorage,
-  input: CapabilityRouteInput
+  input: CapabilityRouteInput,
 ): CapabilityRouteRecord {
   ensureProviderRoutingTable(sql);
   const existing = getCapabilityRoute(sql, input.capability);
-  const record = mergeCapabilityRouteInput(
-    input,
-    existing,
-    new Date().toISOString()
-  );
+  const record = mergeCapabilityRouteInput(input, existing, new Date().toISOString());
   if (existing) {
     sql.exec(
       `UPDATE ${PROVIDER_ROUTING_TABLE}
@@ -268,7 +255,7 @@ export function upsertCapabilityRoute(
       record.gapFillProviderId,
       record.minTier,
       record.updatedAt,
-      record.capability
+      record.capability,
     );
   } else {
     sql.exec(
@@ -280,7 +267,7 @@ export function upsertCapabilityRoute(
       record.gapFillProviderId,
       record.minTier,
       record.createdAt,
-      record.updatedAt
+      record.updatedAt,
     );
   }
   return getCapabilityRoute(sql, input.capability) ?? record;
@@ -288,14 +275,11 @@ export function upsertCapabilityRoute(
 
 export function getCapabilityRoute(
   sql: SqlStorage,
-  capability: DataProviderCapability
+  capability: DataProviderCapability,
 ): CapabilityRouteRecord | null {
   ensureProviderRoutingTable(sql);
   const rows = Array.from(
-    sql.exec(
-      `SELECT * FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`,
-      capability
-    )
+    sql.exec(`SELECT * FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`, capability),
   ) as any[];
   return rows.length > 0 ? routeFromRow(rows[0]) : null;
 }
@@ -304,7 +288,7 @@ export function getCapabilityRoute(
 export function listCapabilityRoutes(sql: SqlStorage): CapabilityRouteRecord[] {
   ensureProviderRoutingTable(sql);
   const rows = Array.from(
-    sql.exec(`SELECT * FROM ${PROVIDER_ROUTING_TABLE} ORDER BY capability ASC`)
+    sql.exec(`SELECT * FROM ${PROVIDER_ROUTING_TABLE} ORDER BY capability ASC`),
   ) as any[];
   return rows.map(routeFromRow);
 }
@@ -322,17 +306,14 @@ export function listCapabilityRoutes(sql: SqlStorage): CapabilityRouteRecord[] {
  */
 export function deleteCapabilityRoutesForProvider(
   sql: SqlStorage,
-  providerId: DataProviderId
+  providerId: ProviderDefinitionId,
 ): { deleted: number; gapFillCleared: number } {
   ensureProviderRoutingTable(sql);
   let deleted = 0;
   let gapFillCleared = 0;
   for (const route of listCapabilityRoutes(sql)) {
     if (route.primaryProviderId === providerId) {
-      sql.exec(
-        `DELETE FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`,
-        route.capability
-      );
+      sql.exec(`DELETE FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`, route.capability);
       deleted++;
     } else if (route.gapFillProviderId === providerId) {
       upsertCapabilityRoute(sql, {
@@ -423,7 +404,7 @@ function writeProviderRow(sql: SqlStorage, record: ProviderConfigRecord): void {
       JSON.stringify(record.config),
       record.createdAt,
       record.updatedAt,
-      record.id
+      record.id,
     );
   } else {
     sql.exec(
@@ -438,7 +419,7 @@ function writeProviderRow(sql: SqlStorage, record: ProviderConfigRecord): void {
       record.credentialRef,
       JSON.stringify(record.config),
       record.createdAt,
-      record.updatedAt
+      record.updatedAt,
     );
   }
 }
@@ -454,7 +435,7 @@ function writeRouteRow(sql: SqlStorage, record: CapabilityRouteRecord): void {
       record.minTier,
       record.createdAt,
       record.updatedAt,
-      record.capability
+      record.capability,
     );
   } else {
     sql.exec(
@@ -466,7 +447,7 @@ function writeRouteRow(sql: SqlStorage, record: CapabilityRouteRecord): void {
       record.gapFillProviderId,
       record.minTier,
       record.createdAt,
-      record.updatedAt
+      record.updatedAt,
     );
   }
 }
@@ -474,7 +455,7 @@ function writeRouteRow(sql: SqlStorage, record: CapabilityRouteRecord): void {
 /** Apply one write set sequentially over the sync store. */
 export function applyProviderConfigWrites(
   sql: SqlStorage,
-  writes: readonly ProviderConfigWrite[]
+  writes: readonly ProviderConfigWrite[],
 ): void {
   ensureProviderConfigTable(sql);
   ensureProviderRoutingTable(sql);
@@ -482,10 +463,7 @@ export function applyProviderConfigWrites(
     if (write.kind === "upsertProvider") writeProviderRow(sql, write.record);
     else if (write.kind === "upsertRoute") writeRouteRow(sql, write.record);
     else {
-      sql.exec(
-        `DELETE FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`,
-        write.capability
-      );
+      sql.exec(`DELETE FROM ${PROVIDER_ROUTING_TABLE} WHERE capability = ?`, write.capability);
     }
   }
 }
@@ -509,32 +487,32 @@ export class DoSqliteProviderConfigAdapter implements ProviderConfigStore {
   async upsertProviderConfig(input: ProviderConfigInput): Promise<ProviderConfigRecord> {
     return upsertProviderConfig(this.sql, input);
   }
-  async getProviderConfig(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async getProviderConfig(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null> {
     return getProviderConfig(this.sql, id);
   }
   async listProviderConfigs(): Promise<ProviderConfigRecord[]> {
     return listProviderConfigs(this.sql);
   }
   async setProviderLifecycleState(
-    id: DataProviderId,
-    state: ProviderLifecycleState
+    id: ProviderDefinitionId,
+    state: ProviderLifecycleState,
   ): Promise<ProviderConfigRecord | null> {
     return setProviderLifecycleState(this.sql, id, state);
   }
   async setProviderEnabled(
-    id: DataProviderId,
-    enabled: boolean
+    id: ProviderDefinitionId,
+    enabled: boolean,
   ): Promise<ProviderConfigRecord | null> {
     return setProviderEnabled(this.sql, id, enabled);
   }
-  async clearProviderCredentialRef(id: DataProviderId): Promise<ProviderConfigRecord | null> {
+  async clearProviderCredentialRef(id: ProviderDefinitionId): Promise<ProviderConfigRecord | null> {
     return clearProviderCredentialRef(this.sql, id);
   }
   async upsertCapabilityRoute(input: CapabilityRouteInput): Promise<CapabilityRouteRecord> {
     return upsertCapabilityRoute(this.sql, input);
   }
   async getCapabilityRoute(
-    capability: DataProviderCapability
+    capability: DataProviderCapability,
   ): Promise<CapabilityRouteRecord | null> {
     return getCapabilityRoute(this.sql, capability);
   }
@@ -542,7 +520,7 @@ export class DoSqliteProviderConfigAdapter implements ProviderConfigStore {
     return listCapabilityRoutes(this.sql);
   }
   async deleteCapabilityRoutesForProvider(
-    providerId: DataProviderId
+    providerId: ProviderDefinitionId,
   ): Promise<{ deleted: number; gapFillCleared: number }> {
     return deleteCapabilityRoutesForProvider(this.sql, providerId);
   }

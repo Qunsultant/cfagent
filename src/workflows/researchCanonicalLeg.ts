@@ -10,7 +10,7 @@
  */
 import type { CanonicalReportStoreSeam } from "@supra/doc/storage";
 import type { ScheduledReportInput } from "../services/scheduledReports";
-import type { ResearchReport } from "../services/researchPipeline";
+import type { ResearchReport } from "../services/researchTypes";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import { researchEngineJobId } from "./researchDataPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";

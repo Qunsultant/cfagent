@@ -29,7 +29,11 @@
 import { tool } from "ai";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
-import { McpToolFactory } from "../mcps/openaimp/commands";
+// Direct domain handler, not the MCP command estate: importing
+// commands.ts here cycles (SupraTik doors re-export this adapter,
+// and the estate's mesh-door commands reach SupraTik doors), which
+// left command classes uninitialized at load by entry point.
+import { executeManageSessionMemory } from "../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../observability/meshTrace";
 import {
@@ -60,7 +64,7 @@ export class McpAgentToolAdapter {
       execute: async (input: any) => {
         // #1744: agent-turn calls gate here — this path calls
         // command.execute directly and never passes through
-        // McpToolFactory.executeTool, so an ungated adapter would
+        // executePlatformMcpTool, so an ungated adapter would
         // leave the model-driven path (the highest-risk caller
         // class) outside the permission model. Queued calls
         // authorize before queueing; the executor gates again at
@@ -78,7 +82,10 @@ export class McpAgentToolAdapter {
           // unchanged (scope check only).
           agentAccess: context.agentAccess,
         };
-        if (context.submitJob && (!isSynchronousMcpTool(command.name) || command.name === "browser_scrape_tables")) {
+        if (
+          context.submitJob &&
+          (!isSynchronousMcpTool(command.name) || command.name === "browser_scrape_tables")
+        ) {
           await authorizeMcpToolCall(port, principal, command.name, gateOpts);
           // #2341 (Agent Mesh S5): stamp the turn's acting identity
           // into the job payload, resolved HERE — server-side, from
@@ -101,12 +108,8 @@ export class McpAgentToolAdapter {
             payload: {
               toolName: command.name,
               arguments: input,
-              ...(typeof actingLogin === "string" && actingLogin.trim()
-                ? { actingLogin }
-                : {}),
-              ...(typeof traceparent === "string" && traceparent
-                ? { traceparent }
-                : {}),
+              ...(typeof actingLogin === "string" && actingLogin.trim() ? { actingLogin } : {}),
+              ...(typeof traceparent === "string" && traceparent ? { traceparent } : {}),
             },
             // Issue #3810: the job was queued by an agent turn — stamp
             // the trigger (and the acting identity when resolved) at
@@ -164,11 +167,15 @@ export function createAgentMcpTools(context: McpToolContext) {
 
   // 1. Task management tool for agent task proposals
   tools["createTaskDraft"] = tool({
-    description: "Draft a task or reminder for the user or organization. Returns a structured task proposal for user confirmation.",
+    description:
+      "Draft a task or reminder for the user or organization. Returns a structured task proposal for user confirmation.",
     inputSchema: z.object({
       title: z.string().min(1).max(300).describe("Task title or summary"),
       dueDate: z.string().optional().describe("Optional target deadline or ISO date"),
-      priority: z.enum(["low", "medium", "high", "urgent"]).default("medium").describe("Urgency level"),
+      priority: z
+        .enum(["low", "medium", "high", "urgent"])
+        .default("medium")
+        .describe("Urgency level"),
       assignee: z.string().optional().describe("Assignee name or role"),
     }),
     execute: async (input) => {
@@ -179,7 +186,8 @@ export function createAgentMcpTools(context: McpToolContext) {
         status: "draft",
         requiresConfirmation: true,
         ...input,
-        message: "Task draft created. Awaiting human confirmation via 'confirm_payment_draft' or 'confirmDraft'.",
+        message:
+          "Task draft created. Awaiting human confirmation via 'confirm_payment_draft' or 'confirmDraft'.",
       };
       context.audit("task.drafted", "tasks", payload);
       return payload;
@@ -188,7 +196,8 @@ export function createAgentMcpTools(context: McpToolContext) {
 
   // 2. Memory helper aliases mapping to manage_session_memory
   tools["rememberFact"] = tool({
-    description: "Persist a key fact, user preference, or project context into durable SQLite memory for this session.",
+    description:
+      "Persist a key fact, user preference, or project context into durable SQLite memory for this session.",
     inputSchema: z.object({
       key: z.string().min(1).describe("Descriptive memory key"),
       value: z.string().min(1).describe("The information to store"),
@@ -209,15 +218,16 @@ export function createAgentMcpTools(context: McpToolContext) {
         const actingLogin = context.actingLogin?.();
         return context.submitJob({
           capability: "mcp.tool",
-          payload: { toolName: "manage_session_memory", arguments: { action: "remember", key, value } },
+          payload: {
+            toolName: "manage_session_memory",
+            arguments: { action: "remember", key, value },
+          },
           trigger: "agent",
           ...(typeof actingLogin === "string" && actingLogin.trim()
             ? { triggeredBy: actingLogin.trim() }
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
-      if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,
         principal,
@@ -226,13 +236,17 @@ export function createAgentMcpTools(context: McpToolContext) {
         audit: context.audit,
         decisionSink: context.permissionDecisionSink,
         run: (executionId) =>
-          command.execute({ action: "remember", key, value }, { ...context, executionId }),
+          executeManageSessionMemory(
+            { action: "remember", key, value },
+            { ...context, executionId },
+          ),
       });
     },
   });
 
   tools["recallFacts"] = tool({
-    description: "Recall all stored memory facts and user preferences recorded during this session.",
+    description:
+      "Recall all stored memory facts and user preferences recorded during this session.",
     inputSchema: z.object({
       filter: z.string().optional().describe("Optional keyword to filter stored memories"),
     }),
@@ -258,8 +272,6 @@ export function createAgentMcpTools(context: McpToolContext) {
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
-      if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,
         principal,
@@ -267,22 +279,31 @@ export function createAgentMcpTools(context: McpToolContext) {
         sessionId: context.sessionId,
         audit: context.audit,
         decisionSink: context.permissionDecisionSink,
-        run: (executionId) => command.execute({ action: "list" }, { ...context, executionId }),
+        run: (executionId) =>
+          executeManageSessionMemory({ action: "list" }, { ...context, executionId }),
       });
     },
   });
 
   // 3. Multi-Stock Valuation Comparison Tool
   tools["compare_stock_valuations"] = tool({
-    description: "Compare valuation metrics, P/E ratios, market caps, margins, and performance across peer stock tickers (e.g. NVDA, AMD, INTC).",
+    description:
+      "Compare valuation metrics, P/E ratios, market caps, margins, and performance across peer stock tickers (e.g. NVDA, AMD, INTC).",
     inputSchema: z.object({
-      symbols: z.array(z.string()).min(1).max(6).describe("List of stock tickers to compare (e.g. ['NVDA', 'AMD', 'INTC'])"),
+      symbols: z
+        .array(z.string())
+        .min(1)
+        .max(6)
+        .describe("List of stock tickers to compare (e.g. ['NVDA', 'AMD', 'INTC'])"),
     }),
     execute: async ({ symbols }) => {
       const { MarketDataResearchService } = await import("../services/marketDataResearch");
       const service = new MarketDataResearchService(context.env);
       const comparison = await service.compareStocks(symbols);
-      context.audit("market_data.compare_valuations", "research", { symbols, count: comparison.length });
+      context.audit("market_data.compare_valuations", "research", {
+        symbols,
+        count: comparison.length,
+      });
       return { count: comparison.length, comparison };
     },
   });

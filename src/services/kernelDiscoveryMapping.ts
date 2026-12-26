@@ -38,7 +38,7 @@ import type {
   NameDiscoveryResult,
   NameFit,
   StrategyDiscoveryResult,
-} from "./researchDiscovery";
+} from "./researchDiscoveryTypes";
 
 function isDiscoveryCandidateSource(source: unknown): source is DiscoveryCandidate {
   if (!source || typeof source !== "object") return false;
@@ -105,7 +105,10 @@ export function mapKernelNameDiscovery(
   const rejected: NameDiscoveryResult["rejected"] = [];
   for (const r of [
     ...source.rejected,
-    ...kernel.rejected.map((k) => ({ structure: k.structure, reason: k.reason })),
+    ...kernel.rejected.map((k) => ({
+      structure: k.structure,
+      reason: k.reason,
+    })),
   ]) {
     const key = `${r.structure}\n${r.reason}`;
     if (seen.has(key)) continue;

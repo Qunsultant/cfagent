@@ -3,7 +3,7 @@
  * SupraReg catalogue definition.
  *
  * Before this module the axes lived a second time in
- * config/vocabulary.json (provider/broker/universe/sector/dataset/
+ * src/supra/supraflo/seeds/vocabulary.json (provider/broker/universe/sector/dataset/
  * exchange/asset/mode lists plus the provider x dataset matrix), while
  * the catalogue carried its own picker lists — two definitions that
  * could drift. Now:
@@ -16,13 +16,13 @@
  *   - broker axis      <- ./brokers.ts entries declaring at least one mode
  *   - dataset axis     <- ./capabilities.ts DATASETS
  *   - mode axis        <- ./modes.ts BROKER_MODES
- *   - exchange / asset <- declared below (no picker kind exists for them;
- *                         this file is their one catalogue home)
- *   - conflations      <- declared below (refusal data, moved from config)
+ *   - exchange / asset <- SupraFlo seed vocabulary.json (no picker kind)
+ *   - conflations      <- SupraFlo seed vocabulary.json (refusal data)
+ *   - matrix           <- SupraFlo seed vocabulary.json providerDatasets
  *
- * config/vocabulary.json keeps only the externalized `defaults` block
+ * The seed file also carries the externalized `defaults` block
  * (operator configuration, not a vocabulary definition). The reader in
- * src/config/vocabulary.ts validates and serves what is derived here;
+ * src/supra/supraflo/seeds/vocabulary.ts validates and serves what is derived here;
  * client pickers read through that reader, so one definition reaches
  * server and client alike.
  */
@@ -31,7 +31,8 @@ import { DATASETS } from "./capabilities";
 import { BROKER_MODES } from "./modes";
 import { PROVIDERS } from "./providers";
 import { SECTORS } from "./sectors";
-import { UNIVERSES } from "./universes";
+import { UNIVERSE_DEFINITIONS } from "@supra/tap/seed-definitions";
+import vocabularySeed from "@supra/flo/vocabulary-seed";
 
 export interface CatalogueVocabularyEntry {
   id: string;
@@ -63,19 +64,9 @@ export interface CatalogueConflation {
  * (./capabilities.ts); a pair not listed here is not served and
  * refuses by name in the reader — never substituted.
  */
-const MATRIX_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ["yahoo", "quotes"],
-  ["yahoo", "fundamentals"],
-  ["yahoo", "historicalBars"],
-  ["yahoo", "news"],
-  ["etrade", "quotes"],
-  ["etrade", "optionsChains"],
-  ["alpaca", "quotes"],
-  ["alpaca", "optionsChains"],
-  ["public", "quotes"],
-  ["public", "optionsChains"],
-  ["nasdaq", "screenUniverse"],
-];
+const MATRIX_PAIRS: ReadonlyArray<readonly [string, string]> = vocabularySeed.providerDatasets.map(
+  (pair) => [pair.provider, pair.dataset] as const,
+);
 
 export const PROVIDER_DATASETS: CatalogueProviderDataset[] = MATRIX_PAIRS.map(
   ([provider, dataset]) => ({
@@ -108,71 +99,50 @@ const datasetAxis: CatalogueVocabularyEntry[] = DATASETS.map((dataset) => ({
   aliases: [...dataset.aliases],
 }));
 
-/** Refresh source per screener universe (stored index lists). */
-const UNIVERSE_SOURCE: Record<string, string> = {
-  nasdaq100: "wikipedia",
-  sp100: "wikipedia",
-  sp500: "wikipedia",
-  russell2000: "holdings",
-  etf: "listings",
-  lev_etf: "listings",
-};
-
-const screenerUniverses: CatalogueVocabularyEntry[] = UNIVERSES.map((universe) => ({
-  id: universe.id,
-  label: universe.shortName,
-  kind: "screener",
-  aliases: [universe.id.toUpperCase()],
-  ...(UNIVERSE_SOURCE[universe.id]
-    ? { indexList: true, source: UNIVERSE_SOURCE[universe.id] }
-    : {}),
-}));
-
 /**
- * Stored index-list universes that are not screener universes: a feed
- * run may name them, a screen run may not. Declared here, in the
- * catalogue, with their refresh source; membership itself is
- * SupraTap's. (`dow` is the stored-list spelling; the index picker in
- * ./indexes.ts calls the same index `dow30` — spelling collapse is a
- * named partial, stored keys carry `dow` today.)
+ * Universe axis (#7827): the non-sector slice of the one universe
+ * definition list (SupraTap seeds) in definition order, with the
+ * ALL shard plan after the screener family. Sector lists join
+ * through universeValues() from the sector axis — one definition,
+ * served on both axes, never duplicated here.
  */
-const indexUniverses: CatalogueVocabularyEntry[] = [
-  { id: "russell1000", label: "Russell 1000", kind: "index", aliases: ["RUSSELL1000"], indexList: true, source: "holdings" },
-  { id: "russell3000", label: "Russell 3000", kind: "index", aliases: ["RUSSELL3000"], indexList: true, source: "holdings" },
-  { id: "dow", label: "Dow Jones", kind: "index", aliases: ["DOW"], indexList: true, source: "wikipedia" },
-  { id: "sp400", label: "S&P 400", kind: "index", aliases: ["SP400"], indexList: true, source: "wikipedia" },
-  { id: "tech", label: "Technology (listings)", kind: "index", aliases: ["TECH_LIST"], indexList: true, source: "listings" },
-];
-
-/** Universe axis in registry order (screener sets + stored index lists). */
-const UNIVERSE_AXIS_ORDER = [
-  "nasdaq100", "sp100", "sp500", "russell2000", "russell1000", "russell3000",
-  "etf", "lev_etf", "all", "dow", "sp400", "tech",
-] as const;
-
-const universeAxis: CatalogueVocabularyEntry[] = UNIVERSE_AXIS_ORDER.flatMap((id) => {
-  const entry = [...screenerUniverses, ...indexUniverses].find((u) => u.id === id);
-  return entry ? [entry] : [];
-});
+const universeAxis: CatalogueVocabularyEntry[] = (() => {
+  const entries: CatalogueVocabularyEntry[] = UNIVERSE_DEFINITIONS.filter(
+    (d) => d.kind !== "sector",
+  ).map((d) => ({
+    id: d.id,
+    label: d.pickerLabel,
+    kind: d.screener ? "screener" : "index",
+    aliases: d.alias ? [d.alias] : [],
+    indexList: true,
+    source: d.source,
+  }));
+  // ALL after the whole screener family (etf/lev_etf follow the
+  // non-screener russell1000/3000 in definition order, so inserting
+  // before the first non-screener would split the family).
+  const lastScreener = entries.map((e) => e.kind).lastIndexOf("screener");
+  entries.splice(lastScreener + 1, 0, {
+    id: "all",
+    label: "All universes",
+    kind: "screener",
+    aliases: ["ALL"],
+  });
+  return entries;
+})();
 
 const sectorAxis: CatalogueVocabularyEntry[] = SECTORS.map((sector) => ({
   id: `sector-${sector.id}`,
   label: sector.shortName,
 }));
 
-const exchangeAxis: CatalogueVocabularyEntry[] = [
-  { id: "all", label: "All exchanges", aliases: ["ALL"] },
-  { id: "nasdaq", label: "NASDAQ", aliases: ["NASDAQ"] },
-  { id: "nyse", label: "NYSE", aliases: ["NYSE"] },
-  { id: "amex", label: "AMEX", aliases: ["AMEX"] },
-];
+const exchangeAxis: CatalogueVocabularyEntry[] = vocabularySeed.axes.exchange;
 
 const brokerAxis: CatalogueVocabularyEntry[] = BROKERS.filter(
-  (broker) => BROKER_MODES_BY_ID[broker.id].length > 0,
+  (broker) => BROKER_MODES_BY_ID[broker.id as keyof typeof BROKER_MODES_BY_ID].length > 0,
 ).map((broker) => ({
   id: broker.id,
   label: broker.shortName,
-  modes: [...BROKER_MODES_BY_ID[broker.id]],
+  modes: [...BROKER_MODES_BY_ID[broker.id as keyof typeof BROKER_MODES_BY_ID]],
 }));
 
 /**
@@ -182,10 +152,7 @@ const brokerAxis: CatalogueVocabularyEntry[] = BROKERS.filter(
  * once; collapsing stock/equity/stocks spellings platform-wide is a
  * named partial (preset shapes carry their own spelling, stream C).
  */
-const assetAxis: CatalogueVocabularyEntry[] = [
-  { id: "equity", label: "Equity" },
-  { id: "options", label: "Options" },
-];
+const assetAxis: CatalogueVocabularyEntry[] = vocabularySeed.axes.asset;
 
 const modeAxis: CatalogueVocabularyEntry[] = BROKER_MODES.map((mode) => ({
   id: mode.id,
@@ -209,19 +176,4 @@ export const CATALOGUE_AXES = {
  * the past is refused by name with a pointer to the axis it belongs
  * to — never silently resolved.
  */
-export const CATALOGUE_CONFLATIONS: CatalogueConflation[] = [
-  {
-    axis: "universe",
-    value: "TECH",
-    pointer: { axis: "sector", value: "sector-information-technology" },
-    message:
-      "TECH is a sector, not a universe (#5515). Use universe nasdaq100, or sector sector-information-technology.",
-  },
-  {
-    axis: "universe",
-    value: "nasdaq",
-    pointer: { axis: "provider", value: "nasdaq" },
-    message:
-      "nasdaq is a data provider (it serves the listings dataset), not a universe (#5515). Use universe nasdaq100, or provider nasdaq.",
-  },
-];
+export const CATALOGUE_CONFLATIONS: CatalogueConflation[] = vocabularySeed.conflations;

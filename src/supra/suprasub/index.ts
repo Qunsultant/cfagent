@@ -12,3 +12,5 @@
 export { registerSupraSubCommercialRoutes } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
 export { SUPRASUB_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes";
 export { SUPRASUB_IDENTITY } from "./core/identity";
+/** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
+export { SEED_AREAS as SUPRASUB_SEED_AREAS } from "./seeds/index";

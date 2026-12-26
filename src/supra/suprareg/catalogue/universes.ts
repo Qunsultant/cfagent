@@ -1,22 +1,47 @@
-/** Issue #7743 — catalogue: universe picker. Reconciled #7838: catalogue
- * universes are exactly the screener door universes (SupraReg governs);
- * Dow 30 is an index (catalogue/indexes.ts), not a screen universe.
- * Issue #8016: the one universe definition — the trading registry
- * (src/trading/universes.ts) derives its id/name/description table from
- * this list and keeps only selector logic; the server vocabulary
- * universe axis and the client pickers derive from here too. The
- * historical upper-case submitted spelling (NASDAQ100) is the case
- * fold of the id, never a second table. */
-import { picker } from "./types";
+/**
+ * #7827 item 1 — universe picker DERIVED from the one universe
+ * definition list (SupraTap seeds): indices, listings-derived
+ * lists and sectors together in one picker, kind/source in the
+ * capability metadata, plus the ALL shard-plan entry (a plan over
+ * universes, not a universe). The trading screener registry reads
+ * the screener subset (SCREENER_UNIVERSES); the historical
+ * upper-case submitted spelling is the definition alias.
+ */
+import { picker, type PickerEntry } from "./types";
+import {
+  ALL_UNIVERSES_SHARD_PLAN,
+  SCREENER_UNIVERSE_DEFINITIONS,
+  UNIVERSE_DEFINITIONS,
+  type ScreenerUniverseSlug,
+} from "@supra/tap/seed-definitions";
 
-export const UNIVERSES = [
-  picker("universe", "nasdaq100", "Nasdaq-100", "Top 100 Nasdaq listings by market cap", "screenUniverse", 1),
-  picker("universe", "sp100", "S&P 100", "Top 100 US listings by market cap (mega-cap)", "screenUniverse", 2),
-  picker("universe", "sp500", "S&P 500", "Top 500 US listings by market cap", "screenUniverse", 3),
-  picker("universe", "russell2000", "Russell 2000", "US small-caps: market-cap ranks 1001–3000", "screenUniverse", 4),
-  picker("universe", "etf", "ETFs", "Exchange traded funds", "screenUniverse", 5),
-  picker("universe", "lev_etf", "Leveraged ETFs", "2x/3x leveraged index, sector, and vol products", "screenUniverse", 6),
-  picker("universe", "all", "All universes", "Auto-sharded into parallel per-universe runs", "screenUniverse", 7),
-] as const;
+const ALL_ENTRY: PickerEntry = picker(
+  "universe",
+  ALL_UNIVERSES_SHARD_PLAN.toLowerCase(),
+  "All universes",
+  "Auto-sharded into parallel per-universe runs",
+  "universe:shard-plan",
+  UNIVERSE_DEFINITIONS.length + 1,
+);
 
-export type UniverseSlug = (typeof UNIVERSES)[number]["id"];
+export const UNIVERSES: readonly PickerEntry[] = [
+  ...UNIVERSE_DEFINITIONS.map((d, i) =>
+    picker(
+      "universe",
+      d.id,
+      d.pickerLabel,
+      d.description ?? `${d.kind} universe via ${d.source}.`,
+      `universe:${d.kind}:${d.source}`,
+      i + 1,
+    ),
+  ),
+  ALL_ENTRY,
+];
+
+/** Screener-resolvable subset + ALL, in definition order. */
+export const SCREENER_UNIVERSES: readonly PickerEntry[] = [
+  ...SCREENER_UNIVERSE_DEFINITIONS.map((d) => UNIVERSES.find((u) => u.id === d.id)!),
+  ALL_ENTRY,
+];
+
+export type UniverseSlug = ScreenerUniverseSlug;

@@ -158,11 +158,12 @@ export interface MeshOptionsStrategyConstraints {
 }
 
 /** The engine seam's result, plus the door's universe + constraint echo. */
-export type MeshOptionsStrategyScreenResult =
-  Awaited<ReturnType<typeof runOptionsStrategyAction>> & {
-    universe: string;
-    constraints: MeshOptionsStrategyConstraints;
-  };
+export type MeshOptionsStrategyScreenResult = Awaited<
+  ReturnType<typeof runOptionsStrategyAction>
+> & {
+  universe: string;
+  constraints: MeshOptionsStrategyConstraints;
+};
 
 /* ------------------------------------------------------------------ */
 /* Context                                                             */
@@ -179,26 +180,8 @@ export type MeshOptionsStrategyScreenResult =
  * ETradeService composition (the programme's acceptance rule:
  * fakes only at binding seams).
  */
-export interface MeshOptionsStrategyDoorSeams {
-  /**
-   * The engine seam. Absent → runOptionsStrategyAction
-   * (src/agents/nlqOptionsStrategy.ts), the callable the NLQ
-   * options_opportunities action dispatches to.
-   */
-  runOptionsStrategy?: typeof runOptionsStrategyAction;
-  /**
-   * Universe → symbol batch. Absent → the listings seam
-   * (fetchAllUsStockListings + resolveUniverse, capped at the
-   * universe's defaultMaxSymbols).
-   */
-  resolveUniverseSymbols?: (universe: UniverseId) => Promise<string[]>;
-  /**
-   * The E*TRADE facade composition. Absent → a new
-   * ETradeService(orm, env, actingLogin) per call — the same
-   * composition the NLQ execution layer builds (execution.ts).
-   */
-  createEtradeService?: (actingLogin: string) => ETradeService;
-}
+export type { MeshOptionsStrategyDoorSeams } from "../../../patterns/optionsStrategyDoorSeams";
+import type { MeshOptionsStrategyDoorSeams } from "../../../patterns/optionsStrategyDoorSeams";
 
 /** Everything runOptionsStrategyScreenViaDoor receives from its context owner. */
 export interface MeshOptionsStrategyDoorDeps extends MeshOptionsStrategyDoorSeams {
@@ -277,7 +260,11 @@ export async function runOptionsStrategyScreenViaDoor(
       throw new MeshDoorError(
         "door_unavailable",
         `run_options_strategy_screen: universe "${rawUniverse}" is not a scannable universe — the door takes the registry universe set ` +
-          `(${Object.keys(UNIVERSES).filter((u) => u !== "ALL").join(", ")}); "ALL" is a sharded stock-screen fan-out and this scan is a single engine call over one symbol batch. Refusing rather than guessing.`,
+          `(${Object.keys(UNIVERSES)
+            .filter((u) => u !== "ALL")
+            .join(
+              ", ",
+            )}); "ALL" is a sharded stock-screen fan-out and this scan is a single engine call over one symbol batch. Refusing rather than guessing.`,
       );
     }
     universeId = rawUniverse as UniverseId;
@@ -308,8 +295,7 @@ export async function runOptionsStrategyScreenViaDoor(
   const maxLoss = positiveNumberOr(input.maxLoss, DEFAULT_MAX_PLANNED_LOSS);
   const minRewardRisk = nonNegativeNumberOr(input.minRewardRisk, DEFAULT_MIN_REWARD_RISK);
 
-  const resolveSymbols =
-    deps.resolveUniverseSymbols ?? defaultResolveUniverseSymbols;
+  const resolveSymbols = deps.resolveUniverseSymbols ?? defaultResolveUniverseSymbols;
   const symbols = await resolveSymbols(universeId);
   if (symbols.length === 0) {
     throw new MeshDoorError(
@@ -323,8 +309,7 @@ export async function runOptionsStrategyScreenViaDoor(
     ...(input.minProfit !== undefined && Number.isFinite(input.minProfit)
       ? { minMaxProfit: input.minProfit }
       : {}),
-    ...(input.minProbabilityOfProfit !== undefined &&
-    Number.isFinite(input.minProbabilityOfProfit)
+    ...(input.minProbabilityOfProfit !== undefined && Number.isFinite(input.minProbabilityOfProfit)
       ? { minProbabilityOfProfit: input.minProbabilityOfProfit }
       : {}),
     ...(input.requireFresh !== undefined ? { requireFresh: input.requireFresh } : {}),
@@ -354,7 +339,9 @@ export async function runOptionsStrategyScreenViaDoor(
     mode: "per_name_best",
   };
 
-  const etrade = (deps.createEtradeService ?? defaultCreateEtradeService(execution, universal, deps))(login);
+  const etrade = (
+    deps.createEtradeService ?? defaultCreateEtradeService(execution, universal, deps)
+  )(login);
   // Issue #5190 — the run's broker decides the chain source. Explicit input
   // resolves through RunBrokerContext (capability-gated); absent, the
   // E*TRADE service is used exactly as before. A non-E*TRADE broker is served
@@ -372,7 +359,12 @@ export async function runOptionsStrategyScreenViaDoor(
   if (typeof input.broker === "string" && input.broker.trim()) {
     const runContext = await resolveRunBrokerContext({
       env: deps.env,
-      selection: { brokerId: input.broker, mode: input.mode, accountId: input.accountId, source: "caller" },
+      selection: {
+        brokerId: input.broker,
+        mode: input.mode,
+        accountId: input.accountId,
+        source: "caller",
+      },
       requireCapability: "optionChains",
     });
     runContextBroker = runContext.brokerId as "etrade" | "alpaca" | "public";
@@ -395,7 +387,8 @@ export async function runOptionsStrategyScreenViaDoor(
       runPort = {
         client: source as unknown as typeof etrade.client,
         // The platform's own quote — the same neutral read the screener uses.
-        fetchQuoteRemote: ((symbol: string) => platform.getQuote(symbol)) as typeof etrade.fetchQuoteRemote,
+        fetchQuoteRemote: ((symbol: string) =>
+          platform.getQuote(symbol)) as typeof etrade.fetchQuoteRemote,
         // No neutral watchlist / market-screening surface on this path: answer
         // empty rather than borrowing another broker's data.
         getWatchlists: async () => [],
@@ -403,7 +396,10 @@ export async function runOptionsStrategyScreenViaDoor(
       };
     }
   }
-  const run = deps.runOptionsStrategy ?? runOptionsStrategyAction;
+  // The seam carrier type is structural (patterns leaf); the door
+  // is the one boundary that knows the engine's exact signature.
+  const run = (deps.runOptionsStrategy ??
+    runOptionsStrategyAction) as typeof runOptionsStrategyAction;
   const result = await run(runPort, "options_opportunities", filters, {
     userLogin: login,
     // Issue #4469: thread the worker env so the scan leg can gate

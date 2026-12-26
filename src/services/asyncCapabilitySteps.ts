@@ -20,40 +20,18 @@
 import type { AsyncJobPorts } from "../data/createAsyncJobPorts";
 import type { AsyncJobsDeps } from "../supra/supraflo/index";
 import { JobStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
-
-/**
- * The executor's closed capability domain — the same nine the
- * executor dispatched on before this slice. A capability outside
- * this set refuses by name (`async_capability_unknown`) instead
- * of running nowhere.
- */
-export const ASYNC_CAPABILITIES = [
-  "http.request",
-  "mcp.tool",
-  "task.draft",
-  "followup.report",
-  "followup.deliver",
-  "followup.notify",
-  "shard.execute",
-  "feed.snapshot",
-  "nlq.execute",
-] as const;
-
-export type AsyncCapability = (typeof ASYNC_CAPABILITIES)[number];
-
-export function isAsyncCapability(value: unknown): value is AsyncCapability {
-  return (ASYNC_CAPABILITIES as readonly string[]).includes(value as string);
-}
-
-/** The engine job id an async unit's run records under. */
-export function asyncCapabilityJobId(capability: AsyncCapability): string {
-  return `async.${capability}`;
-}
-
-/** The registered engine step name a capability executes as. */
-export function asyncCapabilityStepName(capability: AsyncCapability): string {
-  return `async.capability.${capability}`;
-}
+export {
+  ASYNC_CAPABILITIES,
+  asyncCapabilityJobId,
+  asyncCapabilityStepName,
+  isAsyncCapability,
+  type AsyncCapability,
+} from "./asyncCapabilityVocabulary";
+import {
+  ASYNC_CAPABILITIES,
+  asyncCapabilityStepName,
+  type AsyncCapability,
+} from "./asyncCapabilityVocabulary";
 
 /** The claimed queue row a capability leg executes for. */
 export type AsyncCapabilityJob = NonNullable<
@@ -124,9 +102,7 @@ export function createAsyncCapabilityStepRegistry(
       return {
         output: {
           result: out.result,
-          ...(out.responseStatus !== undefined
-            ? { responseStatus: out.responseStatus }
-            : {}),
+          ...(out.responseStatus !== undefined ? { responseStatus: out.responseStatus } : {}),
         },
       };
     });

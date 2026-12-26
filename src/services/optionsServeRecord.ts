@@ -25,14 +25,12 @@ import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
-
 import { recordOptionsRun } from "../agents/optionsRuns";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import type { Env } from "../types";
-import {
-  classifyChainFreshness,
-  type ChainFreshness,
-} from "./optionsAuthFreshness";
+export type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "./optionsRunRecordTypes";
+import type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "./optionsRunRecordTypes";
+import { classifyChainFreshness, type ChainFreshness } from "./optionsAuthFreshness";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -52,24 +50,12 @@ export interface OptionsServeRecordDeps {
     // without it storeCanonicalReport fails closed and the row is dropped.
     storeCanonicalReport: (
       input: Record<string, unknown>,
-      env?: Partial<Env>
+      env?: Partial<Env>,
     ) => Promise<{ reportId: string; created: boolean } | null>;
   };
   storage: unknown;
   /** Issue #6101 — the D1 door the options outcome folds through. */
   env?: Partial<Env>;
-}
-
-/** The canonical store slice every options path needs. */
-export interface OptionsCanonicalStore {
-  // `any` keeps DatabaseORM's stricter ScheduledReportInput signature
-  // assignable while the helper still spreads a plain record into it.
-  // Issue #1169 S4-1: the optional env threads the AI/Vectorize
-  // bindings to the index hook.
-  storeCanonicalReport: (
-    input: any,
-    env?: IndexEnv
-  ) => Promise<{ reportId: string; created: boolean } | null>;
 }
 
 /**
@@ -98,7 +84,7 @@ export async function storeOptionsCanonicalReport(
         ...rest,
         ...(typeof userLogin === "string" && userLogin ? { userLogin } : {}),
       },
-      env
+      env,
     );
   } catch (err) {
     structuredLog.warn("optionsServeRecord.canonical_write_failed", {
@@ -122,63 +108,6 @@ export async function storeOptionsCanonicalReport(
  * and are deprecated in place (superseded by recordUnifiedOptionsRun)
  * once their call sites migrate; they are not deleted.
  */
-export interface UnifiedOptionsRunRecord {
-  runId: string;
-  generationId: string;
-  title: string;
-  source: string;
-  summary: string;
-  /**
-   * Issue #5052 — reconciled onto the five dispatch modes (#5028,
-   * #3214). The old "goal" / "agentic" values are gone: no writer
-   * ever produced them (verified #5052 — the only "goal" stamp is
-   * the goal-stock spec, a different record), "goal" is context that
-   * rides goalId, and "agentic" had no single-mode mapping. Legacy
-   * stored rows carrying them read back as "unknown" on the
-   * Workflow Runs / Docs surfaces — never invented, never crashed.
-   */
-  trigger: JobRunTrigger;
-  strategyMode?: "thesis" | "all" | "no-view";
-  /** Issue #2600: the remaining strategy-choice controls, when known. */
-  candidateLimit?: number | "all";
-  alternatives?: number;
-  farDated?: boolean;
-  allowedStrategiesResolved?: string[];
-  symbol?: string;
-  thesis?: string;
-  scheduleId?: string;
-  goalId?: string;
-  scanRunId?: string;
-  userLogin: string;
-  createdAt?: string;
-  pdfKey?: string;
-  pdfStatus?: "generated" | "failed";
-  pdfError?: string;
-  xlsxKey?: string;
-  xlsxStatus?: "generated" | "failed";
-  xlsxError?: string;
-  csvKey?: string;
-  csvStatus?: "generated" | "failed";
-  csvError?: string;
-  reportUrl?: string;
-  /** Issue #3186 (step 3d): the manual route's row carries the
-   *  filter + result + provider provenance in its body (the Docs /
-   *  Reports read surface renders the result from there). The
-   *  artifact-key backfill (#2602) fills ONLY key/status/error
-   *  fields, so these must ride the FIRST write - they cannot be
-   *  backfilled by a later re-record. */
-  filter?: unknown;
-  result?: Record<string, unknown>;
-  provenance?: Record<string, unknown>;
-  /** Issue #2862 — lineage back to the original run when this row is a replay. */
-  replayedFrom?: {
-    runId: string;
-    reportId?: string | null;
-    captureIds?: string[];
-    bodyR2Key?: string | null;
-  };
-}
-
 /**
  * The one normalization of a unified options run record into the
  * canonical store's input (issue #4060): the record's fields map
@@ -207,12 +136,8 @@ export function unifiedOptionsRunRecordToStoreInput(
         ...(input.symbol ? { symbols: [input.symbol] } : {}),
         ...(input.thesis ? { thesis: input.thesis } : {}),
         ...(input.strategyMode ? { strategyMode: input.strategyMode } : {}),
-        ...(input.candidateLimit !== undefined
-          ? { candidateLimit: input.candidateLimit }
-          : {}),
-        ...(input.alternatives !== undefined
-          ? { alternatives: input.alternatives }
-          : {}),
+        ...(input.candidateLimit !== undefined ? { candidateLimit: input.candidateLimit } : {}),
+        ...(input.alternatives !== undefined ? { alternatives: input.alternatives } : {}),
         ...(input.farDated !== undefined ? { farDated: input.farDated } : {}),
         ...(input.allowedStrategiesResolved !== undefined
           ? { allowedStrategiesResolved: input.allowedStrategiesResolved }
@@ -232,7 +157,9 @@ export function unifiedOptionsRunRecordToStoreInput(
       ...(input.candidateLimit !== undefined ? { candidateLimit: input.candidateLimit } : {}),
       ...(input.alternatives !== undefined ? { alternatives: input.alternatives } : {}),
       ...(input.farDated !== undefined ? { farDated: input.farDated } : {}),
-      ...(input.allowedStrategiesResolved !== undefined ? { allowedStrategiesResolved: input.allowedStrategiesResolved } : {}),
+      ...(input.allowedStrategiesResolved !== undefined
+        ? { allowedStrategiesResolved: input.allowedStrategiesResolved }
+        : {}),
       symbol: input.symbol,
       thesis: input.thesis,
       scheduleId: input.scheduleId,
@@ -263,11 +190,7 @@ export async function recordUnifiedOptionsRun(
   input: UnifiedOptionsRunRecord,
   env?: IndexEnv,
 ): Promise<{ reportId: string; created: boolean } | null> {
-  return storeOptionsCanonicalReport(
-    orm,
-    unifiedOptionsRunRecordToStoreInput(input),
-    env,
-  );
+  return storeOptionsCanonicalReport(orm, unifiedOptionsRunRecordToStoreInput(input), env);
 }
 
 export interface OptionsRunOutcomeRecord {
@@ -464,8 +387,11 @@ function screenNumbers(screen: unknown): {
   warnings: string[];
   validationError: string | null;
 } {
-  const s = (screen && typeof screen === "object" ? (screen as Record<string, unknown>) : {}) as Record<string, unknown>;
-  const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const s = (
+    screen && typeof screen === "object" ? (screen as Record<string, unknown>) : {}
+  ) as Record<string, unknown>;
+  const num = (v: unknown): number | null =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
   const fetchErrors = Array.isArray(s.fetchErrors)
     ? (s.fetchErrors as Array<Record<string, unknown>>).map((e) => ({
         ...(typeof e.symbol === "string" ? { symbol: e.symbol } : {}),
@@ -477,7 +403,9 @@ function screenNumbers(screen: unknown): {
     contractsEvaluated: num(s.contractsEvaluated),
     contractsMatched: num(s.contractsMatched),
     fetchErrors,
-    warnings: Array.isArray(s.warnings) ? (s.warnings as unknown[]).filter((w): w is string => typeof w === "string") : [],
+    warnings: Array.isArray(s.warnings)
+      ? (s.warnings as unknown[]).filter((w): w is string => typeof w === "string")
+      : [],
     validationError: typeof s.validationError === "string" ? s.validationError : null,
   };
 }
@@ -503,17 +431,22 @@ export function buildUnifiedStrategyStages(
   matched: number,
 ): UnifiedStrategyStage[] {
   const screen = screenNumbers(input.screen);
-  const contractsEvaluated = screen.contractsEvaluated ?? (Array.isArray(input.contracts) ? input.contracts.length : null);
+  const contractsEvaluated =
+    screen.contractsEvaluated ?? (Array.isArray(input.contracts) ? input.contracts.length : null);
   const scanned = Array.isArray(input.contracts) ? input.contracts.length : contractsEvaluated;
   const firstFetchError = screen.fetchErrors[0]?.reason ?? null;
-  const feedStatus: UnifiedStrategyStage["status"] =
-    screen.validationError
+  const feedStatus: UnifiedStrategyStage["status"] = screen.validationError
+    ? "failed"
+    : screen.fetchErrors.length > 0 &&
+        (contractsEvaluated === 0 || contractsEvaluated === null) &&
+        (scanned === 0 || scanned === null)
       ? "failed"
-      : screen.fetchErrors.length > 0 && (contractsEvaluated === 0 || contractsEvaluated === null) && (scanned === 0 || scanned === null)
-        ? "failed"
-        : "completed";
+      : "completed";
   const feedError = screen.validationError ?? (feedStatus === "failed" ? firstFetchError : null);
-  const anyGenerated = input.pdfStatus === "generated" || input.xlsxStatus === "generated" || input.csvStatus === "generated";
+  const anyGenerated =
+    input.pdfStatus === "generated" ||
+    input.xlsxStatus === "generated" ||
+    input.csvStatus === "generated";
   const allFailed =
     input.pdfStatus === "failed" && input.xlsxStatus === "failed" && input.csvStatus === "failed";
   const firstGenError = input.pdfError ?? input.xlsxError ?? input.csvError ?? null;
@@ -524,9 +457,19 @@ export function buildUnifiedStrategyStages(
       durationMs: null,
       inputIds: [`symbol:${input.symbol}`],
       outputIds: contractsEvaluated !== null ? [`contractsEvaluated:${contractsEvaluated}`] : [],
-      errorCode: feedStatus === "failed" ? (screen.validationError ? "RUN_STAGE_FAILED" : "RUN_PROVIDER_FETCH_FAILED") : null,
+      errorCode:
+        feedStatus === "failed"
+          ? screen.validationError
+            ? "RUN_STAGE_FAILED"
+            : "RUN_PROVIDER_FETCH_FAILED"
+          : null,
       error: clipStr(feedError),
-      reason: feedStatus === "failed" ? (screen.validationError ? screen.validationError : firstFetchError) : null,
+      reason:
+        feedStatus === "failed"
+          ? screen.validationError
+            ? screen.validationError
+            : firstFetchError
+          : null,
       evidence: {
         dataSource: input.dataSource ?? null,
         // Issue #2599 (F1): degraded-mode label on the feed stage.
@@ -542,7 +485,8 @@ export function buildUnifiedStrategyStages(
         firstFetchError: clipStr(firstFetchError),
         validationError: clipStr(screen.validationError),
         warningCount: screen.warnings.length,
-        discoverPanelMs: typeof input.discoverPanelDurationMs === "number" ? input.discoverPanelDurationMs : null,
+        discoverPanelMs:
+          typeof input.discoverPanelDurationMs === "number" ? input.discoverPanelDurationMs : null,
       },
     },
     {
@@ -559,13 +503,15 @@ export function buildUnifiedStrategyStages(
         screenedOutCount: Array.isArray(input.screenedOut) ? input.screenedOut.length : null,
         rankedCount: matched,
         bestTrade: input.mode === "best-trade" ? (input.bestTrade ? 1 : 0) : null,
-        discoverPanelMs: typeof input.discoverPanelDurationMs === "number" ? input.discoverPanelDurationMs : null,
+        discoverPanelMs:
+          typeof input.discoverPanelDurationMs === "number" ? input.discoverPanelDurationMs : null,
       },
     },
     {
       stage: "generation",
       status: allFailed ? "failed" : anyGenerated ? "completed" : "completed",
-      durationMs: typeof input.generationDurationMs === "number" ? input.generationDurationMs : null,
+      durationMs:
+        typeof input.generationDurationMs === "number" ? input.generationDurationMs : null,
       inputIds: [`ranked:${matched}`],
       outputIds: [input.pdfKey, input.xlsxKey, input.csvKey].filter((k): k is string => Boolean(k)),
       errorCode: allFailed ? "RUN_STAGE_FAILED" : null,
@@ -629,25 +575,21 @@ export async function recordStrategyScreenRun(
   const stages = buildUnifiedStrategyStages({ ...input, chainFreshness }, matched);
   const feed = stages[0];
   const strategyMode = input.strategyMode ?? "thesis";
-  const submittedVia = input.submittedVia ?? `ui — POST /trading/options/${input.mode === "best-trade" ? "best-trade" : "strategies"} (options-strategy-panel)`;
+  const submittedVia =
+    input.submittedVia ??
+    `ui — POST /trading/options/${input.mode === "best-trade" ? "best-trade" : "strategies"} (options-strategy-panel)`;
   // Issue #6762: the resolved context for the seam stamp —
   // defaults this record applied (strategyMode, alternatives)
   // and the feed lineage (connector + chain freshness) join
   // the input/provenance the body already carries.
   const resolvedRunContext: ResolvedRunContext = {
     defaultsApplied: [
-      ...(input.strategyMode === undefined
-        ? [{ field: "strategyMode", value: strategyMode }]
-        : []),
-      ...(input.alternatives === undefined
-        ? [{ field: "alternatives", value: 3 }]
-        : []),
+      ...(input.strategyMode === undefined ? [{ field: "strategyMode", value: strategyMode }] : []),
+      ...(input.alternatives === undefined ? [{ field: "alternatives", value: 3 }] : []),
     ],
     lineage: {
       connector: String(feed.evidence.connector ?? ""),
-      ...(chainFreshness
-        ? { freshness: chainFreshness.label ?? chainFreshness.state }
-        : {}),
+      ...(chainFreshness ? { freshness: chainFreshness.label ?? chainFreshness.state } : {}),
     },
   };
   const stored = await storeOptionsCanonicalReport(orm, {
@@ -698,8 +640,12 @@ export async function recordStrategyScreenRun(
         strategyMode,
         ...(input.targetDate ? { targetDate: input.targetDate } : {}),
         ...(input.riskProfile ? { riskProfile: input.riskProfile } : {}),
-        ...(input.allowedStrategies !== undefined ? { allowedStrategies: input.allowedStrategies } : {}),
-        ...(input.allowedStrategiesResolved !== undefined ? { allowedStrategiesResolved: input.allowedStrategiesResolved } : {}),
+        ...(input.allowedStrategies !== undefined
+          ? { allowedStrategies: input.allowedStrategies }
+          : {}),
+        ...(input.allowedStrategiesResolved !== undefined
+          ? { allowedStrategiesResolved: input.allowedStrategiesResolved }
+          : {}),
         ...(input.targetPrice !== undefined ? { targetPrice: input.targetPrice } : {}),
         ...(input.dteMin !== undefined ? { dteMin: input.dteMin } : {}),
         ...(input.dteMax !== undefined ? { dteMax: input.dteMax } : {}),
@@ -751,20 +697,23 @@ export async function recordStrategyScreenRun(
   // #6101 step 8: awaited — the fold must land before the caller
   // returns, or Workflow Runs has nothing to attach the run's
   // artifacts to (the fold never throws; it logs and continues).
-  await recordOptionsRunOutcome({
-    // When the route runs as an async job, the outcome twins that job
-    // so the ledger attaches it instead of inventing a second run.
-    id: input.asyncJobId ?? generationId,
-    trigger: input.trigger,
-    status: "completed",
-    scanned: input.contracts?.length,
-    matched,
-    pdfKey: input.pdfKey,
-    xlsxKey: input.xlsxKey,
-    csvKey: input.csvKey,
-    origin: "options-strategy-screener",
-    createdAt,
-  }, project);
+  await recordOptionsRunOutcome(
+    {
+      // When the route runs as an async job, the outcome twins that job
+      // so the ledger attaches it instead of inventing a second run.
+      id: input.asyncJobId ?? generationId,
+      trigger: input.trigger,
+      status: "completed",
+      scanned: input.contracts?.length,
+      matched,
+      pdfKey: input.pdfKey,
+      xlsxKey: input.xlsxKey,
+      csvKey: input.csvKey,
+      origin: "options-strategy-screener",
+      createdAt,
+    },
+    project,
+  );
   return stored;
 }
 
@@ -786,43 +735,48 @@ export async function recordOptionsServeReport(
   const csvStatus = outcome.csvStatus ?? (csvKey ? "generated" : undefined);
   let canonicalOk = false;
   try {
-    const stored = await storeOptionsCanonicalReport(deps.orm, {
-      runId: `options:${timestamp}`,
-      generationId: `options:${timestamp}`,
-      title: `Options scanner — ${outcome.thesis ?? "bullish"}`,
-      source: "options_scanner",
-      summary: outcome.summary ?? "",
-      body: {
-        timestamp,
-        trigger: outcome.trigger,
-        thesis: outcome.thesis ?? "bullish",
-        success: outcome.success,
-        symbols: outcome.symbols ?? [],
-        withTrades: outcome.matchedCount ?? 0,
-        opportunities: outcome.opportunities ?? [],
-        pdfKey,
-        xlsxKey,
-        csvKey,
-        ...(pdfStatus ? { pdfStatus } : {}),
-        ...(outcome.pdfError ? { pdfError: outcome.pdfError } : {}),
-        ...(xlsxStatus ? { xlsxStatus } : {}),
-        ...(outcome.xlsxError ? { xlsxError: outcome.xlsxError } : {}),
-        ...(csvStatus ? { csvStatus } : {}),
-        ...(outcome.csvError ? { csvError: outcome.csvError } : {}),
-        // Dedup join: runSummaryFromReport reads body.scanRunId, so
-        // stamping it here lets mergeRunSummaries() absorb the
-        // scan-store UUID row into this canonical row.
-        ...(outcome.scanRunId ? { scanRunId: outcome.scanRunId } : {}),
-        reportUrl: outcome.reportUrl ?? null,
+    const stored = await storeOptionsCanonicalReport(
+      deps.orm,
+      {
+        runId: `options:${timestamp}`,
+        generationId: `options:${timestamp}`,
+        title: `Options scanner — ${outcome.thesis ?? "bullish"}`,
+        source: "options_scanner",
+        summary: outcome.summary ?? "",
+        body: {
+          timestamp,
+          trigger: outcome.trigger,
+          thesis: outcome.thesis ?? "bullish",
+          success: outcome.success,
+          symbols: outcome.symbols ?? [],
+          withTrades: outcome.matchedCount ?? 0,
+          opportunities: outcome.opportunities ?? [],
+          pdfKey,
+          xlsxKey,
+          csvKey,
+          ...(pdfStatus ? { pdfStatus } : {}),
+          ...(outcome.pdfError ? { pdfError: outcome.pdfError } : {}),
+          ...(xlsxStatus ? { xlsxStatus } : {}),
+          ...(outcome.xlsxError ? { xlsxError: outcome.xlsxError } : {}),
+          ...(csvStatus ? { csvStatus } : {}),
+          ...(outcome.csvError ? { csvError: outcome.csvError } : {}),
+          // Dedup join: runSummaryFromReport reads body.scanRunId, so
+          // stamping it here lets mergeRunSummaries() absorb the
+          // scan-store UUID row into this canonical row.
+          ...(outcome.scanRunId ? { scanRunId: outcome.scanRunId } : {}),
+          reportUrl: outcome.reportUrl ?? null,
+        },
+        createdAt: timestamp,
+        userLogin: outcome.userLogin,
       },
-      createdAt: timestamp,
-      userLogin: outcome.userLogin,
-    }, deps.env);
+      deps.env,
+    );
     canonicalOk = stored !== null;
-    if (!canonicalOk) structuredLog.warn("optionsServeRecord.canonical_write_null", {
-      message: `[optionsServeRecord] canonical write returned null for run ${timestamp}`,
-      timestamp,
-    });
+    if (!canonicalOk)
+      structuredLog.warn("optionsServeRecord.canonical_write_null", {
+        message: `[optionsServeRecord] canonical write returned null for run ${timestamp}`,
+        timestamp,
+      });
   } catch (err) {
     structuredLog.warn("optionsServeRecord.canonical_write_failed", {
       message: `[optionsServeRecord] canonical write failed for run ${timestamp}: ${err instanceof Error ? err.message : String(err)}`,
@@ -859,20 +813,23 @@ export async function recordOptionsServeReport(
   // nothing to attach them to. Keyed by the run's delivery id when one
   // exists, so a replayed serve converges on the same row.
   // #6101 step 8: awaited — same reason as the strategy site above.
-  await recordOptionsRunOutcome({
-    id: outcome.deliveryId ?? `options:${timestamp}`,
-    trigger: outcome.trigger,
-    status: outcome.success ? "completed" : "failed",
-    scanned: outcome.totalScanned,
-    matched: outcome.matchedCount,
-    error: outcome.success ? undefined : outcome.error,
-    reportUrl: outcome.reportUrl,
-    pdfKey: pdfKey ?? undefined,
-    xlsxKey: xlsxKey ?? undefined,
-    csvKey: csvKey ?? undefined,
-    origin: "options-serve",
-    createdAt: timestamp,
-  }, { env: deps.env ?? {}, userLogin: outcome.userLogin });
+  await recordOptionsRunOutcome(
+    {
+      id: outcome.deliveryId ?? `options:${timestamp}`,
+      trigger: outcome.trigger,
+      status: outcome.success ? "completed" : "failed",
+      scanned: outcome.totalScanned,
+      matched: outcome.matchedCount,
+      error: outcome.success ? undefined : outcome.error,
+      reportUrl: outcome.reportUrl,
+      pdfKey: pdfKey ?? undefined,
+      xlsxKey: xlsxKey ?? undefined,
+      csvKey: csvKey ?? undefined,
+      origin: "options-serve",
+      createdAt: timestamp,
+    },
+    { env: deps.env ?? {}, userLogin: outcome.userLogin },
+  );
   return canonicalOk && historyOk;
 }
 
@@ -941,32 +898,35 @@ export async function recordOptionsOrchestratorRun(
   }
   if (run.canonicalReportId) return;
   try {
-    await deps.orm.storeCanonicalReport({
-      runId: `options:${run.timestamp}`,
-      generationId: `options:${run.timestamp}`,
-      title: `Autonomous options analysis — ${run.thesis} (${run.trigger})`,
-      source: "options_scanner",
-      summary: run.success
-        ? run.summary || `Analyzed ${run.symbols.length} symbols.`
-        : `Options analysis failed: ${run.error ?? "unknown error"}.`,
-      body: {
-        timestamp: run.timestamp,
-        trigger: normalizeJobRunTrigger(run.trigger),
-        thesis: run.thesis,
-        success: run.success,
-        symbols: run.symbols,
-        withTrades: run.withTrades,
-        opportunities: run.opportunities,
-        error: run.error,
-        pdfKey: run.pdfKey ?? null,
-        xlsxKey: run.xlsxKey ?? null,
-        csvKey: run.csvKey ?? null,
-        ...(run.scanRunId ? { scanRunId: run.scanRunId } : {}),
-        reportUrl: run.reportUrl ?? null,
+    await deps.orm.storeCanonicalReport(
+      {
+        runId: `options:${run.timestamp}`,
+        generationId: `options:${run.timestamp}`,
+        title: `Autonomous options analysis — ${run.thesis} (${run.trigger})`,
+        source: "options_scanner",
+        summary: run.success
+          ? run.summary || `Analyzed ${run.symbols.length} symbols.`
+          : `Options analysis failed: ${run.error ?? "unknown error"}.`,
+        body: {
+          timestamp: run.timestamp,
+          trigger: normalizeJobRunTrigger(run.trigger),
+          thesis: run.thesis,
+          success: run.success,
+          symbols: run.symbols,
+          withTrades: run.withTrades,
+          opportunities: run.opportunities,
+          error: run.error,
+          pdfKey: run.pdfKey ?? null,
+          xlsxKey: run.xlsxKey ?? null,
+          csvKey: run.csvKey ?? null,
+          ...(run.scanRunId ? { scanRunId: run.scanRunId } : {}),
+          reportUrl: run.reportUrl ?? null,
+        },
+        createdAt: new Date().toISOString(),
+        ...(run.userLogin ? { userLogin: run.userLogin } : {}),
       },
-      createdAt: new Date().toISOString(),
-      ...(run.userLogin ? { userLogin: run.userLogin } : {}),
-    }, deps.env);
+      deps.env,
+    );
   } catch (err) {
     structuredLog.warn("optionsServeRecord.orchestrator_store_canonical_failed", {
       message: `[OrchestratorAgent] Could not store options report canonical: ${err instanceof Error ? err.message : String(err)}`,

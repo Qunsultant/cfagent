@@ -1,8 +1,8 @@
 {
-  "ctx.storage": 31,
-  "storage.sql": 21,
-  "ensureTables": 19,
-  "getOrm": 30,
-  "createOrmPorts": 4,
-  "_generated": "Derived census: regenerate by counting pattern occurrences in src/agents/orchestrator.ts; do not hand-edit counts. Ratchet rule: a regenerated census may only decrease per pattern; increases require design review, never a pin flip."
+  "ctx.storage": 5,
+  "storage.sql": 2,
+  "ensureTables": 10,
+  "getOrm": 27,
+  "createOrmPorts": 3,
+  "_generated": "Derived census: regenerate by counting pattern occurrences in src/supra/supravia/adapters/orchestratorWorkerHost.ts; do not hand-edit counts. Ratchet rule: a regenerated census may only decrease per pattern; increases require design review, never a pin flip."
 }

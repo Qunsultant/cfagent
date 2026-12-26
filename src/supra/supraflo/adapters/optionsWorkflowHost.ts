@@ -90,16 +90,11 @@ import {
   createJobPipelineStoresFromD1,
   type JobPipelineStores,
 } from "../../../data/createJobPipelinePorts";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../../../data/d1JobRunRecordAdapter";
+import { agentDbBinding } from "../../../config/envBindings";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
-import {
-  JobPipelineControl,
-  type JobRunRecorder,
-  type JobStageView,
-} from "../core/jobPipelineEngine";
+import { JobPipelineControl, type JobStageView } from "../core/jobPipelineEngine";
+import { type JobRunRecorder } from "../ports/jobRunRecorder";
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { JobPipelineError } from "../core/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
@@ -247,8 +242,7 @@ export function jobRunRecorderFromD1(db: D1Database, env?: ForeignKeysEnv): JobR
     recordRun: async (record: Parameters<JobRunRecorder["recordRun"]>[0]) => {
       await recordLedgerRunD1(runs, record, attribution);
     },
-    listRuns: (jobIdArg: string, limit?: number) =>
-      runs.listByJob(jobIdArg, limit),
+    listRuns: (jobIdArg: string, limit?: number) => runs.listByJob(jobIdArg, limit),
     latestRun: (jobIdArg: string) => runs.latestByJob(jobIdArg),
   };
 }
@@ -304,10 +298,7 @@ export async function startOptionsScreenWorkflow(
     );
   }
   if (input.broker !== undefined) {
-    request = stampBrokerStageInput(
-      request,
-      validateBrokerStageInput(input.broker, input.runId),
-    );
+    request = stampBrokerStageInput(request, validateBrokerStageInput(input.broker, input.runId));
   }
   const jobId =
     input.jobKind === "strategy-screen"
@@ -330,7 +321,7 @@ export async function startOptionsScreenWorkflow(
   }
   const runRecorder =
     opts.runRecorder ??
-    (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB, env) : null);
+    (agentDbBinding(env) ? jobRunRecorderFromD1(agentDbBinding(env)!, env) : null);
   if (!runRecorder) {
     throw workflowNotConfigured(
       "the AGENT_DB binding the workflow residency reads is not configured in this deployment; the run was not dispatched.",
@@ -339,13 +330,16 @@ export async function startOptionsScreenWorkflow(
   // Issue #6250 — the define control builds through the ONE factory,
   // with the host env (define-only: no run executes here, but the
   // wiring must not depend on that).
-  const defineControl = createJobPipelineControl({
-    stores,
-    runRecorder,
-    publisher: null,
-    steps: createBuiltinStepRegistry(),
-    invocation: "workflow-shard",
-  }, { env });
+  const defineControl = createJobPipelineControl(
+    {
+      stores,
+      runRecorder,
+      publisher: null,
+      steps: createBuiltinStepRegistry(),
+      invocation: "workflow-shard",
+    },
+    { env },
+  );
   // Issue #5270 — attach before defining: a re-dispatch of an
   // in-flight run returns the existing instance with no define
   // (no version bump under a running run) and no create.
@@ -377,10 +371,7 @@ export async function startOptionsScreenWorkflow(
 }
 
 /** What one durable strategy-screen start needs: the options-screen start, minus the job kind (pinned to strategy). */
-export type StartStrategyScreenWorkflowInput = Omit<
-  StartOptionsScreenWorkflowInput,
-  "jobKind"
->;
+export type StartStrategyScreenWorkflowInput = Omit<StartOptionsScreenWorkflowInput, "jobKind">;
 
 /**
  * Issue #4291 — the strategy screen's start seam: the strategy-named
@@ -416,10 +407,7 @@ export async function startStrategyScreenWorkflow(
 }
 
 /** What one durable comparison start needs: the options-screen start, minus the job kind (pinned to comparison). */
-export type StartComparisonWorkflowInput = Omit<
-  StartOptionsScreenWorkflowInput,
-  "jobKind"
->;
+export type StartComparisonWorkflowInput = Omit<StartOptionsScreenWorkflowInput, "jobKind">;
 
 /**
  * Issue #4451 — the comparison run's start seam: the
@@ -494,7 +482,8 @@ export async function startOptionsChainWorkflow(
     );
   }
   const runRecorder =
-    opts.runRecorder ?? (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB, env) : null);
+    opts.runRecorder ??
+    (agentDbBinding(env) ? jobRunRecorderFromD1(agentDbBinding(env)!, env) : null);
   if (!runRecorder) {
     throw workflowNotConfigured(
       "the AGENT_DB binding the workflow residency reads is not configured in this deployment; the chain was not dispatched.",
@@ -502,13 +491,16 @@ export async function startOptionsChainWorkflow(
   }
   // Issue #6250 — the chain define control builds through the ONE
   // factory, with the host env (define-only, as the screen one).
-  const defineControl = createJobPipelineControl({
-    stores,
-    runRecorder,
-    publisher: null,
-    steps: createBuiltinStepRegistry(),
-    invocation: "workflow-shard",
-  }, { env });
+  const defineControl = createJobPipelineControl(
+    {
+      stores,
+      runRecorder,
+      publisher: null,
+      steps: createBuiltinStepRegistry(),
+      invocation: "workflow-shard",
+    },
+    { env },
+  );
   // Issue #5270 — attach before defining, as in
   // startOptionsScreenWorkflow: a re-dispatch of an in-flight
   // chain returns the existing instance with no define and no
@@ -617,8 +609,7 @@ export async function startGoalOptionsLegWorkflow(
       `goal screen ${input.runId}: the goal seam dispatches goal screens only — this request decodes as the ${shape} shape; ${home}`,
     );
   }
-  const classInput = (input.request as { classInput?: Record<string, unknown> } | null)
-    ?.classInput;
+  const classInput = (input.request as { classInput?: Record<string, unknown> } | null)?.classInput;
   const goalPlan = classInput?.goalPlan;
   if (!goalPlan || typeof goalPlan !== "object") {
     throw new OptionsStepPortsError(
@@ -633,8 +624,8 @@ export async function startGoalOptionsLegWorkflow(
       `goal screen ${input.runId}: a goal leg needs the goal run id of the composing run — pass goalRunId to the goal seam, so the leg's report section and delivery handoff stamp it; refusing to dispatch without it`,
     );
   }
-  const symbols = (goalPlan as { optionsFilter?: { underlyingSymbols?: unknown } })
-    .optionsFilter?.underlyingSymbols;
+  const symbols = (goalPlan as { optionsFilter?: { underlyingSymbols?: unknown } }).optionsFilter
+    ?.underlyingSymbols;
   const hasSymbols =
     Array.isArray(symbols) &&
     symbols.some((symbol) => typeof symbol === "string" && symbol.trim().length > 0);
@@ -670,7 +661,10 @@ export interface OptionsWorkflowRunStageView {
 }
 
 /** One stage view's summary: failed when any unit failed, completed when every unit completed, else the first unit's status. */
-function toStageView(stageId: string, stage: JobStageView | undefined): OptionsWorkflowRunStageView {
+function toStageView(
+  stageId: string,
+  stage: JobStageView | undefined,
+): OptionsWorkflowRunStageView {
   const units = stage?.units ?? [];
   const failed = units.find((unit) => unit.status === "failed" || unit.error);
   const status =

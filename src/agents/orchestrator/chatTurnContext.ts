@@ -50,7 +50,7 @@ import {
 } from "../../services/accountBindings";
 import { maskAccountId } from "../../config/accountBindings";
 import { auditReplyCompleteness } from "./replyCompleteness";
-import { extractMessageText } from "./chatTurnHelpers";
+import { extractMessageText } from "./messageText";
 import { recordTurnEvaluation } from "../../services/judgeScoreFeedback";
 import { rememberTurnOutcome } from "../../services/vectorTurnMemory";
 import { runDailyMemoryConsolidation } from "../../services/memoryConsolidation";
@@ -58,10 +58,7 @@ import { createOrmPorts } from "../../data/createOrmPorts";
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { resolveErrorAspect } from "../../aspects/errorCodes";
 import { logAspectEvent } from "../../aspects/loggingAspect";
-import {
-  formatTraceparent,
-  newTraceContext,
-} from "../../observability/observabilityPorts";
+import { formatTraceparent, newTraceContext } from "../../observability/observabilityPorts";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 
 export interface PendingChatTurn {
@@ -164,13 +161,15 @@ export class ChatTurnContext {
   }
 
   getSystemPrompt(): string {
-    return withFinalReplyContract(buildOrchestratorSystemPrompt({
-      route: { agent: "orchestrator", confidence: 1, reason: "Direct chat turn" },
-      memoryContext: "",
-      vectorContext: "",
-      optionsResearchContext: "",
-      isAutoOptionsResearchRequest: false,
-    }));
+    return withFinalReplyContract(
+      buildOrchestratorSystemPrompt({
+        route: { agent: "orchestrator", confidence: 1, reason: "Direct chat turn" },
+        memoryContext: "",
+        vectorContext: "",
+        optionsResearchContext: "",
+        isAutoOptionsResearchRequest: false,
+      }),
+    );
   }
 
   hooks(): ActorTurnHooks {
@@ -229,7 +228,9 @@ export class ChatTurnContext {
         .filter((m: any) => {
           if (!m || m.role !== "assistant" || m.metadata?.activity) return false;
           const parts = Array.isArray(m.parts) ? m.parts : [];
-          const hasText = parts.some((p: any) => p && p.type === "text" && typeof p.text === "string" && p.text.trim());
+          const hasText = parts.some(
+            (p: any) => p && p.type === "text" && typeof p.text === "string" && p.text.trim(),
+          );
           const hasTool = parts.some((p: any) => p && p.type !== "text");
           return !hasText && !hasTool;
         })
@@ -242,11 +243,12 @@ export class ChatTurnContext {
     const judge = new LLMJudge(deps.env);
     const route = isAutoOptionsResearchRequest
       ? {
-        agent: "trading" as const,
-        confidence: 1,
-        reason: "Source-tagged Auto Options Research request; executing its options NLQ workflow directly",
-        needsConfirmation: false,
-      }
+          agent: "trading" as const,
+          confidence: 1,
+          reason:
+            "Source-tagged Auto Options Research request; executing its options NLQ workflow directly",
+          needsConfirmation: false,
+        }
       : await judge.route(userText, turn.recentTurns);
     turn.route = route as RouteDecision;
     this.lastRoute = turn.route;
@@ -323,10 +325,19 @@ export class ChatTurnContext {
         state: stockMcpActivation.state,
       });
     }
-    const chatExecSetting = await deps.readSettingRawD1("stock_copilot:chat_execution_mode", userLogin);
-    const apState = await getAutopilotState(undefined, undefined, { env: deps.env, audit: (type, agent, payload) => deps.audit(type, agent, payload) }, AUTOPILOT_STATE_KEY);
+    const chatExecSetting = await deps.readSettingRawD1(
+      "stock_copilot:chat_execution_mode",
+      userLogin,
+    );
+    const apState = await getAutopilotState(
+      undefined,
+      undefined,
+      { env: deps.env, audit: (type, agent, payload) => deps.audit(type, agent, payload) },
+      AUTOPILOT_STATE_KEY,
+    );
     const copilotExecutionMode: "autonomous" | "hitl" =
-      chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
+      chatExecSetting === "autonomous" ||
+      (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
         ? "autonomous"
         : "hitl";
     const copilotRegistration = copilotRegistrationForSourceTab(sourceTab);
@@ -366,7 +377,9 @@ export class ChatTurnContext {
             activeBinding = bindingRes.context.tuple;
             deps.audit("copilot.turn_binding_resolved", "orchestrator", {
               ...accountBindingAuditFields(bindingRes.context),
-              accountId: bindingRes.context.accountId ? maskAccountId(bindingRes.context.accountId) : null,
+              accountId: bindingRes.context.accountId
+                ? maskAccountId(bindingRes.context.accountId)
+                : null,
             });
           } else {
             activeBinding = null;
@@ -429,7 +442,11 @@ export class ChatTurnContext {
     const route = turn.route;
     deps.recordMessage("assistant", text, route.agent);
     const judge = new LLMJudge(deps.env);
-    const quality = await judge.evaluate({ question: turn.userText, answer: text, agent: route.agent });
+    const quality = await judge.evaluate({
+      question: turn.userText,
+      answer: text,
+      agent: route.agent,
+    });
     await recordTurnEvaluation({
       env: deps.env,
       quality,
@@ -443,7 +460,10 @@ export class ChatTurnContext {
       summary: `Q: ${turn.userText.slice(0, 300)}\nA: ${text.slice(0, 500)}`,
       success: quality.safe !== false && quality.grounded !== false,
     });
-    await runDailyMemoryConsolidation({ env: deps.env, memory: createOrmPorts(resolveAgentDbBinding(deps.env)).memory as never });
+    await runDailyMemoryConsolidation({
+      env: deps.env,
+      memory: createOrmPorts(resolveAgentDbBinding(deps.env)).memory as never,
+    });
   }
 
   /** Issue #686: terminal turn failure surface (aspect format). */

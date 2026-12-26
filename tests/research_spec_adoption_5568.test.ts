@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, listJobDefinitionSpecs } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import {
+  jobDefinitionSpec,
+  listJobDefinitionSpecs,
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
@@ -40,9 +43,9 @@ describe("5568 research spec adoption", () => {
       ],
     });
 
-    expect(() =>
-      bindJobDefinitionParams(spec, { bogusParam: 1 }, "trader@example.com"),
-    ).toThrow(/does not declare the parameter "bogusParam"/);
+    expect(() => bindJobDefinitionParams(spec, { bogusParam: 1 }, "trader@example.com")).toThrow(
+      /does not declare the parameter "bogusParam"/,
+    );
   });
 
   it("builds research:<runId> via buildJobConfigFromSpec with stage parity", () => {
