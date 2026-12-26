@@ -2036,3 +2036,81 @@ describe("pr_closure replay fixtures (#8758)", () => {
     }
   });
 });
+
+// #8843: watchdog determinism + alert reason. Local bundle PASSed while
+// CI reopened #8521 five times with no reason in the alert; one bundle
+// made 377 gh calls (363 blob API). Bundle content must come from the
+// local git checkout first, gh reads retry transient rate limits, and
+// the alert must name the exact proof failure reason.
+describe("closure watchdog determinism (#8843)", () => {
+  const runPy = (code: string, cwd?: string) =>
+    execFileSync("python3", ["-c", code], {
+      encoding: "utf-8",
+      cwd,
+      env: { ...process.env, PYTHONPATH: path.resolve(__dirname, "../scripts/ci") },
+    });
+
+  it("alert body names the exact proof failure reason", () => {
+    const out = runPy(
+      "from pr_closure.workflow_watchdog import build_alert_body;" +
+        "print(build_alert_body([{'status':'M','path':'src/a.ts'}]," +
+        "['successor #8609: RuntimeError: gh api pulls/8521/files failed: API rate limit exceeded']))",
+    );
+    expect(out).toContain("Closure proof verdict");
+    expect(out).toContain("API rate limit exceeded");
+    expect(out).toContain("src/a.ts");
+  });
+
+  it("gh transient classification: rate limit retries, 404 does not", () => {
+    const out = runPy(
+      "from shared.gh import is_transient_gh_error;" +
+        "print(is_transient_gh_error('HTTP 403: API rate limit exceeded'));" +
+        "print(is_transient_gh_error('HTTP 429: secondary rate limit'));" +
+        "print(is_transient_gh_error('HTTP 404: Not Found'))",
+    );
+    expect(out.trim().split("\n")).toEqual(["True", "True", "False"]);
+  });
+
+  it("bundle content reads local git tree/blob without gh", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "closure-local-git-"));
+    try {
+      const git = (args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf-8" });
+      git(["init", "-b", "main"]);
+      git(["config", "user.email", "t@example.com"]);
+      git(["config", "user.name", "T"]);
+      fs.mkdirSync(path.join(dir, "src"));
+      fs.writeFileSync(path.join(dir, "src/a.ts"), "export const a = 1;\n");
+      git(["add", "."]);
+      git(["commit", "-m", "init"]);
+      const sha = git(["rev-parse", "HEAD"]).trim();
+      // gh stub that always fails: local git must serve tree + content.
+      const bin = path.join(dir, "bin");
+      fs.mkdirSync(bin);
+      fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      const out = execFileSync(
+        "python3",
+        [
+          "-c",
+          "from pr_closure.bundle_content import BundleContext;" +
+            `ctx=BundleContext(repo='o/r',old_pr=1,old_files=['src/a.ts'],old_comments=[],old_base_sha='${sha}',old_head_sha='${sha}',successors=[]);` +
+            `ctx.fetch_tree('${sha}','old-head');` +
+            "print(ctx.blob_sha('src/a.ts','" + sha + "','old-head') != '');" +
+            `print(repr(ctx.content_text('src/a.ts','${sha}','old-head')))`,
+        ],
+        {
+          encoding: "utf-8",
+          cwd: dir,
+          env: {
+            ...process.env,
+            PYTHONPATH: path.resolve(__dirname, "../scripts/ci"),
+            PATH: `${bin}:${process.env.PATH}`,
+          },
+        },
+      );
+      expect(out).toContain("True");
+      expect(out).toContain("export const a = 1;");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
