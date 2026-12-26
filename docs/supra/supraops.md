@@ -107,3 +107,20 @@ tool configs), `src/generated/`, `src/data/evaluations/`,
 trusted base and rejects new root files/folders outside the
 allowlist. Residual root entries are named there with owner/blocker
 and move on touch; root entries only shrink.
+
+## Generation + CI/CD machinery (#8758 slice 1)
+
+CI/CD is its own architecture domain, not infrastructure: the
+machinery reference and workflow/script target architecture live
+in `docs/architecture/domains/cicd/` (`machinery-reference.md`,
+`workflow-script-architecture.md`); the infrastructure copy is
+deprecated/archived, no duplicate. Generation covers capability
+surfaces; CI/CD machinery itself is modularized behavior-identically
+per slice — slice 1: `scripts/ci/pr_closure/` package (≤300-line
+modules), shared one-way helpers `scripts/ci/shared/`, policy in
+`config/ci/pr-closure.json`, `pr-closed.yml` thin (trigger +
+permissions + env + one entrypoint call), no Bash JSON assembly
+in the closure path, replay fixtures in `tests/ci/pr_closure/`.
+Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
+the target architecture; documentation updates ride every PR.
+CEO verification requested for this Supra doc update.
