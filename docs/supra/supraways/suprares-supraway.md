@@ -499,3 +499,16 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Options + goal latest/history way (#8033)
+
+One collation for every screen kind: latest/history reads go
+through `collateRunHistory` / `latestRunHistoryFromD1` in
+`src/supra/suprares/core/screenerCollation.ts`, parameterized by
+kind over `RUN_HISTORY_SOURCES` — never a per-screen read copy,
+never a new hand-built door (doors deprecated, #8523; a future
+generated operation declares via SupraVia `defineDoor`).
+Artifact status is consumed from the one SupraDoc vocabulary;
+"generated" only with a stored key. Per-user reads fail closed
+without a verified login. Enforcement:
+`tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.

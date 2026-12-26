@@ -101,3 +101,24 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Options + goal latest/history solution (#8033, 2026-12-25)
+
+One collation mechanism serves every screen kind: the SupraRes
+core collation is parameterized by run kind (stock / goal /
+options) over the canonical ledger sources per kind, instead of
+a per-screen read copy. Composition: canonical rows (parent
+collation rows + standalone result rows) resolve through the
+existing ledger adapter and blob-pointer resolution; child
+opportunities merge into parents; referenced shards are
+absorbed; legacy options storage rows are absorbed by timestamp
+dedupe on the options latest read only. Artifact honesty is
+consumed, not reimplemented: the SupraDoc status vocabulary
+resolver decides generated/failed/missing/never-attempted/
+skipped, with generated trusted only alongside a stored key and
+a keyless recorded "generated" surfaced as the named
+`ARTIFACT_KEY_MISSING` failure. Consumers outside the capability
+delegate only (route handler, agent re-export); the service
+exposes `goalHistory`/`optionsHistory` beside the stock
+latest/history reads. No new route, door, schema, or durable
+object is added; live proof is owed after merge/deploy.
