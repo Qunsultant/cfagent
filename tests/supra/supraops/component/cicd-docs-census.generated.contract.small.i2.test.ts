@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
-// Census pin for docs/architecture/domains/infrastructure/cicd.md (#7712). The doc is the machinery
+// Census pin for docs/architecture/domains/cicd/machinery-reference.md (#7712, moved #8758). The doc is the machinery
 // reference companion to gitops.md; this pin keeps its facts identical to
 // the files on disk so drift fails CI in the PR that causes it:
 //   (a) census table <-> .github/workflows/ on disk (active + retired)
@@ -17,7 +17,7 @@ import * as path from "node:path";
 //   (d) every census row carries a non-empty trigger summary
 
 const root = path.resolve(__dirname, "../../../..");
-const cicdPath = path.join(root, "docs/architecture/domains/infrastructure/cicd.md");
+const cicdPath = path.join(root, "docs/architecture/domains/cicd/machinery-reference.md");
 const workflowsDir = path.join(root, ".github/workflows");
 const archiveWorkflowsDir = path.join(root, "archive/workflows");
 const archiveGithubWorkflowsDir = path.join(root, "archive/.github/workflows");
