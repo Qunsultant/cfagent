@@ -49,3 +49,12 @@ entries, push-expansion, and fake generated projections fail in
 check (u); `Generation: generated` names its evidence in check (q);
 residency outside capability homes only shrinks in check (w)
 (`config/residency.json` allowlist, trusted-base read).
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.
