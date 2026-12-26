@@ -174,5 +174,5 @@ the Hono middleware gateway (`registerApiOperations`); grandfathered
 names recorded once in the definition. Error envelope is the one
 gateway envelope `{ ok: false, code, error }` (J5). Platform naming
 coordination: CDO naming-standard draft PR #8772; baseline:
-[`suprahub-development-process.md`](../../solution/suprahub-solution.md).
+[`suprahub-solution.md`](../../solution/suprahub-solution.md).
 **Status.** DOCUMENTED (#8769).

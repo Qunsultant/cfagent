@@ -111,5 +111,5 @@ no hand `server.registerTool` outside the approved registrar,
 Policy Gate check (v)). Grandfathered tool names recorded once.
 Copilot reaches MCP over MCP protocol only. Platform naming
 coordination: CDO naming-standard draft PR #8772; baseline:
-[`suprahub-development-process.md`](../../solution/suprahub-solution.md).
+[`suprahub-solution.md`](../../solution/suprahub-solution.md).
 **Status.** DOCUMENTED (#8769).

@@ -49,4 +49,22 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+## Current slice (#8033)
+
+- Options + goal latest/history through the one SupraRes collation
+  generalized by run kind (stock unchanged), honest artifact status
+  via the one SupraDoc vocabulary, options-run history code in
+  `core/optionsRunHistory.ts` with a delegate-only remainder outside
+  Supra. No new hand-built door/NLQ (#8523); data adapters remain
+  SupraTap-only, execution in SupraExe.
+
+## Named residue (owning issues, never claimed done)
+
+- Generated `defineDoor` operations for goal/options history
+  (service reads land first): generation pipeline #8116.
+- Archive `src/agents/optionsRuns.ts` delegate after importers move
+  to the barrel; retire legacy `options:last_runs` writer cache:
+  follow-on under #8033/#7131.
+- Live proof + section 15 after merge/deploy: #8033 (merged is not
+  live while deploys are held).
 Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
