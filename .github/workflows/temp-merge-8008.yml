@@ -29,11 +29,10 @@ jobs:
           git fetch --no-tags origin main feat/biz-direct-mcp-7793
           git checkout -B feat/biz-direct-mcp-7793 origin/feat/biz-direct-mcp-7793
           HEAD0=$(git rev-parse HEAD)
+          BASE=$(git merge-base HEAD origin/main)
           BEHIND=$(git rev-list --count HEAD..origin/main)
           echo "Behind main: $BEHIND"
-          echo "PR files vs merge-base:"
-          git diff --name-only $(git merge-base HEAD origin/main) HEAD
-          git merge --no-commit --no-ff origin/main || true
+          git merge -X ours --no-commit --no-ff origin/main || true
           if [ "$BEHIND" -gt 0 ] && [ ! -f .git/MERGE_HEAD ]; then echo "Merge did not start"; git status --short; exit 1; fi
           echo "Unmerged files:"
           git diff --name-only --diff-filter=U || true
@@ -47,23 +46,24 @@ jobs:
             elif ! git rev-parse -q --verify ":2:$f" >/dev/null 2>&1; then
               echo "Accepting branch deletion: $f"
               git rm -f -- "$f" || true
-            elif echo "$f" | grep -qE 'generated|operationClient|platformV2|legacy-registry-census|src/mcps/openaimp/index.ts|door-catalog|suprareg/operations|\.json$'; then
-              echo "Taking main for generated/json: $f"
-              git checkout --theirs -- "$f"
-              git add -- "$f"
             else
-              echo "Union merge: $f"
-              git show ":1:$f" > /tmp/mbase 2>/dev/null || : > /tmp/mbase
-              git show ":2:$f" > /tmp/mours
-              git show ":3:$f" > /tmp/mtheirs
-              git merge-file --union -p /tmp/mours /tmp/mbase /tmp/mtheirs > /tmp/mmerged || true
-              cp /tmp/mmerged "$f"
+              git checkout --ours -- "$f"
               git add -- "$f"
             fi
           done
           git rm -f --ignore-unmatch .github/workflows/temp-merge-8008.yml
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "Still unmerged"; git status --short; exit 1; fi
           git add -A
+          echo "Union-merging scope/permission declarations from main"
+          for f in src/mcps/openaimp/mcpPermissionPorts.ts; do
+            git show "$BASE:$f" > /tmp/mbase 2>/dev/null || : > /tmp/mbase
+            git show "$HEAD0:$f" > /tmp/mours
+            git show "origin/main:$f" > /tmp/mtheirs
+            git merge-file --union -p /tmp/mours /tmp/mbase /tmp/mtheirs > /tmp/mmerged || true
+            cp /tmp/mmerged "$f"
+            echo "Scope union result lines: $(wc -l < $f) ours $(wc -l < /tmp/mours) theirs $(wc -l < /tmp/mtheirs)"
+            grep -n "pub_door_catalogue\|mcp_soc_\|api_soc_" "$f" | head -40 || true
+          done
           echo "Resetting generated outputs to main before single-generator recomposition"
           for p in src/mcps/openaimp/index.ts src/generated src/supra/registry/generated docs/supra/generated src/supra/suprasoc/doors/generated; do
             git checkout origin/main -- "$p" 2>/dev/null || true
