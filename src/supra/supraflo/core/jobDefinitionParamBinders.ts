@@ -21,11 +21,11 @@ import {
   type JobDefinitionParameter,
   type JobDefinitionSpec,
   type JobParameterSettingRef,
-} from "./jobDefinitionCatalog";
-import { resolveEnumSource, resolveParamDerivation } from "./jobDefinitionParamRegistry";
-import { VOCABULARY_CODES, resolveValue } from "../../../config/vocabulary";
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
-import type { DataProviderCapability } from "../../../trading";
+} from "../seeds/jobDefinitionSpecs";
+import { resolveEnumSource, resolveParamDerivation } from "../seeds/jobDefinitionParams";
+import { VOCABULARY_CODES, resolveValue } from "../seeds/vocabulary";
+import type { JobExecutionMode } from "./jobExecutionMode";
+import type { DataProviderCapability } from "../../../trading/dataProviders/contract";
 import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { dataProviderDeclaredCapabilities } from "../../../services/optionsProviderContext";
@@ -44,7 +44,7 @@ type ParamBinder = (
 
 /**
  * @deprecated Issue #5496 — superseded by `bindJobDefinitionParams` and
- * `src/supra/supraflo/core/jobDefinitionParamRegistry.ts` (`ENUM_SOURCES`, `PARAM_DERIVATIONS`).
+ * `src/supra/supraflo/seeds/jobDefinitionParams.ts` (`ENUM_SOURCES`, `PARAM_DERIVATIONS`).
  */
 export const BINDERS: Record<string, ParamBinder> = {};
 
@@ -97,9 +97,7 @@ function normalizeDeclaredValue(
   }
   if (param.type === "boolean") {
     if (typeof raw !== "boolean") {
-      throw new Error(
-        `Job definition "${specId}" parameter "${param.name}" must be a boolean.`,
-      );
+      throw new Error(`Job definition "${specId}" parameter "${param.name}" must be a boolean.`);
     }
     return raw;
   }
@@ -143,9 +141,7 @@ function normalizeDeclaredValue(
     return values;
   }
   if (typeof raw !== "string") {
-    throw new Error(
-      `Job definition "${specId}" parameter "${param.name}" must be a string.`,
-    );
+    throw new Error(`Job definition "${specId}" parameter "${param.name}" must be a string.`);
   }
   const trimmed = raw.trim();
   // Issue #5493 — an axis value outranks enumSource/options: a parameter
@@ -352,7 +348,8 @@ export function bindStageOverrides(
         `Job definition "${spec.id}" has no stage "${kind}". Its stages are: ${[...stages.keys()].join(", ")}.`,
       );
     }
-    const cron = typeof entry.cron === "string" && entry.cron.trim() ? entry.cron.trim() : undefined;
+    const cron =
+      typeof entry.cron === "string" && entry.cron.trim() ? entry.cron.trim() : undefined;
     const minutes =
       typeof entry.intervalMinutes === "number" && Number.isFinite(entry.intervalMinutes)
         ? entry.intervalMinutes

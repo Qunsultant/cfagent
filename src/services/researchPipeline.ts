@@ -35,343 +35,70 @@ import {
   pmccEconomics,
   buildScenarioRows,
 } from "./researchEconomics";
-import type {
-  GateCandidate,
-  IdeaStatus,
-  Outlook,
-  ChainProvenance,
-} from "./researchGates";
+import type { GateCandidate, IdeaStatus, Outlook, ChainProvenance } from "./researchGates";
 import { runStageGates } from "./researchGates";
 import { resolveResearchRules } from "../config/researchRules";
 import { orderStructuresByTrackRecord } from "./researchStructureOrdering";
 import type { ResearchRules } from "../config/researchRules";
-import { isResearchUniverseRefusal } from "../trading";
+import { isResearchUniverseRefusal } from "../trading/universes";
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
-import type {
-  Falsification,
-  Premortem,
-} from "./researchFalsification";
+import type { Falsification, Premortem } from "./researchFalsification";
 import { buildFalsification, buildPremortem } from "./researchFalsification";
 import { newRunId as mintRunId, oodaStepShortId } from "./executionTreeIds";
 import { maskAccountId } from "../config/accountBindings";
-
-export type TriggerSource = "manual" | "scheduled";
-
-/* ------------------------------------------------------------------ */
-/* Provider interface                                                  */
-/* ------------------------------------------------------------------ */
-
-export interface QuoteSnapshot {
-  symbol: string;
-  price: number;
-  /** ms epoch. */
-  timestamp: number;
-  marketCap?: number | null;
-  isEtf?: boolean;
-  quoteStatus: string;
-  source: string;
-}
-
-export interface ProviderChainLeg {
-  optionType: "call" | "put";
-  strike: number;
-  expiry: string;
-  dte: number;
-  bid: number;
-  ask: number;
-  iv?: number | null;
-  volume?: number | null;
-  openInterest?: number | null;
-}
-
-export interface ProviderChainExpiry {
-  expiry: string;
-  dte: number;
-  legs: ProviderChainLeg[];
-}
-
-export interface ChainSnapshot {
-  symbol: string;
-  underlyingPrice: number;
-  asOf: number;
-  provenance: ChainProvenance;
-  /** Selected broker or feed identity, when the provider can record it. */
-  source?: string;
-  /** Safe, actionable chain retrieval details when the provider could not supply a usable chain. */
-  failureReason?: string;
-  expiries: ProviderChainExpiry[];
-}
-
-export interface Technicals {
-  trend: "up" | "down" | "flat";
-  /** Signed momentum signal in [-1, 1]. */
-  momentum: number | null;
-  rsi?: number | null;
-  notes: string[];
-}
-
-export interface CatalystInfo {
-  description: string;
-  date?: string | null;
-  direction: "bullish" | "bearish" | "neutral";
-}
-
-export interface RegimeAssessment {
-  regime: "bull" | "bear" | "chop" | "high_vol" | "unknown";
-  notes: string[];
-  asOf: number;
-}
-
-export interface ResearchDataProvider {
-  getUniverseSymbols(universe: string): Promise<string[]>;
-  getQuote(symbol: string): Promise<QuoteSnapshot | null>;
-  getChain(symbol: string): Promise<ChainSnapshot>;
-  getTechnicals(symbol: string): Promise<Technicals | null>;
-  /** Null when no catalyst feed is wired — never fabricated. */
-  getCatalysts(symbol: string): Promise<CatalystInfo[] | null>;
-  getRegime(): Promise<RegimeAssessment>;
-}
-
-/* ------------------------------------------------------------------ */
-/* Report types                                                        */
-/* ------------------------------------------------------------------ */
-
-export interface TradeCard {
-  rank: number;
-  symbol: string;
-  outlook: Outlook;
-  thesis: string;
-  supportingEvidence: string[];
-  contradictingEvidence: string[];
-  falsification: Falsification;
-  falsificationWarnings: string[];
-  premortem: Premortem;
-  structure: string;
-  legs: ResearchLeg[];
-  economics: StructureEconomics;
-  /** PMCC-only: correct model figures (null for other structures). */
-  pmcc?: {
-    maxProfit: number;
-    maxLoss: number;
-    netDebit: number;
-    maxProfitSpot: number;
-  } | null;
-  scenarios: ScenarioRow[];
-  entryCondition: string;
-  invalidation: string;
-  contractualMaxLoss: number;
-  feesNote: string;
-  limitations: string[];
-  sources: string[];
-  quoteTimestamp: number;
-  /** Underlying spot price at idea creation (§9 baseline for evaluation). */
-  entrySpot: number;
-  chainProvenance: ChainProvenance;
-  score: number;
-  status: "qualified";
-}
-
-export interface WatchlistEntry {
-  symbol: string;
-  outlook: Outlook;
-  thesis: string;
-  structure: string;
-  reason: string;
-  triggerCondition: string;
-}
-
-export interface RejectedEntry {
-  symbol: string;
-  outlook: Outlook;
-  structure: string;
-  gate: string;
-  reason: string;
-}
-
-export interface RunStats {
-  universeSize: number;
-  quotesRetrieved: number;
-  candidatesEvaluated: number;
-  chainsFetched: number;
-  chainsAttempted?: number;
-  chainsCalibrated: number;
-  qualified: number;
-  watchlist: number;
-  rejected: number;
-  unverified: number;
-  oodaIterations: number;
-  durationMs: number;
-}
-
-export type ResearchSymbolOutcome =
-  | "not_screened"
-  | "not_evaluated"
-  | "quote_unavailable"
-  | "filtered"
-  | "thesis_rejected"
-  | "chain_failed"
-  | "evaluated";
-
-export interface ResearchStrategyEvaluation {
-  strategy: string;
-  outcome: "build_unavailable" | "rejected" | "unverified" | "watchlist" | "qualified";
-  gate?: string;
-  reason?: string;
-  legs?: ResearchLeg[];
-}
-
-/** One durable account of what happened to each symbol considered by OODA. */
-export interface ResearchSymbolEvaluation {
-  symbol: string;
-  outcome: ResearchSymbolOutcome;
-  reason?: string;
-  quote?: Pick<QuoteSnapshot, "price" | "timestamp" | "quoteStatus" | "source" | "marketCap" | "isEtf">;
-  chain?: {
-    outcome: "retrieved" | "failed";
-    source: string;
-    provenance?: ChainProvenance;
-    asOf?: number;
-    expiryCount?: number;
-    legCount?: number;
-    failureReason?: string;
-  };
-  outlook?: Outlook;
-  strategies: ResearchStrategyEvaluation[];
-  selectedStrategy?: string;
-}
-
-export interface OodaStep {
-  stage: "observe" | "orient" | "decide" | "act";
-  detail: string;
-  at: string;
-  /**
-   * Issue #4774: the level-qualified short id of this step —
-   * `ooda:observe` | `ooda:orient` | `ooda:decide` | `ooda:act`.
-   * The bare `stage` string is unchanged; the short id is what tells
-   * this candidate-level step apart from the run-level stage of the
-   * same name (whose id is the stage execution id
-   * `stage:<runBody>:observe:-`). Always populated by the recorder
-   * in `runResearchPipeline`.
-   */
-  shortId?: string;
-}
-
-/**
- * Issue #774: the 8 pipeline stages from the design doc
- * (docs/research/autonomous-options-research-pipeline.docx §1).
- * The OODA steps (above) operate *within* these stages — OODA is the
- * candidate-level loop, the pipeline stages are the run-level flow.
- * Issue #4774: the two levels share the stage names "observe" |
- * "orient" | "decide" — the level is what resolves them: the
- * candidate-level step carries its `ooda:*` shortId, the run-level
- * stage is identified by its stage execution id
- * (`stage:<runBody>:<stage>:-`). The `respipe:` namespace that used
- * to qualify run-level stages was retired by the uniform-convention
- * adoption (#5175, 2026-11-17) — the hierarchy scopes the stages,
- * so no separate namespace is needed.
- */
-export type PipelineStage =
-  | "configure"
-  | "observe"
-  | "orient"
-  | "decide"
-  | "build-and-price"
-  | "challenge-and-gate"
-  | "rank-and-report"
-  | "evaluate-later";
-
-export interface PipelineStageStep {
-  stage: PipelineStage;
-  detail: string;
-  at: string;
-  // No shortId: run-level stages carry no loop qualifier. The
-  // `respipe:` short id this interface used to carry was retired by
-  // the uniform-convention adoption (#5175, 2026-11-17) — a
-  // run-level stage is identified by its stage execution id
-  // (`stage:<runBody>:<stage>:-`), and only the candidate-level
-  // OODA loop carries a shortId (`OodaStep.shortId`, `ooda:*`).
-}
-
-/** Issue #773 (a) — the evaluation history as a run saw it. */
-export interface EvaluationFeedback {
-  /** Where the numbers came from; there is no second source. */
-  source: "track-record";
-  published: number;
-  evaluated: number;
-  /** Minimum evaluated ideas a family needs before it may reorder anything. */
-  minEvaluated: number;
-  /** The per-family slices the run could see, verbatim from the track record. */
-  families: Array<{
-    key: string;
-    evaluated: number;
-    winRate: number | null;
-    avgRMultiple: number | null;
-    /** True when this family carried a per-family direction accuracy. */
-    directionAccuracyRecorded: boolean;
-    /** Issue #773 (b) — the recorded share of correct direction calls. */
-    directionAccuracy: number | null;
-  }>;
-  /** True when the history actually changed the structure order this run. */
-  orderingApplied: boolean;
-  /** One sentence an operator can read: closed, or open and why. */
-  statement: string;
-}
-
-export interface ResearchReport {
-  runId: string;
-  generationId: string;
-  trigger: TriggerSource;
-  userLogin: string;
-  createdAt: string;
-  rulesVersion: string;
-  /**
-   * Issue #6037 (d) — the resolved rules this run decided under. Recorded
-   * from the block the pipeline read (one resolution), so a report is
-   * reproducible from its own evidence, not from "current settings".
-   */
-  rules: ResearchRules;
-  /**
-   * Issue #5912 — the venue and mode this run actually quoted from, recorded
-   * on the report so the row can name them. Absent = the configured default.
-   */
-  brokerId?: string;
-  mode?: string;
-  /** Read-only instrument selection resolved for this run, when recorded. */
-  assetType?: string;
-  accountType?: string;
-  /** Safe masked identifier only; credentials are never report fields. */
-  accountId?: string;
-  /** Amendment 1: the effective filter/config snapshot this run used. */
-  configSnapshot: ResearchConfig;
-  /**
-   * Issue #773 (a) — what the run read from the evaluation history, and
-   * whether any of it changed a decision. Visible and auditable by design: the
-   * loop is either stated as closed, or stated as open with the reason — never
-   * a silence that reads like a decision.
-   */
-  evaluationFeedback: EvaluationFeedback;
-  regime: RegimeAssessment;
-  summary: string;
-  ideas: TradeCard[];
-  watchlist: WatchlistEntry[];
-  rejected: RejectedEntry[];
-  /** Complete universe ledger, including budget/filter/quote/chain outcomes. */
-  symbolEvaluations?: ResearchSymbolEvaluation[];
-  stats: RunStats;
-  oodaTrace: OodaStep[];
-  /** Issue #774: pipeline stage trace — the 8 stages from the design doc. */
-  stageTrace: PipelineStageStep[];
-  /**
-   * Issue #5909 — a total data outage: the run retrieved no quote at all for
-   * a non-empty universe. The report is still published (it is the evidence),
-   * but the caller must record the run as failed, not as "nothing qualified".
-   */
-  dataRefusal?: {
-    code: "research_data_unavailable" | "research_universe_unknown";
-    message: string;
-  };
-}
+export type {
+  TriggerSource,
+  QuoteSnapshot,
+  ProviderChainLeg,
+  ProviderChainExpiry,
+  ChainSnapshot,
+  Technicals,
+  CatalystInfo,
+  RegimeAssessment,
+  ResearchDataProvider,
+  TradeCard,
+  WatchlistEntry,
+  RejectedEntry,
+  RunStats,
+  ResearchSymbolOutcome,
+  ResearchStrategyEvaluation,
+  ResearchSymbolEvaluation,
+  OodaStep,
+  PipelineStage,
+  PipelineStageStep,
+  EvaluationFeedback,
+  ResearchReport,
+  StoredIdeaRecord,
+  IdeaEvaluation,
+  ResearchEvaluation,
+} from "./researchTypes";
+import type {
+  TriggerSource,
+  QuoteSnapshot,
+  ProviderChainLeg,
+  ProviderChainExpiry,
+  ChainSnapshot,
+  Technicals,
+  CatalystInfo,
+  RegimeAssessment,
+  ResearchDataProvider,
+  TradeCard,
+  WatchlistEntry,
+  RejectedEntry,
+  RunStats,
+  ResearchSymbolOutcome,
+  ResearchStrategyEvaluation,
+  ResearchSymbolEvaluation,
+  OodaStep,
+  PipelineStage,
+  PipelineStageStep,
+  EvaluationFeedback,
+  ResearchReport,
+  StoredIdeaRecord,
+  IdeaEvaluation,
+  ResearchEvaluation,
+} from "./researchTypes";
 
 export interface ResearchRunOptions {
   trigger: TriggerSource;
@@ -407,7 +134,7 @@ function draftThesis(
   technicals: Technicals | null,
   catalysts: CatalystInfo[] | null,
   regime: RegimeAssessment,
-  rules: ResearchRules
+  rules: ResearchRules,
 ): ThesisDraft {
   const supporting: string[] = [];
   const contradicting: string[] = [];
@@ -424,10 +151,12 @@ function draftThesis(
     };
   }
   supporting.push(
-    `Trend ${technicals.trend}${technicals.rsi != null ? `, RSI ${technicals.rsi.toFixed(0)}` : ""}.`
+    `Trend ${technicals.trend}${technicals.rsi != null ? `, RSI ${technicals.rsi.toFixed(0)}` : ""}.`,
   );
   if (technicals.momentum != null) {
-    supporting.push(`Momentum ${technicals.momentum >= 0 ? "+" : ""}${technicals.momentum.toFixed(2)}.`);
+    supporting.push(
+      `Momentum ${technicals.momentum >= 0 ? "+" : ""}${technicals.momentum.toFixed(2)}.`,
+    );
   }
 
   const alignedCatalysts = (catalysts ?? []).filter((c) => c.direction !== "neutral");
@@ -447,16 +176,13 @@ function draftThesis(
   }
   for (const c of alignedCatalysts) {
     supporting.push(`Catalyst (${c.direction}): ${c.description}.`);
-    strength = Math.min(
-      rules.thesisStrengthCap,
-      strength + rules.thesisStrengthPerConfirmation
-    );
+    strength = Math.min(rules.thesisStrengthCap, strength + rules.thesisStrengthPerConfirmation);
   }
   if (catalysts === null) {
     contradicting.push("No catalyst feed available — event-driven drivers unassessed.");
   }
   contradicting.push(
-    "Mean-reversion risk: the observed trend may already be priced into the options."
+    "Mean-reversion risk: the observed trend may already be priced into the options.",
   );
   if (technicals.notes.length > 0) contradicting.push(...technicals.notes);
 
@@ -487,7 +213,7 @@ function draftThesis(
 export function structuresForOutlook(
   outlook: Outlook,
   ownershipAllowed: boolean,
-  pmccEnabled: boolean
+  pmccEnabled: boolean,
 ): string[] {
   return OPTIONS_STRATEGY_VOCABULARY.filter(
     (entry) =>
@@ -510,7 +236,7 @@ export function pickExpiry(
   expiries: ProviderChainExpiry[],
   minDte: number,
   targetMin: number,
-  targetMax: number
+  targetMax: number,
 ): ProviderChainExpiry | null {
   const viable = expiries
     .filter((e) => e.dte >= minDte && e.legs.length > 0)
@@ -525,19 +251,26 @@ export function findLeg(
   optionType: "call" | "put",
   strikeFilter: (strike: number, spot: number) => boolean,
   spot: number,
-  pick: "nearest" | "farthest" = "nearest"
+  pick: "nearest" | "farthest" = "nearest",
 ): ProviderChainLeg | null {
   const cands = expiry.legs
-    .filter((l) => l.optionType === optionType && strikeFilter(l.strike, spot) && l.bid > 0 && l.ask >= l.bid)
+    .filter(
+      (l) =>
+        l.optionType === optionType && strikeFilter(l.strike, spot) && l.bid > 0 && l.ask >= l.bid,
+    )
     .sort((a, b) =>
       pick === "nearest"
         ? Math.abs(a.strike - spot) - Math.abs(b.strike - spot)
-        : Math.abs(b.strike - spot) - Math.abs(a.strike - spot)
+        : Math.abs(b.strike - spot) - Math.abs(a.strike - spot),
     );
   return cands[0] ?? null;
 }
 
-export function toResearchLeg(leg: ProviderChainLeg, quantity: number, quoteTs: number): ResearchLeg {
+export function toResearchLeg(
+  leg: ProviderChainLeg,
+  quantity: number,
+  quoteTs: number,
+): ResearchLeg {
   return {
     optionType: leg.optionType,
     strike: leg.strike,
@@ -562,7 +295,7 @@ export function missingIvForStructure(
   name: string,
   chain: ChainSnapshot,
   spot: number,
-  config: ResearchConfig
+  config: ResearchConfig,
 ): boolean {
   const entry = strategyVocabularyByResearchName(name);
   if (!entry) return false;
@@ -574,16 +307,19 @@ export function missingIvForStructure(
       chain.expiries,
       config.minDte,
       rules.structureTargetDteMin,
-      rules.structureTargetDteMax
+      rules.structureTargetDteMax,
     );
     if (!expiry) return false;
     const call = findLeg(expiry, "call", () => true, spot);
     return call != null && !hasIv(call);
   }
-  if (entry.specs.some((spec) =>
-    Array.isArray(spec.legs) &&
-    spec.legs.some((leg) => (leg as Record<string, unknown>).expiry === "far")
-  )) {
+  if (
+    entry.specs.some(
+      (spec) =>
+        Array.isArray(spec.legs) &&
+        spec.legs.some((leg) => (leg as Record<string, unknown>).expiry === "far"),
+    )
+  ) {
     const leaps = chain.expiries
       .filter((e) => e.dte >= rules.pmccLongLegMinDte)
       .sort((a, b) => a.dte - b.dte)[0];
@@ -628,7 +364,7 @@ export function buildStructure(
   name: string,
   chain: ChainSnapshot,
   spot: number,
-  config: ResearchConfig
+  config: ResearchConfig,
 ): BuiltStructure | null {
   const entry = strategyVocabularyByResearchName(name);
   if (!entry) return null;
@@ -637,7 +373,7 @@ export function buildStructure(
     chain.expiries,
     config.minDte,
     rules.structureTargetDteMin,
-    rules.structureTargetDteMax
+    rules.structureTargetDteMax,
   );
   if (!expiry) return null;
   const qt = chain.asOf;
@@ -647,12 +383,10 @@ export function buildStructure(
   const pick = (
     leg: CatalogSpecLeg,
     filter: (s: number, spot: number) => boolean,
-    from: ProviderChainExpiry = expiry
+    from: ProviderChainExpiry = expiry,
   ): ResearchLeg | null => {
     const found = findLeg(from, leg.type === "CALL" ? "call" : "put", filter, spot);
-    return found
-      ? toResearchLeg(found, (leg.side === "BUY" ? 1 : -1) * leg.qty, qt)
-      : null;
+    return found ? toResearchLeg(found, (leg.side === "BUY" ? 1 : -1) * leg.qty, qt) : null;
   };
 
   let legs: ResearchLeg[] | null = null;
@@ -663,14 +397,12 @@ export function buildStructure(
     const [anchorSpec, otherSpec] = legsSpec;
     const anchor = pick(
       anchorSpec,
-      anchorSpec.type === "CALL" ? (s) => s >= spot : (s) => s <= spot
+      anchorSpec.type === "CALL" ? (s) => s >= spot : (s) => s <= spot,
     );
     const other = anchor
       ? pick(
           otherSpec,
-          otherSpec.k > anchorSpec.k
-            ? (s) => s > anchor.strike
-            : (s) => s < anchor.strike
+          otherSpec.k > anchorSpec.k ? (s) => s > anchor.strike : (s) => s < anchor.strike,
         )
       : null;
     if (anchor && other) {
@@ -708,10 +440,7 @@ export function buildStructure(
     }
   } else if (entry.category === "butterfly" && legsSpec.length === 3) {
     const byK = [...legsSpec].sort((a, b) => a.k - b.k);
-    const body = pick(
-      byK[1],
-      (s) => Math.abs(s - spot) / spot < rules.butterflyBodyTolerancePct
-    );
+    const body = pick(byK[1], (s) => Math.abs(s - spot) / spot < rules.butterflyBodyTolerancePct);
     if (body) {
       const wingLow = pick(byK[0], (s) => s < body.strike);
       const wingHigh = pick(byK[2], (s) => s > body.strike);
@@ -758,17 +487,12 @@ export function buildStructure(
       .filter((e) => e.dte >= rules.pmccLongLegMinDte)
       .sort((a, b) => a.dte - b.dte)[0];
     if (leaps) {
-      const longFound = findLeg(
-        leaps,
-        "call",
-        (s) => s < spot * rules.pmccMoneyness,
-        spot
-      );
+      const longFound = findLeg(leaps, "call", (s) => s < spot * rules.pmccMoneyness, spot);
       const shortExp = pickExpiry(
         chain.expiries,
         config.minDte,
         rules.structureTargetDteMin,
-        rules.structureTargetDteMax
+        rules.structureTargetDteMax,
       );
       const short = shortExp ? pick(nearSpec, (s) => s > spot, shortExp) : null;
       if (
@@ -813,19 +537,17 @@ export function buildStructure(
   return { name, legs, economics, pmcc };
 }
 
-
 function scoreCandidate(
   thesisStrength: number,
   economics: StructureEconomics,
   chainProvenance: ChainProvenance,
   eventRisk: string | null,
   config: ResearchConfig,
-  rules: ResearchRules
+  rules: ResearchRules,
 ): number {
-  const avgSpreadPct = economics.legs.reduce(
-    (s, l) => s + ((l.ask - l.bid) / l.mid) * 100,
-    0
-  ) / Math.max(economics.legs.length, 1);
+  const avgSpreadPct =
+    economics.legs.reduce((s, l) => s + ((l.ask - l.bid) / l.mid) * 100, 0) /
+    Math.max(economics.legs.length, 1);
   const liquidity = Math.max(0, Math.min(1, 1 - avgSpreadPct / config.maxSpreadPct));
   const rewardRisk =
     economics.maxLoss > 0 && economics.maxGain !== null
@@ -907,7 +629,11 @@ export async function runFeedStage(
   try {
     regime = await deps.provider.getRegime();
   } catch {
-    regime = { regime: "unknown", notes: ["Regime feed failed — proceeding without regime context."], asOf: now };
+    regime = {
+      regime: "unknown",
+      notes: ["Regime feed failed — proceeding without regime context."],
+      asOf: now,
+    };
   }
   let symbols: string[] = [];
   let universeError: string | null = null;
@@ -950,7 +676,7 @@ export async function runFeedStage(
 export async function runResearchPipeline(
   deps: PipelineDeps,
   config: ResearchConfig,
-  opts: ResearchRunOptions
+  opts: ResearchRunOptions,
 ): Promise<ResearchReport> {
   const started = Date.now();
   const now = opts.now ?? Date.now();
@@ -960,7 +686,12 @@ export async function runResearchPipeline(
   const rules = resolveResearchRules(config.rules);
   const trace: OodaStep[] = [];
   const step = (stage: OodaStep["stage"], detail: string) =>
-    trace.push({ stage, detail, at: new Date().toISOString(), shortId: oodaStepShortId(stage) });
+    trace.push({
+      stage,
+      detail,
+      at: new Date().toISOString(),
+      shortId: oodaStepShortId(stage),
+    });
 
   // Issue #774: pipeline stage trace (the 8 stages from the design doc).
   const stageTrace: PipelineStageStep[] = [];
@@ -1049,13 +780,27 @@ export async function runResearchPipeline(
     // id, not a plausible "0 candidates" night.
     const universeRefused = feed.universeRefusalCode === "research_universe_unknown";
     return finishReport({
-      runId, config, rules, opts, now, started, trace, stageTrace, regime,
+      runId,
+      config,
+      rules,
+      opts,
+      now,
+      started,
+      trace,
+      stageTrace,
+      regime,
       symbolEvaluations,
-      ideas: [], watchlist, rejected: [{
-        symbol: "*", outlook: "unknown", structure: "-",
-        gate: "data_integrity",
-        reason: `Universe retrieval failed: ${feed.universeError}.`,
-      }],
+      ideas: [],
+      watchlist,
+      rejected: [
+        {
+          symbol: "*",
+          outlook: "unknown",
+          structure: "-",
+          gate: "data_integrity",
+          reason: `Universe retrieval failed: ${feed.universeError}.`,
+        },
+      ],
       stats,
       evaluationFeedback,
       summary: universeRefused
@@ -1085,7 +830,9 @@ export async function runResearchPipeline(
       strategies: [],
     });
   }
-  const evaluationBySymbol = new Map(symbolEvaluations.map((evaluation) => [evaluation.symbol, evaluation]));
+  const evaluationBySymbol = new Map(
+    symbolEvaluations.map((evaluation) => [evaluation.symbol, evaluation]),
+  );
   step("observe", `Universe ${config.universe}: ${feed.symbols.length} symbols.`);
 
   let iterations = 0;
@@ -1098,14 +845,18 @@ export async function runResearchPipeline(
       step("decide", "OODA budget exhausted — stopping candidate evaluation.");
       for (const remaining of screened.slice(iterations)) {
         const evaluation = evaluationBySymbol.get(remaining);
-        if (evaluation?.outcome === "not_evaluated") evaluation.reason = "Not evaluated because the configured OODA iteration budget was exhausted.";
+        if (evaluation?.outcome === "not_evaluated")
+          evaluation.reason =
+            "Not evaluated because the configured OODA iteration budget was exhausted.";
       }
       break;
     }
     if (qualified.length >= config.maxIdeas && watchlist.length >= config.maxIdeas) {
       for (const remaining of screened.slice(iterations)) {
         const evaluation = evaluationBySymbol.get(remaining);
-        if (evaluation?.outcome === "not_evaluated") evaluation.reason = "Not evaluated because the configured idea and watchlist limits were reached.";
+        if (evaluation?.outcome === "not_evaluated")
+          evaluation.reason =
+            "Not evaluated because the configured idea and watchlist limits were reached.";
       }
       break;
     }
@@ -1118,7 +869,13 @@ export async function runResearchPipeline(
     if (!quote) {
       symbolEvaluation.outcome = "quote_unavailable";
       symbolEvaluation.reason = "No quote was returned by the configured quote source.";
-      rejected.push({ symbol, outlook: "unknown", structure: "-", gate: "data_integrity", reason: "No quote retrieved." });
+      rejected.push({
+        symbol,
+        outlook: "unknown",
+        structure: "-",
+        gate: "data_integrity",
+        reason: "No quote retrieved.",
+      });
       continue;
     }
     symbolEvaluation.quote = {
@@ -1168,17 +925,26 @@ export async function runResearchPipeline(
       symbolEvaluation.outcome = "thesis_rejected";
       symbolEvaluation.outlook = draft.outlook;
       symbolEvaluation.reason = draft.thesis;
-      rejected.push({ symbol, outlook: draft.outlook, structure: "-", gate: "thesis_coherence", reason: draft.thesis });
+      rejected.push({
+        symbol,
+        outlook: draft.outlook,
+        structure: "-",
+        gate: "thesis_coherence",
+        reason: draft.thesis,
+      });
       continue;
     }
 
     // DECIDE — investigate (chain) or skip.
     if (chainAttempts >= config.maxChainsPerRun) {
-      symbolEvaluation.reason = "Option chain was not requested because the configured chain budget was reached.";
+      symbolEvaluation.reason =
+        "Option chain was not requested because the configured chain budget was reached.";
       step("decide", "Chain budget exhausted — stopping.");
       for (const remaining of screened.slice(iterations)) {
         const evaluation = evaluationBySymbol.get(remaining);
-        if (evaluation?.outcome === "not_evaluated") evaluation.reason = "Not evaluated because the configured option-chain budget was exhausted.";
+        if (evaluation?.outcome === "not_evaluated")
+          evaluation.reason =
+            "Not evaluated because the configured option-chain budget was exhausted.";
       }
       break;
     }
@@ -1190,7 +956,8 @@ export async function runResearchPipeline(
       if (chain.provenance === "unavailable" || chain.expiries.length === 0) {
         symbolEvaluation.outcome = "chain_failed";
         symbolEvaluation.outlook = draft.outlook;
-        symbolEvaluation.reason = chain.failureReason ?? "Option chain source returned no expirations or contracts.";
+        symbolEvaluation.reason =
+          chain.failureReason ?? "Option chain source returned no expirations or contracts.";
         symbolEvaluation.chain = {
           outcome: "failed",
           source: chain.source ?? "not recorded",
@@ -1200,7 +967,13 @@ export async function runResearchPipeline(
           legCount: chain.expiries.reduce((count, expiry) => count + expiry.legs.length, 0),
           ...(chain.failureReason ? { failureReason: chain.failureReason } : {}),
         };
-        rejected.push({ symbol, outlook: draft.outlook, structure: "-", gate: "quote_quality", reason: symbolEvaluation.reason });
+        rejected.push({
+          symbol,
+          outlook: draft.outlook,
+          structure: "-",
+          gate: "quote_quality",
+          reason: symbolEvaluation.reason,
+        });
         continue;
       }
       stats.chainsFetched++;
@@ -1210,8 +983,18 @@ export async function runResearchPipeline(
       symbolEvaluation.outlook = draft.outlook;
       const reason = error instanceof Error ? error.message : String(error);
       symbolEvaluation.reason = reason;
-      symbolEvaluation.chain = { outcome: "failed", source: quote.source, failureReason: reason };
-      rejected.push({ symbol, outlook: draft.outlook, structure: "-", gate: "quote_quality", reason });
+      symbolEvaluation.chain = {
+        outcome: "failed",
+        source: quote.source,
+        failureReason: reason,
+      };
+      rejected.push({
+        symbol,
+        outlook: draft.outlook,
+        structure: "-",
+        gate: "quote_quality",
+        reason,
+      });
       continue;
     }
     stats.candidatesEvaluated++;
@@ -1231,7 +1014,11 @@ export async function runResearchPipeline(
     // BUILD-AND-PRICE — construct candidate structures per the §6 table; keep the best
     // gated one. Alternatives are evaluated, not just the richest premium.
     stage("build-and-price", `${symbol}: building ${draft.outlook} structures.`);
-    let structureNames = structuresForOutlook(draft.outlook, config.ownershipStrategiesAllowed, config.pmccEnabled);
+    let structureNames = structuresForOutlook(
+      draft.outlook,
+      config.ownershipStrategiesAllowed,
+      config.pmccEnabled,
+    );
     // Issue #773: reorder structures by historical direction accuracy.
     // Families with poor accuracy (below the block's weak threshold, n>=10) go
     // last; strong ones (above its strong threshold) go first.
@@ -1268,14 +1055,19 @@ export async function runResearchPipeline(
         symbolEvaluation.strategies.push({
           strategy: name,
           outcome: "build_unavailable",
-          reason: missingIv ? "Required chain IV is missing; no assumed IV was used." : "The available chain could not build this structure.",
+          reason: missingIv
+            ? "Required chain IV is missing; no assumed IV was used."
+            : "The available chain could not build this structure.",
         });
         // #926: a missing-IV build is a counted exclusion, not a silent skip.
         if (missingIv) {
           rejected.push({
-            symbol, outlook: draft.outlook, structure: name,
+            symbol,
+            outlook: draft.outlook,
+            structure: name,
             gate: "missing-iv",
-            reason: "Chain IV missing for the required leg — structure excluded, no assumed IV used.",
+            reason:
+              "Chain IV missing for the required leg — structure excluded, no assumed IV used.",
           });
         }
         continue;
@@ -1284,15 +1076,16 @@ export async function runResearchPipeline(
       const eventRisk: string | null =
         (catalysts ?? []).find((c) => c.date != null)?.description ?? null;
       const hasNearTermShortLeg = built.legs.some(
-        (l) => l.quantity < 0 && l.dte <= config.assignmentRiskDte
+        (l) => l.quantity < 0 && l.dte <= config.assignmentRiskDte,
       );
       // #926: expected move needs the first leg's chain IV; without it the
       // percentage stays null (the isFinite guard below) — never 0.4.
       const firstLegIv = built.legs[0]?.iv;
       const allLegsHaveIv = built.legs.every((l) => l.iv != null && l.iv > 0);
-      const em = firstLegIv != null && firstLegIv > 0
-        ? expectedMove(quote.price, firstLegIv, built.legs[0].dte / 365)
-        : NaN;
+      const em =
+        firstLegIv != null && firstLegIv > 0
+          ? expectedMove(quote.price, firstLegIv, built.legs[0].dte / 365)
+          : NaN;
 
       const gateCandidate: GateCandidate = {
         symbol,
@@ -1318,10 +1111,20 @@ export async function runResearchPipeline(
         hasNearTermShortLeg,
         sources: [quote.source, `chain:${chain.provenance}`],
         limitations: [
-          ...(catalysts === null ? ["Catalyst/event feed unavailable — event risk partially unassessed."] : []),
-          ...(chain.provenance === "calibrated" ? ["Chain is model-calibrated, not a live broker quote."] : []),
-          ...(firstLegIv == null || firstLegIv <= 0 ? ["Expected move unavailable — first leg lacks chain IV; no assumed IV used."] : []),
-          ...(!allLegsHaveIv ? ["IV-dependent scenarios unavailable — one or more legs lack chain IV; no assumed IV used."] : []),
+          ...(catalysts === null
+            ? ["Catalyst/event feed unavailable — event risk partially unassessed."]
+            : []),
+          ...(chain.provenance === "calibrated"
+            ? ["Chain is model-calibrated, not a live broker quote."]
+            : []),
+          ...(firstLegIv == null || firstLegIv <= 0
+            ? ["Expected move unavailable — first leg lacks chain IV; no assumed IV used."]
+            : []),
+          ...(!allLegsHaveIv
+            ? [
+                "IV-dependent scenarios unavailable — one or more legs lack chain IV; no assumed IV used.",
+              ]
+            : []),
           "American-exercise nuances are not priced; early assignment is a risk-review item, not a modeled cost.",
           "Portfolio concentration unassessed — no portfolio data available.",
         ],
@@ -1332,16 +1135,29 @@ export async function runResearchPipeline(
       if (outcome.status === "rejected") {
         const gate = outcome.gateResults.find((g) => !g.passed)?.gate ?? "unknown";
         const reason = outcome.rejectionReason ?? "Rejected.";
-        symbolEvaluation.strategies.push({ strategy: name, outcome: "rejected", gate, reason, legs: built.legs });
+        symbolEvaluation.strategies.push({
+          strategy: name,
+          outcome: "rejected",
+          gate,
+          reason,
+          legs: built.legs,
+        });
         rejected.push({
-          symbol, outlook: draft.outlook, structure: name,
+          symbol,
+          outlook: draft.outlook,
+          structure: name,
           gate,
           reason,
         });
         continue;
       }
       if (outcome.status === "unverified") {
-        symbolEvaluation.strategies.push({ strategy: name, outcome: "unverified", reason: "Required evidence was unavailable for a verified gate result.", legs: built.legs });
+        symbolEvaluation.strategies.push({
+          strategy: name,
+          outcome: "unverified",
+          reason: "Required evidence was unavailable for a verified gate result.",
+          legs: built.legs,
+        });
         unverified++;
         continue;
       }
@@ -1352,7 +1168,7 @@ export async function runResearchPipeline(
           ? `Underlying closes below ${quote.price.toFixed(2)} (thesis entry reference) or breakeven ${built.economics.breakevens.join("/")} violated at expiry.`
           : draft.outlook === "bearish"
             ? `Underlying closes above ${quote.price.toFixed(2)} or breakeven violated at expiry.`
-            : `Underlying exits the ${(built.economics.breakevens.join(" – ") || "profitable")} range.`;
+            : `Underlying exits the ${built.economics.breakevens.join(" – ") || "profitable"} range.`;
       const { falsification, warnings } = buildFalsification({
         symbol,
         outlook: draft.outlook,
@@ -1381,11 +1197,13 @@ export async function runResearchPipeline(
         Math.min(21, Math.max(7, Math.floor(built.legs[0].dte / 2))),
         config.riskFreeRate,
         config.dividendYield,
-        costs
+        costs,
       );
       const contractualMaxLoss = Number(
-        (built.economics.maxLoss * 100 * costs.contracts +
-          (costs.feePerContract + costs.slippagePerContract) * costs.contracts).toFixed(2)
+        (
+          built.economics.maxLoss * 100 * costs.contracts +
+          (costs.feePerContract + costs.slippagePerContract) * costs.contracts
+        ).toFixed(2),
       );
       const score = scoreCandidate(
         draft.strength,
@@ -1393,7 +1211,7 @@ export async function runResearchPipeline(
         chain.provenance,
         eventRisk,
         config,
-        rules
+        rules,
       );
 
       const card: TradeCard = {
@@ -1425,22 +1243,35 @@ export async function runResearchPipeline(
       };
 
       if (outcome.status === "watchlist") {
-        symbolEvaluation.strategies.push({ strategy: name, outcome: "watchlist", reason: outcome.rejectionReason ?? "Watchlist.", legs: built.legs });
+        symbolEvaluation.strategies.push({
+          strategy: name,
+          outcome: "watchlist",
+          reason: outcome.rejectionReason ?? "Watchlist.",
+          legs: built.legs,
+        });
         watchlist.push({
           symbol,
           outlook: draft.outlook,
           thesis: draft.thesis,
           structure: name,
           reason: outcome.rejectionReason ?? "Watchlist.",
-          triggerCondition: "Re-run when live quotes are available and spread/activity thresholds pass.",
+          triggerCondition:
+            "Re-run when live quotes are available and spread/activity thresholds pass.",
         });
         continue;
       }
-      symbolEvaluation.strategies.push({ strategy: name, outcome: "qualified", legs: built.legs });
+      symbolEvaluation.strategies.push({
+        strategy: name,
+        outcome: "qualified",
+        legs: built.legs,
+      });
       if (!bestCard || card.score > bestCard.score) bestCard = card;
       step("act", `${symbol} ${name}: gated ${outcome.status}, score ${card.score}.`);
     }
-    stage("challenge-and-gate", `${symbol}: ${bestCard ? `qualified ${bestCard.structure}` : "no qualifying structure"}.`);
+    stage(
+      "challenge-and-gate",
+      `${symbol}: ${bestCard ? `qualified ${bestCard.structure}` : "no qualifying structure"}.`,
+    );
 
     if (bestCard) {
       symbolEvaluation.selectedStrategy = bestCard.structure;
@@ -1477,9 +1308,22 @@ export async function runResearchPipeline(
       : "No qualifying opportunities — no candidate passed the evidence and risk gates.");
 
   return finishReport({
-    runId, config, rules, opts, now, started, trace, stageTrace, regime,
+    runId,
+    config,
+    rules,
+    opts,
+    now,
+    started,
+    trace,
+    stageTrace,
+    regime,
     symbolEvaluations,
-    ideas, watchlist, rejected, stats, summary, evaluationFeedback,
+    ideas,
+    watchlist,
+    rejected,
+    stats,
+    summary,
+    evaluationFeedback,
     ...(dataRefusal ? { dataRefusal } : {}),
   });
 }
@@ -1506,7 +1350,24 @@ function finishReport(args: {
     message: string;
   };
 }): ResearchReport {
-  const { runId, config, rules, opts, now, started, trace, stageTrace, regime, ideas, watchlist, rejected, stats, summary, symbolEvaluations, evaluationFeedback } = args;
+  const {
+    runId,
+    config,
+    rules,
+    opts,
+    now,
+    started,
+    trace,
+    stageTrace,
+    regime,
+    ideas,
+    watchlist,
+    rejected,
+    stats,
+    summary,
+    symbolEvaluations,
+    evaluationFeedback,
+  } = args;
   stats.durationMs = Date.now() - started;
   return {
     runId,
@@ -1546,69 +1407,12 @@ function finishReport(args: {
 /* §9 — evaluation pass (later prices vs thesis; no retrospective edits)*/
 /* ------------------------------------------------------------------ */
 
-export interface StoredIdeaRecord {
-  runId: string;
-  symbol: string;
-  structure: string;
-  legs: ResearchLeg[];
-  economics: StructureEconomics;
-  thesis: string;
-  invalidation: string;
-  entrySpot: number;
-  quoteTimestamp: number;
-  rulesVersion: string;
-  createdAt: string;
-  /** Idea outlook for direction scoring (#583); absent on legacy records. */
-  outlook?: Outlook;
-}
-
-export interface IdeaEvaluation {
-  symbol: string;
-  structure: string;
-  invalidated: boolean;
-  /** P&L estimate per unit at evaluation (intrinsic-based when expired, BS otherwise). */
-  pnlEstimatePerUnit: number | null;
-  evalSpot: number | null;
-  /**
-   * #583 docx §9 direction dimension: did spot move in the thesis outlook's
-   * direction vs entry? Null when unscored (non-directional outlook or no
-   * follow-up quote). Heuristic, not a fill record.
-   */
-  directionCorrect: boolean | null;
-  notes: string[];
-}
-
-export interface ResearchEvaluation {
-  runId: string;
-  evaluatedAt: string;
-  rulesVersion: string;
-  ideas: IdeaEvaluation[];
-  aggregates: {
-    evaluated: number;
-    invalidated: number;
-    avgPnlPerUnit: number | null;
-    dataQualityFailures: number;
-    /**
-     * #583: fraction of direction-scored ideas that scored correct
-     * (null when none scored).
-     */
-    directionAccuracy: number | null;
-  };
-  /** Rules are versioned; evaluation never edits the original record. */
-  note: string;
-}
-
-/**
- * Evaluate a published run against later prices. Reads the stored idea
- * records; writes an evaluation row; never mutates the original report
- * (spec §9: no retrospective rule changes).
- */
 export async function runResearchEvaluation(
   deps: PipelineDeps,
   ideas: StoredIdeaRecord[],
   runId: string,
   config: ResearchConfig,
-  now?: number
+  now?: number,
 ): Promise<ResearchEvaluation> {
   const at = now ?? Date.now();
   // Issue #6037 (c): the invalidation band is a rule, not a literal.
@@ -1662,17 +1466,17 @@ export async function runResearchEvaluation(
         notes.push("P&L estimate unavailable — idea has no legs.");
       } else {
         const intrinsic = idea.legs.reduce((s, leg) => {
-        const iv =
-          leg.optionType === "call"
-            ? Math.max(quote!.price - leg.strike, 0)
-            : Math.max(leg.strike - quote!.price, 0);
-        return s + leg.quantity * iv;
-      }, 0);
-      const openCost = idea.legs.reduce(
-        (s, leg) => s + leg.quantity * ((leg.bid + leg.ask) / 2),
-        0
-      );
-      pnl = Number((intrinsic - openCost).toFixed(2));
+          const iv =
+            leg.optionType === "call"
+              ? Math.max(quote!.price - leg.strike, 0)
+              : Math.max(leg.strike - quote!.price, 0);
+          return s + leg.quantity * iv;
+        }, 0);
+        const openCost = idea.legs.reduce(
+          (s, leg) => s + leg.quantity * ((leg.bid + leg.ask) / 2),
+          0,
+        );
+        pnl = Number((intrinsic - openCost).toFixed(2));
         notes.push("P&L is an intrinsic-based estimate, not a fill record.");
       }
     } catch {
@@ -1689,9 +1493,7 @@ export async function runResearchEvaluation(
     });
   }
 
-  const pnls = results
-    .map((r) => r.pnlEstimatePerUnit)
-    .filter((p): p is number => p !== null);
+  const pnls = results.map((r) => r.pnlEstimatePerUnit).filter((p): p is number => p !== null);
   const scored = results.filter((r) => r.directionCorrect !== null);
   return {
     runId,
@@ -1702,17 +1504,11 @@ export async function runResearchEvaluation(
       evaluated: results.length,
       invalidated: results.filter((r) => r.invalidated).length,
       avgPnlPerUnit:
-        pnls.length > 0
-          ? Number((pnls.reduce((a, b) => a + b, 0) / pnls.length).toFixed(2))
-          : null,
+        pnls.length > 0 ? Number((pnls.reduce((a, b) => a + b, 0) / pnls.length).toFixed(2)) : null,
       dataQualityFailures,
       directionAccuracy:
         scored.length > 0
-          ? Number(
-              (
-                scored.filter((r) => r.directionCorrect).length / scored.length
-              ).toFixed(3)
-            )
+          ? Number((scored.filter((r) => r.directionCorrect).length / scored.length).toFixed(3))
           : null,
     },
     note: `Evaluated under rules ${config.rulesVersion}; original records unmodified.`,
@@ -1727,7 +1523,7 @@ export async function runResearchEvaluation(
 function scoreDirection(
   outlook: Outlook | undefined,
   entrySpot: number,
-  evalSpot: number
+  evalSpot: number,
 ): boolean | null {
   if (outlook === "bullish") return evalSpot > entrySpot;
   if (outlook === "bearish") return evalSpot < entrySpot;
@@ -1744,7 +1540,7 @@ export function selectRunsDueForEvaluation(
   evaluatedRunIds: Set<string>,
   nowMs: number,
   minAgeMs: number,
-  limit = 5
+  limit = 5,
 ): string[] {
   const cutoff = new Date(nowMs - minAgeMs).toISOString();
   return runs

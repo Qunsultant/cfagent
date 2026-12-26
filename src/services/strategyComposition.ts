@@ -43,7 +43,7 @@ import {
 } from "./researchGates";
 import type { ResearchConfig } from "./researchConfig";
 import { RESEARCH_CONFIG_DEFAULTS } from "./researchConfig";
-import type { ChainSnapshot, ProviderChainLeg } from "./researchPipeline";
+import type { ChainSnapshot, ProviderChainLeg } from "./researchTypes";
 import type { StrategyLeg } from "../trading";
 
 /* ------------------------------------------------------------------ */
@@ -65,12 +65,7 @@ export interface StockGraphLeg {
 
 export type GraphLeg = OptionGraphLeg | StockGraphLeg;
 
-export type CompositionOperator =
-  | "overlay"
-  | "combine"
-  | "transform"
-  | "repair"
-  | "roll";
+export type CompositionOperator = "overlay" | "combine" | "transform" | "repair" | "roll";
 
 export interface StrategyGraph {
   id: string;
@@ -206,7 +201,7 @@ export function analyzeRisk(graph: StrategyGraph, assignmentRiskDte = 7): RiskAn
   const definedRisk = upsideTailSlope >= -1e-9;
   if (!definedRisk) {
     reasons.push(
-      `Upside tail slope is ${upsideTailSlope.toFixed(2)} contracts — net short call/stock exposure is uncovered, so loss is theoretically unbounded.`
+      `Upside tail slope is ${upsideTailSlope.toFixed(2)} contracts — net short call/stock exposure is uncovered, so loss is theoretically unbounded.`,
     );
   }
   if (hasShortStock) {
@@ -227,7 +222,7 @@ function findInExpiry(
   chain: ChainSnapshot,
   expiry: string,
   optionType: "call" | "put",
-  pick: (legs: ProviderChainLeg[]) => ProviderChainLeg | null
+  pick: (legs: ProviderChainLeg[]) => ProviderChainLeg | null,
 ): ProviderChainLeg | null {
   const exp = chain.expiries.find((e) => e.expiry === expiry);
   if (!exp) return null;
@@ -237,13 +232,13 @@ function findInExpiry(
 function strikesInExpiry(
   chain: ChainSnapshot,
   expiry: string,
-  optionType: "call" | "put"
+  optionType: "call" | "put",
 ): number[] {
   const exp = chain.expiries.find((e) => e.expiry === expiry);
   if (!exp) return [];
-  return [...new Set(exp.legs.filter((l) => l.optionType === optionType).map((l) => l.strike))].sort(
-    (a, b) => a - b
-  );
+  return [
+    ...new Set(exp.legs.filter((l) => l.optionType === optionType).map((l) => l.strike)),
+  ].sort((a, b) => a - b);
 }
 
 function toGraphLeg(leg: ProviderChainLeg, quantity: number, quoteTs: number): ResearchLeg {
@@ -262,9 +257,7 @@ function toGraphLeg(leg: ProviderChainLeg, quantity: number, quoteTs: number): R
   };
 }
 
-export type ComposeOutcome =
-  | { ok: true; graph: StrategyGraph }
-  | { ok: false; reason: string };
+export type ComposeOutcome = { ok: true; graph: StrategyGraph } | { ok: false; reason: string };
 
 function composed(
   base: StrategyGraph,
@@ -272,7 +265,7 @@ function composed(
   id: string,
   label: string,
   legs: GraphLeg[],
-  parents?: string[]
+  parents?: string[],
 ): ComposeOutcome {
   return {
     ok: true,
@@ -303,7 +296,12 @@ function uncoveredShorts(graph: StrategyGraph): Array<{
     const key = `${leg.optionType}|${leg.expiry}`;
     groups.set(key, [...(groups.get(key) ?? []), leg]);
   }
-  const out: Array<{ optionType: "call" | "put"; expiry: string; extremeStrike: number; quantity: number }> = [];
+  const out: Array<{
+    optionType: "call" | "put";
+    expiry: string;
+    extremeStrike: number;
+    quantity: number;
+  }> = [];
   for (const legs of groups.values()) {
     const byStrike = new Map<number, number>();
     for (const leg of legs) {
@@ -339,15 +337,22 @@ function addWings(
   chain: ChainSnapshot,
   operator: CompositionOperator,
   idSuffix: string,
-  label: string
+  label: string,
 ): ComposeOutcome {
   const uncovered = uncoveredShorts(graph);
   const stockShort = graph.legs.some((leg) => leg.kind === "stock" && leg.quantity < 0);
   if (uncovered.length === 0 && !stockShort) {
-    return { ok: false, reason: "No uncovered short legs to wrap — structure is already defined-risk." };
+    return {
+      ok: false,
+      reason: "No uncovered short legs to wrap — structure is already defined-risk.",
+    };
   }
   if (stockShort) {
-    return { ok: false, reason: "Cannot wrap a short stock leg with option wings in this algebra; hedge the stock leg separately." };
+    return {
+      ok: false,
+      reason:
+        "Cannot wrap a short stock leg with option wings in this algebra; hedge the stock leg separately.",
+    };
   }
   const legs: GraphLeg[] = [...graph.legs];
   for (const u of uncovered) {
@@ -362,11 +367,17 @@ function addWings(
         reason: `No ${u.optionType} strike beyond ${u.extremeStrike} in expiry ${u.expiry} to use as a protective wing.`,
       };
     }
-    const contract = findInExpiry(chain, u.expiry, u.optionType, (cands) =>
-      cands.find((c) => c.strike === wingStrike) ?? null
+    const contract = findInExpiry(
+      chain,
+      u.expiry,
+      u.optionType,
+      (cands) => cands.find((c) => c.strike === wingStrike) ?? null,
     );
     if (!contract) {
-      return { ok: false, reason: `Wing contract ${u.optionType} ${wingStrike} ${u.expiry} has no valid quote.` };
+      return {
+        ok: false,
+        reason: `Wing contract ${u.optionType} ${wingStrike} ${u.expiry} has no valid quote.`,
+      };
     }
     legs.push({ ...toGraphLeg(contract, u.quantity, chain.asOf), kind: "option" });
   }
@@ -394,7 +405,7 @@ export function transformToDefinedRisk(graph: StrategyGraph, chain: ChainSnapsho
 export function combine(
   a: StrategyGraph,
   b: StrategyGraph,
-  opts: { id: string; label: string }
+  opts: { id: string; label: string },
 ): ComposeOutcome {
   return {
     ok: true,
@@ -410,25 +421,55 @@ export function combine(
 }
 
 /** Transform a long straddle into a long strangle by widening both strikes one chain step. */
-export function transformStraddleToStrangle(graph: StrategyGraph, chain: ChainSnapshot): ComposeOutcome {
+export function transformStraddleToStrangle(
+  graph: StrategyGraph,
+  chain: ChainSnapshot,
+): ComposeOutcome {
   const options = optionLegsOf(graph);
   if (options.length !== 2) {
-    return { ok: false, reason: "Straddle→strangle requires exactly two option legs (one call, one put at one strike)." };
+    return {
+      ok: false,
+      reason:
+        "Straddle→strangle requires exactly two option legs (one call, one put at one strike).",
+    };
   }
   const call = options.find((l) => l.optionType === "call");
   const put = options.find((l) => l.optionType === "put");
-  if (!call || !put || call.strike !== put.strike || call.expiry !== put.expiry || call.quantity <= 0 || put.quantity <= 0) {
-    return { ok: false, reason: "Legs are not a long straddle (long call + long put, same strike and expiry)." };
+  if (
+    !call ||
+    !put ||
+    call.strike !== put.strike ||
+    call.expiry !== put.expiry ||
+    call.quantity <= 0 ||
+    put.quantity <= 0
+  ) {
+    return {
+      ok: false,
+      reason: "Legs are not a long straddle (long call + long put, same strike and expiry).",
+    };
   }
   const strikes = strikesInExpiry(chain, call.expiry, "call");
   const callStrike = strikes.find((s) => s > call.strike);
   const putStrikes = strikesInExpiry(chain, call.expiry, "put");
   const putStrike = [...putStrikes].reverse().find((s) => s < put.strike);
   if (callStrike === undefined || putStrike === undefined) {
-    return { ok: false, reason: "Chain has no strike beyond the straddle body to widen into a strangle." };
+    return {
+      ok: false,
+      reason: "Chain has no strike beyond the straddle body to widen into a strangle.",
+    };
   }
-  const newCall = findInExpiry(chain, call.expiry, "call", (c) => c.find((x) => x.strike === callStrike) ?? null);
-  const newPut = findInExpiry(chain, call.expiry, "put", (c) => c.find((x) => x.strike === putStrike) ?? null);
+  const newCall = findInExpiry(
+    chain,
+    call.expiry,
+    "call",
+    (c) => c.find((x) => x.strike === callStrike) ?? null,
+  );
+  const newPut = findInExpiry(
+    chain,
+    call.expiry,
+    "put",
+    (c) => c.find((x) => x.strike === putStrike) ?? null,
+  );
   if (!newCall || !newPut) {
     return { ok: false, reason: "Strangle wing contracts have no valid quotes." };
   }
@@ -448,10 +489,13 @@ export function transformStraddleToStrangle(graph: StrategyGraph, chain: ChainSn
 export function repairVerticalToButterfly(
   graph: StrategyGraph,
   chain: ChainSnapshot,
-  input: { currentPnlPerUnit: number }
+  input: { currentPnlPerUnit: number },
 ): ComposeOutcome {
   if (!(input.currentPnlPerUnit < 0)) {
-    return { ok: false, reason: `Position is not losing (P&L/unit ${input.currentPnlPerUnit}); repair refused.` };
+    return {
+      ok: false,
+      reason: `Position is not losing (P&L/unit ${input.currentPnlPerUnit}); repair refused.`,
+    };
   }
   const options = optionLegsOf(graph);
   if (options.length !== 2 || hasStockLeg(graph)) {
@@ -474,9 +518,17 @@ export function repairVerticalToButterfly(
     .filter((s) => (short.strike > long.strike ? s > short.strike : s < short.strike))
     .sort((x, y) => Math.abs(x - wingTarget) - Math.abs(y - wingTarget))[0];
   if (wingStrike === undefined) {
-    return { ok: false, reason: `No strike beyond the short strike ${short.strike} to complete the butterfly.` };
+    return {
+      ok: false,
+      reason: `No strike beyond the short strike ${short.strike} to complete the butterfly.`,
+    };
   }
-  const wing = findInExpiry(chain, long.expiry, long.optionType, (c) => c.find((x) => x.strike === wingStrike) ?? null);
+  const wing = findInExpiry(
+    chain,
+    long.expiry,
+    long.optionType,
+    (c) => c.find((x) => x.strike === wingStrike) ?? null,
+  );
   if (!wing) {
     return { ok: false, reason: "Butterfly wing contract has no valid quote." };
   }
@@ -485,7 +537,13 @@ export function repairVerticalToButterfly(
     { ...short, quantity: -unit, kind: "option" as const },
     { ...toGraphLeg(wing, unit, chain.asOf), kind: "option" as const },
   ];
-  return composed(graph, "repair", `${graph.id}->butterfly`, `${graph.label} repaired → Butterfly`, legs);
+  return composed(
+    graph,
+    "repair",
+    `${graph.id}->butterfly`,
+    `${graph.label} repaired → Butterfly`,
+    legs,
+  );
 }
 
 /**
@@ -496,7 +554,7 @@ export function repairVerticalToButterfly(
 export function roll(
   graph: StrategyGraph,
   chain: ChainSnapshot,
-  opts: { toExpiry?: string; strikeShiftSteps?: number }
+  opts: { toExpiry?: string; strikeShiftSteps?: number },
 ): ComposeOutcome {
   const shift = opts.strikeShiftSteps ?? 0;
   const expiries = [...chain.expiries].sort((x, y) => x.dte - y.dte);
@@ -509,12 +567,16 @@ export function roll(
     let target: ChainSnapshot["expiries"][number] | undefined;
     if (opts.toExpiry) {
       target = expiries.find((e) => e.expiry === opts.toExpiry);
-      if (!target) return { ok: false, reason: `Target expiry ${opts.toExpiry} is not in the chain.` };
+      if (!target)
+        return { ok: false, reason: `Target expiry ${opts.toExpiry} is not in the chain.` };
     } else {
       const currentDte = chain.expiries.find((e) => e.expiry === leg.expiry)?.dte ?? leg.dte;
       target = expiries.find((e) => e.dte > currentDte);
       if (!target) {
-        return { ok: false, reason: `No expiry later than ${leg.expiry} in the chain to roll into.` };
+        return {
+          ok: false,
+          reason: `No expiry later than ${leg.expiry} in the chain to roll into.`,
+        };
       }
     }
     const strikes = strikesInExpiry(chain, target.expiry, leg.optionType);
@@ -524,16 +586,27 @@ export function roll(
       targetStrike = strikes[idx + shift];
     } else {
       // Strike not listed in the target expiry: nearest available.
-      targetStrike = [...strikes].sort((x, y) => Math.abs(x - leg.strike) - Math.abs(y - leg.strike))[0];
+      targetStrike = [...strikes].sort(
+        (x, y) => Math.abs(x - leg.strike) - Math.abs(y - leg.strike),
+      )[0];
     }
     if (targetStrike === undefined) {
-      return { ok: false, reason: `Strike shift ${shift} moves ${leg.optionType} ${leg.strike} off the chain in ${target.expiry}.` };
+      return {
+        ok: false,
+        reason: `Strike shift ${shift} moves ${leg.optionType} ${leg.strike} off the chain in ${target.expiry}.`,
+      };
     }
-    const contract = findInExpiry(chain, target.expiry, leg.optionType, (c) =>
-      c.find((x) => x.strike === targetStrike) ?? null
+    const contract = findInExpiry(
+      chain,
+      target.expiry,
+      leg.optionType,
+      (c) => c.find((x) => x.strike === targetStrike) ?? null,
     );
     if (!contract) {
-      return { ok: false, reason: `No valid quote for ${leg.optionType} ${targetStrike} in ${target.expiry}.` };
+      return {
+        ok: false,
+        reason: `No valid quote for ${leg.optionType} ${targetStrike} in ${target.expiry}.`,
+      };
     }
     out.push({ ...toGraphLeg(contract, leg.quantity, chain.asOf), kind: "option" });
   }
@@ -542,7 +615,7 @@ export function roll(
     "roll",
     `${graph.id}@roll`,
     `${graph.label} (rolled${shift ? ` ${shift > 0 ? "+" : ""}${shift} strike${Math.abs(shift) === 1 ? "" : "s"}` : ""})`,
-    out
+    out,
   );
 }
 
@@ -632,14 +705,14 @@ export function gateComposedCandidate(input: {
 
   if (input.graph.legs.length > compConfig.maxLegs) {
     compositionReasons.push(
-      `Leg count ${input.graph.legs.length} exceeds the composition cap of ${compConfig.maxLegs}.`
+      `Leg count ${input.graph.legs.length} exceeds the composition cap of ${compConfig.maxLegs}.`,
     );
   }
 
   const stockLegs = hasStockLeg(input.graph);
   if (stockLegs) {
     limitations.push(
-      "Contains stock legs: researchEconomics prices options only, so this candidate is reported Unverified rather than priced on its option legs alone."
+      "Contains stock legs: researchEconomics prices options only, so this candidate is reported Unverified rather than priced on its option legs alone.",
     );
   }
 
@@ -660,7 +733,7 @@ export function gateComposedCandidate(input: {
       limitations,
       falsificationPresent: input.falsificationPresent,
     },
-    { config: researchConfig, now: input.now }
+    { config: researchConfig, now: input.now },
   );
 
   let status: IdeaStatus = outcome.status;
@@ -672,7 +745,7 @@ export function gateComposedCandidate(input: {
     if (!compConfig.allowUndefinedRisk) {
       status = "rejected";
       reasons.push(
-        "Undefined-risk composition rejected by default (defined-risk is the default posture; explicit enablement required)."
+        "Undefined-risk composition rejected by default (defined-risk is the default posture; explicit enablement required).",
       );
     } else if (status === "qualified") {
       status = "watchlist";
