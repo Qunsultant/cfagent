@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Classify old-delta absorption clauses 2-5 (#8112, CAIO mapping).
+"""Classify old-delta absorption clauses 2-6 (#8112, CAIO mapping).
 
 Pure function over (patch, merge-tree texts, old-base text): no I/O in
 classify_delta, so fixtures prove PASS absorbed / FAIL unabsorbed.
@@ -16,6 +16,12 @@ Clauses:
  4 census: same key in merge tree, value may differ; key absent FAILS.
  5 same-site: unique context anchor in merge tree + removed absent +
    added shares an identifier with removed/context; no anchor FAILS.
+ 6 whitespace-normalized: added line token sequence (literal contents
+   verbatim, whitespace only a separator) occurs contiguously at token
+   boundaries in comment-stripped merge text, occurrences consumed
+   one-to-one (Prettier split/joined); changed literal, merged/split
+   identifier, duplicate, cross-statement splice, comment-only FAIL.
+   Removed covered only one-to-one token-equal added line same hunk.
 """
 import json
 import re
@@ -42,6 +48,34 @@ CENSUS_COUNT_RE = re.compile(
     r"\(\s*\d[\d_]*\s*\)\s*;?\s*$"
 )
 
+
+TOKEN_RE = re.compile(
+    r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`"
+    r"|[A-Za-z_$][\w$]*|\d[\w.]*|===|!==|==|!=|<=|>=|&&|\|\||=>|\+\+|--|\.\.\.|[^\s]"
+)
+
+def tokenize(text):
+    """Tokens with literal contents verbatim; whitespace is only a
+    separator, never deleted inside/between tokens."""
+    return tuple(TOKEN_RE.findall(text or ""))
+
+def strip_comments(text):
+    out, i, quote = [], 0, None
+    while i < len(text):
+        c = text[i]
+        if quote:
+            out.append(c)
+            if c == "\\" and i + 1 < len(text):
+                out.append(text[i + 1]); i += 2; continue
+            if c == quote: quote = None
+            i += 1; continue
+        if c in "'\"`": quote = c; out.append(c); i += 1; continue
+        if text.startswith("//", i):
+            j = text.find("\n", i); i = len(text) if j < 0 else j; continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2); i = len(text) if j < 0 else j + 2; continue
+        out.append(c); i += 1
+    return "".join(out)
 
 def census_key(line):
     """Full census key: tuple keys keep BOTH elements; count assertions
@@ -188,6 +222,13 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             }
         return None
     merge_text = "\n".join(merge_texts)
+    merge_segments = []
+    for tok in tokenize(strip_comments(merge_text)):
+        if tok == ";":
+            merge_segments.append([])
+        else:
+            if not merge_segments: merge_segments.append([])
+            merge_segments[-1].append(tok)
     merge_lines = Counter(
         line.strip() for text in merge_texts for line in text.splitlines()
     )
@@ -324,6 +365,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             )
         # key absent: fall through to evolved; still FAIL if uncovered
 
+    merge_lines_available = Counter(merge_lines)
     # Clauses 3+5: evolved v2 per hunk.
     for hunk in hunks:
         for line in hunk["added"]:
@@ -351,7 +393,17 @@ def classify_delta(path, patch, merge_texts, base_text=""):
                 ):
                     continue
                 return None
-            if merge_lines[line] > 0:
+            if merge_lines_available[line] > 0:
+                merge_lines_available[line] -= 1
+                exact_tokens = tokenize(line)
+                if exact_tokens and exact_tokens[-1] == ";":
+                    exact_tokens = exact_tokens[:-1]
+                for seg in merge_segments:
+                    if tuple(seg[:len(exact_tokens)]) == exact_tokens:
+                        del seg[:len(exact_tokens)]; break
+                    hit = next((i for i in range(len(seg)-len(exact_tokens)+1) if tuple(seg[i:i+len(exact_tokens)]) == exact_tokens), None)
+                    if hit is not None:
+                        del seg[hit:hit+len(exact_tokens)]; break
                 continue
             if IMPORT_RE.match(line):
                 symbols = import_symbols(line)
@@ -410,6 +462,22 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
+            # Clause 6 whitespace-normalized (Prettier split/joined):
+            # identical token stream, formatting only. Length floor
+            # keeps generic lines from matching anywhere.
+            tokens = tokenize(line)
+            if tokens and tokens[-1] == ";": tokens = tokens[:-1]
+            if len("".join(tokens)) >= 24 and tokens and ";" not in tokens:
+                hit = next(
+                    ((si, i) for si, seg in enumerate(merge_segments)
+                     for i in range(len(seg) - len(tokens) + 1)
+                     if tuple(seg[i:i + len(tokens)]) == tokens),
+                    None,
+                )
+                if hit is not None:
+                    si, i = hit
+                    del merge_segments[si][i:i + len(tokens)]
+                    continue
             # Clause 5 same-site: unique anchor + removed absent +
             # shared identifier between added and removed/context.
             items = hunk.get("items") or []
@@ -442,6 +510,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             ):
                 continue
             return None
+        added_token_counts = Counter(tokenize(a) for a in hunk["added"])
         for line in hunk["removed"]:
             if merge_lines[line] == 0:
                 continue
@@ -468,6 +537,12 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
+            # Clause 6 removed side: pure reformat only — normalized
+            # removed equals a normalized added line in same hunk.
+            removed_tokens = tokenize(line)
+            if len("".join(removed_tokens)) >= 24 and added_token_counts[removed_tokens] > 0:
+                added_token_counts[removed_tokens] -= 1
+                continue
             return None
     return result(
         "successor-evolved",
@@ -478,7 +553,7 @@ def classify_delta(path, patch, merge_texts, base_text=""):
         )
         + "covered in successor merge tree union (evolved v2: "
         "comment-stripped, multiplicity-aware, import-by-symbol, "
-        "census-key, same-site anchor)",
+        "census-key, same-site anchor, whitespace-normalized)",
     )
 
 

@@ -30,21 +30,33 @@ describe("Ctrl-K palette layout (#5501): filter pills and result groups never ov
   });
 
   it("pins non-shrinking header, filter pills, and footer alongside a min-height-0 scrollable results list", () => {
-    const header = ruleBody(PRIMITIVES_CSS, ".stock-search-modal-dialog .stock-search-modal-header");
+    const header = ruleBody(
+      PRIMITIVES_CSS,
+      ".stock-search-modal-dialog .stock-search-modal-header",
+    );
     expect(header).toMatch(/flex-shrink:\s*0/);
 
-    const pills = ruleBody(PRIMITIVES_CSS, ".stock-search-modal-dialog .pill-group.stock-search-filter-pills");
+    const pills = ruleBody(
+      PRIMITIVES_CSS,
+      ".stock-search-modal-dialog .pill-group.stock-search-filter-pills",
+    );
     expect(pills).toMatch(/display:\s*flex/);
     expect(pills).toMatch(/flex-wrap:\s*wrap/);
     expect(pills).toMatch(/flex-shrink:\s*0/);
     expect(pills).toMatch(/overflow-x:\s*visible/);
     expect(pills).toMatch(/overflow-y:\s*visible/);
 
-    const results = ruleBody(PRIMITIVES_CSS, ".stock-search-modal-dialog .stock-search-results-list");
+    const results = ruleBody(
+      PRIMITIVES_CSS,
+      ".stock-search-modal-dialog .stock-search-results-list",
+    );
     expect(results).toMatch(/min-height:\s*0/);
     expect(results).toMatch(/overflow-y:\s*auto/);
 
-    const footer = ruleBody(PRIMITIVES_CSS, ".stock-search-modal-dialog .stock-search-modal-footer");
+    const footer = ruleBody(
+      PRIMITIVES_CSS,
+      ".stock-search-modal-dialog .stock-search-modal-footer",
+    );
     expect(footer).toMatch(/flex-shrink:\s*0/);
   });
 });

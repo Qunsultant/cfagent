@@ -12,13 +12,13 @@ import {
   PERSONA_FORBIDDEN_CODE,
   personaAllows,
   personaUrlRefusal,
-} from "../src/client/persona";
-import { compositionAvailabilityIds } from "../src/client/navConfig";
-import { CTRL_K_NAV_INDEX } from "../src/client/ctrlKIndex.generated";
+} from "../../../../src/client/persona";
+import { compositionAvailabilityIds } from "../../../../src/client/navConfig";
+import { CTRL_K_NAV_INDEX } from "../../../../src/client/ctrlKIndex.generated";
 import {
   minimumPersonaForSurface,
   personaDoorRefusal,
-} from "../src/supra/suprares/doors/screenerPersona";
+} from "../../../../src/supra/suprares/doors/screenerPersona";
 
 describe("persona selector (#7838)", () => {
   it("default admin full composition; compositions nest", () => {

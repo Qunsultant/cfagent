@@ -11,7 +11,7 @@ import path from "node:path";
 // the union over a possibly joint successor set. Successor file-subset
 // alone, a `superseded` label, any unmerged joint successor, or a single
 // uncovered old-delta hunk never passes.
-const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
+const scriptPath = path.resolve(__dirname, "../../../../scripts/ci/verify_pr_closure.py");
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "superseded-proof-"));
@@ -29,7 +29,7 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   }
 }
 
-const bundleScriptPath = path.resolve(__dirname, "../scripts/ci/superseded_proof_bundle.sh");
+const bundleScriptPath = path.resolve(__dirname, "../../../../scripts/ci/superseded_proof_bundle.sh");
 
 type BundleScenario = {
   pulls: Record<string, { json: Record<string, unknown>; files: string[] }>;
@@ -1147,7 +1147,7 @@ describe("successor-proof verifier (#8112)", () => {
 });
 
 describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const classifyPath = path.resolve(__dirname, "../../../../scripts/ci/superseded_classify.py");
   const classify = (payload: Record<string, unknown>) =>
     JSON.parse(
       execFileSync("python3", [classifyPath], {
@@ -1197,6 +1197,22 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
     );
     expect(out.kind).toBe("successor-evolved");
   });
+  it("whitespace-normalized: Prettier split-line absorbed, genuine loss fails (#8464)", () => {
+    const merge =
+      "  const reportUrl =\n    result.reportUrl ||\n    (result.pdfKey\n      ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`\n      : undefined);\n";
+    expect(
+      run("@@ -1 +1 @@\n+  const reportUrl = result.reportUrl || (result.pdfKey\n", merge).kind,
+    ).toBe("successor-evolved");
+    expect(
+      run(
+        "@@ -1 +1 @@\n+  const reportUrl = result.reportUrl || (result.pdfKey\n",
+        "const a = 1;\n",
+      ),
+    ).toEqual({});
+    expect(
+      run("@@ -1 +1 @@\n+  const missingFeatureFlag = computeMissingFeatureFlag(input);\n", merge),
+    ).toEqual({});
+  });
   it("verifier accepts new kinds, sensitive obsolete-import needs approved claim", () => {
     const entry = {
       path: "src/a.ts",
@@ -1226,7 +1242,7 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
 });
 
 describe("CAIO objection negatives (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const classifyPath = path.resolve(__dirname, "../../../../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
       execFileSync("python3", [classifyPath], {
@@ -1601,7 +1617,7 @@ describe("permanent mechanical classification (#8478)", () => {
 });
 
 describe("CAIO second-review negatives (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const classifyPath = path.resolve(__dirname, "../../../../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
       execFileSync("python3", [classifyPath], {
@@ -1791,7 +1807,7 @@ describe("CAIO second-review negatives (#8112)", () => {
 });
 
 describe("multiline census/import evolved (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
+  const classifyPath = path.resolve(__dirname, "../../../../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string) =>
     JSON.parse(
       execFileSync("python3", [classifyPath], {
@@ -1897,7 +1913,7 @@ describe("multiline census/import evolved (#8112)", () => {
 // Consolidated verbatim from tests/pr_closure_watchdog_workflow.test.ts
 // (retired flat manual suite, #8478 census retirement; archive copy at
 // archive/tests/pr_closure_watchdog_workflow.test.deprecated.ts).
-const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml");
+const workflowPath = path.resolve(__dirname, "../../../../.github/workflows/pr-closed.yml");
 
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
   it("exists in .github/workflows", () => {
@@ -1953,5 +1969,32 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
     expect(content).toContain("gh pr reopen");
     expect(content).toContain("unmerged-work-detected");
     expect(content).toContain("repos/$GITHUB_REPOSITORY/issues");
+  });
+});
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const WATCHDOG_YML = fs.readFileSync(
+  path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"),
+  "utf8",
+);
+const VERIFY_PY = fs.readFileSync(
+  path.resolve(process.cwd(), "scripts/ci/verify_pr_closure.py"),
+  "utf8",
+);
+
+describe("Issue #5741 — PR Closure Watchdog automation", () => {
+  it("mints the trusted App token instead of reopening as github-actions[bot]", () => {
+    expect(WATCHDOG_YML).toContain("actions/create-github-app-token@");
+    expect(WATCHDOG_YML).toContain("AUTO_UPDATE_APP_CLIENT_ID");
+    expect(WATCHDOG_YML).toContain("AUTO_UPDATE_APP_PRIVATE_KEY");
+    expect(WATCHDOG_YML).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
+  });
+
+  it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
+    expect(WATCHDOG_YML).not.toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
+    expect(WATCHDOG_YML).toContain("delete_stale_branch");
+    expect(VERIFY_PY).toContain('run_git(["cherry", base_sha, sha])');
   });
 });

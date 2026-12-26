@@ -1165,7 +1165,12 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      judges removed lines multiplicity-aware vs old base and import
      hunks by symbol; `census-evolved` needs the same key in the merge
      tree (value may differ, absent key FAILS); same-site needs a
-     unique context anchor plus removed lines absent. Large PRs read
+     unique context anchor plus removed lines absent;
+     whitespace-normalized (clause 6) covers Prettier split/joined
+     lines whose whitespace-removed token stream is contained in the
+     whitespace-removed merge text (length floor, genuine token loss
+     FAILS; removed side only on pure-reformat equality with an added
+     line) â€” reformatting alone never blocks a proof-close (#8464). Large PRs read
      patches from paginated pulls/files and content via the git blob
      API (compare 300-file / contents 1MB caps never truncate proof).
      Security/money `obsolete-import` needs the approved equivalence

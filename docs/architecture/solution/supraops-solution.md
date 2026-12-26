@@ -10,12 +10,6 @@ MCP-client leg as NLQ retires.
 
 ## Design
 
-- Merge delivery is queue only, no merge windows: process in
-  [`docs/supra/supraops.md`](../../supra/supraops.md).
-- Allocation (TekHub/CTO, 33 capabilities), generation
-  one-document model, QA ownership, and Docker live proof:
-  [`docs/supra/supraops.md`](../../supra/supraops.md).
-
 - One definition per capability in its folder, registered in
   SupraReg; the pipeline generates catalogue/census/barrels
   (#8116 module), SupraVia route table, MCP tool list,
@@ -65,6 +59,11 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+- **Closure proof whitespace-normalized (#8478):** superseded
+  classifier clause 6 covers Prettier split/joined lines by
+  whitespace-removed token containment in the successor merge
+  text (length floor; genuine token loss fails closed), so
+  reformatting alone never blocks PR-zero proof-closure.
 - **Manual-test elimination (#8606):** definition complete ->
   generator emits contract/property/journey -> equivalence proof
   (planted violation caught) -> manual archives same PR.
@@ -107,6 +106,7 @@ data-dialect-seam), eslint boundaries/import-x, ast-grep
 size-limit, axe-playwright, CodeQL/gitleaks/dependabot.
 ArchUnit rejected. Config externalized; SupraOps QA
 run-all executes gates automatically.
+
 - **Docker workerd optional dependency (#8679):** build stage
   `npm ci --include=optional`, runtime
   `npm ci --omit=dev --include=optional` plus arch-aware presence
@@ -118,8 +118,8 @@ run-all executes gates automatically.
   stages, one install pattern — BuildKit cache mount
   `--mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked`,
   `npm ci --prefer-offline --no-audit --no-fund --fetch-retries=5
-  --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
-  --fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
+--fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+--fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
   resuming from the persisted cache. Locked sharing serializes cache
   access so stages never download the same tree concurrently. The
   generated docker contract derives mount/retry/optional invariants
@@ -134,4 +134,4 @@ run-all executes gates automatically.
   first, rejects new root files/top-level folders outside the
   allowlist, and forces residual root files to move on touch. The
   generated mirrored contract derives the actual root from the
-  registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+  registry — no hand pin.
