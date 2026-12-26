@@ -26,15 +26,16 @@ vi.mock("agents", () => ({
   },
 }));
 
-import { ActorOrchestratorHarness, resolveMasMaxSteps, stubMcpContext } from "./actor-orchestrator-harness";
+import {
+  ActorOrchestratorHarness,
+  resolveMasMaxSteps,
+  stubMcpContext,
+} from "./actor-orchestrator-harness";
 import { legacyRowToSessionMessage } from "../src/actors/actorPorts";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
-import {
-  chatNlqTurnGate,
-  createPlatformCatalogTurnTools,
-} from "../src/services/platformTurnTools";
+import { chatNlqTurnGate, createPlatformCatalogTurnTools } from "../src/services/platformTurnTools";
 import { createMAS } from "../src/agents/mas";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { getWorkersAIModel, resolveAiModelName } from "../src/agents/model";
 import { REST_APIS_CATALOG } from "../src/client/restEndpointsData";
 
@@ -82,21 +83,24 @@ describe("#658 R2 — tool surface parity (native set + runtime discovery)", () 
     expect(harnessNames).toEqual(liveNames);
   });
 
-  it("every canonical McpToolFactory command is present by name", async () => {
-    const canonical = McpToolFactory.getAllTools().map((c) => c.name);
+  it("every canonical PLATFORM_MCP_TOOLS command is present by name", async () => {
+    const canonical = PLATFORM_MCP_TOOLS.map((c) => c.name);
     expect(canonical.length).toBeGreaterThan(0);
     // #6771/#8128: catalog commands reach the turn in-process via
     // createPlatformCatalogTurnTools, under tool_openaimp_<name>
     // keys; the native set (liveNames) adapts none of them. The
     // retired mesh MCP client discovery leg is archived (6c-0).
     const discoveredNames = Object.keys(
-      createPlatformCatalogTurnTools({
-        env: {} as never,
-        orm: undefined,
-        sessionId: "parity",
-        actingLogin: () => "parity",
-        audit: () => {},
-      }),
+      createPlatformCatalogTurnTools(
+        {
+          env: {} as never,
+          orm: undefined,
+          sessionId: "parity",
+          actingLogin: () => "parity",
+          audit: () => {},
+        },
+        PLATFORM_MCP_TOOLS,
+      ),
     );
     for (const name of canonical) {
       expect(discoveredNames).toContain(`tool_openaimp_${name}`);
@@ -177,7 +181,9 @@ describe("#658 R2 — tool surface parity (native set + runtime discovery)", () 
 describe("#658 R4 — model arm (constructed)", () => {
   it("the harness model resolves to the same model id as today's construction", () => {
     const env = { AI: {} } as never;
-    const harnessModel = makeHarness(env as unknown as Record<string, unknown>).getModel() as unknown as { modelId: string };
+    const harnessModel = makeHarness(
+      env as unknown as Record<string, unknown>,
+    ).getModel() as unknown as { modelId: string };
     const todayModel = getWorkersAIModel(env) as unknown as { modelId: string };
     expect(harnessModel.modelId).toBe(todayModel.modelId);
     expect(harnessModel.modelId).toBe(resolveAiModelName(env));
@@ -185,7 +191,9 @@ describe("#658 R4 — model arm (constructed)", () => {
 
   it("an env AI_MODEL override flows through identically", () => {
     const env = { AI: {}, AI_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" } as never;
-    const harnessModel = makeHarness(env as unknown as Record<string, unknown>).getModel() as unknown as { modelId: string };
+    const harnessModel = makeHarness(
+      env as unknown as Record<string, unknown>,
+    ).getModel() as unknown as { modelId: string };
     expect(harnessModel.modelId).toBe("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   });
 });
@@ -292,6 +300,8 @@ describe("#658 R3 — session format: legacy rows transform mechanically", () =>
       .map((f) => read(`node_modules/agents/dist/${f}`))
       .join("\n");
     expect(dts).toContain("interface SessionMessage");
-    expect(dts).toMatch(/UIMessage[\s\S]{0,120}structurally compatible|structurally compatible[\s\S]{0,120}UIMessage/);
+    expect(dts).toMatch(
+      /UIMessage[\s\S]{0,120}structurally compatible|structurally compatible[\s\S]{0,120}UIMessage/,
+    );
   });
 });

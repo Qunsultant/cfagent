@@ -18,23 +18,16 @@
  * 7. The NLQ order parser reads take-profit/stop-loss percentages.
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  brokerCopilotCapability,
-  copilotBrokerIds,
-  resolveBrokerSelection,
-} from "../src/trading";
+import { brokerCopilotCapability, copilotBrokerIds, resolveBrokerSelection } from "../src/trading";
 import { resolveCopilotTradingSelection } from "../src/agents/copilotTradingMode";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
-import {
-  buildStockCopilotMcpSteering,
-  STOCK_COPILOT_MCP_STEERING,
-} from "../src/agents/chatPrompt";
+import { buildStockCopilotMcpSteering, STOCK_COPILOT_MCP_STEERING } from "../src/agents/chatPrompt";
 import { extractOrderParameters } from "../src/agents/nlq/orderParams";
 import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const COMBOS = [
@@ -213,7 +206,11 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
       quantity: 10,
       executionPrice: 100,
       totalSettled: 1000,
-      didAttestation: { proposerDid: "did:agent:trading", authorizerDid: "did:user:github:trader_3839", signature: "sig" },
+      didAttestation: {
+        proposerDid: "did:agent:trading",
+        authorizerDid: "did:user:github:trader_3839",
+        signature: "sig",
+      },
       message: "Entry filled",
       timestamp: new Date().toISOString(),
     });
@@ -230,7 +227,11 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
         quantity: 10,
         executionPrice: 104,
         totalSettled: 1040,
-        didAttestation: { proposerDid: "did:agent:trading", authorizerDid: "did:user:github:trader_3839", signature: "sig" },
+        didAttestation: {
+          proposerDid: "did:agent:trading",
+          authorizerDid: "did:user:github:trader_3839",
+          signature: "sig",
+        },
         message: "TP placed",
         timestamp: new Date().toISOString(),
       },
@@ -246,13 +247,21 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
         quantity: 10,
         executionPrice: 98,
         totalSettled: 980,
-        didAttestation: { proposerDid: "did:agent:trading", authorizerDid: "did:user:github:trader_3839", signature: "sig" },
+        didAttestation: {
+          proposerDid: "did:agent:trading",
+          authorizerDid: "did:user:github:trader_3839",
+          signature: "sig",
+        },
         message: "SL placed",
         timestamp: new Date().toISOString(),
       },
     });
 
-    const res = await platform.executeOrder(draft.orderId, "did:user:github:trader_3839", "approved");
+    const res = await platform.executeOrder(
+      draft.orderId,
+      "did:user:github:trader_3839",
+      "approved",
+    );
     expect(res.success).toBe(true);
     expect(placeOrderSpy).toHaveBeenCalledTimes(1);
     expect(placeExitsSpy).toHaveBeenCalledWith(
@@ -271,7 +280,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
 
 describe("RCA residuals (#3839)", () => {
   it("refuses an Alpaca GTC bracket before broker contact", async () => {
-    const cmd = McpToolFactory.getTool("alpaca_place_order")!;
+    const cmd = getPlatformMcpTool("alpaca_place_order")!;
     const res = await cmd.execute(
       {
         symbol: "AAPL",

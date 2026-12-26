@@ -204,7 +204,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
   });
 
@@ -234,7 +234,11 @@ describe("approved-free quota: externalized DDL schema (#3263)", () => {
     expect(sql).toContain("agent_approved_free_quotas");
     expect(sql).toContain("agent_approved_free_quota_counts");
     expect(sql).toContain("agent_approved_free_quota_settings");
+    // #7827 item 5: smart-seeding provenance columns lead.
     expect(Object.keys(getTableColumns(agentApprovedFreeQuotas))).toEqual([
+      "seedHash",
+      "seedVersion",
+      "operatorModified",
       "family",
       "capRuns",
       "updatedAtMs",
@@ -249,6 +253,9 @@ describe("approved-free quota: externalized DDL schema (#3263)", () => {
       "updatedAtMs",
     ]);
     expect(Object.keys(getTableColumns(agentApprovedFreeQuotaSettings))).toEqual([
+      "seedHash",
+      "seedVersion",
+      "operatorModified",
       "id",
       "windowKind",
       "atLimitAction",
@@ -437,7 +444,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(23); // #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(24); // #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
   });
 });
 

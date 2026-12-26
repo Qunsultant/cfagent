@@ -44,6 +44,7 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
+import { createETradeService } from "../src/services/etrade";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { IndexListStore } from "../src/data/indexListPorts";
@@ -61,10 +62,7 @@ import {
   createETradeDataProviderFromEnv,
   type ETradeDataSurface,
 } from "../src/trading/dataProviders/adapters";
-import {
-  ensureCaptureTable,
-  listCapturesByRun,
-} from "../src/trading/dataProviders/captureStore";
+import { ensureCaptureTable, listCapturesByRun } from "../src/trading/dataProviders/captureStore";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
@@ -171,17 +169,14 @@ function mdQuote(symbol: string, provider: string, price = 100): MarketDataResea
  * real client does: one call per sub-batch (≤2 symbols here so the
  * two-sub-batch capture shape is exercised), then the quotes.
  */
-function etradeSurfaceDouble(
-  behaviour: "quotes" | "empty" | "throws",
-): ETradeDataSurface {
+function etradeSurfaceDouble(behaviour: "quotes" | "empty" | "throws"): ETradeDataSurface {
   const wirePayload = (symbols: string[]) => ({
     QuoteResponse: {
       QuoteData: symbols.map((s) => ({ Product: { symbol: s } })),
     },
   });
   return {
-    getStatus: () =>
-      ({ broker: "etrade", configured: true }) as unknown as ETradeBrokerStatus,
+    getStatus: () => ({ broker: "etrade", configured: true }) as unknown as ETradeBrokerStatus,
     getQuoteAsync: async (symbol: string) => etradeQuote(symbol),
     getOptionChains: async () => null,
     getOptionExpireDates: async () => [],
@@ -233,19 +228,51 @@ function snapshotPayload() {
   // symbol map; the wrapped { snapshots: … } form this fixture
   // used before hid the production zero-results failure.
   return {
-      AAPL: {
-        latestTrade: { p: 232.5, s: 100, t: iso(T0) },
-        latestQuote: { bp: 232.4, bs: 3, ap: 232.6, as: 2, t: iso(T0) },
-        dailyBar: { o: 230.0, h: 233.0, l: 229.0, c: 232.5, v: 1_000_000, vw: 231.8, t: iso(T0) },
-        prevDailyBar: { o: 228.0, h: 231.0, l: 227.5, c: 231.3, v: 900_000, vw: 230.1, t: iso(T0 - 86400_000) },
+    AAPL: {
+      latestTrade: { p: 232.5, s: 100, t: iso(T0) },
+      latestQuote: { bp: 232.4, bs: 3, ap: 232.6, as: 2, t: iso(T0) },
+      dailyBar: {
+        o: 230.0,
+        h: 233.0,
+        l: 229.0,
+        c: 232.5,
+        v: 1_000_000,
+        vw: 231.8,
+        t: iso(T0),
       },
-      MSFT: {
-        latestTrade: { p: 410.25, s: 50, t: iso(T0) },
-        latestQuote: { bp: 410.2, bs: 1, ap: 410.3, as: 1, t: iso(T0) },
-        dailyBar: { o: 405.0, h: 411.0, l: 404.0, c: 410.25, v: 500_000, vw: 408.9, t: iso(T0) },
-        prevDailyBar: { o: 400.0, h: 406.0, l: 399.0, c: 405.1, v: 450_000, vw: 403.2, t: iso(T0 - 86400_000) },
+      prevDailyBar: {
+        o: 228.0,
+        h: 231.0,
+        l: 227.5,
+        c: 231.3,
+        v: 900_000,
+        vw: 230.1,
+        t: iso(T0 - 86400_000),
       },
-      // NVDA deliberately absent: Alpaca omits it, the caller diffs.
+    },
+    MSFT: {
+      latestTrade: { p: 410.25, s: 50, t: iso(T0) },
+      latestQuote: { bp: 410.2, bs: 1, ap: 410.3, as: 1, t: iso(T0) },
+      dailyBar: {
+        o: 405.0,
+        h: 411.0,
+        l: 404.0,
+        c: 410.25,
+        v: 500_000,
+        vw: 408.9,
+        t: iso(T0),
+      },
+      prevDailyBar: {
+        o: 400.0,
+        h: 406.0,
+        l: 399.0,
+        c: 405.1,
+        v: 450_000,
+        vw: 403.2,
+        t: iso(T0 - 86400_000),
+      },
+    },
+    // NVDA deliberately absent: Alpaca omits it, the caller diffs.
   };
 }
 
@@ -280,7 +307,12 @@ describe("feed job registry (#3530 S2)", () => {
     // (yahoo fundamentals, public quotes) on the same contract —
     // the S2 jobs below are asserted unchanged within the composed list.
     // #7523: the 15 fixed-universe Yahoo quotes jobs are retired.
-    expect(registry.list().map((j) => j.id).sort()).toEqual([
+    expect(
+      registry
+        .list()
+        .map((j) => j.id)
+        .sort(),
+    ).toEqual([
       // #4065: one options-chains job per optionsChains-serving
       // source (one definition each, parameterized by universe).
       "alpaca-options-chains",
@@ -304,7 +336,11 @@ describe("feed job registry (#3530 S2)", () => {
       expect(job.sourceId).toBe(sourceId);
       expect(job.dataset).toBe("quotes");
       expect(job.elements).toEqual(["quotes"]);
-      expect(job.universe).toMatchObject({ kind: "index", index: "nasdaq100", label: "Nasdaq-100" });
+      expect(job.universe).toMatchObject({
+        kind: "index",
+        index: "nasdaq100",
+        label: "Nasdaq-100",
+      });
       expect(job.cadenceMinutes).toBe(43200);
       expect(job.staleAfterMinutes).toBe(44640);
       expect(registry.forSource(sourceId)?.id).toBe(id);
@@ -388,7 +424,10 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     const provider = createETradeDataProviderFromEnv(
       { ETRADE_ENVIRONMENT: "sandbox" } as Env,
       "boss",
-      { capture: { sql, blobStorage: blobStorageDouble(), env: {} } },
+      {
+        capture: { sql, blobStorage: blobStorageDouble(), env: {} },
+        etradeServiceFactory: createETradeService,
+      },
     );
     const datasetStore = new InMemoryFeedDatasetStore();
     const result = await runFeedJob(
@@ -448,11 +487,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
       jobId: "etrade-quotes",
       runId: "feed-run-etrade-read",
     });
-    const status = await buildFeedStatus(
-      datasetStore,
-      registry.get("etrade-quotes")!,
-      T0 + 60_000,
-    );
+    const status = await buildFeedStatus(datasetStore, registry.get("etrade-quotes")!, T0 + 60_000);
     expect(status.state).toBe("ready");
     expect(status.snapshot).toMatchObject({ rowsPersisted: 3 });
   });
@@ -579,10 +614,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
   });
 
   it("missing credentials (REAL provider, empty env): the run fails FEED_JOB_NOT_CONFIGURED carrying the no-substitute honesty, nothing usable persisted", async () => {
-    const provider = createAlpacaDataProvider(
-      new AlpacaMarketDataProvider({} as Env),
-      {} as Env,
-    );
+    const provider = createAlpacaDataProvider(new AlpacaMarketDataProvider({} as Env), {} as Env);
     const datasetStore = new InMemoryFeedDatasetStore();
     const result = await runFeedJob(
       registry,
@@ -598,13 +630,12 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
     expect(artifact?.run.errorMessage ?? "").toMatch(/is not configured/);
     expect(await datasetStore.latestUsable("alpaca", "quotes")).toBeUndefined();
 
-    const status = await buildFeedStatus(
-      datasetStore,
-      registry.get("alpaca-quotes")!,
-      T0,
-    );
+    const status = await buildFeedStatus(datasetStore, registry.get("alpaca-quotes")!, T0);
     expect(status.state).toBe("ready"); // a run exists…
-    expect(status.lastRun).toMatchObject({ status: "failed", codedError: FEED_JOB_CODES.jobNotConfigured });
+    expect(status.lastRun).toMatchObject({
+      status: "failed",
+      codedError: FEED_JOB_CODES.jobNotConfigured,
+    });
     expect(status.snapshot).toBeNull(); // …but no usable copy is claimed
   });
 });
@@ -629,12 +660,10 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
 // response's run id is the pipeline run id.
 
 describe("feed routes (#3530 S2)", () => {
-  async function makeCtx(
-    opts?: {
-      env?: Env;
-      providerFor?: (def: FeedJobDefinition) => DataProvider | undefined;
-    },
-  ) {
+  async function makeCtx(opts?: {
+    env?: Env;
+    providerFor?: (def: FeedJobDefinition) => DataProvider | undefined;
+  }) {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql);
     ensureCaptureTable(sql);
@@ -674,7 +703,12 @@ describe("feed routes (#3530 S2)", () => {
     const settle = async (
       jobId: string,
       dispatch: JobDispatchResult,
-    ): Promise<{ jobId: string; runId: string; state: string; error?: string }> => {
+    ): Promise<{
+      jobId: string;
+      runId: string;
+      state: string;
+      error?: string;
+    }> => {
       if (!dispatch.completion) {
         return { jobId, runId: dispatch.runId, state: dispatch.state };
       }
@@ -712,11 +746,9 @@ describe("feed routes (#3530 S2)", () => {
       runPipelineJob: async (jobId: string) =>
         settle(jobId, await control.runJob(jobId, { trigger: "manual" })),
       pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-      resumePipelineJob: async (jobId: string) =>
-        settle(jobId, await control.resumeJob(jobId)),
+      resumePipelineJob: async (jobId: string) => settle(jobId, await control.resumeJob(jobId)),
       cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-      retryPipelineJob: async (jobId: string) =>
-        settle(jobId, await control.retryJob(jobId)),
+      retryPipelineJob: async (jobId: string) => settle(jobId, await control.retryJob(jobId)),
       listEnrichJobSurfaceStatuses: async () =>
         Promise.all(
           ENRICH_PIPELINE_CATALOG.map(async (entry) =>
@@ -767,7 +799,15 @@ describe("feed routes (#3530 S2)", () => {
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+    return handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      url,
+      url.pathname,
+      "session-1",
+    ) as Promise<Response>;
   }
 
   it("GET /data-providers carries never-run feed blocks for etrade + alpaca, and null for nasdaq (no job — the misfit)", async () => {
@@ -780,7 +820,12 @@ describe("feed routes (#3530 S2)", () => {
       ["alpaca", "alpaca-quotes"],
     ] as const) {
       const view = body.providers.find((p: any) => p.id === id);
-      expect(view.feed).toMatchObject({ jobId, state: "never-run", lastRun: null, snapshot: null });
+      expect(view.feed).toMatchObject({
+        jobId,
+        state: "never-run",
+        lastRun: null,
+        snapshot: null,
+      });
     }
     const nasdaq = body.providers.find((p: any) => p.id === "nasdaq");
     expect(nasdaq.feed).toBeNull();
@@ -795,11 +840,17 @@ describe("feed routes (#3530 S2)", () => {
 
   it("POST etrade feed-run through an injected provider runs end-to-end and audits", async () => {
     const provider = createETradeDataProvider(etradeSurfaceDouble("quotes"), {});
-    const { ctx, auditRows, control } = await makeCtx({ providerFor: () => provider });
+    const { ctx, auditRows, control } = await makeCtx({
+      providerFor: () => provider,
+    });
     const res = await callRoute(ctx, "POST", "/data-providers/etrade/feed-run", {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.run).toMatchObject({ status: "completed", requested: 2, received: 2 });
+    expect(body.run).toMatchObject({
+      status: "completed",
+      requested: 2,
+      received: 2,
+    });
     expect(body.feed.snapshot).toMatchObject({ rowsPersisted: 2 });
     expect(
       auditRows.some(

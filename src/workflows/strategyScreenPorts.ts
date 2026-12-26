@@ -43,14 +43,60 @@ import {
   DynamicOptionsScreener,
   OptionsDataAgent,
   RecommendationAgent,
+  sanitizeOptionScreenerFilter,
   StrategyRiskAgent,
   type NasdaqUniverseDeps,
+  type OptionChainSource,
+  type PipelineOptions,
   type PipelineResult,
   type StrategyRequest,
 } from "../trading";
+import type { EtapiScreenerConfig } from "../config/etapiConfig";
+import type { OptionScreenerFilter } from "../types";
+
+/**
+ * The trading shapes the engine entry points name, re-exported
+ * through this ports module (the one workflow-layer home that
+ * already consumes the trading barrel) so the engine itself stays
+ * off the barrel graph.
+ */
+export type {
+  NasdaqUniverseDeps,
+  OptionChainSource,
+  PipelineOptions,
+  PipelineResult,
+  StrategyRequest,
+} from "../trading";
+export type {
+  OpportunityScanOptions,
+  OpportunityScanResult,
+  ScanRequestRecord,
+  ScanRequestTemplate,
+} from "../trading";
+
+/**
+ * The bare-screen screener + its filter sanitizer, constructed in
+ * the same one place as the strategy agents above: the engine's
+ * plain-screen entry consumes this factory instead of importing
+ * the trading barrel itself.
+ */
+export function createPlainOptionsScreener(
+  source: OptionChainSource | undefined,
+  config?: Partial<EtapiScreenerConfig>,
+): {
+  screener: DynamicOptionsScreener;
+  sanitize: (filter: OptionScreenerFilter) => ReturnType<typeof sanitizeOptionScreenerFilter>;
+} {
+  const screener = new DynamicOptionsScreener(source, config);
+  return {
+    screener,
+    sanitize: (filter) => sanitizeOptionScreenerFilter(filter, screener.config),
+  };
+}
 import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 import type { OptionsStagePort } from "./optionsScreenWorkflow";
-import { optionsArtifactKey, type OptionsStageStorage } from "./optionsScreenPorts";
+import { optionsArtifactKey } from "./optionsScreenPorts";
+import type { OptionsStageStorage } from "./optionsScreenPortTypes";
 import type { PlannerInput } from "../supra/supraflo/ports/plannerPort";
 
 /**
@@ -114,7 +160,9 @@ function loadArtifact<T>(storage: OptionsStageStorage, runId: string, stageId: s
   const key = optionsArtifactKey(runId, stageId);
   return storage.get<T>(key).then((value) => {
     if (value === undefined) {
-      throw new Error(`${stageId} artifact missing for run ${runId} (${key}); refusing to run a stage on input that was never persisted.`);
+      throw new Error(
+        `${stageId} artifact missing for run ${runId} (${key}); refusing to run a stage on input that was never persisted.`,
+      );
     }
     return value;
   });
@@ -158,9 +206,7 @@ export function createStrategyScreenAgents(
     // from the run inputs. Absent, construction is byte-identical
     // to before — the screener has no deps, and discovery-mode
     // legs throw the #1378 error at the screen stage.
-    data: new OptionsDataAgent(
-      new DynamicOptionsScreener(client, undefined, universeDeps),
-    ),
+    data: new OptionsDataAgent(new DynamicOptionsScreener(client, undefined, universeDeps)),
     risk: new StrategyRiskAgent(),
     recommender: new RecommendationAgent(),
   };
@@ -215,10 +261,12 @@ export function createStrategyScreenPorts(
       // The retired direct-panel adapter, verbatim: a stored snapshot
       // runs instead of live-loading; the result maps to the six
       // fields the kernel consumes.
-      const snapshot = planArtifact.snapshotOverride ?? (await agents.data.loadSnapshot({
-        ...planArtifact.strategyRequest,
-        expirationDteBands: planArtifact.expirationDteBands,
-      }));
+      const snapshot =
+        planArtifact.snapshotOverride ??
+        (await agents.data.loadSnapshot({
+          ...planArtifact.strategyRequest,
+          expirationDteBands: planArtifact.expirationDteBands,
+        }));
       return {
         symbol: snapshot.symbol,
         contracts: snapshot.contracts,
@@ -266,13 +314,13 @@ export function createStrategyScreenPorts(
         riskProfile: PanelDiscoveryInput["riskProfile"];
         alternatives: number | undefined;
       }>(storage, input.runId, "plan");
-      const screenArtifact = await loadArtifact<{ ranked: Parameters<typeof panelRiskReports>[0] }>(
-        storage,
-        input.runId,
-        "screen",
-      );
+      const screenArtifact = await loadArtifact<{
+        ranked: Parameters<typeof panelRiskReports>[0];
+      }>(storage, input.runId, "screen");
       const panelInput = panelInputFromPlan(agents, planArtifact);
-      return { riskReports: panelRiskReports(screenArtifact.ranked, panelInput) };
+      return {
+        riskReports: panelRiskReports(screenArtifact.ranked, panelInput),
+      };
     },
     persist,
   };
@@ -303,18 +351,20 @@ export function createStrategyScreenPorts(
         riskProfile: PanelDiscoveryInput["riskProfile"];
         alternatives: number | undefined;
       }>(storage, input.runId, "plan");
-      const screenArtifact = await loadArtifact<Parameters<typeof assemblePanelResult>[0]["screen"]>(
-        storage,
-        input.runId,
-        "screen",
-      );
+      const screenArtifact = await loadArtifact<
+        Parameters<typeof assemblePanelResult>[0]["screen"]
+      >(storage, input.runId, "screen");
       const riskArtifact = await loadArtifact<{ riskReports: unknown[] }>(
         storage,
         input.runId,
         "risk",
       );
       const panelInput = panelInputFromPlan(agents, planArtifact);
-      return assemblePanelResult({ screen: screenArtifact, riskReports: riskArtifact.riskReports, panelInput });
+      return assemblePanelResult({
+        screen: screenArtifact,
+        riskReports: riskArtifact.riskReports,
+        panelInput,
+      });
     },
     persist,
   };
@@ -380,7 +430,11 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** The scanner leg's run request: an opportunity scan over a batch. */
 export interface ScannerPipelineRequest extends PlannerInput {
   classInput: {
-    scan: { symbols: string[]; template: ScanRequestTemplate; options?: OpportunityScanOptions };
+    scan: {
+      symbols: string[];
+      template: ScanRequestTemplate;
+      options?: OpportunityScanOptions;
+    };
     /** The caller's replayable request record (#103), attached to the
      *  result BEFORE the persist stage saves it, exactly as
      *  UnifiedOptionsService.execute does. */
@@ -455,7 +509,9 @@ export function createScannerScreenPorts(
         throw new Error("scanner plan: missing symbols - refusing to run a scan over nothing");
       }
       if (!scan.template) {
-        throw new Error("scanner plan: missing scan template - refusing to run a scan without a request");
+        throw new Error(
+          "scanner plan: missing scan template - refusing to run a scan without a request",
+        );
       }
       return normalizeScanPlan(scan.symbols, scan.template, scan.options ?? {});
     },
@@ -543,9 +599,21 @@ export function createScannerScreenPorts(
         assessed: ScanAssessedRow[];
         gate: { fit: number; borderline: number; noFit: number };
       }>(storage, input.runId, "risk");
-      const fetchArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(storage, input.runId, "chainFetch");
-      const enrichArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(storage, input.runId, "enrich");
-      const screenArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(storage, input.runId, "screen");
+      const fetchArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(
+        storage,
+        input.runId,
+        "chainFetch",
+      );
+      const enrichArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(
+        storage,
+        input.runId,
+        "enrich",
+      );
+      const screenArtifact = await loadArtifact<{ skipped: ScanSkipped[] }>(
+        storage,
+        input.runId,
+        "screen",
+      );
       const result = collateScanResult(
         planArtifact,
         riskArtifact.assessed,
@@ -595,9 +663,19 @@ export function createScannerScreenPorts(
           // schedule (#4198 scope) or the async job — the scheduled
           // path backfills the scheduleId after the workflow returns
           // (resolveScanBackfillLinkage preserves this stamp).
-          linkage: { scheduleId: null, asyncJobId: null, workflowId: input.runId },
+          linkage: {
+            scheduleId: null,
+            asyncJobId: null,
+            workflowId: input.runId,
+          },
         });
-        return { terminal: "completed", saved: true, scanRunId: saved.id, persisted: true, result };
+        return {
+          terminal: "completed",
+          saved: true,
+          scanRunId: saved.id,
+          persisted: true,
+          result,
+        };
       } catch (err) {
         structuredLog.error("strategyScreenPorts.persist_opportunity_scan_run_failed", {
           message: "Failed to persist opportunity scan run",
@@ -634,7 +712,9 @@ export function createScannerScreenPorts(
       return {
         ...persistArtifact.result,
         ...(persistArtifact.scanRunId ? { scanRunId: persistArtifact.scanRunId } : {}),
-        ...(persistArtifact.persisted !== undefined ? { persisted: persistArtifact.persisted } : {}),
+        ...(persistArtifact.persisted !== undefined
+          ? { persisted: persistArtifact.persisted }
+          : {}),
       };
     },
     persist,

@@ -14,7 +14,7 @@
  * rides the turn context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunFeedJobCommand,
   GetFeedJobStatusCommand,
@@ -22,15 +22,15 @@ import {
   ManageFeedJobCommand,
 } from "@supra/tap/commands";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
@@ -109,16 +109,22 @@ async function makeStub() {
       nowMs: T0,
     });
   };
-  const runOutcome = async (dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }, jobId: string) => {
+  const runOutcome = async (
+    dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> },
+    jobId: string,
+  ) => {
     const outcome = await dispatch.completion!;
     return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
   };
   return {
-    runPipelineJob: async (jobId: string) => runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
+    runPipelineJob: async (jobId: string) =>
+      runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
     pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-    resumePipelineJob: async (jobId: string) => runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
+    resumePipelineJob: async (jobId: string) =>
+      runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
     cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-    retryPipelineJob: async (jobId: string) => runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
+    retryPipelineJob: async (jobId: string) =>
+      runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
     getFeedJobSurfaceStatus: surface,
     listFeedJobSurfaceStatuses: async () =>
       Promise.all(FEED_PIPELINE_CATALOG.map((e) => surface(e.jobId))),
@@ -149,11 +155,16 @@ async function makeContext(withIdentity = true) {
 
 describe("feed-job copilot tools (#3535)", () => {
   it("the catalog carries the four feed-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_feed_job", "get_feed_job_status", "list_feed_jobs", "manage_feed_job"]) {
+    for (const name of [
+      "run_feed_job",
+      "get_feed_job_status",
+      "list_feed_jobs",
+      "manage_feed_job",
+    ]) {
       expect(names).toContain(name);
     }
   });
@@ -170,7 +181,10 @@ describe("feed-job copilot tools (#3535)", () => {
 
   it("get_feed_job_status reports the honest never-run state", async () => {
     const { context } = await makeContext();
-    const result = (await new GetFeedJobStatusCommand().execute({ source: "alpaca" }, context)) as any;
+    const result = (await new GetFeedJobStatusCommand().execute(
+      { source: "alpaca" },
+      context,
+    )) as any;
     expect(result.jobId).toBe("alpaca-quotes");
     expect(result.feed.state).toBe("never-run");
     expect(result.feed.lastRun).toBeNull();
@@ -203,15 +217,15 @@ describe("feed-job copilot tools (#3535)", () => {
 
   it("an unknown source refuses by name (feed_job_not_found)", async () => {
     const { context } = await makeContext();
-    await expect(
-      new RunFeedJobCommand().execute({ source: "bloomberg" }, context),
-    ).rejects.toThrow(/No feed job matches "bloomberg"/);
+    await expect(new RunFeedJobCommand().execute({ source: "bloomberg" }, context)).rejects.toThrow(
+      /No feed job matches "bloomberg"/,
+    );
   });
 
   it("no acting identity refuses before dispatch (identity_required)", async () => {
     const { context } = await makeContext(false);
-    await expect(
-      new RunFeedJobCommand().execute({ source: "yahoo" }, context),
-    ).rejects.toThrow(/requires the chat turn's acting identity/);
+    await expect(new RunFeedJobCommand().execute({ source: "yahoo" }, context)).rejects.toThrow(
+      /requires the chat turn's acting identity/,
+    );
   });
 });

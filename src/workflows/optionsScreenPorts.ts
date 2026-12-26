@@ -30,7 +30,10 @@
  * re-records the same runId and gets created:false (idempotent).
  */
 import type { ETradeOptionChain, OptionScreenFetchError, OptionScreenerFilter } from "../types";
-import type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "../services/optionsServeRecord";
+import type {
+  OptionsCanonicalStore,
+  UnifiedOptionsRunRecord,
+} from "../services/optionsRunRecordTypes";
 import { recordUnifiedOptionsRun } from "../services/optionsServeRecord";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import type { CanonicalReportStoreSeam } from "@supra/doc";
@@ -39,7 +42,7 @@ import {
   recordUnifiedOptionsRunThroughLeg,
   type OptionsCanonicalLegReport,
 } from "./optionsCanonicalLeg";
-import type { SagaTradeIntent } from "./sagaTradeLeg";
+import type { SagaTradeIntent } from "./sagaTypes";
 import { assessSagaTradeRisk, type SagaRiskLimits } from "./sagaRiskStage";
 // Issue #4066: these values come from the trading barrel
 // (src/trading/index.ts), the sole public import surface under the
@@ -58,40 +61,28 @@ import {
   type PlannerPort,
 } from "../supra/supraflo/ports/plannerPort";
 import type {
+  DeferredStageStorageScope,
   OptionsStageInput,
   OptionsStagePort,
 } from "./optionsScreenWorkflow";
+import type { JobArtifactStore } from "../data/jobPipelinePorts";
 import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 
-export function optionsArtifactKey(runId: string, stageId: string): string {
-  return `options:${runId}:${stageId}`;
-}
+export { optionsArtifactKey } from "./optionsArtifactKey";
+export type {
+  OptionsStageStorage,
+  OptionsShapeReportFn,
+  OptionsDeliverFn,
+  OptionsPipelineRequest,
+} from "./optionsScreenPortTypes";
+import type {
+  OptionsStageStorage,
+  OptionsShapeReportFn,
+  OptionsDeliverFn,
+  OptionsPipelineRequest,
+} from "./optionsScreenPortTypes";
 
-/** DO-storage-shaped checkpoint store (ctx.storage in production). */
-export interface OptionsStageStorage {
-  put(key: string, value: unknown): Promise<void>;
-  get<T>(key: string): Promise<T | undefined>;
-}
-
-export interface OptionsShapeReportFn {
-  (input: {
-    runId: string;
-    userLogin: string;
-    request: OptionsPipelineRequest;
-    canonical: { reportId: string | null; created: boolean; record: UnifiedOptionsRunRecord };
-    /** The screen stage's output ({terminal, result}) - the report is built from the screen result, not from the canonical record alone. */
-    screen: unknown;
-  }): Promise<unknown>;
-}
-
-export interface OptionsDeliverFn {
-  (input: {
-    runId: string;
-    userLogin: string;
-    request: OptionsPipelineRequest;
-    report: unknown;
-  }): Promise<unknown>;
-}
+import { optionsArtifactKey } from "./optionsArtifactKey";
 
 export interface OptionsScreenPortDeps {
   screener: DynamicOptionsScreener;
@@ -151,17 +142,6 @@ export interface OptionsScreenPortDeps {
   }) => Promise<UnifiedOptionsRunRecord> | UnifiedOptionsRunRecord;
 }
 
-/** The run's persisted input: a PlannerInput whose classInput carries the options request. */
-export interface OptionsPipelineRequest extends PlannerInput {
-  classInput: {
-    request?: { filter?: unknown; pushToSlack?: boolean; slackChannel?: string; universe?: string; emailTo?: string; deferDelivery?: boolean };
-    goalPlan?: { optionsFilter?: unknown; structures?: string[]; goalId?: string; goalRunId?: string };
-    tradeIntent?: SagaTradeIntent;
-    riskLimits?: SagaRiskLimits;
-    goalId?: string;
-  };
-}
-
 /**
  * The plain ports' canonical record, report and delivery are
  * owner-scoped: they refuse to run without a real identity rather
@@ -174,7 +154,9 @@ export interface OptionsPipelineRequest extends PlannerInput {
  */
 function requireLogin(input: OptionsStageInput): string {
   if (!input.userLogin) {
-    throw new Error("options screen ports: a real userLogin is required (the canonical record, report and delivery are owner-scoped)");
+    throw new Error(
+      "options screen ports: a real userLogin is required (the canonical record, report and delivery are owner-scoped)",
+    );
   }
   return input.userLogin;
 }
@@ -182,7 +164,9 @@ function requireLogin(input: OptionsStageInput): string {
 function asRequest(input: OptionsStageInput): OptionsPipelineRequest {
   const request = input.request as OptionsPipelineRequest | null;
   if (!request || typeof request !== "object" || request.assetClass !== "options") {
-    throw new Error(`options workflow: stage ${input.stageId} needs an options PlannerInput request`);
+    throw new Error(
+      `options workflow: stage ${input.stageId} needs an options PlannerInput request`,
+    );
   }
   return request;
 }
@@ -192,7 +176,9 @@ function readFilter(request: OptionsPipelineRequest): OptionScreenerFilter {
   if (raw === undefined) {
     throw new Error("options workflow: no options filter in the run request");
   }
-  const parsed = parseOptionsScreenRequest({ ...(raw as Record<string, unknown>) });
+  const parsed = parseOptionsScreenRequest({
+    ...(raw as Record<string, unknown>),
+  });
   if (!parsed.ok) {
     throw new Error(`options workflow: invalid filter: ${JSON.stringify(parsed.error)}`);
   }
@@ -212,7 +198,9 @@ async function loadArtifact<T>(
   const key = optionsArtifactKey(input.runId, stageId);
   const value = await storage.get<T>(key);
   if (value === undefined) {
-    throw new Error(`${stageId} artifact missing for run ${input.runId} (${key}); refusing to run a stage on input that was never persisted.`);
+    throw new Error(
+      `${stageId} artifact missing for run ${input.runId} (${key}); refusing to run a stage on input that was never persisted.`,
+    );
   }
   return value;
 }
@@ -231,10 +219,7 @@ export function createOptionsScreenPorts(
   const planner = deps.planner ?? createPlannerPort([optionsPlanBlock()]);
   const { screener, storage, canonical } = deps;
 
-  const persist = async (
-    input: OptionsStageInput,
-    output: unknown,
-  ): Promise<string[]> => {
+  const persist = async (input: OptionsStageInput, output: unknown): Promise<string[]> => {
     const key = optionsArtifactKey(input.runId, input.stageId);
     await storage.put(key, output);
     return [key];
@@ -272,11 +257,7 @@ export function createOptionsScreenPorts(
           fetchErrors: OptionScreenFetchError[];
           deferredSymbols: string[];
         }>(storage, input, "chainFetch");
-        const outcomes = evaluateContracts(
-          fetched.chains,
-          fetched.filter,
-          screener.config,
-        );
+        const outcomes = evaluateContracts(fetched.chains, fetched.filter, screener.config);
         const terminal =
           fetched.fetchErrors.length > 0 || fetched.deferredSymbols.length > 0
             ? "partial"
@@ -334,10 +315,20 @@ export function createOptionsScreenPorts(
             fetched.filter.maxDte ?? 90,
           );
           if (fallbackChains.length > 0) {
-            const chainItems = fallbackChains.map((c) => ({ symbol: c.symbol, chain: c }));
-            const fallbackResult = screener.evaluateChains(chainItems, fetched.filter, fetched.filter.underlyingSymbols.length, {
-              warnings: ["Calibrated demo chains — generated data for development/demo, not live market data."],
-            });
+            const chainItems = fallbackChains.map((c) => ({
+              symbol: c.symbol,
+              chain: c,
+            }));
+            const fallbackResult = screener.evaluateChains(
+              chainItems,
+              fetched.filter,
+              fetched.filter.underlyingSymbols.length,
+              {
+                warnings: [
+                  "Calibrated demo chains — generated data for development/demo, not live market data.",
+                ],
+              },
+            );
             if (fallbackResult.contracts.length > 0) {
               fallbackResult.dataSource = "calibrated-demo";
               result = fallbackResult;
@@ -358,11 +349,9 @@ export function createOptionsScreenPorts(
     risk: {
       execute: async (input) => {
         const request = asRequest(input);
-        const screened = await loadArtifact<{ result: { contracts: unknown[] } }>(
-          storage,
-          input,
-          "screen",
-        );
+        const screened = await loadArtifact<{
+          result: { contracts: unknown[] };
+        }>(storage, input, "screen");
         const intent = request.classInput?.tradeIntent;
         if (!intent || intent.kind !== "options") {
           return {
@@ -378,7 +367,11 @@ export function createOptionsScreenPorts(
           limits: request.classInput?.riskLimits,
           contracts: screened.result.contracts as never,
         });
-        if (assessment.status === "assessed" && assessment.kind === "options" && assessment.violation) {
+        if (
+          assessment.status === "assessed" &&
+          assessment.kind === "options" &&
+          assessment.violation
+        ) {
           return { terminal: "violation", assessment };
         }
         return { terminal: "completed", assessment };
@@ -388,18 +381,24 @@ export function createOptionsScreenPorts(
     persistCanonicalResults: {
       execute: async (input) => {
         const request = asRequest(input);
-        const screened = await loadArtifact<{ terminal: string; result: { filterSummary?: string; matchedCount?: number; totalUnderlyingsScanned?: number } }>(
-          storage,
-          input,
-          "screen",
-        );
+        const screened = await loadArtifact<{
+          terminal: string;
+          result: {
+            filterSummary?: string;
+            matchedCount?: number;
+            totalUnderlyingsScanned?: number;
+          };
+        }>(storage, input, "screen");
         const result = screened.result;
         const record: UnifiedOptionsRunRecord = deps.record
           ? await deps.record({
               runId: input.runId,
               userLogin: requireLogin(input),
               request,
-              screen: { terminal: screened.terminal, result: result as Record<string, unknown> },
+              screen: {
+                terminal: screened.terminal,
+                result: result as Record<string, unknown>,
+              },
             })
           : {
               runId: input.runId,
@@ -414,7 +413,9 @@ export function createOptionsScreenPorts(
               // never collapsed to "manual".
               trigger: normalizeJobRunTrigger(request.trigger),
               ...(request.classInput?.goalPlan?.goalId || request.classInput?.goalId
-                ? { goalId: request.classInput.goalPlan?.goalId ?? request.classInput.goalId }
+                ? {
+                    goalId: request.classInput.goalPlan?.goalId ?? request.classInput.goalId,
+                  }
                 : {}),
               userLogin: requireLogin(input),
             };
@@ -491,9 +492,95 @@ export function createOptionsScreenPorts(
           request,
           report: reportArtifact.report,
         });
-        return { terminal: readOutputTerminal(delivery) ?? "completed", deliveryState: delivery };
+        return {
+          terminal: readOutputTerminal(delivery) ?? "completed",
+          deliveryState: delivery,
+        };
       },
       persist: (input, output) => persist(input, output),
     },
+  };
+}
+
+/**
+ * Issue #4896 — the stage-storage artifact kind under which the
+ * resolving comparison step writes the comparison result: the
+ * legs read the result back under this key after awaiting the
+ * run, since a comparison view carries no shapeReport. The step's
+ * output contract stays `{ runId }`; this key is the leg-side
+ * read-back, not a view field.
+ */
+export const COMPARISON_RESULT_ARTIFACT = "comparisonResult";
+
+/**
+ * Issue #4289 — the stage storage over the engine's artifact store:
+ * the durable home for stage artifacts in the workflow residency.
+ * The adapter is scoped by the ENGINE run id (the artifact store's
+ * scoping — a resumed run re-uses its engine run id, so its
+ * artifacts stay readable across executions); the keys are the
+ * options-scoped `options:<optionsRunId>:<stageId>` keys the ports
+ * already use. Values are JSON-shaped data, as the artifact store
+ * requires.
+ */
+export function optionsStageStorageFromArtifacts(
+  artifacts: JobArtifactStore,
+  engineRunId: string,
+): OptionsStageStorage {
+  return {
+    put: async (key, value) => {
+      await artifacts.putArtifact(engineRunId, key, value);
+    },
+    get: async <T>(key: string): Promise<T | undefined> => {
+      // The artifact store reports a missing key as null; the
+      // stage-storage contract is undefined-for-missing, and the
+      // stages branch on it — a null read crashes readers that
+      // iterate the value's fields.
+      const value = await artifacts.getArtifact(engineRunId, key);
+      return (value ?? undefined) as T | undefined;
+    },
+  };
+}
+
+/**
+ * Issue #4400 — the engine-run scope a deferred stage storage
+ * resolves against. The scope is bound at step-execution time (the
+ * closure registration sets it from the step context's engine run
+ * id before the shared step body runs): the dispatch path builds
+ * its ports before the engine mints the run id, so the scope the
+ * artifacts land under is unknowable at construction. One scope
+ * object per dispatch; the binding is the step's own run id, never
+ * a guess.
+ */
+
+/**
+ * Issue #4400 — the stage storage over the engine's artifact store
+ * with a LATE-BOUND engine-run scope: the same adapter as
+ * optionsStageStorageFromArtifacts, resolving its scope per call
+ * instead of closing over it. The panel dispatch uses it: the
+ * stages write their artifacts into the artifact store under the
+ * executing run id, so a later control action over the same stores
+ * reads them back through the fixed-scope adapter. An access
+ * before any step bound the scope throws — storage outside a step
+ * execution has no run to scope by, and inventing one would strand
+ * the artifacts.
+ */
+export function optionsStageStorageFromArtifactsDeferred(
+  artifacts: JobArtifactStore,
+  scope: DeferredStageStorageScope,
+): OptionsStageStorage {
+  const resolve = (): OptionsStageStorage => {
+    const engineRunId = scope.engineRunId;
+    if (!engineRunId) {
+      throw new Error(
+        "options stage storage accessed before its engine-run scope was bound — a stage must execute through the engine step for its artifacts to resolve; refusing to read or write unscoped artifacts",
+      );
+    }
+    return optionsStageStorageFromArtifacts(artifacts, engineRunId);
+  };
+  return {
+    put: async (key, value) => {
+      await resolve().put(key, value);
+    },
+    get: async <T>(key: string): Promise<T | undefined> => resolve().get<T>(key),
   };
 }

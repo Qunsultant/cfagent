@@ -32,13 +32,8 @@
 import { StrategyRiskAgent } from "../trading";
 import type { StrategyRiskReport } from "../trading";
 import type { ScreenedOptionContractItem } from "../types";
-import type { SagaTradeIntent } from "./sagaTradeLeg";
-
-/** Caller-supplied risk limits for the trade intent (entry-optional). */
-export interface SagaRiskLimits {
-  maxPlannedLoss: number;
-  minRewardRisk: number;
-}
+export type { SagaRiskLimits, SagaTradeIntent } from "./sagaTypes";
+import type { SagaRiskLimits, SagaTradeIntent } from "./sagaTypes";
 
 /** Market snapshot for stock-leg assessment (future data seam). */
 export interface SagaRiskMarketSnapshot {
@@ -198,9 +193,7 @@ function assessOptions(
   };
 }
 
-export function assessSagaTradeRisk(
-  input: SagaRiskStageInput,
-): SagaRiskAssessment {
+export function assessSagaTradeRisk(input: SagaRiskStageInput): SagaRiskAssessment {
   const { intent } = input;
   if (intent.kind === "options") {
     if (!input.limits) {
