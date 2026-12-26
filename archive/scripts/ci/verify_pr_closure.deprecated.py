@@ -1,3 +1,4 @@
+# @deprecated superseded-by: scripts/ci/pr_closure/ (#8758 slice 1)
 #!/usr/bin/env python3
 """Verify PR / Branch Closure Anti-Work-Loss Guardrail (issue #3437, gitops §11, §24).
 

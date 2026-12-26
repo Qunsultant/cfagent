@@ -1,3 +1,4 @@
+<!-- @deprecated superseded-by: docs/architecture/domains/cicd/machinery-reference.md (#8758 slice 1; CI/CD own domain) -->
 # CI/CD machinery reference
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
