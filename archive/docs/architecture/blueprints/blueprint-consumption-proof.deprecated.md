@@ -1,4 +1,4 @@
-> Deprecated: superseded by `docs/architecture/solution/suprahub-solution.md` section 12.5 (the chain SupraOps executes), absorbed in #8838 / PR #8840. Archived path-mirrored on absorption; do not build from this document.
+<!-- @deprecated superseded-by: docs/architecture/solution/suprahub-solution.md (#8838) -->
 
 ---
 type: blueprint
