@@ -135,3 +135,7 @@ run-all executes gates automatically.
   allowlist, and forces residual root files to move on touch. The
   generated mirrored contract derives the actual root from the
   registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+
+## CI integration: full verification
+
+SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only.

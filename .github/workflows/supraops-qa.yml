@@ -41,5 +41,17 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      - name: gen:check
+        run: node scripts/ci/gen-check.mjs
+
+      - name: definition validator
+        run: node scripts/ci/validate-definitions.mjs
+
+      - name: archive census
+        run: node scripts/ci/archive-census.mjs
+
+      - name: full verification
+        run: node scripts/ci/full-verification.mjs
+
       - name: Run SupraOps QA
         run: npm run qa:supraops

@@ -775,6 +775,15 @@ describe("rewritten wrapper", () => {
     expect(res.stdout).toContain("(c) agent hashtag");
   });
 
+  it("rejects Product: cfagent — product is SupraHub, cfagent is repo only", () => {
+    const res = runPolicyGate({
+      PR_TITLE: "[SupraHub: SupraOps][Product: cfagent][Feature: x] Optimize y",
+      PR_BODY: "Fixes #100\n## Agent\n#ceo-aimp\nProduct: cfagent",
+      PR_LABELS: "lane:ceo-aimp",
+    });
+    expect(res.stdout).toContain("(x) product name");
+  });
+
   it("catches docs-scoped PRs touching code files", () => {
     const res = runPolicyGate(
       {

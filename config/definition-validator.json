@@ -1,0 +1,13 @@
+{
+  "_comment": "Definition validator vocabulary (#8823 blueprint stage 1, #8578 consumable shape). Externalized: scripts/ci/validate-definitions.mjs reads every allowed value from here, never hardcodes it. Widening a vocabulary is a config change reviewed like code.",
+  "audiences": ["consumer", "tenant", "platform", "admin"],
+  "discoveryRoots": ["src/supra"],
+  "discoverySuffix": "Definition.ts",
+  "exportSuffix": "_DEFINITION",
+  "methods": ["get", "post", "put", "patch", "delete"],
+  "monetizationBypassPrefix": "none",
+  "paidPayment": "credits-or-subscription",
+  "payments": ["free", "credits-or-subscription"],
+  "personas": ["consumer", "tenant", "platform", "admin"],
+  "sectionKinds": ["generated", "custom"]
+}

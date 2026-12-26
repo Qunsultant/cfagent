@@ -1,7 +1,8 @@
 ---
 name: Enterprise Architecture (gitops §5)
 about: Cross-cutting architecture decision, standard, pattern, or governance item — SupraHub title grammar, labels "ent-arch" + "architecture"
-title: "[SupraHub: ][Product: ][Feature: ] Optimize "
+title: "[SupraHub: ][Product: SupraHub
+<!-- Product is SupraHub. cfagent is the repository name only — never Product: cfagent. -->][Feature: ] Optimize "
 labels: [architecture]
 assignees: []
 ---
@@ -12,7 +13,7 @@ assignees: []
 ## SupraHub title fields
 Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 

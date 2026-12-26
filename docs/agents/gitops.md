@@ -126,7 +126,7 @@ The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — 
 
 Task issues also carry a Full-stack coverage section (issue #4914): an architecture-first mapping table (one row per layer — 15-factors, full-stack areas, platforms enabled), a domain declaration, and a multi-dimensional enablement checklist, with one sub-issue per full-stack area; the tables live in `.github/ISSUE_TEMPLATE/task.md`.
 
-Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The issue body MUST mirror the same four fields as literal lines (`SupraHub capability:`, `Product:`, `Feature:`, `Verb:`). Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. A title/body mismatch, an unregistered capability, or an unregistered product/feature is a review finding fixed before merge.
+Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The issue body MUST mirror the same four fields as literal lines (`SupraHub capability:`, `Product:`, `Feature:`, `Verb:`). Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The product is SupraHub; cfagent is the repository name only and MUST never appear as the Product value — Policy Gate check (x) rejects it in PR title/body. A title/body mismatch, an unregistered capability, or an unregistered product/feature is a review finding fixed before merge.
 
 Every issue MUST also name its use-case and user-journey and list all SupraStack capabilities built/optimized/retired for that use-case and user-journey, each capability with its own Build/Optimize/Retire verb. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends; every change MUST be defined and implemented once and only once and reused without duplication.
 
@@ -476,7 +476,7 @@ All development on this issue must follow:
 
 ### Title and type conventions (issues #1873, #7017)
 
-Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate code does not parse issue titles except for the PR docs-scope guard (§10 check (e)).
+Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The product is SupraHub; cfagent is the repository name only and MUST never appear as the Product value — Policy Gate check (x) rejects it in PR title/body. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate check (x) rejects Product: cfagent in PR title/body; cfagent is the repository name only, the product is SupraHub.
 
 | Type selection | Labels | Meaning |
 |---|---|---|
@@ -2000,3 +2000,5 @@ Light access-declaration modules (`operationAccess.ts`,
 only, import nothing heavy, and exist so SupraSec derives static
 scopes from the capability definition without loading its barrel
 (#8741).
+
+CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
