@@ -46,7 +46,7 @@ import {
   NAVIGATION_ITEMS,
   isTabActive,
   DEFAULT_VISIBLE_NAV_TABS,
-} from "../src/client/components/NavigationMenu";
+} from "../../../../src/client/components/NavigationMenu";
 
 const EXPECTED_ORDER = [
   "autopilot",
@@ -93,7 +93,14 @@ describe("nav derivation", () => {
       expect(item.label.length).toBeGreaterThan(0);
       expect(item.shortLabel.length).toBeGreaterThan(0);
       expect(item.description.length).toBeGreaterThan(0);
-      expect(["Execution", "Intelligence", "Playbooks", "Platform", "Billing", "Marketing"]).toContain(item.category);
+      expect([
+        "Execution",
+        "Intelligence",
+        "Playbooks",
+        "Platform",
+        "Billing",
+        "Marketing",
+      ]).toContain(item.category);
       expect(typeof item.icon).toBe("function");
     }
   });

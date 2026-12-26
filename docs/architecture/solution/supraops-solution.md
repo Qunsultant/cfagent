@@ -57,6 +57,14 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+- **Manual-test elimination (#8606):** definition complete ->
+  generator emits contract/property/journey -> equivalence proof
+  (planted violation caught) -> manual archives same PR.
+  Policy Gate check (r) `_manual_census` derives manual per
+  capability family from the tree (no hand list, no lane script);
+  census delta named every PR, manual only shrinks,
+  shrink-required per touched capability. Generated tests run
+  through SupraOps QA generated-tests step, one pipeline.
 - **Manual census ratchet (#8643):** generation pipeline output
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,
