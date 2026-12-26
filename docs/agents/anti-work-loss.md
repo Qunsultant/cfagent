@@ -253,3 +253,16 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 3. **Delta Harvest Protocol**:
    - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
+
+
+### One-bundle approval + preview (#8818)
+
+Mechanical absorption needs zero manual input. Discard exceptions need
+at most one non-proposer, non-bot line approving the exact generated
+bundle: `Closure-Approval: bundle=<hash> sensitive=<count>:<set-hash>`
+(hash binds head/successors/merge commits/files/absorption/sensitive
+set; any change voids it). Proof FAIL posts named reasons plus that
+exact line; dispatch `preview_old_pr` posts the bundle and closes
+nothing, so approval + close happens once. Legacy per-file routes are
+verified only for in-flight PRs and retire after they clear. Policy in
+`config/ci/pr-closure.json`; logic in `scripts/ci/pr_closure/`.

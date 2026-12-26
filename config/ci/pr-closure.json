@@ -13,7 +13,15 @@
     "moved-evolved",
     "obsolete-generated"
   ],
-  "allowance": { "prefixes": ["changelog.d/", "docs/"], "suffixes": [".md"] },
+  "allowance": {
+    "prefixes": [
+      "changelog.d/",
+      "docs/"
+    ],
+    "suffixes": [
+      ".md"
+    ]
+  },
   "labels": {
     "superseded": {
       "color": "ededed",
@@ -31,5 +39,12 @@
     "old_text_file": "/tmp/old-pr-text.md",
     "proof_comment_file": "/tmp/superseded-proof.md",
     "successor_body_file": "/tmp/successor-body.md"
+  },
+  "bundle_approval": {
+    "marker": "Closure-Approval",
+    "hash_length": 16,
+    "bot_suffixes": [
+      "[bot]"
+    ]
   }
 }

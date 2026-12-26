@@ -15,6 +15,7 @@ pr-closed.yml is thin (trigger + permissions + env + one call):
     PYTHONPATH=scripts/ci python3 -m pr_closure watchdog --pr N ...
     PYTHONPATH=scripts/ci python3 -m pr_closure label-superseded --pr N
     PYTHONPATH=scripts/ci python3 -m pr_closure close-superseded --pr N
+    PYTHONPATH=scripts/ci python3 -m pr_closure preview --pr OLD  # post bundle, close nothing
 
 Legacy flags/verdicts are behavior-identical to
 verify_pr_closure.py; bundle replaces superseded_proof_bundle.sh;
@@ -47,6 +48,7 @@ from pr_closure.workflow_close import (
     run_close_superseded,
     run_label_superseded,
 )
+from pr_closure.workflow_preview import PreviewArgs, run_preview
 from pr_closure.workflow_watchdog import WatchdogArgs, run_watchdog
 
 
@@ -134,12 +136,22 @@ def _close_main(argv: List[str]) -> int:
     ))
 
 
+def _preview_main(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(prog="pr_closure preview")
+    parser.add_argument("--repo", default=None)
+    parser.add_argument("--pr", type=int,
+                        default=int(_env("OLD_PR", "0") or 0))
+    args = parser.parse_args(argv)
+    return run_preview(PreviewArgs(repo=_repo(args.repo), old_pr=args.pr))
+
+
 _SUBCOMMANDS = {
     "bundle": _bundle_main,
     "classify": _classify_main,
     "watchdog": _watchdog_main,
     "label-superseded": _label_main,
     "close-superseded": _close_main,
+    "preview": _preview_main,
 }
 
 
