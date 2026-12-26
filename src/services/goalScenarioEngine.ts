@@ -42,20 +42,22 @@ import {
   type GoalRecord,
   type ScenarioRecord,
 } from "./goalScenarioStore";
-import {
-  RESEARCH_CONFIG_DEFAULTS,
-  type ResearchConfig,
-} from "./researchConfig";
+import { RESEARCH_CONFIG_DEFAULTS, type ResearchConfig } from "./researchConfig";
 import { structureFamily, type Outlook } from "./researchGates";
-import {
-  valueAtHorizon,
-  type StructureEconomics,
-} from "./researchEconomics";
+import { valueAtHorizon, type StructureEconomics } from "./researchEconomics";
+import type { CatalystInfo, RegimeAssessment, ResearchDataProvider } from "./researchTypes";
+export type {
+  ScenarioShockGrid,
+  ScenarioConstraints,
+  ScenarioConfigSnapshot,
+  ScenarioDefinition,
+} from "./scenarioTypes";
 import type {
-  CatalystInfo,
-  RegimeAssessment,
-  ResearchDataProvider,
-} from "./researchPipeline";
+  ScenarioShockGrid,
+  ScenarioConstraints,
+  ScenarioConfigSnapshot,
+  ScenarioDefinition,
+} from "./scenarioTypes";
 
 /* ------------------------------------------------------------------ */
 /* Goal taxonomy                                                       */
@@ -197,57 +199,6 @@ export function isStructureAdmissibleForGoal(kind: GoalKind, structure: string):
 /* Scenario model + builder                                            */
 /* ------------------------------------------------------------------ */
 
-export interface ScenarioShockGrid {
-  /** Underlying price shocks, in percent (e.g. -10 = −10%). */
-  pricePct: number[];
-  /** Relative IV shifts (e.g. -0.3 = −30% IV), as valueAtHorizon takes them. */
-  ivShift: number[];
-  /** Horizon offsets, in days forward. */
-  daysForward: number[];
-}
-
-export interface ScenarioConstraints {
-  /** Total budget for the scenario, in dollars. */
-  budget?: number;
-  /** Maximum acceptable loss over the grid, in dollars. */
-  maxLoss?: number;
-  /** Risk budget as a fraction of portfolio value (0–1). */
-  riskBudgetPct?: number;
-  /** Contracts assumed for total-P&L figures. */
-  contracts?: number;
-  dteWindow?: { min: number; max: number };
-  liquidityFloor?: {
-    minOpenInterest?: number;
-    minVolume?: number;
-    /** Max (ask−bid)/mid per leg, in percent. */
-    maxSpreadPct?: number;
-  };
-}
-
-/** The ResearchConfig values a scenario depends on, snapshotted at build time. */
-export interface ScenarioConfigSnapshot {
-  riskFreeRate: number;
-  dividendYield: number;
-  feePerContract: number;
-  slippagePerContract: number;
-  minDte: number;
-  minOpenInterest: number;
-  minOptionVolume: number;
-  maxSpreadPct: number;
-  assignmentRiskDte: number;
-  rulesVersion: string;
-}
-
-export interface ScenarioDefinition {
-  goalKind: GoalKind;
-  /** Direction the scenario evaluates; defaults to the goal's outlook. */
-  direction: Outlook;
-  portfolioRef: { kind: "real" | "hypothetical"; ref?: string };
-  shocks: ScenarioShockGrid;
-  constraints: ScenarioConstraints;
-  configSnapshot: ScenarioConfigSnapshot;
-}
-
 export const DEFAULT_SHOCK_GRID: ScenarioShockGrid = {
   pricePct: [-15, -7.5, 0, 7.5, 15],
   ivShift: [-0.3, 0, 0.25],
@@ -310,16 +261,20 @@ export function buildScenario(input: {
  */
 export async function persistScenario(
   env: { AGENT_DB?: unknown } | undefined,
-  input: { userLogin?: string; goalId: string; scenario: ScenarioDefinition; status?: string }
+  input: { userLogin?: string; goalId: string; scenario: ScenarioDefinition; status?: string },
 ): Promise<ScenarioRecord | null> {
-  return createScenario(undefined, {
-    userLogin: input.userLogin,
-    goalId: input.goalId,
-    portfolioRef: input.scenario.portfolioRef,
-    shocks: input.scenario.shocks,
-    constraints: { ...input.scenario.constraints, configSnapshot: input.scenario.configSnapshot },
-    status: input.status,
-  }, env);
+  return createScenario(
+    undefined,
+    {
+      userLogin: input.userLogin,
+      goalId: input.goalId,
+      portfolioRef: input.scenario.portfolioRef,
+      shocks: input.scenario.shocks,
+      constraints: { ...input.scenario.constraints, configSnapshot: input.scenario.configSnapshot },
+      status: input.status,
+    },
+    env,
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -382,7 +337,7 @@ export function evaluateScenarioGrid(input: {
           ivShift,
           daysForward / 365,
           config.riskFreeRate,
-          config.dividendYield
+          config.dividendYield,
         );
         const pnlTotal = pnlPerUnit * 100 * contracts - perContractCost * contracts;
         cells.push({
@@ -463,7 +418,12 @@ export function evaluateScenarioGrid(input: {
 
   // Liquidity floor: per-leg OI / volume / spread where the data exists.
   const floor = constraints.liquidityFloor;
-  if (!floor || (floor.minOpenInterest === undefined && floor.minVolume === undefined && floor.maxSpreadPct === undefined)) {
+  if (
+    !floor ||
+    (floor.minOpenInterest === undefined &&
+      floor.minVolume === undefined &&
+      floor.maxSpreadPct === undefined)
+  ) {
     verdicts.push({
       constraint: "liquidity_floor",
       status: "not_evaluable",
@@ -497,7 +457,8 @@ export function evaluateScenarioGrid(input: {
       verdicts.push({
         constraint: "liquidity_floor",
         status: "not_evaluable",
-        detail: "At least one leg is missing the quote data the floor requires; not judged as a pass.",
+        detail:
+          "At least one leg is missing the quote data the floor requires; not judged as a pass.",
       });
     } else {
       verdicts.push({
@@ -556,7 +517,7 @@ export const DEFAULT_DISCOVERY_THRESHOLDS: DiscoveryThresholds = {
 
 export function discoveryThresholdsFromConfig(
   config: ResearchConfig,
-  overrides?: Partial<DiscoveryThresholds>
+  overrides?: Partial<DiscoveryThresholds>,
 ): DiscoveryThresholds {
   return {
     ...DEFAULT_DISCOVERY_THRESHOLDS,
@@ -625,7 +586,7 @@ function proposal(input: {
 export function discoverGoalsFromPortfolio(
   state: PortfolioDiscoveryState,
   thresholds: DiscoveryThresholds = DEFAULT_DISCOVERY_THRESHOLDS,
-  config?: ResearchConfig
+  config?: ResearchConfig,
 ): DiscoveredGoalProposal[] {
   const proposals: DiscoveredGoalProposal[] = [];
   if (!(state.totalValue > 0)) return proposals;
@@ -647,7 +608,7 @@ export function discoverGoalsFromPortfolio(
             `${symbol} is ${(weight * 100).toFixed(1)}% of portfolio value ($${value.toFixed(2)} of $${state.totalValue.toFixed(2)}), at/above the ${(thresholds.concentrationBreachPct * 100).toFixed(0)}% policy threshold.`,
           ],
           config,
-        })
+        }),
       );
     }
   }
@@ -665,14 +626,20 @@ export function discoverGoalsFromPortfolio(
             `Net beta-weighted delta $${state.netBetaDelta.toFixed(2)} is ${(deltaPct * 100).toFixed(1)}% of portfolio value, at/above the ${(thresholds.unhedgedDeltaPct * 100).toFixed(0)}% unhedged threshold.`,
           ],
           config,
-        })
+        }),
       );
     }
   }
 
   // Expiring legs + losing positions.
   for (const p of state.positions) {
-    if (p.kind === "option" && p.dte !== null && p.dte !== undefined && p.dte >= 0 && p.dte <= thresholds.expiringLegDte) {
+    if (
+      p.kind === "option" &&
+      p.dte !== null &&
+      p.dte !== undefined &&
+      p.dte >= 0 &&
+      p.dte <= thresholds.expiringLegDte
+    ) {
       proposals.push(
         proposal({
           kind: "repair",
@@ -682,10 +649,14 @@ export function discoverGoalsFromPortfolio(
             `${p.symbol} option position (qty ${p.quantity}) expires in ${p.dte} day(s)${p.expiry ? ` (${p.expiry})` : ""}, within the ${thresholds.expiringLegDte}-day expiring window.`,
           ],
           config,
-        })
+        }),
       );
     }
-    if (p.unrealizedPnlPct !== null && p.unrealizedPnlPct !== undefined && p.unrealizedPnlPct <= thresholds.losingPositionPct) {
+    if (
+      p.unrealizedPnlPct !== null &&
+      p.unrealizedPnlPct !== undefined &&
+      p.unrealizedPnlPct <= thresholds.losingPositionPct
+    ) {
       proposals.push(
         proposal({
           kind: "repair",
@@ -695,7 +666,7 @@ export function discoverGoalsFromPortfolio(
             `${p.symbol} position is ${(p.unrealizedPnlPct * 100).toFixed(1)}% unrealized, at/below the ${(thresholds.losingPositionPct * 100).toFixed(0)}% repair threshold.`,
           ],
           config,
-        })
+        }),
       );
     }
   }
@@ -707,7 +678,7 @@ export function discoverGoalsFromRegime(
   regime: RegimeAssessment,
   ivRank?: number | null,
   thresholds: DiscoveryThresholds = DEFAULT_DISCOVERY_THRESHOLDS,
-  config?: ResearchConfig
+  config?: ResearchConfig,
 ): { proposals: DiscoveredGoalProposal[]; limitations: string[] } {
   const proposals: DiscoveredGoalProposal[] = [];
   const limitations: string[] = [];
@@ -718,10 +689,13 @@ export function discoverGoalsFromRegime(
           kind: "directional",
           title: "Directional opportunity in a bull regime",
           trigger: "regime.trend",
-          evidence: [`Regime assessed as bull (as of ${new Date(regime.asOf).toISOString()}).`, ...regime.notes],
+          evidence: [
+            `Regime assessed as bull (as of ${new Date(regime.asOf).toISOString()}).`,
+            ...regime.notes,
+          ],
           direction: "bullish",
           config,
-        })
+        }),
       );
       break;
     case "bear":
@@ -730,10 +704,13 @@ export function discoverGoalsFromRegime(
           kind: "directional",
           title: "Directional (bearish) opportunity in a bear regime",
           trigger: "regime.trend",
-          evidence: [`Regime assessed as bear (as of ${new Date(regime.asOf).toISOString()}).`, ...regime.notes],
+          evidence: [
+            `Regime assessed as bear (as of ${new Date(regime.asOf).toISOString()}).`,
+            ...regime.notes,
+          ],
           direction: "bearish",
           config,
-        })
+        }),
       );
       break;
     case "chop":
@@ -742,25 +719,31 @@ export function discoverGoalsFromRegime(
           kind: "income",
           title: "Income opportunity in a range-bound regime",
           trigger: "regime.range_bound",
-          evidence: [`Regime assessed as chop/range-bound (as of ${new Date(regime.asOf).toISOString()}).`, ...regime.notes],
+          evidence: [
+            `Regime assessed as chop/range-bound (as of ${new Date(regime.asOf).toISOString()}).`,
+            ...regime.notes,
+          ],
           config,
-        })
+        }),
       );
       break;
     case "high_vol":
       if (ivRank === null || ivRank === undefined) {
         limitations.push(
-          "IV rank unavailable — high-vol regime cannot be distinguished into IV harvest vs. event play; proposing the event/volatility goal."
+          "IV rank unavailable — high-vol regime cannot be distinguished into IV harvest vs. event play; proposing the event/volatility goal.",
         );
         proposals.push(
           proposal({
             kind: "volatility_event",
             title: "Volatility opportunity in a high-vol regime",
             trigger: "regime.high_vol",
-            evidence: [`Regime assessed as high_vol (as of ${new Date(regime.asOf).toISOString()}).`, ...regime.notes],
+            evidence: [
+              `Regime assessed as high_vol (as of ${new Date(regime.asOf).toISOString()}).`,
+              ...regime.notes,
+            ],
             limitations: ["IV rank unavailable at discovery time."],
             config,
-          })
+          }),
         );
       } else if (ivRank >= thresholds.ivHarvestRank) {
         proposals.push(
@@ -773,7 +756,7 @@ export function discoverGoalsFromRegime(
               ...regime.notes,
             ],
             config,
-          })
+          }),
         );
       } else {
         proposals.push(
@@ -786,7 +769,7 @@ export function discoverGoalsFromRegime(
               ...regime.notes,
             ],
             config,
-          })
+          }),
         );
       }
       break;
@@ -809,7 +792,7 @@ export interface EventDiscoveryInput {
 export function discoverGoalsFromEvents(
   events: EventDiscoveryInput[],
   thresholds: DiscoveryThresholds = DEFAULT_DISCOVERY_THRESHOLDS,
-  config?: ResearchConfig
+  config?: ResearchConfig,
 ): { proposals: DiscoveredGoalProposal[]; limitations: string[] } {
   const proposals: DiscoveredGoalProposal[] = [];
   const limitations: string[] = [];
@@ -818,10 +801,15 @@ export function discoverGoalsFromEvents(
       // researchProviders pattern: no catalyst feed is wired on the
       // platform. Flag it per symbol — never invent catalysts.
       limitations.push(
-        `Catalyst feed unavailable for ${ev.symbol} — catalyst-based discovery not evaluated (no feed is wired; nothing was fabricated).`
+        `Catalyst feed unavailable for ${ev.symbol} — catalyst-based discovery not evaluated (no feed is wired; nothing was fabricated).`,
       );
     }
-    if (ev.earningsInDays !== null && ev.earningsInDays !== undefined && ev.earningsInDays >= 0 && ev.earningsInDays <= thresholds.eventWindowDays) {
+    if (
+      ev.earningsInDays !== null &&
+      ev.earningsInDays !== undefined &&
+      ev.earningsInDays >= 0 &&
+      ev.earningsInDays <= thresholds.eventWindowDays
+    ) {
       proposals.push(
         proposal({
           kind: "volatility_event",
@@ -831,10 +819,15 @@ export function discoverGoalsFromEvents(
             `${ev.symbol} earnings in ${ev.earningsInDays} day(s), inside the ${thresholds.eventWindowDays}-day event window.`,
           ],
           config,
-        })
+        }),
       );
     }
-    if (ev.exDivInDays !== null && ev.exDivInDays !== undefined && ev.exDivInDays >= 0 && ev.exDivInDays <= thresholds.eventWindowDays) {
+    if (
+      ev.exDivInDays !== null &&
+      ev.exDivInDays !== undefined &&
+      ev.exDivInDays >= 0 &&
+      ev.exDivInDays <= thresholds.eventWindowDays
+    ) {
       proposals.push(
         proposal({
           kind: "income",
@@ -844,7 +837,7 @@ export function discoverGoalsFromEvents(
             `${ev.symbol} ex-dividend date in ${ev.exDivInDays} day(s), inside the ${thresholds.eventWindowDays}-day event window.`,
           ],
           config,
-        })
+        }),
       );
     }
   }
@@ -897,7 +890,8 @@ export async function runGoalScenarioDiscovery(input: {
   limitations: string[];
   regime: RegimeAssessment;
 }> {
-  const thresholds = input.thresholds ?? discoveryThresholdsFromConfig(input.config ?? RESEARCH_CONFIG_DEFAULTS);
+  const thresholds =
+    input.thresholds ?? discoveryThresholdsFromConfig(input.config ?? RESEARCH_CONFIG_DEFAULTS);
   const limitations: string[] = [];
 
   const proposals = input.portfolio
@@ -905,12 +899,17 @@ export async function runGoalScenarioDiscovery(input: {
     : [];
   if (!input.portfolio) {
     limitations.push(
-      "Portfolio state not supplied; portfolio discovery triggers (concentration, unhedged delta, expiring legs, repair) were skipped, not assumed healthy."
+      "Portfolio state not supplied; portfolio discovery triggers (concentration, unhedged delta, expiring legs, repair) were skipped, not assumed healthy.",
     );
   }
 
   const regime = await input.provider.getRegime();
-  const fromRegime = discoverGoalsFromRegime(regime, input.ivRank ?? null, thresholds, input.config);
+  const fromRegime = discoverGoalsFromRegime(
+    regime,
+    input.ivRank ?? null,
+    thresholds,
+    input.config,
+  );
   proposals.push(...fromRegime.proposals);
   limitations.push(...fromRegime.limitations);
 
@@ -943,19 +942,28 @@ export async function runGoalScenarioDiscovery(input: {
 export async function persistDiscoveredGoals(
   env: { AGENT_DB?: unknown } | undefined,
   userLogin: string,
-  proposals: DiscoveredGoalProposal[]
+  proposals: DiscoveredGoalProposal[],
 ): Promise<GoalRecord[]> {
   const created: GoalRecord[] = [];
   for (const p of proposals) {
-    const goal = await createGoal(undefined, {
+    const goal = await createGoal(
+      undefined,
+      {
+        userLogin,
+        kind: p.kind,
+        title: p.title,
+        source: "discovered",
+        status: "proposed",
+        payload: { trigger: p.trigger, evidence: p.evidence, limitations: p.limitations },
+      },
+      env,
+    );
+    await persistScenario(env, {
       userLogin,
-      kind: p.kind,
-      title: p.title,
-      source: "discovered",
+      goalId: goal.id,
+      scenario: p.scenario,
       status: "proposed",
-      payload: { trigger: p.trigger, evidence: p.evidence, limitations: p.limitations },
-    }, env);
-    await persistScenario(env, { userLogin, goalId: goal.id, scenario: p.scenario, status: "proposed" });
+    });
     created.push(goal);
   }
   return created;

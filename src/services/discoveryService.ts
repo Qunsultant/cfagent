@@ -45,12 +45,12 @@ import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import type { TradingMode } from "../config/modeSwitch";
 import { platformChainSource, type ITradingPlatform } from "../trading";
-import { getSymbolEventCalendar, toEventCalendarInfo, type SymbolEventCalendar } from "./eventCalendar";
 import {
-  bindYahooHistoryDeps,
-  resolveYahooHistoryProvider,
-  type DataProvider,
-} from "../trading";
+  getSymbolEventCalendar,
+  toEventCalendarInfo,
+  type SymbolEventCalendar,
+} from "./eventCalendar";
+import { bindYahooHistoryDeps, resolveYahooHistoryProvider, type DataProvider } from "../trading";
 import type { CaptureBlobStorage } from "../trading";
 import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
@@ -88,10 +88,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import { OptionsDataAgent, type OptionsDataSnapshot } from "../trading";
 import { DynamicOptionsScreener } from "../trading";
-import {
-  computeIvStats,
-  type IvStats,
-} from "../trading";
+import { computeIvStats, type IvStats } from "../trading";
 import {
   type DiscoverySetupItem,
   type DiscoverySetupStore,
@@ -102,17 +99,14 @@ import {
   type OptionsDiscoveryPorts,
 } from "../data/createOptionsDiscoveryPorts";
 import type { IvHistoryStore } from "../data/ivHistoryPorts";
-import {
-  classifyDiscoveryDeltas,
-  type DiscoveryDelta,
-} from "../trading";
+import { classifyDiscoveryDeltas, type DiscoveryDelta } from "../trading";
 import type { PipelineResult } from "../trading";
 import type { StrategyRequest } from "../trading";
 import type { OptionChainSource } from "../trading";
 // Issue #290: the trading boundary index is the only path out of src/trading.
 import { alpacaTradingSide } from "../trading";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -220,7 +214,8 @@ export async function runDiscovery(
         continue;
       }
       const bars = (await deps.fetchBars(symbol)) ?? [];
-      const spot = bars.length > 0 ? bars[bars.length - 1].close : snapshot.contracts[0].underlyingPrice;
+      const spot =
+        bars.length > 0 ? bars[bars.length - 1].close : snapshot.contracts[0].underlyingPrice;
       const chain = chainAggregatesFromContracts(snapshot.contracts, spot);
       // Issue #18: the calendar is fetched once, up front — the
       // characterization's event signals read the same projection
@@ -299,7 +294,10 @@ export async function runDiscovery(
         built.request,
         gate,
         request.profileBias && request.profileBias.preferredTypes.length > 0
-          ? { preferredTypes: request.profileBias.preferredTypes, points: discoveryConfig.profileBiasPoints }
+          ? {
+              preferredTypes: request.profileBias.preferredTypes,
+              points: discoveryConfig.profileBiasPoints,
+            }
           : undefined,
       );
       const best = expression.pick.best;
@@ -350,7 +348,11 @@ export async function runDiscovery(
   const previous = await deps.store.latestForScope(request.scopeKey, {
     userLogin: request.userLogin,
   });
-  const deltas = classifyDiscoveryDeltas(previous?.items ?? [], items, discoveryConfig.deltaScoreThreshold);
+  const deltas = classifyDiscoveryDeltas(
+    previous?.items ?? [],
+    items,
+    discoveryConfig.deltaScoreThreshold,
+  );
 
   const run = await deps.store.save({
     createdAt: now.toISOString(),
@@ -389,11 +391,17 @@ export function discoveryBrokerStageInput(
   env: Env,
   overrideEnv?: TradingMode,
 ): BrokerStageInput | null {
-  const rawOverride = String(overrideEnv ?? "").trim().toLowerCase();
+  const rawOverride = String(overrideEnv ?? "")
+    .trim()
+    .toLowerCase();
   const canonicalOverride =
-    rawOverride === "test" ? "paper" :
-    rawOverride === "prod" ? "live" :
-    rawOverride === "paper" || rawOverride === "live" ? rawOverride : undefined;
+    rawOverride === "test"
+      ? "paper"
+      : rawOverride === "prod"
+        ? "live"
+        : rawOverride === "paper" || rawOverride === "live"
+          ? rawOverride
+          : undefined;
   switch (platformId) {
     case "etrade":
       return {
@@ -667,8 +675,12 @@ export function createDiscoveryService(args: {
     discoverySetupRuns: {
       save: async (input: import("../data/discoverySetupPorts").DiscoverySetupRunInput) =>
         (await ensureOptionsPorts()).discoverySetupRuns.save(input),
-      list: async (options?: { limit?: number; offset?: number; scopeKey?: string; userLogin?: string }) =>
-        (await ensureOptionsPorts()).discoverySetupRuns.list(options),
+      list: async (options?: {
+        limit?: number;
+        offset?: number;
+        scopeKey?: string;
+        userLogin?: string;
+      }) => (await ensureOptionsPorts()).discoverySetupRuns.list(options),
       get: async (id: string, options?: { userLogin?: string }) =>
         (await ensureOptionsPorts()).discoverySetupRuns.get(id, options),
       latestForScope: async (scopeKey: string, options?: { userLogin?: string }) =>
@@ -676,10 +688,12 @@ export function createDiscoveryService(args: {
       prune: async (now: Date) => (await ensureOptionsPorts()).discoverySetupRuns.prune(now),
     },
     discoveryAlerts: {
-      hasAlerted: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["hasAlerted"]>) =>
-        (await ensureOptionsPorts()).discoveryAlerts.hasAlerted(...a),
-      countForDay: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["countForDay"]>) =>
-        (await ensureOptionsPorts()).discoveryAlerts.countForDay(...a),
+      hasAlerted: async (
+        ...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["hasAlerted"]>
+      ) => (await ensureOptionsPorts()).discoveryAlerts.hasAlerted(...a),
+      countForDay: async (
+        ...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["countForDay"]>
+      ) => (await ensureOptionsPorts()).discoveryAlerts.countForDay(...a),
       record: async (input: import("../data/discoveryAlertPorts").DiscoveryAlertRecordInput) =>
         (await ensureOptionsPorts()).discoveryAlerts.record(input),
       list: async (scopeKey: string, options?: { limit?: number }) =>
@@ -804,7 +818,10 @@ function buildAlertSenders(env: Env): DiscoveryAlertChannelSender[] {
   if (record.SLACK_WEBHOOK_URL) senders.push(slackWebhookAlertSender(record.SLACK_WEBHOOK_URL));
   if (record.DISCOVERY_ALERT_WEBHOOK_URL && record.DISCOVERY_ALERT_WEBHOOK_SECRET) {
     senders.push(
-      signedWebhookAlertSender(record.DISCOVERY_ALERT_WEBHOOK_URL, record.DISCOVERY_ALERT_WEBHOOK_SECRET),
+      signedWebhookAlertSender(
+        record.DISCOVERY_ALERT_WEBHOOK_URL,
+        record.DISCOVERY_ALERT_WEBHOOK_SECRET,
+      ),
     );
   }
   return senders;
@@ -843,7 +860,9 @@ export function formatDiscoveryRunSummary(outcome: DiscoveryRunOutcome): string 
   for (const e of errors) {
     lines.push(`▸ ${e.symbol} — error: ${e.message}`);
   }
-  const notable = deltas.filter((d) => d.kind === "NEW" || d.kind === "STRENGTHENED" || d.kind === "GONE");
+  const notable = deltas.filter(
+    (d) => d.kind === "NEW" || d.kind === "STRENGTHENED" || d.kind === "GONE",
+  );
   if (notable.length > 0) {
     lines.push(
       `Changes vs the previous comparable run: ${notable.map((d) => `${d.symbol} ${d.thesis} ${d.kind}`).join("; ")}.`,
@@ -851,4 +870,3 @@ export function formatDiscoveryRunSummary(outcome: DiscoveryRunOutcome): string 
   }
   return lines.join("\n");
 }
-

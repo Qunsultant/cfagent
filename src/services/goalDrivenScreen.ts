@@ -40,12 +40,11 @@ import type {
   ScreenedStockItem,
   Env,
 } from "../types";
-import type { Outlook } from "./researchGates";
+import type { Outlook } from "./researchTypes";
 import type { GoalKind } from "./goalScenarioStore";
-import {
-  GOAL_TAXONOMY,
-  type ScenarioDefinition,
-} from "./goalScenarioEngine";
+export type { GoalDrivenScreenResult, GoalScreenHit, GoalScreenPlan } from "./goalScreenPlanTypes";
+import type { GoalDrivenScreenResult, GoalScreenHit, GoalScreenPlan } from "./goalScreenPlanTypes";
+import { GOAL_TAXONOMY, type ScenarioDefinition } from "./goalScenarioEngine";
 import type {
   DynamicOptionsScreener,
   ScreeningProviderAssetClass,
@@ -58,7 +57,7 @@ import {
   type ScreenerTaskLedger,
 } from "./screenerTaskLedger";
 import { goalStockSpecFromPlan } from "../workflows/goalStockScreenSpec";
-import type { StockScreenRunSpec } from "../workflows/stockScreenRunSpec";
+import { type StockScreenRunSpec } from "../workflows/stockScreenSpecTypes";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
 
@@ -69,13 +68,12 @@ import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
  */
 export type GoalScreenProvider = GoalScreenCommand["provider"];
 import type { OptionsCanonicalStore } from "./optionsServeRecord";
-import {
-  createOptionsScreenPorts,
-  optionsArtifactKey,
-  type OptionsDeliverFn,
-  type OptionsShapeReportFn,
-  type OptionsStageStorage,
-} from "../workflows/optionsScreenPorts";
+import { createOptionsScreenPorts, optionsArtifactKey } from "../workflows/optionsScreenPorts";
+import type {
+  OptionsDeliverFn,
+  OptionsShapeReportFn,
+  OptionsStageStorage,
+} from "../workflows/optionsScreenPortTypes";
 import { runOptionsScreenViaEngine } from "../workflows/optionsScreenEngine";
 import { getOtelJobPipelineObservers } from "../observability/otelJobPipelineObservers";
 import {
@@ -85,10 +83,9 @@ import {
 } from "./goalLegHostDispatch";
 import {
   aggregateShardResults,
-  runStockScreenViaEngine,
   type RunStockScreenViaEngine,
   type RunStockScreenViaEngineInput,
-} from "../workflows/runStockScreenViaEngine";
+} from "../workflows/stockScreenEnginePort";
 import type { ScannedStock } from "../trading";
 import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
@@ -326,8 +323,7 @@ export interface StockWorkflowDeps {
 function scannedStockToScreenedItem(scanned: ScannedStock, timestamp: string): ScreenedStockItem {
   const price = scanned.lastPrice;
   const changePercent = scanned.changePercent;
-  const previousClose =
-    changePercent === -100 ? price : price / (1 + changePercent / 100);
+  const previousClose = changePercent === -100 ? price : price / (1 + changePercent / 100);
   const signal =
     scanned.signal === "BULLISH_MOMENTUM" ||
     scanned.signal === "OVERSOLD_BOUNCE" ||
@@ -397,7 +393,12 @@ export async function runGoalStockLegViaWorkflow(args: {
     goalId: args.idempotencyKey,
     userLogin: args.userLogin,
   });
-  const runStockScreen = stock.runStockScreen ?? runStockScreenViaEngine;
+  const runStockScreen = stock.runStockScreen;
+  if (!runStockScreen) {
+    throw new Error(
+      "stock workflow: no runStockScreen runner injected - the composition root supplies runStockScreenViaEngine",
+    );
+  }
   const outcome = await runStockScreen({
     env: stock.env,
     spec,
@@ -418,9 +419,7 @@ export async function runGoalStockLegViaWorkflow(args: {
   });
   const aggregate = aggregateShardResults(outcome.results, "ALL");
   if (!aggregate.success) {
-    throw new Error(
-      `stock leg failed: ${aggregate.error ?? "no shard succeeded"}`,
-    );
+    throw new Error(`stock leg failed: ${aggregate.error ?? "no shard succeeded"}`);
   }
   // One hit per symbol: a symbol matched in two shards (overlapping
   // index memberships) is a single hit, first shard wins.
@@ -454,15 +453,6 @@ export async function runGoalStockLegViaWorkflow(args: {
 /* Screen plan                                                         */
 /* ------------------------------------------------------------------ */
 
-export interface GoalScreenPlan {
-  goalKind: GoalKind;
-  outlook: Outlook;
-  /** Taxonomy default structures for the goal (gate-admissible families). */
-  structures: string[];
-  stockFilter: StockScreenerFilter;
-  optionsFilter: OptionScreenerFilter;
-}
-
 const MOMENTUM_BY_OUTLOOK: Record<string, NonNullable<StockScreenerFilter["momentum"]>> = {
   bullish: "bullish_breakout",
   bearish: "bearish_pullback",
@@ -494,7 +484,7 @@ export function buildGoalScreenPlan(
     symbols?: string[];
     baseStockFilter?: StockScreenerFilter;
     baseOptionsFilter?: OptionScreenerFilter;
-  }
+  },
 ): GoalScreenPlan {
   const taxonomy = GOAL_TAXONOMY[scenario.goalKind];
   // Issue #1963 (correction): an "unknown" direction is the no-thesis
@@ -541,67 +531,8 @@ export function buildGoalScreenPlan(
 /* Unified run                                                         */
 /* ------------------------------------------------------------------ */
 
-export interface GoalScreenHit {
-  assetClass: ScreeningProviderAssetClass;
-  providerId: string;
-  symbol: string;
-  /** Plan structures this underlying is a candidate for (options hits). */
-  structures?: string[];
-}
-
-export interface GoalDrivenScreenResult {
-  goalKind: GoalKind;
-  outlook: Outlook;
-  plan: GoalScreenPlan;
-  /** Issue #2882: canonical stock-leg spec, present when stocks were requested. Additive record only — execution stays goal-owned. */
-  stockSpec?: StockScreenRunSpec;
-  status: "complete" | "partial" | "failed";
-  hits: GoalScreenHit[];
-  counts: {
-    stocksScanned: number;
-    stocksMatched: number;
-    optionsUnderlyingsScanned: number;
-    optionsContractsMatched: number;
-    hits: number;
-  };
-  /** Present whenever any requested asset class failed (screenerEvents qualification). */
-  partial?: {
-    failedClasses: ScreeningProviderAssetClass[];
-    reasons: Record<string, string>;
-  };
-  completedAt: string;
-  /** Issue #1571: the data provider that produced this run's stock
-   *  leg. Absent keeps the default (listings-feed) shape. */
-  provider?: string;
-  /** Issue #4436: the run's explicit Yahoo data mode, when the stock
-   *  leg ran under one — carried so the PDF provenance and the Runs
-   *  read surface name the mode (delayed quotes, stocks only,
-   *  testing framing for full-dataset), never a broker's live run.
-   *  Replaces the #1571 E*TRADE-named fallback marker. */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
-  /** Issue #1998: persisted-gather summary for the stock leg, when
-   *  the leg ran through the gather hook. Absent = no gather (the
-   *  leg refused technical filters or did not need them). */
-  gather?: import("../types").StockScreenGatherSummary;
-  /** Issue #1335: stored report artifacts (PDF + XLSX + CSV), set by
-   *  the agent after the run completes — 0-hit runs included. Each
-   *  format records its own generated/failed state; a failed artifact
-   *  never fails the run. */
-  pdfKey?: string;
-  pdfStatus?: "generated" | "failed";
-  pdfError?: string;
-  xlsxKey?: string;
-  xlsxStatus?: "generated" | "failed";
-  xlsxError?: string;
-  csvKey?: string;
-  csvStatus?: "generated" | "failed";
-  csvError?: string;
-}
-
 /** One leg's outcome for the assembler: its ScreeningResult, or the error it threw. */
-export type GoalLegOutcome =
-  | { result: ScreeningResult }
-  | { error: string };
+export type GoalLegOutcome = { result: ScreeningResult } | { error: string };
 
 /**
  * Issue #6072 (#4437 slice 6d-a) — the goal stock leg's input, as the
@@ -716,8 +647,7 @@ export function assembleGoalScreenResult(input: {
       (legResult.status === "no_universe" || legResult.validationError)
     ) {
       failedClasses.push(assetClass);
-      reasons[assetClass] =
-        legResult.validationError ?? "stock universe unavailable (no_universe)";
+      reasons[assetClass] = legResult.validationError ?? "stock universe unavailable (no_universe)";
       continue;
     }
     if (screened.assetClass === "stocks") {
@@ -731,7 +661,11 @@ export function assembleGoalScreenResult(input: {
       counts.stocksScanned = result.totalScanned ?? 0;
       counts.stocksMatched = result.matchedCount ?? result.stocks?.length ?? 0;
       for (const stock of result.stocks ?? []) {
-        hits.push({ assetClass: "stocks", providerId: screened.providerId, symbol: stock.symbol });
+        hits.push({
+          assetClass: "stocks",
+          providerId: screened.providerId,
+          symbol: stock.symbol,
+        });
       }
     } else {
       const result = screened.result as {
@@ -777,9 +711,7 @@ export function assembleGoalScreenResult(input: {
     hits,
     counts,
     ...(stockGather ? { gather: stockGather } : {}),
-    ...(failedClasses.length > 0
-      ? { partial: { failedClasses, reasons } }
-      : {}),
+    ...(failedClasses.length > 0 ? { partial: { failedClasses, reasons } } : {}),
     completedAt: (input.now ?? new Date()).toISOString(),
   };
 }
@@ -857,17 +789,27 @@ export async function runGoalDrivenScreen(input: {
                 idempotencyKey: input.idempotencyKey,
                 ...(input.goalLegHost ? { host: input.goalLegHost } : {}),
               })
-            : await input.registry.screen({ assetClass: "options", filter: plan.optionsFilter });
+            : await input.registry.screen({
+                assetClass: "options",
+                filter: plan.optionsFilter,
+              });
       outcomes[assetClass] = { result: screened };
     } catch (err) {
-      outcomes[assetClass] = { error: err instanceof Error ? err.message : String(err) };
+      outcomes[assetClass] = {
+        error: err instanceof Error ? err.message : String(err),
+      };
     }
   }
 
   // Issue #6072 — the accumulation (status, hits, counts, partial)
   // lives in assembleGoalScreenResult, shared with the goal
   // composition's `goal.assemble` step.
-  return assembleGoalScreenResult({ plan, requested, outcomes, now: input.now });
+  return assembleGoalScreenResult({
+    plan,
+    requested,
+    outcomes,
+    now: input.now,
+  });
 }
 
 /**
@@ -925,9 +867,13 @@ export async function runGoalDrivenScreenWithLedger(input: {
   stockWorkflow?: StockWorkflowDeps;
   environment?: TradingMode;
   provider?: GoalScreenProvider;
-}): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }> {
+}): Promise<{
+  task: ScreenerTask;
+  executed: boolean;
+  result?: GoalDrivenScreenResult;
+}> {
   const existing = (await input.ledger.list(200)).find(
-    (t) => t.idempotencyKey === input.idempotencyKey
+    (t) => t.idempotencyKey === input.idempotencyKey,
   );
   // Issue #5269 — only a TERMINAL record is a duplicate delivery:
   // the run settled, and the record is the run. An ACTIVE record
@@ -965,7 +911,7 @@ export async function runGoalDrivenScreenWithLedger(input: {
   try {
     result = await runGoalDrivenScreen({
       registry: input.registry,
-    ...(input.stockProviderId ? { stockProviderId: input.stockProviderId } : {}),
+      ...(input.stockProviderId ? { stockProviderId: input.stockProviderId } : {}),
       scenario: input.scenario,
       assetClasses: input.assetClasses,
       symbols: input.symbols,
@@ -986,7 +932,7 @@ export async function runGoalDrivenScreenWithLedger(input: {
     await input.ledger.fail(task.id, message);
     const escalated = await input.ledger.escalate(
       task.id,
-      "goal-driven screen threw unexpectedly; awaiting human review"
+      "goal-driven screen threw unexpectedly; awaiting human review",
     );
     return { task: escalated, executed: true };
   }
@@ -1000,7 +946,7 @@ export async function runGoalDrivenScreenWithLedger(input: {
     await input.ledger.fail(task.id, reasons);
     const escalated = await input.ledger.escalate(
       task.id,
-      "goal-driven screen failed on every requested asset class; awaiting human review"
+      "goal-driven screen failed on every requested asset class; awaiting human review",
     );
     return { task: escalated, executed: true, result };
   }
@@ -1017,7 +963,7 @@ export async function runGoalDrivenScreenWithLedger(input: {
       qualificationPresent: partial ? result.partial !== undefined : false,
       error: null,
     },
-    result.completedAt
+    result.completedAt,
   );
   const completed = await input.ledger.complete(task.id, {
     runTimestamp: result.completedAt,

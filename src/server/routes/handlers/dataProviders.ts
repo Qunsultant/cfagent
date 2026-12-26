@@ -62,6 +62,7 @@
  */
 
 import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
+import { createETradeService } from "../../../services/etrade";
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
@@ -95,10 +96,7 @@ import {
 import type { ProviderConfigStore } from "../../../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import type {
-  FeedDatasetArtifact,
-  FeedDatasetStore,
-} from "@supra/tap";
+import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import {
   buildFeedJobRegistry,
@@ -126,15 +124,8 @@ import {
   loadFeedJobConfigSnapshotOrDefaults,
   type ResolvedFeedJobConfig,
 } from "@supra/tap";
-import {
-  createFeedJobConfigAdapter,
-  ensureFeedJobConfigSchema,
-} from "@supra/tap";
-import {
-  assertFeedJobConfigKey,
-  parseFeedJobConfigRow,
-  type FeedJobConfigRow,
-} from "@supra/tap";
+import { createFeedJobConfigAdapter, ensureFeedJobConfigSchema } from "@supra/tap";
+import { assertFeedJobConfigKey, parseFeedJobConfigRow, type FeedJobConfigRow } from "@supra/tap";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
@@ -156,7 +147,11 @@ import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,
 } from "../../../supra/supraflo/adapters/generatePipelineJobs";
-import { DELIVER_JOB_CODES, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView } from "@supra/pub/jobs";
+import {
+  DELIVER_JOB_CODES,
+  DELIVER_PIPELINE_CATALOG,
+  type DeliverJobSurfaceView,
+} from "@supra/pub/jobs";
 import { PIPELINE_CHAIN_CODES } from "../../../supra/supraflo/core/pipelineChains";
 import {
   CHAIN_PIPELINE_CATALOG,
@@ -213,11 +208,7 @@ export interface DataProviderRoutesDeps {
    */
   userLogin: string;
   /** Single owner of audit-row inserts (issue #270), bound by the orchestrator. */
-  recordAudit(
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>
-  ): Promise<unknown>;
+  recordAudit(type: string, agent: string, payload: Record<string, unknown>): Promise<unknown>;
   /**
    * The real verify check for a provider id; undefined = no adapter
    * wired. Optional: when the host binds none, the module default
@@ -324,7 +315,11 @@ const LIFECYCLE_ACTIONS: readonly ProviderLifecycleAction[] = [
 /** The platform registry over the built-in adapters (servability probes). */
 function buildPlatformRegistry(deps: DataProviderRoutesDeps): DataProviderRegistry {
   const registry = new DataProviderRegistry();
-  registry.register(createETradeDataProviderFromEnv(deps.env, deps.userLogin));
+  registry.register(
+    createETradeDataProviderFromEnv(deps.env, deps.userLogin, {
+      etradeServiceFactory: createETradeService,
+    }),
+  );
   // #1247: the Public adapter is registered AVAILABLE — servability
   // still gates on the config store's lifecycle state, so it serves
   // nothing until an operator configures → verifies → enables it.
@@ -360,11 +355,15 @@ export function buildDataProviderVerifier(
   userLogin: string,
   providerId: string,
   credentialRef?: string | null,
-  outcomeRecorderOverride?: FetchOutcomeRecorder
+  outcomeRecorderOverride?: FetchOutcomeRecorder,
 ): ProviderVerifier | undefined {
   const outcomeRecorder = outcomeRecorderOverride;
   if (providerId === "etrade") {
-    return async () => verifyETradeDataProvider(env, userLogin, { outcomeRecorder });
+    return async () =>
+      verifyETradeDataProvider(env, userLogin, {
+        outcomeRecorder,
+        etradeServiceFactory: createETradeService,
+      });
   }
   if (providerId === "public") {
     return async () =>
@@ -395,7 +394,7 @@ function noAdapterVerifier(providerId: string): ProviderVerifier {
 function routeServability(
   registry: DataProviderRegistry,
   configs: ProviderConfigRecord[],
-  routes: Awaited<ReturnType<ProviderConfigStore["listCapabilityRoutes"]>>
+  routes: Awaited<ReturnType<ProviderConfigStore["listCapabilityRoutes"]>>,
 ) {
   return routes.map((route) => {
     try {
@@ -435,13 +434,11 @@ async function providerView(
   analyzeJobs?: unknown,
   generateJobs?: unknown,
   deliverJobs?: unknown,
-  pipelineChains?: unknown
+  pipelineChains?: unknown,
 ) {
   const adapter = registry.get(record.id);
   const serving = routeViews.some(
-    (r) =>
-      r.resolves &&
-      (r.resolvedPrimaryId === record.id || r.resolvedGapFillId === record.id)
+    (r) => r.resolves && (r.resolvedPrimaryId === record.id || r.resolvedGapFillId === record.id),
   );
   return {
     id: record.id,
@@ -472,7 +469,13 @@ async function providerView(
     // derivation runs over the D1 capture log through the port.
     health: capturePort
       ? await aggregateProviderHealthViaPort(capturePort, CAPTURE_TENANT_ID, record.id)
-      : { status: "no-data" as const, totalCaptures: 0, recentSuccesses: 0, recentFailures: 0, lastCaptureAt: null },
+      : {
+          status: "no-data" as const,
+          totalCaptures: 0,
+          recentSuccesses: 0,
+          recentFailures: 0,
+          lastCaptureAt: null,
+        },
     // #3530 (S1): feed-job status for this provider's dataset —
     // the job's last run outcome, rows persisted, snapshot age,
     // and the never-run state before the first run. Null when no
@@ -518,14 +521,10 @@ const CAPTURE_TENANT_ID = DEPLOYMENT_DEFAULT_TENANT_ID;
 /* #3530 S1 — feed jobs: registry/wiring resolution + status view      */
 /* ------------------------------------------------------------------ */
 
-async function feedRegistryFor(
-  deps: DataProviderRoutesDeps,
-): Promise<FeedJobRegistry> {
+async function feedRegistryFor(deps: DataProviderRoutesDeps): Promise<FeedJobRegistry> {
   const feedJobConfig = await feedJobConfigFor(deps);
   const knobs: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    deps.env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(deps.env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") knobs[key] = value;
   }
   return buildFeedJobRegistry(feedJobConfig.mergedKnobs(knobs));
@@ -542,10 +541,7 @@ async function feedRegistryFor(
  * stale registry: the GET registry is built from the same snapshot,
  * and the POST registry predates the writes.
  */
-function feedJobConfigJobs(
-  snapshot: ResolvedFeedJobConfig,
-  registry: FeedJobRegistry,
-) {
+function feedJobConfigJobs(snapshot: ResolvedFeedJobConfig, registry: FeedJobRegistry) {
   const rows = registry.list().map((def) => ({
     id: def.id,
     sourceId: def.sourceId,
@@ -584,10 +580,7 @@ function feedJobConfigJobs(
  * A store failure degrades to the legacy list — never a 500, never
  * a lockout — exactly as before.
  */
-async function isFeedJobConfigOperator(
-  env: unknown,
-  login: string | null,
-): Promise<boolean> {
+async function isFeedJobConfigOperator(env: unknown, login: string | null): Promise<boolean> {
   if (!login) return false;
   const tenantId = resolveIaaaTenant(env as Partial<Env> | null | undefined);
   let kv: KvLike | undefined;
@@ -622,24 +615,18 @@ async function isFeedJobConfigOperator(
  * file defaults (logged, never fails the request); an invalid
  * stored row still throws, by name.
  */
-async function feedJobConfigFor(
-  deps: DataProviderRoutesDeps,
-): Promise<ResolvedFeedJobConfig> {
+async function feedJobConfigFor(deps: DataProviderRoutesDeps): Promise<ResolvedFeedJobConfig> {
   if (!deps.feedJobConfig) {
-    deps.feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(
-      deps.env,
-      (err) =>
-        structuredLog.warn("data_providers.feed_job_config_load_failed", {
-          message: `[data-providers] feed-job config could not be read — serving this request on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
-        }),
+    deps.feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(deps.env, (err) =>
+      structuredLog.warn("data_providers.feed_job_config_load_failed", {
+        message: `[data-providers] feed-job config could not be read — serving this request on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
+      }),
     );
   }
   return deps.feedJobConfig;
 }
 
-function feedDatasetStoreFor(
-  deps: DataProviderRoutesDeps,
-): FeedDatasetStore | null {
+function feedDatasetStoreFor(deps: DataProviderRoutesDeps): FeedDatasetStore | null {
   if (deps.feedDatasetStore !== undefined) return deps.feedDatasetStore;
   return createFeedDatasetAdapter(deps.env);
 }
@@ -679,9 +666,7 @@ async function feedViewFor(
 /* #3535 — the pipeline host door + the per-provider feed-jobs view    */
 /* ------------------------------------------------------------------ */
 
-function feedPipelineDoorFor(
-  deps: DataProviderRoutesDeps,
-): FeedPipelineDoorLike | null {
+function feedPipelineDoorFor(deps: DataProviderRoutesDeps): FeedPipelineDoorLike | null {
   if (deps.feedPipelineDoor !== undefined) return deps.feedPipelineDoor;
   // Issue #6796 — the default is the Worker-side dispatcher,
   // not the ScheduledAgent DO stub. The dispatcher already
@@ -694,7 +679,11 @@ function feedPipelineDoorFor(
     ...dispatcher,
     startFeedPipelineJobDispatch: async (jobId, opts) => {
       const started = await dispatcher.startPipelineJobDispatch(jobId, opts);
-      return { jobId, dispatchId: started.dispatchId, residency: started.residency };
+      return {
+        jobId,
+        dispatchId: started.dispatchId,
+        residency: started.residency,
+      };
     },
     awaitFeedPipelineJobDispatch: (jobId, dispatchId, residency) =>
       dispatcher.awaitPipelineJobDispatchOutcome(jobId, dispatchId, residency),
@@ -770,11 +759,7 @@ async function boundedFeedDispatch<T>(
   const timeouts = (await feedJobConfigFor(deps)).timeouts;
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   try {
-    return await withFeedDeadline(
-      work(),
-      boundMs,
-      FEED_JOB_CODES.deadlineExceeded,
-    );
+    return await withFeedDeadline(work(), boundMs, FEED_JOB_CODES.deadlineExceeded);
   } catch (error) {
     if (error instanceof FeedJobTimeoutError) {
       throw new Error(
@@ -904,17 +889,17 @@ async function readRunInputs(request: Request): Promise<Record<string, unknown> 
 }
 
 function feedRunRefusalResponse(code: string | null, message: string): Response {
-  if (code === FEED_JOB_CODES.jobNotConfigured || code === "feed_job_in_memory_residency_unavailable") {
+  if (
+    code === FEED_JOB_CODES.jobNotConfigured ||
+    code === "feed_job_in_memory_residency_unavailable"
+  ) {
     return Response.json(
       { error: message, code: FEED_JOB_CODES.jobNotConfigured },
       { status: 500 },
     );
   }
   if (code === FEED_JOB_CODES.jobNotFound || code === "job_not_found") {
-    return Response.json(
-      { error: message, code: FEED_JOB_CODES.jobNotFound },
-      { status: 404 },
-    );
+    return Response.json({ error: message, code: FEED_JOB_CODES.jobNotFound }, { status: 404 });
   }
   // Issue #6235 — live-state and cancelled outcomes keep the
   // engine's own codes; collapsing them into the generic refusal
@@ -929,10 +914,7 @@ function feedRunRefusalResponse(code: string | null, message: string): Response 
   ) {
     return Response.json({ error: message, code }, { status: 409 });
   }
-  return Response.json(
-    { error: message, code: "FEED_JOB_ACTION_REFUSED" },
-    { status: 409 },
-  );
+  return Response.json({ error: message, code: "FEED_JOB_ACTION_REFUSED" }, { status: 409 });
 }
 
 /**
@@ -1106,7 +1088,9 @@ async function analyzeJobsViewFor(
 ): Promise<AnalyzeJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
-  const all = await boundedDoorList(deps, "analyze-jobs", () => door.listAnalyzeJobSurfaceStatuses());
+  const all = await boundedDoorList(deps, "analyze-jobs", () =>
+    door.listAnalyzeJobSurfaceStatuses(),
+  );
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1122,7 +1106,9 @@ async function generateJobsViewFor(
 ): Promise<GenerateJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
-  const all = await boundedDoorList(deps, "generate-jobs", () => door.listGenerateJobSurfaceStatuses());
+  const all = await boundedDoorList(deps, "generate-jobs", () =>
+    door.listGenerateJobSurfaceStatuses(),
+  );
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1138,7 +1124,9 @@ async function deliverJobsViewFor(
 ): Promise<DeliverJobSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
-  const all = await boundedDoorList(deps, "deliver-jobs", () => door.listDeliverJobSurfaceStatuses());
+  const all = await boundedDoorList(deps, "deliver-jobs", () =>
+    door.listDeliverJobSurfaceStatuses(),
+  );
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1154,7 +1142,9 @@ async function pipelineChainsViewFor(
 ): Promise<PipelineChainSurfaceView[]> {
   const door = feedPipelineDoorFor(deps);
   if (!door) return [];
-  const all = await boundedDoorList(deps, "pipeline-chains", () => door.listPipelineChainSurfaceStatuses());
+  const all = await boundedDoorList(deps, "pipeline-chains", () =>
+    door.listPipelineChainSurfaceStatuses(),
+  );
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1168,19 +1158,39 @@ export function previewFeedArtifact(
 ): { dataset: string; rows: number; sample: unknown[] } {
   const cap = Math.max(1, Math.min(Math.floor(limit), 100));
   if (artifact.quotes.length > 0) {
-    return { dataset: "quotes", rows: artifact.quotes.length, sample: artifact.quotes.slice(0, cap) };
+    return {
+      dataset: "quotes",
+      rows: artifact.quotes.length,
+      sample: artifact.quotes.slice(0, cap),
+    };
   }
   if (artifact.fundamentals?.length) {
-    return { dataset: "fundamentals", rows: artifact.fundamentals.length, sample: artifact.fundamentals.slice(0, cap) };
+    return {
+      dataset: "fundamentals",
+      rows: artifact.fundamentals.length,
+      sample: artifact.fundamentals.slice(0, cap),
+    };
   }
   if (artifact.bars?.length) {
-    return { dataset: "technicals", rows: artifact.bars.length, sample: artifact.bars.slice(0, cap) };
+    return {
+      dataset: "technicals",
+      rows: artifact.bars.length,
+      sample: artifact.bars.slice(0, cap),
+    };
   }
   if (artifact.sentiment?.length) {
-    return { dataset: "sentiment", rows: artifact.sentiment.length, sample: artifact.sentiment.slice(0, cap) };
+    return {
+      dataset: "sentiment",
+      rows: artifact.sentiment.length,
+      sample: artifact.sentiment.slice(0, cap),
+    };
   }
   if (artifact.chains?.length) {
-    return { dataset: "options-chains", rows: artifact.chains.length, sample: artifact.chains.slice(0, cap) };
+    return {
+      dataset: "options-chains",
+      rows: artifact.chains.length,
+      sample: artifact.chains.slice(0, cap),
+    };
   }
   return { dataset: artifact.dataset, rows: 0, sample: [] };
 }
@@ -1200,7 +1210,12 @@ export async function handleDataProviderRoutes(
   void sessionId;
   // #7530: provider config/capture compose over D1 (AGENT_DB)
   // when the host did not supply ports; unbound fails closed.
-  let providerPortsPromise: Promise<{ config: ProviderConfigStore; captures: ProviderCaptureStore | null }> | undefined;
+  let providerPortsPromise:
+    | Promise<{
+        config: ProviderConfigStore;
+        captures: ProviderCaptureStore | null;
+      }>
+    | undefined;
   const providerPorts = () => {
     providerPortsPromise ??= (async () => {
       if (deps.configPort && deps.capturePort) {
@@ -1264,7 +1279,27 @@ export async function handleDataProviderRoutes(
   const pipelineChainActionMatch = path.match(
     /^\/data-providers\/([^/]+)\/pipeline-chains\/([^/]+)\/([a-z_]+)$/,
   );
-  if (!isList && !oneMatch && !actionMatch && !feedRunMatch && !feedJobsMatch && !feedJobsConfigMatch && !feedArtifactMatch && !feedJobActionMatch && !enrichJobsMatch && !enrichJobActionMatch && !analyzeJobsMatch && !analyzeJobActionMatch && !generateJobsMatch && !generateJobActionMatch && !deliverJobsMatch && !deliverJobActionMatch && !pipelineChainsMatch && !pipelineChainActionMatch) return null;
+  if (
+    !isList &&
+    !oneMatch &&
+    !actionMatch &&
+    !feedRunMatch &&
+    !feedJobsMatch &&
+    !feedJobsConfigMatch &&
+    !feedArtifactMatch &&
+    !feedJobActionMatch &&
+    !enrichJobsMatch &&
+    !enrichJobActionMatch &&
+    !analyzeJobsMatch &&
+    !analyzeJobActionMatch &&
+    !generateJobsMatch &&
+    !generateJobActionMatch &&
+    !deliverJobsMatch &&
+    !deliverJobActionMatch &&
+    !pipelineChainsMatch &&
+    !pipelineChainActionMatch
+  )
+    return null;
 
   try {
     // #6799 — GET/POST /data-providers/feed-jobs/config
@@ -1278,14 +1313,13 @@ export async function handleDataProviderRoutes(
     if (feedJobsConfigMatch && (request.method === "GET" || request.method === "POST")) {
       const login = deps.userLogin;
       if (!login) {
-        return Response.json(
-          { error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       }
       if (!(await isFeedJobConfigOperator(deps.env, login))) {
         return Response.json(
-          { error: "Forbidden: only a store operator may read or set feed-job config." },
+          {
+            error: "Forbidden: only a store operator may read or set feed-job config.",
+          },
           { status: 403 },
         );
       }
@@ -1299,16 +1333,10 @@ export async function handleDataProviderRoutes(
           // a transport failure degrades to env+file defaults.
           snapshot = await feedJobConfigFor(deps);
         } catch (err) {
-          if (
-            err instanceof Error &&
-            err.message.startsWith("FEED_JOB_CONFIG_INVALID")
-          ) {
+          if (err instanceof Error && err.message.startsWith("FEED_JOB_CONFIG_INVALID")) {
             return Response.json({ error: err.message }, { status: 500 });
           }
-          return Response.json(
-            { error: "Feed-job config store unavailable." },
-            { status: 503 },
-          );
+          return Response.json({ error: "Feed-job config store unavailable." }, { status: 503 });
         }
         const registry = await feedRegistryFor(deps);
         return Response.json({
@@ -1319,32 +1347,29 @@ export async function handleDataProviderRoutes(
       const adapter = createFeedJobConfigAdapter(deps.env);
       if (!adapter) {
         return Response.json(
-          { error: "Feed-job config store unavailable: AGENT_DB is not bound." },
+          {
+            error: "Feed-job config store unavailable: AGENT_DB is not bound.",
+          },
           { status: 503 },
         );
       }
       try {
         await ensureFeedJobConfigSchema(adapter.db);
       } catch {
-        return Response.json(
-          { error: "Feed-job config store unavailable." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Feed-job config store unavailable." }, { status: 503 });
       }
       const body = (await request.json().catch(() => ({}))) as unknown;
       const values = (body as { values?: unknown })?.values;
       if (!values || typeof values !== "object" || Array.isArray(values)) {
         return Response.json(
-          { error: "POST body must be { values: { \"<key>\": <value>, ... } }." },
+          { error: 'POST body must be { values: { "<key>": <value>, ... } }.' },
           { status: 400 },
         );
       }
       const rows: FeedJobConfigRow[] = [];
       const deleted: string[] = [];
       try {
-        for (const [key, value] of Object.entries(
-          values as Record<string, unknown>,
-        )) {
+        for (const [key, value] of Object.entries(values as Record<string, unknown>)) {
           // A null value clears the override: the D1 row is
           // deleted and the value returns to env / file. The key
           // shape is validated (same single grammar as the value
@@ -1373,14 +1398,10 @@ export async function handleDataProviderRoutes(
         // universe cadences unwritable through the one surface).
         const registry = await feedRegistryFor(deps);
         const universeJobIds = new Set(
-          FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "universe").map(
-            (e) => e.jobId,
-          ),
+          FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "universe").map((e) => e.jobId),
         );
         for (const key of [...rows.map((row) => row.key), ...deleted]) {
-          const m = key.match(
-            /^feedJob:(.+):(cadenceMinutes|staleAfterMinutes)$/,
-          );
+          const m = key.match(/^feedJob:(.+):(cadenceMinutes|staleAfterMinutes)$/);
           if (m && !registry.get(m[1]) && !universeJobIds.has(m[1])) {
             throw new Error(
               `FEED_JOB_CONFIG_INVALID: unknown feed job "${m[1]}" — no such feed job is registered.`,
@@ -1418,8 +1439,7 @@ export async function handleDataProviderRoutes(
     // #7530: reads run on D1 through the config port only.
     const readConfigs = async (): Promise<ProviderConfigRecord[]> =>
       (await providerPorts()).config.listProviderConfigs();
-    const readRoutes = async () =>
-      (await providerPorts()).config.listCapabilityRoutes();
+    const readRoutes = async () => (await providerPorts()).config.listCapabilityRoutes();
     const readConfig = async (id: DataProviderId) =>
       (await providerPorts()).config.getProviderConfig(id);
     if (request.method === "GET" && isList) {
@@ -1432,17 +1452,16 @@ export async function handleDataProviderRoutes(
       // once per provider: the per-provider repeats multiplied
       // both the host load and the hang surface.
       const door = feedPipelineDoorFor(deps);
-      const [feedAll, enrichAll, analyzeAll, generateAll, deliverAll, chainsAll] =
-        door
-          ? await Promise.all([
-              boundedDoorList(deps, "feed-jobs", () => door.listFeedJobSurfaceStatuses()),
-              boundedDoorList(deps, "enrich-jobs", () => door.listEnrichJobSurfaceStatuses()),
-              boundedDoorList(deps, "analyze-jobs", () => door.listAnalyzeJobSurfaceStatuses()),
-              boundedDoorList(deps, "generate-jobs", () => door.listGenerateJobSurfaceStatuses()),
-              boundedDoorList(deps, "deliver-jobs", () => door.listDeliverJobSurfaceStatuses()),
-              boundedDoorList(deps, "pipeline-chains", () => door.listPipelineChainSurfaceStatuses()),
-            ])
-          : [null, null, null, null, null, null];
+      const [feedAll, enrichAll, analyzeAll, generateAll, deliverAll, chainsAll] = door
+        ? await Promise.all([
+            boundedDoorList(deps, "feed-jobs", () => door.listFeedJobSurfaceStatuses()),
+            boundedDoorList(deps, "enrich-jobs", () => door.listEnrichJobSurfaceStatuses()),
+            boundedDoorList(deps, "analyze-jobs", () => door.listAnalyzeJobSurfaceStatuses()),
+            boundedDoorList(deps, "generate-jobs", () => door.listGenerateJobSurfaceStatuses()),
+            boundedDoorList(deps, "deliver-jobs", () => door.listDeliverJobSurfaceStatuses()),
+            boundedDoorList(deps, "pipeline-chains", () => door.listPipelineChainSurfaceStatuses()),
+          ])
+        : [null, null, null, null, null, null];
       return Response.json({
         providers: await Promise.all(
           configs.map(async (c) =>
@@ -1458,8 +1477,8 @@ export async function handleDataProviderRoutes(
               (generateAll ?? []).filter((v) => v.sourceId === c.id),
               (deliverAll ?? []).filter((v) => v.sourceId === c.id),
               (chainsAll ?? []).filter((v) => v.sourceId === c.id),
-            )
-          )
+            ),
+          ),
         ),
         routes: routeViews,
       });
@@ -1488,9 +1507,7 @@ export async function handleDataProviderRoutes(
           await deliverJobsViewFor(deps, record.id),
           await pipelineChainsViewFor(deps, record.id),
         ),
-        routes: routeViews.filter(
-          (r) => r.primaryProviderId === id || r.gapFillProviderId === id
-        ),
+        routes: routeViews.filter((r) => r.primaryProviderId === id || r.gapFillProviderId === id),
       });
     }
 
@@ -1516,9 +1533,7 @@ export async function handleDataProviderRoutes(
       if (store && symbolsParam !== null) {
         const maxAgeRaw = url.searchParams.get("maxAgeSeconds");
         const maxAgeSeconds =
-          maxAgeRaw !== null && Number.isFinite(Number(maxAgeRaw))
-            ? Number(maxAgeRaw)
-            : undefined;
+          maxAgeRaw !== null && Number.isFinite(Number(maxAgeRaw)) ? Number(maxAgeRaw) : undefined;
         quotes = await readFeedQuotes(store, {
           sourceId: def.sourceId,
           dataset: def.dataset,
@@ -1673,7 +1688,12 @@ export async function handleDataProviderRoutes(
           );
         }
       }
-      let outcome: { jobId: string; runId: string; state: string; error?: string };
+      let outcome: {
+        jobId: string;
+        runId: string;
+        state: string;
+        error?: string;
+      };
       try {
         const runInputs = await readRunInputs(request);
         const dispatchId = feedDispatchId(request);
@@ -1698,8 +1718,9 @@ export async function handleDataProviderRoutes(
           error instanceof Error ? error.message : String(error),
         );
       }
-      const artifacts = (await store.listRuns(def.sourceId, def.dataset, 50))
-        .filter((artifact) => artifact.run.runId === outcome.runId);
+      const artifacts = (await store.listRuns(def.sourceId, def.dataset, 50)).filter(
+        (artifact) => artifact.run.runId === outcome.runId,
+      );
       const run = feedRunViewFromArtifacts(outcome.runId, artifacts);
       if (!run) {
         // The run produced no feed artifact — it failed, paused,
@@ -1734,7 +1755,10 @@ export async function handleDataProviderRoutes(
         failed: run.failed,
         codedError: run.codedError,
       });
-      return Response.json({ run, feed: await buildFeedStatus(store, def, Date.now()) });
+      return Response.json({
+        run,
+        feed: await buildFeedStatus(store, def, Date.now()),
+      });
     }
 
     // #3535 — the provider's feed jobs as pipeline surface views
@@ -1805,13 +1829,17 @@ export async function handleDataProviderRoutes(
           !Number.isInteger(patch.intervalMinutes) ||
           patch.intervalMinutes <= 0)
       ) {
-        return invalid('Schedule field "intervalMinutes" must be a positive whole number of minutes.');
+        return invalid(
+          'Schedule field "intervalMinutes" must be a positive whole number of minutes.',
+        );
       }
       if (patch.cron !== undefined && (typeof patch.cron !== "string" || !patch.cron.trim())) {
         return invalid('Schedule field "cron" must be a non-empty string.');
       }
       if (patch.intervalMinutes !== undefined && patch.cron !== undefined) {
-        return invalid("Name either intervalMinutes or cron, not both — a schedule carries one cadence mechanism.");
+        return invalid(
+          "Name either intervalMinutes or cron, not both — a schedule carries one cadence mechanism.",
+        );
       }
       const door = feedPipelineDoorFor(deps);
       if (!door) {
@@ -1889,10 +1917,7 @@ export async function handleDataProviderRoutes(
         );
       }
       if (!["run", "pause", "resume", "cancel", "retry"].includes(action)) {
-        return Response.json(
-          { error: `Unknown feed-job action "${action}".` },
-          { status: 404 },
-        );
+        return Response.json({ error: `Unknown feed-job action "${action}".` }, { status: 404 });
       }
       const door = feedPipelineDoorFor(deps);
       if (!door) {
@@ -1950,12 +1975,16 @@ export async function handleDataProviderRoutes(
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
                 ? await boundedFeedDispatch(deps, jobId, () =>
-                    door.resumePipelineJob(jobId, { userLogin: deps.userLogin }),
+                    door.resumePipelineJob(jobId, {
+                      userLogin: deps.userLogin,
+                    }),
                   )
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
                   : await boundedFeedDispatch(deps, jobId, () =>
-                      door.retryPipelineJob(jobId, { userLogin: deps.userLogin }),
+                      door.retryPipelineJob(jobId, {
+                        userLogin: deps.userLogin,
+                      }),
                     );
         await deps.recordAudit("data_provider.feed_job_action", "orchestrator", {
           actor: deps.userLogin,
@@ -2011,10 +2040,7 @@ export async function handleDataProviderRoutes(
         );
       }
       if (!["run", "pause", "resume", "cancel", "retry"].includes(action)) {
-        return Response.json(
-          { error: `Unknown enrich-job action "${action}".` },
-          { status: 404 },
-        );
+        return Response.json({ error: `Unknown enrich-job action "${action}".` }, { status: 404 });
       }
       const door = feedPipelineDoorFor(deps);
       if (!door) {
@@ -2034,10 +2060,14 @@ export async function handleDataProviderRoutes(
             : action === "pause"
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await door.resumePipelineJob(jobId, {
+                    userLogin: deps.userLogin,
+                  })
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  : await door.retryPipelineJob(jobId, {
+                      userLogin: deps.userLogin,
+                    });
         await deps.recordAudit("data_provider.enrich_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2092,10 +2122,7 @@ export async function handleDataProviderRoutes(
         );
       }
       if (!["run", "pause", "resume", "cancel", "retry"].includes(action)) {
-        return Response.json(
-          { error: `Unknown analyze-job action "${action}".` },
-          { status: 404 },
-        );
+        return Response.json({ error: `Unknown analyze-job action "${action}".` }, { status: 404 });
       }
       const door = feedPipelineDoorFor(deps);
       if (!door) {
@@ -2115,10 +2142,14 @@ export async function handleDataProviderRoutes(
             : action === "pause"
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await door.resumePipelineJob(jobId, {
+                    userLogin: deps.userLogin,
+                  })
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  : await door.retryPipelineJob(jobId, {
+                      userLogin: deps.userLogin,
+                    });
         await deps.recordAudit("data_provider.analyze_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2196,10 +2227,14 @@ export async function handleDataProviderRoutes(
             : action === "pause"
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await door.resumePipelineJob(jobId, {
+                    userLogin: deps.userLogin,
+                  })
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  : await door.retryPipelineJob(jobId, {
+                      userLogin: deps.userLogin,
+                    });
         await deps.recordAudit("data_provider.generate_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2254,10 +2289,7 @@ export async function handleDataProviderRoutes(
         );
       }
       if (!["run", "pause", "resume", "cancel", "retry"].includes(action)) {
-        return Response.json(
-          { error: `Unknown deliver-job action "${action}".` },
-          { status: 404 },
-        );
+        return Response.json({ error: `Unknown deliver-job action "${action}".` }, { status: 404 });
       }
       const door = feedPipelineDoorFor(deps);
       if (!door) {
@@ -2277,10 +2309,14 @@ export async function handleDataProviderRoutes(
             : action === "pause"
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await door.resumePipelineJob(jobId, {
+                    userLogin: deps.userLogin,
+                  })
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  : await door.retryPipelineJob(jobId, {
+                      userLogin: deps.userLogin,
+                    });
         await deps.recordAudit("data_provider.deliver_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2321,7 +2357,9 @@ export async function handleDataProviderRoutes(
     if (request.method === "POST" && pipelineChainActionMatch) {
       if (!deps.userLogin) {
         return Response.json(
-          { error: "A verified session is required to manage a pipeline chain." },
+          {
+            error: "A verified session is required to manage a pipeline chain.",
+          },
           { status: 401 },
         );
       }
@@ -2368,9 +2406,7 @@ export async function handleDataProviderRoutes(
       try {
         let stage: string | undefined;
         if (action.startsWith("stage_")) {
-          const body = (await request.json().catch(() => null)) as
-            | Record<string, unknown>
-            | null;
+          const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
           stage =
             typeof body?.stage === "string" && body.stage.trim()
               ? body.stage.trim().toLowerCase()
@@ -2391,11 +2427,15 @@ export async function handleDataProviderRoutes(
             : action === "pause"
               ? await door.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineChain(jobId, { userLogin: deps.userLogin })
+                ? await door.resumePipelineChain(jobId, {
+                    userLogin: deps.userLogin,
+                  })
                 : action === "cancel"
                   ? await door.cancelPipelineJob(jobId)
                   : action === "retry"
-                    ? await door.retryPipelineChain(jobId, { userLogin: deps.userLogin })
+                    ? await door.retryPipelineChain(jobId, {
+                        userLogin: deps.userLogin,
+                      })
                     : action === "stage_pause"
                       ? await door.stopPipelineChainStage(jobId, stage!)
                       : action === "stage_resume"
@@ -2438,15 +2478,10 @@ export async function handleDataProviderRoutes(
       // login arrives only from a verified session; without it the
       // mutation is refused before any state is read or written.
       if (!deps.userLogin) {
-        return Response.json(
-          { error: "Unauthorized: Please log in." },
-          { status: 401 }
-        );
+        return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
       }
 
-      const body = (await request.json().catch(() => null)) as
-        | Record<string, unknown>
-        | null;
+      const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
       if (body !== null && (typeof body !== "object" || Array.isArray(body))) {
         return Response.json({ error: "A JSON object body is required" }, { status: 400 });
       }
@@ -2483,7 +2518,7 @@ export async function handleDataProviderRoutes(
         },
         verifier:
           action === "verify"
-            ? (deps.buildVerifier
+            ? ((deps.buildVerifier
                 ? deps.buildVerifier(id)
                 : buildDataProviderVerifier(
                     deps.env,
@@ -2496,9 +2531,8 @@ export async function handleDataProviderRoutes(
                       ?.credentialRef ?? null,
                     // E7 (#1248): probe outcomes land in the D1
                     // capture log through the capture port.
-                    (await providerPorts()).captures?.createFetchOutcomeRecorder()
-                  )) ??
-              noAdapterVerifier(id)
+                    (await providerPorts()).captures?.createFetchOutcomeRecorder(),
+                  )) ?? noAdapterVerifier(id))
             : undefined,
         // #4304 — the verify probe's bound, resolved from the
         // FEED_JOB_VERIFY_MS knob (120s default) for the verify
@@ -2521,9 +2555,7 @@ export async function handleDataProviderRoutes(
                 credentialRef: input.credentialRef as string | null | undefined,
                 displayName: input.displayName as string | undefined,
                 metadata: input.metadata as Record<string, unknown> | undefined,
-                routeTiers: input.routeTiers as
-                  | ProviderConfigureInput["routeTiers"]
-                  | undefined,
+                routeTiers: input.routeTiers as ProviderConfigureInput["routeTiers"] | undefined,
               }
             : undefined,
         register:
@@ -2536,11 +2568,14 @@ export async function handleDataProviderRoutes(
               }
             : undefined,
       };
-      const record = await transitionProviderViaPort((await providerPorts()).config, id, action, deps.userLogin, transitionDeps);
-      return Response.json(
-        { provider: record },
-        { status: action === "register" ? 201 : 200 }
+      const record = await transitionProviderViaPort(
+        (await providerPorts()).config,
+        id,
+        action,
+        deps.userLogin,
+        transitionDeps,
       );
+      return Response.json({ provider: record }, { status: action === "register" ? 201 : 200 });
     }
 
     return null;
@@ -2554,7 +2589,7 @@ export async function handleDataProviderRoutes(
           from: err.from,
           to: err.to,
         },
-        { status: err.code === "unknown_provider" ? 404 : 409 }
+        { status: err.code === "unknown_provider" ? 404 : 409 },
       );
     }
     if (err instanceof DataProviderNotFoundError) {
@@ -2567,7 +2602,7 @@ export async function handleDataProviderRoutes(
         // show a diagnosable message instead of a bare status.
         code: "DATA_PROVIDER_ROUTE_FAILED",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

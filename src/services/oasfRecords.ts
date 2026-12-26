@@ -284,6 +284,9 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   ],
   // SupraDoc report doors (list/get/generate report assets).
   "supradoc-report-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // SupraPub Slack dispatch + SupraRSI browser doors (#8388 homes).
+  "suprapub-snap-doors": [SK.teamMessaging, SK.browserAutomation],
+  "suprarsi-browser-doors": [SK.browserAutomation, SK.webScraping],
   // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
   "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
   // #8127: SupraRes Options Copilot direct doors (screen + stage control).

@@ -15,7 +15,12 @@ import { BusinessError } from "../../outcomes/outcomeAspects";
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
-import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
+import {
+  executeMcpTool,
+  findMcpTool,
+  mcpToolDefinitions,
+  type McpToolExecutionInput,
+} from "../../services/mcpToolDispatch";
 import {
   ALLOWED_QUERY_TABLES,
   executeConfirmPaymentDraft,
@@ -29,6 +34,7 @@ import {
   executeQueryTableData,
 } from "../../services/platformDomainCommands";
 import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
+import { createETradeService } from "../../services/etrade";
 import { auditEventPort } from "@supra/aud";
 import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
@@ -150,14 +156,6 @@ import {
   AgentDbTraceGetCommand,
 } from "./agentDbReadCommands";
 import { WebSearchCommand } from "./webSearchCommands";
-import {
-  ListScheduledGoalsCommand,
-  TriggerScheduledGoalCommand,
-  CheckPaymentBudgetCommand,
-  GetPaymentBudgetCommand,
-  GetPaymentsOverviewCommand,
-  StockCopilotRemediateGapsCommand,
-} from "./meshDoorCommands";
 import {
   RunFeedJobCommand,
   GetFeedJobStatusCommand,
@@ -501,7 +499,9 @@ async function runSearchContract(query: string, context: McpToolContext, toolNam
       typeof context.sessionId === "string" && context.sessionId.trim()
         ? context.sessionId
         : undefined;
-    const outcome = await searchAiSearchNamespaceChunks(context.env, query, { callerLogin });
+    const outcome = await searchAiSearchNamespaceChunks(context.env, query, {
+      callerLogin,
+    });
     if (!outcome.ok && outcome.code === "search_failed") {
       throw new Error(outcome.error ?? "AI Search namespace search failed");
     }
@@ -552,7 +552,12 @@ async function runSearchContract(query: string, context: McpToolContext, toolNam
         message: `Retrieved ${platformResult.count} platform capability documentation guides from the internal Platform Knowledge Base.`,
       };
     }
-    return { error: err.message || "Search request failed", query, count: 0, chunks: [] };
+    return {
+      error: err.message || "Search request failed",
+      query,
+      count: 0,
+      chunks: [],
+    };
   }
 }
 
@@ -568,7 +573,11 @@ function runPlatformContract(
   toolName: string,
 ) {
   const result = searchPlatformKnowledge(query, { category, maxResults: 5 });
-  context.audit("mcp.tool_called", "orchestrator", { tool: toolName, query, count: result.count });
+  context.audit("mcp.tool_called", "orchestrator", {
+    tool: toolName,
+    query,
+    count: result.count,
+  });
   return {
     query,
     count: result.count,
@@ -714,7 +723,12 @@ export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
   });
 
   async execute(
-    input: { draftId: string; decision: "approved" | "rejected"; note?: string; mode?: string },
+    input: {
+      draftId: string;
+      decision: "approved" | "rejected";
+      note?: string;
+      mode?: string;
+    },
     context: McpToolContext,
   ) {
     return executeConfirmPaymentDraft(input, context);
@@ -803,7 +817,10 @@ function resolveNlqCommandMode(
 /**
  * 6. Execute NLQ Command (Natural Language Database Query Engine)
  */
-export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?: unknown }> {
+export class ExecuteNlqCommand implements IMcpToolCommand<{
+  query: string;
+  mode?: unknown;
+}> {
   readonly name = "execute_nlq";
   readonly description =
     "Submit a natural-language database, market-data, or options-strategy query as an asynchronous job.";
@@ -837,6 +854,8 @@ export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?
       query,
       context.env,
       context.sessionId,
+      undefined,
+      { etradeServiceFactory: createETradeService },
     );
     context.audit("nlq.executed", "nlq", {
       query,
@@ -912,7 +931,9 @@ export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   }
 }
 
-export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string }> {
+export class ListAsyncJobsCommand implements IMcpToolCommand<{
+  envelope?: string;
+}> {
   readonly name = "list_async_jobs";
   readonly description = "List recent asynchronous jobs and their status for this session.";
   // NOTE: z.string(), not z.enum(), deliberately (the #1723 `mode`
@@ -970,7 +991,12 @@ export class QueryTableDataCommand implements IMcpToolCommand<{
   });
 
   async execute(
-    input: { tableName: string; search?: string; limit?: number; offset?: number },
+    input: {
+      tableName: string;
+      search?: string;
+      limit?: number;
+      offset?: number;
+    },
     context: McpToolContext,
   ) {
     return executeQueryTableData(input, context);
@@ -1052,7 +1078,14 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
       const patch = existing
         ? categoryUpdatePatch(existing, input, mode)
         : categoryUpdatePatch(
-            { name: "", slug: "", description: "", icon: "", isActive: true, sortOrder: 0 },
+            {
+              name: "",
+              slug: "",
+              description: "",
+              icon: "",
+              isActive: true,
+              sortOrder: 0,
+            },
             input,
             mode,
           );
@@ -1061,7 +1094,10 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
         updatedAt: new Date().toISOString(),
       });
       if (updated) {
-        context.audit("category.updated", "orchestrator", { id: input.id, name: updated.name });
+        context.audit("category.updated", "orchestrator", {
+          id: input.id,
+          name: updated.name,
+        });
       }
       return { success: true, updated: true, category: updated };
     }
@@ -1141,7 +1177,11 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
         signups: 0,
         createdAt: new Date().toISOString(),
       });
-      context.audit("referral.created", "orchestrator", { id: referral.id, title, targetUrl: url });
+      context.audit("referral.created", "orchestrator", {
+        id: referral.id,
+        title,
+        targetUrl: url,
+      });
       return { success: true, created: true, referral };
     }
 
@@ -1158,7 +1198,9 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
         if (mode === "rest") return { success: true };
         throw new Error(`Referral ${input.id} not found`);
       }
-      const updated = await referralsRepo.update(input.id, { clicks: (current.clicks || 0) + 1 });
+      const updated = await referralsRepo.update(input.id, {
+        clicks: (current.clicks || 0) + 1,
+      });
       if (mode === "rest") return { success: true };
       return { success: true, clicks: updated?.clicks || 1 };
     }
@@ -1254,7 +1296,10 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
         ...values,
         createdAt: new Date().toISOString(),
       });
-      context.audit("external_ad.created", "orchestrator", { id: ad.id, title });
+      context.audit("external_ad.created", "orchestrator", {
+        id: ad.id,
+        title,
+      });
       return { success: true, created: true, ad };
     }
 
@@ -1295,7 +1340,11 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
         impressions: newImp,
         earnings: externalAdImpressionEarnings(ad.earnings || 0, ad.cpmRate, mode),
       });
-      return { success: true, impressions: updated?.impressions, earnings: updated?.earnings };
+      return {
+        success: true,
+        impressions: updated?.impressions,
+        earnings: updated?.earnings,
+      };
     }
 
     if (action === "click") {
@@ -1320,7 +1369,11 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
           earnings: updated.earnings,
         });
       }
-      return { success: true, clicks: updated?.clicks, earnings: updated?.earnings };
+      return {
+        success: true,
+        clicks: updated?.clicks,
+        earnings: updated?.earnings,
+      };
     }
 
     throw new Error(`Unsupported action: ${action}`);
@@ -1387,331 +1440,229 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{
   });
 
   async execute(
-    input: { limit?: number; type?: string; agent?: string; before?: string; after?: string },
+    input: {
+      limit?: number;
+      type?: string;
+      agent?: string;
+      before?: string;
+      after?: string;
+    },
     context: McpToolContext,
   ) {
     return executeGetAuditEvents(input, context);
   }
 }
 
-const defaultPermissionPort = createProductionMcpPermissionPort();
-PlatformCommandRegistry.setScopeDeclarator((toolName, scope) =>
-  declareToolScope(toolName, scope as McpScope),
-);
-PlatformCommandRegistry.setPermissionGateRunner(({ toolName, input, context, command }) => {
-  const port = context.permissionPort ?? defaultPermissionPort;
-  const principal = context.principal ?? { kind: "system" as const, login: null };
-  return executeWithPermissionGate({
-    port,
-    principal,
-    toolName,
-    sessionId: context.sessionId,
-    audit: context.audit,
-    decisionSink: context.permissionDecisionSink,
-    executionContext: context.executionContext,
-    run: (executionId) => command.execute(input, { ...context, executionId }),
-  });
-});
+/** Explicit platform MCP tool estate (#7827 item 6 / #7829): direct
+ * gated dispatch over this array, no command registry. Importing
+ * this module registers nothing anywhere else. */
+export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
+  new KnowledgeSearchCommand(),
+  new QueryPlatformKnowledgeCommand(),
+  new DraftPaymentCommand(),
+  new ConfirmPaymentDraftCommand(),
+  new GetPaymentGatewaysCommand(),
+  new GetTransactionsCommand(),
+  new ExecuteNlqCommand(),
+  new GetAsyncJobCommand(),
+  new ResolveIdCommand(),
+  new ListAsyncJobsCommand(),
+  new GetJobStatusCommand(),
+  new GetJobStageStatusCommand(),
+  new StockCopilotStageControlCommand(),
+  new StockCopilotJobControlCommand(),
+  new BrokerOrderCancelCommand(),
+  new BrokerOrderCancelTickerCommand(),
+  new BrokerOrderCancelAllCommand(),
+  new BrokerOrderReplaceCommand(),
+  new BrokerOrderPreviewCommand(),
+  new BrokerOrderCreateCommand(),
+  new BrokerOrdersListCommand(),
+  new SetJobExecutionModeCommand(),
+  new ListDatabaseTablesCommand(),
+  new QueryTableDataCommand(),
+  new ManageCategoriesCommand(),
+  new ManageReferralsCommand(),
+  new ManageExternalAdsCommand(),
+  new GetRevenueSummaryCommand(),
+  new ManageSessionMemoryCommand(),
+  new GetAuditEventsCommand(),
+  new ManageTenantsCommand(),
+  new ETradeMarketScanCommand(),
+  new ETradeGetQuoteCommand(),
+  new ETradePreviewOrderCommand(),
+  new ETradeExecuteOrderCommand(),
+  new ETradeGetPositionsCommand(),
+  new ETradeAuthStatusCommand(),
+  new ETradeAccountDiscoveryCommand(),
+  new ETradeOrdersCommand(),
+  new ETradeCancelOrderCommand(),
+  new MarketDataGetQuoteCommand(),
+  new MarketDataFundamentalsCommand(),
+  new MarketDataHistoricalBarsCommand(),
+  new MarketDataResearchCommand(),
+  new AlpacaSnapshotCommand(),
+  new AlpacaAccountCommand(),
+  new AlpacaPositionsCommand(),
+  new AlpacaOrdersCommand(),
+  new AlpacaPlaceOrderCommand(),
+  new AlpacaExecuteOrderCommand(),
+  new AlpacaPlaceBracketLadderCommand(),
+  new AlpacaCancelBracketLadderCommand(),
+  new AlpacaGetQuoteCommand(),
+  new AlpacaGetOptionChainCommand(),
+  new AlpacaPreviewOrderCommand(),
+  new TradingLimitsCommand(),
+  new AlpacaCancelOrderCommand(),
+  new AlpacaReplaceOrderCommand(),
+  new AlpacaExerciseOptionCommand(),
+  new AlpacaCancelTickerCommand(),
+  new AlpacaCancelAllCommand(),
+  new PublicGetQuoteCommand(),
+  new PublicAccountCommand(),
+  new PublicPreviewOrderCommand(),
+  new PublicPlaceOrderCommand(),
+  new PublicOrdersCommand(),
+  new PublicCancelOrderCommand(),
+  new BrokerAccountBindingCommand(),
+  new PaidOptionsScreenerCommand(),
+  new PaidMarketResearchCommand(),
+  new AgenticWalletStatusCommand(),
+  new RunResearchJobCommand(),
+  new ResearchConfigCommand(),
+  new DefinePipelineChainCommand(),
+  new BrowserInspectCommand(),
+  new BrowserScreenshotCommand(),
+  new DispatchTradingWebhookCommand(),
+  new SandboxRunCommand(),
+  new QuantBacktestCommand(),
+  new ThinkTradeValidationCommand(),
+  new AISearchFinancialDocsCommand(),
+  new AISearchAgentSearchCommand(),
+  new DurableTWAPOrderCommand(),
+  new GoalCompileCommand(),
+  new GoalScheduleCommand(),
+  new ChainRunCommand(),
+  new AgentDbChainStatusCommand(),
+  new AgentDbJobsHistoryCommand(),
+  new AgentDbAuditHistoryCommand(),
+  new AgentDbReportsListCommand(),
+  new AgentDbTraceGetCommand(),
+  new WebSearchCommand(),
+  new RunFeedJobCommand(),
+  new GetFeedJobStatusCommand(),
+  new ListFeedJobsCommand(),
+  new ManageFeedJobCommand(),
+  new GetFeedJobScheduleCommand(),
+  new SetFeedJobScheduleCommand(),
+  new RunEnrichJobCommand(),
+  new GetEnrichJobStatusCommand(),
+  new ListEnrichJobsCommand(),
+  new ManageEnrichJobCommand(),
+  new RunAnalyzeJobCommand(),
+  new GetAnalyzeJobStatusCommand(),
+  new ListAnalyzeJobsCommand(),
+  new ManageAnalyzeJobCommand(),
+  new RunGenerateJobCommand(),
+  new GetGenerateJobStatusCommand(),
+  new ListGenerateJobsCommand(),
+  new ManageGenerateJobCommand(),
+  new RunDeliverJobCommand(),
+  new GetDeliverJobStatusCommand(),
+  new ListDeliverJobsCommand(),
+  new ManageDeliverJobCommand(),
+  new RunPipelineChainCommand(),
+  new GetPipelineChainStatusCommand(),
+  new ListPipelineChainsCommand(),
+  new ManagePipelineChainCommand(),
+  new WebFetchCommand(),
+  new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()),
+  new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()),
+  new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()),
+  new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()),
+  new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()),
+  new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()),
+  new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()),
+  new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()),
+  new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()),
+];
 
 /**
- * GoF Factory Pattern & GRASP Creator: McpToolFactory
- * Unified with `PlatformCommandRegistry` (#6769) so REST routes and MCP
- * endpoints share the single GoF Command registry (`McpToolFactory === PlatformCommandRegistry`)
- * without Durable Objects importing `src/mcps/`.
+ * Register command groups that cannot be imported here without
+ * closing a module cycle (the mesh-door commands reach the
+ * scheduled-goal door, whose runtime executes platform tools
+ * through this estate). Composition roots (MCP index, chat
+ * contexts) register them at their historical estate positions;
+ * registration is idempotent by tool name.
  */
-export const McpToolFactory = PlatformCommandRegistry;
-
-{
-  const register = (cmd: IMcpToolCommand, scope?: McpScope) =>
-    PlatformCommandRegistry.registerTool(cmd, scope);
-  {
-    const self = { registerTool: register };
-    // Register platform, async-job, and domain capability commands.
-    self.registerTool(new KnowledgeSearchCommand());
-    self.registerTool(new QueryPlatformKnowledgeCommand());
-    self.registerTool(new DraftPaymentCommand());
-    self.registerTool(new ConfirmPaymentDraftCommand());
-    self.registerTool(new GetPaymentGatewaysCommand());
-    self.registerTool(new GetTransactionsCommand());
-    self.registerTool(new ExecuteNlqCommand());
-    self.registerTool(new GetAsyncJobCommand());
-    // Issue #5175 slice 5: the id resolver (mcp:read, synchronous).
-    self.registerTool(new ResolveIdCommand());
-    self.registerTool(new ListAsyncJobsCommand());
-    self.registerTool(new GetJobStatusCommand());
-    self.registerTool(new GetJobStageStatusCommand());
-    self.registerTool(new StockCopilotStageControlCommand());
-    self.registerTool(new StockCopilotJobControlCommand());
-    self.registerTool(new BrokerOrderCancelCommand());
-    self.registerTool(new BrokerOrderCancelTickerCommand());
-    self.registerTool(new BrokerOrderCancelAllCommand());
-    self.registerTool(new BrokerOrderReplaceCommand());
-    self.registerTool(new BrokerOrderPreviewCommand());
-    self.registerTool(new BrokerOrderCreateCommand());
-    self.registerTool(new BrokerOrdersListCommand());
-    self.registerTool(new SetJobExecutionModeCommand());
-    self.registerTool(new ListDatabaseTablesCommand());
-    self.registerTool(new QueryTableDataCommand());
-    self.registerTool(new ManageCategoriesCommand());
-    self.registerTool(new ManageReferralsCommand());
-    self.registerTool(new ManageExternalAdsCommand());
-    self.registerTool(new GetRevenueSummaryCommand());
-    self.registerTool(new ManageSessionMemoryCommand());
-    self.registerTool(new GetAuditEventsCommand());
-    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456):
-    // tenant administration via manage_tenants — the only chat path
-    // via the LLM; the deterministic branches in the Orchestrator turn
-    // are deleted, executors reused verbatim. Account/channel
-    // administration (manage_accounts/manage_channels) is NOT
-    // registered here: #7793 shrink-only — those operations live in
-    // the SupraSoc capability service with direct doors
-    // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
-    self.registerTool(new ManageTenantsCommand());
-
-    // E*TRADE Trading & Screening Commands
-    self.registerTool(new ETradeMarketScanCommand());
-    self.registerTool(new ETradeGetQuoteCommand());
-    self.registerTool(new ETradePreviewOrderCommand());
-    self.registerTool(new ETradeExecuteOrderCommand());
-    self.registerTool(new ETradeGetPositionsCommand());
-    self.registerTool(new ETradeAuthStatusCommand());
-    self.registerTool(new ETradeAccountDiscoveryCommand());
-    // Issue #4660 (matrix gap 8): order listing and one-order cancel, so a
-    // chat surface sees and cancels the selected broker's orders the same way
-    // it already can on the brokers that had these two tools first.
-    self.registerTool(new ETradeOrdersCommand());
-    self.registerTool(new ETradeCancelOrderCommand());
-
-    // Market Data Research & Quoting Commands (yfinance & Alpaca)
-    self.registerTool(new MarketDataGetQuoteCommand());
-    self.registerTool(new MarketDataFundamentalsCommand());
-    self.registerTool(new MarketDataHistoricalBarsCommand());
-    self.registerTool(new MarketDataResearchCommand());
-    self.registerTool(new AlpacaSnapshotCommand());
-    self.registerTool(new AlpacaAccountCommand());
-    self.registerTool(new AlpacaPositionsCommand());
-    self.registerTool(new AlpacaOrdersCommand());
-    self.registerTool(new AlpacaPlaceOrderCommand());
-    self.registerTool(new AlpacaExecuteOrderCommand());
-    self.registerTool(new AlpacaPlaceBracketLadderCommand());
-    self.registerTool(new AlpacaCancelBracketLadderCommand());
-    // Issue #3782: Alpaca quote + preview as agent tools — the
-    // copilot's broker is Alpaca, so its quote/preview legs run here
-    // instead of reaching for the E*TRADE tools.
-    self.registerTool(new AlpacaGetQuoteCommand());
-    // #4014: the broker's own option chain, so a multi-leg strategy can be
-    // priced without an E*TRADE-backed data provider.
-    self.registerTool(new AlpacaGetOptionChainCommand());
-    self.registerTool(new AlpacaPreviewOrderCommand());
-    // Issue #3888: the externalized limits, readable and changeable
-    // from chat so an answer about a cap cites the configuration.
-    self.registerTool(new TradingLimitsCommand());
-    // Issue #3883: cancelling one order is an agent capability, not a
-    // route only the UI could reach.
-    self.registerTool(new AlpacaCancelOrderCommand());
-    // Issue #4670 (matrix gap 16): the replace validator's first caller.
-    self.registerTool(new AlpacaReplaceOrderCommand());
-    // Issue #4672 (matrix gap 18): option exercise via Trading v2.
-    self.registerTool(new AlpacaExerciseOptionCommand());
-    // Issue #3884/#3886: every open order for one ticker, with the shared
-    // class/side/ladder filter.
-    self.registerTool(new AlpacaCancelTickerCommand());
-    // Issue #3885: cancel every open order — two-step, capped, token-bound.
-    self.registerTool(new AlpacaCancelAllCommand());
-    // Issue #3990: Public.com as a live broker — the five tools the
-    // catalog's public copilot block names, routing through the
-    // neutral public platform (preview-first placement; TEST refuses
-    // with FAILURE_PUBLIC_NO_PAPER_MODE).
-    self.registerTool(new PublicGetQuoteCommand());
-    self.registerTool(new PublicAccountCommand());
-    self.registerTool(new PublicPreviewOrderCommand());
-    self.registerTool(new PublicPlaceOrderCommand());
-    self.registerTool(new PublicOrdersCommand());
-    self.registerTool(new PublicCancelOrderCommand());
-    // Issue #5111 (Sub-issue 2 of #5094): chat-configurable { broker, mode, accountType, accountId } binding.
-    self.registerTool(new BrokerAccountBindingCommand());
-
-    // #1906: deprecated aliases for the renamed market-data tools above.
-    // Same commands, legacy names; use canonical tool names instead.
-    // Removal is a follow-up slice.
-    self.registerTool(new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()));
-    self.registerTool(
-      new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()),
-    );
-    self.registerTool(
-      new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()),
-    );
-    self.registerTool(
-      new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()),
-    );
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()));
-    self.registerTool(
-      new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()),
-    );
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()));
-    self.registerTool(
-      new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()),
-    );
-
-    // Cloudflare Agentic Payments (x402 & MPP paidTool patterns)
-    self.registerTool(new PaidOptionsScreenerCommand());
-    self.registerTool(new PaidMarketResearchCommand());
-    self.registerTool(new AgenticWalletStatusCommand());
-
-    // Nightly OODA research & runtime pipeline-chain definition (#5117)
-    self.registerTool(new RunResearchJobCommand());
-    self.registerTool(new ResearchConfigCommand());
-    self.registerTool(new DefinePipelineChainCommand());
-
-    // Cloudflare Agents Advanced Capabilities (Browser, Webhooks, Sandbox, Think, AI Search, Fibers)
-    self.registerTool(new BrowserInspectCommand());
-    self.registerTool(new BrowserScreenshotCommand());
-    self.registerTool(new DispatchTradingWebhookCommand());
-    self.registerTool(new SandboxRunCommand());
-    self.registerTool(new QuantBacktestCommand());
-    self.registerTool(new ThinkTradeValidationCommand());
-    self.registerTool(new AISearchFinancialDocsCommand());
-    self.registerTool(new AISearchAgentSearchCommand());
-    self.registerTool(new DurableTWAPOrderCommand());
-
-    // Agentic goal/chain tools (#1362 Phase 5, #1466): compiled from
-    // the SAME registry + compiler + synthesis definitions the
-    // planner uses. No existing tool is modified or duplicated here.
-    self.registerTool(new GoalCompileCommand());
-    self.registerTool(new GoalScheduleCommand());
-    self.registerTool(new ChainRunCommand());
-
-    // AgentDB projection reads (#1546 slice 4, #1697): read-only
-    // tools over the slices 1–3 projections. Registered here so
-    // they appear in tools/list and — through SDK discovery
-    // (#2496) — in the chat turn automatically; they ride the
-    // same /mcp auth path as every other tool in the factory.
-    self.registerTool(new AgentDbChainStatusCommand());
-    self.registerTool(new AgentDbJobsHistoryCommand());
-    self.registerTool(new AgentDbAuditHistoryCommand());
-    self.registerTool(new AgentDbReportsListCommand());
-    // Agent Mesh S17 (#2428, G13a): the unified-trace read
-    // surface, in this same AgentDB-read family (see
-    // agentDbReadCommands.ts header).
-    self.registerTool(new AgentDbTraceGetCommand());
-
-    // Web search (#2731, tracker #2708 item A2): the web-search
-    // family's command, over the named-provider seam in
-    // src/services/webSearch.ts. Registered unconditionally like
-    // every catalog tool; provider enablement is env config at
-    // the seam, and until it exists the command fails loud with
-    // web_search_provider_not_configured (never fabricated
-    // results). Scope declared in MCP_TOOL_SCOPES (#1744).
-    self.registerTool(new WebSearchCommand());
-
-    // Agent Mesh G1 doors (#2341, S5 batch A): the chat turn reaches
-    // ScheduledAgent and PaymentsAgent through typed doors
-    // (src/agents/orchestrator/meshDoors.ts). The commands require
-    // the tool context's actingLogin carrier — the identified chat
-    // turn — and fail closed without it; scopes are declared in
-    // MCP_TOOL_SCOPES like every other tool (#1744).
-    self.registerTool(new ListScheduledGoalsCommand());
-    self.registerTool(new TriggerScheduledGoalCommand());
-    // Issue #3535: the feed-job doors — run / status / list /
-    // manage the job pipeline's per-source feed jobs through the
-    // ScheduledAgent host's control plane (#3543). Same identity
-    // discipline as batch A.
-    self.registerTool(new RunFeedJobCommand());
-    self.registerTool(new GetFeedJobStatusCommand());
-    self.registerTool(new ListFeedJobsCommand());
-    self.registerTool(new ManageFeedJobCommand());
-    // Issue #3530 slice B: the feed-job schedule doors — read the
-    // stored schedule and configure it through slice A's door,
-    // beside the feed-job doors above.
-    self.registerTool(new GetFeedJobScheduleCommand());
-    self.registerTool(new SetFeedJobScheduleCommand());
-    // Issue #3536: the enrich-job doors — run / status / list /
-    // manage the job pipeline's per-source enrich jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the feed-job doors.
-    self.registerTool(new RunEnrichJobCommand());
-    self.registerTool(new GetEnrichJobStatusCommand());
-    self.registerTool(new ListEnrichJobsCommand());
-    self.registerTool(new ManageEnrichJobCommand());
-    self.registerTool(new RunAnalyzeJobCommand());
-    self.registerTool(new GetAnalyzeJobStatusCommand());
-    self.registerTool(new ListAnalyzeJobsCommand());
-    self.registerTool(new ManageAnalyzeJobCommand());
-    // Issue #3538: the generate-job doors — run / status / list /
-    // manage the job pipeline's per-source generate jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the analyze-job doors.
-    self.registerTool(new RunGenerateJobCommand());
-    self.registerTool(new GetGenerateJobStatusCommand());
-    self.registerTool(new ListGenerateJobsCommand());
-    self.registerTool(new ManageGenerateJobCommand());
-    // Issue #3539: the deliver-job doors — run / status / list /
-    // manage the job pipeline's per-source deliver jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the generate-job doors.
-    self.registerTool(new RunDeliverJobCommand());
-    self.registerTool(new GetDeliverJobStatusCommand());
-    self.registerTool(new ListDeliverJobsCommand());
-    self.registerTool(new ManageDeliverJobCommand());
-    // Issue #3540: the pipeline-chain doors — run / status /
-    // list / manage the composed pipeline chains (feed →
-    // enrich → analyze → generate → deliver as one job) through
-    // the same ScheduledAgent host control plane, including
-    // per-stage pause/resume/cancel inside a chain run. Same
-    // identity discipline as the deliver-job doors.
-    self.registerTool(new RunPipelineChainCommand());
-    self.registerTool(new GetPipelineChainStatusCommand());
-    self.registerTool(new ListPipelineChainsCommand());
-    self.registerTool(new ManagePipelineChainCommand());
-    self.registerTool(new CheckPaymentBudgetCommand());
-    self.registerTool(new GetPaymentBudgetCommand());
-    self.registerTool(new GetPaymentsOverviewCommand());
-
-    // Agent Mesh G1 doors (#2349, S6 batch B): the chat turn reaches
-    // TradingAgent (proposals + reads) and ReportAssetAgent
-    // (list/get) through the same typed doors. Same identity
-    // discipline as batch A; no command reaches TradingAgent's
-    // approval door — execution stays behind it until S9/G4.
-    // #8358: report tools are SupraDoc Declared Doors — native on
-    // /mcp/v2, direct dispatch in chat; no factory registration.
-
-    // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
-    // TradingAgent approval-door boundary — through the door, not
-    // around it. A proposal is submitted to the approval door
-    // (start_trade_approval: the durable TradingTradeWorkflow run
-    // starts and waits), the human's decision is delivered through
-    // the door (decide_trade_approval: authorizer derived
-    // server-side, never an argument), and the run's status reads
-    // from the workflow binding (get_trade_approval_status). The
-    // synchronous settle still has no command.
-
-    // #8388 Mars ruling: Browser tools are SupraRSI Declared
-    // Doors, dispatch SupraPub, ticket SupraExe — no Batch C
-    // platform commands remain.
-
-    // #7838/#7949: the 12 screener tools are generated from the
-    // one SupraRes registry (GENERATED_SCREENER_TOOLS in
-    // index.ts) and execute the service directly — no platform
-    // command registration for these operations.
-
-    // #8127: run_options_strategy_screen + options_copilot_stage_control
-    // are direct SupraRes doors (optionsCopilotMcpTools.ts) — no
-    // platform command, no registry besides SupraReg.
-
-    // Issue #3513: Stock Copilot chat doors — inspect loop status,
-    // open positions with exit plans, cycle activity, and execution controls.
-    // #8129 (6d-1): stock_copilot_status/control/learnings/evaluate/
-    // introspect are direct SupraRes doors (stockCopilotMcpTools.ts),
-    // never platform commands. remediate_gaps stays until #8300.
-    self.registerTool(new StockCopilotRemediateGapsCommand());
-
-    // Tracker #2708 A3 (#2760): the standalone web fetch — the
-    // web-fetch family's first tool (recorded absent at S14,
-    // #2417). A deterministic service command
-    // (src/services/webFetch.ts): plain Worker fetch + the
-    // shared stripHtmlToText extractor, named limits and named
-    // errors; BrowserAgent keeps the rendered-page surfaces.
-    self.registerTool(new WebFetchCommand());
+export function registerPlatformMcpTools(
+  tools: readonly IMcpToolCommand[],
+  afterToolName?: string,
+): void {
+  for (const tool of tools) {
+    const existing = PLATFORM_MCP_TOOLS.findIndex((t) => t.name === tool.name);
+    if (existing >= 0) {
+      PLATFORM_MCP_TOOLS[existing] = tool;
+      continue;
+    }
+    const anchor = afterToolName
+      ? PLATFORM_MCP_TOOLS.findIndex((t) => t.name === afterToolName)
+      : -1;
+    if (anchor >= 0) PLATFORM_MCP_TOOLS.splice(anchor + 1, 0, tool);
+    else PLATFORM_MCP_TOOLS.push(tool);
+    if (afterToolName) afterToolName = tool.name;
   }
 }
+
+export function getPlatformMcpTool(name: string): IMcpToolCommand | undefined {
+  return findMcpTool(PLATFORM_MCP_TOOLS, name);
+}
+
+export function platformMcpToolDefinitions(): Array<{
+  name: string;
+  description: string;
+  inputSchema: any;
+}> {
+  return mcpToolDefinitions(PLATFORM_MCP_TOOLS);
+}
+
+export async function executePlatformMcpTool(
+  toolName: string,
+  args: Record<string, any>,
+  input: McpToolExecutionInput,
+): Promise<any> {
+  return executeMcpTool(PLATFORM_MCP_TOOLS, toolName, args, input);
+}
+
+/**
+ * Compatibility facade over the explicit estate above for the
+ * catalog consumers that still name McpToolFactory (#7793
+ * shrink-only): lookup/definitions derive from PLATFORM_MCP_TOOLS,
+ * execution is the direct gated dispatch, and registerTool appends
+ * to the same explicit array (declaring its scope) — there is no
+ * separate registry state to diverge from the estate.
+ */
+export const McpToolFactory = {
+  registerTool(command: IMcpToolCommand, scope?: unknown): void {
+    if (scope !== undefined) declareToolScope(command.name, scope as McpScope);
+    const existing = PLATFORM_MCP_TOOLS.findIndex((t) => t.name === command.name);
+    if (existing >= 0) PLATFORM_MCP_TOOLS[existing] = command;
+    else PLATFORM_MCP_TOOLS.push(command);
+  },
+  getTool(name: string): IMcpToolCommand | undefined {
+    return getPlatformMcpTool(name);
+  },
+  getAllTools(): IMcpToolCommand[] {
+    return [...PLATFORM_MCP_TOOLS];
+  },
+  getToolDefinitions(): Array<{
+    name: string;
+    description: string;
+    inputSchema: any;
+  }> {
+    return platformMcpToolDefinitions();
+  },
+  async executeTool(name: string, input: any, context: McpToolContext): Promise<any> {
+    return executePlatformMcpTool(name, input, context as unknown as McpToolExecutionInput);
+  },
+};

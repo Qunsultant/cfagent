@@ -26,10 +26,17 @@ import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import type { ScanRunSummary } from "../../../data/scanRunPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import type { ShardJobReader, ShardJobRow } from "../../../data/shardJobPorts";
-import { d1JobRunRecordId, listD1JobRunRecords } from "../../../supra/supraflo/core/jobRunRecordReads";
+import {
+  d1JobRunRecordId,
+  listD1JobRunRecords,
+} from "../../../supra/supraflo/core/jobRunRecordReads";
 import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import { listScreeningActivity } from "../../../services/screeningActivity";
-import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../../services/runSummaries";
+import {
+  runSummaryFromReport,
+  scanRunMatchesLedgerRow,
+  type RunSummary,
+} from "../../../services/runSummaries";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import type { Env } from "../../../types";
@@ -53,19 +60,17 @@ import {
   type WorkflowRunStage,
   type WorkflowRunStageTransition,
 } from "../../../supra/supraflo/core/workflowRuns";
-import {
-  scheduleRunsFromItems,
-} from "../../../supra/supraflo/core/workflowLifecycle";
+import { scheduleRunsFromItems } from "../../../supra/supraflo/core/workflowLifecycle";
 import { mapSagaAuditToJobs } from "./sagaStatus";
 import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
 import { resolveWorkflowRunsStageReadLimit } from "../../../supra/supraflo/core/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,
   type JobPipelineDeps,
-  type JobRunRecorder,
   type JobStageView,
   type JobStagesRead,
 } from "../../../supra/supraflo/core/jobPipelineEngine";
+import { type JobRunRecorder } from "../../../supra/supraflo/ports/jobRunRecorder";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
@@ -154,14 +159,18 @@ function str(value: unknown): string | null {
 }
 
 /** Read the job tree with payloads — the only read that needs them. */
-export async function readWorkflowRunJobs(env: { AGENT_DB?: unknown }, sessionId: string, limit: number): Promise<WorkflowRunJobRow[]> {
+export async function readWorkflowRunJobs(
+  env: { AGENT_DB?: unknown },
+  sessionId: string,
+  limit: number,
+): Promise<WorkflowRunJobRow[]> {
   // #2358 (#1976 step 4a): the SELECT serves through the async-job
   // read port (workflowRunRows in src/data/asyncJobPorts.ts); the
   // row projection below stays this route's domain logic.
-  const rows = await createAsyncJobPorts(env).read.workflowRunRows(
+  const rows = (await createAsyncJobPorts(env).read.workflowRunRows(
     sessionId,
     Math.max(1, Math.min(limit, 500)),
-  ) as unknown as Array<Record<string, unknown>>;
+  )) as unknown as Array<Record<string, unknown>>;
   return rows.map((row) => ({
     job_id: String(row.job_id ?? ""),
     capability: String(row.capability ?? ""),
@@ -199,12 +208,25 @@ export async function readWorkflowRunJobs(env: { AGENT_DB?: unknown }, sessionId
 }
 
 /** Flatten the stage-kind activity rows this surface joins on. */
-export async function readWorkflowRunTransitions(env: { AGENT_DB?: unknown } | undefined, userLogin: string, limit: number): Promise<WorkflowRunStageTransition[]> {
-  return (await listScreeningActivity(undefined as never, userLogin, limit, env as { AGENT_DB?: D1Database } | undefined))
+export async function readWorkflowRunTransitions(
+  env: { AGENT_DB?: unknown } | undefined,
+  userLogin: string,
+  limit: number,
+): Promise<WorkflowRunStageTransition[]> {
+  return (
+    await listScreeningActivity(
+      undefined as never,
+      userLogin,
+      limit,
+      env as { AGENT_DB?: D1Database } | undefined,
+    )
+  )
     .filter((entry) => entry.kind === "stage")
     .map((entry) => {
       const detail =
-        entry.detail && typeof entry.detail === "object" ? (entry.detail as Record<string, unknown>) : {};
+        entry.detail && typeof entry.detail === "object"
+          ? (entry.detail as Record<string, unknown>)
+          : {};
       return {
         id: entry.id,
         createdAt: entry.createdAt,
@@ -280,7 +302,10 @@ export function unifiedRecordsFromCanonicalReports(
   for (const hit of hits) {
     let body: Record<string, any> = {};
     try {
-      body = typeof hit.body === "string" ? JSON.parse(hit.body || "{}") : (hit.body as Record<string, any>);
+      body =
+        typeof hit.body === "string"
+          ? JSON.parse(hit.body || "{}")
+          : (hit.body as Record<string, any>);
     } catch {
       continue;
     }
@@ -288,34 +313,44 @@ export function unifiedRecordsFromCanonicalReports(
     const stages = canonicalBodyStages(body);
     if (stages.length === 0) continue;
     const input = body.input && typeof body.input === "object" ? body.input : {};
-    const feed = body.feed && typeof body.feed === "object" ? (body.feed as Record<string, unknown>) : {};
+    const feed =
+      body.feed && typeof body.feed === "object" ? (body.feed as Record<string, unknown>) : {};
     records.push({
       runId: hit.runId,
       asyncJobId: typeof body.asyncJobId === "string" ? body.asyncJobId : null,
       reportId: hit.id,
       title: hit.title,
       trigger: typeof body.trigger === "string" ? body.trigger : null,
-      triggerDetail: typeof body.provenance?.submittedVia === "string" ? body.provenance.submittedVia : null,
+      triggerDetail:
+        typeof body.provenance?.submittedVia === "string" ? body.provenance.submittedVia : null,
       // Issue #3655: broker + data-provider provenance from the
       // canonical body's provenance object.
       brokerId: typeof body.provenance?.brokerId === "string" ? body.provenance.brokerId : null,
-      dataProviderId: typeof body.provenance?.dataProviderId === "string" ? body.provenance.dataProviderId : null,
+      dataProviderId:
+        typeof body.provenance?.dataProviderId === "string" ? body.provenance.dataProviderId : null,
       // Issue #5102 (F5 of #5094): the binding tuple the run
       // executed against, from the same provenance object.
       // Absent on rows recorded before the tuple existed —
       // never backfilled, never a guessed binding.
-      accountType: typeof body.provenance?.accountType === "string" ? body.provenance.accountType : null,
+      accountType:
+        typeof body.provenance?.accountType === "string" ? body.provenance.accountType : null,
       accountId: typeof body.provenance?.accountId === "string" ? body.provenance.accountId : null,
-      bindingScope: typeof body.provenance?.bindingScope === "string" ? body.provenance.bindingScope : null,
-      bindingSource: typeof body.provenance?.bindingSource === "string" ? body.provenance.bindingSource : null,
+      bindingScope:
+        typeof body.provenance?.bindingScope === "string" ? body.provenance.bindingScope : null,
+      bindingSource:
+        typeof body.provenance?.bindingSource === "string" ? body.provenance.bindingSource : null,
       // Issue #3655 (effective mode): the resolver source, from the
       // canonical provenance when present, else the top-level body
       // (the scheduled stock callback writes it there). Absent on
       // rows recorded before effective-mode provenance existed.
       modeSource:
-        body.provenance?.modeSource === "pin" || body.provenance?.modeSource === "selection" || body.provenance?.modeSource === "inference"
+        body.provenance?.modeSource === "pin" ||
+        body.provenance?.modeSource === "selection" ||
+        body.provenance?.modeSource === "inference"
           ? body.provenance.modeSource
-          : body.modeSource === "pin" || body.modeSource === "selection" || body.modeSource === "inference"
+          : body.modeSource === "pin" ||
+              body.modeSource === "selection" ||
+              body.modeSource === "inference"
             ? body.modeSource
             : null,
       stages,
@@ -329,7 +364,12 @@ export function unifiedRecordsFromCanonicalReports(
       },
       outputs: {
         status: "completed",
-        scanned: typeof feed.scanned === "number" ? feed.scanned : (typeof feed.contractsEvaluated === "number" ? feed.contractsEvaluated : null),
+        scanned:
+          typeof feed.scanned === "number"
+            ? feed.scanned
+            : typeof feed.contractsEvaluated === "number"
+              ? feed.contractsEvaluated
+              : null,
         matched: typeof body.withTrades === "number" ? body.withTrades : null,
         ranked: typeof body.withTrades === "number" ? body.withTrades : null,
         feed: feed,
@@ -541,11 +581,9 @@ export function buildSagaChainRuns(input: SagaChainRunsInput): WorkflowRun[] {
           }
         : null;
     const startedPayload = rows.find((r) => r["type"] === "saga.started")?.["payload"] as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     const endedPayload = rows.find((r) => r["type"] === "saga.ended")?.["payload"] as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     // Issue #3810: the saga entry carries its own trigger (manual /
     // scheduled, validated at the entry) — pass it through so the
     // chain evidences its trigger instead of "unknown". Any other
@@ -815,9 +853,15 @@ export async function handleWorkflowRunsRoutes(
 
   try {
     if (deps.env === undefined) {
-      throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
+      throw new Error(
+        "run-ledger projection unavailable: no environment available to read the D1 ledgers",
+      );
     }
-    jobs = await listProjectedWorkflowRunJobs(deps.env as never, { tenantId, sessionId, limit: jobLimit });
+    jobs = await listProjectedWorkflowRunJobs(deps.env as never, {
+      tenantId,
+      sessionId,
+      limit: jobLimit,
+    });
   } catch (err) {
     storeErrors.jobs = err instanceof Error ? err.message : String(err);
   }
@@ -833,7 +877,9 @@ export async function handleWorkflowRunsRoutes(
   }
   try {
     if (deps.env === undefined) {
-      throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
+      throw new Error(
+        "run-ledger projection unavailable: no environment available to read the D1 ledgers",
+      );
     }
     outcomes = await listD1JobOutcomes(deps.env as never, {
       limit: Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
@@ -845,7 +891,8 @@ export async function handleWorkflowRunsRoutes(
   // (user ruling 2026-11-25, "no more projections"): the list is
   // empty, named here, never silent. Runs that had stages show
   // their outcomes + docs instead.
-  storeErrors.stages = "not projected: stage transitions are not part of the D1 run ledger — the #4116 projection never carried them and no new projection is planned";
+  storeErrors.stages =
+    "not projected: stage transitions are not part of the D1 run ledger — the #4116 projection never carried them and no new projection is planned";
   // Unified strategy records: the same canonical bodies Docs Run
   // Details reads, overlaid onto their outcome twins by runId.
   // Best-effort and windowed (newest 100 strategy rows) — a
@@ -858,7 +905,9 @@ export async function handleWorkflowRunsRoutes(
       // are R2-resolved, read-only, so pointer rows overlay
       // fully here.
       if (deps.env === undefined) {
-        throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
+        throw new Error(
+          "run-ledger projection unavailable: no environment available to read the D1 ledgers",
+        );
       }
       const projected = await listProjectedReportSummaries(deps.env as never, {
         tenantId,
@@ -866,7 +915,9 @@ export async function handleWorkflowRunsRoutes(
         limit: 100,
       });
       const strategy = projected.hits.filter((h) => h.source === "options_strategy");
-      unifiedRecords = unifiedRecordsFromCanonicalReports(strategy.map((h) => ({ id: h.id, runId: h.runId, title: h.title, body: h.body })));
+      unifiedRecords = unifiedRecordsFromCanonicalReports(
+        strategy.map((h) => ({ id: h.id, runId: h.runId, title: h.title, body: h.body })),
+      );
     } catch (err) {
       storeErrors.canonical = err instanceof Error ? err.message : String(err);
     }
@@ -894,7 +945,9 @@ export async function handleWorkflowRunsRoutes(
       // Issue #6103 — the projected reports feed the same Docs
       // attachment + report-only runs, from D1 alone.
       if (deps.env === undefined) {
-        throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
+        throw new Error(
+          "run-ledger projection unavailable: no environment available to read the D1 ledgers",
+        );
       }
       const projected = await listProjectedReportSummaries(deps.env as never, {
         tenantId,
@@ -991,9 +1044,7 @@ export async function handleWorkflowRunsRoutes(
       const reader =
         deps.jobRunRecordReader ??
         ((readLimit: number) => listD1JobRunRecords(deps.env, readLimit));
-      const records = await reader(
-        Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
-      );
+      const records = await reader(Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)));
       allJobRunRecords = records;
       // Issue #6103 — a job-run-record twin named by a projected
       // report's link is absorbed into the canonical row (one run,
@@ -1027,8 +1078,7 @@ export async function handleWorkflowRunsRoutes(
       storeErrors.jobRunRecords = err instanceof Error ? err.message : String(err);
     }
   } else {
-    storeErrors.jobRunRecords =
-      "skipped: no environment available to read the D1 job run records";
+    storeErrors.jobRunRecords = "skipped: no environment available to read the D1 job run records";
   }
 
   // Issue #6760 — resolve each canonical row's engine linkage before
@@ -1092,9 +1142,13 @@ export async function handleWorkflowRunsRoutes(
                 },
                 ids,
               ));
-          for (const [jobId, read] of await researchReader(researchIds)) stageReads.set(jobId, read);
+          for (const [jobId, read] of await researchReader(researchIds))
+            stageReads.set(jobId, read);
         } catch (err) {
-          storeErrors.jobStages = [storeErrors.jobStages, `research stages: ${err instanceof Error ? err.message : String(err)}`]
+          storeErrors.jobStages = [
+            storeErrors.jobStages,
+            `research stages: ${err instanceof Error ? err.message : String(err)}`,
+          ]
             .filter(Boolean)
             .join("; ");
         }
@@ -1106,7 +1160,10 @@ export async function handleWorkflowRunsRoutes(
             ((ids: string[]) => readPipelineRunStagesFromDispatcher(deps.env, ids));
           for (const [jobId, read] of await reader(otherIds)) stageReads.set(jobId, read);
         } catch (err) {
-          storeErrors.jobStages = [storeErrors.jobStages, err instanceof Error ? err.message : String(err)]
+          storeErrors.jobStages = [
+            storeErrors.jobStages,
+            err instanceof Error ? err.message : String(err),
+          ]
             .filter(Boolean)
             .join("; ");
         }
@@ -1184,18 +1241,21 @@ export async function handleWorkflowRunsRoutes(
       const reader =
         deps.scanRunReader ??
         (async (readLimit: number) => {
-          const { buildOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
-          return (await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {})).scanRuns.list({
+          const { buildOptionsDiscoveryPorts } =
+            await import("../../../data/createOptionsDiscoveryPorts");
+          return (
+            await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {})
+          ).scanRuns.list({
             limit: readLimit,
             userLogin: deps.userLogin,
           });
         });
       const claimedScanIds = new Set(
-        reportDocs.map((entry) => entry.summary.scanRunId).filter((id): id is string => id !== null),
+        reportDocs
+          .map((entry) => entry.summary.scanRunId)
+          .filter((id): id is string => id !== null),
       );
-      const scans = await reader(
-        Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
-      );
+      const scans = await reader(Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)));
       // Issue #4259 (FOLD): a scan row whose §4 linkage joins a
       // ledger row in this window is that ledger run's payload, not
       // a second run — drop it from the scan list and attach its
@@ -1207,7 +1267,10 @@ export async function handleWorkflowRunsRoutes(
       const ledgerClaimedScanIds = new Set<string>();
       for (const record of keptJobRunRecords) {
         const match = scans.find(
-          (scan) => !claimedScanIds.has(scan.id) && !ledgerClaimedScanIds.has(scan.id) && scanRunMatchesLedgerRow(scan, record),
+          (scan) =>
+            !claimedScanIds.has(scan.id) &&
+            !ledgerClaimedScanIds.has(scan.id) &&
+            scanRunMatchesLedgerRow(scan, record),
         );
         if (!match) continue;
         ledgerClaimedScanIds.add(match.id);

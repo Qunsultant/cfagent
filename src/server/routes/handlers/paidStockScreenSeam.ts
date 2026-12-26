@@ -48,7 +48,7 @@
 import type { TradingMode } from "../../../config/modeSwitch";
 import { paymentWorkflowBinding } from "../../../config/envBindings";
 import type { Env } from "../../../types";
-import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

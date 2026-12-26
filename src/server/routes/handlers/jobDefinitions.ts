@@ -11,9 +11,13 @@
  * one engine job). Reusing that path means the UX flow schedules through the
  * same alarm machinery every other schedule uses.
  */
-import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../supra/supraflo/core/jobDefinitionCatalog";
-import { resolveEnumSource } from "../../../supra/supraflo/core/jobDefinitionParamRegistry";
-import { axisValueIds } from "../../../config/vocabulary";
+import {
+  jobDefinitionSpec,
+  listJobDefinitionSpecs,
+  type JobDefinitionSpec,
+} from "../../../supra/supraflo/seeds/jobDefinitionSpecs";
+import { resolveEnumSource } from "../../../supra/supraflo/seeds/jobDefinitionParams";
+import { axisValueIds } from "../../../supra/supraflo/seeds/vocabulary";
 import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
 import type { StageRetryBucket } from "../../../supra/supraflo/ports/stageRunnerPorts";
@@ -141,9 +145,7 @@ function readStageMaxParallel(value: unknown): Record<string, number> | undefine
       typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number.NaN;
     if (!Number.isInteger(parsed) || parsed < 1) {
       const shown = typeof raw === "string" ? `"${raw}"` : String(raw);
-      throw new Error(
-        `Stage "${kind}" fan-out cap ${shown} must be a positive integer.`,
-      );
+      throw new Error(`Stage "${kind}" fan-out cap ${shown} must be a positive integer.`);
     }
     out[kind] = parsed;
   }
@@ -158,9 +160,7 @@ function readStageMaxParallel(value: unknown): Record<string, number> | undefine
  * names). An invalid value is refused by NAME — the caller maps it
  * to 400 — never silently dropped or defaulted.
  */
-function readStageRetryBuckets(
-  value: unknown,
-): Record<string, StageRetryBucket> | undefined {
+function readStageRetryBuckets(value: unknown): Record<string, StageRetryBucket> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const out: Record<string, StageRetryBucket> = {};
   for (const [kind, raw] of Object.entries(value as Record<string, unknown>)) {
@@ -190,9 +190,7 @@ function readStageProcessing(
   const out: Record<string, { checkpointEverySteps?: number; shards?: string[] }> = {};
   for (const [kind, entry] of Object.entries(value as Record<string, unknown>)) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      throw new Error(
-        `Stage "${kind}" processing override must be an object.`,
-      );
+      throw new Error(`Stage "${kind}" processing override must be an object.`);
     }
     const raw = (entry as Record<string, unknown>).checkpointEverySteps;
     let checkpointEverySteps: number | undefined;
@@ -213,12 +211,12 @@ function readStageProcessing(
     let shards: string[] | undefined;
     if (rawShards !== undefined) {
       if (!Array.isArray(rawShards)) {
-        throw new Error(
-          `Stage "${kind}" processing.shards must be an array of strings.`,
-        );
+        throw new Error(`Stage "${kind}" processing.shards must be an array of strings.`);
       }
       const trimmed = rawShards.map((key) => (typeof key === "string" ? key.trim() : ""));
-      const invalid = rawShards.find((key, index) => typeof key !== "string" || trimmed[index] === "");
+      const invalid = rawShards.find(
+        (key, index) => typeof key !== "string" || trimmed[index] === "",
+      );
       if (invalid !== undefined) {
         throw new Error(
           `Stage "${kind}" processing.shards has an invalid shard key ${JSON.stringify(invalid)}: shard keys must be non-empty strings.`,
@@ -322,8 +320,7 @@ export async function handleJobDefinitionsRoutes(
       : {};
   const stageParams = readStageMap(body.stageParams);
   const stageModes = readStageMap(body.stageModes) as
-    | Record<string, Partial<JobExecutionMode>>
-    | undefined;
+    Record<string, Partial<JobExecutionMode>> | undefined;
   const stageSchedules = readStageSchedules(body.stageSchedules);
   try {
     // Issue #4775 S1 — read inside the try: an invalid timeout
