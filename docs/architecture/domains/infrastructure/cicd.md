@@ -425,7 +425,9 @@ component (`src/supra/supraops/generation/`, pipeline #8163) —
 (operations/REST+MCP parity, client, OpenAPI, REST + deep-link
 + Ctrl+K catalogues, seed index, operation-contract artifact),
 and Fast gates' `npm run build` runs `gen:check` before
-bundling, so drift fails the required check. A dedicated
+bundling, so drift fails the required check. The compare is
+EOL-normalizing (#8737), so a CRLF Windows checkout copied into
+Docker is not false drift. A dedicated
 `gen:check` step in ci.yml is the explicit form (workflow files
 arrive via web UI only). `npm run gen:all` regenerates. The
 SupraOps QA runner

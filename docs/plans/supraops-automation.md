@@ -35,6 +35,7 @@ configs via workflow GUI under CTO #8516.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
 generator set, required build fails on drift; explicit ci.yml
 step via web-UI packet on #8645.
+EOL-normalizing drift compare landed #8737 (CRLF checkout safe).
 
 ## Docker npm install resilience (#8735)
 
