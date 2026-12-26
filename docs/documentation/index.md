@@ -60,7 +60,7 @@ document in the same PR fails named, unless the PR body declares
 |---|---|
 | [templates/plans.md](templates/plans.md) | `docs/plans/<hub>-plans.md` — always first |
 | [templates/architecture.md](templates/architecture.md) | `docs/architecture/<domain>/<hub>-architecture.md` |
-| [templates/design.md](templates/design.md) | `docs/architecture/solution/<hub>-design.md` |
+| [templates/design.md](templates/design.md) | `docs/architecture/solution/<hub>-solution.md` — professional singular baseline, ADR-linked, no discussion references |
 | [templates/capability.md](templates/capability.md) | Capability document (never absorbed into hub documents) |
 | [templates/hub.md](templates/hub.md) | Hub overview and capability chapter set |
 | [templates/supraway.md](templates/supraway.md) | SupraWay document |

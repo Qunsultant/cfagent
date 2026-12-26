@@ -91,6 +91,18 @@ function runPolicyGate(
   }
 }
 
+// Check (r) census (#8643): synthetic pass branches retire the flat
+// tiny manual test (archive copy, titles preserved) so the manual
+// census strictly shrinks with no generated-family delta.
+function retireTinyFixture(dir: string): void {
+  const tiny = path.join(dir, "tests", "tiny.test.ts");
+  if (!fs.existsSync(tiny)) return;
+  const content = fs.readFileSync(tiny, "utf8");
+  fs.unlinkSync(tiny);
+  fs.mkdirSync(path.join(dir, "archive", "tests"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "archive", "tests", "tiny.test.deprecated.ts"), content);
+}
+
 describe("Policy Gate Guards (#1684)", () => {
   beforeAll(() => {
     tempRepoDir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-policy-test-"));
@@ -107,6 +119,16 @@ describe("Policy Gate Guards (#1684)", () => {
       "# Changelog\n\n## [Unreleased]\n\n- Base initial unreleased change\n",
     );
     fs.writeFileSync(path.join(tempRepoDir, "src", "index.ts"), "export const a = 1;\n");
+    fs.mkdirSync(path.join(tempRepoDir, "config"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "config", "residency.json"),
+      JSON.stringify({
+        allowedOutsideFamilies: [
+          { family: "(root)", reason: "planted gate fixture family" },
+          { family: "client", reason: "planted gate fixture family" },
+        ],
+      }),
+    );
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "unit.test.ts"),
       "test('truthy', () => {});\n",
@@ -220,6 +242,8 @@ describe("REST foss routes", () => {
     );
     fs.writeFileSync(path.join(tempRepoDir, "src", "feature.ts"), "export const feat = 1;\n");
     runGit(tempRepoDir, ["add", "-A"]);
+    retireTinyFixture(tempRepoDir);
+    runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: valid feature"]);
 
     // Branch 5: fragment-only PR (issue #1801) — no CHANGELOG change.
@@ -275,6 +299,8 @@ describe("REST foss routes", () => {
       path.join(tempRepoDir, "changelog.d", "5828-archive-move.md"),
       "### Added\n\n- **Archive move fixture (#5828):** archive lifecycle test\n",
     );
+    runGit(tempRepoDir, ["add", "-A"]);
+    retireTinyFixture(tempRepoDir);
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: archive emptied src file"]);
 
@@ -422,6 +448,8 @@ describe("REST foss routes", () => {
       "### Added\n\n- **Deprecation fixture (#1894):** complete deprecation\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
+    retireTinyFixture(tempRepoDir);
+    runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: deprecate old API"]);
 
     // Branch 10: deprecation that names nothing superseding it.
@@ -452,6 +480,8 @@ describe("REST foss routes", () => {
       path.join(tempRepoDir, "changelog.d", "3504-dep-prose.md"),
       "### Added\n\n- **Deprecation prose fixture (#3504):** conversational prose test\n",
     );
+    runGit(tempRepoDir, ["add", "-A"]);
+    retireTinyFixture(tempRepoDir);
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "feat: fallback for deprecated endpoint"]);
 
@@ -484,7 +514,7 @@ describe("REST foss routes", () => {
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
     fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
+      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.generated.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
 import {
   resolveMarketDataSwitch,
@@ -650,7 +680,7 @@ export function renamedHelper(): number {
     fs.unlinkSync(path.join(tempRepoDir, "tests", "tiny.test.ts"));
     fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "tiny.functional.small.i1.test.ts"),
+      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "tiny.generated.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
 import { somethingElse } from "../src/elsewhere";
 describe("rewritten wrapper", () => {
@@ -1030,7 +1060,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: routines (#8610) #CBO-mlops",
         PR_BODY: routineBody(
-          "Generation: generated — from the one definition",
+          "Generation: generated — tests/supra/thing/component/thing.generated.contract.small.i2.test.ts from the one definition",
           "Decision documentation: none — no decision made here",
         ),
         PR_LABELS: "lane:cbo-mlops",
@@ -1093,7 +1123,7 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "feat: routines (#8610) #CBO-mlops",
         PR_BODY: routineBody(
-          "Generation: generated — derived from the one definition; no new manual pin/census",
+          "Generation: generated — tests/supra/thing/component/thing.generated.contract.small.i2.test.ts derived from the one definition; no new manual pin/census",
           "Decision documentation: none — no decision made in this change",
         ),
         PR_LABELS: "lane:cbo-mlops",
@@ -1296,13 +1326,13 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "refactor: rename test file with edits (#1917) #CAIO-quns",
         PR_BODY:
-          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: generated — tests/supra/supraivv/component/x.generated.functional.small.i1.test.ts; retires tests/old_modes.test.ts; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-rename-allowed"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.functional.small.i1.test.ts");
+    expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.generated.functional.small.i1.test.ts");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1358,13 +1388,13 @@ describe("rewritten wrapper", () => {
       {
         PR_TITLE: "refactor: move test file keeping titles (#1917) #CAIO-quns",
         PR_BODY:
-          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: behavior — fixture body; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
+          "Fixes #1917\n\n## Agent\n#CAIO-quns\n\n- [ ] Process documentation impact: gitops §22 + AGENTS.md updated\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nGeneration: generated — tests/supra/supraivv/component/x.generated.functional.small.i1.test.ts; retires tests/tiny.test.ts; no new manual pin/census\n\nDecision documentation: none — fixture body, no decision made\n\nADD.md conformance: fixture — Policy Gate check (m)",
         PR_LABELS: "lane:caio-quns",
       },
       ["--base", "main", "--head", "branch-test-move-exact-titles"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.functional.small.i1.test.ts");
+    expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.generated.functional.small.i1.test.ts");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1514,6 +1544,8 @@ describe("rewritten wrapper", () => {
       path.join(tempRepoDir, "changelog.d", "2519-mq-fix.md"),
       "### Fixed\n\n- **MQ deadlock fix (#2519):** per-PR merge-base diff\n",
     );
+    runGit(tempRepoDir, ["add", "-A"]);
+    retireTinyFixture(tempRepoDir);
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: mq false positive regression (#2519) #CFO-qunso"]);
     const prHead = runGit(tempRepoDir, ["rev-parse", "HEAD"]);
@@ -1676,6 +1708,15 @@ describe("rewritten wrapper", () => {
     // from older main lack commits added to main. The aggregate check validates
     // the queue-rebased tree, so per-PR check must not false-fail (f).
     runGit(tempRepoDir, ["checkout", "main"]);
+    // Own manual test so the (r) census shrink does not depend on
+    // shared-repo state left by earlier tests.
+    fs.mkdirSync(path.join(tempRepoDir, "tests"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "tests", "manual2571.test.ts"),
+      "test('manual2571', () => {});\n",
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "test: manual2571 fixture"]);
     fs.writeFileSync(
       path.join(tempRepoDir, "src", "main_new_file_2571.ts"),
       "export const newFile = true;\n",
@@ -1695,6 +1736,12 @@ describe("rewritten wrapper", () => {
     fs.writeFileSync(
       path.join(tempRepoDir, "changelog.d", "2571-test.md"),
       "### Fixed\n\n- **CI/CD merge queue fix (#2571):** skip stale base on per-PR check\n",
+    );
+    fs.unlinkSync(path.join(tempRepoDir, "tests", "manual2571.test.ts"));
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "tests"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "archive", "tests", "manual2571.test.deprecated.ts"),
+      "test('manual2571', () => {});\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: pr commit (#2571) #COO-spr9"]);
@@ -1751,9 +1798,13 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
       runGit(dir, ["checkout", "-b", "branch-pin"]);
+      fs.unlinkSync(path.join(dir, "tests", "unit.test.ts"));
       fs.mkdirSync(path.join(dir, "tests", "supra", "supraivv", "static"), { recursive: true });
       for (const [name, content] of Object.entries(files)) {
-        fs.writeFileSync(path.join(dir, "tests", "supra", "supraivv", "static", name), content);
+        fs.writeFileSync(
+          path.join(dir, "tests", "supra", "supraivv", "static", name),
+          content + "test('truthy', () => {});\n",
+        );
       }
       fs.writeFileSync(
         path.join(dir, "changelog.d", "7800-pin.md"),
@@ -1765,7 +1816,7 @@ describe("rewritten wrapper", () => {
         {
           PR_TITLE: "test(pin): fixture",
           PR_BODY:
-            "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+            "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: generated — tests/supra/supraivv/static/x.generated.static.small.i1.test.ts; retires tests/unit.test.ts; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
           PR_LABELS: "lane:clo-arsi",
         },
         ["--base", "main", "--head", "HEAD"],
@@ -1778,7 +1829,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a literal-count pin in a pin suite (SW-23)", () => {
     const res = pinFixture({
-      "catalogue-pin.static.small.i1.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
+      "catalogue-pin.generated.static.small.i1.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
     });
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(n) pin discipline");
@@ -1787,7 +1838,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) passes derived invariant pins: 0/1 and source-derived size (SW-23)", () => {
     const res = pinFixture({
-      "catalogue-pin.static.small.i1.test.ts":
+      "catalogue-pin.generated.static.small.i1.test.ts":
         "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
     });
     expect(res.status).toBe(0);
@@ -1796,13 +1847,13 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a hand-maintained expected list, passes named pin-source (SW-23)", () => {
     const bad = pinFixture({
-      "things-census.static.small.i1.test.ts":
+      "things-census.generated.static.small.i1.test.ts":
         "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
     });
     expect(bad.status).toBe(1);
     expect(bad.stdout).toContain("hand-maintained");
     const good = pinFixture({
-      "things-census.static.small.i1.test.ts":
+      "things-census.generated.static.small.i1.test.ts":
         "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
     });
     expect(good.status).toBe(0);
@@ -1810,7 +1861,7 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a new census suite with no derivation (SW-23)", () => {
     const res = pinFixture({
-      "things-census.static.small.i1.test.ts":
+      "things-census.generated.static.small.i1.test.ts":
         "import { expect, it } from 'vitest';\nit('census', () => { expect('a').toBe('a'); });\n",
     });
     expect(res.status).toBe(1);
@@ -1979,6 +2030,13 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["config", "user.name", "Test Runner"]);
       writeAll({
         "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n- base\n",
+        // Planted fixtures live under src/things/; residency check
+        // (w) fixtures override this allowlist explicitly (#8716).
+        "config/residency.json": JSON.stringify({
+          allowedOutsideFamilies: [
+            { family: "things", reason: "planted gate fixture family" },
+          ],
+        }),
         ...(opts.base ?? {}),
       });
       runGit(dir, ["add", "-A"]);
@@ -2011,6 +2069,10 @@ describe("rewritten wrapper", () => {
     }
   }
 
+  const CONFORMING_DOOR =
+    "export const THING_DOOR_DEFINITIONS = [defineDoor({ capability: 'thing', slug: 'thing', operation: 'read', method: 'get', path: '/api/v2/thing/read', description: 'read', schema: { input: {} }, permission: { scope: 'mcp:read', mode: 'session', hitl: 'none' }, service: { name: 'thing.read', execute: async () => 1 }, execution: 'sync', audit: { event: 'thing_read' }, source: 'thing/doors/operations.ts:THING_DOOR_DEFINITIONS' })];\n" +
+    "export const THING_GENERATED_DEFINITIONS = THING_DOOR_DEFINITIONS;\n";
+
   function manualSurfaceFixture(
     relPath: string,
     content = "export const surface = [];\n",
@@ -2033,7 +2095,7 @@ describe("rewritten wrapper", () => {
   it("(u) passes generated and definition files with proven exemption (#8695/#8743)", () => {
     const gen = manualSurfaceFixture(
       "src/things/catalogue/things.generated.ts",
-      "// @generated DO NOT EDIT\nexport const surface = [];\n",
+      "// GENERATED by `scripts/generate/things.mjs`. Do not hand-edit.\nexport const surface = [];\n",
     );
     expect(gen.status).toBe(0);
     const def = manualSurfaceFixture(
@@ -2061,7 +2123,7 @@ describe("rewritten wrapper", () => {
       head: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
     });
     expect(expanded.status).toBe(1);
-    expect(expanded.stdout).toContain("scope: 'mcp:' operation entry");
+    expect(expanded.stdout).toContain("retired scope/inputSchema/outputSchema/handler operation entry");
     const removal = gateFixture({
       base: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
       head: { "src/things/operations.ts": HAND_OPERATIONS },
@@ -2093,18 +2155,160 @@ describe("rewritten wrapper", () => {
   it("(u) passes defineDoor/defineOperation conforming declarations (#8743)", () => {
     const door = manualSurfaceFixture(
       "src/things/operations.ts",
-      "export const ops = [defineDoor({ scope: 'mcp:read', inputSchema: S, handler: () => 1 })];\n",
+      CONFORMING_DOOR,
     );
     expect(door.status).toBe(0);
     const operation = manualSurfaceFixture(
       "src/things/doors/operations.ts",
-      "export const THING_OPERATIONS = [defineOperation({ name: 'thing.read' })];\n",
+      "export const THING_OPERATIONS = [defineOperation({ capability: 'thing', slug: 'thing', operation: 'read', method: 'get', path: '/api/v2/thing/read', description: 'read', source: 'thing/doors/operations.ts:THING_OPERATIONS' })];\n",
     );
     expect(operation.status).toBe(0);
   });
 
+
+  it("(u) rejects defineDoor mention/comment and incomplete or retired declarations (#8716)", () => {
+    const mention = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "// defineDoor({}) will replace this later\n" + HAND_OPERATIONS,
+    );
+    expect(mention.status).toBe(1);
+    expect(mention.stdout).toContain("hand operation registry");
+    const incomplete = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "export const ops = [defineDoor({ capability: 'thing', slug: 'thing', operation: 'read', method: 'get', path: '/api/v2/thing/read', description: 'read', schema: { input: {} } })];\n",
+    );
+    expect(incomplete.status).toBe(1);
+    expect(incomplete.stdout).toContain("defineDoor declaration missing");
+    const retired = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "export const ops = [defineDoor({ scope: 'mcp:read', inputSchema: S, handler: () => 1 })];\n",
+    );
+    expect(retired.status).toBe(1);
+    expect(retired.stdout).toContain("retired spelling");
+  });
+
+  it("(u) rejects retired entry, push expansion and fake projection beside a conforming door (#8716)", () => {
+    const retiredEntry = manualSurfaceFixture(
+      "src/things/operations.ts",
+      CONFORMING_DOOR +
+        "export const extra = [{ scope: 'api:read', outputSchema: S, handler: () => 2 }];\n",
+    );
+    expect(retiredEntry.status).toBe(1);
+    expect(retiredEntry.stdout).toContain("retired scope/inputSchema/outputSchema/handler");
+    const push = gateFixture({
+      base: { "src/things/operations.ts": HAND_OPERATIONS },
+      head: {
+        "src/things/operations.ts":
+          HAND_OPERATIONS + "THING_DOOR_OPERATIONS.push({ scope: 'mcp:write', inputSchema: S, handler: () => 2 });\n",
+      },
+    });
+    expect(push.status).toBe(1);
+    expect(push.stdout).toContain("push hand-registry expansion");
+    const projection = manualSurfaceFixture(
+      "src/things/operations.ts",
+      CONFORMING_DOOR +
+        "export const OTHER_GENERATED_DEFINITIONS = THING_DOOR_DEFINITIONS.map((o) => o);\n",
+    );
+    expect(projection.status).toBe(1);
+    expect(projection.stdout).toContain("fake *_GENERATED_DEFINITIONS .map projection");
+    const alias = manualSurfaceFixture("src/things/operations.ts", CONFORMING_DOOR);
+    expect(alias.status).toBe(0);
+  });
+
+  it("(u) rejects bare generated header and definition markers in comments (#8716)", () => {
+    const bareHeader = manualSurfaceFixture(
+      "src/things/catalogue/things.generated.ts",
+      "// @generated DO NOT EDIT\nexport const surface = [];\n",
+    );
+    expect(bareHeader.status).toBe(1);
+    expect(bareHeader.stdout).toContain("(u) capability definition");
+    const commentMarkers = manualSurfaceFixture(
+      "src/things/definition.ts",
+      "// identity operations data ui testInvariants\nexport const definition = {};\n",
+    );
+    expect(commentMarkers.status).toBe(1);
+    expect(commentMarkers.stdout).toContain("incomplete definition");
+  });
+
+  it("(q) rejects Generation: generated with no evidence, passes named evidence (#8716)", () => {
+    const noEvidence = gateFixture({
+      head: { "src/things/code.ts": "export const a = 1;\n" },
+      generation: "generated — from the one definition; no new manual pin/census",
+    });
+    expect(noEvidence.status).toBe(1);
+    expect(noEvidence.stdout).toContain("names no evidence");
+    const evidence = gateFixture({
+      head: { "src/things/code.ts": "export const a = 1;\n" },
+      generation:
+        "generated — tests/supra/thing/component/thing.generated.contract.small.i2.test.ts; no new manual pin/census",
+    });
+    expect(evidence.status).toBe(0);
+  });
+
+  it("(v) rejects registerTool alias and bracket expansion (#8716)", () => {
+    const alias = gateFixture({
+      head: {
+        "src/things/tools.ts":
+          "const rt = server.registerTool;\nrt('thing', {}, async () => 1);\n",
+      },
+    });
+    expect(alias.status).toBe(1);
+    expect(alias.stdout).toContain("(v) registerTool ratchet");
+    const bracket = gateFixture({
+      head: {
+        "src/things/tools.ts":
+          "server['registerTool']('thing', {}, async () => 1);\n",
+      },
+    });
+    expect(bracket.status).toBe(1);
+    expect(bracket.stdout).toContain("(v) registerTool ratchet");
+  });
+
+  it("(w) residency census: family growth and capability PR without shrink fail, shrink passes (#8716)", () => {
+    const growth = gateFixture({
+      base: {
+        "config/residency.json": JSON.stringify({ allowedOutsideFamilies: [] }),
+      },
+      head: { "src/things/code.ts": "export const a = 1;\n" },
+    });
+    expect(growth.status).toBe(1);
+    expect(growth.stdout).toContain("(w) residency census: src/things/");
+    const base = {
+      "config/residency.json": JSON.stringify({ allowedOutsideFamilies: [] }),
+      "tests/unit.test.ts": "test('truthy', () => {});\n",
+      "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+        "import { it } from 'vitest';\nit('truthy', () => {});\n",
+      "src/supra/thing/code.ts": "export const a = 1;\n",
+      "src/things/legacy.ts": "export const legacy = 1;\n",
+    };
+    const head = {
+      "src/supra/thing/code.ts": "export const a = 2;\n",
+      "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+        "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+    };
+    const generation =
+      "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census";
+    const noShrink = gateFixture({
+      base, head, deletes: ["tests/unit.test.ts"], generation,
+    });
+    expect(noShrink.status).toBe(1);
+    expect(noShrink.stdout).toContain("(w) residency census: capability-code PR");
+    const shrink = gateFixture({
+      base,
+      head: {
+        ...head,
+        "archive/src/things/legacy.deprecated.ts": "export const legacy = 1;\n",
+      },
+      deletes: ["tests/unit.test.ts", "src/things/legacy.ts"],
+      generation,
+    });
+    expect(shrink.status).toBe(0);
+  });
+
   it("(q) rejects behavior abuse on src/supra/**, passes named residue (#8743)", () => {
     const base = {
+      "config/residency.json": JSON.stringify({ allowedOutsideFamilies: [] }),
       "tests/unit.test.ts": "test('truthy', () => {});\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
         "import { it } from 'vitest';\nit('truthy', () => {});\n",

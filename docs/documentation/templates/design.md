@@ -1,5 +1,5 @@
 ---
-type: design
+type: solution
 hub: <hub>
 owner: <lane>
 status: draft
@@ -13,14 +13,19 @@ links:
 issue: "#<tracking issue>"
 ---
 
-# <Hub> — Design
+# <Hub> — Solution
 
 <!--
 Template: docs/documentation/templates/design.md
-Home:     docs/architecture/solution/<hub>-design.md
-          (e.g. docs/architecture/solution/sechub-solution.md)
-Design is SEPARATE from architecture: architecture states what exists and
-its boundaries; this document states how it is realized.
+Home:     docs/architecture/solution/<hub>-solution.md
+          (e.g. docs/architecture/solution/suprahub-solution.md)
+Solution is SEPARATE from architecture: architecture states what exists and
+its boundaries; this document states how it is realized as one system.
+A solution document is professional and singular: lossless in substance,
+overlaps combined and refined, sections never contradicting, current
+state separated from target state with named gaps and owners, and no
+discussion references. Decisions live in ADRs linked from the reference
+section. Naming standards remain separate linked standards.
 Rules: ../../agents/document-index.md
 Standards: ../../documentation/standards.md
 Replace every <placeholder>. "Not applicable" is stated with a reason.
@@ -105,10 +110,55 @@ document. Capability documents are **not absorbed**.
 
 Design summary. Doors. Data owned. Link: `<relative link>`.
 
+## Precedence and principles
+
+Governing document wins its domain; the machine-readable definition is
+normative; standards are linked, never restated. One of everything,
+mechanisms first, generation over hand maintenance, no legacy or bridges,
+deterministic first with a thin agent.
+
+## One definition and generation
+
+Identity, operations, data, user-interface surfaces (audience, persona,
+route, deep link, Ctrl+K, generated-versus-custom), and test invariants
+declared once. Generated layers and applicable standards tabulated;
+pipeline end to end; drift fails closed.
+
+## Gateway and integration
+
+One middleware gateway, chain order, security, audit, limits, validation,
+dispatch, projection. No hand-built doors, no direct service calls.
+
+## Delivery automation
+
+SupraOps ownership, homes, generation module, quality runner and
+ownership split, gates and censuses, merge queue, Docker live proof.
+Merged, deployed, and live-proven stated separately.
+
+## Mechanical enforcement and evidence
+
+Technology matrix with gate letters, manual-surface gate mechanics,
+generation declaration, derived censuses with no manual pins, evidence,
+conformance, and waivers with owner, reason, compensating control, expiry.
+
+## Migration, deprecation, archive
+
+Family-by-family migration, consumers in the same change, successor
+proven and consumed, zero callers both ways, deprecated marker, then
+path-mirrored archive. Overlapping documents consolidate the same way.
+
+## Ownership and optimization
+
+Owners by name, owner distinguished from optimizer, named gaps, and the
+optimization loop that keeps the document current in the same change as
+the proving code or gate.
+
 ## Decisions
 
-ADRs realizing this design, in `docs/architecture/adr/<domain>/` (never
-flat), linked individually.
+ADRs realizing this solution, in `docs/architecture/adr/<domain>/` (never
+flat), linked individually from this reference section. A decision that
+exists only in conversation does not exist; a new decision lands as an
+ADR in the same change that implements it.
 
 ## Consolidated sources
 
