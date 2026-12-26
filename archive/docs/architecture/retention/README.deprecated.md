@@ -4,7 +4,7 @@
 > Retention is data architecture; the retention/ folder is deleted, retention-1766.md moved to data/retention.md.
 > Successor: `docs/architecture/data/retention.md`.
 > Archived path-mirrored; original preserved verbatim below.
-> superseded-by: docs/architecture/data/retention.md
+> superseded-by: docs/architecture/domains/data/retention.md
 
 ---
 

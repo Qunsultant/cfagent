@@ -6,7 +6,7 @@
 > `docs/agents/gitops.md`, which already carry the branch-as-lock claiming
 > rule; the merge-method section below is superseded by current automated
 > delivery. Original preserved verbatim below, path-mirrored.
-> superseded-by: docs/operations/operating-model.md
+> superseded-by: docs/supra/supraone.md
 
 ---
 
