@@ -6,6 +6,7 @@ import {
   STATE_QUERY,
   enrollDecision,
   isRetryableEnqueueError,
+  nextPendingAction,
   // @ts-expect-error script module has no types
 } from "../../../../scripts/ci/enrollment.mjs";
 // @ts-expect-error script module has no types
@@ -37,6 +38,20 @@ describe("enrollment automation (#8618)", () => {
     const pending = enrollDecision(green.slice(1), config);
     expect(pending.action).toBe("wait-pending");
     expect(pending.pending).toBe(true);
+  });
+
+  it("pending wait is declared, bounded by job timeout, exits neutral (#8837)", () => {
+    const wait = config.enrollment.pendingWait;
+    expect(wait.attempts).toBeGreaterThan(1);
+    expect(wait.backoffSeconds).toBeGreaterThan(0);
+    expect(nextPendingAction(1, wait).action).toBe("poll-again");
+    expect(nextPendingAction(wait.attempts, wait).action).toBe("wait-pending");
+    const budgetSeconds =
+      (wait.attempts - 1) * wait.backoffSeconds +
+      (config.enrollment.enqueueRetry.attempts - 1) *
+        config.enrollment.enqueueRetry.backoffSeconds +
+      config.enrollment.settleSeconds;
+    expect(budgetSeconds).toBeLessThan(config.enrollment.timeoutMinutes * 60);
   });
 
   it("enqueue in-progress rejection is retryable in-job", () => {

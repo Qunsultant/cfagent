@@ -141,7 +141,13 @@ claim like `deleted`/`obsolete`. PASS posts the proof bundle,
 auto-closes the old PR, and deletes its branch; mismatch alerts and does
 not close, and an unmerged successor leaves the old PR open. The watchdog
 accepts recorded proof only after re-verifying it — a `superseded` label
-alone is never proof and never bypasses absorption. Joint successors
+alone is never proof and never bypasses absorption. No collaborator
+wait (owner directive 2026-12-26): the owning lane creates the
+successor/superseding PR itself, verifies it itself, and closes its
+own superseded PR itself; when the disposition names the merged
+successor (`reason=superseded-by-...`) the PR author may author it.
+Plain self-approval without a named merged successor still fails.
+Joint successors
 (content landed through several PRs, e.g. #7813 via #8242 + #8296) are
 declared with `Joint-Successors: #<a>, #<b>` (or `Supersedes #<old>
 jointly with #<other>`); the bundle takes the comma-separated set

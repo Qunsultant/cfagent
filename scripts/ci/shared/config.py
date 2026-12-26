@@ -64,6 +64,12 @@ def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
         and bool(labels["unmerged_work_detected"]),
         "labels.unmerged_work_detected must be a non-empty string",
     )
+    delays = policy.get("gh_retry_delays_seconds")
+    _require(
+        isinstance(delays, list)
+        and all(isinstance(v, (int, float)) and v >= 0 for v in delays),
+        "gh_retry_delays_seconds must be a list of non-negative numbers",
+    )
     workflow = policy.get("workflow") or {}
     for field in (
         "proof_comment_file",

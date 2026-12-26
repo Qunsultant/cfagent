@@ -16,6 +16,21 @@ export function enrollDecision(contexts, config) {
   return { action: "skip-not-green", ...verdict };
 }
 
+// Wait-not-fail (#8837): pending required checks are the normal state of a
+// fresh PR, not an enrollment failure. Poll in-job within the declared
+// pendingWait budget; still pending after it, exit neutral "wait-pending"
+// and let the gate-completion retrigger / sweep enroll. Never throw on
+// pending (that turned every fresh PR's enroll job red and masked real
+// failures). Red required checks and empty-config fail-closed are decided
+// by enrollDecision before this and never reach the wait.
+export function nextPendingAction(polls, pendingWait) {
+  const attempts = pendingWait?.attempts ?? 1;
+  if (polls < attempts) {
+    return { action: "poll-again", sleepSeconds: pendingWait?.backoffSeconds ?? 0 };
+  }
+  return { action: "wait-pending", sleepSeconds: 0 };
+}
+
 export function isRetryableEnqueueError(text) {
   const s = String(text ?? "");
   return /UNPROCESSABLE/i.test(s) && /in progress/i.test(s);
@@ -50,7 +65,10 @@ export async function enrollOne(pr, config, repo) {
   if (pr.isDraft) return "draft";
   if (!pr.labels?.some((l) => (l.name ?? l) === config.label)) return "unlabelled";
   const retry = config.enrollment?.enqueueRetry ?? { attempts: 1, backoffSeconds: 0 };
-  for (let attempt = 1; attempt <= retry.attempts; attempt++) {
+  const pendingWait = config.enrollment?.pendingWait ?? { attempts: 1, backoffSeconds: 0 };
+  let pendingPolls = 0;
+  let enqueueAttempt = 0;
+  for (;;) {
     const state = graphql(STATE_QUERY, { id: pr.id }).data.node;
     if (state.isInMergeQueue) return "already-queued";
     const contexts =
@@ -58,9 +76,15 @@ export async function enrollOne(pr, config, repo) {
     const decision = enrollDecision(contexts, config);
     console.log(`PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`);
     if (decision.action === "wait-pending") {
-      // Loud pending: never green no-op. Gate/check completion retriggers;
-      // enqueue retry below covers the final-gate race in-job.
-      throw new Error(`PR #${pr.number} not enrollable yet: ${decision.verdict} pending`);
+      pendingPolls++;
+      const next = nextPendingAction(pendingPolls, pendingWait);
+      if (next.action === "poll-again") {
+        console.log(`PR #${pr.number} pending (${decision.verdict}); poll ${pendingPolls}/${pendingWait.attempts}, waiting ${next.sleepSeconds}s in-job`);
+        await sleep(next.sleepSeconds);
+        continue;
+      }
+      console.log(`PR #${pr.number} still pending after ${pendingPolls} polls; exiting neutral wait-pending, gate-completion retrigger/sweep will enroll`);
+      return "wait-pending";
     }
     if (decision.action !== "enroll") return decision.action;
     if (["DIRTY", "CONFLICTING"].includes(state.mergeStateStatus)) return "conflicting";
@@ -70,6 +94,7 @@ export async function enrollOne(pr, config, repo) {
         graphql(`mutation($id: ID!) { disablePullRequestAutoMerge(input:{pullRequestId:$id}) { pullRequest { id } } }`, { id: pr.id });
       }
     }
+    enqueueAttempt++;
     try {
       const res = graphql(
         `mutation($id: ID!) { enqueuePullRequest(input:{pullRequestId:$id}) { mergeQueueEntry { position state } } }`,
@@ -78,8 +103,8 @@ export async function enrollOne(pr, config, repo) {
       console.log(`PR #${pr.number} enqueue: ${JSON.stringify(res.data.enqueuePullRequest)}`);
     } catch (e) {
       const text = `${e.stdout ?? ""}${e.stderr ?? ""}${e.message}`;
-      if (isRetryableEnqueueError(text) && attempt < retry.attempts) {
-        console.log(`PR #${pr.number} enqueue raced in-progress check; retry ${attempt}/${retry.attempts}`);
+      if (isRetryableEnqueueError(text) && enqueueAttempt < retry.attempts) {
+        console.log(`PR #${pr.number} enqueue raced in-progress check; retry ${enqueueAttempt}/${retry.attempts}`);
         await sleep(retry.backoffSeconds);
         continue;
       }
@@ -90,7 +115,6 @@ export async function enrollOne(pr, config, repo) {
     if (!after.isInMergeQueue) throw new Error(`PR #${pr.number} enqueued then evicted`);
     return "enrolled";
   }
-  throw new Error(`PR #${pr.number} enrollment retries exhausted`);
 }
 
 function prByNumber(repo, number) {
@@ -129,7 +153,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     let failed = 0;
     for (const pr of prs) {
       try { console.log(`PR #${pr.number}: ${await enrollOne(pr, config, repo)}`); }
-      catch (e) { if (!/pending/.test(e.message)) { failed++; console.error(e.message); } }
+      catch (e) { failed++; console.error(e.message); }
     }
     if (failed) throw new Error(`${failed} enrollment(s) failed`);
     return;
