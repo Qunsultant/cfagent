@@ -19,7 +19,7 @@
  *   propagates with its reason;
  * - a trigger returns ScheduledAgent's real tick outcome (a
  *   budget-denied tick surfaces as errors, never as success);
- * - the four turn commands are registered in McpToolFactory and each
+ * - the four turn commands are listed in PLATFORM_MCP_TOOLS and each
  *   declares exactly one scope (#1744);
  * - the turn adapter stamps the acting identity into the queued job
  *   payload server-side, and the async-job executor threads it back
@@ -40,15 +40,17 @@ import {
   TriggerScheduledGoalCommand,
   CheckPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
+  registerMeshDoorCommands,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import {
+  executePlatformMcpTool,
+  getPlatformMcpTool,
+  registerPlatformMcpTools,
+} from "../src/mcps/openaimp/commands";
+
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
-import {
-  submitAsyncJob,
-  executeAsyncJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -58,6 +60,10 @@ import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/cre
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { McpToolContext } from "../src/patterns/interfaces";
+
+// Composition root for this suite: mesh-door commands register
+// into the platform estate here, as the production roots do.
+registerMeshDoorCommands(registerPlatformMcpTools);
 
 // ---------------------------------------------------------------------------
 // Binding-seam fakes
@@ -181,6 +187,35 @@ async function makeD1Env() {
   return { AGENT_DB: d1 as unknown as D1Database } as any;
 }
 
+// #8143/#8473: payments + scheduled trigger are Worker executors
+// over D1 (DO classes retired) — seed the ledger of record
+// (mas_transactions) instead of stubbing agent namespaces.
+function makePaymentsEnv(spendCentsToday = 0) {
+  const d1 = new MockD1Database();
+  if (spendCentsToday > 0) {
+    const now = new Date().toISOString();
+    d1.sqlite
+      .prepare(
+        `INSERT INTO mas_transactions
+           (id, session_id, action, amount, currency, customer, gateway,
+            gateway_ref, status, checkout_url, proposer_did, note,
+            created_at, updated_at)
+         VALUES (?, ?, 'micropayment', ?, 'USD', ?, 'x402', ?, 'completed',
+                 '', 'did:key:test', 'search.query', ?, ?)`,
+      )
+      .run(
+        "pay-1",
+        `payments-agent:${AGENTIC_SPEND_AGENT_ID}`,
+        spendCentsToday / 100,
+        AGENTIC_SPEND_AGENT_ID,
+        "key-1",
+        now,
+        now,
+      );
+  }
+  return { AGENT_DB: d1 as unknown as D1Database } as any;
+}
+
 // ---------------------------------------------------------------------------
 // Door dispatch
 // ---------------------------------------------------------------------------
@@ -215,19 +250,22 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
     expect(err.code).toBe("goal_not_found");
   });
 
-  it("trigger returns the agent's real tick outcome, including a budget-denied tick", async () => {
-    const { env, scheduled } = makeDoorEnv();
-    const ok = await triggerScheduledGoalViaDoor(env, "alice", "opportunity-hunt");
-    expect(scheduled.calls).toEqual([{ method: "triggerGoal", args: ["opportunity-hunt"] }]);
-    expect(ok.goalId).toBe("opportunity-hunt");
-    expect(ok.tick.jobsCreated).toBe(1);
+  it("trigger returns the Worker runtime's real tick outcome verbatim", async () => {
+    // #8473: trigger executes on the SupraTik Worker runtime over
+    // D1, no ScheduledAgent DO RPC. An unknown goal's tick is the
+    // runtime's own skipped outcome — never converted to success.
+    const env = await makeD1Env();
+    const result = await triggerScheduledGoalViaDoor(env, "alice", "no-such-goal");
+    expect(result.goalId).toBe("no-such-goal");
+    expect(result.tick.jobsCreated).toBe(0);
+    expect(result.tick.jobsSkipped).toBe(1);
+    expect(result.tick.errors[0]).toMatch(/Goal not found: no-such-goal/);
 
-    const deniedEnv = {
-      SCHEDULED_AGENT: fakeNamespace(makeScheduledStub(DENIED_TICK), []),
-    } as any;
-    const denied = await triggerScheduledGoalViaDoor(deniedEnv, "alice", "opportunity-hunt");
-    expect(denied.tick.jobsCreated).toBe(0);
-    expect(denied.tick.errors[0]).toMatch(/budget check rejected/);
+    const err = await triggerScheduledGoalViaDoor({} as any, "alice", "opportunity-hunt").catch(
+      (e) => e,
+    );
+    expect(err).toBeInstanceOf(MeshDoorError);
+    expect(err.code).toBe("door_unavailable");
   });
 
   it("an unbound namespace fails honestly (door_unavailable), never a fabricated result", async () => {
@@ -239,18 +277,11 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
 
 describe("mesh doors: PaymentsAgent door (#2341)", () => {
   it("budget check names the orchestrator spend bucket and propagates the verdict", async () => {
-    const { env, payments, paymentsSeen } = makeDoorEnv();
+    const env = makePaymentsEnv();
     const result = await checkPaymentBudgetViaDoor(env, "alice", {
       operation: "search.query",
       amountCents: 250,
     });
-    expect(paymentsSeen).toEqual(["default"]);
-    expect(payments.calls).toEqual([
-      {
-        method: "budgetCheck",
-        args: [{ operation: "search.query", amountCents: 250, agentId: AGENTIC_SPEND_AGENT_ID }],
-      },
-    ]);
     expect(result.allowed).toBe(true);
     expect(result.agentId).toBe(AGENTIC_SPEND_AGENT_ID);
     expect(result.operation).toBe("search.query");
@@ -258,8 +289,9 @@ describe("mesh doors: PaymentsAgent door (#2341)", () => {
   });
 
   it("a guard denial propagates with its reason (never converted to success)", async () => {
-    const payments = makePaymentsStub({ allowed: false, reason: "daily cap exceeded: 5100 > 5000" });
-    const env = { PAYMENTS_AGENT: fakeNamespace(payments, []) } as any;
+    // Ledger spend today 4850 + proposed 250 exceeds the 5000
+    // daily cap — the guard restores from mas_transactions.
+    const env = makePaymentsEnv(4850);
     const result = await checkPaymentBudgetViaDoor(env, "alice", {
       operation: "search.query",
       amountCents: 250,
@@ -268,13 +300,9 @@ describe("mesh doors: PaymentsAgent door (#2341)", () => {
     expect(result.reason).toBe("daily cap exceeded: 5100 > 5000");
   });
 
-  it("overview reads todaySpent + recent payments through the agent", async () => {
-    const { env, payments } = makeDoorEnv();
+  it("overview reads todaySpent + recent payments from the ledger", async () => {
+    const env = makePaymentsEnv(4321);
     const result = await getPaymentsOverviewViaDoor(env, "alice", 5);
-    expect(payments.calls).toEqual([
-      { method: "todaySpent", args: [] },
-      { method: "listPayments", args: [5] },
-    ]);
     expect(result.todaySpentCents).toBe(4321);
     expect(result.recentPayments).toHaveLength(1);
     expect(result.recentPayments[0].id).toBe("pay-1");
@@ -294,7 +322,11 @@ describe("mesh doors: identity fails closed before dispatch (#2341)", () => {
       const attempts: Array<() => Promise<unknown>> = [
         () => listScheduledGoalsViaDoor(env, bad),
         () => triggerScheduledGoalViaDoor(env, bad, "opportunity-hunt"),
-        () => checkPaymentBudgetViaDoor(env, bad, { operation: "search.query", amountCents: 100 }),
+        () =>
+          checkPaymentBudgetViaDoor(env, bad, {
+            operation: "search.query",
+            amountCents: 100,
+          }),
         () => getPaymentsOverviewViaDoor(env, bad),
       ];
       for (const attempt of attempts) {
@@ -371,10 +403,11 @@ describe("mesh door commands (#2341)", () => {
   });
 
   it("trigger + budget + overview commands reach their door operations", async () => {
-    const { env, scheduled, payments } = makeDoorEnv();
+    const env = makePaymentsEnv(4321);
     const ctx = makeCommandContext(env, () => "alice");
-    const tick = await new TriggerScheduledGoalCommand().execute({ goalId: "opportunity-hunt" }, ctx);
-    expect(tick.tick.jobsCreated).toBe(1);
+    const tick = await new TriggerScheduledGoalCommand().execute({ goalId: "no-such-goal" }, ctx);
+    expect(tick.tick.jobsSkipped).toBe(1);
+    expect(tick.tick.errors[0]).toMatch(/Goal not found/);
     const verdict = await new CheckPaymentBudgetCommand().execute(
       { operation: "search.query", amountCents: 250 },
       ctx,
@@ -382,8 +415,7 @@ describe("mesh door commands (#2341)", () => {
     expect(verdict.allowed).toBe(true);
     const overview = await new GetPaymentsOverviewCommand().execute({}, ctx);
     expect(overview.todaySpentCents).toBe(4321);
-    expect(scheduled.calls).toHaveLength(1);
-    expect(payments.calls).toHaveLength(3);
+    expect(overview.recentPayments).toHaveLength(1);
   });
 
   it("all four commands are factory-registered, each with exactly one declared scope", () => {
@@ -394,7 +426,7 @@ describe("mesh door commands (#2341)", () => {
       get_payments_overview: "mcp:payments",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      expect(getPlatformMcpTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });
@@ -453,20 +485,36 @@ class FakeJobSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>> = [], rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
       this.columns = [
-        "job_id", "session_id", "capability", "display_name", "status",
-        "payload_json", "result_json", "response_status", "error",
-        "created_at", "updated_at", "started_at", "completed_at",
+        "job_id",
+        "session_id",
+        "capability",
+        "display_name",
+        "status",
+        "payload_json",
+        "result_json",
+        "response_status",
+        "error",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
       ];
       return done();
     }
     if (/^PRAGMA table_info/i.test(q)) {
-      return Object.assign(this.columns.map((name) => ({ name })), { rowsWritten: 0 });
+      return Object.assign(
+        this.columns.map((name) => ({ name })),
+        { rowsWritten: 0 },
+      );
     }
     const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
     if (alter) {
@@ -476,8 +524,14 @@ class FakeJobSql {
     if (/^CREATE INDEX/i.test(q)) return done();
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return done([], 0);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valuesPart = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const valuesPart = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
@@ -539,6 +593,9 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     schedule: vi.fn(async () => ({})),
     audit: vi.fn(),
     getOrm: () => orm,
+    // #7829: composition-root executor binding (no registry).
+    executeMcpTool: (toolName: string, args: any, input: any) =>
+      executePlatformMcpTool(toolName, args, input),
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
     nlqStockScreenPort: () => ({}),
@@ -565,9 +622,15 @@ describe("mesh doors: queued turn call executes through the door (#2341)", () =>
     const ctx = makeExecutorCtx(sql, env);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
-      payload: { toolName: "list_scheduled_goals", arguments: {}, actingLogin: "alice" },
+      payload: {
+        toolName: "list_scheduled_goals",
+        arguments: {},
+        actingLogin: "alice",
+      },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
     const result = JSON.parse(String(row?.result_json));
@@ -590,7 +653,9 @@ describe("mesh doors: queued turn call executes through the door (#2341)", () =>
       capability: "mcp.tool",
       payload: { toolName: "list_scheduled_goals", arguments: {} },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/identity/i);

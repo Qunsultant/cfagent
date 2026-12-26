@@ -69,12 +69,8 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
       expect(mcpName).not.toContain(".");
     }
     const catalogue = supraSecDoorCatalogue();
-    expect(catalogue.operations.map((op) => op.apiName)).toEqual([
-      ...SUPRASEC_API_NAMES,
-    ]);
-    expect(catalogue.operations.map((op) => op.mcpToolName)).toEqual([
-      ...SUPRASEC_MCP_TOOLS,
-    ]);
+    expect(catalogue.operations.map((op) => op.apiName)).toEqual([...SUPRASEC_API_NAMES]);
+    expect(catalogue.operations.map((op) => op.mcpToolName)).toEqual([...SUPRASEC_MCP_TOOLS]);
   });
 
   it("operationIds are unique and consumers bind by operationId", () => {
@@ -82,15 +78,9 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const op of SUPRASEC_DOOR_OPERATIONS) {
       expect(supraSecOperation(op.operationId)).toBe(op);
-      expect(supraSecApiPath(op.operationId)).toBe(
-        deriveSupraSecApiPath(op.name),
-      );
-      expect(supraSecApiName(op.operationId)).toBe(
-        deriveSupraSecApiName(op.name),
-      );
-      expect(supraSecMcpToolName(op.operationId)).toBe(
-        deriveSupraSecMcpToolName(op.name),
-      );
+      expect(supraSecApiPath(op.operationId)).toBe(deriveSupraSecApiPath(op.name));
+      expect(supraSecApiName(op.operationId)).toBe(deriveSupraSecApiName(op.name));
+      expect(supraSecMcpToolName(op.operationId)).toBe(deriveSupraSecMcpToolName(op.name));
     }
     const catalogue = supraSecDoorCatalogue();
     expect(catalogue.operations.map((op) => op.operationId)).toEqual(ids);
@@ -107,51 +97,39 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
     expect(renamed.method).toBe(op.method);
     expect(renamed.access).toBe(op.access);
     // Both derived names change together from the one new name.
-    expect(deriveSupraSecApiPath(renamed.name)).toBe(
-      "/api/v2/sec/kill-switch/state",
-    );
-    expect(deriveSupraSecApiName(renamed.name)).toBe(
-      "api_sec_get_kill_switch_state",
-    );
-    expect(deriveSupraSecMcpToolName(renamed.name)).toBe(
-      "mcp_sec_get_kill_switch_state",
-    );
+    expect(deriveSupraSecApiPath(renamed.name)).toBe("/api/v2/sec/kill-switch/state");
+    expect(deriveSupraSecApiName(renamed.name)).toBe("api_sec_get_kill_switch_state");
+    expect(deriveSupraSecMcpToolName(renamed.name)).toBe("mcp_sec_get_kill_switch_state");
     // Identical remainder after the rename too.
     expect(deriveSupraSecApiName(renamed.name).slice(4)).toBe(
       deriveSupraSecMcpToolName(renamed.name).slice(4),
     );
-    expect(deriveSupraSecApiPath(renamed.name)).not.toBe(
-      deriveSupraSecApiPath(op.name),
-    );
-    expect(deriveSupraSecMcpToolName(renamed.name)).not.toBe(
-      deriveSupraSecMcpToolName(op.name),
-    );
+    expect(deriveSupraSecApiPath(renamed.name)).not.toBe(deriveSupraSecApiPath(op.name));
+    expect(deriveSupraSecMcpToolName(renamed.name)).not.toBe(deriveSupraSecMcpToolName(op.name));
   });
 
   it("no literal sec path/tool name outside the registry derivation", () => {
     for (const file of [
       "src/supra/suprasec/doors/securitySettingsRoutes.ts",
       "src/supra/suprasec/mcp/securitySettingsTools.ts",
-      "src/supra/suprasec/doorCatalogue.ts",
+      "src/supra/suprasec/index.ts",
       "src/mcps/v2/server.ts",
     ]) {
       const source = readFileSync(file, "utf8");
       for (const tool of [...SUPRASEC_MCP_TOOLS, ...SUPRASEC_API_NAMES]) {
-        expect(source, `${file} must not hand-list ${tool}`).not.toContain(
-          `"${tool}"`,
-        );
+        expect(source, `${file} must not hand-list ${tool}`).not.toContain(`"${tool}"`);
       }
       expect(source).not.toContain('"/api/v2/sec/door"');
       expect(source).not.toContain('"/api/v2/sec/idp-profile/config"');
       expect(source).not.toContain('"/api/v2/sec/governance/halt"');
     }
     // Both surfaces generate from the registry and call the handler.
-    expect(
-      readFileSync("src/supra/suprasec/doors/securitySettingsRoutes.ts", "utf8"),
-    ).toContain("SUPRASEC_DOOR_OPERATIONS");
-    expect(
-      readFileSync("src/supra/suprasec/mcp/securitySettingsTools.ts", "utf8"),
-    ).toContain("op.handler(env");
+    expect(readFileSync("src/supra/suprasec/doors/securitySettingsRoutes.ts", "utf8")).toContain(
+      "SUPRASEC_DOOR_OPERATIONS",
+    );
+    expect(readFileSync("src/supra/suprasec/mcp/securitySettingsTools.ts", "utf8")).toContain(
+      "op.handler(env",
+    );
     expect(readFileSync("src/mcps/v2/server.ts", "utf8")).toContain(
       "...SUPRASEC_MCP_TOOL_METADATA",
     );

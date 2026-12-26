@@ -3,7 +3,7 @@
  * Issue #7523 (supratap-SW-1) — the one seeding place, behavior pins:
  *
  * - One seeding run over empty stores writes every seed area:
- *   5 providers, 5 capability routes, 13 feed definitions, plus
+ *   9 providers, 5 capability routes, 13 feed definitions, plus
  *   the seeding job's own definition (self-seed).
  * - A second run writes nothing (idempotent; versions unchanged).
  * - A retired fixed-universe definition still live in the store
@@ -65,8 +65,8 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
   it("writes every seed area into empty stores, then writes nothing on re-run", async () => {
     const deps = makeDeps();
     const first = await runSeedingJob(deps);
-    expect(first.providersAdded).toBe(5);
-    expect(first.providersTotal).toBe(5);
+    expect(first.providersAdded).toBe(9);
+    expect(first.providersTotal).toBe(9);
     expect(first.routesAdded).toBe(5);
     expect(first.routesTotal).toBe(5);
     // #7654/#8436: 51 catalogue + seeding + clean-reseed = 53
@@ -108,7 +108,8 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(run.driftBefore.retiredLive).toEqual(["yahoo-sp500-quotes"]);
     expect(run.retiredDisabled).toBe(1);
     const retired = (await deps.definitionsStore.getDefinition("yahoo-sp500-quotes"))!;
-    const schedule = (retired.rawConfig as { root: { schedule: { enabled: boolean } } }).root.schedule;
+    const schedule = (retired.rawConfig as { root: { schedule: { enabled: boolean } } }).root
+      .schedule;
     expect(schedule.enabled).toBe(false);
 
     // Idempotent: an already-disabled copy is not drift.
@@ -125,9 +126,7 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     const layered = createLayeredJobDefinitionStore(primary, fallback);
 
     expect(await primary.listDefinitions()).toEqual([]);
-    expect((await layered.getDefinition("yahoo-quotes"))?.jobId).toBe(
-      "yahoo-quotes",
-    );
+    expect((await layered.getDefinition("yahoo-quotes"))?.jobId).toBe("yahoo-quotes");
     expect((await layered.getDefinition(SEEDING_JOB_ID))?.jobId).toBe(SEEDING_JOB_ID);
     expect(await layered.listDefinitions()).toHaveLength(14);
     // The fallback read wrote nothing into the primary.
@@ -176,11 +175,15 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
         root: { ...raw.root, schedule: { enabled: true, interval } },
       });
     const repaired = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw, stored("every 10080 minutes"), "wikipedia-universe",
+      raw,
+      stored("every 10080 minutes"),
+      "wikipedia-universe",
     );
     expect(repaired.root.schedule.interval).toBe("every 43200 minutes");
     const operator = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw, stored("every 20160 minutes"), "wikipedia-universe",
+      raw,
+      stored("every 20160 minutes"),
+      "wikipedia-universe",
     );
     expect(operator.root.schedule.interval).toBe("every 20160 minutes");
   });
@@ -188,11 +191,11 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
   it("the cadence defaults monthly and refuses a shorter knob by name", () => {
     expect(resolveSeedingCadenceMinutes({})).toBe(43200);
     expect(resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "86400" })).toBe(86400);
-    expect(() =>
-      resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "1440" }),
-    ).toThrow(/SEEDING_JOB_CADENCE_MINUTES.*monthly/);
-    expect(() =>
-      resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "soon" }),
-    ).toThrow(/SEEDING_JOB_CADENCE_MINUTES/);
+    expect(() => resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "1440" })).toThrow(
+      /SEEDING_JOB_CADENCE_MINUTES.*monthly/,
+    );
+    expect(() => resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "soon" })).toThrow(
+      /SEEDING_JOB_CADENCE_MINUTES/,
+    );
   });
 });

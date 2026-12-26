@@ -1,11 +1,22 @@
 // @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  SUPRADOC_DOORS,
+  SUPRADOC_MCP_OPERATIONS,
+  isSupraDocTool,
+} from "../../../../src/supra/supradoc/doors/mcpTools";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJobModes";
+import { readFileSync, existsSync as existsSync7827 } from "node:fs";
+import { join } from "node:path";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
  * from the one definition registry (SUPRADOC_DOORS) — every door
  * carries schema/permission/named service and an immutable
  * operationId; projections derive from the definition.
  */
-import { describe, expect, it } from "vitest";
 
 describe("SupraDoc doors one definition (#8578)", () => {
   it("every door is a frozen one definition with derived projections", () => {
@@ -31,15 +42,6 @@ describe("SupraDoc doors one definition (#8578)", () => {
 // Retired manual test moved here on generated equivalence (#8578):
 // tests/report_doors_supradoc.test.ts (titles preserved).
 /** #8358 reports extraction parity: Declared Doors name/scope/HITL/execution. */
-import {
-  SUPRADOC_DOORS,
-  SUPRADOC_MCP_OPERATIONS,
-  isSupraDocTool,
-} from "../../../../src/supra/supradoc/doors/mcpTools";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJobModes";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 describe("SupraDoc report Declared Doors (#8358)", () => {
   it("names/scopes/HITL/execution parity", () => {
@@ -65,5 +67,13 @@ describe("SupraDoc report Declared Doors (#8358)", () => {
   it("meshDoors carries no report code", () => {
     const text = readFileSync(join(process.cwd(), "src/agents/orchestrator/meshDoors.ts"), "utf8");
     expect(text).not.toMatch(/ReportAssetViaDoor|listSupraDocReportAssets|@supra\/doc/);
+  });
+});
+
+describe("supradoc seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "supradoc");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });

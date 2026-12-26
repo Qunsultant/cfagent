@@ -1,7 +1,7 @@
 /**
  * Issue #6503 / #7654 — schedule seed rows agree with their
  * automatic paths. The one seeding mechanism inserts the spine
- * schedule rows (seedRows.ts) empty->insert; migration is
+ * schedule rows (seedRows.ts) smart-seeded; migration is
  * DDL-only and the Recreate catalogue carries no schedule seeds.
  */
 import { describe, expect, it } from "vitest";
@@ -9,10 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
-import {
-  D1_CATALOGUE_ENTRIES,
-  D1_MIGRATION_CODES,
-} from "../src/data/schemaComponent/d1Catalogue";
+import { D1_CATALOGUE_ENTRIES, D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue";
 import {
   planForLeg,
   resolveRecreatePlan,
@@ -68,11 +65,41 @@ describe("schedule seeds agree with their automatic paths (#6503, #7654)", () =>
 
   it("the five internal schedule seeds carry exactly the reconcile specs", () => {
     const expected = [
-      { id: "token-renewal", callback: "autoRenewETradeTokens", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: SEED_LITERAL_TS },
-      { id: "retention", callback: "retention", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: SEED_LITERAL_TS },
-      { id: "nightly-research", callback: "runResearchSchedule", state: "active", intervalSeconds: 86400, pausedAt: null },
-      { id: "sweep-stale-async-jobs", callback: "sweepStaleAsyncJobs", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: SEED_LITERAL_TS },
-      { id: "schedule-watchdog", callback: "watchdogMissedSchedules", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: SEED_LITERAL_TS },
+      {
+        id: "token-renewal",
+        callback: "autoRenewETradeTokens",
+        state: "paused",
+        intervalSeconds: MONTHLY_SECONDS,
+        pausedAt: SEED_LITERAL_TS,
+      },
+      {
+        id: "retention",
+        callback: "retention",
+        state: "paused",
+        intervalSeconds: MONTHLY_SECONDS,
+        pausedAt: SEED_LITERAL_TS,
+      },
+      {
+        id: "nightly-research",
+        callback: "runResearchSchedule",
+        state: "active",
+        intervalSeconds: 86400,
+        pausedAt: null,
+      },
+      {
+        id: "sweep-stale-async-jobs",
+        callback: "sweepStaleAsyncJobs",
+        state: "paused",
+        intervalSeconds: MONTHLY_SECONDS,
+        pausedAt: SEED_LITERAL_TS,
+      },
+      {
+        id: "schedule-watchdog",
+        callback: "watchdogMissedSchedules",
+        state: "paused",
+        intervalSeconds: MONTHLY_SECONDS,
+        pausedAt: SEED_LITERAL_TS,
+      },
     ];
     for (const e of expected) {
       const row = byId.get(e.id);
