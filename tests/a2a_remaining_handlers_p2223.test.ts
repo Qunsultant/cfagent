@@ -55,7 +55,7 @@ import {
   dispatchScreenerA2A,
   screenerA2AOutcome,
   type ScreenerA2ADoors,
-} from "../src/agents/screenerA2aDispatch";
+} from "../src/supra/suprares/doors/screenerA2aDoors";
 import {
   SCHEDULED_A2A_OPERATIONS,
   dispatchScheduledA2A,
