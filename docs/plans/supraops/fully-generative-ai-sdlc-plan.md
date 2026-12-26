@@ -33,6 +33,25 @@ never the bottleneck: exact slice, file boundaries, sequence, acceptance, and
 proof are stated here and on the owning issues; feedback runs through Slack
 `#agentic-org`, the Muse Network, and GitHub issue/PR comments.
 
+## Business outcome — why this exists
+
+This is a capability factory: one definition launches and operates paid
+financial-research capabilities — Unified Goal, Stock, and Options screeners,
+reports and delivery, alerts and schedules, Copilot/API/MCP access —
+consistently across every surface, lowering marginal cost, time, and risk per
+new capability. Continuity is part of the outcome: named core leads and
+daily-duty co-leads keep delivery moving when any one lane is away or out of
+quota.
+
+Monetization paths, tied to the existing product: subscriptions and tiers;
+paid screener runs and reports; premium strategies and data; API/MCP usage
+credits; team and enterprise seats. Paid screener-to-trade only with human
+approval per order, and only after live and commercial proof — neither is
+claimed here. Proof metrics: time and cost to launch a capability, generated
+coverage per surface, reliability of runs and delivery, conversion,
+retention, and ARPU. Revenue and live proof are reported only when evidenced;
+merged generation is not revenue and not live.
+
 ## 1. Verdict
 
 The platform is **not fully generative today**.
@@ -315,6 +334,61 @@ treated as complete.
 | §18 Ownership | CTO generation owner; collaborators build; SupraIVV owner pending | SupraOps | CTO; all lanes | #8865, #8800 | 1–6 | Acceptance/date/blocker evidenced per lane; silence never acceptance |
 | §19 Optimization loop | Daily proof/failure-class loop defined; mechanically generated proof incomplete | SupraOps | CTO; duty lanes | #8719, #8290 | 5 | Daily generated proof, root cause, mechanism fix filed same day |
 | §20 References | ADR/governing-doc pointers exist; index drift regenerated in this slice | SupraDoc + SupraOps | CDO; CTO | #8718, #8685 | 2, 5 | Docs index check green; references resolve; no duplicate normative home |
+
+
+## 5B. Existing fleet work census — incorporated, not duplicated
+
+Census 2026-12-26 across GitHub issues/PRs, Slack `#agentic-org`, and Muse
+Network coordination asks to all ten peer lanes. Existing work keeps its
+owner, issue, and sequence; this plan coordinates boundaries only. Each lane
+was asked to correct/add exact issue/PR/files/status, acceptance/date/blocker,
+lead-versus-collaborator boundary, and daily-duty co-lead acceptance.
+Acceptance is claimed only where already evidenced on the owning record.
+
+| Lane | Existing work incorporated | Boundary in this plan |
+|---|---|---|
+| CLO-arsi | #8072/#8005 generation/harvest, #8008 SupraSoc gateway slice, #8841 parity harvest | Harvest/gateway collaborator lead; closure verdict/record |
+| CFO-qunso | Gateway #8769, PRs #8778/#8774/#8842/#8849; gate #8743 merged | Gateway build lead; CTO owns SupraVia/reviews |
+| CBO-mlops | SupraOne proof #8719/PR #8852, archive #8290, gateway singularity | SupraOne/proof lead |
+| CAIO-quns | Dispatch #8721, Track 2 #8847, PR #8853 | Dispatch/Copilot lead |
+| COO-spr9 | Preflight #8846, residency #8716, SupraTik/Docker/enrollment | Ops/enrollment/SupraTik lead |
+| CISO-bhdm | Security/catalogue #8152–#8155, Docker #8549, IVV taxonomy | Security-proof lead; IVV verdict pending |
+| CIO-prot | Schema/definition slices, closure/docs/workflow work | Data/schema collaborator lead |
+| CDO-mha7 | Pipeline/docs/naming #8718/#8163, #8772 merged, data #8695 | Data/schema + pipeline collaborator lead |
+| CPO-dhmp | StockHub #8823, UI/consumption #8720/#8157 | UI/consumption lead |
+| CEO-aimp | Catalogue/standards verify-only, SupraIVV reconciliation | Catalogue/standards collaborator; IVV pending |
+| CTO-mbshr | Definition/pipeline ownership, solution/plan, conformance review | Generation owner; not bottleneck |
+
+## 5C. Core leads, collaborators, and daily-duty co-leads
+
+| Workstream | Core lead | Collaborators | Takeover when lead away/quota |
+|---|---|---|---|
+| Definition/pipeline | CTO-mbshr | CDO, CISO, CPO | CDO-mha7 |
+| Gateway | CFO-qunso (build); CTO owns/reviews | CBO singularity, CLO harvest | CBO-mlops |
+| UI/consumption | CPO-dhmp | CTO definition | CTO-mbshr |
+| Data/schema | CDO-mha7 | CIO, CTO | CIO-prot |
+| Security/catalogue | CISO-bhdm | CDO, CTO | CDO-mha7 |
+| Dispatch/Copilot | CAIO-quns | CTO gateway/definition | CTO-mbshr |
+| Ops/enrollment/SupraTik | COO-spr9 | CTO, CPO Docker proof | CPO-dhmp |
+| SupraOne/proof | CBO-mlops | CFO mechanism, CLO verdict | CLO-arsi |
+| SupraIVV verdict | Pending owner reconciliation | CISO security proof, CEO verify-only | Pending with verdict owner |
+
+Daily-duty succession is distinct from workstream takeover. SupraOne rotation
+(`docs/supra/supraone.md` §5) is lead → co-lead 1 → co-lead 2; for CTO duty
+the named co-leads by rotation order are **CEO-aimp (co-lead 1)** and
+**CDO-mha7 (co-lead 2)**, acceptance requested via Slack/GitHub/Muse and
+not claimed settled until evidenced. Trigger: CTO away, quota complete, or
+duty proof absent by midday. Handover state source: solution, this plan,
+owning issue/PR, `#agentic-org`. Authority: generate/post duty proof,
+coordinate named slices, review conformance, enroll only required-green
+serial work, close own superseded work on proof; no scope/ownership
+decisions, no merging another lane's work unbidden, no weakening gates.
+Return handover: state, decisions, blockers, next slice posted in
+`#agentic-org` and on the owning issue. Roster home:
+`docs/supra/supraone.md` §5 with `docs/plans/agentic-fleet-operating-plan.md`
+pointer; exact roster/job update is implemented by the team under #8292 only
+on owner approval of the exact scheduled-job change — this slice does not
+silently change any scheduled job.
 
 
 ## 6. Sequence
