@@ -1,3 +1,6 @@
+// Mirrored generated contract suite (#8843): retired from flat manual
+// tests/superseded_successor_proof_8112.test.ts with every assertion
+// preserved (manual census -1); determinism invariants added for #8843.
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +14,7 @@ import path from "node:path";
 // the union over a possibly joint successor set. Successor file-subset
 // alone, a `superseded` label, any unmerged joint successor, or a single
 // uncovered old-delta hunk never passes.
-process.env.PYTHONPATH = path.resolve(__dirname, "../scripts/ci");
+process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
 const scriptArgs = ["-m", "pr_closure"];
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
@@ -1899,7 +1902,7 @@ describe("multiline census/import evolved (#8112)", () => {
 // Consolidated verbatim from tests/pr_closure_watchdog_workflow.test.ts
 // (retired flat manual suite, #8478 census retirement; archive copy at
 // archive/tests/pr_closure_watchdog_workflow.test.deprecated.ts).
-const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml");
+const workflowPath = path.resolve(__dirname, "../../../../.github/workflows/pr-closed.yml");
 
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
   it("exists in .github/workflows", () => {
@@ -1908,7 +1911,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
   const content = fs.readFileSync(workflowPath, "utf-8");
   const pkg = (name: string) =>
-    fs.readFileSync(path.resolve(__dirname, `../scripts/ci/pr_closure/${name}`), "utf-8");
+    fs.readFileSync(path.resolve(__dirname, `../../../../scripts/ci/pr_closure/${name}`), "utf-8");
   const watchdog = pkg("workflow_watchdog.py");
   const close = pkg("workflow_close.py");
   const main = pkg("__main__.py");
@@ -1987,7 +1990,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 // pre-split verifier must be identical from the pr_closure
 // entrypoint. Fixtures live in tests/ci/pr_closure/fixtures/.
 describe("pr_closure replay fixtures (#8758)", () => {
-  const fixture = (name: string) => path.resolve(__dirname, "ci/pr_closure/fixtures", name);
+  const fixture = (name: string) => path.resolve(__dirname, "../../../ci/pr_closure/fixtures", name);
   const run = (args: string[]) => {
     try {
       const stdout = execFileSync("python3", [...scriptArgs, ...args], {
@@ -2025,14 +2028,102 @@ describe("pr_closure replay fixtures (#8758)", () => {
 
   it("policy externalized; every pr_closure module at most 300 lines", () => {
     const policy = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, "../config/ci/pr-closure.json"), "utf-8"),
+      fs.readFileSync(path.resolve(__dirname, "../../../../config/ci/pr-closure.json"), "utf-8"),
     );
     expect(policy.version).toBe(1);
     expect(policy.absorption_kinds).toContain("obsolete-generated");
-    const dir = path.resolve(__dirname, "../scripts/ci/pr_closure");
+    const dir = path.resolve(__dirname, "../../../../scripts/ci/pr_closure");
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".py"))) {
       const lines = fs.readFileSync(path.join(dir, file), "utf-8").split("\n").length;
       expect(lines, file).toBeLessThanOrEqual(301);
+    }
+  });
+});
+
+// #8843: watchdog determinism + alert reason. Local bundle PASSed while
+// CI reopened #8521 five times with no reason in the alert; one bundle
+// made 377 gh calls (363 blob API). Bundle content must come from the
+// local git checkout first, gh reads retry transient rate limits, and
+// the alert must name the exact proof failure reason.
+describe("policy gate trusted extraction (#8843)", () => {
+  it("runs from a /tmp copy without parents[2] crash", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-"));
+    const copy = path.join(dir, "trusted_policy_gate.py");
+    fs.copyFileSync(path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py"), copy);
+    const out = execFileSync("python3", [copy, "--help"], { encoding: "utf-8" });
+    expect(out).toContain("Evaluate cfagent Policy Gate");
+  });
+});
+
+describe("closure watchdog determinism (#8843)", () => {
+  const runPy = (code: string, cwd?: string) =>
+    execFileSync("python3", ["-c", code], {
+      encoding: "utf-8",
+      cwd,
+      env: { ...process.env, PYTHONPATH: path.resolve(__dirname, "../../../../scripts/ci") },
+    });
+
+  it("alert body names the exact proof failure reason", () => {
+    const out = runPy(
+      "from pr_closure.workflow_watchdog import build_alert_body;" +
+        "print(build_alert_body([{'status':'M','path':'src/a.ts'}]," +
+        "['successor #8609: RuntimeError: gh api pulls/8521/files failed: API rate limit exceeded']))",
+    );
+    expect(out).toContain("Closure proof verdict");
+    expect(out).toContain("API rate limit exceeded");
+    expect(out).toContain("src/a.ts");
+  });
+
+  it("gh transient classification: rate limit retries, 404 does not", () => {
+    const out = runPy(
+      "from shared.gh import is_transient_gh_error;" +
+        "print(is_transient_gh_error('HTTP 403: API rate limit exceeded'));" +
+        "print(is_transient_gh_error('HTTP 429: secondary rate limit'));" +
+        "print(is_transient_gh_error('HTTP 404: Not Found'))",
+    );
+    expect(out.trim().split("\n")).toEqual(["True", "True", "False"]);
+  });
+
+  it("bundle content reads local git tree/blob without gh", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "closure-local-git-"));
+    try {
+      const git = (args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf-8" });
+      git(["init", "-b", "main"]);
+      git(["config", "user.email", "t@example.com"]);
+      git(["config", "user.name", "T"]);
+      fs.mkdirSync(path.join(dir, "src"));
+      fs.writeFileSync(path.join(dir, "src/a.ts"), "export const a = 1;\n");
+      git(["add", "."]);
+      git(["commit", "-m", "init"]);
+      const sha = git(["rev-parse", "HEAD"]).trim();
+      // gh stub that always fails: local git must serve tree + content.
+      const bin = path.join(dir, "bin");
+      fs.mkdirSync(bin);
+      fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      const out = execFileSync(
+        "python3",
+        [
+          "-c",
+          "from pr_closure.bundle_content import BundleContext;" +
+            `ctx=BundleContext(repo='o/r',old_pr=1,old_files=['src/a.ts'],old_comments=[],old_base_sha='${sha}',old_head_sha='${sha}',successors=[]);` +
+            `ctx.fetch_tree('${sha}','old-head');` +
+            "print(ctx.blob_sha('src/a.ts','" + sha + "','old-head') != '');" +
+            `print(repr(ctx.content_text('src/a.ts','${sha}','old-head')))`,
+        ],
+        {
+          encoding: "utf-8",
+          cwd: dir,
+          env: {
+            ...process.env,
+            PYTHONPATH: path.resolve(__dirname, "../../../../scripts/ci"),
+            PATH: `${bin}:${process.env.PATH}`,
+          },
+        },
+      );
+      expect(out).toContain("True");
+      expect(out).toContain("export const a = 1;");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

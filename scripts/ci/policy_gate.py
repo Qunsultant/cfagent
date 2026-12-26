@@ -205,7 +205,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+def _repo_root() -> Path:
+    # Trusted-base extraction (#2556) runs this file from /tmp, where
+    # parents[2] does not exist; fall back to the checkout cwd (#8843).
+    parents = Path(__file__).resolve().parents
+    if len(parents) > 2 and (parents[2] / "CHANGELOG.md").exists():
+        return parents[2]
+    return Path.cwd()
+
+
+REPO_ROOT = _repo_root()
 
 
 def unreleased_section(text_content: str) -> List[str]:

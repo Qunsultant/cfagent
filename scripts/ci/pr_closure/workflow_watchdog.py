@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import List
+from typing import List, Tuple
 
 from pr_closure.bundle import build_bundle
 from pr_closure.diff import check_unmerged_diff
@@ -49,19 +49,24 @@ class WatchdogArgs:
     pr_url: str
 
 
-def _proof_passes(args: WatchdogArgs, successors: List[int]) -> bool:
+def _proof_passes(
+    args: WatchdogArgs, successors: List[int]
+) -> Tuple[bool, List[str]]:
+    """(passes, failure reasons). Reasons travel to the alert (#8843):
+    a reopen with no named reason is a mechanism defect."""
     bundle = build_bundle(args.repo, args.pr_number, successors)
     result = verify_successor_proof(bundle)
     log(json.dumps(result, indent=2))
     if not result["safe_to_close"]:
-        return False
+        reasons = [str(r) for r in result.get("reasons") or []]
+        return False, reasons or [str(result.get("message") or "proof failed")]
     write_temp(
         POLICY["workflow"]["proof_comment_file"], proof_markdown(result)
     )
-    return True
+    return True, []
 
 
-def _successor_proof(args: WatchdogArgs) -> bool:
+def _successor_proof(args: WatchdogArgs) -> Tuple[bool, List[str]]:
     old_text = pr_text_and_comments(args.repo, args.pr_number)
     write_temp(POLICY["workflow"]["old_text_file"], old_text)
     marker = 0
@@ -71,15 +76,24 @@ def _successor_proof(args: WatchdogArgs) -> bool:
     candidates = unique_ints(
         ([marker] if marker else []) + parse_successor_refs(old_text)
     )
+    reasons: List[str] = []
     joint_set = unique_ints(parse_joint_successors(old_text))
     if joint_set:
         joint_label = ",".join(str(n) for n in joint_set)
         log(f"Declared joint successors for PR #{args.pr_number}: "
             f"{joint_label}")
         try:
-            passes = _proof_passes(args, joint_set)
-        except Exception:
+            passes, joint_reasons = _proof_passes(args, joint_set)
+            reasons.extend(
+                f"joint successors {joint_label}: {r}" for r in joint_reasons
+            )
+        except Exception as exc:
             passes = False
+            reasons.append(
+                f"joint successors {joint_label}: "
+                f"{type(exc).__name__}: {exc}"
+            )
+            log(f"Joint successor proof raised: {reasons[-1]}")
         if passes:
             log(f"Joint successor proof verified by watchdog: PR "
                 f"#{args.pr_number} superseded jointly by {joint_label}.")
@@ -87,7 +101,7 @@ def _successor_proof(args: WatchdogArgs) -> bool:
                 args.pr_number, POLICY["workflow"]["proof_comment_file"]
             )
             delete_stale_branch(args.repo, args.head_ref, args.is_fork)
-            return True
+            return True, []
         log(f"Joint successor proof for {joint_label} did NOT verify "
             "(fail closed); falling through to classic verification.")
     for successor in candidates:
@@ -96,12 +110,19 @@ def _successor_proof(args: WatchdogArgs) -> bool:
         raw = pr_json(args.repo, successor)
         if raw.get("merged") is not True:
             log(f"Named successor PR #{successor} is not merged; superseded closure cannot stand yet.")
+            reasons.append(f"successor #{successor} is not merged")
             continue
         try:
-            passes = _proof_passes(args, [successor])
-        except Exception:
+            passes, proof_reasons = _proof_passes(args, [successor])
+            reasons.extend(
+                f"successor #{successor}: {r}" for r in proof_reasons
+            )
+        except Exception as exc:
+            reasons.append(
+                f"successor #{successor}: {type(exc).__name__}: {exc}"
+            )
             log(f"Could not build successor proof bundle for PR "
-                f"#{successor}; falling through.")
+                f"#{successor}: {reasons[-1]}; falling through.")
             continue
         if passes:
             log(f"Successor proof verified by watchdog: PR "
@@ -113,13 +134,15 @@ def _successor_proof(args: WatchdogArgs) -> bool:
                     POLICY["workflow"]["proof_comment_file"],
                 )
             delete_stale_branch(args.repo, args.head_ref, args.is_fork)
-            return True
+            return True, []
         log(f"Successor proof for PR #{successor} did NOT verify; "
             "falling through to classic verification.")
-    return False
+    if not candidates and not joint_set:
+        reasons.append("no successor reference parsed from PR text/comments")
+    return False, reasons
 
 
-def _disposition(args: WatchdogArgs) -> bool:
+def _disposition(args: WatchdogArgs) -> Tuple[bool, List[str]]:
     old = pr_json(args.repo, args.pr_number)
     bundle = {
         "old_pr": args.pr_number,
@@ -136,13 +159,52 @@ def _disposition(args: WatchdogArgs) -> bool:
         log(f"Rejected-work disposition verified by watchdog: PR "
             f"#{args.pr_number} stays closed.")
         delete_stale_branch(args.repo, args.head_ref, args.is_fork)
-        return True
-    return False
+        return True, []
+    return False, [str(result.get("message") or "disposition failed")]
+
+
+def build_alert_body(changes: list, reasons: List[str]) -> str:
+    """Anti-work-loss alert naming the exact proof verdict (#8843)."""
+    files_list = "\n".join(
+        f"- `{c['status']}` `{c['path']}`" for c in changes
+    ) or "See commit diff"
+    verdict = "\n".join(f"- {r}" for r in reasons) or (
+        "- no proof verdict recorded (mechanism defect, #8843)"
+    )
+    return (
+        "## ⚠️ Anti-Work-Loss Guardrail Alert "
+        "(gitops §11, §24, #3437)\n\n"
+        "This pull request was closed without being merged, but "
+        "**contains unmerged functional changes relative to "
+        "`main`**:\n\n"
+        f"{files_list}\n\n"
+        "### Closure proof verdict\n"
+        "Successor/disposition proof did not verify:\n"
+        f"{verdict}\n\n"
+        "Closing without integrating this delta results in lost "
+        "engineering effort.\n\n"
+        "### Required action\n"
+        "1. **Update and merge**: Update this branch onto latest "
+        "main and merge via the queue (method per "
+        "config/auto-merge.json mergeMethod) to merge the additive "
+        "changes, OR\n"
+        "2. **Harvest the delta**: Carve out the unmerged files "
+        "into a follow-up issue before closure.\n\n"
+        "*Automated check performed by PR Closure Watchdog "
+        "(#3444).*\n"
+    )
 
 
 def run_watchdog(args: WatchdogArgs) -> int:
-    if _successor_proof(args) or _disposition(args):
+    proof_ok, reasons = _successor_proof(args)
+    if proof_ok:
         return 0
+    disposition_ok, disposition_reasons = _disposition(args)
+    if disposition_ok:
+        return 0
+    reasons = reasons + [
+        f"disposition: {r}" for r in disposition_reasons
+    ]
     log(f"Evaluating closed PR #{args.pr_number} ({args.head_sha})...")
     code, _, _ = run_gh(["fetch", "origin", args.head_sha]) \
         if False else (1, "", "")
@@ -180,25 +242,7 @@ def run_watchdog(args: WatchdogArgs) -> int:
     files_list = "\n".join(
         f"- `{c['status']}` `{c['path']}`" for c in changes
     ) or "See commit diff"
-    comment_body = (
-        "## ⚠️ Anti-Work-Loss Guardrail Alert "
-        "(gitops §11, §24, #3437)\n\n"
-        "This pull request was closed without being merged, but "
-        "**contains unmerged functional changes relative to "
-        "`main`**:\n\n"
-        f"{files_list}\n\n"
-        "Closing without integrating this delta results in lost "
-        "engineering effort.\n\n"
-        "### Required action\n"
-        "1. **Update and merge**: Update this branch onto latest "
-        "main and merge via the queue (method per "
-        "config/auto-merge.json mergeMethod) to merge the additive "
-        "changes, OR\n"
-        "2. **Harvest the delta**: Carve out the unmerged files "
-        "into a follow-up issue before closure.\n\n"
-        "*Automated check performed by PR Closure Watchdog "
-        "(#3444).*\n"
-    )
+    comment_body = build_alert_body(changes, reasons)
     code, _, _ = run_gh(
         ["pr", "reopen", str(args.pr_number),
          "--comment", comment_body]
