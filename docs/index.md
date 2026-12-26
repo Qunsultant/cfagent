@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 120. Documents listed in folder indexes: 817.
+Folders: 120. Documents listed in folder indexes: 819.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -266,7 +266,7 @@ Folders: 120. Documents listed in folder indexes: 817.
 | docs/architecture/domains/code/ | 21 | [architecture/domains/code/index.md](architecture/domains/code/index.md) |
 | docs/architecture/domains/data/ | 19 | [architecture/domains/data/index.md](architecture/domains/data/index.md) |
 | docs/architecture/domains/data/assessment/ | 2 | [architecture/domains/data/assessment/index.md](architecture/domains/data/assessment/index.md) |
-| docs/architecture/domains/infrastructure/ | 3 | [architecture/domains/infrastructure/index.md](architecture/domains/infrastructure/index.md) |
+| docs/architecture/domains/infrastructure/ | 4 | [architecture/domains/infrastructure/index.md](architecture/domains/infrastructure/index.md) |
 | docs/architecture/domains/infrastructure/deployment/ | 1 | [architecture/domains/infrastructure/deployment/index.md](architecture/domains/infrastructure/deployment/index.md) |
 | docs/architecture/domains/integration/ | 3 | [architecture/domains/integration/index.md](architecture/domains/integration/index.md) |
 | docs/architecture/domains/network/ | 2 | [architecture/domains/network/index.md](architecture/domains/network/index.md) |
@@ -310,7 +310,7 @@ Folders: 120. Documents listed in folder indexes: 817.
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 42 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/standards/ | 21 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
