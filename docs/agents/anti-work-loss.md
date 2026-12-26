@@ -25,7 +25,7 @@ The lifecycle prevents unreviewed work abandonment both before a closure is atte
 ```mermaid
 flowchart TD
     subgraph Layer1["Layer 1: Pre-Closure Prevention (Local & Agent-Level)"]
-        A["Operator or Agent Prepares to Close PR as 'Superseded'"] --> B["Run: python3 scripts/ci/verify_pr_closure.py <branch>"]
+        A["Operator or Agent Prepares to Close PR as 'Superseded'"] --> B["Run: PYTHONPATH=scripts/ci python3 -m pr_closure <branch>"]
         B --> C{"Unmerged functional code in src/, tests/, scripts/, docs/?"}
         C -- "Yes (Diff > 0)" --> D["❌ Fails with Exit Code 1<br>Refuses Closure"]
         D --> E["Option A: Rebase onto main to merge delta"]
@@ -35,7 +35,7 @@ flowchart TD
 
     subgraph Layer2["Layer 2: Zero-Bypass Server-Side Enforcement (GitHub Actions)"]
         H["PR Closed Unmerged on GitHub<br>(merged == false)"] --> I[".github/workflows/pr-closed.yml (closure-watchdog job) triggers"]
-        I --> J["Fetch PR commit and execute verify_pr_closure.py"]
+        I --> J["Fetch PR commit and execute pr_closure watchdog"]
         J --> K{"Unmerged functional diff detected?"}
         K -- "No (Absorbed)" --> L["Log: PR closure verified clean<br>(Zero unmerged diff)"]
         K -- "Yes (Unmerged changes)" --> M["🚨 Remediate Work Loss"]
@@ -54,12 +54,12 @@ flowchart TD
 
 ## 3. Defense Layer 1: Local & Agent-Level Pre-Closure Tooling
 
-### 3.1 Verification Script (`scripts/ci/verify_pr_closure.py`)
-Located at [`scripts/ci/verify_pr_closure.py`](../../scripts/ci/verify_pr_closure.py) and wrapped by [`scripts/ci/verify-superseded.sh`](../../scripts/ci/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
+### 3.1 Verification Package (`scripts/ci/pr_closure/`, #8758)
+Located at [`scripts/ci/pr_closure/`](../../scripts/ci/pr_closure/) (policy `config/ci/pr-closure.json`) and wrapped by [`scripts/ci/verify-superseded.sh`](../../scripts/ci/verify-superseded.sh), this tool mechanically inspects a target branch or commit SHA against `origin/main`.
 
 ```bash
 # Verify whether a branch can be safely closed as superseded:
-python3 scripts/ci/verify_pr_closure.py <branch_or_commit>
+PYTHONPATH=scripts/ci python3 -m pr_closure <branch_or_commit>
 
 # Or using the shell wrapper:
 scripts/ci/verify-superseded.sh <branch_or_commit>
@@ -76,8 +76,8 @@ scripts/ci/verify-superseded.sh <branch_or_commit>
 A successor PR declares `Supersedes #<old>` in its body. On successor merge,
 `.github/workflows/pr-closed.yml` (`label-superseded` at open,
 `close-superseded` at merge) verifies with
-`python3 scripts/ci/verify_pr_closure.py --successor-proof <bundle.json>`
-(bundle built by `scripts/ci/superseded_proof_bundle.sh`): same referenced
+`PYTHONPATH=scripts/ci python3 -m pr_closure --successor-proof <bundle.json>`
+(bundle built by `python3 -m pr_closure bundle`): same referenced
 issue on both PRs, successor merged with a named `successor_merge_commit`
 (merged without one fails closed), and **named successor merge-tree
 absorption evidence for every functional file the old PR changed** —
@@ -125,7 +125,7 @@ the structured `Related: owner/repo#N` line and a title slice suffix
 still FAILS closed with files named and the harvest path stated. For security/money paths,
 `deleted`/`obsolete` additionally require the equivalence claim to be
 approved by someone other than the proposer (the claim comment's author is
-the approver; approver ≠ proposer). Classifier clauses (`scripts/ci/superseded_classify.py`, CAIO
+the approver; approver ≠ proposer). Classifier clauses (`scripts/ci/pr_closure/classify*.py`, CAIO
 mapping): import-only delta judged by symbol — `obsolete-import`
 (added-import symbols absent/unused in the merge tree) or
 `import-rewire` (imported there from any specifier);
@@ -145,7 +145,7 @@ alone is never proof and never bypasses absorption. Joint successors
 (content landed through several PRs, e.g. #7813 via #8242 + #8296) are
 declared with `Joint-Successors: #<a>, #<b>` (or `Supersedes #<old>
 jointly with #<other>`); the bundle takes the comma-separated set
-(`superseded_proof_bundle.sh <old> <a>,<b> <out>`) and absorption is the
+(`python3 -m pr_closure bundle <old> <a>,<b> <out>`) and absorption is the
 union over all their merge trees. Any joint successor unmerged or
 without a merge commit, any declared joint member missing from the
 bundle, or any undeclared successor FAILS the whole proof closed — a
@@ -190,7 +190,7 @@ The **PR Closure Watchdog** ([`.github/workflows/pr-closed.yml (closure-watchdog
 
 ### 4.2 Automated Remediation Flow
 1. **Fetch Head Tree**: Fetches the closed PR's head SHA from the repository.
-2. **Execute Engine**: Runs `python3 scripts/ci/verify_pr_closure.py "$HEAD_SHA" --base origin/main --ignore-changelog --json`.
+2. **Execute Engine**: Runs the `pr_closure watchdog` entrypoint, which verifies `"$HEAD_SHA"` against `origin/main` (ignore-changelog, JSON verdict).
 3. **If Clean**: Logs verification success and exits cleanly.
 4. **If Unmerged Changes Detected**:
    - Compiles a Markdown summary of all abandoned files.
@@ -239,7 +239,7 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 1. **Diff-Before-Close Rule**:
    - An open PR or branch must NEVER be closed as "superseded", "duplicate", or "redundant" based purely on issue number, PR title, or verbal intent.
-   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/ci/verify-superseded.sh <branch>`).
+   - Before any closure command is run, the operator must execute `PYTHONPATH=scripts/ci python3 -m pr_closure <branch>` (or `scripts/ci/verify-superseded.sh <branch>`).
    - If the script outputs exit code 1 (indicating non-empty unmerged changes in `src/`, `tests/`, `scripts/`, or `docs/`), closing the PR is strictly prohibited.
    - The unmerged work must be harvested: either rebase the branch onto `origin/main` to merge the residual contribution, or file a dedicated follow-up issue with the unique commit references before closing the original PR.
 
