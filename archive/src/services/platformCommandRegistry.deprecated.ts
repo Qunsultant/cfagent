@@ -125,6 +125,7 @@ export async function executePlatformCommand(
   return PlatformCommandRegistry.executeTool(toolName, args, {
     ...(input as unknown as McpToolContext),
     facade,
-    permissionDecisionSink: input.permissionDecisionSink ?? createObservabilitySink(input.env),
+    permissionDecisionSink:
+      input.permissionDecisionSink ?? createObservabilitySink(input.env),
   });
 }

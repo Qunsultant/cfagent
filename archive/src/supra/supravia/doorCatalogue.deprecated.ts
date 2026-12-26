@@ -65,7 +65,7 @@ export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = [
   "handleDataLifecycleRoutes",
   "handleSchedulesRoutes",
   "handleStockCopilotRoutes",
-  "handleCopilotChannelsRoutes",
+  "handleCopilotChannelsRoutes"
 ];
 
 export const SupraViaDoorCatalogueSchema = z.object({

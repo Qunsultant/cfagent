@@ -55,4 +55,6 @@ export const SEED_AREAS: readonly SeedArea[] = [
 ];
 
 /** The seed areas' logical names, in seeding order. */
-export const SEED_AREA_NAMES: readonly SeedArea["name"][] = SEED_AREAS.map((a) => a.name);
+export const SEED_AREA_NAMES: readonly SeedArea["name"][] = SEED_AREAS.map(
+  (a) => a.name,
+);
