@@ -6,9 +6,15 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // AI-DLC generative SDLC: definition validator (check u) + archive census (checks r/i)
 // fold into existing checks; canonical npm run preflight orchestrates locally, CI confirms.
 for (const s of ["archive-census", "validate-definitions", "db-evolution"])
-  execSync(`node scripts/ci/${s}.mjs${s === "db-evolution" ? " --proof" : ""}`, { cwd: REPO_ROOT, stdio: "inherit" });
+  execSync(`node scripts/ci/${s}.mjs${s === "db-evolution" ? " --proof" : ""}`, {
+    cwd: REPO_ROOT,
+    stdio: "inherit",
+  });
 for (const s of ["format-check", "knip-report", "architecture-check", "generated-tests"])
   execSync(`node scripts/supraops/${s}.mjs`, { cwd: REPO_ROOT, stdio: "inherit" });
 execSync("npx ast-grep scan --config config/sgconfig.yml", { cwd: REPO_ROOT, stdio: "inherit" });
-execSync("npx jscpd src --config config/jscpd.json --min-lines 20 --reporters console --threshold 100", { cwd: REPO_ROOT, stdio: "inherit" });
+execSync(
+  "npx jscpd src --config config/jscpd.json --min-lines 20 --reporters console --threshold 100",
+  { cwd: REPO_ROOT, stdio: "inherit" },
+);
 execSync("npx syncpack lint --config config/syncpackrc.json", { cwd: REPO_ROOT, stdio: "inherit" });

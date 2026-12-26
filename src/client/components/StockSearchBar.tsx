@@ -26,7 +26,11 @@ export interface StockSearchBarProps {
  * registration (#7947) — never a hand list here. Regenerate with
  * `npm run ctrlk:gen`; CI drift gate: tests/ctrlk_generated_7947.test.ts. */
 
-const TICKER_TYPE_TONES: Record<string, BadgeTone> = { stock: "info", crypto: "warning", etf: "purple" };
+const TICKER_TYPE_TONES: Record<string, BadgeTone> = {
+  stock: "info",
+  crypto: "warning",
+  etf: "purple",
+};
 
 const FILTER_PILLS: PillOption<"all" | "tickers" | "navigation" | "actions">[] = [
   { id: "all", label: "All Results" },
@@ -129,7 +133,7 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     const q = query.trim().toUpperCase();
     if (!q) return SEARCH_SYMBOLS;
     return SEARCH_SYMBOLS.filter(
-      (t) => t.symbol.toUpperCase().includes(q) || t.name.toUpperCase().includes(q)
+      (t) => t.symbol.toUpperCase().includes(q) || t.name.toUpperCase().includes(q),
     );
   }, [query, filterType]);
 
@@ -140,7 +144,10 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     const q = query.trim().toLowerCase();
     if (!q) return visible;
     return visible.filter(
-      (n) => n.label.toLowerCase().includes(q) || n.category.toLowerCase().includes(q) || n.id.toLowerCase().includes(q)
+      (n) =>
+        n.label.toLowerCase().includes(q) ||
+        n.category.toLowerCase().includes(q) ||
+        n.id.toLowerCase().includes(q),
     );
   }, [query, filterType, persona]);
 
@@ -149,10 +156,30 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     const q = query.trim();
     const symbolTarget = q ? q.toUpperCase() : "NVDA";
     return [
-      { id: "action-options", label: `Screen ${symbolTarget} 0DTE Options Flow`, query: `screen 0dte options for ${symbolTarget}`, icon: "🎯" },
-      { id: "action-research", label: `Generate Market Data Valuation Report for ${symbolTarget}`, query: `research ${symbolTarget}`, icon: "📑" },
-      { id: "action-compare", label: `Compare ${symbolTarget} Valuation vs Industry Peers`, query: `compare ${symbolTarget} with industry peers`, icon: "⚖️" },
-      { id: "action-hours", label: "Check Market Hours & Exchange Status", query: "market status", icon: "🕒" },
+      {
+        id: "action-options",
+        label: `Screen ${symbolTarget} 0DTE Options Flow`,
+        query: `screen 0dte options for ${symbolTarget}`,
+        icon: "🎯",
+      },
+      {
+        id: "action-research",
+        label: `Generate Market Data Valuation Report for ${symbolTarget}`,
+        query: `research ${symbolTarget}`,
+        icon: "📑",
+      },
+      {
+        id: "action-compare",
+        label: `Compare ${symbolTarget} Valuation vs Industry Peers`,
+        query: `compare ${symbolTarget} with industry peers`,
+        icon: "⚖️",
+      },
+      {
+        id: "action-hours",
+        label: "Check Market Hours & Exchange Status",
+        query: "market status",
+        icon: "🕒",
+      },
     ];
   }, [query, filterType]);
 
@@ -164,7 +191,12 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
   // attribute never points at a missing option), and the polite live
   // announcement for count + selection.
   const listboxId = `palette-listbox-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const selectedLabel = getPaletteSelectedLabel(filteredTickers, filteredNav, filteredActions, selectedIndex);
+  const selectedLabel = getPaletteSelectedLabel(
+    filteredTickers,
+    filteredNav,
+    filteredActions,
+    selectedIndex,
+  );
   const activeOptionId =
     allItemsCount > 0 && selectedIndex >= 0 && selectedIndex < allItemsCount
       ? paletteOptionId(selectedIndex)
@@ -182,7 +214,9 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
       setSelectedIndex((prev) => (allItemsCount > 0 ? (prev + 1) % allItemsCount : 0));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setSelectedIndex((prev) => (allItemsCount > 0 ? (prev - 1 + allItemsCount) % allItemsCount : 0));
+      setSelectedIndex((prev) =>
+        allItemsCount > 0 ? (prev - 1 + allItemsCount) % allItemsCount : 0,
+      );
     } else if (e.key === "Enter") {
       e.preventDefault();
       executeSelectedItem();
@@ -242,7 +276,8 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     }
   };
 
-  const isMac = typeof navigator !== "undefined" && navigator.userAgent.toUpperCase().indexOf("MAC") >= 0;
+  const isMac =
+    typeof navigator !== "undefined" && navigator.userAgent.toUpperCase().indexOf("MAC") >= 0;
   const shortcutHint = isMac ? "⌘K" : "Ctrl K";
 
   return (
@@ -256,7 +291,16 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
           aria-label="Search stocks and platform commands"
         >
           <span className="stock-search-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
@@ -277,222 +321,245 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
         <div aria-live="polite" className="ui-visually-hidden">
           {announcement}
         </div>
-            {/* Modal Input Bar */}
-            <div className="stock-search-modal-header">
-              <span className="modal-search-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </span>
-              <TextInput
-                ref={inputRef}
-                className="stock-search-modal-input"
-                placeholder="Search stocks (NVDA, AAPL, BTC), workflows, or agent commands..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleKeyDownInInput}
-                role="combobox"
-                aria-label="Search stocks and commands"
-                aria-expanded={isOpen}
-                aria-controls={listboxId}
-                aria-activedescendant={activeOptionId}
-              />
-              {query && (
-                <Button
-                  className="modal-clear-btn"
-                  onClick={() => setQuery("")}
-                  title="Clear search"
-                >
-                  ✕
-                </Button>
-              )}
-              <Button
-                className="modal-esc-badge"
-                onClick={() => setIsOpen(false)}
-                title="Close modal"
-              >
-                ESC
-              </Button>
-            </div>
+        {/* Modal Input Bar */}
+        <div className="stock-search-modal-header">
+          <span className="modal-search-icon">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <TextInput
+            ref={inputRef}
+            className="stock-search-modal-input"
+            placeholder="Search stocks (NVDA, AAPL, BTC), workflows, or agent commands..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDownInInput}
+            role="combobox"
+            aria-label="Search stocks and commands"
+            aria-expanded={isOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+          />
+          {query && (
+            <Button className="modal-clear-btn" onClick={() => setQuery("")} title="Clear search">
+              ✕
+            </Button>
+          )}
+          <Button className="modal-esc-badge" onClick={() => setIsOpen(false)} title="Close modal">
+            ESC
+          </Button>
+        </div>
 
-            {/* Filter Type Pills */}
-            <PillGroup
-              options={FILTER_PILLS}
-              value={filterType}
-              onChange={setFilterType}
-              ariaLabel="Search result filters"
-              className="stock-search-filter-pills"
-            />
+        {/* Filter Type Pills */}
+        <PillGroup
+          options={FILTER_PILLS}
+          value={filterType}
+          onChange={setFilterType}
+          ariaLabel="Search result filters"
+          className="stock-search-filter-pills"
+        />
 
-            {/* Results Body */}
-            <div className="stock-search-results-list" ref={listRef} role="listbox" id={listboxId} aria-label="Search results">
-              {allItemsCount === 0 && (
-                <div className="no-search-results">
-                  <div className="no-results-icon">🔍</div>
-                  <div className="no-results-title">No matching stocks or commands</div>
-                  <div className="no-results-hint">
-                    Try searching for <strong>NVDA</strong>, <strong>AAPL</strong>, <strong>options</strong>, or <strong>research</strong>
-                  </div>
-                </div>
-              )}
-
-              {/* Stocks Section */}
-              {filteredTickers.length > 0 && (
-                <div className="search-results-group">
-                  <div className="group-header">
-                    <div className="group-title-with-badge">
-                      <span>STOCKS & CRYPTOCURRENCIES</span>
-                      {isLiveStreaming && (
-                        <span className="live-stream-badge" title="Real-time WebSocket quote streaming active">
-                          <span className="live-stream-pulse" />
-                          LIVE
-                        </span>
-                      )}
-                    </div>
-                    <span className="group-count">{filteredTickers.length}</span>
-                  </div>
-                  <div className="group-items">
-                    {filteredTickers.map((ticker, idx) => {
-                      const isSelected = selectedIndex === idx;
-                      const live = liveQuotes[ticker.symbol];
-                      const currentPrice = live?.formattedPrice || ticker.price;
-                      const currentChange = live?.formattedChange || ticker.change;
-                      const currentIsPositive =
-                        live?.isPositive !== undefined ? live.isPositive : ticker.isPositive;
-                      const currentBid = live?.formattedBid || ticker.bid;
-                      const currentAsk = live?.formattedAsk || ticker.ask;
-                      const currentVolume = live?.volume || ticker.volume;
-                      const flash = flashStates[ticker.symbol];
-
-                      return (
-                        <div
-                          key={ticker.symbol}
-                          className={`search-result-row ticker-row ${isSelected ? "selected" : ""}`}
-                          onClick={() => handleSelectTicker(ticker)}
-                          onMouseEnter={() => setSelectedIndex(idx)}
-                          role="option"
-                          id={paletteOptionId(idx)}
-                          aria-selected={isSelected}
-                        >
-                          <div className="ticker-badge-col">
-                            <Badge size="xs" uppercase tone={TICKER_TYPE_TONES[ticker.type] ?? "neutral"}>
-                              {ticker.type.toUpperCase()}
-                            </Badge>
-                            <span className="ticker-symbol-text">{ticker.symbol}</span>
-                          </div>
-                          <div className="ticker-name-col">
-                            <span className="ticker-company-name">{ticker.name}</span>
-                            {currentVolume && <span className="ticker-meta">Vol: {currentVolume}</span>}
-                            {ticker.pe && <span className="ticker-meta">P/E: {ticker.pe}</span>}
-                          </div>
-                          <div className="ticker-price-col">
-                            <span
-                              className={`ticker-price-val ${flash ? `flash-${flash}` : ""}`}
-                              data-flash={flash || undefined}
-                            >
-                              {currentPrice}
-                            </span>
-                            <span className={`ticker-change-pill ${currentIsPositive ? "positive" : "negative"}`}>
-                              {currentChange}
-                            </span>
-                            {currentBid && currentAsk && (
-                              <span className="ticker-spread-text" title="Level 1 NBBO Bid / Ask Spread">
-                                B:{currentBid} · A:{currentAsk}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Navigation Section */}
-              {filteredNav.length > 0 && (
-                <div className="search-results-group">
-                  <div className="group-header">
-                    <span>NAVIGATION</span>
-                    <span className="group-count">{filteredNav.length}</span>
-                  </div>
-                  <div className="group-items">
-                    {filteredNav.map((nav, idx) => {
-                      const overallIdx = filteredTickers.length + idx;
-                      const isSelected = selectedIndex === overallIdx;
-                      return (
-                        <div
-                          key={nav.id}
-                          className={`search-result-row nav-row ${isSelected ? "selected" : ""}`}
-                          onClick={() => handleSelectNav(nav)}
-                          onMouseEnter={() => setSelectedIndex(overallIdx)}
-                          role="option"
-                          id={paletteOptionId(overallIdx)}
-                          aria-selected={isSelected}
-                        >
-                          <span className="nav-row-icon">{nav.icon}</span>
-                          <div className="nav-row-info">
-                            <span className="nav-row-title">{nav.label}</span>
-                            <span className="nav-row-category">{nav.category}{nav.parentId ? ` · ${nav.parentId}` : ""}</span>
-                          </div>
-                          <span className="nav-row-enter">Jump to view ↵</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Agent Actions Section */}
-              {filteredActions.length > 0 && (
-                <div className="search-results-group">
-                  <div className="group-header">
-                    <span>AGENT ACTIONS</span>
-                    <span className="group-count">{filteredActions.length}</span>
-                  </div>
-                  <div className="group-items">
-                    {filteredActions.map((action, idx) => {
-                      const overallIdx = filteredTickers.length + filteredNav.length + idx;
-                      const isSelected = selectedIndex === overallIdx;
-                      return (
-                        <div
-                          key={action.id}
-                          className={`search-result-row action-row ${isSelected ? "selected" : ""}`}
-                          onClick={() => handleSelectAction(action.query)}
-                          onMouseEnter={() => setSelectedIndex(overallIdx)}
-                          role="option"
-                          id={paletteOptionId(overallIdx)}
-                          aria-selected={isSelected}
-                        >
-                          <span className="action-row-icon">{action.icon}</span>
-                          <div className="action-row-info">
-                            <span className="action-row-title">{action.label}</span>
-                            <span className="action-row-query">Prompt: "{action.query}"</span>
-                          </div>
-                          <span className="action-row-enter">Ask Agent ↵</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer Controls & Key Help */}
-            <div className="stock-search-modal-footer">
-              <div className="footer-keyboard-hints">
-                <span className="key-hint">
-                  <kbd>↑</kbd> <kbd>↓</kbd> to navigate
-                </span>
-                <span className="key-hint">
-                  <kbd>↵</kbd> to select
-                </span>
-                <span className="key-hint">
-                  <kbd>esc</kbd> to close
-                </span>
+        {/* Results Body */}
+        <div
+          className="stock-search-results-list"
+          ref={listRef}
+          role="listbox"
+          id={listboxId}
+          aria-label="Search results"
+        >
+          {allItemsCount === 0 && (
+            <div className="no-search-results">
+              <div className="no-results-icon">🔍</div>
+              <div className="no-results-title">No matching stocks or commands</div>
+              <div className="no-results-hint">
+                Try searching for <strong>NVDA</strong>, <strong>AAPL</strong>,{" "}
+                <strong>options</strong>, or <strong>research</strong>
               </div>
-              <div className="footer-branding">{BRAND.searchName}</div>
             </div>
+          )}
+
+          {/* Stocks Section */}
+          {filteredTickers.length > 0 && (
+            <div className="search-results-group">
+              <div className="group-header">
+                <div className="group-title-with-badge">
+                  <span>STOCKS & CRYPTOCURRENCIES</span>
+                  {isLiveStreaming && (
+                    <span
+                      className="live-stream-badge"
+                      title="Real-time WebSocket quote streaming active"
+                    >
+                      <span className="live-stream-pulse" />
+                      LIVE
+                    </span>
+                  )}
+                </div>
+                <span className="group-count">{filteredTickers.length}</span>
+              </div>
+              <div className="group-items">
+                {filteredTickers.map((ticker, idx) => {
+                  const isSelected = selectedIndex === idx;
+                  const live = liveQuotes[ticker.symbol];
+                  const currentPrice = live?.formattedPrice || ticker.price;
+                  const currentChange = live?.formattedChange || ticker.change;
+                  const currentIsPositive =
+                    live?.isPositive !== undefined ? live.isPositive : ticker.isPositive;
+                  const currentBid = live?.formattedBid || ticker.bid;
+                  const currentAsk = live?.formattedAsk || ticker.ask;
+                  const currentVolume = live?.volume || ticker.volume;
+                  const flash = flashStates[ticker.symbol];
+
+                  return (
+                    <div
+                      key={ticker.symbol}
+                      className={`search-result-row ticker-row ${isSelected ? "selected" : ""}`}
+                      onClick={() => handleSelectTicker(ticker)}
+                      onMouseEnter={() => setSelectedIndex(idx)}
+                      role="option"
+                      id={paletteOptionId(idx)}
+                      aria-selected={isSelected}
+                    >
+                      <div className="ticker-badge-col">
+                        <Badge
+                          size="xs"
+                          uppercase
+                          tone={TICKER_TYPE_TONES[ticker.type] ?? "neutral"}
+                        >
+                          {ticker.type.toUpperCase()}
+                        </Badge>
+                        <span className="ticker-symbol-text">{ticker.symbol}</span>
+                      </div>
+                      <div className="ticker-name-col">
+                        <span className="ticker-company-name">{ticker.name}</span>
+                        {currentVolume && <span className="ticker-meta">Vol: {currentVolume}</span>}
+                        {ticker.pe && <span className="ticker-meta">P/E: {ticker.pe}</span>}
+                      </div>
+                      <div className="ticker-price-col">
+                        <span
+                          className={`ticker-price-val ${flash ? `flash-${flash}` : ""}`}
+                          data-flash={flash || undefined}
+                        >
+                          {currentPrice}
+                        </span>
+                        <span
+                          className={`ticker-change-pill ${currentIsPositive ? "positive" : "negative"}`}
+                        >
+                          {currentChange}
+                        </span>
+                        {currentBid && currentAsk && (
+                          <span
+                            className="ticker-spread-text"
+                            title="Level 1 NBBO Bid / Ask Spread"
+                          >
+                            B:{currentBid} · A:{currentAsk}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Navigation Section */}
+          {filteredNav.length > 0 && (
+            <div className="search-results-group">
+              <div className="group-header">
+                <span>NAVIGATION</span>
+                <span className="group-count">{filteredNav.length}</span>
+              </div>
+              <div className="group-items">
+                {filteredNav.map((nav, idx) => {
+                  const overallIdx = filteredTickers.length + idx;
+                  const isSelected = selectedIndex === overallIdx;
+                  return (
+                    <div
+                      key={nav.id}
+                      className={`search-result-row nav-row ${isSelected ? "selected" : ""}`}
+                      onClick={() => handleSelectNav(nav)}
+                      onMouseEnter={() => setSelectedIndex(overallIdx)}
+                      role="option"
+                      id={paletteOptionId(overallIdx)}
+                      aria-selected={isSelected}
+                    >
+                      <span className="nav-row-icon">{nav.icon}</span>
+                      <div className="nav-row-info">
+                        <span className="nav-row-title">{nav.label}</span>
+                        <span className="nav-row-category">
+                          {nav.category}
+                          {nav.parentId ? ` · ${nav.parentId}` : ""}
+                        </span>
+                      </div>
+                      <span className="nav-row-enter">Jump to view ↵</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Agent Actions Section */}
+          {filteredActions.length > 0 && (
+            <div className="search-results-group">
+              <div className="group-header">
+                <span>AGENT ACTIONS</span>
+                <span className="group-count">{filteredActions.length}</span>
+              </div>
+              <div className="group-items">
+                {filteredActions.map((action, idx) => {
+                  const overallIdx = filteredTickers.length + filteredNav.length + idx;
+                  const isSelected = selectedIndex === overallIdx;
+                  return (
+                    <div
+                      key={action.id}
+                      className={`search-result-row action-row ${isSelected ? "selected" : ""}`}
+                      onClick={() => handleSelectAction(action.query)}
+                      onMouseEnter={() => setSelectedIndex(overallIdx)}
+                      role="option"
+                      id={paletteOptionId(overallIdx)}
+                      aria-selected={isSelected}
+                    >
+                      <span className="action-row-icon">{action.icon}</span>
+                      <div className="action-row-info">
+                        <span className="action-row-title">{action.label}</span>
+                        <span className="action-row-query">Prompt: "{action.query}"</span>
+                      </div>
+                      <span className="action-row-enter">Ask Agent ↵</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer Controls & Key Help */}
+        <div className="stock-search-modal-footer">
+          <div className="footer-keyboard-hints">
+            <span className="key-hint">
+              <kbd>↑</kbd> <kbd>↓</kbd> to navigate
+            </span>
+            <span className="key-hint">
+              <kbd>↵</kbd> to select
+            </span>
+            <span className="key-hint">
+              <kbd>esc</kbd> to close
+            </span>
+          </div>
+          <div className="footer-branding">{BRAND.searchName}</div>
+        </div>
       </Modal>
     </>
   );
