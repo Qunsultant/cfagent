@@ -52,7 +52,11 @@ jobs:
           git rm -f --ignore-unmatch .github/workflows/temp-merge-8008.yml
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "Still unmerged"; git status --short; exit 1; fi
           git add -A
-          ls -la | grep -E 'lock|package' || true
+          echo "Resetting generated outputs to main before single-generator recomposition"
+          for p in src/mcps/openaimp/index.ts src/generated src/supra/registry/generated docs/supra/generated src/supra/suprasoc/doors/generated; do
+            git checkout origin/main -- "$p" 2>/dev/null || true
+          done
+          git add -A
           if [ -f package-lock.json ]; then
             npm ci --ignore-scripts --no-audit --no-fund || npm install --ignore-scripts --no-audit --no-fund
           elif [ -f pnpm-lock.yaml ]; then
