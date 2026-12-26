@@ -24,7 +24,8 @@ The gate checks the body, not just the file.
 
 ## SupraHub title fields
 SupraHub capability:
-Product:
+Product: SupraHub
+<!-- Product is SupraHub. cfagent is the repository name only — never Product: cfagent. -->
 Feature:
 Verb:
 Use-case:
