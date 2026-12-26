@@ -5,7 +5,7 @@
  * 1. auto-update-prs-app.yml is retired (#7712): renamed to .deprecated so
  *    GitHub Actions never runs it, and the merge queue is the sole PR
  *    rebuilder. Its enrollment half lives in auto-merge-trusted.yml.
- * 2. The merge method comes from config/auto-merge.json mergeMethod — no
+ * 2. The merge method comes from config/ci/enrollment.json mergeMethod — no
  *    hard-coded REBASE reset remains anywhere in the enrollment path.
  * 3. auto-merge-trusted.yml enrolls by queue entry, reads the enrollment
  *    back, and fails loudly when it did not land (gitops §11).
@@ -22,7 +22,7 @@ const autoMergeTrustedYml = readFileSync(
   "utf-8"
 );
 const autoMergeConfig = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8")
 );
 
 describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
@@ -40,7 +40,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
   it("reads the merge method from config — no hard-coded REBASE reset remains (#7712)", () => {
     // The retired bot reset any non-REBASE auto-merge request to REBASE and
     // re-enabled auto-merge with a hard-coded method. The method now lives
-    // in config/auto-merge.json, and a request whose method differs from it
+    // in config/ci/enrollment.json, and a request whose method differs from it
     // is dead: disabled, then enrolled via the queue (disable-and-enroll).
     expect(["REBASE", "SQUASH", "MERGE"]).toContain(autoMergeConfig.mergeMethod);
     expect(autoMergeTrustedYml).toMatch(/jq[^\n]*\.mergeMethod/);
@@ -68,7 +68,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // Issue #4444: enrollment runs on `pull_request` (payload resolution) plus
     // a 5-minute sweep of labeled open PRs — the retry that carries a PR past a
     // required check which finishes after the CI workflow. The label and the
-    // limit come from config/auto-merge.json. `gh pr list --json` exposes `id`
+    // limit come from config/ci/enrollment.json. `gh pr list --json` exposes `id`
     // (the node id) and has no `nodeId` field — asking for one fails the job
     // (observed on #4316).
     expect(autoMergeTrustedYml).toContain(

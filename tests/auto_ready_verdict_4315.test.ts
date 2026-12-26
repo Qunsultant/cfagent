@@ -7,7 +7,7 @@
  *
  * Pins:
  *  - P01 it sweeps on a 5-minute cadence and takes the gating set from
- *    config/auto-merge.json (no inline list, no inline count).
+ *    config/ci/enrollment.json (no inline list, no inline count).
  *  - P02 only an open DRAFT carrying the configured label is eligible.
  *  - P03 the verdict is the watcher's: latest run per workflow name on the head
  *    SHA, cancelled/skipped never deciding, a missing run pending (never green),
@@ -28,7 +28,7 @@ const read = (relative: string) =>
   readFileSync(join(here, "..", relative), "utf8").replace(/\r\n/g, "\n");
 
 const workflow = read(".github/workflows/auto-ready-drafts.yml");
-const config = JSON.parse(read("config/auto-merge.json")) as {
+const config = JSON.parse(read("config/ci/enrollment.json")) as {
   label: string;
   gatingWorkflows: string[];
 };
@@ -56,7 +56,7 @@ describe("4315-P01 gating workflows", () => {
     expect(workflow).toContain("github.event.workflow_run.event == 'pull_request'");
     // The set lives in one place, shared with the enrollment half.
     expect(config.gatingWorkflows).toEqual(GATING);
-    expect(workflow).toContain("CONFIG_PATH: config/auto-merge.json");
+    expect(workflow).toContain("CONFIG_PATH: config/ci/enrollment.json");
     expect(workflow).toContain("contents/$CONFIG_PATH");
     // The trigger list is a copy of the config (a YAML trigger cannot read it),
     // pinned to the same values; the count is the array's length, never a literal.

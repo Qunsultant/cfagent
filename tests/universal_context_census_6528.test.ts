@@ -761,7 +761,7 @@ const MODES_FILES: string[] = [
 
 /** The 23 `config/*.json` files (one entry each in the 82). */
 const CONFIG_JSON_FILES: string[] = [
-  "config/auto-merge.json",
+  "config/ci/enrollment.json",
   "config/brand.json",
   "src/supra/supratik/config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",

@@ -1,7 +1,7 @@
 {
   "generated": "2026-12-01",
   "main": "39faa3d",
-  "auditor": "scripts/qa/wcag-audit.mjs",
+  "auditor": "scripts/qa/wcag/wcag-audit.mjs",
   "gate": "tests/wcag_gate_3830.test.ts",
   "auditDoc": "docs/plans/UX/baseline/wcag-3830-audit.md",
   "inventory": {
@@ -18,7 +18,7 @@
   },
   "contrast": {
     "owner": "tests/ux_token_contrast_drift.test.ts",
-    "script": "scripts/qa/token-contrast.mjs",
+    "script": "scripts/qa/tokens/token-contrast.mjs",
     "pairs": 75,
     "failAa": 0,
     "manualReview": [

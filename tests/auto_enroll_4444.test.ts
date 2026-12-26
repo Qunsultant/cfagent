@@ -33,7 +33,7 @@
  *    never silently green — the #3952 watcher rule).
  *  - 4325-P01 / 4346-P01 both halves are sweeps on one cadence, and both files
  *    describe the chain as implemented.
- *  - CFG-P01 config/auto-merge.json is the single source for the label, the
+ *  - CFG-P01 config/ci/enrollment.json is the single source for the label, the
  *    gating workflow set and the sweep limit — neither workflow repeats them.
  */
 import { describe, expect, it } from "vitest";
@@ -49,7 +49,7 @@ const read = (relative: string) =>
 
 const enrollWorkflow = read(".github/workflows/auto-merge-trusted.yml");
 const readyWorkflow = read(".github/workflows/auto-ready-drafts.yml");
-const config = JSON.parse(read("config/auto-merge.json")) as {
+const config = JSON.parse(read("config/ci/enrollment.json")) as {
   label: string;
   sweepLimit: number;
   gatingWorkflows: string[];
@@ -214,7 +214,7 @@ describe.skip("4346-P01 the chain is described as implemented", () => {
   it("names the cadence in both headers and keeps the enrollment invariants", () => {
     for (const workflow of [enrollWorkflow, readyWorkflow]) {
       expect(workflow).toContain("5-minute");
-      expect(workflow).toContain("config/auto-merge.json");
+      expect(workflow).toContain("config/ci/enrollment.json");
     }
     expect(enrollWorkflow).toContain("create-github-app-token");
     expect(enrollWorkflow).toContain(
@@ -248,7 +248,7 @@ describe.skip("CFG-P01 one source for the label, the gating set and the limit", 
     expect(config.sweepLimit).toBeGreaterThan(0);
     expect(config.gatingWorkflows).toEqual(GATING);
     for (const workflow of [enrollWorkflow, readyWorkflow]) {
-      expect(workflow).toContain("CONFIG_PATH: config/auto-merge.json");
+      expect(workflow).toContain("CONFIG_PATH: config/ci/enrollment.json");
       expect(workflow).toContain("contents/$CONFIG_PATH");
       // Default branch first, with one loud bootstrap path for the run that
       // introduces the file (#4444 landed before the file existed on main).

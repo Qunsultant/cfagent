@@ -11,7 +11,7 @@ import {
   medianHours,
   parseLedger,
   usesTemplate,
-} from "../scripts/metrics/governance-scorecard.mjs";
+} from "../scripts/metrics/scorecard/governance-scorecard.mjs";
 
 const run = (name: string, conclusion: string, status = "completed") => ({
   name,

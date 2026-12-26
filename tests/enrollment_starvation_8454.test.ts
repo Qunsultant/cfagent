@@ -22,10 +22,10 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error plain .mjs mechanism, no types
-import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment-verdict.mjs";
+import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment/verdict.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 ) as {
   requiredChecks?: string[];
   enrollment?: {
@@ -79,6 +79,6 @@ describe("enrollment starvation (#8454)", () => {
 
   it("verdict-script fetch failure falls back pending, never silent green", () => {
     expect(workflow).not.toContain('{"verdict":"MISSING","pending":false}');
-    expect(workflow).toContain("scripts/ci/enrollment.mjs"); // #8618 mechanism decides pending, no YAML fallback string
+    expect(workflow).toContain("scripts/ci/enrollment/queue.mjs"); // #8618 mechanism decides pending, no YAML fallback string
   });
 });

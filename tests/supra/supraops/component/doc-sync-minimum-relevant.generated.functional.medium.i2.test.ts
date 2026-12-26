@@ -179,11 +179,11 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
   it("fails when named relevant document is outside the diff", () => {
     const named = body.replace(
       /Relevant documents:.*/,
-      "Relevant documents: docs/agents/gitops.md"
+      "Relevant documents: docs/operations/gitops.md"
     );
     const out = fixture(minimum, named);
     expect(out).toContain("[relevant-documents]");
-    expect(out).toContain("docs/agents/gitops.md");
+    expect(out).toContain("docs/operations/gitops.md");
   });
 
   it("passes with named relevant document in diff", () => {

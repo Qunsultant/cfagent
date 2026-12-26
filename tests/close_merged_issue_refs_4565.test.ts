@@ -24,7 +24,7 @@ import {
   closingComment,
   parseClosingRefs,
   reconcileClosingRefs,
-} from "../scripts/ci/closeMergedIssueRefs.mjs";
+} from "../scripts/ci/enrollment/close-issues.mjs";
 
 const REPO = "Qunsultant/cfagent";
 
@@ -131,7 +131,7 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
 
 describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
   const workflow = readFileSync(".github/workflows/pr-closed.yml", "utf8");
-  const gitops = readFileSync("docs/agents/gitops.md", "utf8") + readFileSync("docs/agents/supraops/release.md", "utf8");
+  const gitops = readFileSync("docs/operations/gitops.md", "utf8") + readFileSync("docs/agents/supraops/release.md", "utf8");
 
   it("runs on a merged PR and on a replay, and never on an unmerged close", () => {
     expect(workflow).toContain("pull_request_target:");
@@ -141,7 +141,7 @@ describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
   });
 
   it("calls the one script with the PR number and the repository", () => {
-    expect(workflow).toContain("node scripts/ci/closeMergedIssueRefs.mjs --pr \"$PR_NUMBER\" --repo \"$REPO\"");
+    expect(workflow).toContain("node scripts/ci/enrollment/close-issues.mjs --pr \"$PR_NUMBER\" --repo \"$REPO\"");
     expect(workflow).toContain("issues: write");
   });
 
@@ -184,6 +184,6 @@ describe("4565-P04 a re-run is a no-op", () => {
     expect(comment).toContain("#77");
     expect(comment).toContain("deadbeef");
     expect(comment).toContain("OpenAIMP/cfagent#9");
-    expect(comment).toContain("closeMergedIssueRefs.mjs");
+    expect(comment).toContain("close-issues.mjs");
   });
 });

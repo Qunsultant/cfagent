@@ -49,7 +49,7 @@ describe("verify-tier1 full Policy Gate (#7654, retired manual equivalent)", () 
     expect(script).toContain("full Policy Gate needs exact PR body/title/labels");
   });
   it("docs name the full gate, never --diff-only as Tier 1", () => {
-    for (const doc of ["docs/agents/gitops.md", "docs/agents/engineering-process.md"]) {
+    for (const doc of ["docs/operations/gitops.md", "docs/operations/engineering-process.md"]) {
       const text = readFileSync(doc, "utf8");
       expect(text).toContain("full");
       expect(text).toContain("--diff-only");
