@@ -2,19 +2,13 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 function workflow(name: string): string {
-  return readFileSync(
-    new URL(`../.github/workflows/${name}`, import.meta.url),
-    "utf-8",
-  );
+  return readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf-8");
 }
 
 // #8758 slice 2: watchdog logic lives in scripts/ci/watchdog/ modules;
 // YAML keeps triggers, permissions, concurrency, env wiring only.
 function watchdogModule(name: string): string {
-  return readFileSync(
-    new URL(`../scripts/ci/watchdog/${name}`, import.meta.url),
-    "utf-8",
-  );
+  return readFileSync(new URL(`../scripts/ci/watchdog/${name}`, import.meta.url), "utf-8");
 }
 
 describe("GitHub Actions race mitigation (#6578)", () => {
@@ -26,7 +20,9 @@ describe("GitHub Actions race mitigation (#6578)", () => {
 
   it("keeps ready checks scoped per head and rechecks draft state before flipping", () => {
     const content = workflow("auto-ready-drafts.yml");
-    expect(content).toContain("group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}");
+    expect(content).toContain(
+      "group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}",
+    );
     expect(content).toMatch(/cancel-in-progress:\s*false/m);
     expect(content).toContain('if [ "$STILL_DRAFT" != "true" ]');
   });
@@ -61,7 +57,7 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(failure).toContain("already_filed");
   });
 
-    it("validates manual deletion-watchdog comparison ranges", () => {
+  it("validates manual deletion-watchdog comparison ranges", () => {
     const deletion = workflow("watchdog.yml");
     const dispatch = deletion.split("  workflow_dispatch:")[1]?.split("permissions:")[0] ?? "";
     expect(dispatch).toContain("before:");
@@ -73,7 +69,7 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(module).toContain("cat-file");
     expect(module).toContain("merge-base");
   });
-it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
+  it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
     const deletion = workflow("watchdog.yml");
     expect(deletion).toMatch(/group:\s*deletion-watchdog-\$\{\{\s*github\.sha\s*\}\}/);
     expect(deletion).toMatch(/cancel-in-progress:\s*false/);
