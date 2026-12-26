@@ -27,10 +27,7 @@ import {
 } from "../src/services/scheduleSystems";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import { DEFAULT_SCHEDULES, isDue } from "../src/schedule";
-import {
-  researchTickDateKey,
-  shouldFireResearchTick,
-} from "../src/services/researchScheduleGuard";
+import { researchTickDateKey, shouldFireResearchTick } from "../src/services/researchScheduleGuard";
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../src/config/researchJobConfig";
 import {
   buildJobRunRecord,
@@ -40,7 +37,14 @@ import {
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
 import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
-import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_CRON, STORAGE_RETENTION_DEFAULT_BATCH_SIZE, STORAGE_RETENTION_DEFAULT_DAYS, STORAGE_RETENTION_DEFAULT_MAX_PER_RUN } from "@supra/sec/audit/storageRetention";
+import {
+  MAS_EVENTS_RETENTION_DEFAULT_DAYS,
+  MAS_MEMORY_RETENTION_DEFAULT_DAYS,
+  STORAGE_RETENTION_CRON,
+  STORAGE_RETENTION_DEFAULT_BATCH_SIZE,
+  STORAGE_RETENTION_DEFAULT_DAYS,
+  STORAGE_RETENTION_DEFAULT_MAX_PER_RUN,
+} from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
 import { TICKER_PUSH_CALLBACK } from "../src/agents/tickerAgentName";
 import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
@@ -88,16 +92,10 @@ describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796
     // OFF per #4112: their work rides the one SDK alarm tick.
     expect(wrangler).toMatch(/^\s*"triggers":/m);
     expect(wrangler).toMatch(/^\s*"crons":/m);
-    const uncommented = wrangler
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("//"));
+    const uncommented = wrangler.split("\n").filter((line) => !line.trim().startsWith("//"));
     // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
-    expect(
-      uncommented.filter((line) => line.includes('"0 * * * *"')),
-    ).toHaveLength(0);
-    expect(
-      uncommented.filter((line) => line.includes('"*/30 * * * *"')),
-    ).toHaveLength(0);
+    expect(uncommented.filter((line) => line.includes('"0 * * * *"'))).toHaveLength(0);
+    expect(uncommented.filter((line) => line.includes('"*/30 * * * *"'))).toHaveLength(0);
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);
@@ -145,7 +143,9 @@ describe("S0-P02 SDK timing forms (B-T2-01): four forms resolve through ctx.sche
     expect(routes).toContain("schedule(timing.cron, callback, payload, { idempotent })");
     expect(routes).toContain("const idempotent = options?.idempotent ?? true;");
     expect(routes).toContain("scheduleEvery(timing.intervalSeconds, callback, payload)");
-    expect(routes).toContain("schedule(new Date(timing.time * 1000), callback, payload, { idempotent })");
+    expect(routes).toContain(
+      "schedule(new Date(timing.time * 1000), callback, payload, { idempotent })",
+    );
     expect(routes).toContain('...(typeof idempotent === "boolean" ? { idempotent } : {}),');
   });
 });
@@ -169,9 +169,7 @@ describe("S0-P03 creatable callbacks (B-T2-02): allow-list is the four screening
       "runPipelineJobSchedule",
       "runResearchSchedule",
     ]);
-    expect(CREATABLE_SCHEDULE_CALLBACKS_INVENTORY).toEqual([
-      ...CREATABLE_SCHEDULE_CALLBACKS,
-    ]);
+    expect(CREATABLE_SCHEDULE_CALLBACKS_INVENTORY).toEqual([...CREATABLE_SCHEDULE_CALLBACKS]);
   });
 });
 
@@ -385,7 +383,9 @@ describe("S0-P10 tick evaluation (B-T3-01): goals are tick-polled inside the one
     // Issue #7603 — the loop is the portable SupraTik tick engine
     // now; the due-check call lives there, verbatim.
     const engine = read("src/supra/supratik/core/tickEngine.ts");
-    expect(engine).toContain("isDue(goal.cron, goal.lastRun, now, goal.timeZone, { subDailyOptIn: goal.subDailyOptIn === true, paused: !goal.enabled })");
+    expect(engine).toContain(
+      "isDue(goal.cron, goal.lastRun, now, goal.timeZone, { subDailyOptIn: goal.subDailyOptIn === true, paused: !goal.enabled })",
+    );
   });
 });
 
@@ -474,9 +474,7 @@ describe("S0-P15 synthesized schedules (B-T3-06): materialize first, fire via on
 
 describe("S0-P16 goal store (B-T3-07): seven shipped goals, social post disabled", () => {
   it("pins the DEFAULT_SCHEDULES ids and the disabled social post", () => {
-    expect(DEFAULT_SCHEDULES.map((g) => g.id)).toEqual([
-      ...SCHEDULED_GOAL_IDS_INVENTORY,
-    ]);
+    expect(DEFAULT_SCHEDULES.map((g) => g.id)).toEqual([...SCHEDULED_GOAL_IDS_INVENTORY]);
     expect(SCHEDULED_GOAL_IDS_INVENTORY).toHaveLength(7); // #6799: the two index-refresh goals are retired
     const social = DEFAULT_SCHEDULES.find((g) => g.id === "daily-social-post");
     expect(social).toMatchObject({
@@ -503,8 +501,7 @@ describe("S0-P17 worker cron duties (B-T1-01/02): renewal runs either way, tick 
     // error S5 corrects in §1.2.
     const server = read("src/server.ts") + read("src/server/routes/queue.ts");
     const entries = resolveCommercialBarePaths(
-      read("src/services/consolidatedCronEntries.ts") +
-        read("src/services/tickRiders.ts"),
+      read("src/services/consolidatedCronEntries.ts") + read("src/services/tickRiders.ts"),
     );
     expect(server).toContain("renewAllStoredETradeTokens");
     // #7838: no ScheduledAgent binding leg in the dispatcher — due
@@ -558,12 +555,14 @@ describe("S0-P19 piggyback research guard (B-T1-04): exactly once per weekday at
       dateKey: "2026-10-19",
     });
     expect(shouldFireResearchTick(new Date(Date.UTC(2026, 9, 19, 21, 0, 0)), null).fire).toBe(true);
-    expect(
-      shouldFireResearchTick(new Date(Date.UTC(2026, 9, 17, 21, 5, 0)), null),
-    ).toMatchObject({ fire: false, reason: "weekend" });
-    expect(
-      shouldFireResearchTick(new Date(Date.UTC(2026, 9, 19, 20, 59, 0)), null),
-    ).toMatchObject({ fire: false, reason: "too-early" });
+    expect(shouldFireResearchTick(new Date(Date.UTC(2026, 9, 17, 21, 5, 0)), null)).toMatchObject({
+      fire: false,
+      reason: "weekend",
+    });
+    expect(shouldFireResearchTick(new Date(Date.UTC(2026, 9, 19, 20, 59, 0)), null)).toMatchObject({
+      fire: false,
+      reason: "too-early",
+    });
     expect(shouldFireResearchTick(MON_2105_UTC, "2026-10-19")).toMatchObject({
       fire: false,
       reason: "already-fired",
@@ -670,7 +669,9 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
 describe("S0-P25 provenance gap (B-L-04): S1 stamps provenance on the create route; the update path preserves it", () => {
   it("finds provenance stamping on the schedule create route, and the update service carries provenance through", () => {
     expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("provenance");
-    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain("stampScheduleProvenance");
+    expect(read("src/supra/supratik/doors/schedulesHandler.ts")).toContain(
+      "stampScheduleProvenance",
+    );
     // Issue #3121 Phase 2 (#3123) — scheduleManagement.ts is retired;
     // the update rule lives in unifiedScheduleManagement.ts, where a
     // rebuilt payload keeps the original creation provenance verbatim
@@ -698,7 +699,10 @@ describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; th
 
 describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under src/", () => {
   it("records that no hungTimeout mechanism exists in the named async homes", () => {
-    for (const rel of ["src/supra/supraflo/core/asyncJobs.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts"]) {
+    for (const rel of [
+      "src/supra/supraflo/core/asyncJobs.ts",
+      "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
+    ]) {
       expect(read(rel)).not.toContain("hungTimeout");
     }
   });
@@ -791,9 +795,7 @@ describe("U-P04 URL inventory (§8 U-01): Chat.tsx renders schedules from the sh
     expect(chat).toContain("the URL is the source of truth for navigation");
     // A CRLF checkout (Windows, or a blob that lost normalization) must not fail a
     // source-shape pin; the shape is what matters, not the line ending.
-    expect(chat.replace(/\r\n/g, "\n")).toContain(
-      "schedules: (\n      <SchedulesHome",
-    );
+    expect(chat.replace(/\r\n/g, "\n")).toContain("schedules: (\n      <SchedulesHome");
     expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
     const hub = read("src/client/TradeHub.tsx");
     expect(hub).not.toContain('{effectiveSubTab === "schedules" && (');
@@ -819,7 +821,7 @@ describe("U-P06 URL inventory (§8): the hub sub-tab is a local mirror of the UR
   it("pins the local subTab state synced from the activeSubTab prop", () => {
     const hub = read("src/client/TradeHub.tsx");
     expect(hub).toContain(
-      "const [subTab, setSubTab] = useState<TradingSubTab>(activeSubTab || \"autopilot\");",
+      'const [subTab, setSubTab] = useState<TradingSubTab>(activeSubTab || "autopilot");',
     );
     expect(hub).toContain(
       'const effectiveSubTab: TradingSubTab = activeSubTab || subTab || "autopilot";',

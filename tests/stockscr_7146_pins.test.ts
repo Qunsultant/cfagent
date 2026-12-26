@@ -275,7 +275,9 @@ describe("stockscr #7146 pins", () => {
   });
 
   it("one fix — migration 0004 seeds the spine parents the ledger attribution stamps", () => {
-    expect(existsSync(join(ROOT, "src/data/migrations/20261226214246_baseline_8399.sql"))).toBe(true);
+    expect(existsSync(join(ROOT, "src/data/migrations/20261226214246_baseline_8399.sql"))).toBe(
+      true,
+    );
     const migration = read("src/data/migrations/20261226214246_baseline_8399.sql");
     expect(migration).not.toContain("INSERT INTO"); // #7654 DDL-only
     const seedRows = read("src/supra/suprareg/core/seedRows.ts");
