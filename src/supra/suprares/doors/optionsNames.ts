@@ -11,7 +11,7 @@
  * existing consumers until cutover; this registry is the one
  * definition every generated surface derives from.
  */
-import { resourcePath, type ResourceDecl } from "../../supravia/gateway/pathGrammar";
+import { resourcePath, type ResourceDecl } from "@supra/via/path-grammar";
 
 export type { ResourceDecl };
 
