@@ -83,3 +83,12 @@ landed-vs-open evidence in this document.
 **DO-exit D1 adapters (#7530):** `src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts`, `src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts`, `src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts`, `src/supra/supralin/adapters/d1UsageEventAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/supralin/`
+(doorCatalogue.ts, index.ts, mcp/reconcileTools.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

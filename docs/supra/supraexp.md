@@ -920,3 +920,12 @@ First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 3 file(s) under `src/supra/supraexp/`
+(hubs/exphub, seeds/index.ts). Seed definitions live in `src/supra/supraexp/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

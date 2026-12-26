@@ -9,7 +9,7 @@
  * @deprecated Superseded by `src/services/platformTurnTools.ts` (#6771, Epic #6765).
  * OrchestratorAgent no longer maintains `this.mcp` (`cf_agents_mcp_servers`)
  * or an in-instance `/mcp` loopback; chat-turn catalog tools execute directly
- * via `createPlatformCatalogTurnTools` on `PlatformCommandRegistry`.
+ * via `createPlatformCatalogTurnTools` on the explicit PLATFORM_MCP_TOOLS array (#7829).
  *
  * Issue #2496 (Agent Mesh Improvement, programme #2494) — the chat
  * turn's consumption of the platform's own MCP server ("openaimp",
@@ -289,9 +289,7 @@ export async function ensureOpenaimpMcpConnection(deps: {
     // waitForConnections never rejects by contract; the guard keeps
     // a contract surprise from taking the ensure step down with it.
   }
-  const existingCount = Object.keys(
-    mcp.getAITools({ serverId: OPENAIMP_MCP_SERVER_ID }),
-  ).length;
+  const existingCount = Object.keys(mcp.getAITools({ serverId: OPENAIMP_MCP_SERVER_ID })).length;
   if (existingCount > 0) {
     return { ready: true, toolCount: existingCount, reused: true };
   }
@@ -324,9 +322,7 @@ export async function ensureOpenaimpMcpConnection(deps: {
     return { ready: false, toolCount: 0, reused: false, error: message };
   }
 
-  const toolCount = Object.keys(
-    mcp.getAITools({ serverId: OPENAIMP_MCP_SERVER_ID }),
-  ).length;
+  const toolCount = Object.keys(mcp.getAITools({ serverId: OPENAIMP_MCP_SERVER_ID })).length;
   if (toolCount === 0) {
     const message = "openaimp MCP connection produced an empty catalog";
     deps.audit("mesh_mcp.discovery_failed", {
@@ -481,10 +477,7 @@ export function createIbkrMcpFetch(deps: {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const region = checkIbkrRegionAvailability(deps.countryCode);
     if (!region.allowed) {
-      return Response.json(
-        { code: region.code, message: region.message },
-        { status: 403 },
-      );
+      return Response.json({ code: region.code, message: region.message }, { status: 403 });
     }
     const token = await deps.getAccessToken();
     if (!token) {

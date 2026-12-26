@@ -27,7 +27,10 @@
  * service as its primary drive.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createTurnTools, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
+import {
+  createTurnTools,
+  type ChatTurnHelpersDeps,
+} from "../src/agents/orchestrator/chatTurnHelpers";
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteDeps,
@@ -38,14 +41,11 @@ import {
 } from "../src/agents/orchestrator/meshMcpClient";
 import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { executeMCPTool } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import {
-  CHAT_NLQ_MODE_SWITCH,
-  resolveChatNlqMode,
-} from "../src/config/chatNlqModes";
+import { CHAT_NLQ_MODE_SWITCH, resolveChatNlqMode } from "../src/config/chatNlqModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
-import { resolveValue } from "../src/config/vocabulary";
+import { resolveValue } from "../src/supra/supraflo/seeds/vocabulary";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { MeshScreenDoorSeams } from "../src/agents/orchestrator/meshScreenDoor";
 import {
@@ -61,14 +61,8 @@ import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import { traceForMcp } from "../src/mcps/openaimp/agentDbReadCommands";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
-import type {
-  WorkflowJobCommand,
-  WorkflowPort,
-} from "../src/workflows/workflowPorts";
+import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
 import type { AsyncJobSubmission, Env } from "../src/types";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -94,8 +88,22 @@ function screenFullResult(universe: string) {
       { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
     ],
     allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        sector: "Technology",
+        lastPrice: 190,
+        changePercent: 2.1,
+        source: "etrade",
+      },
+      {
+        symbol: "AMD",
+        companyName: "AMD",
+        sector: "Technology",
+        lastPrice: 160,
+        changePercent: 1.2,
+        source: "etrade",
+      },
     ],
     discoveryMessage: `Discovered listings for ${universe}`,
     filterSummary: "minPrice >= 10",
@@ -117,9 +125,11 @@ interface ScreenHarness {
   tenantRef: { tenantId: string };
 }
 
-function makeScreenHarness(opts: {
-  workflowPort?: WorkflowPort | null;
-} = {}): ScreenHarness {
+function makeScreenHarness(
+  opts: {
+    workflowPort?: WorkflowPort | null;
+  } = {},
+): ScreenHarness {
   const sql = new MockSqlStorage();
   const shardStore = new InMemoryShardJobAdapter();
   const traceStore = new InMemoryMeshTraceStore();
@@ -157,7 +167,9 @@ function makeScreenHarness(opts: {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -179,15 +191,24 @@ function makeScreenHarness(opts: {
     ...(opts.workflowPort !== undefined
       ? { workflowPort: opts.workflowPort }
       : { workflowPort: recordingPort }),
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
     nowMs: () => Date.now(),
     traceStore,
   };
-  return { d1, sql, shardStore, traceStore, startedCommands, traceId: trace.traceId, traceparent, seams, tenantRef };
+  return {
+    d1,
+    sql,
+    shardStore,
+    traceStore,
+    startedCommands,
+    traceId: trace.traceId,
+    traceparent,
+    seams,
+    tenantRef,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -251,7 +272,8 @@ async function makeTurnDrive(opts: {
       const url = new URL(request.url);
       if (url.pathname.endsWith("/mcp")) {
         const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-        const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
+        const { resolveMcpPrincipalFromHeaders } =
+          await import("@supra/sec/authz/mcpPermissionPorts");
         const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
         return handleOpenaimpMcpHttpRequest(request, {
           env: routeCtx.env,
@@ -267,7 +289,15 @@ async function makeTurnDrive(opts: {
           listJobs: () => routeCtx.listAsyncJobs(),
         });
       }
-      const response = await handleMcpChatNlqRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-2488");
+      const response = await handleMcpChatNlqRoutes(
+        undefined,
+        undefined,
+        routeCtx,
+        request,
+        url,
+        url.pathname,
+        "session-2488",
+      );
       if (!response) throw new Error(`route did not handle ${url.pathname}`);
       return response;
     },
@@ -320,7 +350,9 @@ async function driveTurnToolToExecution(
   exec: { sql: MockSqlStorage; seams?: MeshScreenDoorSeams; env?: Record<string, unknown> },
 ): Promise<unknown> {
   const key = `${OPENAIMP_MCP_TOOL_PREFIX}${toolName}`;
-  const tool = (drive.tools as Record<string, { execute?: (input: never, opts: never) => Promise<unknown> }>)[key];
+  const tool = (
+    drive.tools as Record<string, { execute?: (input: never, opts: never) => Promise<unknown> }>
+  )[key];
   expect(tool, `turn tool ${key}`).toBeDefined();
   await tool.execute!(args as never, { toolCallId: "call-2488", messages: [] } as never);
   expect(drive.submitted).toHaveLength(1);
@@ -344,10 +376,8 @@ async function driveTurnToolToExecution(
     sessionId: "session-2488",
     audit: () => {},
     principal: { kind: "system", login: null },
-    actingLogin: () =>
-      typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
-    traceparent: () =>
-      typeof payload.traceparent === "string" ? payload.traceparent : undefined,
+    actingLogin: () => (typeof payload.actingLogin === "string" ? payload.actingLogin : undefined),
+    traceparent: () => (typeof payload.traceparent === "string" ? payload.traceparent : undefined),
     storage: { sql: exec.sql } as never,
     ...(exec.seams ? { meshScreenDoorSeams: exec.seams } : {}),
   };
@@ -379,7 +409,7 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
     const drive = await makeTurnDrive({ login: LOGIN, sql: new MockSqlStorage() });
     // Discovered and wired — just not callable by the model.
     expect(drive.tools["tool_openaimp_execute_nlq"]).toBeDefined();
-    expect(McpToolFactory.getTool("execute_nlq")).toBeDefined();
+    expect(getPlatformMcpTool("execute_nlq")).toBeDefined();
     const gate = chatNlqTurnGate({
       toolNames: Object.keys(drive.tools),
       context: { env: {} as Env },
@@ -426,7 +456,7 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
 
 describe("issue #2488 — mcp_screener_screen_run catalog registration", () => {
   it("is registered in the factory with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("mcp_screener_screen_run")).toBeDefined();
+    expect(getPlatformMcpTool("mcp_screener_screen_run")).toBeDefined();
     expect(MCP_TOOL_SCOPES.mcp_screener_screen_run).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514
@@ -500,7 +530,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
   it("defaults the universe to NASDAQ100 (the route default) when the model omits it", async () => {
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
-    const result = (await driveTurnToolToExecution(drive, "mcp_screener_screen_run", {}, { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } })) as {
+    const result = (await driveTurnToolToExecution(
+      drive,
+      "mcp_screener_screen_run",
+      {},
+      { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } },
+    )) as {
       success: boolean;
       universe: string;
     };
@@ -518,7 +553,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     // behind it, pinned in the #2496 suite and by the synthetic
     // identity test below).
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toThrow(/mesh_mcp_identity_required/);
     expect(drive.submitted).toHaveLength(0);
     expect(h.startedCommands).toHaveLength(0);
@@ -528,7 +568,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: "default", sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toMatchObject({ code: "identity_required" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -537,7 +582,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness({ workflowPort: null });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -552,7 +602,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness({ workflowPort: throwingPort });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toMatchObject({ code: "door_unavailable" });
   });
 
@@ -560,7 +615,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql },
+      ),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -569,7 +629,12 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "TECH" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "TECH" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     // No workflow was started — the refusal happens at the door, before any run.
     expect(h.startedCommands).toHaveLength(0);
@@ -615,7 +680,9 @@ interface PaidHarness {
   coverageConsumed: Array<{ userId: string; paidVia: string; priceUSD: number }>;
 }
 
-function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: string } } = {}): PaidHarness {
+function makePaidHarness(
+  opts: { budgetVerdict?: { allowed: boolean; reason?: string } } = {},
+): PaidHarness {
   const sql = new MockSqlStorage();
   const shardStore = new InMemoryShardJobAdapter();
   const screenerStarts: WorkflowJobCommand[] = [];
@@ -649,7 +716,9 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -667,7 +736,9 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 
   const gateCheckoutPorts: CheckoutPorts | null = null;
   const instances = new Map<string, { status: string; output?: PaymentWorkflowOutcome }>();
-  const runRealPaymentFlow = async (params: PaymentWorkflowEventParams): Promise<PaymentWorkflowOutcome> => {
+  const runRealPaymentFlow = async (
+    params: PaymentWorkflowEventParams,
+  ): Promise<PaymentWorkflowOutcome> => {
     const gate = new NativeMonetizationGate({
       monetizationEnabled: true,
       priceCatalogue: {
@@ -677,7 +748,14 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
         getApprovedPrice: async (family: string) => (family === "stock" ? STOCK_PRICE_USD : null),
         getEntry: async (family: string) =>
           family === "stock"
-            ? { family: "stock" as const, priceUSD: STOCK_PRICE_USD, updatedAtMs: 0, approvalStatus: "approved" as const, approvedBy: "test-operator", approvedAtMs: 0 }
+            ? {
+                family: "stock" as const,
+                priceUSD: STOCK_PRICE_USD,
+                updatedAtMs: 0,
+                approvalStatus: "approved" as const,
+                approvedBy: "test-operator",
+                approvedAtMs: 0,
+              }
             : null,
       },
       checkout: gateCheckoutPorts,
@@ -685,7 +763,8 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     const step: PaymentWorkflowStep = {
       do: async (_name, _config, fn) => fn(),
       waitForEvent: async (name) => {
-        if (name === "await-payment-approval") return { payload: { approved: true, approverId: LOGIN } };
+        if (name === "await-payment-approval")
+          return { payload: { approved: true, approverId: LOGIN } };
         if (name === "await-payment-verified") return { payload: { sessionId: "cs_test_2488" } };
         throw new Error(`unexpected waitForEvent: ${name}`);
       },
@@ -744,8 +823,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 
   const seams: MeshScreenDoorSeams = {
     workflowPort: recordingScreenerPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
@@ -797,7 +875,12 @@ describe("issue #2488 — chat paid screen through the turn tool path (monetizat
     const h = makePaidHarness({ budgetVerdict: { allowed: false, reason: "daily cap exceeded" } });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(
+        drive,
+        "mcp_screener_screen_run",
+        { universe: "NASDAQ100" },
+        { sql: h.sql, seams: h.seams },
+      ),
     ).rejects.toMatchObject({ code: "budget_denied" });
     expect(h.budgetCalls).toHaveLength(1);
     expect(h.paymentCreates).toHaveLength(0);
@@ -827,7 +910,9 @@ describe("issue #2488 — prompt steering", () => {
     // The pre-#2488 steering sentence is gone: screens are no
     // longer routed to the listings scan.
     expect(prompt).not.toContain("invoke 'etrade_market_scan' or 'etrade_get_quote'");
-    expect(prompt).not.toContain("When user asks to scan, screen, quote, or trade stocks, invoke 'etrade_market_scan'");
+    expect(prompt).not.toContain(
+      "When user asks to scan, screen, quote, or trade stocks, invoke 'etrade_market_scan'",
+    );
   });
 });
 
@@ -856,7 +941,11 @@ describe("issue #2488 — golden tasks for the door surface", () => {
       {
         task: goldenTask("door-chat-screen-run")!,
         drive: async () => {
-          const drive = await makeTurnDrive({ login: LOGIN, traceparent: h.traceparent, sql: h.sql });
+          const drive = await makeTurnDrive({
+            login: LOGIN,
+            traceparent: h.traceparent,
+            sql: h.sql,
+          });
           const result = (await driveTurnToolToExecution(
             drive,
             "mcp_screener_screen_run",
@@ -892,7 +981,12 @@ describe("issue #2488 — golden tasks for the door surface", () => {
           const h = makeScreenHarness();
           const drive = await makeTurnDrive({ login: undefined, sql: h.sql });
           try {
-            await driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
+            await driveTurnToolToExecution(
+              drive,
+              "mcp_screener_screen_run",
+              { universe: "NASDAQ100" },
+              { sql: h.sql, seams: h.seams },
+            );
             return { outcome: "error" as const, facts: {}, detail: "door did not refuse" };
           } catch (err) {
             return {
@@ -928,10 +1022,17 @@ describe("issue #2488 — golden tasks for the door surface", () => {
       {
         task: goldenTask("door-chat-paid-budget-refusal")!,
         drive: async () => {
-          const h = makePaidHarness({ budgetVerdict: { allowed: false, reason: "daily cap exceeded" } });
+          const h = makePaidHarness({
+            budgetVerdict: { allowed: false, reason: "daily cap exceeded" },
+          });
           const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
           try {
-            await driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
+            await driveTurnToolToExecution(
+              drive,
+              "mcp_screener_screen_run",
+              { universe: "NASDAQ100" },
+              { sql: h.sql, seams: h.seams },
+            );
             return { outcome: "error" as const, facts: {}, detail: "door did not refuse" };
           } catch (err) {
             return {
