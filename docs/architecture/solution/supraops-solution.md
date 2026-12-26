@@ -10,6 +10,12 @@ MCP-client leg as NLQ retires.
 
 ## Design
 
+- Merge delivery is queue only, no merge windows: process in
+  [`docs/supra/supraops.md`](../../supra/supraops.md).
+- Allocation (TekHub/CTO, 33 capabilities), generation
+  one-document model, QA ownership, and Docker live proof:
+  [`docs/supra/supraops.md`](../../supra/supraops.md).
+
 - One definition per capability in its folder, registered in
   SupraReg; the pipeline generates catalogue/census/barrels
   (#8116 module), SupraVia route table, MCP tool list,
