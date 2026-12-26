@@ -1,0 +1,69 @@
+[
+ {
+  "target": {
+   "id": "security-alerts",
+   "cadenceMinutes": 360,
+   "runOnWorkflowRun": true
+  },
+  "event": "workflow_run",
+  "input": "",
+  "last": null,
+  "now": 100000,
+  "due": true
+ },
+ {
+  "target": {
+   "id": "workflow-failures",
+   "cadenceMinutes": 15
+  },
+  "event": "schedule",
+  "input": "",
+  "last": 99999,
+  "now": 100000,
+  "due": true
+ },
+ {
+  "target": {
+   "id": "security-alerts",
+   "cadenceMinutes": 360
+  },
+  "event": "schedule",
+  "input": "",
+  "last": 78460,
+  "now": 100000,
+  "due": false
+ },
+ {
+  "target": {
+   "id": "security-alerts",
+   "cadenceMinutes": 360
+  },
+  "event": "schedule",
+  "input": "",
+  "last": 78400,
+  "now": 100000,
+  "due": true
+ },
+ {
+  "target": {
+   "id": "codeql-stale",
+   "cadenceMinutes": 15
+  },
+  "event": "workflow_dispatch",
+  "input": "security-alerts",
+  "last": null,
+  "now": 100000,
+  "due": false
+ },
+ {
+  "target": {
+   "id": "codeql-stale",
+   "cadenceMinutes": 15
+  },
+  "event": "push",
+  "input": "",
+  "last": null,
+  "now": 100000,
+  "due": false
+ }
+]

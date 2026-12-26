@@ -57,3 +57,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# Superseded by scripts/ci/watchdog/targets/closed_pr.py (#8758 slice 2).

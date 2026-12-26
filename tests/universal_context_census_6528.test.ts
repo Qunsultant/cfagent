@@ -788,7 +788,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
   "src/supra/supratik/config/system-schedules.json",
   "config/vocabulary.json",
-  "config/watchdogs.json",
+  "config/ci/watchdog.json",
   "config/webhook-endpoints.json",
 ];
 

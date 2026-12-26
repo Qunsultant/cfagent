@@ -5,7 +5,7 @@ const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n")
 const ci = read(".github/workflows/ci.yml");
 const deploy = read(".github/workflows/deploy.yml");
 const selfHeal = read(".github/workflows/watchdog.yml");
-const watchdogs = JSON.parse(read("config/watchdogs.json")) as {
+const watchdogs = JSON.parse(read("config/ci/watchdog.json")) as {
   targets: Array<{ id: string; cadenceMinutes: number; command?: string }>;
 };
 const rollout = JSON.parse(read("config/deployment-rollout.json")) as {
@@ -42,7 +42,7 @@ describe("CICD optimization #6941", () => {
     expect(selfHeal).toContain("timeout-minutes: 10");
     expect(selfHeal).not.toContain("contents: write");
     // #7712: the dependency audit is a watchdog command target — the weekly
-    // cadence and the audit command live in config/watchdogs.json, and the
+    // cadence and the audit command live in config/ci/watchdog.json, and the
     // watchdog's */15 tick evaluates the cadence against timestamps.
     const audit = watchdogs.targets.find((t) => t.id === "dependency-audit");
     expect(audit?.command).toBe("npm audit --audit-level=high");

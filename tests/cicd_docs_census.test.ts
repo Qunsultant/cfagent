@@ -7,7 +7,7 @@ import * as path from "node:path";
 // the files on disk so drift fails CI in the PR that causes it:
 //   (a) census table <-> .github/workflows/ on disk (active + retired)
 //   (b) every config key documented (config/auto-merge.json,
-//       config/watchdogs.json top-level keys, target fields, params keys)
+//       config/ci/watchdog.json top-level keys, target fields, params keys)
 //   (c) required-check names match the gate workflows' job names
 //   (d) every census row carries a non-empty trigger summary
 
@@ -119,15 +119,15 @@ describe("CI/CD docs census pin (#7712)", () => {
     }
   });
 
-  it("documents every key in config/watchdogs.json (top-level, target fields, params)", () => {
-    const watchdogsPath = path.join(root, "config/watchdogs.json");
-    expect(existsSync(watchdogsPath), "config/watchdogs.json exists").toBe(true);
+  it("documents every key in config/ci/watchdog.json (top-level, target fields, params)", () => {
+    const watchdogsPath = path.join(root, "config/ci/watchdog.json");
+    expect(existsSync(watchdogsPath), "config/ci/watchdog.json exists").toBe(true);
     const config = JSON.parse(readFileSync(watchdogsPath, "utf-8")) as Record<
       string,
       unknown
     >;
     for (const key of Object.keys(config)) {
-      expect(doc, `watchdogs.json key ${key}`).toContain(key);
+      expect(doc, `watchdog.json key ${key}`).toContain(key);
     }
     const targets = config.targets as Array<Record<string, unknown>>;
     expect(Array.isArray(targets)).toBe(true);
