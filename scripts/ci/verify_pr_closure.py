@@ -110,6 +110,10 @@ a file the successor touched.
 
 import argparse
 import json
+import os
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pr_closure_bundle import CONFIG, approval_line, bundle_approver, bundle_id
 import re
 import subprocess
 import sys
@@ -333,21 +337,14 @@ def extract_issue_refs(text: str, exclude: Optional[List[int]] = None) -> List[i
 
 def is_allowance_file(path: str) -> bool:
     """Docs/changelog files an old PR may hold alone without blocking close."""
-    return (
-        path.startswith("changelog.d/")
-        or path.startswith("docs/")
-        or path.endswith(".md")
+    return any(path.startswith(p) for p in CONFIG["allowancePrefixes"]) or any(
+        path.endswith(s) for s in CONFIG["allowanceSuffixes"]
     )
 
 
 # Security/money paths: deleted/obsolete absorption for these needs an
 # equivalence statement approved by someone other than the proposer.
-SENSITIVE_PATH_RE = re.compile(
-    r"(?i)(auth|secur|crypto|credential|password|secret|token|session|"
-    r"permission|billing|payment|paywall|ledger|invoice|subscription|"
-    r"pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|"
-    r"monetiz|cfpay|paid|charge)"
-)
+SENSITIVE_PATH_RE = re.compile(r"(?i)" + str(CONFIG["sensitivePathPattern"]))
 
 ABSORPTION_KINDS = ("identical", "moved", "deleted", "successor-evolved", "obsolete", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved", "obsolete-generated")
 
@@ -607,6 +604,9 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             generated_records[str(entry["path"])] = entry
     approvals = parse_obsolete_approvals(bundle.get("old_comments"))
     old_author = str(bundle.get("old_author") or "")
+    # One approval for the exact generated bundle (#8816) satisfies every
+    # approval-needing entry; per-file lines below are legacy only.
+    bundle_approved_by = bundle_approver(bundle)
 
     absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
@@ -708,20 +708,20 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                 )
             elif not evidence:
                 problem = "obsolete-generated absorption must name its generated evidence"
-            elif not approver:
+            elif not approver and not bundle_approved_by:
                 problem = (
                     "generated obsolete record awaits approval: post "
-                    f"`Obsolete-Approval: record={record_id}` "
-                    "(approver != proposer)"
+                    f"`{approval_line(bundle)}` "
+                    "(one non-author approval for the exact bundle)"
                 )
-            elif not old_author or approver == old_author:
+            elif approver and (not old_author or approver == old_author):
                 problem = (
                     "generated obsolete approval approver must differ "
                     f"from proposer (old PR author @{old_author or 'unknown'}, "
                     f"approved-by @{approver})"
                 )
-        elif kind == "obsolete" and not (claim and claim["equivalence"]):
-            problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
+        elif kind == "obsolete" and not (claim and claim["equivalence"]) and not bundle_approved_by:
+            problem = f"obsolete absorption needs one non-author bundle approval: `{approval_line(bundle)}`"
         if (
             not problem
             and (
@@ -742,6 +742,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                 )
             )
             and is_sensitive_path(path)
+            and not bundle_approved_by
         ):
             if not (claim and claim["equivalence"]):
                 problem = (
@@ -920,6 +921,9 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "absorption": absorbed,
         "unabsorbed_functional": unabsorbed,
         "generated_obsolete": list(generated_records.values()),
+        "bundle_id": bundle_id(bundle),
+        "bundle_approval_line": approval_line(bundle),
+        "bundle_approved_by": bundle_approved_by,
         "reasons": reasons,
         "message": (
             f"Safe to close: PR #{old_pr} is superseded by {successor_label}; "
@@ -991,7 +995,7 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
                 f"disposition by @{author or 'unknown'})"
             )
             continue
-        if association not in ("MEMBER", "OWNER"):
+        if association not in CONFIG["dispositionAssociations"]:
             reasons.append(
                 "closure disposition author must be a repo MEMBER/OWNER "
                 f"(@{author} association {association or 'unknown'})"
@@ -1107,17 +1111,15 @@ def proof_markdown(result: Dict[str, object]) -> str:
             "\n\n### Generated obsolete evidence records (#8478)\n"
             + "\n".join(
                 f"- `{r.get('path')}` record={r.get('record_id')} "
-                f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')} — "
-                f"approve with `Obsolete-Approval: record={r.get('record_id')}` "
-                "by someone other than the old PR author "
-                "(approver != proposer; sensitive paths included), "
-                "or harvest the delta."
+                f"sensitive={bool(r.get('sensitive'))} facts={r.get('facts')}"
                 for r in (result.get("generated_obsolete") or [])[:50]
             )
             if result.get("generated_obsolete")
             else ""
         )
-        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or approve the generated record above)\n"
+        + (f"\n\n### Named failure reasons\n" + "\n".join(f"- {r}" for r in result.get("reasons") or []) if result.get("reasons") else "")
+        + (f"\n\n### One approval closes this exact bundle\nPost exactly this line in a comment by someone other than the old PR author, then close once:\n\n`{result.get('bundle_approval_line')}`\n" if not result["safe_to_close"] else f"\n\n- Bundle: `{result.get('bundle_id')}` approved by @{result.get('bundle_approved_by') or 'n/a (no approval needed)'}\n")
+        + f"\n\n### Unabsorbed functional delta (harvest path: carve into a follow-up issue/PR, or post the one bundle approval above)\n"
         f"{bullets(result.get('unabsorbed_functional'))}"
         + "\n\n"
         f"*Verifier: `scripts/ci/verify_pr_closure.py --successor-proof` "

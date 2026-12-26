@@ -1,0 +1,10 @@
+{
+  "_comment": "PR closure proof tunables (#8816, under CTO #8516 workflow externalization). One config home; scripts/ci/pr_closure_bundle.py reads it (PR_CLOSURE_CONFIG overrides path). Workflow YAML stays a thin caller.",
+  "bundleApprovalMarker": "Closure-Approval",
+  "bundleIdLength": 16,
+  "sensitivePathPattern": "(auth|secur|crypto|credential|password|secret|token|session|permission|billing|payment|paywall|ledger|invoice|subscription|pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|monetiz|cfpay|paid|charge)",
+  "allowancePrefixes": ["changelog.d/", "docs/"],
+  "allowanceSuffixes": [".md"],
+  "dispositionAssociations": ["MEMBER", "OWNER"],
+  "proofListCap": 50
+}

@@ -108,8 +108,12 @@ path-mirrored `archive/<path>` / `.deprecated` candidate or a moved
 candidate's text covers every old-delta hunk, `moved_to` named), and
 `obsolete-generated` (the bundle emits a generated evidence record —
 deterministic record id + mechanical facts — and one
-`Obsolete-Approval: record=<id>` comment by someone other than the old
-PR author approves it; approver ≠ proposer on every path, sensitive
+one `Closure-Approval: bundle=<id>` comment by someone other than the old
+PR author approves the exact generated bundle (#8816; bundle id hashes
+old PR/author/head, successors + merge commits, old files, absorption
+and generated records — comments/text excluded, changed bundle needs
+fresh approval; per-file record/claim lines are legacy for in-flight
+PRs and no longer emitted); approver ≠ proposer on every path, sensitive
 security/money paths included, never bypassed; no hand per-file
 claims, and the record alone never closes; a sensitive-path
 obsolete-import outcome against main/archive/moved candidates routes
@@ -253,3 +257,16 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 3. **Delta Harvest Protocol**:
    - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
+
+
+### One-bundle approval + preview (#8816)
+
+Proof FAIL posts named failure reasons plus the exact one approval line
+needed — never a generic reopen alone. `workflow_dispatch` with
+`preview_old_pr=<old>` posts the exact generated bundle comment and
+closes nothing: a non-author posts the one `Closure-Approval` line,
+then the old PR is closed once and the watchdog re-verifies PASS.
+Tunables live in `config/pr-closure.json` (marker, sensitive pattern,
+allowances, disposition associations); bundle logic is modularized in
+`scripts/ci/pr_closure_bundle.py`; workflow YAML is a thin caller
+(CTO #8516 externalization).
