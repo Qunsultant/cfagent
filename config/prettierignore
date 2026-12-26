@@ -34,3 +34,4 @@ tests/orchestrator_injection_evalset.test.ts
 archive/src/services/platformCommandRegistry.deprecated.ts
 archive/src/supra/suprareg/core/seedAreas.deprecated.ts
 archive/src/supra/supravia/doorCatalogue.deprecated.ts
+archive/tests/pr_closure_watchdog_5741.deprecated.ts

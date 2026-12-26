@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/superseded_successor_proof_8112.test.ts (consolidated watchdog assertions, #8758 slice 1)
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
