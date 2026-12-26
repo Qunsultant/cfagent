@@ -11,14 +11,15 @@ import path from "node:path";
 // the union over a possibly joint successor set. Successor file-subset
 // alone, a `superseded` label, any unmerged joint successor, or a single
 // uncovered old-delta hunk never passes.
-const scriptPath = path.resolve(__dirname, "../scripts/ci/verify_pr_closure.py");
+process.env.PYTHONPATH = path.resolve(__dirname, "../scripts/ci");
+const scriptArgs = ["-m", "pr_closure"];
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "superseded-proof-"));
   const file = path.join(dir, "bundle.json");
   fs.writeFileSync(file, JSON.stringify(bundle));
   try {
-    const stdout = execFileSync("python3", [scriptPath, "--successor-proof", file, ...extra], {
+    const stdout = execFileSync("python3", [...scriptArgs, "--successor-proof", file, ...extra], {
       encoding: "utf-8",
     });
     return { status: 0, stdout };
@@ -28,8 +29,6 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
-
-const bundleScriptPath = path.resolve(__dirname, "../scripts/ci/superseded_proof_bundle.sh");
 
 type BundleScenario = {
   pulls: Record<string, { json: Record<string, unknown>; files: string[] }>;
@@ -47,7 +46,7 @@ type BundleScenario = {
   mainSha?: string;
 };
 
-// Run superseded_proof_bundle.sh against a stubbed `gh` CLI (node stub
+// Run the pr_closure bundle builder against a stubbed `gh` CLI (node stub
 // driven by a scenario JSON: PR payloads/files, blob shas per
 // path@ref, file contents per path@ref, merge trees, compare patch).
 function runBundleScenario(oldPr: string, successorList: string, scenario: BundleScenario) {
@@ -129,7 +128,7 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
   fs.writeFileSync(path.join(dir, "gh"), stub, { mode: 0o755 });
   const out = path.join(dir, "bundle.json");
   try {
-    execFileSync("bash", [bundleScriptPath, oldPr, successorList, out], {
+    execFileSync("python3", [...scriptArgs, "bundle", oldPr, successorList, out], {
       encoding: "utf-8",
       env: {
         ...process.env,
@@ -680,7 +679,7 @@ describe("successor-proof verifier (#8112)", () => {
         "## Anti-Work-Loss Guardrail Alert: closed as superseded without proof.\n",
     );
     try {
-      const stdout = execFileSync("python3", [scriptPath, "--parse-successor-refs", file], {
+      const stdout = execFileSync("python3", [...scriptArgs, "--parse-successor-refs", file], {
         encoding: "utf-8",
       });
       expect(stdout.trim().split("\n")).toEqual(["8235", "8267"]);
@@ -698,7 +697,7 @@ describe("successor-proof verifier (#8112)", () => {
         "This supersedes #9999 in prose only.\nSupersedes #8227\n",
     );
     try {
-      const stdout = execFileSync("python3", [scriptPath, "--parse-supersedes", file], {
+      const stdout = execFileSync("python3", [...scriptArgs, "--parse-supersedes", file], {
         encoding: "utf-8",
       });
       expect(stdout.trim().split("\n")).toEqual(["8210", "8227"]);
@@ -719,7 +718,7 @@ describe("successor-proof verifier (#8112)", () => {
         "Superseded #8351 closes only after proof.\n",
     );
     try {
-      const stdout = execFileSync("python3", [scriptPath, "--parse-supersedes", file], {
+      const stdout = execFileSync("python3", [...scriptArgs, "--parse-supersedes", file], {
         encoding: "utf-8",
       });
       expect(stdout.trim().split("\n")).toEqual([
@@ -742,7 +741,7 @@ describe("successor-proof verifier (#8112)", () => {
       const file = path.join(dir, "bundle.json");
       fs.writeFileSync(file, JSON.stringify(bundle));
       try {
-        const stdout = execFileSync("python3", [scriptPath, "--closure-disposition", file], {
+        const stdout = execFileSync("python3", [...scriptArgs, "--closure-disposition", file], {
           encoding: "utf-8",
         });
         return { status: 0, stdout };
@@ -981,7 +980,7 @@ describe("successor-proof verifier (#8112)", () => {
         "Prose about joint successors #9999 does not count.\n",
     );
     try {
-      const stdout = execFileSync("python3", [scriptPath, "--parse-joint-successors", file], {
+      const stdout = execFileSync("python3", [...scriptArgs, "--parse-joint-successors", file], {
         encoding: "utf-8",
       });
       expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8300"]);
@@ -1154,10 +1153,9 @@ describe("successor-proof verifier (#8112)", () => {
 });
 
 describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
   const classify = (payload: Record<string, unknown>) =>
     JSON.parse(
-      execFileSync("python3", [classifyPath], {
+      execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify(payload),
         encoding: "utf-8",
       }),
@@ -1233,10 +1231,9 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
 });
 
 describe("CAIO objection negatives (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
-      execFileSync("python3", [classifyPath], {
+      execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({
           path: "src/x.ts",
           patch,
@@ -1608,10 +1605,9 @@ describe("permanent mechanical classification (#8478)", () => {
 });
 
 describe("CAIO second-review negatives (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
-      execFileSync("python3", [classifyPath], {
+      execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({
           path: "src/x.ts",
           patch,
@@ -1798,10 +1794,9 @@ describe("CAIO second-review negatives (#8112)", () => {
 });
 
 describe("multiline census/import evolved (#8112)", () => {
-  const classifyPath = path.resolve(__dirname, "../scripts/ci/superseded_classify.py");
   const run = (patch: string, merge: string) =>
     JSON.parse(
-      execFileSync("python3", [classifyPath], {
+      execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: "" }),
         encoding: "utf-8",
       }),
@@ -1907,7 +1902,16 @@ describe("multiline census/import evolved (#8112)", () => {
 const workflowPath = path.resolve(__dirname, "../.github/workflows/pr-closed.yml");
 
 describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
+  it("exists in .github/workflows", () => {
+    expect(fs.existsSync(workflowPath)).toBe(true);
+  });
+
   const content = fs.readFileSync(workflowPath, "utf-8");
+  const pkg = (name: string) =>
+    fs.readFileSync(path.resolve(__dirname, `../scripts/ci/pr_closure/${name}`), "utf-8");
+  const watchdog = pkg("workflow_watchdog.py");
+  const close = pkg("workflow_close.py");
+  const main = pkg("__main__.py");
 
   it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
     expect(content).toMatch(
@@ -1918,22 +1922,41 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
   it("labels declared superseded PRs and auto-closes on successor merge (#8112)", () => {
     expect(content).toContain("label-superseded:");
     expect(content).toContain("close-superseded:");
-    expect(content).toContain("--parse-supersedes");
-    expect(content).toContain("--successor-proof");
-    expect(content).toContain("superseded_proof_bundle.sh");
-    expect(content).toContain('gh pr edit "$OLD" --add-label "superseded"');
-    expect(content).toContain('gh pr close "$OLD"');
+    expect(content).toContain("python3 -m pr_closure label-superseded");
+    expect(content).toContain("python3 -m pr_closure close-superseded");
+    expect(content).not.toContain("superseded_proof_bundle.sh");
+    expect(close).toContain("parse_supersedes");
+    expect(close).toContain("build_bundle");
+    expect(close).toContain('"pr", "edit"');
+    expect(close).toContain('"pr", "close"');
   });
 
   it("watchdog builds and verifies successor proof itself (#8112)", () => {
-    expect(content).toContain("superseded-proof: old=$PR_NUMBER successor=");
-    expect(content).toContain("--parse-successor-refs");
-    expect(content).toContain("Successor proof verified by watchdog");
-    expect(content).toContain("is not merged; superseded closure cannot stand yet");
-    expect(content).toContain('gh pr comment "$PR_NUMBER" --body-file /tmp/superseded-proof.md');
+    expect(content).toContain("python3 -m pr_closure watchdog");
+    expect(watchdog).toContain("superseded-proof: old=");
+    expect(watchdog).toContain("parse_successor_refs");
+    expect(watchdog).toContain("Successor proof verified by watchdog");
+    expect(watchdog).toContain("is not merged; superseded closure cannot stand yet");
+    expect(watchdog).toContain("proof_comment_file");
     expect(content).toContain(
       "github.event.action == 'closed' && github.event.pull_request.merged == false",
     );
+  });
+
+  it("mints the trusted App token instead of reopening as github-actions[bot] (#5741)", () => {
+    expect(content).toContain("actions/create-github-app-token@");
+    expect(content).toContain("AUTO_UPDATE_APP_CLIENT_ID");
+    expect(content).toContain("AUTO_UPDATE_APP_PRIVATE_KEY");
+    expect(content).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
+  });
+
+  it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#5741/#3437)", () => {
+    expect(content).not.toContain(
+      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+    );
+    expect(watchdog).toContain("delete_stale_branch");
+    const diff = pkg("diff.py");
+    expect(diff).toContain('run_git(["cherry", base_sha, sha])');
   });
 
   it("pins runner to ubuntu-24.04", () => {
@@ -1946,40 +1969,70 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
     expect(content).toMatch(/issues:\s*write/);
   });
 
-  it("executes verify_pr_closure.py with ignore-changelog and json flags", () => {
-    expect(content).toContain("python3 scripts/ci/verify_pr_closure.py");
-    expect(content).toContain("--ignore-changelog");
-    expect(content).toContain("--json");
+  it("executes pr_closure diff with ignore-changelog and json verdict", () => {
+    expect(content).toContain("python3 -m pr_closure watchdog");
+    expect(watchdog).toContain("ignore_changelog=True");
+    expect(main).toContain("--ignore-changelog");
+    expect(main).toContain("--json");
   });
 
   it("attempts to reopen the PR and falls back to filing an incident issue", () => {
-    expect(content).toContain("gh pr reopen");
-    expect(content).toContain("unmerged-work-detected");
-    expect(content).toContain("repos/$GITHUB_REPOSITORY/issues");
+    expect(watchdog).toContain('"pr", "reopen"');
+    expect(watchdog).toContain("unmerged_work_detected");
+    expect(watchdog).toContain("/issues");
   });
 });
 
-// Consolidated from tests/pr_closure_watchdog_5741.test.ts (#8643 census retirement).
-describe("Issue #5741 — PR Closure Watchdog automation", () => {
-  const watchdogYml = fs.readFileSync(
-    path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"),
-    "utf8",
-  );
-  const verifyPy = fs.readFileSync(
-    path.resolve(process.cwd(), "scripts/ci/verify_pr_closure.py"),
-    "utf8",
-  );
-  it("mints the trusted App token instead of reopening as github-actions[bot]", () => {
-    expect(watchdogYml).toContain("actions/create-github-app-token@");
-    expect(watchdogYml).toContain("AUTO_UPDATE_APP_CLIENT_ID");
-    expect(watchdogYml).toContain("AUTO_UPDATE_APP_PRIVATE_KEY");
-    expect(watchdogYml).toContain("steps.app-token.outputs.token || secrets.GITHUB_TOKEN");
+// Replay fixtures (#8758 slice 1): verdicts recorded from the
+// pre-split verifier must be identical from the pr_closure
+// entrypoint. Fixtures live in tests/ci/pr_closure/fixtures/.
+describe("pr_closure replay fixtures (#8758)", () => {
+  const fixture = (name: string) => path.resolve(__dirname, "ci/pr_closure/fixtures", name);
+  const run = (args: string[]) => {
+    try {
+      const stdout = execFileSync("python3", [...scriptArgs, ...args], {
+        encoding: "utf-8",
+      });
+      return { status: 0, stdout };
+    } catch (e: any) {
+      return { status: e.status as number, stdout: (e.stdout ?? "").toString() };
+    }
+  };
+
+  it("successor-proof PASS fixture stays PASS", () => {
+    const { status, stdout } = run(["--successor-proof", fixture("proof-pass.json")]);
+    expect(status).toBe(0);
+    const result = JSON.parse(stdout);
+    expect(result.safe_to_close).toBe(true);
+    expect(result.shared_issues).toEqual([7734]);
+    expect(result.old_only_allowance).toEqual(["docs/note.md"]);
   });
-  it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
-    expect(watchdogYml).not.toContain(
-      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+
+  it("successor-proof unabsorbed fixture stays FAIL, file named", () => {
+    const { status, stdout } = run(["--successor-proof", fixture("proof-fail-unabsorbed.json")]);
+    expect(status).toBe(1);
+    expect(JSON.parse(stdout).unabsorbed_functional).toEqual(["src/unique.ts"]);
+  });
+
+  it("disposition PASS / self-approval FAIL fixtures unchanged", () => {
+    const pass = run(["--closure-disposition", fixture("disposition-pass.json")]);
+    expect(pass.status).toBe(0);
+    expect(JSON.parse(pass.stdout).safe_to_close).toBe(true);
+    const fail = run(["--closure-disposition", fixture("disposition-fail-self.json")]);
+    expect(fail.status).toBe(1);
+    expect(JSON.parse(fail.stdout).safe_to_close).toBe(false);
+  });
+
+  it("policy externalized; every pr_closure module at most 300 lines", () => {
+    const policy = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../config/ci/pr-closure.json"), "utf-8"),
     );
-    expect(watchdogYml).toContain("delete_stale_branch");
-    expect(verifyPy).toContain('run_git(["cherry", base_sha, sha])');
+    expect(policy.version).toBe(1);
+    expect(policy.absorption_kinds).toContain("obsolete-generated");
+    const dir = path.resolve(__dirname, "../scripts/ci/pr_closure");
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".py"))) {
+      const lines = fs.readFileSync(path.join(dir, file), "utf-8").split("\n").length;
+      expect(lines, file).toBeLessThanOrEqual(301);
+    }
   });
 });
