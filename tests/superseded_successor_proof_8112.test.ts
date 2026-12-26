@@ -30,7 +30,6 @@ function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
   }
 }
 
-
 type BundleScenario = {
   pulls: Record<string, { json: Record<string, unknown>; files: string[] }>;
   blobs?: Record<string, string>;
@@ -1147,7 +1146,7 @@ describe("successor-proof verifier (#8112)", () => {
 });
 
 describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
-    const classify = (payload: Record<string, unknown>) =>
+  const classify = (payload: Record<string, unknown>) =>
     JSON.parse(
       execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify(payload),
@@ -1225,7 +1224,7 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
 });
 
 describe("CAIO objection negatives (#8112)", () => {
-    const run = (patch: string, merge: string, baseText = "") =>
+  const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
       execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({
@@ -1599,7 +1598,7 @@ describe("permanent mechanical classification (#8478)", () => {
 });
 
 describe("CAIO second-review negatives (#8112)", () => {
-    const run = (patch: string, merge: string, baseText = "") =>
+  const run = (patch: string, merge: string, baseText = "") =>
     JSON.parse(
       execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({
@@ -1788,7 +1787,7 @@ describe("CAIO second-review negatives (#8112)", () => {
 });
 
 describe("multiline census/import evolved (#8112)", () => {
-    const run = (patch: string, merge: string) =>
+  const run = (patch: string, merge: string) =>
     JSON.parse(
       execFileSync("python3", [...scriptArgs, "classify"], {
         input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: "" }),
@@ -1902,10 +1901,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
   const content = fs.readFileSync(workflowPath, "utf-8");
   const pkg = (name: string) =>
-    fs.readFileSync(
-      path.resolve(__dirname, `../scripts/ci/pr_closure/${name}`),
-      "utf-8",
-    );
+    fs.readFileSync(path.resolve(__dirname, `../scripts/ci/pr_closure/${name}`), "utf-8");
   const watchdog = pkg("workflow_watchdog.py");
   const close = pkg("workflow_close.py");
   const main = pkg("__main__.py");
@@ -1948,7 +1944,9 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
   });
 
   it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#5741/#3437)", () => {
-    expect(content).not.toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
+    expect(content).not.toContain(
+      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+    );
     expect(watchdog).toContain("delete_stale_branch");
     const diff = pkg("diff.py");
     expect(diff).toContain('run_git(["cherry", base_sha, sha])');
@@ -1982,8 +1980,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 // pre-split verifier must be identical from the pr_closure
 // entrypoint. Fixtures live in tests/ci/pr_closure/fixtures/.
 describe("pr_closure replay fixtures (#8758)", () => {
-  const fixture = (name: string) =>
-    path.resolve(__dirname, "ci/pr_closure/fixtures", name);
+  const fixture = (name: string) => path.resolve(__dirname, "ci/pr_closure/fixtures", name);
   const run = (args: string[]) => {
     try {
       const stdout = execFileSync("python3", [...scriptArgs, ...args], {

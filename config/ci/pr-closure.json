@@ -1,1 +1,35 @@
-{"absorption_kinds":["identical","moved","deleted","successor-evolved","obsolete","obsolete-import","import-rewire","census-evolved","main-absorbed","archived","moved-evolved","obsolete-generated"],"allowance":{"prefixes":["changelog.d/","docs/"],"suffixes":[".md"]},"labels":{"superseded":{"color":"ededed","description":"Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)","name":"superseded"},"unmerged_work_detected":"unmerged-work-detected"},"sensitive_path_pattern":"(auth|secur|crypto|credential|password|secret|token|session|permission|billing|payment|paywall|ledger|invoice|subscription|pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|monetiz|cfpay|paid|charge)","version":1,"workflow":{"alert_file":"/tmp/superseded-alert.md","bundle_file":"/tmp/superseded-bundle.json","disposition_bundle_file":"/tmp/disposition-bundle.json","old_text_file":"/tmp/old-pr-text.md","proof_comment_file":"/tmp/superseded-proof.md","successor_body_file":"/tmp/successor-body.md"}}
+{
+  "absorption_kinds": [
+    "identical",
+    "moved",
+    "deleted",
+    "successor-evolved",
+    "obsolete",
+    "obsolete-import",
+    "import-rewire",
+    "census-evolved",
+    "main-absorbed",
+    "archived",
+    "moved-evolved",
+    "obsolete-generated"
+  ],
+  "allowance": { "prefixes": ["changelog.d/", "docs/"], "suffixes": [".md"] },
+  "labels": {
+    "superseded": {
+      "color": "ededed",
+      "description": "Superseded by a successor PR; closes automatically on successor merge after proof verification (#8112)",
+      "name": "superseded"
+    },
+    "unmerged_work_detected": "unmerged-work-detected"
+  },
+  "sensitive_path_pattern": "(auth|secur|crypto|credential|password|secret|token|session|permission|billing|payment|paywall|ledger|invoice|subscription|pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|monetiz|cfpay|paid|charge)",
+  "version": 1,
+  "workflow": {
+    "alert_file": "/tmp/superseded-alert.md",
+    "bundle_file": "/tmp/superseded-bundle.json",
+    "disposition_bundle_file": "/tmp/disposition-bundle.json",
+    "old_text_file": "/tmp/old-pr-text.md",
+    "proof_comment_file": "/tmp/superseded-proof.md",
+    "successor_body_file": "/tmp/successor-body.md"
+  }
+}

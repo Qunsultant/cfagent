@@ -15,10 +15,7 @@ const root = path.resolve(__dirname, "..");
 const cicdPath = path.join(root, "docs/architecture/domains/cicd/machinery-reference.md");
 const workflowsDir = path.join(root, ".github/workflows");
 const archiveWorkflowsDir = path.join(root, "archive/workflows");
-const archiveGithubWorkflowsDir = path.join(
-  root,
-  "archive/.github/workflows",
-);
+const archiveGithubWorkflowsDir = path.join(root, "archive/.github/workflows");
 
 interface CensusRow {
   file: string;
@@ -78,9 +75,7 @@ describe("CI/CD docs census pin (#7712)", () => {
   const census = parseCensus(doc);
 
   it("census table lists every active workflow exactly once, and vice versa", () => {
-    const diskActive = sortedSet(
-      readdirSync(workflowsDir).filter((f) => f.endsWith(".yml"))
-    );
+    const diskActive = sortedSet(readdirSync(workflowsDir).filter((f) => f.endsWith(".yml")));
     const activeRows = census.filter((r) => r.status === "active");
     const docActive = activeRows.map((r) => baseName(r.file));
 
@@ -93,12 +88,8 @@ describe("CI/CD docs census pin (#7712)", () => {
   it("census table lists every retired workflow exactly once, and vice versa", () => {
     const diskRetired = sortedSet([
       ...readdirSync(workflowsDir).filter((f) => f.endsWith(".deprecated")),
-      ...(existsSync(archiveWorkflowsDir)
-        ? readdirSync(archiveWorkflowsDir)
-        : []),
-      ...(existsSync(archiveGithubWorkflowsDir)
-        ? readdirSync(archiveGithubWorkflowsDir)
-        : []),
+      ...(existsSync(archiveWorkflowsDir) ? readdirSync(archiveWorkflowsDir) : []),
+      ...(existsSync(archiveGithubWorkflowsDir) ? readdirSync(archiveGithubWorkflowsDir) : []),
     ]);
     const retiredRows = census.filter((r) => r.status === "retired");
     const docRetired = retiredRows.map((r) => baseName(r.file));
@@ -119,7 +110,7 @@ describe("CI/CD docs census pin (#7712)", () => {
 
   it("documents every key in config/auto-merge.json", () => {
     const config = JSON.parse(
-      readFileSync(path.join(root, "config/auto-merge.json"), "utf-8")
+      readFileSync(path.join(root, "config/auto-merge.json"), "utf-8"),
     ) as Record<string, unknown>;
     for (const key of Object.keys(config)) {
       expect(doc, `auto-merge.json key ${key}`).toContain(key);
@@ -129,10 +120,7 @@ describe("CI/CD docs census pin (#7712)", () => {
   it("documents every key in config/watchdogs.json (top-level, target fields, params)", () => {
     const watchdogsPath = path.join(root, "config/watchdogs.json");
     expect(existsSync(watchdogsPath), "config/watchdogs.json exists").toBe(true);
-    const config = JSON.parse(readFileSync(watchdogsPath, "utf-8")) as Record<
-      string,
-      unknown
-    >;
+    const config = JSON.parse(readFileSync(watchdogsPath, "utf-8")) as Record<string, unknown>;
     for (const key of Object.keys(config)) {
       expect(doc, `watchdogs.json key ${key}`).toContain(key);
     }
