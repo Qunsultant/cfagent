@@ -777,6 +777,28 @@ does not merge.
     and this solution document is the one baseline every programme
     follows and optimizes.
 
+### Foundations assessment — gaps blocking conformance
+
+| Gap | Owner | Serial position | Census shrink |
+|---|---|---|---|
+| Gate alone rejects; right path not yet easier than wrong path — scaffolding from the definition is the next mechanism | CFO | First, with the gate | Manual-surface census down |
+| One definition partial; identity, data, UI and test generation missing | CTO | After scaffolding | Hand-definition census down |
+| Generator drift gate exists; merge queue does not regenerate generated outputs | CTO, CDO, CISO | After definition | Manual generated-edit census down |
+| Gateway MCP registration exists; REST registrar and full middleware incomplete | CFO, CBO, CTO | After generator | Hand-door census down |
+| Capability homes exist; residency census ratchet differential | COO, after the gate | After gateway | Manual-outside-home census down |
+| Drizzle single source of truth and drizzle-zod derivation enabled; integration incomplete | CTO | With data foundation | Hand-validation census down |
+| Configuration scattered; effective-value view missing; configuration owner to be named, COO as consumer | Owner unnamed, COO consumer | With configuration foundation | Scattered-config census down |
+| Generated mirrored tests gate exists; configurable verification selection missing | CISO, CTO | With generated tests | Manual-test census down |
+| Catalogue registration marker-only in places; real registration and consumption incomplete | CTO, CDO | With catalogue generation | Marker-only census down |
+| Deprecation and archive process exists; automated proof and closure incomplete | CFO, CLO | With legacy exit | Unproven-archive census down |
+| Documentation synchronization and this baseline | COO, CFO | Continuous, every change | Stale-document census down |
+
+COO foundation slices in sequence: residency census ratchet,
+gateway consumer verification and remaining COO-home door families
+after the gateway mechanism, and this foundations section.
+Conformance accelerates when each owner lands their mechanism in
+serial order and every following change shrinks the named census.
+
 Proof per mechanism is uniform: generated output committed with the
 definition, planted bypass or drift failing continuous integration,
 derived census delta named and strictly shrinking, required checks
