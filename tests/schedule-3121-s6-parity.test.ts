@@ -184,7 +184,8 @@ describe("S6-P04 U-08 corrected", () => {
     expect(panel).toContain("#2777");
     expect(panel).toContain("#3163");
     const runs = source("src/supra/supraflo/core/workflowRuns.ts");
-    expect(runs).toContain("schedule_id?: string | null");
+    const rows = source("src/supra/supraflo/ports/workflowRunRows.ts");
+    expect(rows).toContain("schedule_id?: string | null");
     expect(runs).toContain("#3810");
   });
 });
@@ -432,7 +433,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
   });
 
   it("the deprecation ledger carries the five #3123 entries", () => {
-    const ledger = source("docs/architecture/planning/transition/deprecations.md");
+    const ledger = source("docs/architecture/adr/deprecations/consolidated-deprecations.md");
     expect(ledger).toContain("#3123");
     for (const file of [
       "archive/src/data/pausedSchedulePorts.deprecated.ts",
