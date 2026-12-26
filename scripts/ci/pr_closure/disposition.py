@@ -14,7 +14,11 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
     Bundle: {old_pr, old_author, old_files,
     old_comments: [{author, author_association, body}]}.
     PASS iff a structured rejected disposition with a named reason is
-    authored by a MEMBER/OWNER/COLLABORATOR other than the PR author.
+    authored by a MEMBER/OWNER/COLLABORATOR other than the PR author,
+    or by the PR author themselves when the reason names a merged
+    successor (reason=superseded-by-...): the owning lane verifies
+    and closes its own superseded PR without waiting on a collaborator
+    (owner directive 2026-12-26). Plain self-approval still fails.
     """
     old_pr = int(bundle.get("old_pr") or 0)
     old_author = str(bundle.get("old_author") or "")
@@ -29,11 +33,18 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
             continue
         author = str(entry.get("author") or "")
         association = str(entry.get("author_association") or "")
-        if not author or author == old_author:
+        if not author:
+            reasons.append("closure disposition author is unknown")
+            continue
+        if author == old_author and not match.group(1).strip().startswith(
+            "superseded-by"
+        ):
             reasons.append(
                 "closure disposition approver must differ from the PR "
                 f"author (proposed by @{old_author or 'unknown'}, "
-                f"disposition by @{author or 'unknown'})"
+                f"disposition by @{author or 'unknown'}), unless the "
+                "author's own reason names a merged successor "
+                "(reason=superseded-by-...)"
             )
             continue
         if association not in ("MEMBER", "OWNER", "COLLABORATOR"):
@@ -60,7 +71,7 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
         "reasons": [] if safe else reasons,
         "message": (
             f"Safe to close: PR #{old_pr} rejected by @{approver} "
-            f"(approver != proposer @{old_author}); delta intentionally "
+            f"(proposer @{old_author}); delta intentionally "
             f"discarded: {reason}"
             if safe
             else "Refusing rejected closure: " + "; ".join(reasons)

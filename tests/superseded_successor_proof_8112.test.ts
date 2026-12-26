@@ -735,7 +735,7 @@ describe("successor-proof verifier (#8112)", () => {
     }
   });
 
-  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self/non-member fails", () => {
+  it("rejected disposition: MEMBER/COLLABORATOR approver != PR author passes, self-superseded passes, plain self/non-member fails", () => {
     const runDisposition = (bundle: Record<string, unknown>) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "disposition-"));
       const file = path.join(dir, "bundle.json");
@@ -779,6 +779,19 @@ describe("successor-proof verifier (#8112)", () => {
       expect(res.status).toBe(1);
       expect(JSON.parse(res.stdout).safe_to_close).toBe(false);
     }
+    const selfSuperseded = runDisposition({
+      old_pr: 8579,
+      old_author: "OpenAIMP",
+      old_comments: [
+        {
+          author: "OpenAIMP",
+          author_association: "COLLABORATOR",
+          body: "Closure-Disposition: rejected reason=superseded-by-joint-8707-8717-verified-no-loss",
+        },
+      ],
+    });
+    expect(selfSuperseded.status).toBe(0);
+    expect(JSON.parse(selfSuperseded.stdout).safe_to_close).toBe(true);
     const none = runDisposition({
       old_pr: 8402,
       old_author: "bdhmrs73",
