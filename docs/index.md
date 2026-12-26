@@ -231,13 +231,13 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 114. Documents listed in folder indexes: 791.
+Folders: 114. Documents listed in folder indexes: 792.
 
 | Folder | Documents | Index |
 |---|---:|---|
 | docs/ | 0 | [index.md](index.md) |
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
-| docs/agents/ | 16 | [agents/index.md](agents/index.md) |
+| docs/agents/ | 17 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
