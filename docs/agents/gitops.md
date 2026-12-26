@@ -1932,7 +1932,8 @@ SupraFlo slice 8 (#7948): scripts/ci/jobDefinitionSeedRows.ts and src/supra/supr
 
 Legacy batch #8142 (2026-12-23): Policy Gate AOP (m1/m2) counts net-new raw throws/console.logs across src/ on a --no-renames diff, so a pure rename/cutover of live code to its canonical home does not fail as new code; any net excess still fails named.
 
-Merge queue only (#8523): no merge windows. Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
+Merge process (queue only, no merge windows) is owned by SupraOps:
+[`docs/supra/supraops.md`](../supra/supraops.md). Collaboration is Slack #agentic-org plus Muse Network; batch writes, one agent for single/simple tasks.
 
 ## Derived zero-DO invariant (#8477)
 
