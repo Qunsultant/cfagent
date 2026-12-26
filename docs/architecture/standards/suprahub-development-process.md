@@ -325,6 +325,98 @@ declaration. Adversarial bypass fixtures must fail red before the
 gate is claimed green. Waivers require owner, reason, compensating
 control and expiry; expired waivers block.
 
+## Entire generation process and pipeline
+
+The entire generation process is documented here, end to end, in one
+place. The naming standard remains a separate standard and is the
+source that helps define exactly what can be generated: every named
+thing in its categories is a generated layer below, derived from the
+one definition, never hand-carried.
+
+Pipeline stages, in order, for every capability and every change:
+
+1. **Author.** Edit only the definition, the business service behind
+   its port, and capability data adapters. Nothing else is authored.
+2. **Validate definition.** Schema, identity, naming, permission,
+   service, execution, audit, UI and test invariants are checked as
+   one definition; an incomplete definition fails before generation.
+3. **Generate.** The one pipeline registry/runner generates every
+   layer in the table below from the definition and the naming
+   standard categories, in dependency order: identity and catalogue,
+   data and validation, API and MCP, client and UI, tests, docs,
+   observability and operations artifacts.
+4. **Drift check.** Regeneration in continuous integration must
+   reproduce the committed generated output exactly; drift, stale
+   output or a hand-edited generated file fails.
+5. **Gate.** Policy Gate and censuses reject every manual form in the
+   table; touched manual census shrinks strictly or proves
+   mechanically none.
+6. **Register and serve.** Generated API/MCP operations register
+   through the one Hono middleware gateway; catalogue, client and UI
+   consume the same generated identity.
+7. **Prove.** Generated tests, planted bypass/drift failure, required
+   checks green by name, serial Merge Queue, then Docker, Scalar and
+   MCP Explorer live proof. Merged is not live-proven.
+8. **Retire.** Replaced manual forms exit by deprecation proof and
+   path-mirrored archive; censuses record the shrink.
+
+### Generated layers
+
+| Layer | Definition source | Generated artifact | Naming rule | Gate / census | Manual form retired | Owner / gap |
+| ----- | ----------------- | ------------------ | ----------- | ------------- | ------------------- | ----------- |
+| Capability, hub | Capability definition identity | Registry entry, placement, barrel | Naming standard: capability/hub | Residency census, catalogue gate | Hand placement lists | CEO/CTO |
+| Table, column | Data definition | Schema files, validation derivation | Naming: table/column | Drift check, hand-schema census | Hand DDL, hand Zod | CDO/CIO |
+| Operation | Operation definition | API + MCP + catalogue + client | Naming: operation, slug+entity+operation | Manual-surface census | Hand registry | CTO/CFO |
+| File, folder, document | Capability/definition identity | Homes, document indexes, docs stubs | Naming: file/folder/document; code naming standard | Generated index stale check, doc-sync | Hand indexes | CEO/COO |
+| Config, setting, env | Definition/config declaration | Externalized config, UX setting | Naming: config/setting/env | No-hardcoding gate | Hardcoded defaults | Capability owner |
+| Permission, role, identity | Definition permission | Scope, role, principal registry | Naming: permission/role/identity | Security proof, default-deny | Hand scope lists | CISO |
+| API, endpoint | Operation definition | Hono route, OpenAPI, Scalar | Naming: API/endpoint, identical remainder | Hand-door census | Hand routes | CFO/CTO |
+| MCP | Operation definition | MCP tool via gateway registrar | Naming: MCP, identical remainder | registerTool ratchet | Hand registration | CFO/CBO |
+| Client | Operation definition | Typed client | Naming: generated client | Bundle boundary, drift | Hand client/types | CTO/CPO |
+| Test | Test invariants | Contract/property/mirrored suites | Naming: generated test | Manual-test census strictly down | Hand tests/pins | CTO/CISO |
+| Issue, PR, branch | Delivery declaration | Issue/PR/branch identity | Naming: planning/delivery; delivery rule governs branch form | Delivery gates | Ad-hoc naming | Owning lane |
+| Migration, seed | Data definition | Schema files, seed artifacts | Naming: migration/seed | Drift check | Hand schema files | CDO |
+| UI route/component | UI fields in definition | Nav, route, form, section | Naming: UI route/component | Manual UI seam census | Hand forms/nav lists | CPO |
+| Service, job, schedule, workflow | Service/execution declaration | Service binding, job/schedule/workflow registration | Naming: service/job/schedule/workflow | Dispatch registry census | Hand dispatch registries | CAIO/COO |
+| Queue, topic, event | Event declaration | Queue/topic binding, event schema | Naming: queue/topic/event | Schema validation gate | Hand event shapes | CTO |
+| Exception, error, message | Outcome declaration | Error/message catalogue entries | Naming: exception/error/message | Outcome catalogue gate | Raw throws/messages | CISO/CTO |
+| Metric, log, trace, cache | Observability declaration | Metric/log/trace/cache identity | Naming: metric/log/trace/cache | Observability census | Hand observability names | CISO/COO |
+| Catalogue, report, export | Definition identity | Catalogue entry, report/export artifact | Naming: catalogue/report/export | Manual catalogue census | Hand catalogue/report lists | CISO/CDO |
+| Deployment, infrastructure | Deployment declaration | Environment/release/workflow artifacts | Naming: deployment/infrastructure | Deployment gate, Docker proof | Hand deployment config | COO/CDO |
+| Performance | Budget declaration | Budget checks, load artifacts | Naming: performance | Performance gate/census | Unbudgeted surfaces | CDO/COO |
+| Observability, operations | Operations declaration | Alerts, runbooks, incident identity | Naming: observability/operations | Operations census | Hand runbook/alert lists | COO/CISO |
+| Registry | Definition identity | One-Way registry entry, generated index | Naming: identity/registry | Catalogue/registry gate | Hand registries | CTO/CISO |
+| Security | Permission/HITL/audit declaration | Gateway enforcement, audit records | Naming: permission/role | Security proof consumer | Per-surface auth wrappers | CISO |
+| Data | Data definition | Tables, adapters consumed via generated API/MCP | Naming: table/column | Residency/data census | Cross-capability table reads | CDO/CIO |
+
+### Applicable standards in the generation process
+
+Standards remain separate, applicable and part of the process, linked
+not consolidated. Each applies at the pipeline stage named:
+
+| Standard | Layer generated | Pipeline stage | Gate / census | Owner |
+| -------- | --------------- | -------------- | ------------- | ----- |
+| Naming | Every named layer above | Author, generate | Naming conformance, hand-name census | CDO |
+| Organization/layout | Capability/folder/file homes | Author | Residency census | CDO/COO |
+| Generation | All generated surfaces | Generate, drift check | Drift gate, manual-surface census | CDO/CTO |
+| Performance | Budgets, load artifacts | Validate, prove | Performance gate | CDO |
+| Deployment/infrastructure | Deployment artifacts | Register, prove | Docker proof | CDO/COO |
+| Data | Tables, validation, seeds | Generate | Drift, hand-schema census | CDO |
+| Identity/security | Permission, role, audit | Validate, serve | Security proof | CISO |
+| UX/accessibility | UI route/component/form | Generate | UI seam census | CPO |
+| Quality assurance | Generated tests | Generate, prove | Manual-test census | CISO |
+| Observability | Metric/log/trace/alert | Generate, serve | Observability census | CISO |
+| Operations/release | Runbook, release, incident | Prove, retire | Operations census | COO |
+| Documentation | Docs, indexes | Generate, gate | Doc-sync, index stale check | CISO/CEO |
+| Enterprise architecture | Hub/capability placement | Author | Placement census | CEO |
+| Agentic AI | Agent dispatch surfaces | Generate, serve | Dispatch registry census | CAIO |
+| Business/requirements | Capability/product identity | Author | Definition completeness | Owning lane |
+| Privacy/regulatory | Data classification, retention | Validate, serve | Privacy gate | CLO |
+| Supply chain | Dependency artifacts | Generate, gate | Dependency review | COO |
+| Portable SQL | Data access dialect seam | Generate | Dialect-seam rules | CDO |
+| Technology-agnostic | Definition vs technology binding | Author, generate | Standard conformance | CTO |
+| Code standards | File/type/function/test naming, API/MCP/design/structure rules | Author, generate | Code census, architecture rules | CTO |
+
 ## Mechanical enforcement, surface by surface
 
 Previously manual work is not retired by instruction; it is retired by
