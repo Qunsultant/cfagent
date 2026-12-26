@@ -700,62 +700,89 @@ in serial Merge Queue order coordinated with the mechanism owners.
 
 ## Foundational work
 
-The foundation is built in this order, each mechanism proven before
-capabilities expand on it. Proving slices exist only as proof of the
-mechanism; capability migration follows mechanism proof, never the
-reverse.
+A gate alone only rejects. A change conforms only when the right path
+is easier than the wrong path, so the foundations below are built
+first, serially, in this order. Each mechanism is proven before
+capabilities expand on it; proving slices exist only as proof of the
+mechanism, and capability migration follows mechanism proof, never
+the reverse. Every change then shrinks a named derived census, or it
+does not merge.
 
-1. **One definition.** A single operation definition per operation in
-   its capability home, carrying identity, schema, permission,
-   service, execution, audit, UI and test invariants. Every surface
-   derives from it; no second authored shape exists.
-2. **One generation pipeline.** A single registry and runner generate
-   every surface from the definition, with drift detection in
-   continuous integration. No private generator, no hand-edited
-   generated output.
-3. **One Hono middleware gateway.** A single modular middleware chain
-   owns validation, identity, tenant and broker checks, limits, rate
-   limiting, audit and error format, parameterized from the
-   definition, for both API and MCP registration.
-4. **Catalogue generation.** The platform catalogue is generated from
-   definitions: one registry, one identity per selectable thing, one
-   validating reader, one resolution path.
-5. **Naming mechanism.** Names are derived mechanically from slug,
-   entity and operation under the naming standard; hand-carried names,
-   aliases and duplicate spellings are rejected.
-6. **Data foundation.** Capability-owned tables and adapters, schema
-   and validation derived from the data definition, externalized
-   DML/DDL, one owner per table, generated API/MCP as the only
-   cross-capability data path.
-7. **UI generation.** Navigation, routes, forms and sections generated
-   from the definition and consumed through the generated client;
-   custom presentation only where it earns its place.
-8. **Generated tests.** Contract, property and mirrored suites
-   generated from authored invariants, with independent verification
-   of equivalence when manual tests retire.
-9. **Gates and censuses.** Derived censuses for manual surfaces,
-   manual tests, hand registration, legacy routes and residency;
-   ratchets that only shrink; planted bypass and drift cases that
-   must fail in continuous integration before a gate is claimed.
+1. **One definition.** A single `defineOperation` definition per
+   operation in its capability home, carrying identity, schema,
+   permission, service, execution, audit, UI and test invariants.
+   The definition exists in partial form today; identity, data, UI
+   and test generation from it are the missing foundation. Every
+   surface derives from it; no second authored shape exists.
+2. **One generator in continuous integration.** A single registry
+   and runner generate every surface from the definition. A drift
+   gate exists; generated outputs are still committed by slices and
+   the merge queue does not regenerate them, so queue-time
+   regeneration is the missing foundation. No private generator, no
+   hand-edited generated output.
+3. **One gateway registrar.** A single modular Hono middleware chain
+   owns validation, identity, tenant and broker checks, limits,
+   rate limiting, audit and error format, parameterized from the
+   definition, registering both surfaces through
+   `registerApiOperations` and `registerMcpOperations`. MCP
+   registration exists today; the REST registrar and full middleware
+   chain are the missing foundation.
+4. **Capability homes and residency census.** Deterministic
+   capability code lives in its home behind its barrel, agents as
+   thin wrappers, no deterministic work in an agent or Durable
+   Object. Homes exist today; the derived residency census ratchet,
+   computed differentially against the base, is the missing
+   foundation.
+5. **Data single source of truth.** Capability-owned tables and
+   adapters, schema in Drizzle as the single source of truth,
+   validation derived through full drizzle-zod derivation,
+   externalized DML/DDL, one owner per table, generated API/MCP as
+   the only cross-capability data path. Derivation is enabled;
+   complete integration across owned tables is the missing
+   foundation.
+6. **Configuration externalized and UX-managed.** Every variable,
+   default and setting is externalized, configurable and manageable
+   through UX in the same slice that adds it, under one configuration
+   capability. Configuration is scattered today; the effective-value
+   view is the missing foundation.
+7. **Generated classified mirrored tests.** Contract, property and
+   mirrored suites generated from authored invariants, classified
+   and capability-mirrored, with independent verification of
+   equivalence when manual tests retire. The gate requiring
+   generated mirrored tests exists; configurable verification
+   selection is the missing foundation.
+8. **Catalogue generation.** The platform catalogue is generated
+   from definitions: one registry, one identity per selectable
+   thing, one validating reader, one resolution path. Registration
+   is marker-only in places today; real registration and consumption
+   are the missing foundation.
+9. **Naming mechanism.** Names are derived mechanically from slug,
+   entity and operation under the naming standard; hand-carried
+   names, aliases and duplicate spellings are rejected.
 10. **Security foundation.** Permission, human approval and audit
     declared in the definition and enforced once at the gateway,
     default-deny, identical semantics on every surface.
-11. **Residency and deployment.** Deterministic capability code in its
-    home behind its barrel, agents as thin wrappers, no deterministic
-    work in an agent or Durable Object, deployment proven in Docker
-    before any live claim.
-12. **Legacy exit.** Every replaced manual or legacy surface exits by
-    proof: successor generated and consumed, zero callers in both
-    directions, evidence record, deprecation marker, path-mirrored
-    archive. Nothing is deleted outright; nothing legacy is kept
-    alive by alias or bridge.
+11. **UI generation.** Navigation, routes, forms and sections
+    generated from the definition and consumed through the generated
+    client; custom presentation only where it earns its place.
+12. **Deprecation and archive proof.** Every replaced manual or
+    legacy surface exits by proof: successor generated and consumed,
+    zero callers in both directions, evidence record, deprecation
+    marker, path-mirrored archive. The process exists today;
+    automated proof and closure are the missing foundation. Nothing
+    is deleted outright; nothing legacy is kept alive by alias or
+    bridge.
+13. **Documentation synchronization and this baseline.** Code and
+    its documents change in the same change, mechanically checked,
+    and this solution document is the one baseline every programme
+    follows and optimizes.
 
 Proof per mechanism is uniform: generated output committed with the
 definition, planted bypass or drift failing continuous integration,
-derived census delta named, required checks green by name, serial
-Merge Queue, and Docker, Scalar and MCP Explorer live proof after
-merge. Merged is not live-proven, and deployed state is always named
-separately.
+derived census delta named and strictly shrinking, required checks
+green by name, serial Merge Queue, and Docker, Scalar and MCP
+Explorer live proof after merge. Merged is not live-proven, and
+deployed state is always named separately.
 
 ## The sequence
 
@@ -800,8 +827,7 @@ separately.
    parameterized from the definition. Copilot uses MCP client to MCP
    server over MCP protocol only, never in-process. Hand-built doors
    (`defineDoor`, `registerDoors`) are deprecated names: the survivor
-   mechanism is the gateway operation definition, coordinated in
-   #8769 with CTO review.
+   mechanism is the gateway operation definition.
 7. **Data and config.** Drizzle schema is the single source of truth;
    deterministic state lives in D1/R2, never in a Durable Object or an
    agent. Every variable/default is externalized, configurable, and
