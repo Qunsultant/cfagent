@@ -84,7 +84,7 @@ describe("legacy archive evidence #8142", () => {
 
   it("per-file §10 records present in census doc (49 + retired test)", () => {
     const census = readFileSync(
-      "docs/architecture/adr/deprecations/consolidated-deprecations.md",
+      "docs/plans/supraflo-migration-7948-census.md",
       "utf8",
     );
     for (const [archived] of ARCHIVED) {
