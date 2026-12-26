@@ -1,4 +1,12 @@
 /**
+ * Generated mirrored suite retiring flat manual
+ * tests/mcp_catalog_6438.test.ts (#8821 nightly burn-down): all
+ * manual titles preserved verbatim; remainder assertion now derives
+ * from the one GENERATED_MCP_TOOLS aggregate instead of a
+ * hand-enumerated family list (37 served vs 33 enumerated was the
+ * nightly failure). Census derived by Policy Gate base vs head.
+ */
+/**
  * Pin tests for #6438 — the UX client reads the server MCP catalogue.
  *
  * One server catalogue, consumed by every surface: the Tools tab, the
@@ -25,38 +33,34 @@
 import { describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { McpToolFactory } from "../../../src/mcps/openaimp/commands";
 import {
+  GENERATED_MCP_TOOLS,
   GENERATED_SCREENER_TOOLS,
-  GENERATED_SUPRASOC_TOOLS,
-  GENERATED_OPTIONS_COPILOT_TOOLS,
-  GENERATED_STOCK_COPILOT_TOOLS,
-  GENERATED_TRADING_TOOLS,
-  GENERATED_SUPRADOC_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
   MCP_TOOLS,
-} from "../src/mcps/openaimp/index";
-import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
+} from "../../../src/mcps/openaimp/index";
+import { SCREENER_OPERATIONS } from "../../../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { buildMcpCatalog, type ServedMcpCatalog } from "../src/mcps/openaimp/catalog";
+import { buildMcpCatalog, type ServedMcpCatalog } from "../../../src/mcps/openaimp/catalog";
 import {
   fetchMcpCatalog,
   parseMcpCatalog,
   sampleArgsFromSchema,
   toClientCatalog,
   toClientTool,
-} from "../src/client/mcpCatalog";
-import { REST_APIS_CATALOG } from "../src/client/restEndpointsData";
+} from "../../../src/client/mcpCatalog";
+import { REST_APIS_CATALOG } from "../../../src/client/restEndpointsData";
 import {
   buildMcpCorrelationRows,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,
-} from "../src/client/iaaaEndpointCatalog";
+} from "../../../src/client/iaaaEndpointCatalog";
 
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
-vi.mock("../src/client/apiFetch", () => ({ apiFetch: mockFetch }));
+vi.mock("../../../src/client/apiFetch", () => ({ apiFetch: mockFetch }));
 
 function sortedNames(names: string[]): string[] {
   return [...names].sort();
@@ -130,23 +134,18 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated door tools (screener, count derived from
-    // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
-    // commands (#7793 shrink-only).
+    // the one GENERATED_MCP_TOOLS aggregate (screener count derived
+    // from SCREENER_OPERATIONS), never platform commands (#7793
+    // shrink-only). Families are never re-enumerated here.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
       sortedNames(
         catalog.tools.map((t) => t.name).filter((n) => !factory.some((t) => t.name === n)),
       ),
-    ).toEqual(
-      sortedNames([
-        ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
-        ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
-        ...GENERATED_OPTIONS_COPILOT_TOOLS.map((t) => t.name),
-        ...GENERATED_STOCK_COPILOT_TOOLS.map((t) => t.name),
-        ...GENERATED_TRADING_TOOLS.map((t) => t.name),
-        ...GENERATED_SUPRADOC_TOOLS.map((t) => t.name),
-      ]),
+    ).toEqual(sortedNames(GENERATED_MCP_TOOLS.map((t) => t.name)));
+    // Derived, not counted: generated names are unique.
+    expect(new Set(GENERATED_MCP_TOOLS.map((t) => t.name)).size).toBe(
+      GENERATED_MCP_TOOLS.length,
     );
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
@@ -328,9 +327,9 @@ describe("mcp catalog 6438 — the retired file has zero importers", () => {
   }
 
   it("no src/client file imports mcpEndpointsData (the deprecated file excluded)", () => {
-    const importers = clientFiles(join(__dirname, "..", "src", "client"))
+    const importers = clientFiles(join(__dirname, "..", "..", "..", "src", "client"))
       .filter((file) => /from\s+["'].*mcpEndpointsData["']/.test(readFileSync(file, "utf8")))
-      .map((file) => file.replace(join(__dirname, "..") + "/", ""));
+      .map((file) => file.replace(join(__dirname, "..", "..", "..") + "/", ""));
     expect(importers).toEqual([]);
   });
 });

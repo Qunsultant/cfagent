@@ -285,8 +285,14 @@ export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_
   inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
 }));
 
-export const MCP_TOOLS: MCPToolDefinition[] = [
-  ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
+/**
+ * The one aggregate of generated (non-factory) MCP tools. A new
+ * generated family is added here once and flows to MCP_TOOLS and to
+ * every consumer/test deriving from this list — never re-enumerate
+ * families elsewhere (the stale hand list in the catalog test is
+ * what nightly shard 1 caught: 37 served vs 33 enumerated).
+ */
+export const GENERATED_MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
@@ -295,6 +301,11 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_SUPRADOC_TOOLS,
   ...GENERATED_SUPRAPUB_SNAP_TOOLS,
   ...GENERATED_SUPRARSI_BROWSER_TOOLS,
+];
+
+export const MCP_TOOLS: MCPToolDefinition[] = [
+  ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
+  ...GENERATED_MCP_TOOLS,
 ];
 
 /**
