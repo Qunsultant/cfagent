@@ -17,7 +17,8 @@
       "coverageGate": 10,
       "aggregator": 5,
       "release": 15,
-      "nightlyTestShard": 20
+      "nightlyTestShard": 20,
+      "dockerBuild": 30
     },
     "release": {
       "_comment": "Owner 2026-12-23: PR/merge-group related tests only; nightly full suite green, then nightly release tag/notes. Hotfix is the only manual exception and still requires green CI for the exact commit. Deployment is NOT enabled anywhere: Docker only, deploy remains paused/disabled.",
@@ -45,22 +46,12 @@
       "viteKeyPrefix": "vite-transform"
     },
     "nightlyShardCount": 4,
-    "nightlyShards": [
-      1,
-      2,
-      3,
-      4
-    ],
+    "nightlyShards": [1, 2, 3, 4],
     "playwright": {
       "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
-      "states": [
-        "template",
-        "hub",
-        "shell",
-        "exception"
-      ],
+      "states": ["template", "hub", "shell", "exception"],
       "profiles": {
         "template": {
           "capture": true,
@@ -76,18 +67,12 @@
         "hub": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "shell": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "exception": {
           "capture": false,
@@ -95,11 +80,7 @@
           "checks": []
         }
       },
-      "smokeRouteIds": [
-        "options-screener",
-        "order",
-        "schedules"
-      ],
+      "smokeRouteIds": ["options-screener", "order", "schedules"],
       "modes": {
         "pull_request": {
           "selection": "related+smoke"
@@ -198,6 +179,11 @@
       "explicitExclusions": [],
       "singleH1Exceptions": {},
       "matrixFailFast": false
+    },
+    "docker": {
+      "_comment": "Required Docker image build in CI (#8548, SupraOps): compose build of this service exercises Dockerfile + .dockerignore + compose together, as the owner builds. Timeout in ci.timeoutsMinutes.dockerBuild.",
+      "composeFile": "docker-compose.yml",
+      "service": "suprahub"
     }
   }
 }
