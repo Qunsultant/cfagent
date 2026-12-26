@@ -14,7 +14,7 @@
 import {
   resourcePath,
   type ResourceDecl,
-} from "../../supravia/doors/pathGrammar";
+} from "../../supravia/gateway/pathGrammar";
 
 export type { ResourceDecl };
 

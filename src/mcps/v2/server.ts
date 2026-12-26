@@ -290,9 +290,9 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // SupraPub pub_* tools generated from the operations registry.
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
-  registerSupraTikMcpTools(server, env);
+  registerSupraTikMcpTools(server, env, caller);
   // SupraTap mcp_tap_* tools generated from the one Zod door definition (#8045).
-  registerSupraTapMcpTools(server, env);
+  registerSupraTapMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

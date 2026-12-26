@@ -16,12 +16,12 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  doorOperationDeclaration,
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  operationCatalogueDeclaration,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+} from "@supra/via/gateway";
 import {
   OPTIONS_COPILOT_DOORS,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
@@ -71,21 +71,21 @@ function fakeServer() {
 const caller = { userLogin: "operator@example.com", principalKind: "session" };
 const env = {} as never;
 
-describe("defineDoor declaration (#8167)", () => {
+describe("defineOperation declaration (#8167)", () => {
   it("refuses missing auth — no default, never an open door", () => {
     const { permission: _permission, ...withoutAuth } = baseDoor;
-    expect(() => defineDoor(withoutAuth as never)).toThrow(/auth is required/);
+    expect(() => defineOperation(withoutAuth as never)).toThrow(/auth is required/);
   });
 
   it("refuses a public door without a reviewable reason", () => {
     expect(() =>
-      defineDoor({ ...baseDoor, permission: { public: true, reason: " ", hitl: "none" } } as never),
+      defineOperation({ ...baseDoor, permission: { public: true, reason: " ", hitl: "none" } } as never),
     ).toThrow(/public door requires/);
   });
 
   it("projects onto the SupraReg catalogue shape field-for-field", () => {
-    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
-    const projection = doorOperationDeclaration(door);
+    const door = defineOperation(baseDoor) as AnyOperationDeclaration;
+    const projection = operationCatalogueDeclaration(door);
     expect(projection).toMatchObject({
       capability: "suprares",
       slug: "res",
@@ -99,12 +99,12 @@ describe("defineDoor declaration (#8167)", () => {
   });
 });
 
-describe("registerDoors wrapper (#8167)", () => {
+describe("registerMcpOperations wrapper (#8167)", () => {
   it("refuses registration when declared scope disagrees with SupraSec", () => {
     const { server } = fakeServer();
-    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
+    const door = defineOperation(baseDoor) as AnyOperationDeclaration;
     expect(() =>
-      registerDoors(server, env, caller, [door], {
+      registerMcpOperations(server, env, caller, [door], {
         resolveScope: () => "mcp:admin",
       }),
     ).toThrow(/disagrees with SupraSec/);
@@ -112,16 +112,16 @@ describe("registerDoors wrapper (#8167)", () => {
 
   it("refuses registration of an unscoped tool and of a scoped tool redeclared public", () => {
     const { server } = fakeServer();
-    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
-    expect(() => registerDoors(server, env, caller, [door], { resolveScope: () => null })).toThrow(
+    const door = defineOperation(baseDoor) as AnyOperationDeclaration;
+    expect(() => registerMcpOperations(server, env, caller, [door], { resolveScope: () => null })).toThrow(
       /unscoped/,
     );
-    const publicDoor = defineDoor({
+    const publicDoor = defineOperation({
       ...baseDoor,
       permission: { public: true, reason: "probe", hitl: "none" as const },
-    }) as AnyDoorDeclaration;
+    }) as AnyOperationDeclaration;
     expect(() =>
-      registerDoors(server, env, caller, [publicDoor], {
+      registerMcpOperations(server, env, caller, [publicDoor], {
         resolveScope: () => "mcp:write",
       }),
     ).toThrow(/declared public/);
@@ -131,8 +131,8 @@ describe("registerDoors wrapper (#8167)", () => {
     const { server, tools } = fakeServer();
     const authorize = vi.fn(async () => ({ allowed: true, scope: "mcp:write" as const }));
     const audit = vi.fn();
-    const door = defineDoor(baseDoor) as AnyDoorDeclaration;
-    registerDoors(server, env, caller, [door], {
+    const door = defineOperation(baseDoor) as AnyOperationDeclaration;
+    registerMcpOperations(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
       audit,
@@ -161,11 +161,11 @@ describe("registerDoors wrapper (#8167)", () => {
       },
     );
     const audit = vi.fn();
-    const door = defineDoor({
+    const door = defineOperation({
       ...baseDoor,
       service: { name: "suprares.probe_door", execute: handler },
-    }) as AnyDoorDeclaration;
-    registerDoors(server, env, caller, [door], {
+    }) as AnyOperationDeclaration;
+    registerMcpOperations(server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
       audit,
@@ -179,13 +179,13 @@ describe("registerDoors wrapper (#8167)", () => {
   it("queued execution submits through the injected port when D1 is bound, sync otherwise", async () => {
     const submitQueued = vi.fn(async () => ({ status: "queued" }));
     const authorize = vi.fn(async () => ({ allowed: true, scope: "mcp:write" as const }));
-    const door = defineDoor({
+    const door = defineOperation({
       ...baseDoor,
       execution: "supraflo" as const,
-    }) as AnyDoorDeclaration;
+    }) as AnyOperationDeclaration;
 
     const bound = fakeServer();
-    registerDoors(bound.server, { AGENT_DB: {} } as never, caller, [door], {
+    registerMcpOperations(bound.server, { AGENT_DB: {} } as never, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
       submitQueued,
@@ -197,7 +197,7 @@ describe("registerDoors wrapper (#8167)", () => {
     expect(JSON.parse(queued.content[0].text)).toEqual({ status: "queued" });
 
     const unbound = fakeServer();
-    registerDoors(unbound.server, env, caller, [door], {
+    registerMcpOperations(unbound.server, env, caller, [door], {
       authorize: authorize as never,
       resolveScope: () => "mcp:write",
       submitQueued,
@@ -221,7 +221,7 @@ describe("Options Copilot migration parity (#8167 PR1)", () => {
       expect(door.hitl).toBe("none");
       expect(door.execution).toBe("supraflo");
     }
-    expect(OPTIONS_COPILOT_MCP_TOOL_METADATA).toEqual(doorMcpToolMetadata(OPTIONS_COPILOT_DOORS));
+    expect(OPTIONS_COPILOT_MCP_TOOL_METADATA).toEqual(operationMcpToolMetadata(OPTIONS_COPILOT_DOORS));
     expect(
       OPTIONS_COPILOT_MCP_TOOL_METADATA.map((m) => [m.name, m.scope, m.executionMode]),
     ).toEqual([
@@ -252,14 +252,14 @@ describe("derived invariant: registerTool outside the wrapper shrinks (#8167)", 
     );
     // The migrated door is out; the framework wrapper is in.
     expect(direct).not.toContain("src/supra/suprares/doors/optionsCopilotMcpTools.ts");
-    expect(direct).toContain("src/supra/supravia/doors/registerDoors.ts");
+    expect(direct).toContain("src/supra/supravia/gateway/registerMcpOperations.ts");
     // Ceiling ratchet: 11 direct-register files before PR1
     // (Stock doors landed since prep), 11 after — the wrapper
     // replaces Options; outside-wrapper 11 -> 10. Later slices lower
     // this ceiling; it never rises. End state (#8167 PR5): 1.
     expect(direct.length).toBeLessThanOrEqual(11);
     const outsideWrapper = direct.filter(
-      (file) => file !== "src/supra/supravia/doors/registerDoors.ts",
+      (file) => file !== "src/supra/supravia/gateway/registerMcpOperations.ts",
     );
     expect(outsideWrapper.length).toBeLessThanOrEqual(10);
   });

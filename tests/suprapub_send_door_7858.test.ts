@@ -10,10 +10,10 @@ import {
   SupraPubSendOutputSchema,
   createAsyncDeliverySuppressor,
   supraPubSend,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
 } from "@supra/pub";
 
-const caller: SupraPubDoorCaller = {
+const caller: SupraPubOperationCaller = {
   userLogin: "octocat",
   principalKind: "session",
 };

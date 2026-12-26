@@ -42,7 +42,7 @@
  * on a retired spelling in src/. No legacy names, no aliases.
  */
 
-import { resourcePath, type ResourceDecl } from "../../supravia/doors/pathGrammar";
+import { resourcePath, type ResourceDecl } from "../../supravia/gateway/pathGrammar";
 import type { PersonaId } from "../../supraset/core/personaSettings";
 
 export type { ResourceDecl };

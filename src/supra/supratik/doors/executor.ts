@@ -9,7 +9,7 @@ import { CREATABLE_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { Env } from "../../../types";
 import { createD1UnifiedSchedulePortsFromEnv } from "../adapters/createUnifiedSchedulePorts";
 import { tikGoalDelete, tikGoalGet, tikGoalList, tikGoalPut } from "../adapters/tikGoalStore";
-import type { TikDoorExecutor } from "./operations";
+import type { TikOperationExecutor } from "./operations";
 
 /**
  * Host executor for SupraTik doors (#7853): wires every operation to the
@@ -23,7 +23,7 @@ const num = (v: unknown, fallback: number): number => typeof v === "number" ? v 
 const now = (): string => new Date().toISOString();
 const newId = (prefix: string): string => prefix + "_" + crypto.randomUUID();
 
-export const supraTikDoorExecutor: TikDoorExecutor = async (operation, env, input) => {
+export const supraTikOperationExecutor: TikOperationExecutor = async (operation, env, input) => {
   const store = createD1UnifiedSchedulePortsFromEnv(env).unifiedSchedules;
   const id = str(input.id);
   switch (operation) {

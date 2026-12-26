@@ -37072,74 +37072,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule create */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id?: string;
-            operation: string;
-            cron?: string;
-            /** @default UTC */
-            timezone?: string;
-            budgetCents?: number;
-            /**
-             * @default automatic
-             * @enum {string}
-             */
-            executionMode?: "automatic" | "approval_required" | "manual";
-            /** @default false */
-            subDailyOptIn?: boolean;
-            provenance?: {
-              [key: string]: unknown;
-            };
-            /** @default false */
-            builtinSeed?: boolean;
-            tenantId?: string;
-            ownerLogin?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule create */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37154,49 +37087,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik schedule list */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik schedule list */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -37213,49 +37104,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik schedule get */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik schedule get */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -37273,49 +37122,7 @@ export interface paths {
     };
     get?: never;
     /** SupraTik schedule update */
-    put: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik schedule update */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    put: operations["api_tik_schedule_update"];
     post?: never;
     delete?: never;
     options?: never;
@@ -37334,49 +37141,7 @@ export interface paths {
     put?: never;
     post?: never;
     /** SupraTik schedule delete */
-    delete: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik schedule delete */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    delete: operations["api_tik_schedule_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -37392,56 +37157,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule pause */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule pause */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_pause"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37458,56 +37174,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule resume */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule resume */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_resume"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37524,56 +37191,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule run now */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule run now */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_run_now"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37590,60 +37208,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule preview */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            cron: string;
-            /** @default UTC */
-            timezone?: string;
-            at?: string;
-            /** @default 5 */
-            count?: number;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule preview */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_preview"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37660,60 +37225,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule validate cron */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            cron: string;
-            /** @default UTC */
-            timezone?: string;
-            at?: string;
-            /** @default 5 */
-            count?: number;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule validate cron */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_validate_cron"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37730,60 +37242,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule occurrences */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            cron: string;
-            /** @default UTC */
-            timezone?: string;
-            at?: string;
-            /** @default 5 */
-            count?: number;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule occurrences */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_occurrences"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37800,56 +37259,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik schedule clone */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik schedule clone */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_clone"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37866,74 +37276,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik goal create */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id?: string;
-            title: string;
-            objective: string;
-            scheduleId?: string;
-            operation: string;
-            budgetCents?: number;
-            /**
-             * @default approval_required
-             * @enum {string}
-             */
-            executionMode?: "automatic" | "approval_required" | "manual";
-            /** @default false */
-            subDailyOptIn?: boolean;
-            provenance?: {
-              [key: string]: unknown;
-            };
-            /** @default false */
-            builtinSeed?: boolean;
-            tenantId?: string;
-            ownerLogin?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik goal create */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_goal_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -37948,49 +37291,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik goal list */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik goal list */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_goal_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38007,49 +37308,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik goal get */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik goal get */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_goal_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38067,49 +37326,7 @@ export interface paths {
     };
     get?: never;
     /** SupraTik goal update */
-    put: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik goal update */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    put: operations["api_tik_goal_update"];
     post?: never;
     delete?: never;
     options?: never;
@@ -38128,49 +37345,7 @@ export interface paths {
     put?: never;
     post?: never;
     /** SupraTik goal delete */
-    delete: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik goal delete */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    delete: operations["api_tik_goal_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -38186,56 +37361,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik goal pause */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik goal pause */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_goal_pause"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38252,56 +37378,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik goal resume */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik goal resume */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_goal_resume"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38318,56 +37395,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik goal run now */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik goal run now */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_goal_run_now"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38382,49 +37410,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik run list */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik run list */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_run_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38441,49 +37427,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik run get */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik run get */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_run_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38502,56 +37446,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik run cancel */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik run cancel */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_run_cancel"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38568,56 +37463,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik run retry */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik run retry */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_run_retry"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38632,49 +37478,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik run logs */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik run logs */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_run_logs"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38691,49 +37495,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik run artifacts */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik run artifacts */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_run_artifacts"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38750,49 +37512,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik approval list */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik approval list */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_approval_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38809,49 +37529,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik approval get */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik approval get */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_approval_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -38870,56 +37548,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik approval approve */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik approval approve */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_approval_approve"];
     delete?: never;
     options?: never;
     head?: never;
@@ -38936,56 +37565,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik approval reject */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik approval reject */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_approval_reject"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39000,49 +37580,7 @@ export interface paths {
       cookie?: never;
     };
     /** List schedule ticks */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description List schedule ticks */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_tick_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39061,59 +37599,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Bulk pause, resume or trigger schedules in scope */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            /** @enum {string} */
-            verb: "pause" | "resume" | "trigger";
-            scope?: {
-              [key: string]: unknown;
-            };
-          };
-        };
-      };
-      responses: {
-        /** @description Bulk pause, resume or trigger schedules in scope */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_bulk_action"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39130,55 +37616,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Cancel all schedules */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            confirm?: boolean;
-          };
-        };
-      };
-      responses: {
-        /** @description Cancel all schedules */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_cancel_all"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39195,56 +37633,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Cancel a schedule */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            id: string;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description Cancel a schedule */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_cancel"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39259,49 +37648,7 @@ export interface paths {
       cookie?: never;
     };
     /** List schedule operations catalogue */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description List schedule operations catalogue */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_operation_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39318,49 +37665,7 @@ export interface paths {
       cookie?: never;
     };
     /** List builtin goals */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description List builtin goals */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_goal_builtin_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39377,49 +37682,7 @@ export interface paths {
       cookie?: never;
     };
     /** List schedule systems */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description List schedule systems */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_system_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39436,49 +37699,7 @@ export interface paths {
       cookie?: never;
     };
     /** List creatable schedule callbacks */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description List creatable schedule callbacks */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_callback_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39497,61 +37718,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Create a workflow stage schedule */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            jobId: string;
-            nodePath: string;
-            /** @enum {string} */
-            scheduleType: "cron" | "interval";
-            cron?: string;
-            intervalSeconds?: number;
-            reason?: string;
-          };
-        };
-      };
-      responses: {
-        /** @description Create a workflow stage schedule */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_workflow_stage_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39568,58 +37735,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Trigger a system job */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            route: string;
-            body?: {
-              [key: string]: unknown;
-            };
-          };
-        };
-      };
-      responses: {
-        /** @description Trigger a system job */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_system_trigger"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39634,49 +37750,7 @@ export interface paths {
       cookie?: never;
     };
     /** Get schedule channel flags */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Get schedule channel flags */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_flags_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39695,56 +37769,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Update schedule channel flag */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            flag: string;
-            enabled: boolean;
-          };
-        };
-      };
-      responses: {
-        /** @description Update schedule channel flag */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_flags_update"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39759,49 +37784,7 @@ export interface paths {
       cookie?: never;
     };
     /** Get schedule controls */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Get schedule controls */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_schedule_controls_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39820,60 +37803,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Update schedule controls */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            minIntervalSeconds?: number | null;
-            firingEnabled?: boolean | null;
-            startPaused?: boolean | null;
-            firingRateAlertThreshold?: number | null;
-            firingRateAlertWindowMinutes?: number | null;
-            missedScheduleGraceMinutes?: number | null;
-          };
-        };
-      };
-      responses: {
-        /** @description Update schedule controls */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_schedule_controls_update"];
     delete?: never;
     options?: never;
     head?: never;
@@ -39888,49 +37818,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik catalogue */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik catalogue */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_catalogue"];
     put?: never;
     post?: never;
     delete?: never;
@@ -39947,49 +37835,7 @@ export interface paths {
       cookie?: never;
     };
     /** SupraTik health */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description SupraTik health */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    get: operations["api_tik_health"];
     put?: never;
     post?: never;
     delete?: never;
@@ -40008,60 +37854,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik tick evaluate */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": {
-            cron: string;
-            /** @default UTC */
-            timezone?: string;
-            at?: string;
-            /** @default 5 */
-            count?: number;
-          };
-        };
-      };
-      responses: {
-        /** @description SupraTik tick evaluate */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_tick_evaluate"];
     delete?: never;
     options?: never;
     head?: never;
@@ -40078,53 +37871,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** SupraTik retire async job alarms */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: {
-        content: {
-          "application/json": Record<string, unknown>;
-        };
-      };
-      responses: {
-        /** @description SupraTik retire async job alarms */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              operation: string;
-              apiName: string;
-              mcpName: string;
-              data?: unknown;
-            };
-          };
-        };
-        /** @description Invalid input */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["V2Error"];
-          };
-        };
-      };
-    };
+    post: operations["api_tik_retire_async_job_alarms"];
     delete?: never;
     options?: never;
     head?: never;
@@ -51194,6 +48941,2307 @@ export interface operations {
       };
       /** @description Door unavailable */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id?: string;
+          operation: string;
+          cron?: string;
+          /** @default UTC */
+          timezone?: string;
+          budgetCents?: number;
+          /**
+           * @default automatic
+           * @enum {string}
+           */
+          executionMode?: "automatic" | "approval_required" | "manual";
+          /** @default false */
+          subDailyOptIn?: boolean;
+          provenance?: {
+            [key: string]: unknown;
+          };
+          /** @default false */
+          builtinSeed?: boolean;
+          tenantId?: string;
+          ownerLogin?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule create */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik schedule list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik schedule get */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik schedule update */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik schedule delete */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_pause: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule pause */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_resume: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule resume */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_run_now: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule run now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_preview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          cron: string;
+          /** @default UTC */
+          timezone?: string;
+          at?: string;
+          /** @default 5 */
+          count?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_validate_cron: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          cron: string;
+          /** @default UTC */
+          timezone?: string;
+          at?: string;
+          /** @default 5 */
+          count?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule validate cron */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_occurrences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          cron: string;
+          /** @default UTC */
+          timezone?: string;
+          at?: string;
+          /** @default 5 */
+          count?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule occurrences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_clone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik schedule clone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id?: string;
+          title: string;
+          objective: string;
+          scheduleId?: string;
+          operation: string;
+          budgetCents?: number;
+          /**
+           * @default approval_required
+           * @enum {string}
+           */
+          executionMode?: "automatic" | "approval_required" | "manual";
+          /** @default false */
+          subDailyOptIn?: boolean;
+          provenance?: {
+            [key: string]: unknown;
+          };
+          /** @default false */
+          builtinSeed?: boolean;
+          tenantId?: string;
+          ownerLogin?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik goal create */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik goal list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik goal get */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik goal update */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik goal delete */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_pause: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik goal pause */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_resume: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik goal resume */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_run_now: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik goal run now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik run list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik run get */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik run cancel */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_retry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik run retry */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_logs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik run logs */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_run_artifacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik run artifacts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_approval_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik approval list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_approval_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik approval get */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_approval_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik approval approve */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_approval_reject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik approval reject */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_tick_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List schedule ticks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_bulk_action: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          verb: "pause" | "resume" | "trigger";
+          scope?: {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Bulk pause, resume or trigger schedules in scope */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_cancel_all: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          confirm?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Cancel all schedules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id: string;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Cancel a schedule */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_operation_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List schedule operations catalogue */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_goal_builtin_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List builtin goals */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_system_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List schedule systems */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_callback_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List creatable schedule callbacks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_workflow_stage_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          jobId: string;
+          nodePath: string;
+          /** @enum {string} */
+          scheduleType: "cron" | "interval";
+          cron?: string;
+          intervalSeconds?: number;
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Create a workflow stage schedule */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_system_trigger: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          route: string;
+          body?: {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Trigger a system job */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_flags_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get schedule channel flags */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_flags_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          flag: string;
+          enabled: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Update schedule channel flag */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_controls_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get schedule controls */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_schedule_controls_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          minIntervalSeconds?: number | null;
+          firingEnabled?: boolean | null;
+          startPaused?: boolean | null;
+          firingRateAlertThreshold?: number | null;
+          firingRateAlertWindowMinutes?: number | null;
+          missedScheduleGraceMinutes?: number | null;
+        };
+      };
+    };
+    responses: {
+      /** @description Update schedule controls */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_catalogue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik catalogue */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_health: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SupraTik health */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_tick_evaluate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          cron: string;
+          /** @default UTC */
+          timezone?: string;
+          at?: string;
+          /** @default 5 */
+          count?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description SupraTik tick evaluate */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tik_retire_async_job_alarms: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": Record<string, unknown>;
+      };
+    };
+    responses: {
+      /** @description SupraTik retire async job alarms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
         headers: {
           [name: string]: unknown;
         };

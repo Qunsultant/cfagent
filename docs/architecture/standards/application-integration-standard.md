@@ -85,6 +85,32 @@ definition owns declaration only (SRP), surfaces extend by generation
 Expert (capability owns its definition), Creator (pipeline creates
 surfaces), Low Coupling (no cross-capability internals).
 
+### Naming standard
+
+Process baseline: [`full-stack-generation-standard.md`](full-stack-generation-standard.md)
+(the one single document). This standard owns definition conformance
+only; naming homes are linked, never restated:
+
+- Operation/API/MCP names: `api_<slug>_<operation>` /
+  `mcp_<slug>_<operation>`, identical remainder, generated from the
+  definition; grandfathered names recorded once. Path grammar
+  `/api/v2/<slug>/...`.
+- Framework survivor naming: `defineOperation`,
+  `registerApiOperations`, `registerMcpOperations`,
+  `src/supra/supravia/gateway/`, `@supra/via/gateway`,
+  `@supra/via/define-operation`. No door terminology in new
+  framework code, no aliases for renamed symbols.
+- Code file/type/function/test naming:
+  [`11-coding-and-naming.md`](../domains/code/11-coding-and-naming.md);
+  API [`09-api-standards.md`](../domains/code/09-api-standards.md);
+  MCP [`10-mcp-standards.md`](../domains/code/10-mcp-standards.md);
+  structure [`13-structure-and-file-organization.md`](../domains/code/13-structure-and-file-organization.md);
+  deprecation [`08-deprecation-changelog-docs.md`](../domains/code/08-deprecation-changelog-docs.md).
+- Platform capability/table/operation/API/MCP/UI/service/job/event
+  naming: CDO naming-standard draft (PR #8772, not on main) —
+  coordinate CDO/CTO; conform or record exact conflict for ruling.
+  No parallel naming home in this standard.
+
 ### Technology matrix
 
 Each definition element, the technologies and capabilities that
@@ -94,10 +120,10 @@ it is never claimed done.
 
 | Definition element | Generated surface | Technologies / capabilities | Policy Gate / mechanical gate | Status |
 | --- | --- | --- | --- | --- |
-| Identity (slug, hub, owner lane, product, SupraOne ID) | SupraReg catalogue entry; canonical `api_<slug>_<op>` / `mcp_<slug>_<op>` names | SupraReg (`defineOperation`, operation catalogue), SupraOne #8287, SupraHub placement | (u) manual catalogue/registry rejected; (n) no manual pin/census; (b) lane label, (c) agent hashtag | Partial: new family still needs a manual aggregator line until the one pipeline derives it |
-| Operations (field-level schema, permission, service) | API routes + OpenAPI through the one Hono gateway | Zod (one schema), Hono + `@hono/zod-openapi`, SupraVia `registerGatewayOperations`, Scalar docs | (u) new manual door file rejected; (q) `Generation:` declaration; (p) client bundle boundary | Partial: SupraTik/SupraTap consume the registrar; tenant/broker/limits/rate/audit middleware residue; survivor naming vs `defineDoor` owed |
-| Operations (same definition) | MCP tools; Copilot via MCP client over protocol only, never in-process | `@hono/mcp`, MCP protocol, SupraVia gateway | (u) manual door rejected; (q) generation declaration | Residue: MCP tool registration not yet generated platform-wide from definitions |
-| Data (owned tables, adapters/ports) | DB schema files, Zod insert/select schemas, seeds | Drizzle ORM + `drizzle-kit generate`, drizzle-zod, D1, capability-owned adapters | (s) DO growth ratchet; (n) pin discipline; (o) doc-sync | Partial: schema files generated; drizzle-zod derivation covers only part of the tables; data definition not yet joined to operations |
+| Identity (slug, hub, owner lane, product, SupraOne ID) | SupraReg catalogue entry; canonical `api_<slug>_<op>` / `mcp_<slug>_<op>` names | SupraReg catalogue projection of the one `defineOperation` definition (`operationCatalogueDeclaration`), SupraOne #8287, SupraHub placement | (u) manual catalogue/registry rejected; (n) no manual pin/census; (b) lane label, (c) agent hashtag | Partial: new family still needs a manual aggregator line until the one pipeline derives it |
+| Operations (field-level schema, permission, service) | API routes + OpenAPI through the one Hono gateway | Zod (one schema), Hono + `@hono/zod-openapi`, SupraVia `registerApiOperations` Hono middleware gateway, Scalar docs | (u) new manual door file rejected; (q) `Generation:` declaration; (p) client bundle boundary | Gateway built #8769: middleware chain (error format, audit, user/tenant/broker, limits/rate, validation) parameterized from the definition; SupraTik/SupraTap proving families; survivor naming done (`defineOperation`/`registerApiOperations`/`registerMcpOperations`, no door terminology in framework); remaining families migrate per supravia.md order |
+| Operations (same definition) | MCP tools; Copilot via MCP client over protocol only, never in-process | `@hono/mcp`, MCP protocol, SupraVia gateway | (u) manual door rejected; (q) generation declaration | Partial: `registerMcpOperations` generates MCP from definitions (SupraTik/SupraTap/SupraPub/SupraDoc/SupraExe/SupraRes/SupraRSI/screener); remaining hand registerTool families residue, check (v) ratchet |
+| Data (owned tables, adapters/ports) | DB schema files, Zod insert/select schemas, seeds | Drizzle ORM + `drizzle-kit generate`, drizzle-zod, D1, capability-owned adapters | (s) DO growth ratchet; (n) pin discipline; (o) doc-sync | Partial: schema files generated; full drizzle-zod derivation enabled 2026-12-26, build in CDO/CIO slices; data definition not yet joined to operations |
 | UI surfaces (audience/persona, route/deep-link, Ctrl+K, generated-vs-custom) | Nav, routes, Ctrl+K, forms | SupraExp consumption #8157, generated nav surfaces, React primitives from `src/client/components/ui/` | (p) client bundle boundary; (u) manual catalogue rejected; (o) doc-sync | Partial: nav generated; screens/forms not generated platform-wide |
 | Test invariants (authored only) | Generated contract/property tests, mirrored suites | fast-check, Vitest, Playwright, Stryker (mutation strength), SupraIVV verdict/selection | (r) generated mirrored test delta required, manual growth rejected; (n) no manual pins; (q) generation declaration | In progress: required per PR (#8621); manual retirement per PR, not complete |
 | Documentation (capability, SupraWay, plan, solution minimum) | Docs stubs from the definition | SupraOne, documentation-promotion process, doc-sync map | (o) doc-sync mapped/minimum/relevant documents; (h) process documentation line; (q) decision documentation; (d) changelog | Docs required same PR, not yet generated from definitions |
@@ -135,12 +161,11 @@ such patterns passes. Exemption is proven, never name-only: generated
 only with an `@generated` / DO NOT EDIT header, definition only for an
 exact `definition`/`definitions` filename or `definition/` directory
 declaring identity/operations/data/ui/test markers, or
-`defineDoor`/`defineOperation` used in the same file. Diff-derived, no
+`defineOperation` used in the same file. Diff-derived, no
 hand pin/list. Beside reject-new, check (u) derives the existing
 manual-surface census at base and head (no stored baseline/pin) and
 fails any increase; no second hand-door count duplicates it. Residue
-named, not duplicated here: `registerTool` registrar gating is CBO
-#8333, client bundle boundary check (p) is CEO #8450, residency is COO
+named, not duplicated here: `registerTool` registrar gating is check (v) (CBO #8333 merged; approved registrar `src/supra/supravia/gateway/registerMcpOperations.ts`, derived ceiling only shrinking), client bundle boundary check (p) is CEO #8450, residency is COO
 #8716. Existing manual surfaces retire only by deprecation proof:
 successor generated and consumed, zero callers both ways, evidence
 record, `.deprecated.ts` with superseded-by marker, then `archive/`
@@ -150,7 +175,7 @@ path-mirrored.
 
 - Generated catalogue and client with drift checks in continuous integration.
 - Policy Gate rejects hand-edits to generated files and unclassified operations; check (u) rejects new/expanded manual catalogue/registry/door surfaces by filename and content scan and any increase in the derived manual-surface census (#8695/#8743); check (q) rejects `Generation: behavior`/`not-applicable` on `src/supra/**` without a named residue issue and why (#8743). Guard proof: `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` planted bypasses fail, conforming cases pass.
-- Contract tests for every cross-capability door, both doors as consumers.
+- Contract tests for every cross-capability operation, API and MCP as consumers of the one definition.
 
 ## Evidence
 

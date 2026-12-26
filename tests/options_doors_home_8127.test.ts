@@ -68,7 +68,7 @@ describe("options copilot doors home (#8127)", () => {
     const door = readFileSync(NEW_HOMES[2], "utf8");
     // #8167: registration goes through the SupraVia framework
     // wrapper; the door home declares, it does not register.
-    expect(door).toContain("registerDoors");
+    expect(door).toContain("registerMcpOperations");
     expect(door).not.toMatch(/\.registerTool\s*\(/);
     expect(door).not.toContain("PlatformCommandRegistry");
     expect(door).not.toContain("McpToolFactory");

@@ -162,3 +162,18 @@ percentage is a census-time count, not asserted here.
 follow gitops §§5–6 and §22. This file does not restate them.
 **Status.** DOCUMENTED (cross-reference).
 **Conformance at `9925ead8`.** Per gitops.
+
+## M9 — Gateway framework naming (#8769)
+
+**Definition.** The one operation definition and gateway registrars
+are named `defineOperation`, `registerApiOperations`,
+`registerMcpOperations`, in `src/supra/supravia/gateway/`
+(`camelCase.ts` files per M2, `PascalCase` types per M5,
+`camelCase` exported functions per M5), imported via
+`@supra/via/gateway` / `@supra/via/define-operation`. No door
+terminology in new framework code; renamed symbols get no aliases,
+callers migrate in the same PR. Platform capability/table/operation
+naming is CDO's naming-standard draft (PR #8772), not this file;
+process baseline is
+[`full-stack-generation-standard.md`](../../standards/full-stack-generation-standard.md).
+**Status.** DOCUMENTED (#8769).

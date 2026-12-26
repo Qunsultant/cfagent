@@ -375,7 +375,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   browser_capture_page: "mcp:write",
   // #8741: all 13 SupraPub MCP doors declare permission in the
   // one access declaration (SUPRAPUB_OPERATION_ACCESS) consumed
-  // by defineDoor — generated here, never hand-listed.
+  // by defineOperation — generated here, never hand-listed.
   ...Object.fromEntries(
     Object.entries(SUPRAPUB_OPERATION_ACCESS).map(([operation, access]) => [
       supraPubMcpToolName(operation),

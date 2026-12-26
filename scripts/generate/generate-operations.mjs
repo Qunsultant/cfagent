@@ -208,7 +208,8 @@ try {
           `entries carry this source; every definition in a registry must.`,
       );
     }
-    definitions.push(...matching);
+    // Definitions are frozen (defineOperation); copy before deriving.
+    definitions.push(...matching.map((def) => ({ ...def })));
   }
   const SLUG = /^[a-z][a-z0-9]*$/;
   const OPERATION = /^[a-z][a-z0-9_]*$/;

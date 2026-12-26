@@ -19,7 +19,7 @@ import {
   SUPRAPUB_DOOR_OPERATIONS,
   SupraPubDoorError,
   supraPubFeatureEnabled,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubDoorOperation,
 } from "@supra/pub/doors";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
@@ -35,7 +35,7 @@ export interface SupraPubRegistryRouteOptions {
    * Tekhub passes its internal composition caller for the
    * catalogue operation only.
    */
-  resolveCaller?: (c: never) => SupraPubDoorCaller | null | undefined;
+  resolveCaller?: (c: never) => SupraPubOperationCaller | null | undefined;
 }
 
 export function registerSupraPubRegistryRoutes(
