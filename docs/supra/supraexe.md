@@ -137,3 +137,12 @@ workflow-called only, money fail-closed preserved.
 SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
 
 SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 1 file(s) under `src/supra/supraexe/`
+(seeds/index.ts). Seed definitions live in `src/supra/supraexe/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

@@ -31,14 +31,8 @@
  */
 import type { SqlStorage } from "../orm";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../trading";
-import type {
-  FetchFailureKind,
-  FetchOutcomeRecorder,
-} from "../trading";
+import type { DataProviderCapability, DataProviderId } from "../trading";
+import type { FetchFailureKind, FetchOutcomeRecorder } from "../trading";
 import {
   DATA_CAPTURE_TABLE,
   canonicalJson,
@@ -62,21 +56,15 @@ export function ensureCaptureTable(sql: SqlStorage): void {
   // E5 ensure-column idiom from the config store). Existing rows
   // read back with NULL kind/message — they predate fetch-outcome
   // recording and claim none.
-  const captureColumns = Array.from(
-    sql.exec(`PRAGMA table_info(${DATA_CAPTURE_TABLE})`)
-  ) as any[];
+  const captureColumns = Array.from(sql.exec(`PRAGMA table_info(${DATA_CAPTURE_TABLE})`)) as any[];
   if (!captureColumns.some((c) => c.name === "failure_kind")) {
     sql.exec(remainderAlterSql("mas_data_captures", "failure_kind"));
   }
   if (!captureColumns.some((c) => c.name === "failure_message")) {
     sql.exec(remainderAlterSql("mas_data_captures", "failure_message"));
   }
-  sql.exec(
-    doIndexSql("idx_mas_data_captures_run")
-  );
-  sql.exec(
-    doIndexSql("idx_mas_data_captures_provider")
-  );
+  sql.exec(doIndexSql("idx_mas_data_captures_run"));
+  sql.exec(doIndexSql("idx_mas_data_captures_provider"));
 }
 
 function parseParams(text: unknown): Record<string, unknown> {
@@ -109,10 +97,7 @@ function recordFromRow(r: any): DataCaptureRecord {
     normalizedDigest: r.normalized_digest ?? null,
     retentionClass: r.retention_class,
     failureError: r.failure_error ?? null,
-    failureKind:
-      typeof r.failure_kind === "string"
-        ? (r.failure_kind as FetchFailureKind)
-        : null,
+    failureKind: typeof r.failure_kind === "string" ? (r.failure_kind as FetchFailureKind) : null,
     failureMessage: r.failure_message ?? null,
     createdAt: r.created_at,
   };
@@ -143,7 +128,7 @@ function insertCaptureRow(sql: SqlStorage, record: DataCaptureRecord): void {
     record.failureError,
     record.failureKind,
     record.failureMessage,
-    record.createdAt
+    record.createdAt,
   );
 }
 
@@ -163,7 +148,7 @@ export function doCaptureRowStore(sql: SqlStorage): CaptureRowStore {
 export async function recordCapture(
   sql: SqlStorage,
   blobDeps: CaptureBlobDeps,
-  input: RecordCaptureInput
+  input: RecordCaptureInput,
 ): Promise<DataCaptureRecord> {
   return recordCaptureWithStore(doCaptureRowStore(sql), blobDeps, input);
 }
@@ -176,7 +161,7 @@ export async function recordCapture(
  */
 export async function recordFetchFailure(
   sql: SqlStorage,
-  input: RecordFetchFailureInput
+  input: RecordFetchFailureInput,
 ): Promise<DataCaptureRecord> {
   return recordFetchFailureWithStore(doCaptureRowStore(sql), input);
 }
@@ -186,9 +171,7 @@ export async function recordFetchFailure(
  * recordFailure writes the fetch_failed row; recordSuccess
  * writes nothing (see createFetchOutcomeRecorderWithStore).
  */
-export function createCaptureFetchOutcomeRecorder(
-  sql: SqlStorage
-): FetchOutcomeRecorder {
+export function createCaptureFetchOutcomeRecorder(sql: SqlStorage): FetchOutcomeRecorder {
   return createFetchOutcomeRecorderWithStore(doCaptureRowStore(sql));
 }
 
@@ -199,15 +182,11 @@ export function createCaptureFetchOutcomeRecorder(
 export function getCaptureById(
   sql: SqlStorage,
   tenantId: string,
-  id: string
+  id: string,
 ): DataCaptureRecord | null {
   ensureCaptureTable(sql);
   const rows = Array.from(
-    sql.exec(
-      `SELECT * FROM ${DATA_CAPTURE_TABLE} WHERE tenant_id = ? AND id = ?`,
-      tenantId,
-      id
-    )
+    sql.exec(`SELECT * FROM ${DATA_CAPTURE_TABLE} WHERE tenant_id = ? AND id = ?`, tenantId, id),
   ) as any[];
   return rows.length > 0 ? recordFromRow(rows[0]) : null;
 }
@@ -216,15 +195,15 @@ function listCapturesWhere(
   sql: SqlStorage,
   tenantId: string,
   column: "run_id" | "provider_id" | "capability" | "status",
-  value: string
+  value: string,
 ): DataCaptureRecord[] {
   ensureCaptureTable(sql);
   const rows = Array.from(
     sql.exec(
       `SELECT * FROM ${DATA_CAPTURE_TABLE} WHERE tenant_id = ? AND ${column} = ? ORDER BY fetched_at ASC`,
       tenantId,
-      value
-    )
+      value,
+    ),
   ) as any[];
   return rows.map(recordFromRow);
 }
@@ -233,7 +212,7 @@ function listCapturesWhere(
 export function listCapturesByRun(
   sql: SqlStorage,
   tenantId: string,
-  runId: string
+  runId: string,
 ): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "run_id", runId);
 }
@@ -241,7 +220,7 @@ export function listCapturesByRun(
 export function listCapturesByProvider(
   sql: SqlStorage,
   tenantId: string,
-  providerId: DataProviderId
+  providerId: string,
 ): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "provider_id", providerId);
 }
@@ -249,24 +228,18 @@ export function listCapturesByProvider(
 export function listCapturesByCapability(
   sql: SqlStorage,
   tenantId: string,
-  capability: DataProviderCapability
+  capability: DataProviderCapability,
 ): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "capability", capability);
 }
 
 /** The visible gaps in the audit trail: captures whose write failed. */
-export function listCaptureFailures(
-  sql: SqlStorage,
-  tenantId: string
-): DataCaptureRecord[] {
+export function listCaptureFailures(sql: SqlStorage, tenantId: string): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "status", "capture_failed");
 }
 
 /** E7 (#1248): the recorded fetch failures — fetches that threw. */
-export function listFetchFailures(
-  sql: SqlStorage,
-  tenantId: string
-): DataCaptureRecord[] {
+export function listFetchFailures(sql: SqlStorage, tenantId: string): DataCaptureRecord[] {
   return listCapturesWhere(sql, tenantId, "status", "fetch_failed");
 }
 
@@ -280,16 +253,12 @@ export async function readCaptureRaw(
   sql: SqlStorage,
   blobDeps: CaptureBlobDeps,
   tenantId: string,
-  id: string
+  id: string,
 ): Promise<{ record: DataCaptureRecord; rawBytes: Uint8Array | null } | null> {
   const record = getCaptureById(sql, tenantId, id);
   if (!record) return null;
   if (!record.rawBlobRef) return { record, rawBytes: null };
-  const rawBytes = await getCaptureBlob(
-    blobDeps.env,
-    blobDeps.storage,
-    record.rawBlobRef
-  );
+  const rawBytes = await getCaptureBlob(blobDeps.env, blobDeps.storage, record.rawBlobRef);
   return { record, rawBytes };
 }
 
@@ -303,39 +272,28 @@ export class DoSqliteProviderCaptureAdapter implements ProviderCaptureStore {
 
   async recordCapture(
     blobDeps: CaptureBlobDeps,
-    input: RecordCaptureInput
+    input: RecordCaptureInput,
   ): Promise<DataCaptureRecord> {
     return recordCapture(this.sql, blobDeps, input);
   }
-  async recordFetchFailure(
-    input: RecordFetchFailureInput
-  ): Promise<DataCaptureRecord> {
+  async recordFetchFailure(input: RecordFetchFailureInput): Promise<DataCaptureRecord> {
     return recordFetchFailure(this.sql, input);
   }
   createFetchOutcomeRecorder(): FetchOutcomeRecorder {
     return createCaptureFetchOutcomeRecorder(this.sql);
   }
-  async getCaptureById(
-    tenantId: string,
-    id: string
-  ): Promise<DataCaptureRecord | null> {
+  async getCaptureById(tenantId: string, id: string): Promise<DataCaptureRecord | null> {
     return getCaptureById(this.sql, tenantId, id);
   }
-  async listCapturesByRun(
-    tenantId: string,
-    runId: string
-  ): Promise<DataCaptureRecord[]> {
+  async listCapturesByRun(tenantId: string, runId: string): Promise<DataCaptureRecord[]> {
     return listCapturesByRun(this.sql, tenantId, runId);
   }
-  async listCapturesByProvider(
-    tenantId: string,
-    providerId: DataProviderId
-  ): Promise<DataCaptureRecord[]> {
+  async listCapturesByProvider(tenantId: string, providerId: string): Promise<DataCaptureRecord[]> {
     return listCapturesByProvider(this.sql, tenantId, providerId);
   }
   async listCapturesByCapability(
     tenantId: string,
-    capability: DataProviderCapability
+    capability: DataProviderCapability,
   ): Promise<DataCaptureRecord[]> {
     return listCapturesByCapability(this.sql, tenantId, capability);
   }
@@ -348,7 +306,7 @@ export class DoSqliteProviderCaptureAdapter implements ProviderCaptureStore {
   async readCaptureRaw(
     blobDeps: CaptureBlobDeps,
     tenantId: string,
-    id: string
+    id: string,
   ): Promise<{ record: DataCaptureRecord; rawBytes: Uint8Array | null } | null> {
     return readCaptureRaw(this.sql, blobDeps, tenantId, id);
   }
