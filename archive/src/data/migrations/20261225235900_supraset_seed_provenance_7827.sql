@@ -1,3 +1,4 @@
+-- @deprecated superseded-by: src/data/migrations/20261226214246_baseline_8399.sql
 ALTER TABLE `agent_mcp_settings` ADD COLUMN `seed_hash` text;--> statement-breakpoint
 ALTER TABLE `agent_mcp_settings` ADD COLUMN `seed_version` integer;--> statement-breakpoint
 ALTER TABLE `agent_mcp_settings` ADD COLUMN `operator_modified` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
