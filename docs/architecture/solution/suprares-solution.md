@@ -64,9 +64,20 @@ researchPublish calls `runResearch` directly (feed/enrich when the
 engine supplied them); executionPath records `executor`. A2A
 research is a workerHandler surface. Registry records ResearchAgent
 retired with this successor; agent-as-a-tool door not-exposed.
-Research task ledger (#7895): executor delegates task state to the D1 `research_tasks` ledger under SupraRec, fail-closed without D1; recovery is the periodic stale sweep.
 Paid-screen submission resolves tenant from the stored commercial account (resolveTickTenant) for every caller; door projection preserves error-only refusal bodies instead of stripping to {}.
 
 ## Screener old-naming/door removal (#7949)
 
 The one screener definition in SupraRes doors generates REST + 13 MCP tools + OpenAPI + SupraReg catalogue entries with persona/audience/scope PDP enforcement, direct service execution (no old dispatch hop, no DO in path), grammar census generated in CI, screener zero, no hand-maintained grandfather list (platform-wide remainder deferred on #7949). Old dispatch archived path-mirrored, zero callers.
+
+## Screener one definition (#8578 slice 1, 2026-12-25)
+
+The 13 screener operations are declared once via SupraVia
+`defineDoor` (`SCREENER_DOOR_DEFINITIONS` in
+`src/supra/suprares/doors/screenerRoutes.ts`): schema,
+permission (scope/persona/audience), named
+`screenerService.*` service entry, immutable
+`api_screener_*` operationId. `SCREENER_OPERATIONS`, catalogue,
+REST routes and MCP tools derive from the definitions; dispatch
+executes `definition.service.execute`. Paths/names/scopes/
+persona minimums unchanged (tasks stays tenant-minimum).

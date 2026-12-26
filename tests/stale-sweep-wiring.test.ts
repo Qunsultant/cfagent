@@ -24,19 +24,25 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const orchestrator = fs.readFileSync(
-  path.join(process.cwd(), "src/agents/orchestrator.ts"),
-  "utf8",
+  path.join(process.cwd(), "src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
+  "utf8"
 );
 
 // #7606: onStart + callback wrappers live in the SupraTik core.
 const scheduler =
-  fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/core/serviceTriggers.ts"), "utf8") +
+  fs.readFileSync(
+    path.join(process.cwd(), "src/supra/supratik/core/serviceTriggers.ts"),
+    "utf8"
+  ) +
   "\n" +
-  fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/core/callbackExecution.ts"), "utf8");
+  fs.readFileSync(
+    path.join(process.cwd(), "src/supra/supratik/core/callbackExecution.ts"),
+    "utf8"
+  );
 
 const management = fs.readFileSync(
   path.join(process.cwd(), "src/services/unifiedScheduleManagement.ts"),
-  "utf8",
+  "utf8"
 );
 
 const catalogue = JSON.parse(
@@ -80,7 +86,7 @@ describe("stale sweep wiring (#618)", () => {
 
   it("sweeps both ledgers for the resolved user", () => {
     const cb = region("async sweepStaleLedgerTasks(");
-    expect(cb).toContain("runResearchTaskRecoverySweep(");
+    expect(cb).toContain("sweepStaleResearchTasks()");
     expect(cb).toContain("sweepStaleScreenerTasks()");
     expect(cb).toContain("getScreenerExecutionContext()");
     expect(cb).toContain("payload?.userLogin");
@@ -116,10 +122,7 @@ describe("stale sweep wiring (#618)", () => {
     expect(specs).toContain("getSystemSchedules()");
     expect(specs).toContain("STALE_LEDGER_SWEEP_RECORD_ID");
     const config = JSON.parse(
-      fs.readFileSync(
-        path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"),
-        "utf8",
-      ),
+      fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"), "utf8"),
     ) as Array<Record<string, unknown>>;
     const ledger = config.find((entry) => entry.id === "sweep-stale-ledger-tasks");
     expect(ledger?.callback).toBe("sweepStaleLedgerTasks");
@@ -150,10 +153,7 @@ describe("stale sweep wiring (#618)", () => {
 describe("retention pruning rides the sweep callback (#635)", () => {
   it("the callback also prunes both ledgers", () => {
     const cb = region("async sweepStaleLedgerTasks(");
-    // #7895: research pruning rides runResearchTaskRecoverySweep
-    // (prune is part of the sweep result); screener pruning keeps
-    // its agent call until its own DO exit.
-    expect(cb).toContain("runResearchTaskRecoverySweep(");
+    expect(cb).toContain("pruneExpiredResearchTasks(");
     expect(cb).toContain("pruneExpiredScreenerTasks(");
   });
 });
@@ -191,10 +191,7 @@ describe("stale async-job sweep wiring (#3784)", () => {
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
     expect(specs).toContain("getSystemSchedules()");
     const config = JSON.parse(
-      fs.readFileSync(
-        path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"),
-        "utf8",
-      ),
+      fs.readFileSync(path.join(process.cwd(), "src/supra/supratik/config/system-schedules.json"), "utf8"),
     ) as Array<Record<string, unknown>>;
     const asyncSweep = config.find((entry) => entry.id === "sweep-stale-async-jobs");
     expect(asyncSweep?.callback).toBe("sweepStaleAsyncJobs");
@@ -216,8 +213,6 @@ describe("stale async-job sweep wiring (#3784)", () => {
     // ScheduledAgent's service trigger (item 3).
     const start = region("async onStart(");
     expect(start).not.toContain("sweepStaleAsyncJobs");
-    expect(schedulerRegion("async runServiceTriggers(")).toContain(
-      "reconcileSystemScheduleRecords",
-    );
+    expect(schedulerRegion("async runServiceTriggers(")).toContain("reconcileSystemScheduleRecords");
   });
 });

@@ -5,13 +5,12 @@
 > SupraOne — one implementation, the operating model every process below implements — is defined in [`../supra/supraone.md`](../supra/supraone.md) (programme #8287 under SupraPod #7697); SupraOne identification is required on every issue and PR from 2026-12-23, and proving SupraOne today is the sole agentic duty (operating plan).
 > No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
 - [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
-- [`fleet-memory/cio-aimp.md`](fleet-memory/cio-aimp.md) — temporary per-lane input to the fleet memory consolidation: CIO lane role, decisions, lessons and mistakes seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 - [`fleet-memory/clo-arsi.md`](fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 - [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — temporary per-lane input to the fleet memory consolidation: CTO-mbshr lane role, programmes, boundaries and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 
 ## Local deployment
 
-- Pristine local reset (#8407): `scripts/reset-pristine.ps1` (Windows) / `scripts/reset-pristine.sh` — anyone deploying locally runs one command to remove containers+volumes, pull latest main, rebuild, and wait for health. Migrations are CDO Drizzle Kit only on the fresh database; no legacy adoption or convergence.
+- Pristine local reset (#8407): `scripts/docker/reset-pristine.ps1` (Windows) / `scripts/docker/reset-pristine.sh` — anyone deploying locally runs one command to remove containers+volumes, pull latest main, rebuild, and wait for health. Migrations are CDO Drizzle Kit only on the fresh database; no legacy adoption or convergence.
 
 ## GitHub delivery
 
@@ -66,3 +65,7 @@
 Documentation process: [document-index.md](document-index.md) and [docs/documentation/](../documentation/index.md) (#8003). #CISO-bhdm
 
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Conformance gates (SupraOps QA run-all): dependency-cruiser,
+knip, jscpd, syncpack, ast-grep run automatically on every PR
+(#8163); solution docs/architecture/solution/supraops-solution.md.

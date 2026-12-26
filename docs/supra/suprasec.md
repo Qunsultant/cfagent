@@ -105,17 +105,18 @@ declared. Threat detection and containment are incomplete.
   registry, no aliases. Rename = change `name` + regenerate,
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
-  `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
-  platform-wide naming mechanism is #7843 / SupraVia #7845
+  `tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts`). Gap: the
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
-  served alone by a dedicated service entry (own D1 with the security
-  tables, zero DO bindings, profile-gated compose service). SupraHub
-  consumes it behind a mode switch (`in-process` default; `standalone`
-  proxies security paths via the client port, fail-closed 503, plus
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
@@ -128,7 +129,8 @@ declared. Threat detection and containment are incomplete.
   with candidate count + reason class, and login verifies read-back
   of the created session before any `signed_in` redirect.
   Remaining: non-path SupraHub consumers still import SupraSec
-  in-process (execution context, MCP, PDP checks).
+  in-process (execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
 
 **Open:**
 
@@ -250,3 +252,16 @@ graph from `src/client/main.tsx` and is selected on every `src/`
 change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
 
 **Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
+
+- #8628: dead SupraSec envPort `orchestratorAgent` accessor deleted (zero consumers; Worker/D1 execution needs no DO binding accessor).
+
+## Broker credential seam home (issue 8042)
+
+The Tastytrade credential store, OAuth session, and account
+verification live in `src/supra/suprasec/core/identity/tastytradeOAuth.ts`,
+beside the existing broker OAuth identity modules, split
+method-by-method from the mixed trading credentials file. Broker
+binding (paper/live side, base URL) and config defaults stay in
+SupraTap; secrets are encrypted at rest here and only references
+leave this capability. Behaviour unchanged; legacy path is a
+delegate-only re-export.

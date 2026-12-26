@@ -1,6 +1,6 @@
 # SupraDoc generation design
 
-Program: #7591. Capability: SupraDoc (allocation in `docs/supra/suprahub.md` §1;
+Program: #7591. Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`;
 capability definition: `docs/supra/supradoc.md`).
 This document is the living design record for the report-generation
 consolidation. Every slice PR updates the status table below in the same PR
@@ -153,6 +153,12 @@ that changes a state updates this table in the same PR.
 ## Reports Declared Doors (#8358)
 
 One declaration per report endpoint in the SupraDoc home; identity from context, fail-closed, owner-scoped seam unchanged. No platform command, no registry besides SupraReg.
+
+Live-generation fix (#7800, 2026-12-21): RCA was contract mismatch, not
+container staleness alone — door accepted markdown/no-timestamp payloads
+the renderers then failed, and the seam swallowed outcomes into a generic
+code. Markdown renders canonically, timestamp normalizes at the seam,
+failures carry outcomes, run references resolve in the seam.
 Framework imported via `@supra/via/doors` (#8421).
 
 
@@ -160,3 +166,5 @@ Research DO exit (#8468): consumption/import-path only for this capability — S
 ## Screener old-naming/door removal (#7949)
 
 Screener report PDF rendering consumes the conforming screener door ids/paths from the one SupraRes definition (#7949 old-naming/door removal); no old dispatch path is referenced.
+
+SupraDoc Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

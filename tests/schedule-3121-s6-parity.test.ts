@@ -97,7 +97,10 @@ function tableRows(section: string): string[][] {
         .map((cell) => cell.trim()),
     )
     .filter(
-      (cells) => cells.length >= 4 && cells[0] !== "Capability" && !cells[0].startsWith("---"),
+      (cells) =>
+        cells.length >= 4 &&
+        cells[0] !== "Capability" &&
+        !cells[0].startsWith("---"),
     );
 }
 
@@ -126,7 +129,9 @@ describe("S6-P01 §9 map completeness", () => {
     for (const cells of rows) {
       const [capability, , home, status] = cells;
       if (status.includes("(planned)")) {
-        expect(status.includes("Phase 2") || status.includes("Phase 3")).toBe(true);
+        expect(
+          status.includes("Phase 2") || status.includes("Phase 3"),
+        ).toBe(true);
       }
       if (home.includes("no home")) {
         expect(status).toMatch(/Filed #\d+ \(open\)/);
@@ -157,11 +162,14 @@ describe("S6-P03 U-07 corrected", () => {
   });
 
   it("the admin queue resolves through the consolidated home (view=queue, S2)", () => {
-    expect(parseSchedulesDeepLink("?tab=schedules&view=queue").view).toBe("queue");
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue")).toEqual({
-      tab: "schedules",
-      view: "queue",
-    });
+    expect(parseSchedulesDeepLink("?tab=schedules&view=queue").view).toBe(
+      "queue",
+    );
+    expect(
+      legacySchedulesRedirect(
+        "?tab=platform-admin&view=iaaa-admin&iaaaTab=queue",
+      ),
+    ).toEqual({ tab: "schedules", view: "queue" });
     const home = source("src/client/SchedulesHome.tsx");
     expect(home).toContain("ScheduleQueueView");
     expect(home).toContain('tabId="queue"');
@@ -204,25 +212,17 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
       // Issue #4260: the flags view joins the home (ninth view).
       "flags",
     ]);
-    for (const view of [
-      "list",
-      "create",
-      "trigger-now",
-      "goals",
-      "queue",
-      "background-tasks",
-      "dead-letter-queue",
-      "flags",
-    ] as const) {
-      expect(parseSchedulesDeepLink(`?tab=schedules&view=${view}`).view).toBe(view);
+    for (const view of ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
+      expect(parseSchedulesDeepLink(`?tab=schedules&view=${view}`).view).toBe(
+        view,
+      );
     }
     expect(normalizeSchedulesHomeView("ledger")).toBe("list"); // #7523
     expect(normalizeSchedulesHomeView("nonsense")).toBe("list");
-    expect(parseSchedulesDeepLink("?tab=schedules&schedule=abc").view).toBe("list");
-    expect(legacySchedulesRedirect("?tab=schedules&view=runs&run=job_1")).toEqual({
-      tab: "workflow-runs",
-      params: { job: "job_1" },
-    });
+    expect(parseSchedulesDeepLink("?tab=schedules&schedule=abc").view).toBe(
+      "list",
+    );
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs&run=job_1")).toEqual({ tab: "workflow-runs", params: { job: "job_1" } });
   });
 
   it("SchedulesHome renders each view's consolidated panel", () => {
@@ -246,20 +246,18 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
     expect(legacySchedulesRedirect("?tab=screeners&view=schedules")).toEqual({
       tab: "schedules",
     });
-    expect(legacySchedulesRedirect("?tab=options&view=scheduled-screening")).toEqual({
-      tab: "schedules",
-    });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=scheduled-goals")).toEqual({
-      tab: "schedules",
-      view: "goals",
-    });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
-      tab: "workflow-runs",
-    });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue")).toEqual({
-      tab: "schedules",
-      view: "queue",
-    });
+    expect(
+      legacySchedulesRedirect("?tab=options&view=scheduled-screening"),
+    ).toEqual({ tab: "schedules" });
+    expect(
+      legacySchedulesRedirect("?tab=platform-admin&view=scheduled-goals"),
+    ).toEqual({ tab: "schedules", view: "goals" });
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({ tab: "workflow-runs" });
+    expect(
+      legacySchedulesRedirect(
+        "?tab=platform-admin&view=iaaa-admin&iaaaTab=queue",
+      ),
+    ).toEqual({ tab: "schedules", view: "queue" });
     // Issue #4574 (U-07): the retired Queues tab redirects to the
     // home's dead-letter-queue view.
     expect(legacySchedulesRedirect("?tab=queues")).toEqual({
@@ -322,85 +320,42 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    [
-      "src/supra/supratik/doors/schedulesHandler.ts",
-      "src/supra/supratik/doors/schedules.ts",
-      "schedulesHandler",
-    ], // routeDispatch now consumes via @supra/tik barrel; doors/schedules re-exports live
-    [
-      "src/services/unifiedScheduleManagement.ts",
-      "src/supra/supratik/doors/schedulesHandler.ts",
-      "unifiedScheduleManagement",
-    ],
-    [
-      "src/supra/supratik/core/scheduleCallbacks.ts",
-      "src/agents/orchestrator.ts",
-      "scheduleCallbacks",
-    ],
-    [
-      "src/supra/supratik/core/scheduleCallbackRunRecords.ts",
-      "src/server/routes/handlers/cronDispatchRecord.ts",
-      "scheduleCallbackRunRecords",
-    ],
+    ["src/supra/supratik/doors/schedulesHandler.ts", "src/supra/supratik/doors/schedules.ts", "schedulesHandler"], // routeDispatch now consumes via @supra/tik barrel; doors/schedules re-exports live
+    ["src/services/unifiedScheduleManagement.ts", "src/supra/supratik/doors/schedulesHandler.ts", "unifiedScheduleManagement"],
+    ["src/supra/supratik/core/scheduleCallbacks.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts", "scheduleCallbacks"],
+    ["src/supra/supratik/core/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/supra/supratik/core/goalExecution.ts", "schedule"],
-    [
-      "src/services/goalFiringClaims.ts",
-      "src/supra/supratik/core/goalExecution.ts",
-      "goalFiringClaims",
-    ],
-    ["src/supra/supraflo/index.ts", "src/agents/orchestrator.ts", "index"],
+    ["src/services/goalFiringClaims.ts", "src/supra/supratik/core/goalExecution.ts", "goalFiringClaims"],
+    ["src/supra/supraflo/index.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts", "index"],
     ["src/data/d1AsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
-    [
-      "src/services/scheduleDedupe.ts",
-      "src/supra/supratik/doors/schedulesHandler.ts",
-      "scheduleDedupe",
-    ],
-    [
-      "src/services/researchScheduleGuard.ts",
-      "src/supra/suprares/core/researchExecutor.ts",
-      "researchScheduleGuard",
-    ],
-    ["src/services/scheduledTasks.ts", "src/agents/orchestrator.ts", "scheduledTasks"],
+    ["src/services/scheduleDedupe.ts", "src/supra/supratik/doors/schedulesHandler.ts", "scheduleDedupe"],
+    ["src/services/researchScheduleGuard.ts", "src/supra/suprares/core/researchExecutor.ts", "researchScheduleGuard"],
+    ["src/services/scheduledTasks.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts", "scheduledTasks"],
     ["src/services/scheduledReports.ts", "src/agents/mas.ts", "scheduledReports"],
-    ["src/services/scheduleWatchdog.ts", "src/agents/orchestrator.ts", "scheduleWatchdog"],
-    [
-      "src/services/scheduledBrokerGuard.ts",
-      "src/services/scheduledTasks.ts",
-      "scheduledBrokerGuard",
-    ],
-    [
-      "src/services/scheduledEffectiveMode.ts",
-      "src/services/scheduledTasks.ts",
-      "scheduledEffectiveMode",
-    ],
+    ["src/services/scheduleWatchdog.ts", "src/supra/supravia/adapters/orchestratorWorkerHost.ts", "scheduleWatchdog"],
+    ["src/services/scheduledBrokerGuard.ts", "src/services/scheduledTasks.ts", "scheduledBrokerGuard"],
+    ["src/services/scheduledEffectiveMode.ts", "src/services/scheduledTasks.ts", "scheduledEffectiveMode"],
     ["src/server/routes/queue.ts", "src/server.ts", "queue"],
     ["src/client/SchedulesPanel.tsx", "src/client/SchedulesHome.tsx", "SchedulesPanel"],
-    [
-      "src/client/ScheduledOptionsManager.tsx",
-      "src/client/SchedulesPanel.tsx",
-      "ScheduledOptionsManager",
-    ],
+    ["src/client/ScheduledOptionsManager.tsx", "src/client/SchedulesPanel.tsx", "ScheduledOptionsManager"],
     ["src/client/ScheduledGoalsPanel.tsx", "src/client/SchedulesHome.tsx", "ScheduledGoalsPanel"],
-    [
-      "src/client/AdminQueueWipePanel.tsx",
-      "src/client/ScheduleQueueView.tsx",
-      "AdminQueueWipePanel",
-    ],
+    ["src/client/AdminQueueWipePanel.tsx", "src/client/ScheduleQueueView.tsx", "AdminQueueWipePanel"],
   ];
 
   it("every S0 old-home module still has a live production importer", () => {
     for (const [module, importer, stem] of LIVE_CONSUMERS) {
       const importerSource = source(importer);
       expect(
-        importerSource.includes(`/${stem}"`) || importerSource.includes(`/${stem}'`),
+        importerSource.includes(`/${stem}"`) ||
+          importerSource.includes(`/${stem}'`),
         `${module} must still be imported by ${importer}`,
       ).toBe(true);
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames plus the #7895 research task store rename, with the final twenty #8142 live-remainder files batch-cut-over to canonical homes and archived (only the docs rename and the #7895 research task store rename remain in the src+docs walk)", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename with the two #7214 ReportAssetAgent renames archived out of the src+docs walk (#7153) plus the five #7543 options-catalog renames plus the eight #6118 S4 runtime-migration renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames plus the two #5828 ScreenerAgent renames plus the four #7577 settings-estate renames archived out of the src walk (#8128 6c-0) plus the eight #8135 zero-consumer DO-adapter renames, with the final twenty #8142 live-remainder files batch-cut-over to canonical homes and archived (deprecated-in-src zero; only the docs rename remains in the src+docs walk)", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -416,7 +371,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     walk("docs");
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
-      "src/data/doSqliteResearchTaskStore.deprecated.ts",
     ]);
   });
 

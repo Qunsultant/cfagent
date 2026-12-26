@@ -1,6 +1,7 @@
 # SupraIVV — independent verification & validation
 
-**Status:** Capability document, 2026-12-15. Program: #7770 under Composable Platform Program
+**Status:** Capability document, 2026-12-15. Hub: **SecHub** (quality/assurance).
+Owner: **CISO-bhdm**. Program: #7770 under Composable Platform Program
 parent #7665; extension capability composing on SupraPod base #7697
 (base-17 unchanged). Design: [`docs/architecture/solution/supraivv-solution.md`](../architecture/solution/supraivv-solution.md).
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
@@ -77,7 +78,7 @@ No manual pins (#8523): generated QA and generated contract tests from operation
 ts-morph, ast-grep, fast-check and Stryker are the generated-QA toolset:
 property tests generated from definitions (fast-check), AST/codemod
 checks generated from the source tree (ts-morph, ast-grep rules in
-`rules/qa/`), and mutation testing config (`stryker.config.json`).
+`config/rules/qa/`), and mutation testing config (`config/stryker.config.json`).
 Generated invariants replace manual pins; a missing verdict is
 pending/fail-closed, never a weakened check. SupraIVV owns the QA
 standard/selection/verdict, capabilities own their classified tests,
@@ -112,3 +113,72 @@ standard/verdict, CTO owns generation, SupraOps owns CI execution;
 check (q) (#8610) carries the `Generation:` declaration, check (r)
 proves the delta. Manual tests retire only on generated equivalence —
 the IVV verdict, never the builder's assertion.
+
+## Generated operation-contract tests (#8612)
+
+The one generation component for tests lives in the SupraOps
+generation pipeline home `src/supra/supraops/generation/`
+(pipeline #8163, CTO-mbshr single owner #8116, CDO-mha7
+pipeline collaborator): one `Generator` contract, one
+`GeneratorRegistry`, one `GenerationRunner`; `gen:all`
+regenerates, `gen:check` is the CI drift gate, and the
+SupraOps QA runner executes it automatically for every lane.
+From the one operation definition (#8578: operation, field-level
+zod schema, permission, service) it generates deterministic
+seeded contract cases (valid/invalid), definition invariants,
+REST/MCP alias parity, catalogue parity, and the permission
+matrix (anonymous/wrong-scope/exact-scope/wrong-tenant/
+expired-credential, default deny). No second test schema, no
+hand list, no manual pins where generation covers; generated
+artifacts are never hand-edited (drift fails CI); manual tests
+retire only on equivalence proof. Every lane consumes and
+optimizes/enhances this same component in place — a second
+generator is drift even when it works. First consumer:
+SupraTap on the gateway registrar (#8599, PR #8601).
+Partial, named: persona/audience, tenant binding, HITL,
+audit, and immutable operationId wait for the #8578 definition
+fields; `missingSecurityMetadata` names them and strict mode
+fails closed until they land.
+
+## Manual census ratchet (#8643)
+
+Owner direction 2026-12-25, documented and mechanically
+implemented in the same PR: a generated family retires its
+equivalent manual test in the same PR, the manual census goes
+down, and net manual growth fails. Census definition: a manual
+test is a live test file whose name carries no `generated`
+marker and which does not live under a `generated/` directory;
+generated suites/artifacts are reproducible from the one
+definition and drift-checked in SupraOps QA; authored inputs
+are neither. The census is derived from the tree at base and
+head by Policy Gate check (r) — no stored baseline or hand pin
+(the stated 2779 flat manual tests at #8621 is history, not a
+constant). Per-family manual counts never increase; total must
+strictly decrease on code/generated PRs while manual tests
+remain; docs-only PRs are exempt. Equivalence bar: per-test
+mapping (operation/invariant/generated IDs, titles preserved),
+assertion superset across principals/doors/verdicts/side
+effects, permission matrix, HITL and audit where the definition
+carries those fields, API/MCP parity; missing definition fields
+(#8578) are named exceptions, never silently claimed. Rename
+to a mirrored manual suite is not retirement; deletion/archive
+on generated equivalence is.
+
+## Automated Docker live proof (#8614)
+
+Merged is not live, and live proof is not a manual chat checklist.
+`scripts/ci/live-proof.mjs` (`npm run proof:live`) runs against the
+rebuilt Docker/compose system and consumes only generated surfaces:
+app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
+schemes, catalogue path documented), Scalar UI, and the served MCP
+catalogue compared set-equal with MCP protocol listing
+(tools/resources/prompts advertised == callable). Counts are read from
+the running system, never pinned. Catalogue/MCP auth is fail-closed:
+`LIVE_PROOF_TOKEN` or `LIVE_PROOF_COOKIE` must be supplied, a missing
+credential is a named failure, never a skip. Evidence is
+machine-readable JSON (`--evidence`); on failure an issue-ready summary
+(`--issue-body`) feeds the owned failure-issue loop in the SupraOps
+Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
+re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
+verdict, CTO generation owns the definitions/catalogue, SupraOps owns
+CI execution; lanes contribute harness slices, never a parallel gate.

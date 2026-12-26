@@ -11,7 +11,7 @@ One identity model — authentication once, authorization enforced at the door, 
 
 **Intent:** authenticate once, authorize at the door, stamp the actor on every consequential action. **Determinism:** deterministic — the same credential resolves to the same identity on every request. **Dispatch:** any door. **Residency:** as the identity store's (D1). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the one identity resolution per request, the enforced door, the actor stamped on run/audit records, the pin tests.
 
-The way is defined by #7320; its mechanism is the identity resolver + the door's auth mode (supravia-SW-4 contract) + SupraWho context ways; SupraSec owns IAAA. Added 2026-12-10 by #3837.
+The way is defined by #7320; its mechanism is the identity resolver + the door's auth mode (supravia-SW-4 contract) + SupraWho context ways; CISO owns IAAA. Added 2026-12-10 by #3837.
 
 ### The deterministic-only way (suprasec-SW-2)
 
@@ -76,3 +76,13 @@ change. #CAIO-quns
   declaration is a named defect class (identity #8261, profile
   #8556). Evidence: `tests/profile_drizzle_zod_8456.test.ts`,
   `tests/profile_projection_8556.test.ts`.
+
+## Way: broker credentials in identity (issue 8042)
+
+Broker credential storage, OAuth session, and account verification
+live in `src/supra/suprasec/core/identity/`, beside the existing
+broker OAuth modules; broker binding and config defaults stay in
+SupraTap and only credential references leave SupraSec. Enforcement:
+generated mirrored registry-parity contract and the SupraTap
+provider-homes contract proving no secret handling in the broker
+home.

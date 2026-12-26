@@ -1,7 +1,7 @@
 # SupraIVV design — independent verification & validation
 
 Status: design record, 2026-12-15. Capability: [`docs/supra/supraivv.md`](../../supra/supraivv.md).
-Program #7770 under #7665; SupraPod #7697 base;
+Program #7770 (SecHub/CISO-bhdm) under #7665; SupraPod #7697 base;
 mechanism #7748/PR #7761; governing way suprahub-SW-21.
 
 ## Problem
@@ -56,3 +56,38 @@ Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice �
   One gate, one CTO generation pipeline (#8163/#8116/#8612), SupraIVV
   verdict; no private generator/gate/census. Selector routing remains
   #7772/#7773.
+
+## Generated operation-contract tests (#8612)
+
+Design: `src/supra/supraops/generation/` — `Generator`
+contract (Strategy), `GeneratorRegistry` (one catalogue,
+duplicate registration fails closed), `GenerationRunner`
+(Template Method: runAll regenerates, check is the drift
+gate), and the `operationContractGenerator` module deriving
+seeded valid/invalid cases from the one zod schema's JSON
+Schema projection, plus invariants, alias/catalogue parity,
+and the default-deny permission matrix. Unsupported schema
+constructs and (in strict mode) missing security metadata
+fail closed named. `gen:all`/`gen:check` package scripts and
+the SupraOps QA runner step execute it in CI automatically.
+GoF Strategy/Template Method/Registry; SOLID SRP/OCP/DIP;
+GRASP Information Expert, Protected Variations. First
+consumer SupraTap (#8599/PR #8601); #8578-missing fields
+(persona/audience/tenant/HITL/audit/operationId) named as
+partials, strict fail-closed until they land.
+
+- **Manual census ratchet (#8643):** check (r) derives the manual
+  census (total + per-family) from the tree at base and head;
+  net growth and per-family growth fail named with counts, code/
+  generated PRs require a strict decrease, and each new generated
+  family pairs in the `Generation:` line with named retired
+  equivalent manual test(s) deleted/archived in the same PR.
+  Check (q) declaration is cross-checked against the delta.
+
+- **Automated live proof (#8614):** deterministic harness
+  `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
+  OpenAPI/Scalar, MCP listing); advertised == callable set equality,
+  counts derived from the running system, auth fail-closed, JSON
+  evidence + issue-ready failure summary for the CI failure loop.
+  Workflow wiring rides SupraOps Docker CI (#8548/#8549); no second
+  gate, generator, or hand-maintained endpoint list.
