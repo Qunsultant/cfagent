@@ -34,4 +34,7 @@ npm cache mount with locked sharing, prefer-offline, fetch
 retries/timeout, bounded install retry resuming from cache. Never a
 bare `npm ci` in an image — a transient network reset must cost
 minutes, never the whole build, and stages never re-download the
-same dependency tree in parallel.
+same dependency tree in parallel. The retry loop runs directly
+in the RUN shell: never wrap it in an inner `sh -c` and never
+escape its dollars — escaped arithmetic is a dash syntax error
+that kills the build before install starts (#8738).

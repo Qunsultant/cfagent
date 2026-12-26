@@ -91,7 +91,10 @@ retries/timeout, and a bounded 3-attempt install retry resuming from
 cache. A network reset (owner ECONNRESET after 4015s, 2026-12-25)
 retries the missing tarballs only; it never restarts the download
 from zero, and the runtime stage reuses build-stage downloads
-instead of re-downloading the same tree in parallel.
+instead of re-downloading the same tree in parallel. The retry
+loop runs directly in the RUN shell — no inner `sh -c`, no
+escaped dollars (#8738: escaped arithmetic is a dash syntax
+error and blocks the build before `npm ci` runs).
 
 ## Root layout (#8698)
 
