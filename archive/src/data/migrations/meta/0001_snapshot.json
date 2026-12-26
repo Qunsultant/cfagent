@@ -1,4 +1,5 @@
 {
+  "_superseded-by": "src/data/migrations/meta/20261226214246_snapshot.json",
   "id": "d59dd073-55a1-4a7d-b4fb-1aef08d859bc",
   "prevId": "e6a209d1-ccf5-41fb-b581-0b1e583b3799",
   "version": "6",
@@ -113,13 +114,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "account_bindings_user_login_broker_mode_account_type_scope_pk": {
-          "columns": [
-            "user_login",
-            "broker",
-            "mode",
-            "account_type",
-            "scope"
-          ],
+          "columns": ["user_login", "broker", "mode", "account_type", "scope"],
           "name": "account_bindings_user_login_broker_mode_account_type_scope_pk"
         }
       },
@@ -266,12 +261,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_approved_free_quota_counts_tenant_id_user_login_family_period_pk": {
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "family",
-            "period"
-          ],
+          "columns": ["tenant_id", "user_login", "family", "period"],
           "name": "agent_approved_free_quota_counts_tenant_id_user_login_family_period_pk"
         }
       },
@@ -557,17 +547,12 @@
       "indexes": {
         "agent_async_jobs_tenant_idx": {
           "name": "agent_async_jobs_tenant_idx",
-          "columns": [
-            "tenant_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["tenant_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "agent_async_jobs_parent_job_id_fk_idx": {
           "name": "agent_async_jobs_parent_job_id_fk_idx",
-          "columns": [
-            "parent_job_id"
-          ],
+          "columns": ["parent_job_id"],
           "isUnique": false
         }
       },
@@ -575,13 +560,9 @@
         "fk_agent_async_jobs_parent_job_id": {
           "name": "fk_agent_async_jobs_parent_job_id",
           "tableFrom": "agent_async_jobs",
-          "columnsFrom": [
-            "parent_job_id"
-          ],
+          "columnsFrom": ["parent_job_id"],
           "tableTo": "agent_async_jobs",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -653,18 +634,12 @@
       "indexes": {
         "agent_audit_chain_tenant_seq_idx": {
           "name": "agent_audit_chain_tenant_seq_idx",
-          "columns": [
-            "tenant_id",
-            "sequence"
-          ],
+          "columns": ["tenant_id", "sequence"],
           "isUnique": false
         },
         "agent_audit_chain_tenant_created_idx": {
           "name": "agent_audit_chain_tenant_created_idx",
-          "columns": [
-            "tenant_id",
-            "created_at_ms"
-          ],
+          "columns": ["tenant_id", "created_at_ms"],
           "isUnique": false
         }
       },
@@ -1034,9 +1009,7 @@
       "indexes": {
         "agent_bulk_moves_product_id_fk_idx": {
           "name": "agent_bulk_moves_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         }
       },
@@ -1044,13 +1017,9 @@
         "agent_bulk_moves_product_id_agent_products_id_fk": {
           "name": "agent_bulk_moves_product_id_agent_products_id_fk",
           "tableFrom": "agent_bulk_moves",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1143,31 +1112,22 @@
       "indexes": {
         "idx_bundle_entitlements_user": {
           "name": "idx_bundle_entitlements_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         },
         "idx_bundle_entitlements_purchase": {
           "name": "idx_bundle_entitlements_purchase",
-          "columns": [
-            "bundle_purchase_id"
-          ],
+          "columns": ["bundle_purchase_id"],
           "isUnique": false
         },
         "agent_bundle_entitlements_product_id_fk_idx": {
           "name": "agent_bundle_entitlements_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_bundle_entitlements_tenant_id_user_id_fk_idx": {
           "name": "agent_bundle_entitlements_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         }
       },
@@ -1175,41 +1135,27 @@
         "agent_bundle_entitlements_bundle_purchase_id_agent_bundle_purchases_id_fk": {
           "name": "agent_bundle_entitlements_bundle_purchase_id_agent_bundle_purchases_id_fk",
           "tableFrom": "agent_bundle_entitlements",
-          "columnsFrom": [
-            "bundle_purchase_id"
-          ],
+          "columnsFrom": ["bundle_purchase_id"],
           "tableTo": "agent_bundle_purchases",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_bundle_entitlements_product_id_agent_products_id_fk": {
           "name": "agent_bundle_entitlements_product_id_agent_products_id_fk",
           "tableFrom": "agent_bundle_entitlements",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_bundle_entitlements_user": {
           "name": "fk_agent_bundle_entitlements_user",
           "tableFrom": "agent_bundle_entitlements",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1337,24 +1283,17 @@
       "indexes": {
         "idx_bundle_purchases_user": {
           "name": "idx_bundle_purchases_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         },
         "agent_bundle_purchases_bundle_id_fk_idx": {
           "name": "agent_bundle_purchases_bundle_id_fk_idx",
-          "columns": [
-            "bundle_id"
-          ],
+          "columns": ["bundle_id"],
           "isUnique": false
         },
         "agent_bundle_purchases_tenant_id_user_id_fk_idx": {
           "name": "agent_bundle_purchases_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         }
       },
@@ -1362,28 +1301,18 @@
         "agent_bundle_purchases_bundle_id_agent_product_bundles_id_fk": {
           "name": "agent_bundle_purchases_bundle_id_agent_product_bundles_id_fk",
           "tableFrom": "agent_bundle_purchases",
-          "columnsFrom": [
-            "bundle_id"
-          ],
+          "columnsFrom": ["bundle_id"],
           "tableTo": "agent_product_bundles",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_bundle_purchases_user": {
           "name": "fk_agent_bundle_purchases_user",
           "tableFrom": "agent_bundle_purchases",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1553,12 +1482,7 @@
       "indexes": {
         "agent_calibration_decisions_tenant_actor_prompt_idx": {
           "name": "agent_calibration_decisions_tenant_actor_prompt_idx",
-          "columns": [
-            "tenant_id",
-            "actor_key",
-            "prompt_key",
-            "status"
-          ],
+          "columns": ["tenant_id", "actor_key", "prompt_key", "status"],
           "isUnique": false
         }
       },
@@ -1726,9 +1650,7 @@
       "indexes": {
         "idx_cfpay_channel_user": {
           "name": "idx_cfpay_channel_user",
-          "columns": [
-            "user_login"
-          ],
+          "columns": ["user_login"],
           "isUnique": false
         }
       },
@@ -1856,20 +1778,12 @@
       "indexes": {
         "agent_chain_audit_tenant_chain_idx": {
           "name": "agent_chain_audit_tenant_chain_idx",
-          "columns": [
-            "tenant_id",
-            "chain_id",
-            "\"occurred_at_ms\" desc"
-          ],
+          "columns": ["tenant_id", "chain_id", "\"occurred_at_ms\" desc"],
           "isUnique": false
         },
         "agent_chain_audit_tenant_kind_idx": {
           "name": "agent_chain_audit_tenant_kind_idx",
-          "columns": [
-            "tenant_id",
-            "event_kind",
-            "\"occurred_at_ms\" desc"
-          ],
+          "columns": ["tenant_id", "event_kind", "\"occurred_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -1877,15 +1791,9 @@
         "fk_agent_chain_audit_chain": {
           "name": "fk_agent_chain_audit_chain",
           "tableFrom": "agent_chain_audit",
-          "columnsFrom": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsFrom": ["tenant_id", "chain_id"],
           "tableTo": "agent_chain_identities",
-          "columnsTo": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsTo": ["tenant_id", "chain_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1923,10 +1831,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_chain_identities_tenant_id_chain_id_pk": {
-          "columns": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columns": ["tenant_id", "chain_id"],
           "name": "agent_chain_identities_tenant_id_chain_id_pk"
         }
       },
@@ -2031,11 +1936,7 @@
       "indexes": {
         "agent_chains_tenant_chain_idx": {
           "name": "agent_chains_tenant_chain_idx",
-          "columns": [
-            "tenant_id",
-            "chain_id",
-            "\"version\" desc"
-          ],
+          "columns": ["tenant_id", "chain_id", "\"version\" desc"],
           "isUnique": false
         }
       },
@@ -2043,15 +1944,9 @@
         "fk_agent_chains_chain": {
           "name": "fk_agent_chains_chain",
           "tableFrom": "agent_chains",
-          "columnsFrom": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsFrom": ["tenant_id", "chain_id"],
           "tableTo": "agent_chain_identities",
-          "columnsTo": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsTo": ["tenant_id", "chain_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2097,10 +1992,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_code_redemption_counts_code_id_redeemer_login_pk": {
-          "columns": [
-            "code_id",
-            "redeemer_login"
-          ],
+          "columns": ["code_id", "redeemer_login"],
           "name": "agent_code_redemption_counts_code_id_redeemer_login_pk"
         }
       },
@@ -2170,25 +2062,17 @@
       "indexes": {
         "agent_code_redemptions_code_login_idx": {
           "name": "agent_code_redemptions_code_login_idx",
-          "columns": [
-            "code_id",
-            "redeemer_login"
-          ],
+          "columns": ["code_id", "redeemer_login"],
           "isUnique": false
         },
         "agent_code_redemptions_login_idx": {
           "name": "agent_code_redemptions_login_idx",
-          "columns": [
-            "redeemer_login",
-            "created_at_ms"
-          ],
+          "columns": ["redeemer_login", "created_at_ms"],
           "isUnique": false
         },
         "agent_code_redemptions_product_id_fk_idx": {
           "name": "agent_code_redemptions_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         }
       },
@@ -2196,26 +2080,18 @@
         "agent_code_redemptions_code_id_agent_referral_codes_id_fk": {
           "name": "agent_code_redemptions_code_id_agent_referral_codes_id_fk",
           "tableFrom": "agent_code_redemptions",
-          "columnsFrom": [
-            "code_id"
-          ],
+          "columnsFrom": ["code_id"],
           "tableTo": "agent_referral_codes",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_code_redemptions_product_id_agent_products_id_fk": {
           "name": "agent_code_redemptions_product_id_agent_products_id_fk",
           "tableFrom": "agent_code_redemptions",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2387,10 +2263,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_conformance_cells_agent_key_dimension_pk": {
-          "columns": [
-            "agent_key",
-            "dimension"
-          ],
+          "columns": ["agent_key", "dimension"],
           "name": "agent_conformance_cells_agent_key_dimension_pk"
         }
       },
@@ -2460,25 +2333,17 @@
       "indexes": {
         "agent_credit_claims_user_family_created_idx": {
           "name": "agent_credit_claims_user_family_created_idx",
-          "columns": [
-            "user_id",
-            "family",
-            "created_at_ms"
-          ],
+          "columns": ["user_id", "family", "created_at_ms"],
           "isUnique": false
         },
         "agent_credit_claims_product_id_fk_idx": {
           "name": "agent_credit_claims_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_credit_claims_version_id_fk_idx": {
           "name": "agent_credit_claims_version_id_fk_idx",
-          "columns": [
-            "version_id"
-          ],
+          "columns": ["version_id"],
           "isUnique": false
         }
       },
@@ -2486,26 +2351,18 @@
         "agent_credit_claims_product_id_agent_products_id_fk": {
           "name": "agent_credit_claims_product_id_agent_products_id_fk",
           "tableFrom": "agent_credit_claims",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_credit_claims_version_id_product_versions_id_fk": {
           "name": "agent_credit_claims_version_id_product_versions_id_fk",
           "tableFrom": "agent_credit_claims",
-          "columnsFrom": [
-            "version_id"
-          ],
+          "columnsFrom": ["version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2544,13 +2401,9 @@
         "agent_credit_redemptions_credit_run_id_agent_credit_claims_credit_run_id_fk": {
           "name": "agent_credit_redemptions_credit_run_id_agent_credit_claims_credit_run_id_fk",
           "tableFrom": "agent_credit_redemptions",
-          "columnsFrom": [
-            "credit_run_id"
-          ],
+          "columnsFrom": ["credit_run_id"],
           "tableTo": "agent_credit_claims",
-          "columnsTo": [
-            "credit_run_id"
-          ],
+          "columnsTo": ["credit_run_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2700,33 +2553,22 @@
       "indexes": {
         "agent_data_captures_run_idx": {
           "name": "agent_data_captures_run_idx",
-          "columns": [
-            "tenant_id",
-            "run_id"
-          ],
+          "columns": ["tenant_id", "run_id"],
           "isUnique": false
         },
         "agent_data_captures_provider_idx": {
           "name": "agent_data_captures_provider_idx",
-          "columns": [
-            "tenant_id",
-            "provider_id"
-          ],
+          "columns": ["tenant_id", "provider_id"],
           "isUnique": false
         },
         "agent_data_captures_provider_id_fk_idx": {
           "name": "agent_data_captures_provider_id_fk_idx",
-          "columns": [
-            "provider_id"
-          ],
+          "columns": ["provider_id"],
           "isUnique": false
         },
         "agent_data_captures_tenant_id_user_login_fk_idx": {
           "name": "agent_data_captures_tenant_id_user_login_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -2734,28 +2576,18 @@
         "agent_data_captures_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_captures_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_captures",
-          "columnsFrom": [
-            "provider_id"
-          ],
+          "columnsFrom": ["provider_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_data_captures_user": {
           "name": "fk_agent_data_captures_user",
           "tableFrom": "agent_data_captures",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2814,16 +2646,12 @@
       "indexes": {
         "agent_data_provider_routes_primary_provider_id_fk_idx": {
           "name": "agent_data_provider_routes_primary_provider_id_fk_idx",
-          "columns": [
-            "primary_provider_id"
-          ],
+          "columns": ["primary_provider_id"],
           "isUnique": false
         },
         "agent_data_provider_routes_gap_fill_provider_id_fk_idx": {
           "name": "agent_data_provider_routes_gap_fill_provider_id_fk_idx",
-          "columns": [
-            "gap_fill_provider_id"
-          ],
+          "columns": ["gap_fill_provider_id"],
           "isUnique": false
         }
       },
@@ -2831,26 +2659,18 @@
         "agent_data_provider_routes_primary_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_provider_routes_primary_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_provider_routes",
-          "columnsFrom": [
-            "primary_provider_id"
-          ],
+          "columnsFrom": ["primary_provider_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_data_provider_routes_gap_fill_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_provider_routes_gap_fill_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_provider_routes",
-          "columnsFrom": [
-            "gap_fill_provider_id"
-          ],
+          "columnsFrom": ["gap_fill_provider_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2931,9 +2751,7 @@
       "indexes": {
         "agent_data_providers_precedence_idx": {
           "name": "agent_data_providers_precedence_idx",
-          "columns": [
-            "precedence"
-          ],
+          "columns": ["precedence"],
           "isUnique": false
         }
       },
@@ -3110,10 +2928,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_digest_sends_user_id_day_pk": {
-          "columns": [
-            "user_id",
-            "day"
-          ],
+          "columns": ["user_id", "day"],
           "name": "agent_digest_sends_user_id_day_pk"
         }
       },
@@ -3453,9 +3268,7 @@
       "indexes": {
         "agent_free_access_grants_login_idx": {
           "name": "agent_free_access_grants_login_idx",
-          "columns": [
-            "login"
-          ],
+          "columns": ["login"],
           "isUnique": false
         }
       },
@@ -3539,11 +3352,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_free_run_counts_user_login_family_month_pk": {
-          "columns": [
-            "user_login",
-            "family",
-            "month"
-          ],
+          "columns": ["user_login", "family", "month"],
           "name": "agent_free_run_counts_user_login_family_month_pk"
         }
       },
@@ -3627,12 +3436,7 @@
       "indexes": {
         "agent_governance_tenant_scope_idx": {
           "name": "agent_governance_tenant_scope_idx",
-          "columns": [
-            "tenant_id",
-            "scope",
-            "scope_id",
-            "\"set_at_ms\" desc"
-          ],
+          "columns": ["tenant_id", "scope", "scope_id", "\"set_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -3767,20 +3571,14 @@
       "indexes": {
         "agent_iv_history_symbol_date_idx": {
           "name": "agent_iv_history_symbol_date_idx",
-          "columns": [
-            "symbol",
-            "\"date\" desc"
-          ],
+          "columns": ["symbol", "\"date\" desc"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_iv_history_symbol_date_pk": {
-          "columns": [
-            "symbol",
-            "date"
-          ],
+          "columns": ["symbol", "date"],
           "name": "agent_iv_history_symbol_date_pk"
         }
       },
@@ -3923,38 +3721,27 @@
       "indexes": {
         "agent_journal_entries_tenant_account_idx": {
           "name": "agent_journal_entries_tenant_account_idx",
-          "columns": [
-            "tenant_id",
-            "account_code"
-          ],
+          "columns": ["tenant_id", "account_code"],
           "isUnique": false
         },
         "agent_journal_entries_ref_idx": {
           "name": "agent_journal_entries_ref_idx",
-          "columns": [
-            "transaction_ref"
-          ],
+          "columns": ["transaction_ref"],
           "isUnique": false
         },
         "agent_journal_entries_account_code_fk_idx": {
           "name": "agent_journal_entries_account_code_fk_idx",
-          "columns": [
-            "account_code"
-          ],
+          "columns": ["account_code"],
           "isUnique": false
         },
         "agent_journal_entries_product_id_fk_idx": {
           "name": "agent_journal_entries_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_journal_entries_version_id_fk_idx": {
           "name": "agent_journal_entries_version_id_fk_idx",
-          "columns": [
-            "version_id"
-          ],
+          "columns": ["version_id"],
           "isUnique": false
         }
       },
@@ -3962,39 +3749,27 @@
         "agent_journal_entries_account_code_agent_journal_accounts_code_fk": {
           "name": "agent_journal_entries_account_code_agent_journal_accounts_code_fk",
           "tableFrom": "agent_journal_entries",
-          "columnsFrom": [
-            "account_code"
-          ],
+          "columnsFrom": ["account_code"],
           "tableTo": "agent_journal_accounts",
-          "columnsTo": [
-            "code"
-          ],
+          "columnsTo": ["code"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_journal_entries_product_id_agent_products_id_fk": {
           "name": "agent_journal_entries_product_id_agent_products_id_fk",
           "tableFrom": "agent_journal_entries",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_journal_entries_version_id_product_versions_id_fk": {
           "name": "agent_journal_entries_version_id_product_versions_id_fk",
           "tableFrom": "agent_journal_entries",
-          "columnsFrom": [
-            "version_id"
-          ],
+          "columnsFrom": ["version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4080,26 +3855,14 @@
       "indexes": {
         "agent_market_edges_tenant_from_idx": {
           "name": "agent_market_edges_tenant_from_idx",
-          "columns": [
-            "tenant_id",
-            "from_type",
-            "from_key",
-            "relation"
-          ],
+          "columns": ["tenant_id", "from_type", "from_key", "relation"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_market_edges_tenant_id_from_type_from_key_relation_to_type_to_key_pk": {
-          "columns": [
-            "tenant_id",
-            "from_type",
-            "from_key",
-            "relation",
-            "to_type",
-            "to_key"
-          ],
+          "columns": ["tenant_id", "from_type", "from_key", "relation", "to_type", "to_key"],
           "name": "agent_market_edges_tenant_id_from_type_from_key_relation_to_type_to_key_pk"
         }
       },
@@ -4155,22 +3918,14 @@
       "indexes": {
         "agent_market_nodes_tenant_type_idx": {
           "name": "agent_market_nodes_tenant_type_idx",
-          "columns": [
-            "tenant_id",
-            "node_type",
-            "node_key"
-          ],
+          "columns": ["tenant_id", "node_type", "node_key"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_market_nodes_tenant_id_node_type_node_key_pk": {
-          "columns": [
-            "tenant_id",
-            "node_type",
-            "node_key"
-          ],
+          "columns": ["tenant_id", "node_type", "node_key"],
           "name": "agent_market_nodes_tenant_id_node_type_node_key_pk"
         }
       },
@@ -4275,18 +4030,12 @@
       "indexes": {
         "agent_mcp_jobs_owner_created_idx": {
           "name": "agent_mcp_jobs_owner_created_idx",
-          "columns": [
-            "owner_login",
-            "\"created_at_ms\" desc"
-          ],
+          "columns": ["owner_login", "\"created_at_ms\" desc"],
           "isUnique": false
         },
         "agent_mcp_jobs_receipt_created_idx": {
           "name": "agent_mcp_jobs_receipt_created_idx",
-          "columns": [
-            "receipt_hash",
-            "\"created_at_ms\" desc"
-          ],
+          "columns": ["receipt_hash", "\"created_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -4338,10 +4087,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_mcp_settings_scope_id_setting_key_pk": {
-          "columns": [
-            "scope_id",
-            "setting_key"
-          ],
+          "columns": ["scope_id", "setting_key"],
           "name": "agent_mcp_settings_scope_id_setting_key_pk"
         }
       },
@@ -4460,20 +4206,14 @@
       "indexes": {
         "agent_mesh_eval_results_task_idx": {
           "name": "agent_mesh_eval_results_task_idx",
-          "columns": [
-            "task_id",
-            "started_at_ms"
-          ],
+          "columns": ["task_id", "started_at_ms"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_mesh_eval_results_run_id_task_id_pk": {
-          "columns": [
-            "run_id",
-            "task_id"
-          ],
+          "columns": ["run_id", "task_id"],
           "name": "agent_mesh_eval_results_run_id_task_id_pk"
         }
       },
@@ -4585,18 +4325,12 @@
       "indexes": {
         "agent_mesh_proposals_signal_idx": {
           "name": "agent_mesh_proposals_signal_idx",
-          "columns": [
-            "signal_key",
-            "created_at_ms"
-          ],
+          "columns": ["signal_key", "created_at_ms"],
           "isUnique": false
         },
         "agent_mesh_proposals_state_idx": {
           "name": "agent_mesh_proposals_state_idx",
-          "columns": [
-            "state",
-            "created_at_ms"
-          ],
+          "columns": ["state", "created_at_ms"],
           "isUnique": false
         }
       },
@@ -4689,20 +4423,14 @@
       "indexes": {
         "agent_mesh_trace_hops_trace_idx": {
           "name": "agent_mesh_trace_hops_trace_idx",
-          "columns": [
-            "trace_id",
-            "timestamp_ms"
-          ],
+          "columns": ["trace_id", "timestamp_ms"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_mesh_trace_hops_trace_id_span_id_pk": {
-          "columns": [
-            "trace_id",
-            "span_id"
-          ],
+          "columns": ["trace_id", "span_id"],
           "name": "agent_mesh_trace_hops_trace_id_span_id_pk"
         }
       },
@@ -4863,38 +4591,27 @@
       "indexes": {
         "agent_native_ledger_rows_session_action_idx": {
           "name": "agent_native_ledger_rows_session_action_idx",
-          "columns": [
-            "session_id",
-            "action"
-          ],
+          "columns": ["session_id", "action"],
           "isUnique": true
         },
         "agent_native_ledger_rows_tenant_idx": {
           "name": "agent_native_ledger_rows_tenant_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "agent_native_ledger_rows_run_idx": {
           "name": "agent_native_ledger_rows_run_idx",
-          "columns": [
-            "run_request_id"
-          ],
+          "columns": ["run_request_id"],
           "isUnique": false
         },
         "agent_native_ledger_rows_product_id_fk_idx": {
           "name": "agent_native_ledger_rows_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_native_ledger_rows_version_id_fk_idx": {
           "name": "agent_native_ledger_rows_version_id_fk_idx",
-          "columns": [
-            "version_id"
-          ],
+          "columns": ["version_id"],
           "isUnique": false
         }
       },
@@ -4902,26 +4619,18 @@
         "agent_native_ledger_rows_product_id_agent_products_id_fk": {
           "name": "agent_native_ledger_rows_product_id_agent_products_id_fk",
           "tableFrom": "agent_native_ledger_rows",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_native_ledger_rows_version_id_product_versions_id_fk": {
           "name": "agent_native_ledger_rows_version_id_product_versions_id_fk",
           "tableFrom": "agent_native_ledger_rows",
-          "columnsFrom": [
-            "version_id"
-          ],
+          "columnsFrom": ["version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5055,18 +4764,12 @@
       "indexes": {
         "agent_nav_presets_user_name_idx": {
           "name": "agent_nav_presets_user_name_idx",
-          "columns": [
-            "user_id",
-            "name"
-          ],
+          "columns": ["user_id", "name"],
           "isUnique": true
         },
         "agent_nav_presets_user_idx": {
           "name": "agent_nav_presets_user_idx",
-          "columns": [
-            "user_id",
-            "\"updated_at_ms\" desc"
-          ],
+          "columns": ["user_id", "\"updated_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -5162,9 +4865,7 @@
       "indexes": {
         "agent_nav_user_allowlists_tenant_idx": {
           "name": "agent_nav_user_allowlists_tenant_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -5254,10 +4955,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_offer_suppressions_login_trigger_pk": {
-          "columns": [
-            "login",
-            "trigger"
-          ],
+          "columns": ["login", "trigger"],
           "name": "agent_offer_suppressions_login_trigger_pk"
         }
       },
@@ -5597,9 +5295,7 @@
       "indexes": {
         "idx_mas_policy_verdicts_created": {
           "name": "idx_mas_policy_verdicts_created",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -5701,11 +5397,7 @@
       "indexes": {
         "agent_price_catalogue_product_segment_version_idx": {
           "name": "agent_price_catalogue_product_segment_version_idx",
-          "columns": [
-            "product_id",
-            "segment",
-            "version"
-          ],
+          "columns": ["product_id", "segment", "version"],
           "isUnique": true
         }
       },
@@ -5955,10 +5647,7 @@
       "indexes": {
         "agent_proposal_transitions_proposal_idx": {
           "name": "agent_proposal_transitions_proposal_idx",
-          "columns": [
-            "proposal_id",
-            "created_at_ms"
-          ],
+          "columns": ["proposal_id", "created_at_ms"],
           "isUnique": false
         }
       },
@@ -5966,13 +5655,9 @@
         "agent_proposal_transitions_proposal_id_agent_proposals_id_fk": {
           "name": "agent_proposal_transitions_proposal_id_agent_proposals_id_fk",
           "tableFrom": "agent_proposal_transitions",
-          "columnsFrom": [
-            "proposal_id"
-          ],
+          "columnsFrom": ["proposal_id"],
           "tableTo": "agent_proposals",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6044,10 +5729,7 @@
       "indexes": {
         "agent_proposals_state_idx": {
           "name": "agent_proposals_state_idx",
-          "columns": [
-            "state",
-            "\"updated_at_ms\" desc"
-          ],
+          "columns": ["state", "\"updated_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -6098,10 +5780,7 @@
       "indexes": {
         "agent_referral_attributions_referrer_idx": {
           "name": "agent_referral_attributions_referrer_idx",
-          "columns": [
-            "referrer_user_id",
-            "created_at_ms"
-          ],
+          "columns": ["referrer_user_id", "created_at_ms"],
           "isUnique": false
         }
       },
@@ -6217,9 +5896,7 @@
       "indexes": {
         "agent_referral_code_rules_product_id_fk_idx": {
           "name": "agent_referral_code_rules_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         }
       },
@@ -6227,13 +5904,9 @@
         "agent_referral_code_rules_product_id_agent_products_id_fk": {
           "name": "agent_referral_code_rules_product_id_agent_products_id_fk",
           "tableFrom": "agent_referral_code_rules",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6369,46 +6042,32 @@
       "indexes": {
         "agent_referral_codes_code_hash_unique": {
           "name": "agent_referral_codes_code_hash_unique",
-          "columns": [
-            "code_hash"
-          ],
+          "columns": ["code_hash"],
           "isUnique": true
         },
         "agent_referral_codes_rule_idx": {
           "name": "agent_referral_codes_rule_idx",
-          "columns": [
-            "rule_id"
-          ],
+          "columns": ["rule_id"],
           "isUnique": false
         },
         "agent_referral_codes_issuer_idx": {
           "name": "agent_referral_codes_issuer_idx",
-          "columns": [
-            "issuer_login"
-          ],
+          "columns": ["issuer_login"],
           "isUnique": false
         },
         "agent_referral_codes_product_id_fk_idx": {
           "name": "agent_referral_codes_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_referral_codes_tenant_id_issuer_login_fk_idx": {
           "name": "agent_referral_codes_tenant_id_issuer_login_fk_idx",
-          "columns": [
-            "tenant_id",
-            "issuer_login"
-          ],
+          "columns": ["tenant_id", "issuer_login"],
           "isUnique": false
         },
         "agent_referral_codes_tenant_id_referrer_user_id_fk_idx": {
           "name": "agent_referral_codes_tenant_id_referrer_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "referrer_user_id"
-          ],
+          "columns": ["tenant_id", "referrer_user_id"],
           "isUnique": false
         }
       },
@@ -6416,56 +6075,36 @@
         "agent_referral_codes_rule_id_agent_referral_code_rules_id_fk": {
           "name": "agent_referral_codes_rule_id_agent_referral_code_rules_id_fk",
           "tableFrom": "agent_referral_codes",
-          "columnsFrom": [
-            "rule_id"
-          ],
+          "columnsFrom": ["rule_id"],
           "tableTo": "agent_referral_code_rules",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_referral_codes_product_id_agent_products_id_fk": {
           "name": "agent_referral_codes_product_id_agent_products_id_fk",
           "tableFrom": "agent_referral_codes",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_referral_codes_issuer": {
           "name": "fk_agent_referral_codes_issuer",
           "tableFrom": "agent_referral_codes",
-          "columnsFrom": [
-            "tenant_id",
-            "issuer_login"
-          ],
+          "columnsFrom": ["tenant_id", "issuer_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_referral_codes_referrer": {
           "name": "fk_agent_referral_codes_referrer",
           "tableFrom": "agent_referral_codes",
-          "columnsFrom": [
-            "tenant_id",
-            "referrer_user_id"
-          ],
+          "columnsFrom": ["tenant_id", "referrer_user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6551,33 +6190,22 @@
       "indexes": {
         "agent_referral_earnings_referred_idx": {
           "name": "agent_referral_earnings_referred_idx",
-          "columns": [
-            "referred_user_id"
-          ],
+          "columns": ["referred_user_id"],
           "isUnique": true
         },
         "agent_referral_earnings_referrer_idx": {
           "name": "agent_referral_earnings_referrer_idx",
-          "columns": [
-            "referrer_user_id",
-            "earned_at_ms"
-          ],
+          "columns": ["referrer_user_id", "earned_at_ms"],
           "isUnique": false
         },
         "agent_referral_earnings_tenant_id_referrer_user_id_fk_idx": {
           "name": "agent_referral_earnings_tenant_id_referrer_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "referrer_user_id"
-          ],
+          "columns": ["tenant_id", "referrer_user_id"],
           "isUnique": false
         },
         "agent_referral_earnings_tenant_id_referred_user_id_fk_idx": {
           "name": "agent_referral_earnings_tenant_id_referred_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "referred_user_id"
-          ],
+          "columns": ["tenant_id", "referred_user_id"],
           "isUnique": false
         }
       },
@@ -6585,30 +6213,18 @@
         "fk_agent_referral_earnings_referrer": {
           "name": "fk_agent_referral_earnings_referrer",
           "tableFrom": "agent_referral_earnings",
-          "columnsFrom": [
-            "tenant_id",
-            "referrer_user_id"
-          ],
+          "columnsFrom": ["tenant_id", "referrer_user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_referral_earnings_referred": {
           "name": "fk_agent_referral_earnings_referred",
           "tableFrom": "agent_referral_earnings",
-          "columnsFrom": [
-            "tenant_id",
-            "referred_user_id"
-          ],
+          "columnsFrom": ["tenant_id", "referred_user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6801,17 +6417,12 @@
       "indexes": {
         "agent_referral_trial_extensions_referrer_idx": {
           "name": "agent_referral_trial_extensions_referrer_idx",
-          "columns": [
-            "referrer_user_id",
-            "granted_at_ms"
-          ],
+          "columns": ["referrer_user_id", "granted_at_ms"],
           "isUnique": false
         },
         "agent_referral_trial_extensions_referred_idx": {
           "name": "agent_referral_trial_extensions_referred_idx",
-          "columns": [
-            "referred_user_id"
-          ],
+          "columns": ["referred_user_id"],
           "isUnique": false
         }
       },
@@ -7144,17 +6755,12 @@
       "indexes": {
         "agent_refunds_subscription_id_fk_idx": {
           "name": "agent_refunds_subscription_id_fk_idx",
-          "columns": [
-            "subscription_id"
-          ],
+          "columns": ["subscription_id"],
           "isUnique": false
         },
         "agent_refunds_tenant_id_user_id_fk_idx": {
           "name": "agent_refunds_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         }
       },
@@ -7162,28 +6768,18 @@
         "agent_refunds_subscription_id_agent_subscriptions_id_fk": {
           "name": "agent_refunds_subscription_id_agent_subscriptions_id_fk",
           "tableFrom": "agent_refunds",
-          "columnsFrom": [
-            "subscription_id"
-          ],
+          "columnsFrom": ["subscription_id"],
           "tableTo": "agent_subscriptions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_refunds_user": {
           "name": "fk_agent_refunds_user",
           "tableFrom": "agent_refunds",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -7269,48 +6865,32 @@
       "indexes": {
         "mas_report_confirmations_created_at_idx": {
           "name": "mas_report_confirmations_created_at_idx",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         },
         "mas_report_confirmations_report_id_idx": {
           "name": "mas_report_confirmations_report_id_idx",
-          "columns": [
-            "report_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["report_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_report_confirmations_tenant_id": {
           "name": "idx_mas_report_confirmations_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_report_confirmations_tenant_created_by": {
           "name": "idx_mas_report_confirmations_tenant_created_by",
-          "columns": [
-            "tenant_id",
-            "created_by"
-          ],
+          "columns": ["tenant_id", "created_by"],
           "isUnique": false
         },
         "idx_mas_report_confirmations_tenant_decided_by": {
           "name": "idx_mas_report_confirmations_tenant_decided_by",
-          "columns": [
-            "tenant_id",
-            "decided_by"
-          ],
+          "columns": ["tenant_id", "decided_by"],
           "isUnique": false
         },
         "idx_mas_report_confirmations_tenant_report": {
           "name": "idx_mas_report_confirmations_tenant_report",
-          "columns": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columns": ["tenant_id", "report_id"],
           "isUnique": false
         }
       },
@@ -7318,58 +6898,36 @@
         "mas_report_confirmations_tenant_id_tenants_id_fk": {
           "name": "mas_report_confirmations_tenant_id_tenants_id_fk",
           "tableFrom": "mas_report_confirmations",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_report_confirmations_created_by": {
           "name": "fk_mas_report_confirmations_created_by",
           "tableFrom": "mas_report_confirmations",
-          "columnsFrom": [
-            "tenant_id",
-            "created_by"
-          ],
+          "columnsFrom": ["tenant_id", "created_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_report_confirmations_decided_by": {
           "name": "fk_mas_report_confirmations_decided_by",
           "tableFrom": "mas_report_confirmations",
-          "columnsFrom": [
-            "tenant_id",
-            "decided_by"
-          ],
+          "columnsFrom": ["tenant_id", "decided_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_report_confirmations_report": {
           "name": "fk_mas_report_confirmations_report",
           "tableFrom": "mas_report_confirmations",
-          "columnsFrom": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsFrom": ["tenant_id", "report_id"],
           "tableTo": "agent_report_identities",
-          "columnsTo": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsTo": ["tenant_id", "report_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -7407,10 +6965,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_report_identities_tenant_id_report_id_pk": {
-          "columns": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columns": ["tenant_id", "report_id"],
           "name": "agent_report_identities_tenant_id_report_id_pk"
         }
       },
@@ -7550,20 +7105,12 @@
       "indexes": {
         "agent_reports_tenant_report_idx": {
           "name": "agent_reports_tenant_report_idx",
-          "columns": [
-            "tenant_id",
-            "report_id",
-            "\"version\" desc"
-          ],
+          "columns": ["tenant_id", "report_id", "\"version\" desc"],
           "isUnique": false
         },
         "agent_reports_tenant_user_idx": {
           "name": "agent_reports_tenant_user_idx",
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "\"created_at_ms\" desc"
-          ],
+          "columns": ["tenant_id", "user_login", "\"created_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -7571,41 +7118,25 @@
         "fk_agent_reports_user": {
           "name": "fk_agent_reports_user",
           "tableFrom": "agent_reports",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_reports_report": {
           "name": "fk_agent_reports_report",
           "tableFrom": "agent_reports",
-          "columnsFrom": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsFrom": ["tenant_id", "report_id"],
           "tableTo": "agent_report_identities",
-          "columnsTo": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsTo": ["tenant_id", "report_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
         "agent_reports_tenant_id_report_id_version_pk": {
-          "columns": [
-            "tenant_id",
-            "report_id",
-            "version"
-          ],
+          "columns": ["tenant_id", "report_id", "version"],
           "name": "agent_reports_tenant_id_report_id_version_pk"
         }
       },
@@ -7756,16 +7287,12 @@
       "indexes": {
         "agent_runs_pack_drafts_version_id_fk_idx": {
           "name": "agent_runs_pack_drafts_version_id_fk_idx",
-          "columns": [
-            "version_id"
-          ],
+          "columns": ["version_id"],
           "isUnique": false
         },
         "agent_runs_pack_drafts_product_id_fk_idx": {
           "name": "agent_runs_pack_drafts_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         }
       },
@@ -7773,26 +7300,18 @@
         "agent_runs_pack_drafts_version_id_product_versions_id_fk": {
           "name": "agent_runs_pack_drafts_version_id_product_versions_id_fk",
           "tableFrom": "agent_runs_pack_drafts",
-          "columnsFrom": [
-            "version_id"
-          ],
+          "columnsFrom": ["version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_runs_pack_drafts_product_id_agent_products_id_fk": {
           "name": "agent_runs_pack_drafts_product_id_agent_products_id_fk",
           "tableFrom": "agent_runs_pack_drafts",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -8054,12 +7573,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_shard_jobs_tenant_id_chain_id_job_key_version_pk": {
-          "columns": [
-            "tenant_id",
-            "chain_id",
-            "job_key",
-            "version"
-          ],
+          "columns": ["tenant_id", "chain_id", "job_key", "version"],
           "name": "agent_shard_jobs_tenant_id_chain_id_job_key_version_pk"
         }
       },
@@ -8248,11 +7762,7 @@
       "indexes": {
         "agent_subscription_plans_product_segment_version_idx": {
           "name": "agent_subscription_plans_product_segment_version_idx",
-          "columns": [
-            "product_id",
-            "segment",
-            "version"
-          ],
+          "columns": ["product_id", "segment", "version"],
           "isUnique": true
         }
       },
@@ -8260,13 +7770,9 @@
         "agent_subscription_plans_product_id_agent_products_id_fk": {
           "name": "agent_subscription_plans_product_id_agent_products_id_fk",
           "tableFrom": "agent_subscription_plans",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -8394,39 +7900,27 @@
       "indexes": {
         "agent_subscriptions_payment_ref_idx": {
           "name": "agent_subscriptions_payment_ref_idx",
-          "columns": [
-            "provider_payment_ref"
-          ],
+          "columns": ["provider_payment_ref"],
           "isUnique": true
         },
         "agent_subscriptions_user_created_idx": {
           "name": "agent_subscriptions_user_created_idx",
-          "columns": [
-            "user_id",
-            "created_at_ms"
-          ],
+          "columns": ["user_id", "created_at_ms"],
           "isUnique": false
         },
         "agent_subscriptions_provider_subscription_idx": {
           "name": "agent_subscriptions_provider_subscription_idx",
-          "columns": [
-            "provider_subscription_id"
-          ],
+          "columns": ["provider_subscription_id"],
           "isUnique": true
         },
         "agent_subscriptions_plan_id_fk_idx": {
           "name": "agent_subscriptions_plan_id_fk_idx",
-          "columns": [
-            "plan_id"
-          ],
+          "columns": ["plan_id"],
           "isUnique": false
         },
         "agent_subscriptions_tenant_id_user_id_fk_idx": {
           "name": "agent_subscriptions_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         }
       },
@@ -8434,28 +7928,18 @@
         "agent_subscriptions_plan_id_agent_subscription_plans_id_fk": {
           "name": "agent_subscriptions_plan_id_agent_subscription_plans_id_fk",
           "tableFrom": "agent_subscriptions",
-          "columnsFrom": [
-            "plan_id"
-          ],
+          "columnsFrom": ["plan_id"],
           "tableTo": "agent_subscription_plans",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_subscriptions_user": {
           "name": "fk_agent_subscriptions_user",
           "tableFrom": "agent_subscriptions",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -8569,11 +8053,7 @@
       "indexes": {
         "agent_synthesized_schedules_tenant_schedule_idx": {
           "name": "agent_synthesized_schedules_tenant_schedule_idx",
-          "columns": [
-            "tenant_id",
-            "schedule_id",
-            "\"version\" desc"
-          ],
+          "columns": ["tenant_id", "schedule_id", "\"version\" desc"],
           "isUnique": false
         }
       },
@@ -8673,17 +8153,12 @@
       "indexes": {
         "agent_synthesized_source_tenant_id_idx": {
           "name": "agent_synthesized_source_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "agent_synthesized_source_tenant_status_idx": {
           "name": "agent_synthesized_source_tenant_status_idx",
-          "columns": [
-            "tenant_id",
-            "status"
-          ],
+          "columns": ["tenant_id", "status"],
           "isUnique": false
         }
       },
@@ -8980,34 +8455,22 @@
       "indexes": {
         "agent_thesis_realizations_tenant_evaluated_idx": {
           "name": "agent_thesis_realizations_tenant_evaluated_idx",
-          "columns": [
-            "tenant_id",
-            "\"evaluated_at_ms\" desc"
-          ],
+          "columns": ["tenant_id", "\"evaluated_at_ms\" desc"],
           "isUnique": false
         },
         "agent_thesis_realizations_tenant_thesis_idx": {
           "name": "agent_thesis_realizations_tenant_thesis_idx",
-          "columns": [
-            "tenant_id",
-            "thesis"
-          ],
+          "columns": ["tenant_id", "thesis"],
           "isUnique": false
         },
         "agent_thesis_realizations_tenant_id_chain_id_fk_idx": {
           "name": "agent_thesis_realizations_tenant_id_chain_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columns": ["tenant_id", "chain_id"],
           "isUnique": false
         },
         "agent_thesis_realizations_tenant_id_report_id_fk_idx": {
           "name": "agent_thesis_realizations_tenant_id_report_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columns": ["tenant_id", "report_id"],
           "isUnique": false
         }
       },
@@ -9015,40 +8478,25 @@
         "fk_agent_thesis_realizations_chain": {
           "name": "fk_agent_thesis_realizations_chain",
           "tableFrom": "agent_thesis_realizations",
-          "columnsFrom": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsFrom": ["tenant_id", "chain_id"],
           "tableTo": "agent_chain_identities",
-          "columnsTo": [
-            "tenant_id",
-            "chain_id"
-          ],
+          "columnsTo": ["tenant_id", "chain_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_thesis_realizations_report": {
           "name": "fk_agent_thesis_realizations_report",
           "tableFrom": "agent_thesis_realizations",
-          "columnsFrom": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsFrom": ["tenant_id", "report_id"],
           "tableTo": "agent_report_identities",
-          "columnsTo": [
-            "tenant_id",
-            "report_id"
-          ],
+          "columnsTo": ["tenant_id", "report_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
         "agent_thesis_realizations_tenant_id_outcome_id_pk": {
-          "columns": [
-            "tenant_id",
-            "outcome_id"
-          ],
+          "columns": ["tenant_id", "outcome_id"],
           "name": "agent_thesis_realizations_tenant_id_outcome_id_pk"
         }
       },
@@ -9146,9 +8594,7 @@
       "indexes": {
         "idx_top_up_user": {
           "name": "idx_top_up_user",
-          "columns": [
-            "user_login"
-          ],
+          "columns": ["user_login"],
           "isUnique": false
         }
       },
@@ -9248,18 +8694,12 @@
       "indexes": {
         "agent_trace_records_correlation_idx": {
           "name": "agent_trace_records_correlation_idx",
-          "columns": [
-            "correlation_id",
-            "occurred_at_ms"
-          ],
+          "columns": ["correlation_id", "occurred_at_ms"],
           "isUnique": false
         },
         "agent_trace_records_agent_idx": {
           "name": "agent_trace_records_agent_idx",
-          "columns": [
-            "acting_agent",
-            "\"occurred_at_ms\" desc"
-          ],
+          "columns": ["acting_agent", "\"occurred_at_ms\" desc"],
           "isUnique": false
         }
       },
@@ -9338,18 +8778,12 @@
       "indexes": {
         "agent_usage_events_tenant_idx": {
           "name": "agent_usage_events_tenant_idx",
-          "columns": [
-            "tenant_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["tenant_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "agent_usage_events_user_idx": {
           "name": "agent_usage_events_user_idx",
-          "columns": [
-            "user_login",
-            "\"created_at\" desc"
-          ],
+          "columns": ["user_login", "\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -9442,20 +8876,14 @@
       "indexes": {
         "agent_user_profiles_login_tenant_idx": {
           "name": "agent_user_profiles_login_tenant_idx",
-          "columns": [
-            "user_login",
-            "tenant_id"
-          ],
+          "columns": ["user_login", "tenant_id"],
           "isUnique": true
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_user_profiles_internal_user_id_tenant_id_pk": {
-          "columns": [
-            "internal_user_id",
-            "tenant_id"
-          ],
+          "columns": ["internal_user_id", "tenant_id"],
           "name": "agent_user_profiles_internal_user_id_tenant_id_pk"
         }
       },
@@ -9546,39 +8974,27 @@
       "indexes": {
         "agent_version_moves_bulk_user_idx": {
           "name": "agent_version_moves_bulk_user_idx",
-          "columns": [
-            "bulk_move_id",
-            "user_id"
-          ],
+          "columns": ["bulk_move_id", "user_id"],
           "isUnique": true
         },
         "agent_version_moves_from_version_id_fk_idx": {
           "name": "agent_version_moves_from_version_id_fk_idx",
-          "columns": [
-            "from_version_id"
-          ],
+          "columns": ["from_version_id"],
           "isUnique": false
         },
         "agent_version_moves_to_version_id_fk_idx": {
           "name": "agent_version_moves_to_version_id_fk_idx",
-          "columns": [
-            "to_version_id"
-          ],
+          "columns": ["to_version_id"],
           "isUnique": false
         },
         "agent_version_moves_product_id_fk_idx": {
           "name": "agent_version_moves_product_id_fk_idx",
-          "columns": [
-            "product_id"
-          ],
+          "columns": ["product_id"],
           "isUnique": false
         },
         "agent_version_moves_tenant_id_user_id_fk_idx": {
           "name": "agent_version_moves_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         }
       },
@@ -9586,67 +9002,45 @@
         "agent_version_moves_bulk_move_id_agent_bulk_moves_id_fk": {
           "name": "agent_version_moves_bulk_move_id_agent_bulk_moves_id_fk",
           "tableFrom": "agent_version_moves",
-          "columnsFrom": [
-            "bulk_move_id"
-          ],
+          "columnsFrom": ["bulk_move_id"],
           "tableTo": "agent_bulk_moves",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_version_moves_product_id_agent_products_id_fk": {
           "name": "agent_version_moves_product_id_agent_products_id_fk",
           "tableFrom": "agent_version_moves",
-          "columnsFrom": [
-            "product_id"
-          ],
+          "columnsFrom": ["product_id"],
           "tableTo": "agent_products",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_version_moves_from_version_id_product_versions_id_fk": {
           "name": "agent_version_moves_from_version_id_product_versions_id_fk",
           "tableFrom": "agent_version_moves",
-          "columnsFrom": [
-            "from_version_id"
-          ],
+          "columnsFrom": ["from_version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "agent_version_moves_to_version_id_product_versions_id_fk": {
           "name": "agent_version_moves_to_version_id_product_versions_id_fk",
           "tableFrom": "agent_version_moves",
-          "columnsFrom": [
-            "to_version_id"
-          ],
+          "columnsFrom": ["to_version_id"],
           "tableTo": "product_versions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_agent_version_moves_user": {
           "name": "fk_agent_version_moves_user",
           "tableFrom": "agent_version_moves",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -9725,20 +9119,14 @@
       "indexes": {
         "agent_work_item_events_kind_idx": {
           "name": "agent_work_item_events_kind_idx",
-          "columns": [
-            "kind",
-            "\"occurred_at_ms\" desc"
-          ],
+          "columns": ["kind", "\"occurred_at_ms\" desc"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "agent_work_item_events_source_external_id_pk": {
-          "columns": [
-            "source",
-            "external_id"
-          ],
+          "columns": ["source", "external_id"],
           "name": "agent_work_item_events_source_external_id_pk"
         }
       },
@@ -9832,24 +9220,17 @@
       "indexes": {
         "idx_mas_discovery_runs_created_at": {
           "name": "idx_mas_discovery_runs_created_at",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_discovery_runs_tenant_id": {
           "name": "idx_mas_discovery_runs_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_discovery_runs_tenant_user_login": {
           "name": "idx_mas_discovery_runs_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -9857,28 +9238,18 @@
         "mas_discovery_runs_tenant_id_tenants_id_fk": {
           "name": "mas_discovery_runs_tenant_id_tenants_id_fk",
           "tableFrom": "mas_discovery_runs",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_discovery_runs_user_login": {
           "name": "fk_mas_discovery_runs_user_login",
           "tableFrom": "mas_discovery_runs",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -9974,16 +9345,12 @@
       "indexes": {
         "iaaa_access_requests_tenant_id_idx": {
           "name": "iaaa_access_requests_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "iaaa_access_requests_status_idx": {
           "name": "iaaa_access_requests_status_idx",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         }
       },
@@ -10107,16 +9474,12 @@
       "indexes": {
         "iaaa_api_keys_key_hash_idx": {
           "name": "iaaa_api_keys_key_hash_idx",
-          "columns": [
-            "key_hash"
-          ],
+          "columns": ["key_hash"],
           "isUnique": false
         },
         "iaaa_api_keys_internal_user_id_idx": {
           "name": "iaaa_api_keys_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         }
       },
@@ -10188,23 +9551,17 @@
       "indexes": {
         "iaaa_audit_events_tenant_id_idx": {
           "name": "iaaa_audit_events_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "iaaa_audit_events_actor_id_idx": {
           "name": "iaaa_audit_events_actor_id_idx",
-          "columns": [
-            "actor_id"
-          ],
+          "columns": ["actor_id"],
           "isUnique": false
         },
         "iaaa_audit_events_action_idx": {
           "name": "iaaa_audit_events_action_idx",
-          "columns": [
-            "action"
-          ],
+          "columns": ["action"],
           "isUnique": false
         }
       },
@@ -10212,13 +9569,9 @@
         "iaaa_audit_events_tenant_id_tenants_id_fk": {
           "name": "iaaa_audit_events_tenant_id_tenants_id_fk",
           "tableFrom": "iaaa_audit_events",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -10283,9 +9636,7 @@
       "indexes": {
         "iaaa_bootstrap_proposals_status_idx": {
           "name": "iaaa_bootstrap_proposals_status_idx",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         }
       },
@@ -10357,9 +9708,7 @@
       "indexes": {
         "iaaa_broker_tokens_internal_user_id_idx": {
           "name": "iaaa_broker_tokens_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         }
       },
@@ -10403,19 +9752,14 @@
       "indexes": {
         "iaaa_claims_expires_at_ms_idx": {
           "name": "iaaa_claims_expires_at_ms_idx",
-          "columns": [
-            "expires_at_ms"
-          ],
+          "columns": ["expires_at_ms"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "iaaa_claims_bucket_key_pk": {
-          "columns": [
-            "bucket",
-            "key"
-          ],
+          "columns": ["bucket", "key"],
           "name": "iaaa_claims_bucket_key_pk"
         }
       },
@@ -10465,10 +9809,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "iaaa_genesis_markers_tenant_id_internal_user_id_pk": {
-          "columns": [
-            "tenant_id",
-            "internal_user_id"
-          ],
+          "columns": ["tenant_id", "internal_user_id"],
           "name": "iaaa_genesis_markers_tenant_id_internal_user_id_pk"
         }
       },
@@ -10531,16 +9872,12 @@
       "indexes": {
         "iaaa_grant_proposals_tenant_id_idx": {
           "name": "iaaa_grant_proposals_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "iaaa_grant_proposals_status_idx": {
           "name": "iaaa_grant_proposals_status_idx",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         }
       },
@@ -10584,9 +9921,7 @@
       "indexes": {
         "iaaa_identity_aliases_internal_user_id_idx": {
           "name": "iaaa_identity_aliases_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         }
       },
@@ -10630,19 +9965,14 @@
       "indexes": {
         "iaaa_identity_bindings_internal_user_id_idx": {
           "name": "iaaa_identity_bindings_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "iaaa_identity_bindings_issuer_subject_pk": {
-          "columns": [
-            "issuer",
-            "subject"
-          ],
+          "columns": ["issuer", "subject"],
           "name": "iaaa_identity_bindings_issuer_subject_pk"
         }
       },
@@ -10733,16 +10063,12 @@
       "indexes": {
         "iaaa_memberships_internal_user_id_idx": {
           "name": "iaaa_memberships_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         },
         "iaaa_memberships_tenant_id_idx": {
           "name": "iaaa_memberships_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -10807,16 +10133,12 @@
       "indexes": {
         "iaaa_permission_denials_internal_user_id_idx": {
           "name": "iaaa_permission_denials_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         },
         "iaaa_permission_denials_tenant_id_idx": {
           "name": "iaaa_permission_denials_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -10867,9 +10189,7 @@
       "indexes": {
         "iaaa_policy_proposals_status_idx": {
           "name": "iaaa_policy_proposals_status_idx",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         }
       },
@@ -10955,16 +10275,12 @@
       "indexes": {
         "iaaa_service_tokens_token_hash_idx": {
           "name": "iaaa_service_tokens_token_hash_idx",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": false
         },
         "iaaa_service_tokens_tenant_id_idx": {
           "name": "iaaa_service_tokens_tenant_id_idx",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -11071,9 +10387,7 @@
       "indexes": {
         "iaaa_sessions_internal_user_id_idx": {
           "name": "iaaa_sessions_internal_user_id_idx",
-          "columns": [
-            "internal_user_id"
-          ],
+          "columns": ["internal_user_id"],
           "isUnique": false
         }
       },
@@ -11215,10 +10529,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "iaaa_user_quotas_internal_user_id_window_pk": {
-          "columns": [
-            "internal_user_id",
-            "window"
-          ],
+          "columns": ["internal_user_id", "window"],
           "name": "iaaa_user_quotas_internal_user_id_window_pk"
         }
       },
@@ -11309,32 +10620,22 @@
       "indexes": {
         "idx_job_analyzed_datasets_job": {
           "name": "idx_job_analyzed_datasets_job",
-          "columns": [
-            "job_id",
-            "\"created_at\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["job_id", "\"created_at\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "idx_job_analyzed_datasets_job_id": {
           "name": "idx_job_analyzed_datasets_job_id",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         },
         "idx_job_analyzed_datasets_enrich_job_id": {
           "name": "idx_job_analyzed_datasets_enrich_job_id",
-          "columns": [
-            "enrich_job_id"
-          ],
+          "columns": ["enrich_job_id"],
           "isUnique": false
         },
         "idx_job_analyzed_datasets_source_id": {
           "name": "idx_job_analyzed_datasets_source_id",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -11342,39 +10643,27 @@
         "job_analyzed_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_analyzed_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_analyzed_datasets_enrich_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_analyzed_datasets_enrich_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "columnsFrom": [
-            "enrich_job_id"
-          ],
+          "columnsFrom": ["enrich_job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_analyzed_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_analyzed_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "columnsFrom": [
-            "source_id"
-          ],
+          "columnsFrom": ["source_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11474,39 +10763,27 @@
       "indexes": {
         "idx_job_delivery_datasets_job": {
           "name": "idx_job_delivery_datasets_job",
-          "columns": [
-            "job_id",
-            "\"created_at\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["job_id", "\"created_at\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "idx_job_delivery_datasets_job_id": {
           "name": "idx_job_delivery_datasets_job_id",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         },
         "idx_job_delivery_datasets_generate_job_id": {
           "name": "idx_job_delivery_datasets_generate_job_id",
-          "columns": [
-            "generate_job_id"
-          ],
+          "columns": ["generate_job_id"],
           "isUnique": false
         },
         "idx_job_delivery_datasets_source_id": {
           "name": "idx_job_delivery_datasets_source_id",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_job_delivery_datasets_input_artifact_id": {
           "name": "idx_job_delivery_datasets_input_artifact_id",
-          "columns": [
-            "input_artifact_id"
-          ],
+          "columns": ["input_artifact_id"],
           "isUnique": false
         }
       },
@@ -11514,52 +10791,36 @@
         "job_delivery_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_delivery_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_delivery_datasets_generate_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_delivery_datasets_generate_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "columnsFrom": [
-            "generate_job_id"
-          ],
+          "columnsFrom": ["generate_job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_delivery_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_delivery_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "columnsFrom": [
-            "source_id"
-          ],
+          "columnsFrom": ["source_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_delivery_datasets_input_artifact_id_job_pipeline_artifacts_id_fk": {
           "name": "job_delivery_datasets_input_artifact_id_job_pipeline_artifacts_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "columnsFrom": [
-            "input_artifact_id"
-          ],
+          "columnsFrom": ["input_artifact_id"],
           "tableTo": "job_pipeline_artifacts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11652,32 +10913,22 @@
       "indexes": {
         "idx_job_enriched_datasets_job": {
           "name": "idx_job_enriched_datasets_job",
-          "columns": [
-            "job_id",
-            "\"created_at\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["job_id", "\"created_at\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "idx_job_enriched_datasets_job_id": {
           "name": "idx_job_enriched_datasets_job_id",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         },
         "idx_job_enriched_datasets_feed_job_id": {
           "name": "idx_job_enriched_datasets_feed_job_id",
-          "columns": [
-            "feed_job_id"
-          ],
+          "columns": ["feed_job_id"],
           "isUnique": false
         },
         "idx_job_enriched_datasets_source_id": {
           "name": "idx_job_enriched_datasets_source_id",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -11685,39 +10936,27 @@
         "job_enriched_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_enriched_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_enriched_datasets_feed_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_enriched_datasets_feed_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "columnsFrom": [
-            "feed_job_id"
-          ],
+          "columnsFrom": ["feed_job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_enriched_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_enriched_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "columnsFrom": [
-            "source_id"
-          ],
+          "columnsFrom": ["source_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11810,32 +11049,22 @@
       "indexes": {
         "idx_job_generated_datasets_job": {
           "name": "idx_job_generated_datasets_job",
-          "columns": [
-            "job_id",
-            "\"created_at\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["job_id", "\"created_at\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "idx_job_generated_datasets_job_id": {
           "name": "idx_job_generated_datasets_job_id",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         },
         "idx_job_generated_datasets_analyze_job_id": {
           "name": "idx_job_generated_datasets_analyze_job_id",
-          "columns": [
-            "analyze_job_id"
-          ],
+          "columns": ["analyze_job_id"],
           "isUnique": false
         },
         "idx_job_generated_datasets_source_id": {
           "name": "idx_job_generated_datasets_source_id",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -11843,39 +11072,27 @@
         "job_generated_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_generated_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_generated_datasets",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_generated_datasets_analyze_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_generated_datasets_analyze_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_generated_datasets",
-          "columnsFrom": [
-            "analyze_job_id"
-          ],
+          "columnsFrom": ["analyze_job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_generated_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_generated_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_generated_datasets",
-          "columnsFrom": [
-            "source_id"
-          ],
+          "columnsFrom": ["source_id"],
           "tableTo": "agent_data_providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -11919,10 +11136,7 @@
       "indexes": {
         "idx_job_pipeline_artifacts_run": {
           "name": "idx_job_pipeline_artifacts_run",
-          "columns": [
-            "run_id",
-            "artifact_key"
-          ],
+          "columns": ["run_id", "artifact_key"],
           "isUnique": false
         }
       },
@@ -11973,17 +11187,12 @@
       "indexes": {
         "ux_job_pipeline_definition_versions_job_version": {
           "name": "ux_job_pipeline_definition_versions_job_version",
-          "columns": [
-            "job_id",
-            "version"
-          ],
+          "columns": ["job_id", "version"],
           "isUnique": true
         },
         "idx_job_pipeline_definition_versions_job_id": {
           "name": "idx_job_pipeline_definition_versions_job_id",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         }
       },
@@ -11991,13 +11200,9 @@
         "job_pipeline_definition_versions_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_pipeline_definition_versions_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_pipeline_definition_versions",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -12184,16 +11389,12 @@
       "indexes": {
         "idx_job_pipeline_instances_run_async_job_id": {
           "name": "idx_job_pipeline_instances_run_async_job_id",
-          "columns": [
-            "run_async_job_id"
-          ],
+          "columns": ["run_async_job_id"],
           "isUnique": false
         },
         "idx_job_pipeline_instances_run_schedule_id": {
           "name": "idx_job_pipeline_instances_run_schedule_id",
-          "columns": [
-            "run_schedule_id"
-          ],
+          "columns": ["run_schedule_id"],
           "isUnique": false
         }
       },
@@ -12201,41 +11402,27 @@
         "job_pipeline_instances_run_schedule_id_unified_schedules_id_fk": {
           "name": "job_pipeline_instances_run_schedule_id_unified_schedules_id_fk",
           "tableFrom": "job_pipeline_instances",
-          "columnsFrom": [
-            "run_schedule_id"
-          ],
+          "columnsFrom": ["run_schedule_id"],
           "tableTo": "unified_schedules",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_pipeline_instances_run_async_job_id_agent_async_jobs_job_id_fk": {
           "name": "job_pipeline_instances_run_async_job_id_agent_async_jobs_job_id_fk",
           "tableFrom": "job_pipeline_instances",
-          "columnsFrom": [
-            "run_async_job_id"
-          ],
+          "columnsFrom": ["run_async_job_id"],
           "tableTo": "agent_async_jobs",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_job_pipeline_instances_def_version": {
           "name": "fk_job_pipeline_instances_def_version",
           "tableFrom": "job_pipeline_instances",
-          "columnsFrom": [
-            "job_id",
-            "run_definition_version"
-          ],
+          "columnsFrom": ["job_id", "run_definition_version"],
           "tableTo": "job_pipeline_definition_versions",
-          "columnsTo": [
-            "job_id",
-            "version"
-          ],
+          "columnsTo": ["job_id", "version"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -12573,59 +11760,37 @@
       "indexes": {
         "job_run_records_job_idx": {
           "name": "job_run_records_job_idx",
-          "columns": [
-            "job_id",
-            "\"started\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["job_id", "\"started\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "job_run_records_recent_idx": {
           "name": "job_run_records_recent_idx",
-          "columns": [
-            "\"started\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["\"started\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "job_run_records_identity_idx": {
           "name": "job_run_records_identity_idx",
-          "columns": [
-            "job_id",
-            "started",
-            "finished"
-          ],
+          "columns": ["job_id", "started", "finished"],
           "isUnique": true
         },
         "job_run_records_binding_idx": {
           "name": "job_run_records_binding_idx",
-          "columns": [
-            "account_id",
-            "\"started\" desc",
-            "\"id\" desc"
-          ],
+          "columns": ["account_id", "\"started\" desc", "\"id\" desc"],
           "isUnique": false
         },
         "job_run_records_platform_id_fk_idx": {
           "name": "job_run_records_platform_id_fk_idx",
-          "columns": [
-            "platform_id"
-          ],
+          "columns": ["platform_id"],
           "isUnique": false
         },
         "job_run_records_tenant_id_user_id_fk_idx": {
           "name": "job_run_records_tenant_id_user_id_fk_idx",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columns": ["tenant_id", "user_id"],
           "isUnique": false
         },
         "job_run_records_session_id_fk_idx": {
           "name": "job_run_records_session_id_fk_idx",
-          "columns": [
-            "session_id"
-          ],
+          "columns": ["session_id"],
           "isUnique": false
         }
       },
@@ -12633,67 +11798,45 @@
         "job_run_records_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_run_records_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_run_records",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_run_records_tenant_id_tenants_id_fk": {
           "name": "job_run_records_tenant_id_tenants_id_fk",
           "tableFrom": "job_run_records",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_run_records_platform_id_platforms_id_fk": {
           "name": "job_run_records_platform_id_platforms_id_fk",
           "tableFrom": "job_run_records",
-          "columnsFrom": [
-            "platform_id"
-          ],
+          "columnsFrom": ["platform_id"],
           "tableTo": "platforms",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_run_records_session_id_iaaa_sessions_id_fk": {
           "name": "job_run_records_session_id_iaaa_sessions_id_fk",
           "tableFrom": "job_run_records",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "iaaa_sessions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_job_run_records_user": {
           "name": "fk_job_run_records_user",
           "tableFrom": "job_run_records",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -12842,38 +11985,27 @@
       "indexes": {
         "job_stage_events_event_key_unique": {
           "name": "job_stage_events_event_key_unique",
-          "columns": [
-            "event_key"
-          ],
+          "columns": ["event_key"],
           "isUnique": true
         },
         "job_stage_events_run_stage_idx": {
           "name": "job_stage_events_run_stage_idx",
-          "columns": [
-            "run_id",
-            "stage_id"
-          ],
+          "columns": ["run_id", "stage_id"],
           "isUnique": true
         },
         "job_stage_events_job_id_fk_idx": {
           "name": "job_stage_events_job_id_fk_idx",
-          "columns": [
-            "job_id"
-          ],
+          "columns": ["job_id"],
           "isUnique": false
         },
         "idx_job_stage_events_run": {
           "name": "idx_job_stage_events_run",
-          "columns": [
-            "run_id"
-          ],
+          "columns": ["run_id"],
           "isUnique": false
         },
         "idx_job_stage_events_tenant_id": {
           "name": "idx_job_stage_events_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -12881,41 +12013,27 @@
         "job_stage_events_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_stage_events_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_stage_events",
-          "columnsFrom": [
-            "job_id"
-          ],
+          "columnsFrom": ["job_id"],
           "tableTo": "job_pipeline_definitions",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_stage_events_tenant_id_tenants_id_fk": {
           "name": "job_stage_events_tenant_id_tenants_id_fk",
           "tableFrom": "job_stage_events",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_job_stage_events_def_version": {
           "name": "fk_job_stage_events_def_version",
           "tableFrom": "job_stage_events",
-          "columnsFrom": [
-            "job_id",
-            "definition_version"
-          ],
+          "columnsFrom": ["job_id", "definition_version"],
           "tableTo": "job_pipeline_definition_versions",
-          "columnsTo": [
-            "job_id",
-            "version"
-          ],
+          "columnsTo": ["job_id", "version"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -12960,10 +12078,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "kv_store_ns_key_pk": {
-          "columns": [
-            "ns",
-            "key"
-          ],
+          "columns": ["ns", "key"],
           "name": "kv_store_ns_key_pk"
         }
       },
@@ -13063,10 +12178,7 @@
       "indexes": {
         "idx_adaptation_audit_subject": {
           "name": "idx_adaptation_audit_subject",
-          "columns": [
-            "subject",
-            "created_at"
-          ],
+          "columns": ["subject", "created_at"],
           "isUnique": false
         }
       },
@@ -13213,17 +12325,12 @@
       "indexes": {
         "idx_mas_agent_workspace_files_tenant_id": {
           "name": "idx_mas_agent_workspace_files_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_agent_workspace_files_tenant_user_login": {
           "name": "idx_mas_agent_workspace_files_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -13231,38 +12338,25 @@
         "mas_agent_workspace_files_tenant_id_tenants_id_fk": {
           "name": "mas_agent_workspace_files_tenant_id_tenants_id_fk",
           "tableFrom": "mas_agent_workspace_files",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_agent_workspace_files_user_login": {
           "name": "fk_mas_agent_workspace_files_user_login",
           "tableFrom": "mas_agent_workspace_files",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
         "mas_agent_workspace_files_user_login_path_pk": {
-          "columns": [
-            "user_login",
-            "path"
-          ],
+          "columns": ["user_login", "path"],
           "name": "mas_agent_workspace_files_user_login_path_pk"
         }
       },
@@ -13374,18 +12468,12 @@
       "indexes": {
         "idx_mas_async_jobs_session_created": {
           "name": "idx_mas_async_jobs_session_created",
-          "columns": [
-            "session_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["session_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_async_jobs_status_created": {
           "name": "idx_mas_async_jobs_status_created",
-          "columns": [
-            "status",
-            "created_at"
-          ],
+          "columns": ["status", "created_at"],
           "isUnique": false
         }
       },
@@ -13570,24 +12658,17 @@
       "indexes": {
         "idx_mas_challenger_approvals_challenger_id": {
           "name": "idx_mas_challenger_approvals_challenger_id",
-          "columns": [
-            "challenger_id"
-          ],
+          "columns": ["challenger_id"],
           "isUnique": false
         },
         "idx_mas_challenger_approvals_tenant_id": {
           "name": "idx_mas_challenger_approvals_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_challenger_approvals_tenant_user_login": {
           "name": "idx_mas_challenger_approvals_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -13595,41 +12676,27 @@
         "mas_challenger_approvals_challenger_id_mas_challengers_id_fk": {
           "name": "mas_challenger_approvals_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_challenger_approvals",
-          "columnsFrom": [
-            "challenger_id"
-          ],
+          "columnsFrom": ["challenger_id"],
           "tableTo": "mas_challengers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_challenger_approvals_tenant_id_tenants_id_fk": {
           "name": "mas_challenger_approvals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challenger_approvals",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_challenger_approvals_user_login": {
           "name": "fk_mas_challenger_approvals_user_login",
           "tableFrom": "mas_challenger_approvals",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -13722,24 +12789,17 @@
       "indexes": {
         "idx_mas_challenger_promotions_challenger_id": {
           "name": "idx_mas_challenger_promotions_challenger_id",
-          "columns": [
-            "challenger_id"
-          ],
+          "columns": ["challenger_id"],
           "isUnique": false
         },
         "idx_mas_challenger_promotions_tenant_id": {
           "name": "idx_mas_challenger_promotions_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_challenger_promotions_tenant_user_login": {
           "name": "idx_mas_challenger_promotions_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -13747,41 +12807,27 @@
         "mas_challenger_promotions_challenger_id_mas_challengers_id_fk": {
           "name": "mas_challenger_promotions_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_challenger_promotions",
-          "columnsFrom": [
-            "challenger_id"
-          ],
+          "columnsFrom": ["challenger_id"],
           "tableTo": "mas_challengers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_challenger_promotions_tenant_id_tenants_id_fk": {
           "name": "mas_challenger_promotions_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challenger_promotions",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_challenger_promotions_user_login": {
           "name": "fk_mas_challenger_promotions_user_login",
           "tableFrom": "mas_challenger_promotions",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -13902,24 +12948,17 @@
       "indexes": {
         "idx_mas_challengers_source_proposal_id": {
           "name": "idx_mas_challengers_source_proposal_id",
-          "columns": [
-            "source_proposal_id"
-          ],
+          "columns": ["source_proposal_id"],
           "isUnique": false
         },
         "idx_mas_challengers_tenant_id": {
           "name": "idx_mas_challengers_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_challengers_tenant_user_login": {
           "name": "idx_mas_challengers_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -13927,41 +12966,27 @@
         "mas_challengers_source_proposal_id_mas_strategy_bank_proposals_id_fk": {
           "name": "mas_challengers_source_proposal_id_mas_strategy_bank_proposals_id_fk",
           "tableFrom": "mas_challengers",
-          "columnsFrom": [
-            "source_proposal_id"
-          ],
+          "columnsFrom": ["source_proposal_id"],
           "tableTo": "mas_strategy_bank_proposals",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_challengers_tenant_id_tenants_id_fk": {
           "name": "mas_challengers_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challengers",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_challengers_user_login": {
           "name": "fk_mas_challengers_user_login",
           "tableFrom": "mas_challengers",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -14184,18 +13209,12 @@
       "indexes": {
         "idx_mas_data_captures_provider": {
           "name": "idx_mas_data_captures_provider",
-          "columns": [
-            "tenant_id",
-            "provider_id"
-          ],
+          "columns": ["tenant_id", "provider_id"],
           "isUnique": false
         },
         "idx_mas_data_captures_run": {
           "name": "idx_mas_data_captures_run",
-          "columns": [
-            "tenant_id",
-            "run_id"
-          ],
+          "columns": ["tenant_id", "run_id"],
           "isUnique": false
         }
       },
@@ -14329,9 +13348,7 @@
       "indexes": {
         "idx_mas_data_providers_precedence": {
           "name": "idx_mas_data_providers_precedence",
-          "columns": [
-            "precedence"
-          ],
+          "columns": ["precedence"],
           "isUnique": false
         }
       },
@@ -14441,12 +13458,7 @@
       "indexes": {
         "mas_discovery_alerts_scope_symbol_thesis_day_uq": {
           "name": "mas_discovery_alerts_scope_symbol_thesis_day_uq",
-          "columns": [
-            "scope_key",
-            "symbol",
-            "thesis",
-            "day"
-          ],
+          "columns": ["scope_key", "symbol", "thesis", "day"],
           "isUnique": true
         }
       },
@@ -14504,24 +13516,17 @@
       "indexes": {
         "idx_mas_discovery_setup_runs_created_at": {
           "name": "idx_mas_discovery_setup_runs_created_at",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_discovery_setup_runs_tenant_id": {
           "name": "idx_mas_discovery_setup_runs_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_discovery_setup_runs_tenant_user_login": {
           "name": "idx_mas_discovery_setup_runs_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -14529,28 +13534,18 @@
         "mas_discovery_setup_runs_tenant_id_tenants_id_fk": {
           "name": "mas_discovery_setup_runs_tenant_id_tenants_id_fk",
           "tableFrom": "mas_discovery_setup_runs",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_discovery_setup_runs_user_login": {
           "name": "fk_mas_discovery_setup_runs_user_login",
           "tableFrom": "mas_discovery_setup_runs",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -14632,11 +13627,7 @@
       "indexes": {
         "idx_mas_enrichment_runs_job": {
           "name": "idx_mas_enrichment_runs_job",
-          "columns": [
-            "job_id",
-            "stage",
-            "\"created_at\" desc"
-          ],
+          "columns": ["job_id", "stage", "\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -14743,64 +13734,42 @@
       "indexes": {
         "idx_mas_events_created": {
           "name": "idx_mas_events_created",
-          "columns": [
-            "created_at",
-            "id"
-          ],
+          "columns": ["created_at", "id"],
           "isUnique": false
         },
         "idx_mas_events_session_type": {
           "name": "idx_mas_events_session_type",
-          "columns": [
-            "session_id",
-            "type",
-            "\"created_at\" desc"
-          ],
+          "columns": ["session_id", "type", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_events_tenant_created": {
           "name": "idx_mas_events_tenant_created",
-          "columns": [
-            "tenant_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["tenant_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_events_principal_created": {
           "name": "idx_mas_events_principal_created",
-          "columns": [
-            "principal_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["principal_id", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_events_type_created": {
           "name": "idx_mas_events_type_created",
-          "columns": [
-            "type",
-            "\"created_at\" desc"
-          ],
+          "columns": ["type", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_events_correlation": {
           "name": "idx_mas_events_correlation",
-          "columns": [
-            "correlation_id"
-          ],
+          "columns": ["correlation_id"],
           "isUnique": false
         },
         "idx_mas_events_platform_id": {
           "name": "idx_mas_events_platform_id",
-          "columns": [
-            "platform_id"
-          ],
+          "columns": ["platform_id"],
           "isUnique": false
         },
         "idx_mas_events_tenant_id": {
           "name": "idx_mas_events_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -14808,26 +13777,18 @@
         "mas_events_platform_id_platforms_id_fk": {
           "name": "mas_events_platform_id_platforms_id_fk",
           "tableFrom": "mas_events",
-          "columnsFrom": [
-            "platform_id"
-          ],
+          "columnsFrom": ["platform_id"],
           "tableTo": "platforms",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_events_tenant_id_tenants_id_fk": {
           "name": "mas_events_tenant_id_tenants_id_fk",
           "tableFrom": "mas_events",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -15114,26 +14075,17 @@
       "indexes": {
         "idx_mas_feed_snapshots_lookup": {
           "name": "idx_mas_feed_snapshots_lookup",
-          "columns": [
-            "user_login",
-            "symbol",
-            "\"created_at\" desc"
-          ],
+          "columns": ["user_login", "symbol", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_feed_snapshots_tenant_id": {
           "name": "idx_mas_feed_snapshots_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_feed_snapshots_tenant_user_login": {
           "name": "idx_mas_feed_snapshots_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -15141,28 +14093,18 @@
         "mas_feed_snapshots_tenant_id_tenants_id_fk": {
           "name": "mas_feed_snapshots_tenant_id_tenants_id_fk",
           "tableFrom": "mas_feed_snapshots",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_feed_snapshots_user_login": {
           "name": "fk_mas_feed_snapshots_user_login",
           "tableFrom": "mas_feed_snapshots",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -15248,25 +14190,17 @@
       "indexes": {
         "idx_mas_goals_user_status": {
           "name": "idx_mas_goals_user_status",
-          "columns": [
-            "user_login",
-            "status"
-          ],
+          "columns": ["user_login", "status"],
           "isUnique": false
         },
         "idx_mas_goals_tenant_id": {
           "name": "idx_mas_goals_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_goals_tenant_user_login": {
           "name": "idx_mas_goals_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -15274,28 +14208,18 @@
         "mas_goals_tenant_id_tenants_id_fk": {
           "name": "mas_goals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_goals",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_goals_user_login": {
           "name": "fk_mas_goals_user_login",
           "tableFrom": "mas_goals",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -15360,10 +14284,7 @@
       "indexes": {
         "idx_mas_index_lists_lookup": {
           "name": "idx_mas_index_lists_lookup",
-          "columns": [
-            "index_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["index_id", "\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -15421,9 +14342,7 @@
       "indexes": {
         "idx_mas_index_members_symbol": {
           "name": "idx_mas_index_members_symbol",
-          "columns": [
-            "symbol"
-          ],
+          "columns": ["symbol"],
           "isUnique": false
         }
       },
@@ -15431,23 +14350,16 @@
         "mas_index_members_list_id_mas_index_lists_id_fk": {
           "name": "mas_index_members_list_id_mas_index_lists_id_fk",
           "tableFrom": "mas_index_members",
-          "columnsFrom": [
-            "list_id"
-          ],
+          "columnsFrom": ["list_id"],
           "tableTo": "mas_index_lists",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
         "mas_index_members_list_id_position_pk": {
-          "columns": [
-            "list_id",
-            "position"
-          ],
+          "columns": ["list_id", "position"],
           "name": "mas_index_members_list_id_position_pk"
         }
       },
@@ -15518,20 +14430,14 @@
       "indexes": {
         "idx_mas_iv_history_symbol_date": {
           "name": "idx_mas_iv_history_symbol_date",
-          "columns": [
-            "symbol",
-            "\"date\" desc"
-          ],
+          "columns": ["symbol", "\"date\" desc"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "mas_iv_history_symbol_date_pk": {
-          "columns": [
-            "symbol",
-            "date"
-          ],
+          "columns": ["symbol", "date"],
           "name": "mas_iv_history_symbol_date_pk"
         }
       },
@@ -15643,9 +14549,7 @@
       "indexes": {
         "idx_mas_job_outcomes_created": {
           "name": "idx_mas_job_outcomes_created",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -15825,16 +14729,12 @@
       "indexes": {
         "idx_learnings_active": {
           "name": "idx_learnings_active",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_learnings_domain": {
           "name": "idx_learnings_domain",
-          "columns": [
-            "domain"
-          ],
+          "columns": ["domain"],
           "isUnique": false
         }
       },
@@ -15842,13 +14742,9 @@
         "mas_learnings_superseded_by_mas_learnings_id_fk": {
           "name": "mas_learnings_superseded_by_mas_learnings_id_fk",
           "tableFrom": "mas_learnings",
-          "columnsFrom": [
-            "superseded_by"
-          ],
+          "columnsFrom": ["superseded_by"],
           "tableTo": "mas_learnings",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -15937,10 +14833,7 @@
       "indexes": {
         "idx_mas_messages_created": {
           "name": "idx_mas_messages_created",
-          "columns": [
-            "created_at",
-            "id"
-          ],
+          "columns": ["created_at", "id"],
           "isUnique": false
         }
       },
@@ -16072,17 +14965,12 @@
       "indexes": {
         "idx_mas_outcome_tracking_tenant_id": {
           "name": "idx_mas_outcome_tracking_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_outcome_tracking_tenant_user_login": {
           "name": "idx_mas_outcome_tracking_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -16090,28 +14978,18 @@
         "mas_outcome_tracking_tenant_id_tenants_id_fk": {
           "name": "mas_outcome_tracking_tenant_id_tenants_id_fk",
           "tableFrom": "mas_outcome_tracking",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_outcome_tracking_user_login": {
           "name": "fk_mas_outcome_tracking_user_login",
           "tableFrom": "mas_outcome_tracking",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -16197,39 +15075,27 @@
       "indexes": {
         "idx_mas_outcomes_user_scenario": {
           "name": "idx_mas_outcomes_user_scenario",
-          "columns": [
-            "user_login",
-            "scenario_id"
-          ],
+          "columns": ["user_login", "scenario_id"],
           "isUnique": false
         },
         "idx_mas_outcomes_goal_id": {
           "name": "idx_mas_outcomes_goal_id",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_mas_outcomes_scenario_id": {
           "name": "idx_mas_outcomes_scenario_id",
-          "columns": [
-            "scenario_id"
-          ],
+          "columns": ["scenario_id"],
           "isUnique": false
         },
         "idx_mas_outcomes_tenant_id": {
           "name": "idx_mas_outcomes_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_outcomes_tenant_user_login": {
           "name": "idx_mas_outcomes_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -16237,54 +15103,36 @@
         "mas_outcomes_goal_id_mas_goals_id_fk": {
           "name": "mas_outcomes_goal_id_mas_goals_id_fk",
           "tableFrom": "mas_outcomes",
-          "columnsFrom": [
-            "goal_id"
-          ],
+          "columnsFrom": ["goal_id"],
           "tableTo": "mas_goals",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_outcomes_scenario_id_mas_scenarios_id_fk": {
           "name": "mas_outcomes_scenario_id_mas_scenarios_id_fk",
           "tableFrom": "mas_outcomes",
-          "columnsFrom": [
-            "scenario_id"
-          ],
+          "columnsFrom": ["scenario_id"],
           "tableTo": "mas_scenarios",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_outcomes_tenant_id_tenants_id_fk": {
           "name": "mas_outcomes_tenant_id_tenants_id_fk",
           "tableFrom": "mas_outcomes",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_outcomes_user_login": {
           "name": "fk_mas_outcomes_user_login",
           "tableFrom": "mas_outcomes",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -16360,10 +15208,7 @@
       "indexes": {
         "idx_promotions_candidate": {
           "name": "idx_promotions_candidate",
-          "columns": [
-            "candidate_id",
-            "created_at"
-          ],
+          "columns": ["candidate_id", "created_at"],
           "isUnique": false
         }
       },
@@ -16531,24 +15376,17 @@
       "indexes": {
         "idx_mas_reports_created": {
           "name": "idx_mas_reports_created",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_reports_user": {
           "name": "idx_mas_reports_user",
-          "columns": [
-            "user_login"
-          ],
+          "columns": ["user_login"],
           "isUnique": false
         },
         "idx_mas_reports_generation": {
           "name": "idx_mas_reports_generation",
-          "columns": [
-            "user_login",
-            "generation_id"
-          ],
+          "columns": ["user_login", "generation_id"],
           "isUnique": true
         }
       },
@@ -16586,9 +15424,7 @@
       "indexes": {
         "idx_mas_run_aliases_run_id": {
           "name": "idx_mas_run_aliases_run_id",
-          "columns": [
-            "run_id"
-          ],
+          "columns": ["run_id"],
           "isUnique": false
         }
       },
@@ -16727,32 +15563,22 @@
       "indexes": {
         "idx_mas_scenarios_user_goal": {
           "name": "idx_mas_scenarios_user_goal",
-          "columns": [
-            "user_login",
-            "goal_id"
-          ],
+          "columns": ["user_login", "goal_id"],
           "isUnique": false
         },
         "idx_mas_scenarios_goal_id": {
           "name": "idx_mas_scenarios_goal_id",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_mas_scenarios_tenant_id": {
           "name": "idx_mas_scenarios_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_scenarios_tenant_user_login": {
           "name": "idx_mas_scenarios_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -16760,41 +15586,27 @@
         "mas_scenarios_goal_id_mas_goals_id_fk": {
           "name": "mas_scenarios_goal_id_mas_goals_id_fk",
           "tableFrom": "mas_scenarios",
-          "columnsFrom": [
-            "goal_id"
-          ],
+          "columnsFrom": ["goal_id"],
           "tableTo": "mas_goals",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_scenarios_tenant_id_tenants_id_fk": {
           "name": "mas_scenarios_tenant_id_tenants_id_fk",
           "tableFrom": "mas_scenarios",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_scenarios_user_login": {
           "name": "fk_mas_scenarios_user_login",
           "tableFrom": "mas_scenarios",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -16839,10 +15651,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "mas_schema_migrations_store_version_pk": {
-          "columns": [
-            "store",
-            "version"
-          ],
+          "columns": ["store", "version"],
           "name": "mas_schema_migrations_store_version_pk"
         }
       },
@@ -16912,17 +15721,12 @@
       "indexes": {
         "idx_mas_screener_presets_tenant_id": {
           "name": "idx_mas_screener_presets_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_screener_presets_tenant_user_login": {
           "name": "idx_mas_screener_presets_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -16930,28 +15734,18 @@
         "mas_screener_presets_tenant_id_tenants_id_fk": {
           "name": "mas_screener_presets_tenant_id_tenants_id_fk",
           "tableFrom": "mas_screener_presets",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_screener_presets_user_login": {
           "name": "fk_mas_screener_presets_user_login",
           "tableFrom": "mas_screener_presets",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -17030,25 +15824,17 @@
       "indexes": {
         "idx_screening_activity_user": {
           "name": "idx_screening_activity_user",
-          "columns": [
-            "user_login",
-            "\"created_at\" desc"
-          ],
+          "columns": ["user_login", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_mas_screening_activity_tenant_id": {
           "name": "idx_mas_screening_activity_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_screening_activity_tenant_user_login": {
           "name": "idx_mas_screening_activity_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -17056,28 +15842,18 @@
         "mas_screening_activity_tenant_id_tenants_id_fk": {
           "name": "mas_screening_activity_tenant_id_tenants_id_fk",
           "tableFrom": "mas_screening_activity",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_screening_activity_user_login": {
           "name": "fk_mas_screening_activity_user_login",
           "tableFrom": "mas_screening_activity",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -17197,24 +15973,17 @@
       "indexes": {
         "idx_mas_strategy_bank_active_challenger_id": {
           "name": "idx_mas_strategy_bank_active_challenger_id",
-          "columns": [
-            "challenger_id"
-          ],
+          "columns": ["challenger_id"],
           "isUnique": false
         },
         "idx_mas_strategy_bank_active_tenant_id": {
           "name": "idx_mas_strategy_bank_active_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_strategy_bank_active_tenant_user_login": {
           "name": "idx_mas_strategy_bank_active_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -17222,41 +15991,27 @@
         "mas_strategy_bank_active_challenger_id_mas_challengers_id_fk": {
           "name": "mas_strategy_bank_active_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_strategy_bank_active",
-          "columnsFrom": [
-            "challenger_id"
-          ],
+          "columnsFrom": ["challenger_id"],
           "tableTo": "mas_challengers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_strategy_bank_active_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_bank_active_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_bank_active",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_strategy_bank_active_user_login": {
           "name": "fk_mas_strategy_bank_active_user_login",
           "tableFrom": "mas_strategy_bank_active",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -17315,17 +16070,12 @@
       "indexes": {
         "idx_mas_strategy_bank_proposals_tenant_id": {
           "name": "idx_mas_strategy_bank_proposals_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_strategy_bank_proposals_tenant_user_login": {
           "name": "idx_mas_strategy_bank_proposals_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -17333,28 +16083,18 @@
         "mas_strategy_bank_proposals_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_bank_proposals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_bank_proposals",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_strategy_bank_proposals_user_login": {
           "name": "fk_mas_strategy_bank_proposals_user_login",
           "tableFrom": "mas_strategy_bank_proposals",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -17459,25 +16199,17 @@
       "indexes": {
         "idx_mas_strategy_profiles_user_name": {
           "name": "idx_mas_strategy_profiles_user_name",
-          "columns": [
-            "user_login",
-            "name"
-          ],
+          "columns": ["user_login", "name"],
           "isUnique": false
         },
         "idx_mas_strategy_profiles_tenant_id": {
           "name": "idx_mas_strategy_profiles_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_strategy_profiles_tenant_user_login": {
           "name": "idx_mas_strategy_profiles_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -17485,28 +16217,18 @@
         "mas_strategy_profiles_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_profiles_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_profiles",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_strategy_profiles_user_login": {
           "name": "fk_mas_strategy_profiles_user_login",
           "tableFrom": "mas_strategy_profiles",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -17595,16 +16317,12 @@
       "indexes": {
         "idx_strategy_reviews_decision": {
           "name": "idx_strategy_reviews_decision",
-          "columns": [
-            "decision"
-          ],
+          "columns": ["decision"],
           "isUnique": false
         },
         "idx_strategy_reviews_symbol": {
           "name": "idx_strategy_reviews_symbol",
-          "columns": [
-            "symbol"
-          ],
+          "columns": ["symbol"],
           "isUnique": false
         }
       },
@@ -17790,10 +16508,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "mas_strategy_weights_v2_strategy_regime_pk": {
-          "columns": [
-            "strategy",
-            "regime"
-          ],
+          "columns": ["strategy", "regime"],
           "name": "mas_strategy_weights_v2_strategy_regime_pk"
         }
       },
@@ -17989,17 +16704,12 @@
       "indexes": {
         "mas_trades_created_at_idx": {
           "name": "mas_trades_created_at_idx",
-          "columns": [
-            "\"created_at\" desc"
-          ],
+          "columns": ["\"created_at\" desc"],
           "isUnique": false
         },
         "mas_trades_status_idx": {
           "name": "mas_trades_status_idx",
-          "columns": [
-            "status",
-            "\"created_at\" desc"
-          ],
+          "columns": ["status", "\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -18134,9 +16844,7 @@
       "indexes": {
         "idx_mas_transactions_tenant_id": {
           "name": "idx_mas_transactions_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         }
       },
@@ -18144,13 +16852,9 @@
         "mas_transactions_tenant_id_tenants_id_fk": {
           "name": "mas_transactions_tenant_id_tenants_id_fk",
           "tableFrom": "mas_transactions",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -18229,17 +16933,12 @@
       "indexes": {
         "idx_mas_watchlists_tenant_id": {
           "name": "idx_mas_watchlists_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_watchlists_tenant_user_login": {
           "name": "idx_mas_watchlists_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -18247,28 +16946,18 @@
         "mas_watchlists_tenant_id_tenants_id_fk": {
           "name": "mas_watchlists_tenant_id_tenants_id_fk",
           "tableFrom": "mas_watchlists",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_watchlists_user_login": {
           "name": "fk_mas_watchlists_user_login",
           "tableFrom": "mas_watchlists",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -18361,38 +17050,27 @@
       "indexes": {
         "idx_mas_opportunity_scans_generated_at": {
           "name": "idx_mas_opportunity_scans_generated_at",
-          "columns": [
-            "\"generated_at\" desc"
-          ],
+          "columns": ["\"generated_at\" desc"],
           "isUnique": false
         },
         "idx_mas_opportunity_scans_schedule_id": {
           "name": "idx_mas_opportunity_scans_schedule_id",
-          "columns": [
-            "schedule_id"
-          ],
+          "columns": ["schedule_id"],
           "isUnique": false
         },
         "idx_mas_opportunity_scans_async_job_id": {
           "name": "idx_mas_opportunity_scans_async_job_id",
-          "columns": [
-            "async_job_id"
-          ],
+          "columns": ["async_job_id"],
           "isUnique": false
         },
         "idx_mas_opportunity_scans_tenant_id": {
           "name": "idx_mas_opportunity_scans_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_mas_opportunity_scans_tenant_user_login": {
           "name": "idx_mas_opportunity_scans_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -18400,54 +17078,36 @@
         "mas_opportunity_scans_schedule_id_unified_schedules_id_fk": {
           "name": "mas_opportunity_scans_schedule_id_unified_schedules_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "columnsFrom": [
-            "schedule_id"
-          ],
+          "columnsFrom": ["schedule_id"],
           "tableTo": "unified_schedules",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_opportunity_scans_async_job_id_agent_async_jobs_job_id_fk": {
           "name": "mas_opportunity_scans_async_job_id_agent_async_jobs_job_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "columnsFrom": [
-            "async_job_id"
-          ],
+          "columnsFrom": ["async_job_id"],
           "tableTo": "agent_async_jobs",
-          "columnsTo": [
-            "job_id"
-          ],
+          "columnsTo": ["job_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mas_opportunity_scans_tenant_id_tenants_id_fk": {
           "name": "mas_opportunity_scans_tenant_id_tenants_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_mas_opportunity_scans_user_login": {
           "name": "fk_mas_opportunity_scans_user_login",
           "tableFrom": "mas_opportunity_scans",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -18506,10 +17166,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "otel_config_overrides_config_key_version_pk": {
-          "columns": [
-            "config_key",
-            "version"
-          ],
+          "columns": ["config_key", "version"],
           "name": "otel_config_overrides_config_key_version_pk"
         }
       },
@@ -18673,25 +17330,17 @@
       "indexes": {
         "idx_pending_schedule_approvals_tenant_id": {
           "name": "idx_pending_schedule_approvals_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_pending_schedule_approvals_tenant_requested_by": {
           "name": "idx_pending_schedule_approvals_tenant_requested_by",
-          "columns": [
-            "tenant_id",
-            "requested_by"
-          ],
+          "columns": ["tenant_id", "requested_by"],
           "isUnique": false
         },
         "idx_pending_schedule_approvals_tenant_decided_by": {
           "name": "idx_pending_schedule_approvals_tenant_decided_by",
-          "columns": [
-            "tenant_id",
-            "decided_by"
-          ],
+          "columns": ["tenant_id", "decided_by"],
           "isUnique": false
         }
       },
@@ -18699,43 +17348,27 @@
         "pending_schedule_approvals_tenant_id_tenants_id_fk": {
           "name": "pending_schedule_approvals_tenant_id_tenants_id_fk",
           "tableFrom": "pending_schedule_approvals",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_pending_schedule_approvals_requested_by": {
           "name": "fk_pending_schedule_approvals_requested_by",
           "tableFrom": "pending_schedule_approvals",
-          "columnsFrom": [
-            "tenant_id",
-            "requested_by"
-          ],
+          "columnsFrom": ["tenant_id", "requested_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_pending_schedule_approvals_decided_by": {
           "name": "fk_pending_schedule_approvals_decided_by",
           "tableFrom": "pending_schedule_approvals",
-          "columnsFrom": [
-            "tenant_id",
-            "decided_by"
-          ],
+          "columnsFrom": ["tenant_id", "decided_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -18935,9 +17568,7 @@
       "indexes": {
         "idx_research_evaluations_run_id": {
           "name": "idx_research_evaluations_run_id",
-          "columns": [
-            "run_id"
-          ],
+          "columns": ["run_id"],
           "isUnique": false
         }
       },
@@ -18945,13 +17576,9 @@
         "research_evaluations_run_id_research_runs_run_id_fk": {
           "name": "research_evaluations_run_id_research_runs_run_id_fk",
           "tableFrom": "research_evaluations",
-          "columnsFrom": [
-            "run_id"
-          ],
+          "columnsFrom": ["run_id"],
           "tableTo": "research_runs",
-          "columnsTo": [
-            "run_id"
-          ],
+          "columnsTo": ["run_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -19030,17 +17657,12 @@
       "indexes": {
         "idx_research_runs_tenant_id": {
           "name": "idx_research_runs_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_research_runs_tenant_user_login": {
           "name": "idx_research_runs_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -19048,28 +17670,18 @@
         "research_runs_tenant_id_tenants_id_fk": {
           "name": "research_runs_tenant_id_tenants_id_fk",
           "tableFrom": "research_runs",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_research_runs_user_login": {
           "name": "fk_research_runs_user_login",
           "tableFrom": "research_runs",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -19183,10 +17795,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "resource_alert_state_budget_day_pk": {
-          "columns": [
-            "budget",
-            "day"
-          ],
+          "columns": ["budget", "day"],
           "name": "resource_alert_state_budget_day_pk"
         }
       },
@@ -19288,13 +17897,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "resource_daily_rollups_day_ns_op_caller_trigger_pk": {
-          "columns": [
-            "day",
-            "ns",
-            "op",
-            "caller",
-            "trigger"
-          ],
+          "columns": ["day", "ns", "op", "caller", "trigger"],
           "name": "resource_daily_rollups_day_ns_op_caller_trigger_pk"
         }
       },
@@ -19424,10 +18027,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "screen_run_locks_user_login_universe_pk": {
-          "columns": [
-            "user_login",
-            "universe"
-          ],
+          "columns": ["user_login", "universe"],
           "name": "screen_run_locks_user_login_universe_pk"
         }
       },
@@ -19504,17 +18104,12 @@
       "indexes": {
         "idx_stock_copilot_activity_tenant_id": {
           "name": "idx_stock_copilot_activity_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_stock_copilot_activity_tenant_user_login": {
           "name": "idx_stock_copilot_activity_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -19522,28 +18117,18 @@
         "stock_copilot_activity_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_activity_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_activity",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_stock_copilot_activity_user_login": {
           "name": "fk_stock_copilot_activity_user_login",
           "tableFrom": "stock_copilot_activity",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -19594,25 +18179,17 @@
       "indexes": {
         "idx_stock_copilot_control_tenant_id": {
           "name": "idx_stock_copilot_control_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_stock_copilot_control_tenant_user_login": {
           "name": "idx_stock_copilot_control_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         },
         "idx_stock_copilot_control_tenant_updated_by": {
           "name": "idx_stock_copilot_control_tenant_updated_by",
-          "columns": [
-            "tenant_id",
-            "updated_by"
-          ],
+          "columns": ["tenant_id", "updated_by"],
           "isUnique": false
         }
       },
@@ -19620,43 +18197,27 @@
         "stock_copilot_control_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_control_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_control",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_stock_copilot_control_user_login": {
           "name": "fk_stock_copilot_control_user_login",
           "tableFrom": "stock_copilot_control",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_stock_copilot_control_updated_by": {
           "name": "fk_stock_copilot_control_updated_by",
           "tableFrom": "stock_copilot_control",
-          "columnsFrom": [
-            "tenant_id",
-            "updated_by"
-          ],
+          "columnsFrom": ["tenant_id", "updated_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -19735,17 +18296,12 @@
       "indexes": {
         "idx_stock_copilot_learnings_tenant_id": {
           "name": "idx_stock_copilot_learnings_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_stock_copilot_learnings_tenant_user_login": {
           "name": "idx_stock_copilot_learnings_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -19753,28 +18309,18 @@
         "stock_copilot_learnings_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_learnings_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_learnings",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_stock_copilot_learnings_user_login": {
           "name": "fk_stock_copilot_learnings_user_login",
           "tableFrom": "stock_copilot_learnings",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -19916,17 +18462,12 @@
       "indexes": {
         "idx_stock_copilot_positions_tenant_id": {
           "name": "idx_stock_copilot_positions_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_stock_copilot_positions_tenant_user_login": {
           "name": "idx_stock_copilot_positions_tenant_user_login",
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "isUnique": false
         }
       },
@@ -19934,28 +18475,18 @@
         "stock_copilot_positions_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_positions_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_positions",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_stock_copilot_positions_user_login": {
           "name": "fk_stock_copilot_positions_user_login",
           "tableFrom": "stock_copilot_positions",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -20034,12 +18565,7 @@
       "indexes": {
         "strategies_kind_status_idx": {
           "name": "strategies_kind_status_idx",
-          "columns": [
-            "kind",
-            "status",
-            "\"created_at\" asc",
-            "\"id\" asc"
-          ],
+          "columns": ["kind", "status", "\"created_at\" asc", "\"id\" asc"],
           "isUnique": false
         }
       },
@@ -20090,29 +18616,19 @@
       "indexes": {
         "strategy_usage_run_ref_idx": {
           "name": "strategy_usage_run_ref_idx",
-          "columns": [
-            "run_ref",
-            "strategy_id"
-          ],
+          "columns": ["run_ref", "strategy_id"],
           "isUnique": false
         },
         "strategy_usage_strategy_used_idx": {
           "name": "strategy_usage_strategy_used_idx",
-          "columns": [
-            "strategy_id",
-            "\"used_at\" asc"
-          ],
+          "columns": ["strategy_id", "\"used_at\" asc"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "strategy_usage_strategy_id_strategy_version_run_ref_pk": {
-          "columns": [
-            "strategy_id",
-            "strategy_version",
-            "run_ref"
-          ],
+          "columns": ["strategy_id", "strategy_version", "run_ref"],
           "name": "strategy_usage_strategy_id_strategy_version_run_ref_pk"
         }
       },
@@ -20183,10 +18699,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "strategy_versions_strategy_id_version_pk": {
-          "columns": [
-            "strategy_id",
-            "version"
-          ],
+          "columns": ["strategy_id", "version"],
           "name": "strategy_versions_strategy_id_version_pk"
         }
       },
@@ -20329,43 +18842,27 @@
       "indexes": {
         "unified_schedules_kind_idx": {
           "name": "unified_schedules_kind_idx",
-          "columns": [
-            "kind",
-            "\"created_at\" asc",
-            "\"id\" asc"
-          ],
+          "columns": ["kind", "\"created_at\" asc", "\"id\" asc"],
           "isUnique": false
         },
         "unified_schedules_state_idx": {
           "name": "unified_schedules_state_idx",
-          "columns": [
-            "state",
-            "\"created_at\" asc",
-            "\"id\" asc"
-          ],
+          "columns": ["state", "\"created_at\" asc", "\"id\" asc"],
           "isUnique": false
         },
         "unified_schedules_created_idx": {
           "name": "unified_schedules_created_idx",
-          "columns": [
-            "\"created_at\" asc",
-            "\"id\" asc"
-          ],
+          "columns": ["\"created_at\" asc", "\"id\" asc"],
           "isUnique": false
         },
         "idx_unified_schedules_tenant_id": {
           "name": "idx_unified_schedules_tenant_id",
-          "columns": [
-            "tenant_id"
-          ],
+          "columns": ["tenant_id"],
           "isUnique": false
         },
         "idx_unified_schedules_tenant_owner_login": {
           "name": "idx_unified_schedules_tenant_owner_login",
-          "columns": [
-            "tenant_id",
-            "owner_login"
-          ],
+          "columns": ["tenant_id", "owner_login"],
           "isUnique": false
         }
       },
@@ -20373,28 +18870,18 @@
         "unified_schedules_tenant_id_tenants_id_fk": {
           "name": "unified_schedules_tenant_id_tenants_id_fk",
           "tableFrom": "unified_schedules",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_unified_schedules_owner_login": {
           "name": "fk_unified_schedules_owner_login",
           "tableFrom": "unified_schedules",
-          "columnsFrom": [
-            "tenant_id",
-            "owner_login"
-          ],
+          "columnsFrom": ["tenant_id", "owner_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -20459,18 +18946,12 @@
       "indexes": {
         "idx_usage_events_user": {
           "name": "idx_usage_events_user",
-          "columns": [
-            "user_login",
-            "\"created_at\" desc"
-          ],
+          "columns": ["user_login", "\"created_at\" desc"],
           "isUnique": false
         },
         "idx_usage_events_tenant": {
           "name": "idx_usage_events_tenant",
-          "columns": [
-            "tenant_id",
-            "\"created_at\" desc"
-          ],
+          "columns": ["tenant_id", "\"created_at\" desc"],
           "isUnique": false
         }
       },
@@ -20537,28 +19018,16 @@
         "fk_user_request_quota_charges_user": {
           "name": "fk_user_request_quota_charges_user",
           "tableFrom": "user_request_quota_charges",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
         "user_request_quota_charges_tenant_id_user_login_window_kind_window_key_run_id_pk": {
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "window_kind",
-            "window_key",
-            "run_id"
-          ],
+          "columns": ["tenant_id", "user_login", "window_kind", "window_key", "run_id"],
           "name": "user_request_quota_charges_tenant_id_user_login_window_kind_window_key_run_id_pk"
         }
       },
@@ -20642,20 +19111,12 @@
       "indexes": {
         "user_request_quota_overrides_scope_idx": {
           "name": "user_request_quota_overrides_scope_idx",
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "window_kind",
-            "window_key"
-          ],
+          "columns": ["tenant_id", "user_login", "window_kind", "window_key"],
           "isUnique": false
         },
         "idx_user_request_quota_overrides_granted_by": {
           "name": "idx_user_request_quota_overrides_granted_by",
-          "columns": [
-            "tenant_id",
-            "granted_by"
-          ],
+          "columns": ["tenant_id", "granted_by"],
           "isUnique": false
         }
       },
@@ -20663,30 +19124,18 @@
         "fk_user_request_quota_overrides_user": {
           "name": "fk_user_request_quota_overrides_user",
           "tableFrom": "user_request_quota_overrides",
-          "columnsFrom": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsFrom": ["tenant_id", "user_login"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fk_user_request_quota_overrides_granted_by": {
           "name": "fk_user_request_quota_overrides_granted_by",
           "tableFrom": "user_request_quota_overrides",
-          "columnsFrom": [
-            "tenant_id",
-            "granted_by"
-          ],
+          "columnsFrom": ["tenant_id", "granted_by"],
           "tableTo": "users",
-          "columnsTo": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columnsTo": ["tenant_id", "user_login"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -20745,10 +19194,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "users_tenant_id_user_login_pk": {
-          "columns": [
-            "tenant_id",
-            "user_login"
-          ],
+          "columns": ["tenant_id", "user_login"],
           "name": "users_tenant_id_user_login_pk"
         }
       },
