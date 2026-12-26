@@ -17,6 +17,10 @@
 
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /**
  * Strips the top-level "containers" configuration block from wrangler.jsonc text,
@@ -62,6 +66,7 @@ export function runWranglerDeploy() {
     const isWindows = process.platform === "win32";
     const cmd = isWindows ? "npx.cmd" : "npx";
     const child = spawn(cmd, ["wrangler", "deploy"], {
+      cwd: REPO_ROOT,
       stdio: ["inherit", "pipe", "pipe"],
       env: process.env,
     });
@@ -111,7 +116,7 @@ export async function main() {
       "\n::warning title=Containers API Forbidden::Cloudflare API token lacks Containers permissions (403 Forbidden on /containers/applications). Stripping optional 'containers' block from wrangler.jsonc and retrying deploy in honest degraded sandbox mode (per src/agents/sandbox-agent.ts)...\n"
     );
 
-    const configPath = "wrangler.jsonc";
+    const configPath = join(REPO_ROOT, "wrangler.jsonc");
     let content = "";
     try {
       content = readFileSync(configPath, "utf8");

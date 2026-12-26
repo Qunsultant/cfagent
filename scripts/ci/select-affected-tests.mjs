@@ -265,7 +265,7 @@ export function shardPartition(tests, shard, count) {
 }
 
 function main(argv) {
-  const root = process.cwd();
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const eventName = process.env.GITHUB_EVENT_NAME ?? "pull_request";
   if (argv.includes("--classify")) {
     const changed = readFileSync(0, "utf8").split("\n").map((s) => s.trim()).filter(Boolean);
@@ -277,7 +277,7 @@ function main(argv) {
   if (!base) { console.error("usage: --classify | --base <sha> [--shard i/n]"); process.exit(2); }
   let changed;
   try {
-    changed = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" })
+    changed = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { cwd: root, encoding: "utf8" })
       .split("\n").map((s) => s.trim()).filter(Boolean);
   } catch {
     // #8168: shallow checkout (fast-gates depth 1) has no merge base.

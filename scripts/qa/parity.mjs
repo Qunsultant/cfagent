@@ -45,7 +45,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), "..");
+const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), "..", "..");
 
 export const SNAPSHOT_VERSION = 1;
 

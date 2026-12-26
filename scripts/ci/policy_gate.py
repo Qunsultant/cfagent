@@ -201,7 +201,11 @@ import posixpath
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def unreleased_section(text_content: str) -> List[str]:
@@ -1554,6 +1558,17 @@ def evaluate_policy(
                 "hashtag (see AGENTS.md hashtag rule)"
             )
 
+        # (x) Product name (owner 2026-12-26): the product is
+        # SupraHub; cfagent is the repository name only and must
+        # never appear as the Product value in title or body.
+        if re.search(r"(?i)\[Product:\s*cf\s*agent\s*\]", title) or re.search(
+            r"(?im)^Product:\s*cf\s*agent\s*$", body
+        ):
+            failures.append(
+                "(x) product name: Product is SupraHub; cfagent is "
+                "the repository name only — never Product: cfagent"
+            )
+
         # (h) Process documentation line (gitops §23). Presence only:
         # the gate checks that the §9 checklist line exists in the PR
         # body, never whether the decision it points at was correctly
@@ -1744,7 +1759,7 @@ def evaluate_policy(
             if head_changelog_proc.returncode == 0:
                 head_changelog = head_changelog_proc.stdout
             else:
-                with open("CHANGELOG.md", encoding="utf-8") as handle:
+                with open(REPO_ROOT / "CHANGELOG.md", encoding="utf-8") as handle:
                     head_changelog = handle.read()
 
             base_lines = {line for line in unreleased_section(base_changelog) if line.strip()}

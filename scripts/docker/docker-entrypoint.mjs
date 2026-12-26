@@ -27,9 +27,14 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
+
+// Repo/app root anchored to this script (scripts/docker -> root), so
+// relative config/persist/.dev.vars paths resolve identically from
+// any cwd; in the container WORKDIR is already this directory.
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export const DEFAULT_CONFIG_PATH = "src/config/environment.config.json";
 export const DRIZZLE_KIT_BIN = "node_modules/drizzle-kit/bin.cjs";
@@ -326,6 +331,7 @@ async function triggerScheduledCrons(cfg) {
 }
 
 export async function runContainerEntrypoint(env = process.env) {
+  process.chdir(REPO_ROOT);
   const cfg = loadContainerDevConfig(DEFAULT_CONFIG_PATH, env);
   mkdirSync(path.dirname(cfg.persistPath), { recursive: true });
   mkdirSync(cfg.persistPath, { recursive: true });
