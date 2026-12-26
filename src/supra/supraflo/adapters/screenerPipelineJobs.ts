@@ -29,11 +29,25 @@
  * never delivered — runScreenInner's dup rule).
  */
 import type { TradingMode } from "../../../config/modeSwitch";
+import { agentDbBinding } from "../../../config/envBindings";
 import { screenerOutcomeFromRunResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
-import { createWorkflowScreenDeliverService, createWorkflowScreenStoreService } from "@supra/pub/screen";
-import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../../../types";
-import type { JobPipelineStores, JobNodeConfig, JobRunInputs } from "../../../data/jobPipelinePorts";
+import {
+  createWorkflowScreenDeliverService,
+  createWorkflowScreenStoreService,
+} from "@supra/pub/screen";
+import type {
+  AsyncJobChannel,
+  Env,
+  ScreenedStockItem,
+  StageChainConfig,
+  StockScreenResult,
+} from "../../../types";
+import type {
+  JobPipelineStores,
+  JobNodeConfig,
+  JobRunInputs,
+} from "../../../data/jobPipelinePorts";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import type { JobPipelineControl } from "../core/jobPipelineEngine";
 import {
@@ -42,7 +56,19 @@ import {
   JobStepRegistry,
   type JobStepContext,
 } from "../core/jobPipelineSteps";
-import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../../suprares/ports/screenerPorts";
+import type {
+  ScreenerStagePort,
+  ScreenerAnalysisStageOutput,
+  ScreenerDeliverStageOutput,
+  ScreenerFeedStageOutput,
+  ScreenerGatherStageOutput,
+  ScreenerGoalRunner,
+  ScreenerQuoteDepsBundle,
+  ScreenerRunRequest,
+  ScreenerRunResult,
+  ScreenerServeStageOutput,
+  ScreenerStoreStageOutput,
+} from "../../suprares/ports/screenerPorts";
 
 import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../../../trading";
 import {
@@ -57,13 +83,10 @@ import type { CircuitBreaker } from "../../../breakers/breakerPorts";
 import type { FeedJobDefinition } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
 import type { NasdaqStockListing } from "@supra/tap";
-import type {
-  GoalScreenCommand,
-  WorkflowJobCommand,
-} from "../ports/workflowPorts";
-import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
+import type { GoalScreenCommand, WorkflowJobCommand } from "../ports/workflowPorts";
+import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
 import { screenerDefaultExecutionMode } from "@supra/flo";
-import { jobDefinitionSpec } from "../core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { DEFAULT_TENANT_PROVIDERS } from "../../../data/commercialPorts";
 import {
@@ -98,7 +121,7 @@ import {
   optionsScreenJobId,
   optionsStageStorageFromArtifacts,
 } from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
 import { OPTIONS_PIPELINE_STAGES } from "@supra/flo";
 import { stampUniverseDepsStageInput } from "../../../workflows/optionsStepPorts";
 
@@ -296,9 +319,7 @@ export interface ScreenerStepDeps {
    * fallthrough to the nested dispatch. Bound in the host
    * factories from createAnalyzedDatasetPorts(env).
    */
-  goalStockLegAnalyzedFor?: (
-    analyzeJobId: string,
-  ) => Promise<AnalyzedDatasetArtifact | undefined>;
+  goalStockLegAnalyzedFor?: (analyzeJobId: string) => Promise<AnalyzedDatasetArtifact | undefined>;
   goalOptionsLeg?: (input: GoalOptionsLegInput) => Promise<ScreeningResult>;
   /**
    * Issue #6074 — the goal options leg's definition writer: persist
@@ -457,7 +478,7 @@ function requireUserLogin(params: Record<string, unknown>): string {
 
 function goalScreenParam(params: Record<string, unknown>): GoalScreenCommand | undefined {
   const goal = params.goalScreen;
-  return (goal && typeof goal === "object" ? (goal as GoalScreenCommand) : undefined);
+  return goal && typeof goal === "object" ? (goal as GoalScreenCommand) : undefined;
 }
 
 /** The screen request a step's params carry (JSON only — live deps never ride params). */
@@ -482,11 +503,17 @@ function screenRequestFromParams(
     ...(params.maxSymbols !== undefined ? { maxSymbols: params.maxSymbols as number } : {}),
     ...(params.broker ? { broker: params.broker as ScreenerRunRequest["broker"] } : {}),
     ...(params.mode ? { mode: params.mode as ScreenerRunRequest["mode"] } : {}),
-    ...(params.modeSource ? { modeSource: params.modeSource as ScreenerRunRequest["modeSource"] } : {}),
+    ...(params.modeSource
+      ? { modeSource: params.modeSource as ScreenerRunRequest["modeSource"] }
+      : {}),
     ...(symbols.length > 0 ? { symbols } : {}),
     userLogin: params.userLogin as string,
-    ...(params.environment ? { environment: params.environment as ScreenerRunRequest["environment"] } : {}),
-    ...(params.portfolioContext !== undefined ? { portfolioContext: params.portfolioContext as boolean } : {}),
+    ...(params.environment
+      ? { environment: params.environment as ScreenerRunRequest["environment"] }
+      : {}),
+    ...(params.portfolioContext !== undefined
+      ? { portfolioContext: params.portfolioContext as boolean }
+      : {}),
     ...(params.traceparent ? { traceparent: params.traceparent as string } : {}),
   };
 }
@@ -498,7 +525,10 @@ function screenRequestFromParams(
  * a shard row carries no explicit symbols (the agent resolves
  * the row's universe instead).
  */
-function shardSymbolsFor(params: Record<string, unknown>, shardKey: string | null): NasdaqStockListing[] {
+function shardSymbolsFor(
+  params: Record<string, unknown>,
+  shardKey: string | null,
+): NasdaqStockListing[] {
   const flat = (params.symbols ?? []) as NasdaqStockListing[];
   if (!shardKey) return flat;
   const table = (params.shards ?? []) as { shardId: string; symbols?: NasdaqStockListing[] }[];
@@ -566,14 +596,8 @@ type GoalLegStepOutput = GoalLegOutcome | { legSkipped: true };
  * (the first step wraps it). A scheduled duplicate passes through
  * unwrapped — the caller checks isDupOutput first.
  */
-function goalCompositionState(
-  input: unknown,
-  shardKey: string | null,
-): GoalCompositionState {
-  const prior = priorFor<GoalCompositionState | ScreenerGatherStageOutput>(
-    input,
-    shardKey,
-  );
+function goalCompositionState(input: unknown, shardKey: string | null): GoalCompositionState {
+  const prior = priorFor<GoalCompositionState | ScreenerGatherStageOutput>(input, shardKey);
   if (
     prior &&
     typeof prior === "object" &&
@@ -671,17 +695,10 @@ async function runGoalStockLegOnGenericNodes(args: {
       "GOAL_STOCK_LEG_NO_FAMILY_IDS: the goal stock leg needs the family job ids the #6073 builder writes onto the analyze node — this definition predates them; re-define the job.",
     );
   }
-  const stockLegAnalyzeParams = (params.stockLegAnalyzeParams ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const stockLegGenerateParams = (params.stockLegGenerateParams ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const stockLegAnalyzeParams = (params.stockLegAnalyzeParams ?? {}) as Record<string, unknown>;
+  const stockLegGenerateParams = (params.stockLegGenerateParams ?? {}) as Record<string, unknown>;
   const stockLegUniverse =
-    typeof params.stockLegUniverse === "string" &&
-    params.stockLegUniverse.trim() !== ""
+    typeof params.stockLegUniverse === "string" && params.stockLegUniverse.trim() !== ""
       ? params.stockLegUniverse.trim().toLowerCase()
       : undefined;
   // The 6d refusal reads goalScreen off the params; the leg's own
@@ -747,8 +764,8 @@ async function runGoalStockLegOnGenericNodes(args: {
       `GOAL_STOCK_LEG_NO_ANALYZED_ARTIFACT: the generic chain ran but no usable analyzed artifact exists for analyze job "${analyzeJobId}" — refusing to map a leg result from nothing (#6073).`,
     );
   }
-  const quotes = (enrich.output as { acquired?: { quotes?: unknown } } | undefined)
-    ?.acquired?.quotes;
+  const quotes = (enrich.output as { acquired?: { quotes?: unknown } } | undefined)?.acquired
+    ?.quotes;
   return goalStockLegResultFromAnalyzed({
     artifact,
     quotes: Array.isArray(quotes) ? (quotes as GoalStockLegQuote[]) : [],
@@ -835,9 +852,7 @@ async function runGoalOptionsLegOnEngineNodes(args: {
     );
   }
   const jobId = optionsScreenJobId(legRunId);
-  await deps.goalOptionsLegDefineFor(
-    optionsScreenJobDefinition(jobId, request, userLogin),
-  );
+  await deps.goalOptionsLegDefineFor(optionsScreenJobDefinition(jobId, request, userLogin));
   const base = {
     jobId,
     runId: legRunId,
@@ -891,8 +906,7 @@ async function runGoalOptionsLegOnEngineNodes(args: {
     );
   }
   const screened = (await deps.goalOptionsLegScreenFor(legRunId)) as
-    | { result?: unknown }
-    | undefined;
+    { result?: unknown } | undefined;
   if (!screened || screened.result === undefined) {
     throw new Error(
       `GOAL_OPTIONS_LEG_NO_SCREEN_ARTIFACT: the options nodes ran but no screen artifact exists for leg run "${legRunId}" — refusing to map a leg result from nothing (#6074).`,
@@ -933,8 +947,7 @@ export async function runGoalScreenComposition(args: {
 }): Promise<ScreenerAnalysisStageOutput> {
   const { registry, deps, ctx, params, prior } = args;
   const goalScreen = requireGoalScreen(params);
-  const gatherSymbols = (prior as { goalSymbols?: unknown } | null | undefined)
-    ?.goalSymbols;
+  const gatherSymbols = (prior as { goalSymbols?: unknown } | null | undefined)?.goalSymbols;
   // The plan step's rule, verbatim: the gather stage's goal symbols
   // (bare strings), else the command's own symbols.
   const symbols = (
@@ -943,9 +956,7 @@ export async function runGoalScreenComposition(args: {
       : (goalScreen.symbols ?? [])
   )
     .map((s) =>
-      typeof s === "string"
-        ? s
-        : ((s as { symbol?: unknown } | null | undefined)?.symbol ?? ""),
+      typeof s === "string" ? s : ((s as { symbol?: unknown } | null | undefined)?.symbol ?? ""),
     )
     .filter((s): s is string => typeof s === "string" && s.length > 0);
   const command = {
@@ -955,8 +966,7 @@ export async function runGoalScreenComposition(args: {
   } as WorkflowJobCommand;
   const familyIds = screenerFamilyJobIds(command);
   const marketSpec = jobDefinitionSpec("screener");
-  const stockLegAnalyzeParams =
-    marketSpec?.stages.find((s) => s.kind === "analyze")?.params ?? {};
+  const stockLegAnalyzeParams = marketSpec?.stages.find((s) => s.kind === "analyze")?.params ?? {};
   const stockLegGenerateParams =
     marketSpec?.stages.find((s) => s.kind === "generate")?.params ?? {};
   const goalSymbols = resolveGoalStockLegSymbols(command);
@@ -965,9 +975,7 @@ export async function runGoalScreenComposition(args: {
     ...familyIds,
     stockLegAnalyzeParams,
     stockLegGenerateParams,
-    ...(goalSymbols && "universe" in goalSymbols
-      ? { stockLegUniverse: goalSymbols.universe }
-      : {}),
+    ...(goalSymbols && "universe" in goalSymbols ? { stockLegUniverse: goalSymbols.universe } : {}),
     // The builder's common params the generic chain reads: the
     // flat symbol list + the shard table (the v2 analyze node
     // carries both — feed.pull's explicitSymbolsFor reads
@@ -1045,9 +1053,7 @@ export function goalStockLegResultFromAnalyzed(args: {
   // provenance rather than inventing a new one.
   const providerId = args.providerId ?? "stock-screen-workflow";
   const quotesBySymbol = new Map(quotes.map((q) => [q.symbol.toUpperCase(), q]));
-  const rowsBySymbol = new Map(
-    artifact.rows.map((r) => [r.symbol.toUpperCase(), r]),
-  );
+  const rowsBySymbol = new Map(artifact.rows.map((r) => [r.symbol.toUpperCase(), r]));
   const num = (value: unknown): number | undefined =>
     typeof value === "number" && Number.isFinite(value) ? value : undefined;
   const stocks: ScreenedStockItem[] = artifact.summary.standouts.map((standout) => {
@@ -1055,8 +1061,7 @@ export function goalStockLegResultFromAnalyzed(args: {
     const quote = quotesBySymbol.get(standout.symbol.toUpperCase());
     const price = row?.lastPrice ?? num(quote?.lastPrice) ?? 0;
     const changePercent = num(quote?.changePercent) ?? 0;
-    const previousClose =
-      changePercent === -100 ? price : price / (1 + changePercent / 100);
+    const previousClose = changePercent === -100 ? price : price / (1 + changePercent / 100);
     const rawSignal = row?.signals["screen"] ?? standout.signal;
     const signal =
       rawSignal === "BULLISH_MOMENTUM" ||
@@ -1081,15 +1086,9 @@ export function goalStockLegResultFromAnalyzed(args: {
       previousClose,
       timestamp,
       ...(num(quote?.peRatio) != null ? { peRatio: num(quote?.peRatio) } : {}),
-      ...(num(quote?.averageVolume) != null
-        ? { averageVolume: num(quote?.averageVolume) }
-        : {}),
-      ...(num(quote?.week52High) != null
-        ? { week52High: num(quote?.week52High) }
-        : {}),
-      ...(num(quote?.week52Low) != null
-        ? { week52Low: num(quote?.week52Low) }
-        : {}),
+      ...(num(quote?.averageVolume) != null ? { averageVolume: num(quote?.averageVolume) } : {}),
+      ...(num(quote?.week52High) != null ? { week52High: num(quote?.week52High) } : {}),
+      ...(num(quote?.week52Low) != null ? { week52Low: num(quote?.week52Low) } : {}),
       macdSignal: "",
       signal,
       technicalSignal: "",
@@ -1122,9 +1121,7 @@ export function goalStockLegResultFromAnalyzed(args: {
  * result; an output without one records no counts (never derived from
  * an unrelated shape).
  */
-export function analysisCountsFromOutput(
-  output: unknown,
-): Record<string, number> | undefined {
+export function analysisCountsFromOutput(output: unknown): Record<string, number> | undefined {
   if (!output || typeof output !== "object") return undefined;
   const candidate = output as {
     screenResult?: { totalScanned?: unknown; matchedCount?: unknown };
@@ -1143,7 +1140,10 @@ export function analysisCountsFromOutput(
   };
 }
 
-export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerStepDeps): JobStepRegistry {
+export function registerScreenerSteps(
+  registry: JobStepRegistry,
+  deps: ScreenerStepDeps,
+): JobStepRegistry {
   registry.register(SCREENER_FEED_STEP, async (ctx: JobStepContext) => {
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
@@ -1157,7 +1157,9 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       // capture-wired provider (createScreenerFeedDepsFactories);
       // a goal run needs none (its quotes are the goal runner's
       // stock leg). Omitted = the stage refuses by name.
-      ...(deps.quoteDepsFor ? { quoteDeps: goalScreen ? {} : deps.quoteDepsFor(req, ctx.runId) } : {}),
+      ...(deps.quoteDepsFor
+        ? { quoteDeps: goalScreen ? {} : deps.quoteDepsFor(req, ctx.runId) }
+        : {}),
       symbols,
       timestamp: ctx.now,
       ...(goalScreen ? { goalScreen } : {}),
@@ -1171,7 +1173,11 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     const agent = stagePortFor(deps, userLogin);
-    const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
+    const req = screenRequestFromParams(
+      params,
+      shardSymbolsFor(params, ctx.shardKey),
+      ctx.shardKey,
+    );
     const output = await agent.screenGatherStage(ctx.runId, {
       request: req,
       // Issue #5823: the history deps arrive bound over the #3941
@@ -1190,7 +1196,11 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     const agent = stagePortFor(deps, userLogin);
-    const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
+    const req = screenRequestFromParams(
+      params,
+      shardSymbolsFor(params, ctx.shardKey),
+      ctx.shardKey,
+    );
     const output = await agent.screenAnalysisStage(ctx.runId, {
       request: req,
       gatherOutput: prior,
@@ -1207,7 +1217,11 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     const agent = stagePortFor(deps, userLogin);
-    const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
+    const req = screenRequestFromParams(
+      params,
+      shardSymbolsFor(params, ctx.shardKey),
+      ctx.shardKey,
+    );
     const goalScreen = goalScreenParam(params);
     if (!goalScreen) {
       throw new Error(
@@ -1254,8 +1268,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     // counts it once (#2842).
     const charge =
       deps.goalQuotaCharge ??
-      ((input: { userLogin: string; runId: string }) =>
-        agent.chargeGoalScreenQuota(input));
+      ((input: { userLogin: string; runId: string }) => agent.chargeGoalScreenQuota(input));
     await charge({ userLogin, runId: `goalScreen:${ctx.runId}` });
     return { output: goalCompositionState(ctx.input, ctx.shardKey) };
   });
@@ -1274,12 +1287,8 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       : goalScreen.symbols;
     const plan = buildGoalScreenPlan(goalScreen.scenario, {
       ...(symbols?.length ? { symbols } : {}),
-      ...(goalScreen.baseStockFilter
-        ? { baseStockFilter: goalScreen.baseStockFilter }
-        : {}),
-      ...(goalScreen.baseOptionsFilter
-        ? { baseOptionsFilter: goalScreen.baseOptionsFilter }
-        : {}),
+      ...(goalScreen.baseStockFilter ? { baseStockFilter: goalScreen.baseStockFilter } : {}),
+      ...(goalScreen.baseOptionsFilter ? { baseOptionsFilter: goalScreen.baseOptionsFilter } : {}),
     });
     const requested = goalScreen.assetClasses ?? ["stocks", "options"];
     return { output: { ...state, plan, requested } };
@@ -1302,9 +1311,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     // through the legal transitions; a fresh run is created,
     // claimed, started, and heartbeated.
     const idempotencyKey = ctx.runId;
-    const existing = (await ledger.list(200)).find(
-      (t) => t.idempotencyKey === idempotencyKey,
-    );
+    const existing = (await ledger.list(200)).find((t) => t.idempotencyKey === idempotencyKey);
     if (existing && TERMINAL_TASK_STATUSES.has(existing.status)) {
       return { output: { ...state, task: existing, executed: false } };
     }
@@ -1365,9 +1372,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
             userLogin,
             trigger: ctx.trigger,
             idempotencyKey: ctx.runId,
-            ...(params.environment
-              ? { environment: params.environment as TradingMode }
-              : {}),
+            ...(params.environment ? { environment: params.environment as TradingMode } : {}),
             ...(goalScreen.provider ? { provider: goalScreen.provider } : {}),
           })
         : await runGoalStockLegOnGenericNodes({
@@ -1419,9 +1424,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
             userLogin,
             trigger: ctx.trigger,
             idempotencyKey: ctx.runId,
-            ...(params.environment
-              ? { environment: params.environment as TradingMode }
-              : {}),
+            ...(params.environment ? { environment: params.environment as TradingMode } : {}),
           })
         : await runGoalOptionsLegOnEngineNodes({
             registry,
@@ -1499,8 +1502,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
         {
           success: true,
           runTimestamp: result.completedAt,
-          totalScanned:
-            result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
+          totalScanned: result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
           matchedCount: result.counts.hits,
           opportunities: result.counts.hits,
           partial,
@@ -1511,8 +1513,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       );
       task = await ledger.complete(state.task.id, {
         runTimestamp: result.completedAt,
-        totalScanned:
-          result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
+        totalScanned: result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
         matchedCount: result.counts.hits,
         opportunitiesCount: result.counts.hits,
         partial,
@@ -1542,8 +1543,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
         result.provider = goalScreen.provider;
       }
       const generate =
-        deps.goalArtifacts ??
-        ((r: GoalDrivenScreenResult) => agent.generateGoalScreenArtifacts(r));
+        deps.goalArtifacts ?? ((r: GoalDrivenScreenResult) => agent.generateGoalScreenArtifacts(r));
       const artifacts = await generate(result);
       Object.assign(result, artifacts);
     }
@@ -1576,7 +1576,11 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     const agent = stagePortFor(deps, userLogin);
-    const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
+    const req = screenRequestFromParams(
+      params,
+      shardSymbolsFor(params, ctx.shardKey),
+      ctx.shardKey,
+    );
     const goalScreen = goalScreenParam(params);
     const output = await agent.screenStoreStage(ctx.runId, {
       request: req,
@@ -1810,13 +1814,9 @@ export function screenerFamilyJobIds(command: WorkflowJobCommand): {
   // Market commands carry no goalScreen, so this changes nothing
   // for them.
   const provider =
-    command.provider ??
-    command.goalScreen?.provider ??
-    DEFAULT_TENANT_PROVIDERS.dataProviderId;
+    command.provider ?? command.goalScreen?.provider ?? DEFAULT_TENANT_PROVIDERS.dataProviderId;
   const feedJobId = `${provider}-quotes`;
-  const entry = FEED_PIPELINE_CATALOG.find(
-    (e) => e.jobId === feedJobId && e.dataset === "quotes",
-  );
+  const entry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === feedJobId && e.dataset === "quotes");
   if (!entry) {
     throw new Error(
       `SCREENER_FEED_JOB_UNKNOWN: no quotes feed job "${feedJobId}" for provider "${provider}" — refusing to invent a feed job id.`,
@@ -1885,9 +1885,7 @@ export function buildScreenerRunInputs(command: WorkflowJobCommand): JobRunInput
     !command.goalScreen ||
     (command.goalScreen.assetClasses ?? ["stocks", "options"]).includes("stocks");
   const goalSymbols =
-    command.goalScreen && goalStocksRequested
-      ? resolveGoalStockLegSymbols(command)
-      : null;
+    command.goalScreen && goalStocksRequested ? resolveGoalStockLegSymbols(command) : null;
   const shardTable = (command.shards ?? []).map((shard) => {
     const row: {
       shardId: string;
@@ -1919,9 +1917,7 @@ export function buildScreenerRunInputs(command: WorkflowJobCommand): JobRunInput
     }
     return row;
   });
-  const symbols = shardTable.flatMap(
-    (row) => (row.symbols ?? []) as NasdaqStockListing[],
-  );
+  const symbols = shardTable.flatMap((row) => (row.symbols ?? []) as NasdaqStockListing[]);
   const params: Record<string, unknown> = {
     userLogin: command.userLogin,
     trigger: command.trigger,
@@ -1931,7 +1927,9 @@ export function buildScreenerRunInputs(command: WorkflowJobCommand): JobRunInput
     ...(command.maxItems !== undefined ? { maxItems: command.maxItems } : {}),
     ...(command.maxSymbols !== undefined ? { maxSymbols: command.maxSymbols } : {}),
     ...(command.environment ? { environment: command.environment } : {}),
-    ...(command.portfolioContext !== undefined ? { portfolioContext: command.portfolioContext } : {}),
+    ...(command.portfolioContext !== undefined
+      ? { portfolioContext: command.portfolioContext }
+      : {}),
     ...(command.broker ? { broker: command.broker } : {}),
     ...(command.mode ? { mode: command.mode } : {}),
     ...(command.modeSource ? { modeSource: command.modeSource } : {}),
@@ -1965,8 +1963,7 @@ export function buildScreenerRunInputs(command: WorkflowJobCommand): JobRunInput
       : undefined
     : screenerFeedNodeUniverse(command);
   const marketSpec = command.goalScreen ? jobDefinitionSpec("screener") : undefined;
-  const stockLegAnalyzeParams =
-    marketSpec?.stages.find((s) => s.kind === "analyze")?.params ?? {};
+  const stockLegAnalyzeParams = marketSpec?.stages.find((s) => s.kind === "analyze")?.params ?? {};
   const stockLegGenerateParams =
     marketSpec?.stages.find((s) => s.kind === "generate")?.params ?? {};
   const jobIdParams: Record<string, Record<string, unknown>> = {
@@ -2157,10 +2154,7 @@ export async function ensureStableScreenerJob(
   };
   const definition = { ...raw, jobId: stableId };
   const existing = await stores.definitions.getDefinition(stableId);
-  if (
-    existing &&
-    JSON.stringify(existing.rawConfig) === JSON.stringify(definition)
-  ) {
+  if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(definition)) {
     return stableId;
   }
   await control.defineJob(definition as never);
@@ -2197,9 +2191,7 @@ export function overlayEngineDelivery(
       ? { slackChannel: delivery.slackChannel }
       : {}),
     ...(delivery?.webhookUrl && !outcome.webhookUrl ? { webhookUrl: delivery.webhookUrl } : {}),
-    ...(channels.length > 0 && !outcome.deliveryChannels
-      ? { deliveryChannels: channels }
-      : {}),
+    ...(channels.length > 0 && !outcome.deliveryChannels ? { deliveryChannels: channels } : {}),
     ...(stageChain ? { stageChain } : {}),
   };
 }
@@ -2321,10 +2313,7 @@ export function buildWorkflowDeliverService(env: Env): ScreenerStepDeps["deliver
 export function screenerStepDepsForWorkflow(env: Env, feedDeps: FeedStepDeps): ScreenerStepDeps {
   return {
     stageServices: createScreenerStageServices(env),
-    ...createScreenerFeedDepsFactories(
-      feedDeps,
-      defaultBreakerRegistry().breakerFor("yahoo"),
-    ),
+    ...createScreenerFeedDepsFactories(feedDeps, defaultBreakerRegistry().breakerFor("yahoo")),
     storeReport: buildWorkflowStoreService(env),
     deliverOutcome: buildWorkflowDeliverService(env),
     // Issue #6072 — the goal composition's ledger is D1-resident
@@ -2363,10 +2352,7 @@ export function screenerStepDepsForWorkflow(env: Env, feedDeps: FeedStepDeps): S
           "GOAL_OPTIONS_LEG_NO_DEFINITION_STORE: the goal options leg needs the AGENT_DB binding for the residency's definition store — refusing a goal options leg with nowhere to define its job (#6074).",
         );
       }
-      await saveGoalOptionsLegDefinition(
-        createJobPipelineStoresFromD1(env.AGENT_DB),
-        raw,
-      );
+      await saveGoalOptionsLegDefinition(createJobPipelineStoresFromD1(agentDbBinding(env)!), raw);
     },
     goalOptionsLegScreenFor: async (legRunId: string) => {
       if (!env.AGENT_DB) {
@@ -2375,7 +2361,7 @@ export function screenerStepDepsForWorkflow(env: Env, feedDeps: FeedStepDeps): S
         );
       }
       return readGoalOptionsLegScreen(
-        createJobPipelineStoresFromD1(env.AGENT_DB),
+        createJobPipelineStoresFromD1(agentDbBinding(env)!),
         legRunId,
       );
     },

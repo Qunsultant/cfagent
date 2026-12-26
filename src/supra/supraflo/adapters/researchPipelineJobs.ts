@@ -11,7 +11,7 @@
 
 import type { JobStepContext, JobStepRegistry } from "../core/jobPipelineSteps";
 import type { StepExecutionConfig } from "../core/stepExecutionPolicy";
-import type { ResearchEvaluation, ResearchReport } from "../../../services/researchPipeline";
+import type { ResearchEvaluation, ResearchReport } from "../../../services/researchTypes";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -25,18 +25,18 @@ import {
   type ResearchStageRetryBuckets,
   type ResearchStageTimeouts,
 } from "../../../config/researchJobConfig";
-import {
-  RESEARCH_PIPELINE_STAGES,
-  type ResearchPipelineStage,
-} from "@supra/flo";
+import { RESEARCH_PIPELINE_STAGES, type ResearchPipelineStage } from "@supra/flo";
 import {
   researchArtifactKey,
   researchEngineJobId,
   type ResearchEvaluationStorePort,
 } from "../../../workflows/researchDataPorts";
-import { jobDefinitionSpec } from "../core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../core/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec, type JobDefinitionPerStage } from "../core/jobDefinitionSpecBuilder";
+import {
+  buildJobConfigFromSpec,
+  type JobDefinitionPerStage,
+} from "../core/jobDefinitionSpecBuilder";
 import { runWithResearchRunId, type PublishEntry } from "../../../services/researchTriggers";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";
@@ -112,63 +112,75 @@ export interface ResearchStepDeps {
   /** Issue #6093 — workflow-resident runs must consume the persisted stage outputs. */
   requireStageInputs?: boolean;
   /** Issue #6063 — the feed stage: regime, universe and quotes. */
-  runFeedStage?: (input: {
-    runId: string;
-    userLogin: string;
-    trigger: "manual" | "scheduled";
-    brokerId?: string;
-    mode?: string;
-  } & ResearchStepContextFields) => Promise<ResearchFeedStageOutput>;
+  runFeedStage?: (
+    input: {
+      runId: string;
+      userLogin: string;
+      trigger: "manual" | "scheduled";
+      brokerId?: string;
+      mode?: string;
+    } & ResearchStepContextFields,
+  ) => Promise<ResearchFeedStageOutput>;
   /** Issue #6064 — the enrich stage: technicals and catalysts for the feed symbols. */
-  runEnrichStage?: (input: {
-    runId: string;
-    userLogin: string;
-    trigger: "manual" | "scheduled";
-    feed: ResearchFeedStageOutput;
-    brokerId?: string;
-    mode?: string;
-  } & ResearchStepContextFields) => Promise<ResearchEnrichStageOutput>;
+  runEnrichStage?: (
+    input: {
+      runId: string;
+      userLogin: string;
+      trigger: "manual" | "scheduled";
+      feed: ResearchFeedStageOutput;
+      brokerId?: string;
+      mode?: string;
+    } & ResearchStepContextFields,
+  ) => Promise<ResearchEnrichStageOutput>;
   /** Issue #6066 — the generate stage: the document set + canonical row. */
-  runGenerateStage?: (input: {
-    runId: string;
-    userLogin: string;
-    trigger: "manual" | "scheduled";
-    report: ResearchReport;
-  } & ResearchStepContextFields) => Promise<unknown>;
+  runGenerateStage?: (
+    input: {
+      runId: string;
+      userLogin: string;
+      trigger: "manual" | "scheduled";
+      report: ResearchReport;
+    } & ResearchStepContextFields,
+  ) => Promise<unknown>;
   /** Issue #6066 — the deliver stage: Slack/email/webhook for the stored report. */
-  runDeliverStage?: (input: {
-    runId: string;
-    userLogin: string;
-    trigger: "manual" | "scheduled";
-    report: ResearchReport;
-    publication: unknown;
-  } & ResearchStepContextFields) => Promise<unknown>;
+  runDeliverStage?: (
+    input: {
+      runId: string;
+      userLogin: string;
+      trigger: "manual" | "scheduled";
+      report: ResearchReport;
+      publication: unknown;
+    } & ResearchStepContextFields,
+  ) => Promise<unknown>;
   /** Execute the OODA analysis loop and return the structured ResearchReport. */
-  runOodaAnalysis: (input: {
-    runId: string;
-    userLogin: string;
-    trigger: "manual" | "scheduled";
-    datasetAsOf?: string | null;
-    /** Issue #5912 — the venue/mode this run names, when it named one. */
-    brokerId?: string;
-    mode?: string;
-    /** Issue #6063 — the persisted feed step output, when the feed stage ran. */
-    feed?: ResearchFeedStageOutput;
-    /** Issue #6064 — the persisted enrich step output, when the enrich stage ran. */
-    enrich?: ResearchEnrichStageOutput;
-    /** Issue #6066 — analyze stops at the report; generate/deliver own publication. */
-    deferPublication?: boolean;
-    /** #7743: the one PlatformContext + catalogue selection for this run. */
-    platformContext?: PlatformContext;
-    universeId?: string;
-    sectorIds?: string[];
-  } & ResearchStepContextFields) => Promise<ResearchReport | Record<string, unknown>>;
+  runOodaAnalysis: (
+    input: {
+      runId: string;
+      userLogin: string;
+      trigger: "manual" | "scheduled";
+      datasetAsOf?: string | null;
+      /** Issue #5912 — the venue/mode this run names, when it named one. */
+      brokerId?: string;
+      mode?: string;
+      /** Issue #6063 — the persisted feed step output, when the feed stage ran. */
+      feed?: ResearchFeedStageOutput;
+      /** Issue #6064 — the persisted enrich step output, when the enrich stage ran. */
+      enrich?: ResearchEnrichStageOutput;
+      /** Issue #6066 — analyze stops at the report; generate/deliver own publication. */
+      deferPublication?: boolean;
+      /** #7743: the one PlatformContext + catalogue selection for this run. */
+      platformContext?: PlatformContext;
+      universeId?: string;
+      sectorIds?: string[];
+    } & ResearchStepContextFields,
+  ) => Promise<ResearchReport | Record<string, unknown>>;
   /** Execute the §9 outcome evaluation pass for a run or due runs. */
-  runEvaluateStage?: (input: {
-    runId: string;
-    userLogin: string;
-    evaluationStore?: ResearchEvaluationStorePort;
-  } & ResearchStepContextFields) => Promise<ResearchEvaluation | null>;
+  runEvaluateStage?: (
+    input: {
+      runId: string;
+      userLogin: string;
+      evaluationStore?: ResearchEvaluationStorePort;
+    } & ResearchStepContextFields,
+  ) => Promise<ResearchEvaluation | null>;
   evaluationStore?: ResearchEvaluationStorePort;
 }
 
@@ -264,7 +276,8 @@ export function registerResearchSteps(
     const runId = params.runId || ctx.jobId.replace(/^research:/, "");
     const userLogin = params.userLogin || "";
     const report = ctx.input as ResearchReport | null;
-    const usable = report && typeof report === "object" && Array.isArray((report as { ideas?: unknown }).ideas);
+    const usable =
+      report && typeof report === "object" && Array.isArray((report as { ideas?: unknown }).ideas);
     if (!userLogin || !deps.runGenerateStage || !usable) {
       return {
         output: { stage: "generate", runId, status: "not_configured" },
@@ -342,11 +355,16 @@ export function registerResearchSteps(
     const feed =
       inputFeed && Array.isArray(inputFeed.quotes)
         ? inputFeed
-        : ctx.input && typeof ctx.input === "object" && Array.isArray((ctx.input as { quotes?: unknown }).quotes)
+        : ctx.input &&
+            typeof ctx.input === "object" &&
+            Array.isArray((ctx.input as { quotes?: unknown }).quotes)
           ? (ctx.input as ResearchFeedStageOutput)
           : undefined;
     const enrich =
-      ctx.input && typeof ctx.input === "object" && (ctx.input as { bySymbol?: unknown }).bySymbol && typeof (ctx.input as { bySymbol?: unknown }).bySymbol === "object"
+      ctx.input &&
+      typeof ctx.input === "object" &&
+      (ctx.input as { bySymbol?: unknown }).bySymbol &&
+      typeof (ctx.input as { bySymbol?: unknown }).bySymbol === "object"
         ? (ctx.input as ResearchEnrichStageOutput)
         : undefined;
     if (deps.requireStageInputs && (!feed || !enrich)) {
@@ -365,7 +383,9 @@ export function registerResearchSteps(
       userLogin,
       trigger,
       datasetAsOf: params.datasetAsOf ?? null,
-      ...(typeof params.brokerId === "string" && params.brokerId ? { brokerId: params.brokerId } : {}),
+      ...(typeof params.brokerId === "string" && params.brokerId
+        ? { brokerId: params.brokerId }
+        : {}),
       ...(typeof params.mode === "string" && params.mode ? { mode: params.mode } : {}),
       ...(feed ? { feed } : {}),
       ...(enrich ? { enrich } : {}),
@@ -450,9 +470,7 @@ export interface AgentResearchStepHandles {
   trigger?: "manual" | "scheduled";
 }
 
-export function createAgentResearchStepDeps(
-  handles: AgentResearchStepHandles,
-): ResearchStepDeps {
+export function createAgentResearchStepDeps(handles: AgentResearchStepHandles): ResearchStepDeps {
   const agentFor = (userLogin: string): Record<string, any> | null => {
     const agent = handles.getResearchExecutor?.(userLogin);
     return (agent as Record<string, any> | null | undefined) ?? null;
@@ -594,10 +612,7 @@ export interface ResearchJobDefinitionConfig {
  * Build the declarative `research:<runId>` engine job definition across the
  * 6-stage `jobs` family (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`).
  */
-export function buildResearchJobDefinition(
-  runId: string,
-  config: ResearchJobDefinitionConfig,
-) {
+export function buildResearchJobDefinition(runId: string, config: ResearchJobDefinitionConfig) {
   const spec = jobDefinitionSpec("research");
   const bound = bindJobDefinitionParams(
     spec,
@@ -674,9 +689,7 @@ export function buildResearchJobDefinition(
       ...rawRoot,
       inputs: { sources: [sourceId], datasets: [dataset] },
       steps: [{ step: "noop" }],
-      schedule: bound.cron
-        ? { enabled: true, cron: String(bound.cron) }
-        : { enabled: false },
+      schedule: bound.cron ? { enabled: true, cron: String(bound.cron) } : { enabled: false },
       children,
     },
   };

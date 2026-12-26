@@ -41,12 +41,7 @@
  */
 
 import type { TradingMode } from "../config/modeSwitch";
-import type {
-  Env,
-  OptionScreenerFilter,
-  StockScreenResult,
-  StockScreenerFilter,
-} from "../types";
+import type { Env, OptionScreenerFilter, StockScreenResult, StockScreenerFilter } from "../types";
 import {
   acquireUniverse,
   createDefaultScreeningRegistry,
@@ -68,6 +63,7 @@ import {
 } from "./goalDrivenScreen";
 import type { ScreenerTask, ScreenerTaskLedger } from "./screenerTaskLedger";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import { runStockScreenViaEngine } from "../workflows/runStockScreenViaEngine";
 import { yahooDataModeLabel } from "../workflows/stockScreenPlanner";
 import type { GoalLegHostInput } from "./goalLegHostDispatch";
 import {
@@ -76,18 +72,18 @@ import {
   type ScenarioDefinition,
   type ScenarioShockGrid,
 } from "./goalScenarioEngine";
-import type {
-  GoalRecord,
-  ScenarioRecord,
-} from "./goalScenarioStore";
+import type { GoalRecord, ScenarioRecord } from "./goalScenarioStore";
 import type { ScenarioConfigSnapshot } from "./goalScenarioEngine";
 import { recordGoalRunOutcome } from "@supra/doc";
+import { backtestScreenCandidates, type BacktestResult, type PriceBar } from "./screenBacktest";
 import {
-  backtestScreenCandidates,
-  type BacktestResult,
-  type PriceBar,
-} from "./screenBacktest";
-import { createScreeningDeliverySenders, deliverScreeningContent, formatGoalScreenDelivery, type ScreeningChannel, type ScreeningChannelResult, resolveTenantChannelGate } from "@supra/pub/delivery";
+  createScreeningDeliverySenders,
+  deliverScreeningContent,
+  formatGoalScreenDelivery,
+  type ScreeningChannel,
+  type ScreeningChannelResult,
+  resolveTenantChannelGate,
+} from "@supra/pub/delivery";
 import { recordScreeningActivity } from "./screeningActivity";
 import type { DatabaseORM } from "../orm";
 
@@ -103,7 +99,7 @@ import type { DatabaseORM } from "../orm";
  */
 export function createLiveStockScreener(
   inner: Pick<DynamicMarketScreener, "screenLive"> = new DynamicMarketScreener(),
-  seam?: NasdaqUniverseSeam
+  seam?: NasdaqUniverseSeam,
 ): IMarketScreener {
   return {
     async screenMarkets(filter?: StockScreenerFilter): Promise<StockScreenResult> {
@@ -140,15 +136,17 @@ export function createProductionScreeningRegistry(deps: {
  * throws — the runGoalDrivenScreen per-class catch records the
  * stocks leg as failed, never as a partial fabrication.
  */
-export function createYahooStockScreener(
-  yahooDeps: YahooScreenerDeps
-): IMarketScreener {
+export function createYahooStockScreener(yahooDeps: YahooScreenerDeps): IMarketScreener {
   const inner = new DynamicMarketScreener();
   return {
     async screenMarkets(filter?: StockScreenerFilter): Promise<StockScreenResult> {
       // Issue #4439: the run's exchange scope rides the acquisition, so
       // this leg quotes only the requested exchange's listings.
-      const acquired = await acquireUniverse({ mode: "yahoo", yahooDeps, exchange: filter?.exchange });
+      const acquired = await acquireUniverse({
+        mode: "yahoo",
+        yahooDeps,
+        exchange: filter?.exchange,
+      });
       if (acquired.error) {
         throw new Error(acquired.error);
       }
@@ -187,9 +185,11 @@ export interface GoalScreenRunRequest {
 
 /** The ScreenerAgent surface executeGoalScreenRun depends on (RPC stub in production). */
 export interface GoalScreenAgentPort {
-  runGoalScreen(
-    req: GoalScreenRunRequest
-  ): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }>;
+  runGoalScreen(req: GoalScreenRunRequest): Promise<{
+    task: ScreenerTask;
+    executed: boolean;
+    result?: GoalDrivenScreenResult;
+  }>;
 }
 
 /**
@@ -230,7 +230,11 @@ export async function runProductionGoalScreen(input: {
   stockWorkflow?: StockWorkflowDeps;
   environment?: TradingMode;
   provider?: GoalScreenProvider;
-}): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }> {
+}): Promise<{
+  task: ScreenerTask;
+  executed: boolean;
+  result?: GoalDrivenScreenResult;
+}> {
   const registry = createProductionScreeningRegistry({
     stockScreener: input.stockScreener,
     optionsScreener: input.optionsScreener,
@@ -261,7 +265,14 @@ export async function runProductionGoalScreen(input: {
     now: input.now,
     ...(optionsWorkflow ? { optionsWorkflow } : {}),
     ...(input.goalLegHost ? { goalLegHost: input.goalLegHost } : {}),
-    ...(input.stockWorkflow ? { stockWorkflow: input.stockWorkflow } : {}),
+    ...(input.stockWorkflow
+      ? {
+          stockWorkflow: {
+            ...input.stockWorkflow,
+            runStockScreen: input.stockWorkflow.runStockScreen ?? runStockScreenViaEngine,
+          },
+        }
+      : {}),
     ...(input.environment ? { environment: input.environment } : {}),
     ...(input.provider ? { provider: input.provider } : {}),
   });
@@ -277,9 +288,12 @@ export async function runProductionGoalScreen(input: {
  */
 export function scenarioFromStoredRecord(
   goal: GoalRecord,
-  record: ScenarioRecord
+  record: ScenarioRecord,
 ): ScenarioDefinition {
-  const base = buildScenario({ goalKind: goal.kind, portfolioRef: record.portfolioRef });
+  const base = buildScenario({
+    goalKind: goal.kind,
+    portfolioRef: record.portfolioRef,
+  });
   const stored = (record.constraints ?? {}) as Record<string, unknown>;
   const { configSnapshot, ...storedConstraints } = stored;
   return {
@@ -290,8 +304,7 @@ export function scenarioFromStoredRecord(
       ...base.constraints,
       ...(storedConstraints as ScenarioConstraints),
     },
-    configSnapshot:
-      (configSnapshot as ScenarioConfigSnapshot | undefined) ?? base.configSnapshot,
+    configSnapshot: (configSnapshot as ScenarioConfigSnapshot | undefined) ?? base.configSnapshot,
   };
 }
 
@@ -358,7 +371,11 @@ export async function executeGoalScreenRun(input: {
     ...(input.yahooDeps ? { yahooDeps: input.yahooDeps } : {}),
   });
   if (!run.executed || !run.result) {
-    return { taskId: run.task.id, taskStatus: run.task.status, executed: false };
+    return {
+      taskId: run.task.id,
+      taskStatus: run.task.status,
+      executed: false,
+    };
   }
   const result = run.result;
   // Issue #4436: the recorded result carries the explicit data
@@ -381,72 +398,86 @@ export async function executeGoalScreenRun(input: {
     // UI lists label a mode run the same way the record
     // and the PDF do (mirrors the workflow store door).
     (result.yahooDataMode ? ` ${yahooDataModeLabel(result.yahooDataMode)}.` : "");
-  const canonical = await input.orm.storeCanonicalReport({
-    runId: `goal-screen:${run.task.id}`,
-    generationId: `goal-screen:${run.task.id}`,
-    title: `Goal screen — ${result.goalKind} (${result.outlook})`,
-    source: "goal_screen",
-    summary,
-    body: {
-      trigger: input.trigger,
-      scenarioSource: input.scenarioSource,
-      taskId: run.task.id,
-      // Issue #1998: the caller run id (D2) the run's data captures
-      // are keyed by — the provenance link from this record alone
-      // to mas_data_captures (the report runId itself is
-      // goal-screen:<taskId>; captures use the idempotency key).
-      idempotencyKey: input.idempotencyKey,
-      result,
-      // Issue #1335: artifact keys ride top-level so the Runs read
-      // surface (runSummaryFromReport) finds them — the result object
-      // alone is not in its lookup chain.
-      ...(result.pdfKey ? { pdfKey: result.pdfKey } : {}),
-      ...(result.pdfStatus ? { pdfStatus: result.pdfStatus } : {}),
-      ...(result.pdfError ? { pdfError: result.pdfError } : {}),
-      ...(result.xlsxKey ? { xlsxKey: result.xlsxKey } : {}),
-      ...(result.xlsxStatus ? { xlsxStatus: result.xlsxStatus } : {}),
-      ...(result.xlsxError ? { xlsxError: result.xlsxError } : {}),
-      ...(result.csvKey ? { csvKey: result.csvKey } : {}),
-      ...(result.csvStatus ? { csvStatus: result.csvStatus } : {}),
-      ...(result.csvError ? { csvError: result.csvError } : {}),
+  const canonical = await input.orm.storeCanonicalReport(
+    {
+      runId: `goal-screen:${run.task.id}`,
+      generationId: `goal-screen:${run.task.id}`,
+      title: `Goal screen — ${result.goalKind} (${result.outlook})`,
+      source: "goal_screen",
+      summary,
+      body: {
+        trigger: input.trigger,
+        scenarioSource: input.scenarioSource,
+        taskId: run.task.id,
+        // Issue #1998: the caller run id (D2) the run's data captures
+        // are keyed by — the provenance link from this record alone
+        // to mas_data_captures (the report runId itself is
+        // goal-screen:<taskId>; captures use the idempotency key).
+        idempotencyKey: input.idempotencyKey,
+        result,
+        // Issue #1335: artifact keys ride top-level so the Runs read
+        // surface (runSummaryFromReport) finds them — the result object
+        // alone is not in its lookup chain.
+        ...(result.pdfKey ? { pdfKey: result.pdfKey } : {}),
+        ...(result.pdfStatus ? { pdfStatus: result.pdfStatus } : {}),
+        ...(result.pdfError ? { pdfError: result.pdfError } : {}),
+        ...(result.xlsxKey ? { xlsxKey: result.xlsxKey } : {}),
+        ...(result.xlsxStatus ? { xlsxStatus: result.xlsxStatus } : {}),
+        ...(result.xlsxError ? { xlsxError: result.xlsxError } : {}),
+        ...(result.csvKey ? { csvKey: result.csvKey } : {}),
+        ...(result.csvStatus ? { csvStatus: result.csvStatus } : {}),
+        ...(result.csvError ? { csvError: result.csvError } : {}),
+      },
+      createdAt: result.completedAt,
+      userLogin: input.userLogin,
+      // Issue #6101 (step 8): the canonical seam writes D1 agent_reports, so it needs
+      // the caller's env (AGENT_DB) — without it the write fails closed and the
+      // goal-screen run keeps no canonical report. Mirrors the fold below.
     },
-    createdAt: result.completedAt,
-    userLogin: input.userLogin,
-    // Issue #6101 (step 8): the canonical seam writes D1 agent_reports, so it needs
-    // the caller's env (AGENT_DB) — without it the write fails closed and the
-    // goal-screen run keeps no canonical report. Mirrors the fold below.
-  }, input.env as unknown as Partial<Env>);
-  await recordGoalRunOutcome({
-    id: `goal-screen:${run.task.id}`,
-    trigger: input.trigger,
-    status: result.status === "failed" ? "failed" : result.status === "partial" ? "partial" : "completed",
-    scanned: result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
-    matched: result.counts.hits,
-    pdfKey: result.pdfKey,
-    xlsxKey: result.xlsxKey,
-    csvKey: result.csvKey,
-    reportUrl: result.pdfKey
-      ? `/api/screening/goal-screen/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
-      : undefined,
-    origin: "goal-screen-direct",
-    createdAt: result.completedAt,
-  },
-  // Issue #6006 — fold the outcome facts into the one run source.
-  { env: input.env as unknown as Partial<Env>, userLogin: input.userLogin });
-  await recordScreeningActivity(input.orm as any, {
-    userLogin: input.userLogin,
-    kind: "screen_run",
-    summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
-    detail: {
-      taskId: run.task.id,
-      status: result.status,
-      counts: result.counts,
+    input.env as unknown as Partial<Env>,
+  );
+  await recordGoalRunOutcome(
+    {
+      id: `goal-screen:${run.task.id}`,
       trigger: input.trigger,
-      scenarioSource: input.scenarioSource,
+      status:
+        result.status === "failed"
+          ? "failed"
+          : result.status === "partial"
+            ? "partial"
+            : "completed",
+      scanned: result.counts.stocksScanned + result.counts.optionsUnderlyingsScanned,
+      matched: result.counts.hits,
+      pdfKey: result.pdfKey,
+      xlsxKey: result.xlsxKey,
+      csvKey: result.csvKey,
+      reportUrl: result.pdfKey
+        ? `/api/screening/goal-screen/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
+        : undefined,
+      origin: "goal-screen-direct",
+      createdAt: result.completedAt,
     },
-    refId: run.task.id,
-    actor: input.actor,
-  }, input.env as { AGENT_DB?: unknown });
+    // Issue #6006 — fold the outcome facts into the one run source.
+    { env: input.env as unknown as Partial<Env>, userLogin: input.userLogin },
+  );
+  await recordScreeningActivity(
+    input.orm as any,
+    {
+      userLogin: input.userLogin,
+      kind: "screen_run",
+      summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
+      detail: {
+        taskId: run.task.id,
+        status: result.status,
+        counts: result.counts,
+        trigger: input.trigger,
+        scenarioSource: input.scenarioSource,
+      },
+      refId: run.task.id,
+      actor: input.actor,
+    },
+    input.env as { AGENT_DB?: unknown },
+  );
 
   let delivery: ScreeningChannelResult[] | undefined;
   if (input.deliver && input.deliver.length > 0) {
@@ -497,7 +528,7 @@ export async function executeGoalScreenRun(input: {
  */
 async function fetchLivePriceBars(
   symbol: string,
-  historyDeps?: YahooHistoryDeps
+  historyDeps?: YahooHistoryDeps,
 ): Promise<PriceBar[] | null> {
   if (!historyDeps) return null;
   const bars = await historyDeps.fetchBars(symbol);
@@ -530,7 +561,10 @@ export async function executeScreenBacktest(input: {
     if (bars && bars.length > 0) prices[symbol] = bars;
   }
   return backtestScreenCandidates({
-    candidates: input.symbols.map((symbol) => ({ symbol, kind: "stock" as const })),
+    candidates: input.symbols.map((symbol) => ({
+      symbol,
+      kind: "stock" as const,
+    })),
     prices,
     provenance: "live",
     folds: input.folds,

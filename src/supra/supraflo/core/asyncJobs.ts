@@ -5,6 +5,7 @@ import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
+import { createETradeService } from "../../../services/etrade";
 import type {
   AgentName,
   AsyncJobChannel,
@@ -52,8 +53,6 @@ import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { executeNaturalLanguageQuery } from "../../../agents/nlq";
@@ -90,7 +89,8 @@ import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAda
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { createJobPipelineControl } from "./jobPipelineControlFactory";
-import { jobRunRecorderFromStore, type JobPipelineControl } from "./jobPipelineEngine";
+import { type JobPipelineControl } from "./jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../ports/jobRunRecorder";
 import {
   createAsyncCapabilityStepRegistry,
   type AsyncCapability,
@@ -175,6 +175,18 @@ export interface AsyncJobsDeps {
    * screen executes. Absent → the gate stays env-only.
    */
   readSettingRaw?: (key: string) => Promise<string | null>;
+  /**
+   * mcp.tool execution port: the composition root supplies the
+   * explicit platform estate executor (with its facade); the
+   * engine never imports the command estate itself (that edge
+   * closed the supraflo<->commands cycle). Absent -> the leg
+   * refuses by name, never a silent skip.
+   */
+  executeMcpTool?: (
+    toolName: string,
+    args: Record<string, unknown>,
+    context: Record<string, unknown>,
+  ) => Promise<unknown>;
   ensureTables: () => AgentContext["storage"]["sql"];
   sessionKey: () => string;
   schedule: (
@@ -523,7 +535,10 @@ async function resolveSubmissionTenant(
   const now = Date.now();
   const cached = submissionTenantCache.get(userLogin);
   if (cached && now - cached.atMs < SUBMISSION_TENANT_TTL_MS) {
-    return { tenantId: cached.tenantId, accountStoreAbsent: cached.accountStoreAbsent };
+    return {
+      tenantId: cached.tenantId,
+      accountStoreAbsent: cached.accountStoreAbsent,
+    };
   }
   let tenantId: string | null = null;
   let accountStoreAbsent = false;
@@ -534,7 +549,10 @@ async function resolveSubmissionTenant(
     const commercial = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (commercial) {
       await ensureCommercialSchema(commercial.db);
-      const tenant = await resolveTickTenant(commercial, { userId: userLogin, env });
+      const tenant = await resolveTickTenant(commercial, {
+        userId: userLogin,
+        env,
+      });
       tenantId = tenant.tenantId ?? null;
     } else {
       accountStoreAbsent = true;
@@ -547,7 +565,11 @@ async function resolveSubmissionTenant(
     accountStoreAbsent = isMissingTableError(error);
     tenantId = null;
   }
-  submissionTenantCache.set(userLogin, { tenantId, accountStoreAbsent, atMs: now });
+  submissionTenantCache.set(userLogin, {
+    tenantId,
+    accountStoreAbsent,
+    atMs: now,
+  });
   return { tenantId, accountStoreAbsent };
 }
 
@@ -626,7 +648,13 @@ export async function submitAsyncJob(
                   ? `Shard: ${(job.payload as { shard: { stage: string; key: string } }).shard.stage}/${(job.payload as { shard: { stage: string; key: string } }).shard.key}`
                   : job.capability === "feed.snapshot"
                     ? `Feed snapshot: ${
-                        ((job.payload as { symbols?: Array<{ symbol?: string }> }).symbols ?? [])
+                        (
+                          (
+                            job.payload as {
+                              symbols?: Array<{ symbol?: string }>;
+                            }
+                          ).symbols ?? []
+                        )
                           .map((s) => s.symbol)
                           .filter(Boolean)
                           .join(", ")
@@ -703,7 +731,10 @@ export async function submitAsyncJob(
     await deps.schedule(
       delaySecondsUntil(job.runAt, Date.now()),
       "executeAsyncJob",
-      { jobId, provenance: systemProvenance("async-job-arm") } satisfies AsyncJobPayload,
+      {
+        jobId,
+        provenance: systemProvenance("async-job-arm"),
+      } satisfies AsyncJobPayload,
       {
         idempotent: true,
         retry: { maxAttempts: 1 },
@@ -745,7 +776,10 @@ export async function recoverQueuedAsyncJobs(
   void universal;
   deps.ensureTables();
   const pending = await ports(execution, universal, deps).read.listQueued(deps.sessionKey());
-  const result: AsyncJobRecoveryResult = { rearmedJobIds: [], failedJobIds: [] };
+  const result: AsyncJobRecoveryResult = {
+    rearmedJobIds: [],
+    failedJobIds: [],
+  };
   for (const row of pending) {
     const jobId = row.job_id;
     try {
@@ -895,9 +929,17 @@ function isStillbornOrphan(row: {
  *  still re-armed on any class (it died mid-work, so a resume
  *  may land). */
 function shouldRearmOrphanedRow(
-  row: { started_at: string | null; last_activity_at: string | null; host_version?: string | null },
+  row: {
+    started_at: string | null;
+    last_activity_at: string | null;
+    host_version?: string | null;
+  },
   reapVersion: string | null,
-): { rearm: boolean; restartClass: OrphanRestartClass; notRearmedReason?: string } {
+): {
+  rearm: boolean;
+  restartClass: OrphanRestartClass;
+  notRearmedReason?: string;
+} {
   const restartClass = restartClassFor(row.host_version, reapVersion);
   if (restartClass !== "deploy" && isStillbornOrphan(row)) {
     return {
@@ -1125,7 +1167,9 @@ async function countRecoveryRearms(
   for (const candidate of prior) {
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
     try {
-      const parsed = JSON.parse(String(candidate.payload_json)) as { recoveryRearmOf?: unknown };
+      const parsed = JSON.parse(String(candidate.payload_json)) as {
+        recoveryRearmOf?: unknown;
+      };
       if (parsed?.recoveryRearmOf === jobId) count++;
     } catch {
       // An unparseable sibling payload cannot be a re-arm of this row.
@@ -1654,7 +1698,9 @@ export function isHeartbeatStale(
  *  (audit evidence only — never throws). */
 function toolNameFromRow(row: Record<string, unknown>): string | undefined {
   try {
-    const payload = JSON.parse(String(row.payload_json ?? "")) as { toolName?: unknown };
+    const payload = JSON.parse(String(row.payload_json ?? "")) as {
+      toolName?: unknown;
+    };
     return typeof payload?.toolName === "string" && payload.toolName ? payload.toolName : undefined;
   } catch {
     return undefined;
@@ -1713,7 +1759,9 @@ export function createExecutionDeadline(maxRuntimeMs: number): {
   const controller = new AbortController();
   if (maxRuntimeMs > 0) {
     timer = setTimeout(() => {
-      const error = new BusinessError(FAILURE_ASYNC_JOB_TIMEOUT_CODE, { maxRuntimeMs });
+      const error = new BusinessError(FAILURE_ASYNC_JOB_TIMEOUT_CODE, {
+        maxRuntimeMs,
+      });
       // Issue #6558: abort first, so a leg observing the signal
       // stops with the timeout error as its reason; the race
       // rejection below is the same event.
@@ -2452,7 +2500,10 @@ export async function retryFailedChainJobs(
       const next = await retryAsyncJob(execution, universal, deps, jobId);
       retried.push(next.jobId);
     } catch (err) {
-      failures.push({ jobId, error: err instanceof Error ? err.message : String(err) });
+      failures.push({
+        jobId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
   return { chainId, retried, untouched, failures };
@@ -2540,7 +2591,9 @@ export async function retryAsyncJob(
     if (candidate.job_id === jobId) continue;
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
     try {
-      const parsed = JSON.parse(String(candidate.payload_json)) as { retryOf?: unknown };
+      const parsed = JSON.parse(String(candidate.payload_json)) as {
+        retryOf?: unknown;
+      };
       if (parsed?.retryOf === jobId) {
         throw asyncJobError(
           "FAILURE_ASYNC_JOB_FAILED",
@@ -2644,7 +2697,11 @@ async function recordKeylessOptionsServe(
   await recordKeylessOptionsServeWith(
     (record) =>
       recordOptionsServeReport(
-        { orm: deps.getOrm() as never, storage: deps.agentCtx.storage, env: deps.env },
+        {
+          orm: deps.getOrm() as never,
+          storage: deps.agentCtx.storage,
+          env: deps.env,
+        },
         record,
       ),
     outcome,
@@ -2756,7 +2813,10 @@ async function executeHttpRequestCapability(
     body: responseBody,
     headers: Object.fromEntries(response.headers.entries()),
   };
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 async function executeMcpToolCapability(
@@ -2786,8 +2846,15 @@ async function executeMcpToolCapability(
   }
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
+  if (!ctx.executeMcpTool) {
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_PORT_UNWIRED",
+      "mcp.tool execution requires the executeMcpTool port from the composition root",
+      { port: "executeMcpTool", toolName },
+    );
+  }
   result = await Promise.race([
-    executePlatformCommand(toolName, args, {
+    ctx.executeMcpTool(toolName, args, {
       env: ctx.env,
       orm: ctx.getOrm(),
       sessionId: ctx.sessionKey(),
@@ -2800,7 +2867,11 @@ async function executeMcpToolCapability(
       // stops when the deadline fires; per-tool consumption is
       // follow-up work, not this slice.
       signal: executionDeadline.signal,
-      audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+      audit: (
+        type: string,
+        agent: AgentName | "judge" | "nlq" | "orchestrator",
+        detail: Record<string, unknown>,
+      ) => ctx.audit(type, agent, detail),
       // #1744: job-executor call — the external gate already ran
       // at queue time for /mcp-queued jobs; this gate is the
       // second layer at execution time.
@@ -2830,7 +2901,10 @@ async function executeMcpToolCapability(
     }),
     executionDeadline.promise,
   ]);
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 async function executeTaskDraftCapability(
@@ -2846,7 +2920,10 @@ async function executeTaskDraftCapability(
     ...payload,
     message: "Task draft created. Awaiting human confirmation.",
   };
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 /**
@@ -3043,7 +3120,10 @@ async function executeShardExecuteCapability(
     ),
     executionDeadline.promise,
   ]);
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 async function executeFeedSnapshotCapability(
@@ -3059,7 +3139,7 @@ async function executeFeedSnapshotCapability(
   const { executeFeedSnapshotJob } = await import("../../../services/feedSnapshotJob");
   const { ETradeService } = await import("../../../services/etrade");
   const feedPayload =
-    payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+    payload as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobPayload;
   result = await Promise.race([
     executeFeedSnapshotJob(
       {
@@ -3078,7 +3158,10 @@ async function executeFeedSnapshotCapability(
     ),
     executionDeadline.promise,
   ]);
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 async function executeNlqExecuteCapability(
@@ -3135,6 +3218,7 @@ async function executeNlqExecuteCapability(
           ctx.env,
           jobUserLoginForNlq,
           getUserDid(ctx.sessionKey()),
+          { etradeServiceFactory: createETradeService },
         )
       : executeNaturalLanguageQuery(
           ctx.getOrm(),
@@ -3144,6 +3228,7 @@ async function executeNlqExecuteCapability(
           jobUserLoginForNlq,
           getUserDid(ctx.sessionKey()),
           {
+            etradeServiceFactory: createETradeService,
             scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns,
             profileStore: (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles,
             schedulingPort: ctx.nlqSchedulingPort(),
@@ -3202,7 +3287,10 @@ async function executeNlqExecuteCapability(
         ),
     executionDeadline.promise,
   ]);
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  return {
+    result,
+    ...(responseStatus !== undefined ? { responseStatus } : {}),
+  };
 }
 
 /**
@@ -3535,12 +3623,18 @@ export async function executeAsyncJob(
     }
     const completedAt = new Date().toISOString();
     await family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
-    deps.audit("async_job.completed", "orchestrator", { jobId, capability: job.capability });
+    deps.audit("async_job.completed", "orchestrator", {
+      jobId,
+      capability: job.capability,
+    });
     // Consolidation C3 (#1277): a stage job's terminal state is
     // recorded per stage — a skipped or held stage says so, with its
     // reason, instead of reading as a plain completion.
     if (jobStage) {
-      const stageResult = (result ?? {}) as { status?: unknown; reason?: unknown };
+      const stageResult = (result ?? {}) as {
+        status?: unknown;
+        reason?: unknown;
+      };
       const stageStatus =
         stageResult.status === "skipped"
           ? "skipped"
@@ -3613,9 +3707,9 @@ export async function executeAsyncJob(
       try {
         const { planFeedGenerateJobs } = await import("../../../services/feedSnapshotJob");
         const feedResult =
-          result as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobResult;
+          result as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobResult;
         const feedPayload =
-          payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+          payload as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobPayload;
         const specs = planFeedGenerateJobs({
           feedJobId: jobId,
           chainId: jobChainId,
@@ -3671,7 +3765,9 @@ export async function executeAsyncJob(
           // keep the legacy behavior (no outcome ⇒ no specs).
           const httpChain = resolveHttpJobChain(
             { stage: job.stage, chainId: job.chain_id },
-            payload as { stageChain?: import("../../../types").StageChainConfig },
+            payload as {
+              stageChain?: import("../../../types").StageChainConfig;
+            },
           );
           if (httpChain) outcome.stageChain = httpChain.stageChain;
           const initialSpecs = planInitialFollowups(
@@ -3724,8 +3820,11 @@ export async function executeAsyncJob(
         const config = resolveScreenerFollowupConfig(
           deps.env as unknown as Record<string, unknown>,
         );
-        const outcome = (payload as { outcome?: import("@supra/pub/delivery").ScreenerRunOutcome })
-          .outcome;
+        const outcome = (
+          payload as {
+            outcome?: import("@supra/pub/delivery").ScreenerRunOutcome;
+          }
+        ).outcome;
         const userLogin =
           typeof (payload as { userLogin?: unknown }).userLogin === "string"
             ? (payload as { userLogin: string }).userLogin
@@ -3737,7 +3836,10 @@ export async function executeAsyncJob(
           // serve stage's payload carries the chain config + id, so
           // the deliver stages planned here inherit their own delay
           // and chain identity from the completed stage's record.
-          const chainPayload = payload as { stageChain?: unknown; chainId?: unknown };
+          const chainPayload = payload as {
+            stageChain?: unknown;
+            chainId?: unknown;
+          };
           const chain =
             outcome.stageChain && typeof chainPayload.chainId === "string"
               ? { chainId: chainPayload.chainId, nowIso: completedAt }
@@ -3978,7 +4080,13 @@ export async function executeAsyncJob(
             universal,
             deps,
             "failed",
-            { kind, trigger: "manual", success: false, pdfKeys: [], error: message },
+            {
+              kind,
+              trigger: "manual",
+              success: false,
+              pdfKeys: [],
+              error: message,
+            },
             jobId,
             userLogin,
           );

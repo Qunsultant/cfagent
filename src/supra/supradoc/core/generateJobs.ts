@@ -75,14 +75,8 @@ import {
   type GeneratedFormatRecord,
   type GeneratedReportRecord,
 } from "../../../data/generatedDatasetPorts";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -209,7 +203,7 @@ export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_
  *   generate.apply step (registerGenerateStep), and the
  *   only family executing these jobs is the stock screener
  *   family: the stockscr spec's generate node overrides the
- *   kind to ["screener-report"] (jobDefinitionCatalog), the
+ *   kind to ["screener-report"] (jobDefinitionSpecs), the
  *   goal stock leg inherits that override through
  *   stockLegGenerateParams (screenerPipelineJobs), and the
  *   J1 pipeline definitions / MCP door run the registry
@@ -483,7 +477,12 @@ function resolveListKnob(
 ): string[] {
   const raw = env[knobKey(jobId, suffix)];
   if (typeof raw !== "string" || !raw.trim()) return [...fallback];
-  return validate(raw.split(",").map((s) => s.trim()).filter(Boolean));
+  return validate(
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
 }
 
 /** Resolve a per-job owner-login knob (#3940): trimmed,
@@ -531,8 +530,20 @@ export function buildGenerateJobRegistry(
       sourceId: analyze.sourceId,
       dataset: analyze.dataset,
       universe: analyze.universe,
-      reports: resolveListKnob(env, id, "REPORTS", GENERATE_DEFAULT_REPORTS, validateGenerateReportKinds),
-      formats: resolveListKnob(env, id, "FORMATS", GENERATE_DEFAULT_FORMATS, validateGenerateFormats),
+      reports: resolveListKnob(
+        env,
+        id,
+        "REPORTS",
+        GENERATE_DEFAULT_REPORTS,
+        validateGenerateReportKinds,
+      ),
+      formats: resolveListKnob(
+        env,
+        id,
+        "FORMATS",
+        GENERATE_DEFAULT_FORMATS,
+        validateGenerateFormats,
+      ),
       cadenceMinutes: resolveMinutesKnob(
         env,
         id,
@@ -638,8 +649,7 @@ function buildScreenerReportDocument(args: {
   const { def, inputArtifact, rows, partitioned } = args;
   const s = inputArtifact.summary;
   const top = s.topByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
-  const bottom =
-    s.bottomByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
+  const bottom = s.bottomByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
   const summary =
     `Market screen of ${inputArtifact.universe.label} ${def.dataset} from ${def.sourceId}: ` +
     `${s.symbols} symbols scanned; breadth ${s.advancers} up / ${s.decliners} down / ${s.flat} flat; ` +
@@ -702,9 +712,7 @@ export function buildScreenerDeliveryPayload(args: {
   finishedAt: string;
 }): Record<string, unknown> {
   const { document, canonicalReportId, trigger, finishedAt } = args;
-  const rowsBySymbol = new Map(
-    document.rows.map((row) => [row.symbol.toUpperCase(), row]),
-  );
+  const rowsBySymbol = new Map(document.rows.map((row) => [row.symbol.toUpperCase(), row]));
   const opportunities = document.inputSummary.topByComposite.map((top) => {
     const row = rowsBySymbol.get(top.symbol.toUpperCase());
     const opportunity: Record<string, unknown> = {
@@ -739,8 +747,7 @@ function buildAnalysisReportDocument(args: {
   const { def, inputArtifact, rows, partitioned } = args;
   const s = inputArtifact.summary;
   const top = s.topByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
-  const bottom =
-    s.bottomByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
+  const bottom = s.bottomByComposite.map((t) => `${t.symbol} (${t.score})`).join(", ") || "none";
   const summary =
     `Analysis of ${inputArtifact.universe.label} ${def.dataset} from ${def.sourceId}: ` +
     `${s.symbols} symbols analyzed; breadth ${s.advancers} up / ${s.decliners} down / ${s.flat} flat; ` +
@@ -794,8 +801,12 @@ function renderMarkdown(document: GenerateReportDocument): string {
   lines.push("");
   lines.push(document.summary);
   lines.push("");
-  lines.push(`- Source: ${document.sourceId} · Dataset: ${document.dataset} · Universe: ${document.universeLabel}`);
-  lines.push(`- Derived from analyze run: ${document.inputRunId} (artifact ${document.inputArtifactId}, as of ${document.inputAsOf})`);
+  lines.push(
+    `- Source: ${document.sourceId} · Dataset: ${document.dataset} · Universe: ${document.universeLabel}`,
+  );
+  lines.push(
+    `- Derived from analyze run: ${document.inputRunId} (artifact ${document.inputArtifactId}, as of ${document.inputAsOf})`,
+  );
   lines.push(`- Rule sets: ${document.ruleSets.join(", ") || "none"}`);
   if (document.partitioned) {
     lines.push(`- Partitioned render: ${document.symbolsRendered} symbols of the input artifact`);
@@ -984,7 +995,10 @@ async function renderPdf(
   };
   draw(document.title, 16, true);
   draw(document.summary, 10);
-  draw(`Source: ${document.sourceId} · Dataset: ${document.dataset} · Universe: ${document.universeLabel}`, 10);
+  draw(
+    `Source: ${document.sourceId} · Dataset: ${document.dataset} · Universe: ${document.universeLabel}`,
+    10,
+  );
   draw(`Derived from analyze run: ${document.inputRunId} (as of ${document.inputAsOf})`, 10);
   draw(`Rule sets: ${document.ruleSets.join(", ") || "none"}`, 10);
   if (document.partitioned) {
@@ -1004,7 +1018,10 @@ async function renderPdf(
   draw("Symbols:", 12, true);
   for (const row of document.rows) {
     const verdicts = document.ruleSets.map((r) => `${r}: ${signalCell(row, r)}`).join("  ");
-    draw(`${row.symbol} — last ${row.lastPrice} · composite ${fmtNum(row.compositeScore)} · ${verdicts}`, 10);
+    draw(
+      `${row.symbol} — last ${row.lastPrice} · composite ${fmtNum(row.compositeScore)} · ${verdicts}`,
+      10,
+    );
   }
   if (document.gaps.length > 0) {
     draw("Unavailable rule sets:", 12, true);
@@ -1236,10 +1253,7 @@ export interface GenerateRunResult {
  * SupraDoc engine both call this home (the no-minting pin counts
  * `pipeline-generate:` templates: this is the only one).
  */
-export function generationIdForGenerateJob(
-  defId: string,
-  inputArtifactId: string,
-): string {
+export function generationIdForGenerateJob(defId: string, inputArtifactId: string): string {
   return `pipeline-generate:${defId}:${inputArtifactId}`;
 }
 
@@ -1265,9 +1279,7 @@ async function runCanonicalLeg(args: {
   // not_wired (never a default owner, never a silent skip);
   // the run still completes with its generated output persisted.
   const owner =
-    (typeof def.reportOwnerLogin === "string"
-      ? def.reportOwnerLogin.trim()
-      : "") ||
+    (typeof def.reportOwnerLogin === "string" ? def.reportOwnerLogin.trim() : "") ||
     (typeof seam.ownerLogin === "string" ? seam.ownerLogin.trim() : "");
   if (!owner) {
     return {
@@ -1378,9 +1390,7 @@ export async function runGenerateJob(
       canonicalStored: partial.reports.filter(
         (r) => r.canonical.status === "stored" || r.canonical.status === "deduped",
       ).length,
-      canonicalNotWired: partial.reports.filter(
-        (r) => r.canonical.status === "not_wired",
-      ).length,
+      canonicalNotWired: partial.reports.filter((r) => r.canonical.status === "not_wired").length,
     };
     const artifact = await deps.generatedStore.store({
       jobId: def.id,
@@ -1546,7 +1556,8 @@ export async function runGenerateJob(
         const suffix = opts.assetKeySuffix ? `:${opts.assetKeySuffix}` : "";
         for (const record of formatRecords) {
           if (record.status !== "generated") continue;
-          if (record.format !== "pdf" && record.format !== "csv" && record.format !== "xlsx") continue;
+          if (record.format !== "pdf" && record.format !== "csv" && record.format !== "xlsx")
+            continue;
           const key = `screener:${record.format}:${runId}${suffix}`;
           const bytes =
             record.format === "csv"
@@ -1663,9 +1674,7 @@ export async function buildGenerateStatus(
   };
   if (!usable) return base;
   const asOfMs = Date.parse(usable.createdAt);
-  const ageSeconds = Number.isNaN(asOfMs)
-    ? 0
-    : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
+  const ageSeconds = Number.isNaN(asOfMs) ? 0 : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
   return {
     ...base,
     snapshot: {
