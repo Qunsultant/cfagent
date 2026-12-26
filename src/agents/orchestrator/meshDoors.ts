@@ -76,10 +76,7 @@
 import type { Env } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
-import {
-  AGENTIC_SPEND_AGENT_ID,
-  type PaymentRecord,
-} from "../../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../payments/ledger";
 import type { JobStatusRouteDeps } from "../../server/routes/handlers/jobStatus";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type {
@@ -92,10 +89,7 @@ import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
 import { JobPipelineError } from "../../supra/supraflo/core/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
-import {
-  resolveFeedJobWithUniverse,
-  type FeedJobSurfaceView,
-} from "@supra/tap";
+import { resolveFeedJobWithUniverse, type FeedJobSurfaceView } from "@supra/tap";
 import {
   resolveEnrichJob,
   type EnrichJobSurfaceView,
@@ -119,11 +113,7 @@ import {
   bridgeRunStart,
 } from "../../supra/supraflo/adapters/runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
-import {
-  isFeedDispatchShape,
-  parseRowPayload,
-  resolveFeedDispatchJobId,
-} from "@supra/tap";
+import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 // #8143: Worker executors are lazy-loaded in the door getters below;
@@ -161,10 +151,7 @@ export interface PaymentsAgentDoorStub {
  * argument); the doors refuse an anonymous call by name. Kept out of
  * orchestrator.ts so that file stays inside its standing size budget.
  */
-export function jobStatusRouteContext(
-  env: Env,
-  request: Request,
-): JobStatusRouteDeps {
+export function jobStatusRouteContext(env: Env, request: Request): JobStatusRouteDeps {
   const actingLogin = request.headers.get("x-user-login");
   return {
     readJobStatus: (jobId) => getPipelineJobStatusViaDoor(env, jobId),
@@ -322,7 +309,7 @@ export async function attachFeedJobDispatch(
   try {
     // Oldest first (the sweep's order), so a re-run's fresh row
     // never shadows the stuck one; the cap is the sweep's default.
-    const rows = await bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
+    const rows = (await bridge.ports.read.listRunning(bridge.sessionId, 100)) as unknown as Array<
       Record<string, unknown>
     >;
     for (const row of rows) {
@@ -330,8 +317,7 @@ export async function attachFeedJobDispatch(
       if (!payload) continue;
       if (!isFeedDispatchShape(String(row.capability), payload)) continue;
       if (resolveFeedDispatchJobId(env, String(row.capability), payload) !== view.jobId) continue;
-      const stuckAlertedAt =
-        typeof row.stuck_alerted_at === "string" ? row.stuck_alerted_at : null;
+      const stuckAlertedAt = typeof row.stuck_alerted_at === "string" ? row.stuck_alerted_at : null;
       const startedAt = typeof row.started_at === "string" ? row.started_at : null;
       const thresholdMs = resolveStuckRunAlertThresholdMs(env);
       const startedMs = startedAt ? Date.parse(startedAt) : Number.NaN;
@@ -384,7 +370,11 @@ export async function listFeedJobsViaDoor(
   requireActingLogin(actingLogin);
   const dispatcher = getPipelineDispatcher(env);
   const views = await dispatcher.listFeedJobSurfaceStatuses();
-  return { jobs: await Promise.all(views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge))) };
+  return {
+    jobs: await Promise.all(
+      views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge)),
+    ),
+  };
 }
 
 export type FeedJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -421,7 +411,11 @@ export async function manageFeedJobViaDoor(
   // Issue #6722 — the refreshed status carries the dispatch join,
   // same as the read paths above.
   const status = async () =>
-    attachFeedJobDispatch(env, await dispatcher.getFeedJobSurfaceStatus(entry.jobId), opts?.dispatchBridge);
+    attachFeedJobDispatch(
+      env,
+      await dispatcher.getFeedJobSurfaceStatus(entry.jobId),
+      opts?.dispatchBridge,
+    );
   switch (action) {
     case "pause": {
       const instance = await dispatcher.pausePipelineJob(entry.jobId);
@@ -481,8 +475,8 @@ export async function configureFeedJobScheduleViaDoor(
   const current = before.schedule;
   // An interval patch supersedes a stored cron and vice versa:
   // the engine's grammar carries one cadence mechanism per node.
-  const interval = patch.interval ?? (patch.cron ? null : current?.interval ?? null);
-  const cron = patch.cron ?? (patch.interval ? null : current?.cron ?? null);
+  const interval = patch.interval ?? (patch.cron ? null : (current?.interval ?? null));
+  const cron = patch.cron ?? (patch.interval ? null : (current?.cron ?? null));
   const schedule: JobScheduleConfig = {
     enabled: patch.enabled ?? current?.enabled ?? true,
     ...(interval ? { interval } : {}),
@@ -724,11 +718,19 @@ export async function manageAnalyzeJobViaDoor(
   switch (action) {
     case "pause": {
       const instance = await dispatcher.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId),
+      };
     }
     case "cancel": {
       const instance = await dispatcher.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId),
+      };
     }
     case "resume": {
       const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
@@ -848,11 +850,19 @@ export async function manageGenerateJobViaDoor(
   switch (action) {
     case "pause": {
       const instance = await dispatcher.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId),
+      };
     }
     case "cancel": {
       const instance = await dispatcher.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId),
+      };
     }
     case "resume": {
       const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
@@ -974,11 +984,19 @@ export async function manageDeliverJobViaDoor(
   switch (action) {
     case "pause": {
       const instance = await dispatcher.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId),
+      };
     }
     case "cancel": {
       const instance = await dispatcher.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId),
+      };
     }
     case "resume": {
       const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
@@ -1106,8 +1124,7 @@ export async function runPipelineChainViaDoor(
       await bridgeRunFail(
         bridge.ports,
         bridgeJobId,
-        run.error ??
-          `Pipeline chain run ${run.runId} ended with state "${run.state}".`,
+        run.error ?? `Pipeline chain run ${run.runId} ended with state "${run.state}".`,
       );
     }
     // running / queued / paused: leave the row running — the
@@ -1195,13 +1212,7 @@ export async function replayPipelineRunViaDoor(
  * control plane (`JobPipelineControl`) through the same host. Same
  * operator gate: control is never anonymous.
  */
-export const PIPELINE_JOB_OPERATIONS = [
-  "start",
-  "pause",
-  "resume",
-  "cancel",
-  "retry",
-] as const;
+export const PIPELINE_JOB_OPERATIONS = ["start", "pause", "resume", "cancel", "retry"] as const;
 
 export type PipelineJobOperation = (typeof PIPELINE_JOB_OPERATIONS)[number];
 
@@ -1273,7 +1284,10 @@ export async function definePipelineJobFromSpecViaDoor(
     /** Issue #4781 S2 — per-stage fan-out cap. */
     stageMaxParallel?: Record<string, number>;
     /** Issue #4781 S2 — per-stage retry bucket. */
-    stageRetryBuckets?: Record<string, import("../../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket>;
+    stageRetryBuckets?: Record<
+      string,
+      import("../../supra/supraflo/ports/stageRunnerPorts").StageRetryBucket
+    >;
     /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
     stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
   } = {},
@@ -1325,13 +1339,7 @@ export async function listPipelineChainsViaDoor(
 }
 
 export type PipelineChainManagementAction =
-  | "pause"
-  | "resume"
-  | "cancel"
-  | "retry"
-  | "stage_pause"
-  | "stage_resume"
-  | "stage_cancel";
+  "pause" | "resume" | "cancel" | "retry" | "stage_pause" | "stage_resume" | "stage_cancel";
 
 export interface PipelineChainManageDoorResult {
   jobId: string;
@@ -1365,11 +1373,19 @@ export async function managePipelineChainViaDoor(
   switch (action) {
     case "pause": {
       const instance = await dispatcher.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId),
+      };
     }
     case "cancel": {
       const instance = await dispatcher.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        instance,
+        status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId),
+      };
     }
     case "resume": {
       const run = await dispatcher.resumePipelineChain(entry.jobId, { userLogin: login });
@@ -1391,16 +1407,31 @@ export async function managePipelineChainViaDoor(
       const stageName = stage.trim().toLowerCase();
       if (action === "stage_pause") {
         const instance = await dispatcher.stopPipelineChainStage(entry.jobId, stageName);
-        return { ...base, stage: stageName, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
+        return {
+          ...base,
+          stage: stageName,
+          instance,
+          status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId),
+        };
       }
       if (action === "stage_cancel") {
         const instance = await dispatcher.cancelPipelineChainStage(entry.jobId, stageName);
-        return { ...base, stage: stageName, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
+        return {
+          ...base,
+          stage: stageName,
+          instance,
+          status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId),
+        };
       }
       const run = await dispatcher.resumePipelineChainStage(entry.jobId, stageName, {
         userLogin: login,
       });
-      return { ...base, stage: stageName, run, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
+      return {
+        ...base,
+        stage: stageName,
+        run,
+        status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId),
+      };
     }
   }
 }
