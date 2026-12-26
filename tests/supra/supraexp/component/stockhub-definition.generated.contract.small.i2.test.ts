@@ -1,3 +1,4 @@
+// Generation: generated stockhub-definition contract retired equivalent manual test tests/ux_stock_hub_2896.test.ts deleted same PR
 /**
  * Equity Hub split (issue #2896).
  *
@@ -13,27 +14,27 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROUTES, hasNavEntry, getRoute } from "../src/client/routes";
-import { navEntryIdsInOrder } from "./navRegistryDerived";
-import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
-import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
+import { ROUTES, hasNavEntry, getRoute } from "../../../../src/client/routes";
+import { navEntryIdsInOrder } from "../../../navRegistryDerived";
+import { SUB_MENU_CONFIGS } from "../../../../src/client/navConfig";
+import { NAV_ICON_MAP } from "../../../../src/client/components/NavigationMenu";
 import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
-} from "../src/client/deepLinks";
-import { mapTabToTradingSubTab } from "../src/client/chat/types";
+} from "../../../../src/client/deepLinks";
+import { mapTabToTradingSubTab } from "../../../../src/client/chat/types";
 import {
   EQUITYHUB_TABS,
   isValidEquityHubTab,
-} from "../src/client/EquityHub";
+} from "../../../../src/client/EquityHub";
 import {
   SCREENER_HUB_TABS,
   isValidScreenerTab,
-} from "../src/client/ScreenersHub";
+} from "../../../../src/client/ScreenersHub";
 
-const oldHubSrc = readFileSync(join(__dirname, "../src/client/ScreenersHub.tsx"), "utf8");
-const stockHubSrc = readFileSync(join(__dirname, "../src/client/EquityHub.tsx"), "utf8");
-const tradingHubSrc = readFileSync(join(__dirname, "../src/client/TradeHub.tsx"), "utf8");
+const oldHubSrc = readFileSync(join(__dirname, "../../../../src/client/ScreenersHub.tsx"), "utf8");
+const stockHubSrc = readFileSync(join(__dirname, "../../../../src/client/EquityHub.tsx"), "utf8");
+const tradingHubSrc = readFileSync(join(__dirname, "../../../../src/client/TradeHub.tsx"), "utf8");
 
 describe("Equity Hub split (#2896)", () => {
   it("adds a stock-screener-v2 route with a nav entry and drops the screeners nav entry", () => {
@@ -119,5 +120,19 @@ describe("Equity Hub split (#2896)", () => {
   it("routes ?tab=stock-screener-v2 through the trading hub's stock-screener-v2 subtab", () => {
     expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
     expect(tradingHubSrc).toContain('effectiveSubTab === "stock-screener-v2"');
+  });
+});
+
+import { STOCKHUB_DEFINITION } from "../../../../src/supra/supraexp/hubs/equityhub/stockhubDefinition";
+describe("StockHub definition (#8823)", () => {
+  it("one definition: identity, routes, audience", () => {
+    expect(STOCKHUB_DEFINITION.identity.slug).toBe("stock-hub");
+    expect(STOCKHUB_DEFINITION.routes.original).toBe("?tab=stock-hub");
+    expect(STOCKHUB_DEFINITION.routes.generatedV2).toBe("?tab=stock-screener-v2");
+    expect(STOCKHUB_DEFINITION.audience).toBe("consumer");
+  });
+  it("114 sections, ctrlK derived", () => {
+    expect(STOCKHUB_DEFINITION.sections.length).toBe(114);
+    expect(STOCKHUB_DEFINITION.ctrlK.length).toBeGreaterThan(0);
   });
 });

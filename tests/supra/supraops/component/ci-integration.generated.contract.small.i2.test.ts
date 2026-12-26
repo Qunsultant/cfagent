@@ -1,7 +1,22 @@
+// Generation: generated ci-integration contract retired equivalent manual test tests/preflight_impacted_proof_7903.test.ts deleted same PR
 import { readFileSync } from "node:fs";
+describe("CI integration wiring (SupraOps QA)", () => {
+  it("run-all wires archive-census, gen-check, validator", () => {
+    const src = readFileSync(new URL("../../../../scripts/supraops/run-all.mjs", import.meta.url), "utf8");
+    for (const s of ["archive-census", "gen-check", "validate-definitions"]) expect(src).toContain(s);
+  });
+  it("staged workflow names every mechanism step", () => {
+    const y = readFileSync(new URL("../../../../docs/ci-staged/full-verification.yml", import.meta.url), "utf8");
+    for (const s of ["gen-check", "validate-definitions", "archive-census", "pr-preflight", "full-verification"]) expect(y).toContain(s);
+  });
+  it("quality-gates required", () => {
+    const q = JSON.parse(readFileSync(new URL("../../../../config/quality-gates.json", import.meta.url), "utf8"));
+    for (const k of ["genCheck","definitionValidator","archiveCensus","prPreflight","fullVerification"]) expect(q.ci[k].required).toBe(true);
+  });
+});
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module
-import { proofVerdict, PROOF_FILE } from "../scripts/ci/preflight.mjs";
+import { proofVerdict, PROOF_FILE } from "../../../../scripts/ci/preflight.mjs";
 
 const expected = { head: "abc", base: "def", changed: ["src/a.ts"], mode: "affected", affected: ["tests/a.test.ts"] };
 const proof = { ...expected, result: "passed", recordedAt: "t" };
@@ -22,12 +37,12 @@ describe("impacted-test preflight proof (#7903)", () => {
     expect(proofVerdict({ ...proof, result: "failed" }, expected).ok).toBe(false);
   });
   it("preflight wires record + verify, preview writes nothing", () => {
-    const src = readFileSync(new URL("../scripts/ci/preflight.mjs", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../../../../scripts/ci/preflight.mjs", import.meta.url), "utf8");
     expect(PROOF_FILE).toBe(".preflight-proof.json");
     expect(src).toContain("--verify-proof");
     expect(src).toContain("recordProof");
     expect(src).toContain("no proof recorded");
-    const gitignore = readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
+    const gitignore = readFileSync(new URL("../../../../.gitignore", import.meta.url), "utf8");
     expect(gitignore).toContain(".preflight-proof.json");
   });
 });

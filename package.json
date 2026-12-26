@@ -58,7 +58,12 @@
     "qa:spectral": "spectral lint --ruleset config/spectral.yaml docs/openapi.yaml || true",
     "qa:syncpack": "syncpack lint --config config/syncpackrc.json",
     "qa:size": "size-limit --config config/size-limit.json || true",
-    "qa:conformance": "npm run qa:supraops && npm run qa:jscpd && npm run qa:syncpack"
+    "qa:conformance": "npm run qa:supraops && npm run qa:jscpd && npm run qa:syncpack",
+    "qa:gen-check": "node scripts/ci/gen-check.mjs",
+    "validate:definitions": "node scripts/ci/validate-definitions.mjs",
+    "qa:archive-census": "node scripts/ci/archive-census.mjs",
+    "qa:pr-preflight": "node scripts/ci/pr-preflight.mjs",
+    "qa:full-verification": "node scripts/ci/full-verification.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",

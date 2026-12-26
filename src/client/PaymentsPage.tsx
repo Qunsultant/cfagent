@@ -20,7 +20,7 @@ import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { AgenticWalletPanel } from "./AgenticWalletPanel";
-import { didProofSignatureDisplay } from "./didProofCard";
+import { didProofSignatureDisplay } from "@supra/exp";
 import type { GatewayInfo, TransactionItem, User } from "./chat/types";
 
 

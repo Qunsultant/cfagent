@@ -24,7 +24,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { didProofSignatureDisplay, NO_PROOF_SIGNATURE_MESSAGE } from "../src/client/didProofCard";
+import { didProofSignatureDisplay, NO_PROOF_SIGNATURE_MESSAGE } from "../src/supra/supraexp/core/didProofCard";
 import { orderPreviewCardPresentation } from "../src/client/orderPreviewCard";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo
