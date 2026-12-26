@@ -2532,6 +2532,15 @@
         "recreate"
       ],
       "audience": "admin"
+    },
+    {
+      "surface": "command-palette",
+      "page": "chat",
+      "param": "palette",
+      "values": [
+        "open"
+      ],
+      "audience": "consumer"
     }
   ],
   "hostedIds": [

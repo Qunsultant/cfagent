@@ -587,7 +587,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // remainderCatalogue.ts) — asserted at their new home. The adapter
     // still executes them, through remainderAlterSql.
     // #7505: columns land via migration 0008; statements are catalogue entries.
-    const migration = read("src/data/migrations/0008_async_jobs_d1_ledger_7505.sql");
+    const migration = read("src/data/migrations/20261226214246_baseline_8399.sql");
     for (const col of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
       expect(migration).toContain(`ADD \`${col}\``);
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
@@ -643,7 +643,7 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
   it("pins mas_async_jobs as carrying no workflow column (#3810 adds trigger/schedule provenance columns)", () => {
     // #4282 P3: the provenance ALTERs moved from the adapter into the
     // remainder catalogue — asserted at their new home (see S0-P21).
-    const adapter = read("src/data/migrations/0008_async_jobs_d1_ledger_7505.sql");
+    const adapter = read("src/data/migrations/20261226214246_baseline_8399.sql");
     // #3810: the three provenance columns land via migration 0008 (#7505).
     for (const col of ["trigger", "triggered_by", "schedule_id"]) {
       expect(adapter).toContain(`ADD \`${col}\``);

@@ -165,7 +165,7 @@ describe("stockscr #7146 pins", () => {
   });
 
   it("Gap 4b — the confirmations store lives on D1 (Drizzle schema) and the reads use it", () => {
-    expect(read("src/data/migrations/0000_initial_schema.sql")).toContain(
+    expect(read("src/data/migrations/20261226214246_baseline_8399.sql")).toContain(
       "mas_report_confirmations",
     );
     expect(read("src/data/schema/wishub/suprarec.ts")).toContain("mas_report_confirmations");
@@ -275,8 +275,8 @@ describe("stockscr #7146 pins", () => {
   });
 
   it("one fix — migration 0004 seeds the spine parents the ledger attribution stamps", () => {
-    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(true);
-    const migration = read("src/data/migrations/0004_spine_default_parents.sql");
+    expect(existsSync(join(ROOT, "src/data/migrations/20261226214246_baseline_8399.sql"))).toBe(true);
+    const migration = read("src/data/migrations/20261226214246_baseline_8399.sql");
     expect(migration).not.toContain("INSERT INTO"); // #7654 DDL-only
     const seedRows = read("src/supra/suprareg/core/seedRows.ts");
     expect(seedRows).toContain('"primary"');

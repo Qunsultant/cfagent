@@ -71,7 +71,11 @@ export function buildPaletteAnnouncement(total: number, selectedLabel: string | 
 }
 
 export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: StockSearchBarProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("palette") === "open",
+  );
   const [query, setQuery] = useState("");
   const [filterType, setFilterType] = useState<"all" | "tickers" | "navigation" | "actions">("all");
   const [selectedIndex, setSelectedIndex] = useState(0);

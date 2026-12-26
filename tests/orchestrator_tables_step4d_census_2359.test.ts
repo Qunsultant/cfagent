@@ -246,21 +246,21 @@ describe("4d family census: writer sets", () => {
     // doIndexSql. The writer set is the adapter + the
     // statement's home.
     expect(writerSet("mas_autopilot")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     expect(writerSet("mas_policy_verdicts")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     // #7146 (Gap 4b) & #7298 & #7279: consolidated Drizzle DDL lives in 0000_initial_schema.sql.
     expect(writerSet("mas_report_confirmations")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     expect(writerSet("mas_screener_presets")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       // #8015: preset scope/cloned_from ALTER migration.
-      "src/data/migrations/20261224230000_preset_scope_8015.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
       "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts",
@@ -270,14 +270,14 @@ describe("4d family census: writer sets", () => {
   it("the canonical-report write side and usage_events name exactly the new adapters", () => {
     // #7298 migrated mas_reports into D1; #7279 externalized DDL into 0000_initial_schema.sql.
     expect(writerSet("mas_reports")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       // #7530 DO-exit: D1 adapter is the successor writer; DO
       // adapter retires under #7531 once consumers move.
       "src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       // #7530 DO-exit successor writer (see mas_reports above).
       "src/supra/supralin/adapters/d1UsageEventAdapter.ts",
     ]);
@@ -285,17 +285,17 @@ describe("4d family census: writer sets", () => {
 
   it("the closed bypasses leave only the data layer (and the named out-of-slice remainders)", () => {
     expect(writerSet("mas_messages")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     expect(writerSet("mas_memory")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     expect(writerSet("mas_transactions")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
     expect(writerSet("mas_ads")).toEqual([
-      "src/data/migrations/0000_initial_schema.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
     ]);
   });
 });

@@ -95,18 +95,7 @@ class ColdD1 extends MockD1Database {
   maxBound = 0;
   constructor() {
     super({ empty: true });
-    for (const f of [
-      "0000_initial_schema.sql",
-      "0001_seeds.sql",
-      "0002_restore_stock_market_screen.sql",
-      "0003_schedule_tick_history.sql",
-      "0004_spine_default_parents.sql",
-      "0005_useful_princess_powerful.sql",
-      "0007_job_definition_seeds.sql",
-      "0008_async_jobs_d1_ledger_7505.sql",
-      // #7827 item 5: seed provenance columns (fully migrated cold DB).
-      "20261225235900_supraset_seed_provenance_7827.sql",
-    ]) {
+    for (const f of ["20261226214246_baseline_8399.sql"]) // baseline squash #8399 {
       this.sqlite.exec(
         readFileSync(path.join(MIG, f), "utf8").replaceAll("--> statement-breakpoint", ";"),
       );

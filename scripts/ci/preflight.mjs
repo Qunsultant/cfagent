@@ -288,6 +288,9 @@ async function main() {
       // #7793: generation is automated, never manual — stale generated
       // operation doors/client/seed/OpenAPI fail preflight by name.
       () => npm(["run", "gen:check"]),
+      // AI-DLC: validator folds into check (u), census into (r)/(i) — no parallel producer.
+      () => nodeScript("scripts/ci/validate-definitions.mjs"),
+      () => nodeScript("scripts/ci/archive-census.mjs"),
       () => npm(["run", "typecheck"]),
       () => nodeScript("scripts/ci/lint-changed.mjs", ["--base", baseSha]),
       () =>

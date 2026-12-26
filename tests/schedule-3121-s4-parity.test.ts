@@ -844,7 +844,7 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     // remainderCatalogue.ts) — asserted at their new home. The adapter
     // still executes them, through remainderAlterSql.
     // #7505: columns land via migration 0008; the DO adapter is deprecated.
-    const src = readFileSync("src/data/migrations/0008_async_jobs_d1_ledger_7505.sql", "utf8");
+    const src = readFileSync("src/data/migrations/20261226214246_baseline_8399.sql", "utf8");
     const alters = [
       "parent_job_id",
       "job_kind",

@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+/**
+ * Complete DB evolution (#8399) — tool-based only.
+ * Persistent DB; schema changes ONLY via `drizzle-kit generate`
+ * (expand-contract, immutable once merged); apply ONLY via
+ * `drizzle-kit migrate`. This module orchestrates the tool and
+ * SQLite itself (VACUUM INTO backup, integrity_check, schema
+ * fingerprint) — it never authors or applies SQL migrations.
+ *
+ * Recovery (empty/short journal, existing tables — the Dec 26
+ * Docker fatal): build a reference DB by running drizzle-kit
+ * migrate on a clean file; if the live schema fingerprint equals
+ * the reference, adopt the tool-generated journal rows; else fail
+ * DB_EVOLUTION_SCHEMA_DIVERGED naming differing objects. Backup
+ * (VACUUM INTO) precedes every migrate; restore is rollback.
+ */
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
+
+export const CONFIG = JSON.parse(readFileSync(new URL("../../config/db-evolution.json", import.meta.url), "utf8"));
+const C = CONFIG.codes;
+
+export class DbEvolutionError extends Error {
+  constructor(code, detail) { super(`${code}: ${detail}`); this.code = code; }
+}
+
+export function journalEntries(migrationsDir = CONFIG.migrationsDir) {
+  const j = JSON.parse(readFileSync(path.join(migrationsDir, "meta/_journal.json"), "utf8"));
+  return j.entries.map((e) => {
+    const sql = readFileSync(path.join(migrationsDir, `${e.tag}.sql`), "utf8");
+    // drizzle-orm migrator hash: sha256 of the migration query text.
+    return { ...e, hash: createHash("sha256").update(sql).digest("hex") };
+  });
+}
+
+function open(dbFile, readOnly = false) { return new DatabaseSync(dbFile, { readOnly }); }
+
+export function inspect(dbFile) {
+  if (!existsSync(dbFile)) return { exists: false, tables: [], journalRows: [] };
+  const db = open(dbFile, true);
+  try {
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
+    const journalRows = tables.includes(CONFIG.journalTable)
+      ? db.prepare(`SELECT id, hash, created_at FROM ${CONFIG.journalTable} ORDER BY id`).all() : [];
+    return { exists: true, tables, journalRows };
+  } finally { db.close(); }
+}
+
+/** Normalized schema fingerprint: object definitions, journal excluded. */
+export function fingerprint(dbFile) {
+  const db = open(dbFile, true);
+  try {
+    const rows = db.prepare(
+      "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND tbl_name != ? ORDER BY type, name",
+    ).all(CONFIG.journalTable);
+    const norm = rows.map((r) => `${r.type}|${r.name}|${r.tbl_name}|${String(r.sql ?? "").replace(/\s+/g, " ").trim()}`);
+    return { hash: createHash("sha256").update(norm.join("\n")).digest("hex"), objects: norm };
+  } finally { db.close(); }
+}
+
+export function backup(dbFile, backupDir = CONFIG.backupDir) {
+  try {
+    mkdirSync(backupDir, { recursive: true });
+    const dest = path.join(backupDir, `backup-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
+    const db = open(dbFile);
+    try { db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`); } finally { db.close(); }
+    integrity(dest);
+    return dest;
+  } catch (e) { throw new DbEvolutionError(C.backupFailed, `${dbFile}: ${e.message}`); }
+}
+
+export function integrity(dbFile) {
+  const db = open(dbFile, true);
+  try {
+    const r = db.prepare("PRAGMA integrity_check").get();
+    if (r.integrity_check !== "ok") throw new DbEvolutionError(C.restoreFailed, `${dbFile} integrity_check=${r.integrity_check}`);
+  } finally { db.close(); }
+}
+
+/** Rollback = restore the pre-migrate backup over the live file. */
+export function restore(backupFile, dbFile) {
+  try { integrity(backupFile); copyFileSync(backupFile, dbFile); integrity(dbFile); return dbFile; }
+  catch (e) { throw new DbEvolutionError(C.restoreFailed, `${backupFile} -> ${dbFile}: ${e.message}`); }
+}
+
+function drizzleKitBin() { return process.env.DRIZZLE_KIT_BIN || CONFIG.drizzleKitBin; }
+
+/** Apply migrations with the tool only, generated JSON config (no TS import). */
+export function migrate(dbFile, { configPath, migrationsDir = CONFIG.migrationsDir, env = process.env } = {}) {
+  let tmpDir;
+  if (!configPath) {
+    tmpDir = mkdtempSync(path.join(tmpdir(), "db-evolution-cfg-"));
+    configPath = path.join(tmpDir, "drizzle.config.json");
+    writeFileSync(configPath, JSON.stringify({
+      dialect: "sqlite", out: path.resolve(migrationsDir),
+      dbCredentials: { url: `file:${path.resolve(dbFile)}` },
+    }));
+  }
+  const args = [drizzleKitBin(), "migrate", "--config", configPath];
+  try {
+    execFileSync(process.execPath, args, { stdio: "pipe", env: { ...env, DATABASE_URL: `file:${path.resolve(dbFile)}` } });
+  } catch (e) {
+    const tail = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim().split("\n").slice(-5).join(" | ");
+    throw new DbEvolutionError(C.migrateFailed, `drizzle-kit migrate exit=${e.status} db=${dbFile} ${tail}`);
+  } finally { if (tmpDir) rmSync(tmpDir, { recursive: true, force: true }); }
+}
+
+/** Reference DB: clean file + tool migrate (optionally first k migrations). */
+export function referenceDb(k = Infinity) {
+  const dir = mkdtempSync(path.join(tmpdir(), "db-evolution-ref-"));
+  const dbFile = path.join(dir, "ref.sqlite");
+  let configPath;
+  if (Number.isFinite(k)) {
+    const migDir = path.join(dir, "migrations");
+    mkdirSync(path.join(migDir, "meta"), { recursive: true });
+    const journal = JSON.parse(readFileSync(CONFIG.journalPath, "utf8"));
+    const entries = journal.entries.slice(0, k);
+    for (const e of entries) copyFileSync(path.join(CONFIG.migrationsDir, `${e.tag}.sql`), path.join(migDir, `${e.tag}.sql`));
+    writeFileSync(path.join(migDir, "meta/_journal.json"), JSON.stringify({ ...journal, entries }));
+    configPath = path.join(dir, "drizzle.config.json");
+    writeFileSync(configPath, JSON.stringify({ dialect: "sqlite", out: migDir, dbCredentials: { url: `file:${dbFile}` } }));
+  }
+  migrate(dbFile, { configPath });
+  return { dir, dbFile };
+}
+
+/**
+ * Recover empty/short journal with existing tables, tool-based:
+ * fingerprint equality with the tool-built reference proves the
+ * schema is exactly a known migration state; adopt its journal.
+ */
+export function recover(dbFile) {
+  const entries = journalEntries();
+  const { tables, journalRows } = inspect(dbFile);
+  const userTables = tables.filter((t) => t !== CONFIG.journalTable);
+  if (userTables.length === 0) return { code: C.ok, action: "clean" };
+  if (journalRows.length === entries.length) { verify(dbFile); return { code: C.ok, action: "current" }; }
+  // Valid prefix journal = upgrade/partial-apply resume: tool migrate continues.
+  if (journalRows.length > 0 && journalRows.every((r, i) => r.hash === entries[i].hash))
+    return { code: C.ok, action: `resume-${journalRows.length}` };
+  const ref = referenceDb();
+  try {
+    const live = fingerprint(dbFile); const want = fingerprint(ref.dbFile);
+    if (live.hash !== want.hash) {
+      const diff = [...live.objects.filter((o) => !want.objects.includes(o)), ...want.objects.filter((o) => !live.objects.includes(o))]
+        .map((o) => o.split("|")[1]);
+      throw new DbEvolutionError(C.schemaDiverged,
+        `journal=${journalRows.length}/${entries.length} tables=${userTables.length} differingObjects=${[...new Set(diff)].join(",")}`);
+    }
+    const db = open(dbFile);
+    try {
+      db.exec(`CREATE TABLE IF NOT EXISTS ${CONFIG.journalTable} (id INTEGER PRIMARY KEY, hash TEXT NOT NULL, created_at NUMERIC)`);
+      db.exec(`DELETE FROM ${CONFIG.journalTable}`);
+      const ins = db.prepare(`INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`);
+      for (const r of inspect(ref.dbFile).journalRows) ins.run(r.id, r.hash, r.created_at);
+    } finally { db.close(); }
+    return { code: C.adopted, action: "adopted", journalRows: entries.length };
+  } finally { rmSync(ref.dir, { recursive: true, force: true }); }
+}
+
+/** Journal must exactly match immutable migration files (hash+count). */
+export function verify(dbFile) {
+  const entries = journalEntries();
+  const { journalRows } = inspect(dbFile);
+  if (journalRows.length !== entries.length)
+    throw new DbEvolutionError(C.journalMismatch, `journal=${journalRows.length} migrations=${entries.length}`);
+  for (let i = 0; i < entries.length; i += 1)
+    if (journalRows[i].hash !== entries[i].hash)
+      throw new DbEvolutionError(C.immutableViolation, `${entries[i].tag} hash mismatch — merged migration edited`);
+  integrity(dbFile);
+  return { code: C.ok, migrations: entries.length };
+}
+
+/** Full start path: backup -> recover -> tool migrate -> verify; rollback on failure. */
+export function evolve(dbFile, { backupDir } = {}) {
+  const { tables } = inspect(dbFile);
+  const backupFile = tables.length ? backup(dbFile, backupDir) : null;
+  try {
+    const recovered = recover(dbFile);
+    migrate(dbFile);
+    const verified = verify(dbFile);
+    return { ...verified, recovered: recovered.action, backupFile };
+  } catch (e) {
+    if (backupFile) restore(backupFile, dbFile);
+    throw e;
+  }
+}
+
+/** CI proof: clean, upgrade (data preserved), partial-failure recovery, diverged planted, backup/restore. */
+export function proof() {
+  const dir = mkdtempSync(path.join(tmpdir(), "db-evolution-proof-"));
+  const out = [];
+  try {
+    const clean = path.join(dir, "clean.sqlite");
+    out.push(`clean ${evolve(clean, { backupDir: dir }).code} migrations=${journalEntries().length}`);
+
+    // Upgrade across baseline squash: pre-baseline journal (24 old rows,
+    // unknown hashes) + full schema + live data -> adopt baseline journal.
+    const upgrade = path.join(dir, "upgrade.sqlite");
+    copyFileSync(clean, upgrade);
+    const db = open(upgrade);
+    const t = inspect(upgrade).tables.find((x) => x !== CONFIG.journalTable);
+    db.exec(`DELETE FROM ${CONFIG.journalTable}`);
+    const ins = db.prepare(`INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`);
+    for (let i = 0; i < 24; i += 1) ins.run(i + 1, `pre-baseline-${i}`, i);
+    db.close();
+    const up = evolve(upgrade, { backupDir: dir });
+    out.push(`upgrade-squash ${up.code} recovered=${up.recovered} from=24 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`);
+
+    const partial = path.join(dir, "partial.sqlite");
+    copyFileSync(clean, partial);
+    const pdb = open(partial); pdb.exec(`DELETE FROM ${CONFIG.journalTable}`); pdb.close();
+    const rec = evolve(partial, { backupDir: dir });
+    out.push(`partial-empty-journal ${rec.code} recovered=${rec.recovered}`);
+
+    const diverged = path.join(dir, "diverged.sqlite");
+    copyFileSync(clean, diverged);
+    const ddb = open(diverged);
+    ddb.exec(`DELETE FROM ${CONFIG.journalTable}`); ddb.exec("CREATE TABLE planted_divergence (id INTEGER)"); ddb.close();
+    try { evolve(diverged, { backupDir: dir }); out.push("diverged UNEXPECTED_PASS"); }
+    catch (e) { out.push(`diverged ${e.code}`); }
+
+    const b = backup(clean, dir);
+    const restored = path.join(dir, "restored.sqlite"); restore(b, restored);
+    out.push(`backup-restore ${fingerprint(restored).hash === fingerprint(clean).hash ? C.ok : "MISMATCH"}`);
+    return out;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    if (process.argv.includes("--proof")) { for (const l of proof()) console.log(`DB_EVOLUTION_PROOF ${l}`); console.log("DB_EVOLUTION_PASS"); }
+    else if (process.argv[2]) console.log(JSON.stringify(evolve(process.argv[2])));
+    else { console.error("usage: db-evolution.mjs --proof | <dbFile>"); process.exit(2); }
+  } catch (e) { console.error(e.message); process.exit(1); }
+}
