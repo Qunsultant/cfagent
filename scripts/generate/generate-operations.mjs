@@ -47,6 +47,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import openapiTS, { astToString } from "openapi-typescript";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -473,7 +474,7 @@ let stale = false;
 for (const [target, source, label] of outputs) {
   if (check) {
     const current = existsSync(target) ? readFileSync(target, "utf8") : "";
-    if (current !== source) {
+    if (!generatedOutputMatches(current, source)) {
       console.error(`${label} is stale — run \`npm run gen:operations\` to regenerate it.`);
       stale = true;
     } else {

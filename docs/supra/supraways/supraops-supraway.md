@@ -24,6 +24,8 @@ the workflow-GUI residual under CTO #8516.
 Generation drift way (#8645): `gen:all`/`gen:check` name one
 generator set; the required build runs `gen:check` before
 bundling, so stale generated outputs fail CI by name.
+The drift compare is EOL-normalizing (#8737): line endings alone
+never fail the gate; content drift always does.
 
 ## The Docker install way (#8735)
 

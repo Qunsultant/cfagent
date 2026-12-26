@@ -55,6 +55,21 @@ describe("CI generation drift gate (#8645)", () => {
     }
   });
 
+  it("every gen:check generator uses the one EOL-normalizing compare (#8737)", () => {
+    // Generated sources are LF; a CRLF Windows checkout copied into
+    // Docker must not read as drift. Each generator in the derived
+    // gen:check set imports the shared compare, and .gitattributes
+    // keeps generated outputs LF at checkout.
+    for (const path of generatorPaths(pkg.scripts["gen:check"])) {
+      const source = readFileSync(path, "utf8");
+      expect(source, path).toContain('from "./generated-output-compare.mjs"');
+      expect(source, path).toContain("generatedOutputMatches(");
+    }
+    const attrs = readFileSync(".gitattributes", "utf8");
+    expect(attrs).toContain("*.generated.ts text eol=lf");
+    expect(attrs).toContain("src/generated/** text eol=lf");
+  });
+
   it("required CI build path fails on drift before bundling", () => {
     // Fast gates is the required-check job; it runs npm run build.
     expect(ci).toContain("run: npm run build");

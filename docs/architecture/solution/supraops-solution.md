@@ -25,6 +25,8 @@ MCP-client leg as NLQ retires.
   scripts; the required Fast-gates build runs `gen:check`
   before bundling, and no prebuild/pretest hook regenerates in
   write mode ahead of it). Deterministic seeded generation;
+  The compare normalizes CRLF/CR to LF (#8737), so a Windows
+  checkout in Docker is not false drift.
   same definition + seed, same artifacts.
 - Operation-contract generator: seeded valid/invalid cases
   from the one zod schema's JSON Schema projection,

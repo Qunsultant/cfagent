@@ -39,6 +39,10 @@ Ctrl+K/nav catalogue, generated operation-contract artifact in
 `gen:check` before bundling — drift fails the required check
 by name instead of being regenerated and discarded in the CI
 workspace. The SupraOps QA runner executes the
+Since #8737 every gen:check generator compares through the one
+EOL-normalizing compare (`generated-output-compare.mjs`), so a CRLF
+Windows checkout copied into Docker does not read as drift; content
+drift still fails closed.
 generated-tests step automatically for every lane. The
 operation-contract test generator derives deterministic seeded
 contract cases, invariants, REST/MCP + catalogue parity, and

@@ -25,6 +25,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const configPath = path.join(root, "src", "supra", "supraexp", "config", "nav-config.json");
@@ -113,7 +114,7 @@ if (isMain) {
   const source = generateDeepLinkCatalogSource(navConfig);
   if (check) {
     const current = readFileSync(outPath, "utf8");
-    if (current !== source) {
+    if (!generatedOutputMatches(current, source)) {
       console.error(
         "src/client/deepLinks.generated.ts is stale — run `npm run deep-links:gen` to regenerate it.",
       );
