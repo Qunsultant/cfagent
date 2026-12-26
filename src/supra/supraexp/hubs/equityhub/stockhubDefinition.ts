@@ -123,7 +123,7 @@ export const STOCKHUB_DEFINITION = {
 } as const;
 
 /**
- * @deprecated Adapter seam until CTO #8578 defineOperation is
+ * Adapter seam until CTO #8578 defineOperation is
  * consumable: maps this definition to today's generated-section
  * descriptors. Shrink-only; delete when pipeline consumes the
  * definition directly. No new callers.
