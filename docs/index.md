@@ -231,7 +231,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 120. Documents listed in folder indexes: 813.
+Folders: 121. Documents listed in folder indexes: 819.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -310,7 +310,7 @@ Folders: 120. Documents listed in folder indexes: 813.
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 42 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 20 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/standards/ | 25 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -343,6 +343,7 @@ Folders: 120. Documents listed in folder indexes: 813.
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
 | docs/plans/cio/ | 1 | [plans/cio/index.md](plans/cio/index.md) |
+| docs/plans/supraops/ | 1 | [plans/supraops/index.md](plans/supraops/index.md) |
 | docs/research/ | 2 | [research/index.md](research/index.md) |
 | docs/specs/ | 2 | [specs/index.md](specs/index.md) |
 | docs/specs/FEAT-101-research-run-lifecycle/ | 2 | [specs/FEAT-101-research-run-lifecycle/index.md](specs/FEAT-101-research-run-lifecycle/index.md) |
