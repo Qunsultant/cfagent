@@ -56,7 +56,6 @@ jobs:
             git show "origin/main:$f" > /tmp/mtheirs
             git merge-file --union -p /tmp/mours /tmp/mbase /tmp/mtheirs > /tmp/mmerged || true
             cp /tmp/mmerged "$f"
-            grep -n "pub_door_catalogue\|mcp_soc_\|api_soc_" "$f" | head -40 || true
           done
           for p in src/mcps/openaimp/index.ts src/generated src/supra/registry/generated docs/supra/generated src/supra/suprasoc/doors/generated; do
             git checkout origin/main -- "$p" 2>/dev/null || true
@@ -71,6 +70,8 @@ jobs:
             corepack enable
             pnpm install --frozen-lockfile --ignore-scripts || pnpm install --no-frozen-lockfile --ignore-scripts
           fi
+          git add -A
+          node scripts/generate/generate-operations.mjs --prune-legacy
           git add -A
           npm run gen
           git add -A
